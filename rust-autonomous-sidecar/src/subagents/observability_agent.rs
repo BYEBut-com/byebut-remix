@@ -387,6 +387,30 @@ impl Subagent for ObservabilityAgent {
                 "truncated": alerts.len() > MAX_ALERTS_REPORTED,
                 "findings": findings,
             });
+            // Alertmanager caído = ciegueira de alertas. No es un bug de
+            // agente: es infraestructura. Se declara como gap explícito
+            // y se sugiere remediación manual (ServiceGuardianAgent solo
+            // reinicia sidecars Rust — Alertmanager no está en su
+            // allowlist, así que no hay dispatch automático posible).
+            if !reachable {
+                result["infrastructure_gaps"] = json!([{
+                    "component": "alertmanager",
+                    "url": am_url,
+                    "impact": "alertas Prometheus no triageables; active_alerts=0 NO significa sistema sano",
+                    "remediation": "levantar Alertmanager (docker compose / prometheus stack) y re-correr alert_triage",
+                }]);
+                suggested_all.push(json!({
+                    "alertname": "AlertmanagerDown",
+                    "severity": "warning",
+                    "agent_name": "ManualOps",
+                    "task_type": "infra_remediation",
+                    "parameters": {
+                        "component": "alertmanager",
+                        "url": am_url,
+                        "note": "sin agente automático disponible — remediación manual requerida",
+                    },
+                }));
+            }
         }
 
         // ── Event bus stats (salud del swarm) ───────────────────────

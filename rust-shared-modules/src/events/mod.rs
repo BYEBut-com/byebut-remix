@@ -41,6 +41,11 @@ pub struct AgentEvent {
     pub success: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub execution_time_ms: Option<u64>,
+    /// Wall clock total del request (orquestador + routing + hooks +
+    /// agente). Distinto de execution_time_ms (solo el agente) — la
+    /// diferencia es overhead de plataforma medido, no estimado.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wall_time_ms: Option<u64>,
     #[serde(default)]
     pub payload: serde_json::Value,
     /// RFC3339 UTC.
@@ -57,6 +62,7 @@ impl AgentEvent {
             task_type: None,
             success: None,
             execution_time_ms: None,
+            wall_time_ms: None,
             payload: serde_json::Value::Null,
             timestamp: chrono::Utc::now().to_rfc3339(),
         }
@@ -76,6 +82,25 @@ impl AgentEvent {
         ev.task_type = Some(task_type.to_string());
         ev.success = Some(success);
         ev.execution_time_ms = Some(execution_time_ms);
+        ev
+    }
+
+    /// Igual que `agent_completed` pero con wall clock total medido
+    /// en el endpoint HTTP (incluye routing/hooks/overhead).
+    #[allow(clippy::too_many_arguments)]
+    pub fn agent_completed_with_wall(
+        source: &str,
+        task_id: &str,
+        agent_name: &str,
+        task_type: &str,
+        success: bool,
+        execution_time_ms: u64,
+        wall_time_ms: u64,
+    ) -> Self {
+        let mut ev = Self::agent_completed(
+            source, task_id, agent_name, task_type, success, execution_time_ms,
+        );
+        ev.wall_time_ms = Some(wall_time_ms);
         ev
     }
 }
@@ -261,6 +286,7 @@ fn event_from_fields(fields: &[String]) -> AgentEvent {
         task_type: opt("task_type"),
         success: opt("success").map(|s| s == "true" || s == "1"),
         execution_time_ms: opt("execution_time_ms").and_then(|s| s.parse().ok()),
+        wall_time_ms: opt("wall_time_ms").and_then(|s| s.parse().ok()),
         payload: if payload.is_empty() || payload == "null" {
             serde_json::Value::Null
         } else {

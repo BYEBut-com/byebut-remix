@@ -286,6 +286,29 @@ async fn list_agents() -> HttpResponse {
     })
 }
 
+// ─── Architecture Patterns API (system_architecture module, wired 2026-11-18) ───
+
+/// GET /api/v1/architecture/patterns — todos los patrones del registry.
+async fn architecture_patterns() -> HttpResponse {
+    let registry = rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
+    let patterns: Vec<_> = registry.all_patterns().into_iter().cloned().collect();
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": patterns.len(),
+        "patterns": patterns,
+    }))
+}
+
+/// GET /api/v1/architecture/patterns/{id} — un patrón por id.
+async fn architecture_pattern(path: web::Path<String>) -> HttpResponse {
+    let registry = rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
+    match registry.get_pattern(&path.into_inner()) {
+        Some(p) => HttpResponse::Ok().json(serde_json::json!({ "pattern": p })),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "PATTERN_NOT_FOUND"
+        })),
+    }
+}
+
 #[derive(Serialize)]
 struct CapabilitiesResponse {
     capabilities: serde_json::Value,
@@ -328,9 +351,134 @@ struct AgentExecutionResponse {
     task_id: String,
     agent_name: String,
     result: serde_json::Value,
+    /// Latencia medida DENTRO del agente (agent.execute).
     execution_time_ms: u64,
+    /// Wall clock total del request: orchestrator + routing + hooks + agente.
+    /// La diferencia vs execution_time_ms es overhead de plataforma.
+    wall_time_ms: u64,
+    /// overhead = wall_time_ms - execution_time_ms (routing/predicción/hooks).
+    overhead_ms: u64,
     error: Option<String>,
     error_code: Option<&'static str>,
+}
+
+// ─── Repair approvals (cola de aprobación humana) ──────────────────────
+
+#[derive(Deserialize)]
+struct RepairDecisionRequest {
+    /// "approve" | "deny"
+    decision: String,
+    #[serde(default)]
+    decided_by: Option<String>,
+}
+
+async fn list_repair_approvals(
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> HttpResponse {
+    let status = query.get("status").map(|s| s.as_str());
+    HttpResponse::Ok().json(rust_autonomous_sidecar::repair_policy::list(status))
+}
+
+async fn decide_repair_approval(
+    path: web::Path<String>,
+    payload: web::Json<RepairDecisionRequest>,
+) -> HttpResponse {
+    let approval_id = path.into_inner();
+    let approve = payload.decision.trim().eq_ignore_ascii_case("approve");
+    let deny = payload.decision.trim().eq_ignore_ascii_case("deny");
+    if !approve && !deny {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "decision must be 'approve' or 'deny'"
+        }));
+    }
+    let decided_by = payload
+        .decided_by
+        .clone()
+        .unwrap_or_else(|| "http".to_string());
+    let Some(entry) =
+        rust_autonomous_sidecar::repair_policy::decide(&approval_id, approve, &decided_by)
+    else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "error": "approval not found or not pending",
+            "approval_id": approval_id,
+        }));
+    };
+
+    // Deny → solo registrar. Approve → re-ejecutar la task con approval_id
+    // para que el gate la consuma y la acción corra una sola vez.
+    if !approve {
+        return HttpResponse::Ok().json(serde_json::json!({
+            "approval": entry,
+            "executed": false,
+        }));
+    }
+
+    let mut params = match entry.params.clone() {
+        serde_json::Value::Object(m) => m,
+        _ => serde_json::Map::new(),
+    };
+    params.insert(
+        "approval_id".to_string(),
+        serde_json::Value::String(approval_id.clone()),
+    );
+    let request = AgentExecutionRequest {
+        // task_id NUEVO a propósito: el orchestrator cachea SubagentResult
+        // por task_id+agent en Redis (TTL 5min) — reusar el id original
+        // devolvería el resultado cacheado (p.ej. pending_approval) sin
+        // ejecutar el agente ni consumir la aprobación.
+        task_id: None,
+        agent_name: Some(entry.agent.clone()),
+        task_type: Some(if entry.agent == "ServiceGuardianAgent" {
+            "service_guardian".to_string()
+        } else {
+            entry.action.clone()
+        }),
+        task: None,
+        parameters: Some(params),
+        context: None,
+        required_capability: None,
+    };
+    let execution = execute_agent_request(request).await;
+    let exec_result = serde_json::json!({
+        "success": execution.success,
+        "error": execution.error,
+        "result": execution.result,
+    });
+    rust_autonomous_sidecar::repair_policy::record_execution(&approval_id, exec_result.clone());
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "approval": entry,
+        "executed": true,
+        "execution": exec_result,
+    }))
+}
+
+/// GET /api/v1/subagents/guardian/briefing — último briefing generado
+/// por GuardianBriefingAgent (archivo .agents/guardian/briefing-latest.json).
+/// 404 si nunca corrió — el frontend puede disparar /subagents/execute.
+async fn get_guardian_briefing() -> HttpResponse {
+    let workspace = std::env::var("BYEBUT_WORKSPACE_ROOT")
+        .map(std::path::PathBuf::from)
+        .ok()
+        .or_else(|| {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .map(|p| p.to_path_buf())
+        })
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let path = workspace
+        .join(".agents/guardian/briefing-latest.json");
+    match std::fs::read_to_string(&path) {
+        Ok(body) => match serde_json::from_str::<serde_json::Value>(&body) {
+            Ok(json) => HttpResponse::Ok().json(json),
+            Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": format!("briefing file is not valid JSON: {}", e)
+            })),
+        },
+        Err(_) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "no briefing yet — POST /api/v1/subagents/execute {agent_name:'GuardianBriefingAgent'} to generate one"
+        })),
+    }
 }
 
 async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
@@ -416,7 +564,9 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
 
     // execute() cubre ambos casos: parameters.chain → execute_chain,
     // y agent_name explícito (payload o task.agent_name) → execute_for_agent.
+    let wall_start = std::time::Instant::now();
     let result = orchestrator.execute(&task).await;
+    let wall_ms = wall_start.elapsed().as_millis() as u64;
     let agent_not_registered = result
         .error
         .as_deref()
@@ -435,6 +585,8 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         agent_name: result.agent_name,
         result: result.result,
         execution_time_ms: result.execution_time_ms,
+        wall_time_ms: wall_ms,
+        overhead_ms: wall_ms.saturating_sub(result.execution_time_ms),
         error: result.error,
         error_code: if result.success {
             None
@@ -453,6 +605,7 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         &task_type,
         response.success,
         response.execution_time_ms,
+        Some(response.wall_time_ms),
     );
     response
 }
@@ -466,6 +619,7 @@ fn publish_agent_event(
     task_type: &str,
     success: bool,
     execution_time_ms: u64,
+    wall_time_ms: Option<u64>,
 ) {
     rust_autonomous_sidecar::event_hub::publish_agent_completed(
         task_id,
@@ -473,6 +627,7 @@ fn publish_agent_event(
         task_type,
         success,
         execution_time_ms,
+        wall_time_ms,
     );
 }
 
@@ -875,6 +1030,7 @@ fn spawn_battery_verifier() {
                     &task_type,
                     res.success,
                     res.execution_time_ms,
+                    None,
                 );
                 // Respiro entre jobs — los tests compilan, no spamear CPU.
                 tokio::time::sleep(std::time::Duration::from_secs(10)).await;
@@ -944,6 +1100,7 @@ fn spawn_envmesh_drift() {
                 "env_audit",
                 res.success,
                 res.execution_time_ms,
+                    None,
             );
             if let Some(totals) = res.result.get("totals") {
                 let missing_required = totals
@@ -970,6 +1127,154 @@ fn spawn_envmesh_drift() {
         }
     });
     tracing::info!("[EnvMeshDrift] activo: cada {}s, mode={}", secs, mode);
+}
+
+/// Drift de documentación periódico: corre DocFreshnessAgent en modo
+/// `full` (docs + learnings) y graba reporte + battery. Detecta docs
+/// canonicos stale, referencias rotas (dirs/puertos) y learnings de alta
+/// confianza dormidos — el "conocimiento en el olvido".
+///
+/// Intervalo: `DOC_FRESHNESS_INTERVAL_SECS` (default 24h, mínimo 3600s).
+/// Desactivar: `DOC_FRESHNESS=off|0|false|no`.
+/// Modo: `DOC_FRESHNESS_MODE` = docs|learnings|full (default full).
+fn spawn_doc_freshness_drift() {
+    let disabled = env::var("DOC_FRESHNESS")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(false);
+    if disabled {
+        tracing::info!("[DocFreshnessDrift] desactivado vía DOC_FRESHNESS");
+        return;
+    }
+    let secs = env::var("DOC_FRESHNESS_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(86_400)
+        .max(3_600);
+    let mode = env::var("DOC_FRESHNESS_MODE").unwrap_or_else(|_| "full".to_string());
+    let drift_mode = mode.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        loop {
+            interval.tick().await;
+            let orchestrator = build_orchestrator().await;
+            let task = Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "doc_freshness".to_string(),
+                parameters: [
+                    ("mode".to_string(), serde_json::json!(drift_mode)),
+                    ("write_report".to_string(), serde_json::json!(true)),
+                    // apply_addendums: opt-in vía DOC_FRESHNESS_APPLY=on.
+                    // Agrega bloques de auditoría fechados a docs stale.
+                    (
+                        "apply_addendums".to_string(),
+                        serde_json::json!(env::var("DOC_FRESHNESS_APPLY")
+                            .map(|v| matches!(v.trim().to_lowercase().as_str(), "on" | "1" | "true" | "yes" | "apply"))
+                            .unwrap_or(false)),
+                    ),
+                ]
+                .into_iter()
+                .collect(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("DocFreshnessAgent".to_string()),
+            };
+            let task_id = task.task_id.clone();
+            let res = orchestrator
+                .execute_for_agent(&task, task.agent_name.as_deref())
+                .await;
+            tracing::info!(
+                "[DocFreshnessDrift] mode={} → success={} ({}ms)",
+                drift_mode, res.success, res.execution_time_ms
+            );
+            publish_agent_event(
+                &task_id,
+                "DocFreshnessAgent",
+                "doc_freshness",
+                res.success,
+                res.execution_time_ms,
+                    None,
+            );
+            if let Some(totals) = res.result.get("totals") {
+                let stale = totals.get("docs_stale").and_then(|v| v.as_u64()).unwrap_or(0);
+                let dormant = totals.get("learnings_dormant_high_conf").and_then(|v| v.as_u64()).unwrap_or(0);
+                if stale > 0 || dormant > 0 {
+                    tracing::warn!(
+                        "[DocFreshnessDrift] drift detectado: docs_stale={} learnings_dormant={} — ver reports/doc-freshness-*.json",
+                        stale, dormant
+                    );
+                }
+            }
+            if !res.success {
+                tracing::warn!(
+                    "[DocFreshnessDrift] audit falló: {}",
+                    res.error.as_deref().unwrap_or("unknown")
+                );
+            }
+        }
+    });
+    tracing::info!("[DocFreshnessDrift] activo: cada {}s, mode={}", secs, mode);
+}
+
+/// Briefing periódico del GuardianBriefingAgent — el "socio" del
+/// operador: agrega approvals pendientes, salud del event bus, reportes
+/// de agentes y el checklist legal/token $BYE en un resumen criollo
+/// priorizado. Persiste .agents/guardian/briefing-latest.json.
+///
+/// Intervalo: `GUARDIAN_BRIEFING_INTERVAL_SECS` (default 6h, mínimo 600s).
+/// Desactivar: `GUARDIAN_BRIEFING=off|0|false|no`.
+fn spawn_guardian_briefing() {
+    let disabled = env::var("GUARDIAN_BRIEFING")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(false);
+    if disabled {
+        tracing::info!("[GuardianBriefing] desactivado vía GUARDIAN_BRIEFING");
+        return;
+    }
+    let secs = env::var("GUARDIAN_BRIEFING_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(21_600)
+        .max(600);
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        loop {
+            interval.tick().await;
+            let orchestrator = build_orchestrator().await;
+            let task = Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "guardian_briefing".to_string(),
+                parameters: Default::default(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("GuardianBriefingAgent".to_string()),
+            };
+            let task_id = task.task_id.clone();
+            let res = orchestrator
+                .execute_for_agent(&task, task.agent_name.as_deref())
+                .await;
+            tracing::info!(
+                "[GuardianBriefing] → success={} status={} ({}ms)",
+                res.success,
+                res.result.get("status").and_then(|v| v.as_str()).unwrap_or("?"),
+                res.execution_time_ms
+            );
+            publish_agent_event(
+                &task_id,
+                "GuardianBriefingAgent",
+                "guardian_briefing",
+                res.success,
+                res.execution_time_ms,
+                    None,
+            );
+            if !res.success {
+                tracing::warn!(
+                    "[GuardianBriefing] falló: {}",
+                    res.error.as_deref().unwrap_or("unknown")
+                );
+            }
+        }
+    });
+    tracing::info!("[GuardianBriefing] activo: cada {}s", secs);
 }
 
 // ─── Innovation Engines Endpoint ─────────────────────────────────────
@@ -1102,6 +1407,9 @@ async fn run_pipeline_request(req: PipelineRequest) -> AgentExecutionResponse {
             "results": results,
         }),
         execution_time_ms: started.elapsed().as_millis() as u64,
+        // Pipeline/goal ya miden end-to-end: no hay distinción interna.
+        wall_time_ms: started.elapsed().as_millis() as u64,
+        overhead_ms: 0,
         error: if all_succeeded {
             None
         } else {
@@ -1136,6 +1444,8 @@ async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalReque
         agent_name: "GoalOrchestrator".to_string(),
         result: out,
         execution_time_ms: started.elapsed().as_millis() as u64,
+        wall_time_ms: started.elapsed().as_millis() as u64,
+        overhead_ms: 0,
         error: if success {
             None
         } else {
@@ -1670,10 +1980,16 @@ async fn main() -> std::io::Result<()> {
     spawn_dataset_refresher();
     spawn_battery_verifier();
     spawn_envmesh_drift();
+    spawn_doc_freshness_drift();
+    spawn_guardian_briefing();
     rust_autonomous_sidecar::calibration_monitor::spawn();
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
     rust_autonomous_sidecar::event_hub::init();
+    // Event reactor: reacciona a spec.candidate / session.turn_verified
+    // del pipeline SCRIBE (backlog de specs + detección de sesiones
+    // que están fallando). Suscriptores del hub — ver event_reactor.rs.
+    rust_autonomous_sidecar::event_reactor::init();
 
     HttpServer::new(|| {
         let cors = Cors::permissive();

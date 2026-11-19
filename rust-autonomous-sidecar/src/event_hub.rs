@@ -84,6 +84,9 @@ struct AgentStats {
     /// Últimas N latencias observadas (execution_time_ms del evento) —
     /// base de percentiles reales, no promedios inventados.
     latencies_ms: VecDeque<u64>,
+    /// Wall clock total por ejecución (cuando el caller lo midió).
+    total_wall_ms: u64,
+    wall_latencies_ms: VecDeque<u64>,
 }
 
 #[derive(Default)]
@@ -132,6 +135,15 @@ impl EventStats {
                 stats.latencies_ms.push_back(exec_ms);
                 while stats.latencies_ms.len() > LATENCY_SAMPLES_CAP {
                     stats.latencies_ms.pop_front();
+                }
+            }
+            if let Some(wall) = event.wall_time_ms {
+                if wall > 0 {
+                    stats.total_wall_ms += wall;
+                    stats.wall_latencies_ms.push_back(wall);
+                    while stats.wall_latencies_ms.len() > LATENCY_SAMPLES_CAP {
+                        stats.wall_latencies_ms.pop_front();
+                    }
                 }
             }
             match event.success {
@@ -216,16 +228,28 @@ pub fn publish_agent_completed(
     task_type: &str,
     success: bool,
     execution_time_ms: u64,
+    wall_time_ms: Option<u64>,
 ) {
     let events = init();
-    let event = AgentEvent::agent_completed(
-        "rust-autonomous-sidecar",
-        task_id,
-        agent_name,
-        task_type,
-        success,
-        execution_time_ms,
-    );
+    let event = match wall_time_ms {
+        Some(wall) => AgentEvent::agent_completed_with_wall(
+            "rust-autonomous-sidecar",
+            task_id,
+            agent_name,
+            task_type,
+            success,
+            execution_time_ms,
+            wall,
+        ),
+        None => AgentEvent::agent_completed(
+            "rust-autonomous-sidecar",
+            task_id,
+            agent_name,
+            task_type,
+            success,
+            execution_time_ms,
+        ),
+    };
     // Dispatch local primero: los stats reflejan la ejecución aunque el
     // XADD falle o Redis no esté configurado.
     events.hub.dispatch(&event);
@@ -323,6 +347,7 @@ pub fn capacity_snapshot() -> Value {
                 None
             };
             let (p50, p95, p99) = latency_percentiles(&s.latencies_ms);
+            let (wp50, wp95, wp99) = latency_percentiles(&s.wall_latencies_ms);
             json!({
                 "agent": name,
                 "executions": s.executions,
@@ -336,6 +361,15 @@ pub fn capacity_snapshot() -> Value {
                 "p95_ms": p95,
                 "p99_ms": p99,
                 "latency_samples": s.latencies_ms.len(),
+                "avg_wall_ms": if !s.wall_latencies_ms.is_empty() {
+                    Some(s.total_wall_ms as f64 / s.wall_latencies_ms.len() as f64)
+                } else {
+                    None
+                },
+                "wall_p50_ms": wp50,
+                "wall_p95_ms": wp95,
+                "wall_p99_ms": wp99,
+                "wall_samples": s.wall_latencies_ms.len(),
                 "last_event_at": s.last_ts,
             })
         })
