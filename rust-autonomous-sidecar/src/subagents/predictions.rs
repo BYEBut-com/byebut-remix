@@ -141,6 +141,15 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
     });
 }
 
+/// ¿El índice semántico (embeddings) está listo y cubre el dataset actual?
+pub fn canonical_semantic_ready() -> bool {
+    DATASET
+        .read()
+        .ok()
+        .and_then(|g| g.as_ref().map(|ds| ds.semantic_index_ready()))
+        .unwrap_or(false)
+}
+
 /// Cantidad de ejemplos actualmente indexados (0 si no cargado aún).
 pub fn canonical_dataset_len() -> usize {
     DATASET

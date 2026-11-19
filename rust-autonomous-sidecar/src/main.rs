@@ -711,6 +711,7 @@ async fn dataset_info() -> HttpResponse {
         "examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
         "self_generated": rust_autonomous_sidecar::subagents::self_training::self_generated_count(),
         "source_fingerprint": rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint(),
+        "semantic_index_ready": rust_autonomous_sidecar::subagents::predictions::canonical_semantic_ready(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
 }
