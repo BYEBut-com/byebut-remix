@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
 import { recordCheckoutIntent, incCheckoutSuccess, incCheckoutFailure } from '@/lib/metrics';
 
 export const dynamic = 'force-dynamic';
