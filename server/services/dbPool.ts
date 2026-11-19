@@ -23,12 +23,7 @@ const parseDatabaseUrl = (): PoolConfig => {
 
   // Only use DATABASE_URL if explicitly set (not from system env if we want to override)
   // Also ignore if it appears to be a Supabase cloud URL (contains .supabase.co or tenant pattern)
-  if (
-    databaseUrl &&
-    !databaseUrl.startsWith('#') &&
-    !databaseUrl.includes('.supabase.co') &&
-    !databaseUrl.includes('postgres.')
-  ) {
+  if (databaseUrl && !databaseUrl.startsWith('#')) {
     logger.info('Using DATABASE_URL for direct PostgreSQL pool');
     const connectionUrl = new URL(databaseUrl);
     const sslmode = connectionUrl.searchParams.get('sslmode');
@@ -38,11 +33,13 @@ const parseDatabaseUrl = (): PoolConfig => {
       connectionString: connectionUrl.toString(),
     };
 
-    // Handle SSL mode - disable verification for self-signed certs in development
-    if (sslmode === 'disable' || process.env.NODE_ENV === 'development') {
+    // Handle SSL mode - explicit sslmode param wins
+    if (sslmode === 'disable') {
       config.ssl = false;
     } else if (sslmode === 'no-verify') {
       config.ssl = { rejectUnauthorized: false };
+    } else if (sslmode === 'require' || sslmode === 'verify-ca' || sslmode === 'verify-full') {
+      config.ssl = { rejectUnauthorized: sslmode === 'verify-full' };
     }
 
     return config;
@@ -68,15 +65,19 @@ const poolConfig: PoolConfig = {
   idleTimeoutMillis: parseInt(process.env.DB_IDLE_TIMEOUT_MS || '30000', 10), // 30 seconds
   connectionTimeoutMillis: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '10000', 10), // 10 seconds
 
-  // SSL configuration (required for Supabase/cloud databases)
-  // For Supabase, we need to rejectUnauthorized: false due to self-signed certificates
-  // In development, force SSL to false for local PostgreSQL
+  // SSL configuration: DB_SSL env is explicit and wins. Otherwise SSL is on for
+  // remote hosts (Supabase pooler requires it) and off for localhost in development.
   ssl:
-    process.env.NODE_ENV === 'development' || process.env.DB_SSL === 'false'
-      ? false
-      : {
-          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' ? true : false,
-        },
+    process.env.DB_SSL === 'true' ||
+    (process.env.DB_SSL !== 'false' &&
+      !(
+        process.env.NODE_ENV === 'development' &&
+        /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(process.env.DATABASE_URL || '')
+      ))
+      ? {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+        }
+      : false,
 };
 
 // Create the connection pool
