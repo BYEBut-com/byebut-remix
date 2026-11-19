@@ -1059,9 +1059,14 @@ impl SubagentOrchestrator {
 
         let start = std::time::Instant::now();
 
-        // IP #3: Prediction-Based Routing - consultar predictor antes de rutear
+        // IP #3: Prediction-Based Routing - consultar predictor antes de rutear.
+        // Solo para routing implícito (sin agent_name explícito): la llamada a
+        // /predictions/generate es pesada (~segundos) y sus umbrales podían
+        // secuestrar un agente pedido explícitamente. Con agent_name dado se
+        // resuelve directo en el else (rule-based) sin pagar el HTTP.
         let prediction_start = std::time::Instant::now();
-        let (agent_name, prediction_used) = if let Some(ref _bridge) = self.prediction_bridge {
+        let (agent_name, prediction_used) =
+            if requested_agent.is_none() && self.prediction_bridge.is_some() {
             // Extraer dominio para predicción
             let domain = self.registry.extract_domain_from_task(&task.task_type);
             

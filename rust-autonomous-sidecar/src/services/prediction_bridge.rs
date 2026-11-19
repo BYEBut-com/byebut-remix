@@ -322,10 +322,11 @@ pub async fn fetch_with_retry(
     let mut retries = 0;
 
     loop {
+        let attempt_start = std::time::Instant::now();
         match fetch_predictions_for_domain(client, domain).await {
             Ok(result) => {
                 if let Some(m) = metrics {
-                    m.record_success(0); // latency será registrado por el caller si es necesario
+                    m.record_success(attempt_start.elapsed().as_millis() as u32);
                 }
                 return Ok(result);
             }
