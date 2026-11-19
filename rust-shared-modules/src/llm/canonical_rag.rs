@@ -418,6 +418,8 @@ impl CanonicalDataset {
         let mut slots: Vec<Option<Vec<Vec<f32>>>> = Vec::new();
         slots.resize_with(chunks.len(), || None);
         let slots = std::sync::Arc::new(tokio::sync::Mutex::new(slots));
+        let total_chunks = chunks.len();
+        let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let mut set = tokio::task::JoinSet::new();
         for (idx, chunk) in chunks.iter().enumerate() {
             if set.len() >= workers {
@@ -429,9 +431,39 @@ impl CanonicalDataset {
             let model = model.clone();
             let texts_chunk: Vec<String> = chunk.to_vec();
             let slots = std::sync::Arc::clone(&slots);
+            let done = std::sync::Arc::clone(&done);
             set.spawn(async move {
-                let emb = ollama_embed(&base, &model, &texts_chunk).await?;
+                // Reintentos con backoff: el runner de Ollama muere
+                // intermitentemente (EOF/tokenize) bajo carga — un chunk
+                // malo NO debe tirar abajo las ~2h de trabajo del índice.
+                let mut emb_result = None;
+                for attempt in 0..3u32 {
+                    match ollama_embed(&base, &model, &texts_chunk).await {
+                        Ok(emb) => {
+                            emb_result = Some(emb);
+                            break;
+                        }
+                        Err(e) => {
+                            if attempt == 2 {
+                                tracing::warn!(
+                                    "embed chunk {} falló tras 3 intentos: {} — placeholder vacío (keyword sigue cubriendo)",
+                                    idx, e
+                                );
+                            } else {
+                                tokio::time::sleep(Duration::from_millis(500 * (attempt as u64 + 1) * 1000)).await;
+                            }
+                        }
+                    }
+                }
+                // Placeholder: vectores vacíos → cosine 0 → el ejemplo
+                // queda cubierto solo por keyword (nunca se descarta,
+                // la alineación posicional examples↔vectors se preserva).
+                let emb = emb_result.unwrap_or_else(|| vec![Vec::new(); texts_chunk.len()]);
                 slots.lock().await[idx] = Some(emb);
+                let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+                if n % 250 == 0 || n == total_chunks {
+                    tracing::info!("semantic index rebuild: {}/{} chunks", n, total_chunks);
+                }
                 Ok::<(), String>(())
             });
         }
