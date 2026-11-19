@@ -5,9 +5,14 @@
 //! NervioBridge → System::append_event → médula determinista).
 //!
 //! Dos señales por task:
-//! - `maybe_intent` (pre-ejecución): si el task declara `paths`/`files`,
-//!   emite `write_intent`. Con `BYEBUT_NERVIO_GATE=on` el reject de la
-//!   médula BLOQUEA la ejecución (gate real); si no, es advisory.
+//! - `maybe_intent` (pre-ejecución): paths de escritura
+//!   (`write_paths`/`files`/`targets`/`allowed_files`, o `paths` en
+//!   agentes que escriben) → `write_intent`. Lecturas (`read_paths`,
+//!   `paths` en agentes read-only o `nervio_intent:"read"`) →
+//!   `custom:agent:read_intent` (observabilidad sin ownership falso).
+//!   `nervio_intent:"none"` saltea el intent. Con `BYEBUT_NERVIO_GATE=on`
+//!   el reject de la médula BLOQUEA la ejecución (gate real); si no,
+//!   es advisory.
 //! - `maybe_report` (post-ejecución): emite `Custom("agent:execute")`
 //!   con agent, task_type, éxito, latencia y error — siempre
 //!   fire-and-forget, nunca bloquea.
@@ -48,12 +53,11 @@ fn nervio_url() -> String {
         .to_string()
 }
 
-/// Paths que el task declara tocar (parámetros `paths`/`files`/`targets`/`write_paths`,
-/// array de strings o string separado por comas; también `context.paths`).
-fn declared_paths(task: &Task) -> Vec<String> {
+/// Extrae paths de `parameters` para una lista de keys (array o CSV).
+fn paths_from_keys(task: &Task, keys: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
-    for key in ["paths", "files", "targets", "write_paths", "allowed_files"] {
-        if let Some(v) = task.parameters.get(key) {
+    for key in keys {
+        if let Some(v) = task.parameters.get(*key) {
             match v {
                 serde_json::Value::Array(arr) => {
                     out.extend(arr.iter().filter_map(|x| x.as_str().map(String::from)));
@@ -69,13 +73,108 @@ fn declared_paths(task: &Task) -> Vec<String> {
             }
         }
     }
-    if let Some(ctx) = &task.context {
-        if let Some(v) = ctx.get("paths") {
-            if let Some(arr) = v.as_array() {
-                out.extend(arr.iter().filter_map(|x| x.as_str().map(String::from)));
+    out
+}
+
+fn context_paths(task: &Task) -> Vec<String> {
+    task.context
+        .as_ref()
+        .and_then(|ctx| ctx.get("paths"))
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default()
+}
+
+/// Agentes cuyo contrato es solo-lectura: sus `paths` son targets a
+/// inspeccionar, nunca archivos a modificar. Declarar write_intent por
+/// ellos generaba rejects falsos de la médula (ownership conflict).
+const READ_ONLY_AGENTS: &[&str] = &[
+    "RepoInspectorAgent",
+    "DocFreshnessAgent",
+    "SemanticReviewAgent",
+    "EnvMeshAgent",
+    "ObservabilityAgent",
+    "GuardianBriefingAgent",
+    "ContextAgent",
+    "ContextBrokerAgent",
+    "WebSearchAgent",
+    "DocumentationAgent",
+    "CodeAnalysisAgent",
+    "InsightsAgent",
+    "MarketAgent",
+    "PredictionsAgent",
+    "TechnologyAgent",
+    "CreativityAgent",
+    "WorkflowAgent",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IoIntent {
+    Read,
+    Write,
+    None,
+}
+
+/// Resuelve la intención de E/S del task y los paths asociados.
+/// - `parameters.nervio_intent`: "read" | "write" | "none" (explícito).
+/// - `write_paths`/`files`/`targets`/`allowed_files` → write.
+/// - `read_paths`/`read_files` → read.
+/// - `paths` a secas → read si el agente es read-only, si no write
+///   (conservador: pedir permiso de más antes que de menos).
+fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
+    if let Some(v) = task.parameters.get("nervio_intent").and_then(|v| v.as_str()) {
+        match v.trim().to_lowercase().as_str() {
+            "read" | "readonly" => {
+                let mut p = paths_from_keys(task, &["read_paths", "read_files", "paths"]);
+                p.extend(context_paths(task));
+                p.sort();
+                p.dedup();
+                return (IoIntent::Read, p);
             }
+            "write" => {
+                let mut p = paths_from_keys(
+                    task,
+                    &["write_paths", "files", "targets", "allowed_files", "paths"],
+                );
+                p.extend(context_paths(task));
+                p.sort();
+                p.dedup();
+                return (IoIntent::Write, p);
+            }
+            "none" | "off" | "skip" => return (IoIntent::None, Vec::new()),
+            _ => {}
         }
     }
+    let mut write = paths_from_keys(task, &["write_paths", "files", "targets", "allowed_files"]);
+    if !write.is_empty() {
+        write.extend(context_paths(task));
+        write.sort();
+        write.dedup();
+        return (IoIntent::Write, write);
+    }
+    let mut read = paths_from_keys(task, &["read_paths", "read_files", "paths"]);
+    read.extend(context_paths(task));
+    read.sort();
+    read.dedup();
+    if read.is_empty() {
+        return (IoIntent::None, Vec::new());
+    }
+    let intent = if READ_ONLY_AGENTS.contains(&agent_name) {
+        IoIntent::Read
+    } else {
+        IoIntent::Write
+    };
+    (intent, read)
+}
+
+/// Todos los paths declarados por el task (telemetría, sin distinción
+/// lectura/escritura).
+fn declared_paths(task: &Task) -> Vec<String> {
+    let mut out = paths_from_keys(
+        task,
+        &["paths", "files", "targets", "write_paths", "read_paths", "allowed_files"],
+    );
+    out.extend(context_paths(task));
     out.sort();
     out.dedup();
     out
@@ -161,11 +260,30 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
     if !hook_enabled() {
         return true;
     }
-    let paths = declared_paths(task);
-    if paths.is_empty() {
+    let (intent, paths) = io_intent(task, agent_name);
+    if paths.is_empty() || intent == IoIntent::None {
         return true;
     }
     let from = cell_for(task);
+
+    // Lectura: evento Custom — la médula solo le hace routing, no
+    // decide_write_intent → no hay reject por ownership falso.
+    if intent == IoIntent::Read {
+        let payload = json!({
+            "from": from,
+            "kind": "custom:agent:read_intent",
+            "task": task.task_id,
+            "paths": paths,
+            "note": format!("agent:{agent_name} task_type:{}", task.task_type),
+        });
+        tokio::spawn(async move {
+            if let Err(e) = post_event(payload).await {
+                tracing::debug!("nervio hook: read_intent failed (non-blocking): {}", e);
+            }
+        });
+        return true;
+    }
+
     let payload = json!({
         "from": from,
         "kind": "write_intent",
@@ -231,12 +349,12 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
         }
     });
 
-    // Señal de trabajo real para la médula: una ejecución exitosa que
-    // declaró paths es un `implement` — alimenta el grafo/handoff con
-    // progreso verificable, no solo telemetría.
+    // Señal de trabajo real para la médula: una ejecución exitosa con
+    // intención de ESCRITURA es un `implement` — alimenta el grafo/handoff
+    // con progreso verificable. Las lecturas no implementan nada.
     if result.success {
-        let paths = declared_paths(task);
-        if !paths.is_empty() {
+        let (intent, paths) = io_intent(task, agent_name);
+        if intent == IoIntent::Write && !paths.is_empty() {
             let impl_payload = json!({
                 "from": "hook:autonomous",
                 "kind": "implement",

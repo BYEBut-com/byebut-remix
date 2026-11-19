@@ -23,6 +23,45 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, OnceLock, RwLock};
 
+use crate::realtime_intelligence::{
+    Event as IntelEvent, EventPayload as IntelPayload, EventProcessor, EventSeverity,
+    EventStream, EventType,
+};
+
+/// Processor del realtime_intelligence EventStream: eventos Warning+
+/// quedan en logs estructurados (tracing) — antes ningún evento del bus
+/// escalaba a warn/error, todo era invisible fuera de stats JSON.
+struct SeverityLogProcessor;
+
+impl EventProcessor for SeverityLogProcessor {
+    fn process(&self, event: &IntelEvent) -> Result<(), String> {
+        let msg = format!(
+            "[intel:{}] {:?} / {:?} — {}",
+            event.source,
+            event.event_type,
+            event.severity,
+            event
+                .payload
+                .data
+                .get("summary")
+                .and_then(|v| v.as_str())
+                .unwrap_or("agent event")
+        );
+        match event.severity {
+            EventSeverity::Warning => tracing::warn!("{}", msg),
+            EventSeverity::Error
+            | EventSeverity::Critical
+            | EventSeverity::Fatal => tracing::error!("{}", msg),
+            _ => tracing::debug!("{}", msg),
+        }
+        Ok(())
+    }
+
+    fn can_handle(&self, _event_type: &EventType) -> bool {
+        true
+    }
+}
+
 const RECENT_EVENTS_CAP: usize = 100;
 const TOP_AGENTS_CAP: usize = 10;
 /// Ventana de dedup: un mismo evento llega dos veces al hub — una por el
@@ -31,6 +70,10 @@ const TOP_AGENTS_CAP: usize = 10;
 /// copias porque el timestamp viaja serializado en el evento.
 const DEDUP_CAP: usize = 1_000;
 
+/// Cuántas muestras de latencia retiene cada agente para percentiles.
+/// Ring buffer acotado — con ~41 agentes y cap 200 el costo es trivial.
+const LATENCY_SAMPLES_CAP: usize = 200;
+
 #[derive(Default)]
 struct AgentStats {
     executions: u64,
@@ -38,6 +81,9 @@ struct AgentStats {
     failures: u64,
     total_ms: u64,
     last_ts: String,
+    /// Últimas N latencias observadas (execution_time_ms del evento) —
+    /// base de percentiles reales, no promedios inventados.
+    latencies_ms: VecDeque<u64>,
 }
 
 #[derive(Default)]
@@ -79,8 +125,15 @@ impl EventStats {
         if let Some(agent) = &event.agent_name {
             let stats = self.agents.entry(agent.clone()).or_default();
             stats.executions += 1;
-            stats.total_ms += event.execution_time_ms.unwrap_or(0);
+            let exec_ms = event.execution_time_ms.unwrap_or(0);
+            stats.total_ms += exec_ms;
             stats.last_ts = event.timestamp.clone();
+            if exec_ms > 0 {
+                stats.latencies_ms.push_back(exec_ms);
+                while stats.latencies_ms.len() > LATENCY_SAMPLES_CAP {
+                    stats.latencies_ms.pop_front();
+                }
+            }
             match event.success {
                 Some(true) => stats.successes += 1,
                 Some(false) => stats.failures += 1,
@@ -100,6 +153,9 @@ impl EventStats {
 pub struct SidecarEvents {
     pub hub: Arc<EventHub>,
     stats: Arc<RwLock<EventStats>>,
+    /// EventStream de realtime_intelligence — consume los mismos eventos
+    /// de agentes que el hub (wire 2026-11-18: antes era archivo muerto).
+    pub intel_stream: Arc<EventStream>,
 }
 
 static EVENTS: OnceLock<Arc<SidecarEvents>> = OnceLock::new();
@@ -122,6 +178,13 @@ pub fn init() -> Arc<SidecarEvents> {
                 }));
             }
 
+            // EventStream de realtime_intelligence con processor de
+            // severidad — los eventos agent.* también pasan por el stream
+            // CEP in-process (cierra el wiring del módulo huérfano).
+            let mut intel_stream = EventStream::new("agent-lifecycle".to_string());
+            intel_stream.add_processor(Box::new(SeverityLogProcessor));
+            let intel_stream = Arc::new(intel_stream);
+
             // Consumer Redis: XREAD BLOCK → dispatch al hub (eventos de
             // otros procesos también alimentan los stats).
             if let Ok(redis_url) = std::env::var("REDIS_URL") {
@@ -136,7 +199,11 @@ pub fn init() -> Arc<SidecarEvents> {
                 tracing::info!("event bus: sin REDIS_URL — solo dispatch local (sin stream)");
             }
 
-            Arc::new(SidecarEvents { hub, stats })
+            Arc::new(SidecarEvents {
+                hub,
+                stats,
+                intel_stream,
+            })
         })
         .clone()
 }
@@ -163,6 +230,39 @@ pub fn publish_agent_completed(
     // XADD falle o Redis no esté configurado.
     events.hub.dispatch(&event);
 
+    // realtime_intelligence EventStream: el mismo evento alimenta el
+    // stream CEP — fallos de agentes escalan a logs warn/error.
+    let intel_event = IntelEvent {
+        id: format!("intel-{}-{}", task_id, agent_name),
+        event_type: if success {
+            EventType::SystemMetric
+        } else {
+            EventType::ApplicationError
+        },
+        severity: if success {
+            EventSeverity::Info
+        } else {
+            EventSeverity::Error
+        },
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        source: "subagent-orchestrator".to_string(),
+        payload: IntelPayload {
+            data: json!({
+                "summary": format!("agent {} ({}) {}", agent_name, task_type, if success { "ok" } else { "FAILED" }),
+                "task_id": task_id,
+                "agent_name": agent_name,
+                "task_type": task_type,
+                "success": success,
+                "execution_time_ms": execution_time_ms,
+            }),
+            metadata: HashMap::new(),
+        },
+        correlation_id: Some(task_id.to_string()),
+        causation_id: None,
+    };
+    // publish es síncrono y barato (processors en memoria) — nunca bloquea.
+    let _ = events.intel_stream.publish(intel_event);
+
     if let Ok(redis_url) = std::env::var("REDIS_URL") {
         if !redis_url.trim().is_empty() {
             let url = redis_url;
@@ -186,6 +286,23 @@ pub fn publish_agent_completed(
     }
 }
 
+/// Percentiles reales sobre las muestras observadas (nearest-rank).
+/// Devuelve (p50, p95, p99) en ms; `None` si no hay muestras — nunca
+/// se inventa un número para agentes sin datos.
+fn latency_percentiles(samples: &VecDeque<u64>) -> (Option<u64>, Option<u64>, Option<u64>) {
+    if samples.is_empty() {
+        return (None, None, None);
+    }
+    let mut sorted: Vec<u64> = samples.iter().copied().collect();
+    sorted.sort_unstable();
+    let pick = |pct: f64| -> u64 {
+        // nearest-rank: ceil(p/100 * n) - 1
+        let rank = ((pct / 100.0) * sorted.len() as f64).ceil() as usize;
+        sorted[rank.saturating_sub(1).min(sorted.len() - 1)]
+    };
+    (Some(pick(50.0)), Some(pick(95.0)), Some(pick(99.0)))
+}
+
 /// Snapshot de capacidad por agente — una fila por agente con métricas
 /// reales acumuladas del bus: ejecuciones, éxitos, fallos, tasa de éxito,
 /// latencia promedio y `capacity_pct` (éxito% sobre ejecuciones con
@@ -205,6 +322,7 @@ pub fn capacity_snapshot() -> Value {
             } else {
                 None
             };
+            let (p50, p95, p99) = latency_percentiles(&s.latencies_ms);
             json!({
                 "agent": name,
                 "executions": s.executions,
@@ -214,6 +332,10 @@ pub fn capacity_snapshot() -> Value {
                 "success_rate": success_rate,
                 "capacity_pct": success_rate.map(|r| r * 100.0),
                 "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
+                "p50_ms": p50,
+                "p95_ms": p95,
+                "p99_ms": p99,
+                "latency_samples": s.latencies_ms.len(),
                 "last_event_at": s.last_ts,
             })
         })

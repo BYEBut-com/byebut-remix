@@ -1065,7 +1065,7 @@ impl SubagentOrchestrator {
         // secuestrar un agente pedido explícitamente. Con agent_name dado se
         // resuelve directo en el else (rule-based) sin pagar el HTTP.
         let prediction_start = std::time::Instant::now();
-        let (agent_name, prediction_used) =
+        let (agent_name, _prediction_used) =
             if requested_agent.is_none() && self.prediction_bridge.is_some() {
             // Extraer dominio para predicción
             let domain = self.registry.extract_domain_from_task(&task.task_type);
@@ -1183,6 +1183,7 @@ impl SubagentOrchestrator {
                 );
             }
         };
+        let routing_ms = prediction_start.elapsed().as_millis() as u64;
 
         if !self.agents.contains_key(&agent_name) {
             return SubagentResult::failure(
@@ -1199,6 +1200,7 @@ impl SubagentOrchestrator {
         // vía PredictionBridge (:8087 /agent-performance) y puede
         // sobreescribir la elección. Nunca toca routing explícito
         // (requested_agent) ni keywords específicos (esos ganan antes).
+        let instinct_start = std::time::Instant::now();
         let instinct_decision = if requested_agent.is_none() {
             match &self.prediction_bridge {
                 Some(bridge) => {
@@ -1210,6 +1212,7 @@ impl SubagentOrchestrator {
         } else {
             None
         };
+        let instinct_ms = instinct_start.elapsed().as_millis() as u64;
         if let Some(decision) = &instinct_decision {
             if decision.overridden {
                 tracing::info!(
@@ -1240,6 +1243,8 @@ impl SubagentOrchestrator {
             }
         }
 
+        let cache_check_ms = cache_check_start.elapsed().as_millis() as u64;
+
         // 2. Consultar PredictionBridge para routing optimizado
         // Se guarda la predicción completa (score+confidence) para reportar
         // el outcome real a /predictions/feedback tras la ejecución.
@@ -1268,6 +1273,7 @@ impl SubagentOrchestrator {
         // Se usa para enriquecer el resultado y cerrar el loop con
         // record_timing_feedback tras la ejecución (predicho vs real).
         let mut timing_prediction: Option<(f64, f64)> = None;
+        let step_timing_start = std::time::Instant::now();
         if let Some(bridge) = &self.prediction_bridge {
             match bridge.predict_step_timing(&task.task_type).await {
                 Ok(Some((ms, conf))) => timing_prediction = Some((ms, conf)),
@@ -1277,6 +1283,7 @@ impl SubagentOrchestrator {
                 }
             }
         }
+        let step_timing_ms = step_timing_start.elapsed().as_millis() as u64;
 
         tracing::info!(task_type = %task.task_type, agent_name = %agent_name, prediction_latency_ms = ?prediction_latency, "Executing task");
 
@@ -1293,7 +1300,8 @@ impl SubagentOrchestrator {
         } else {
             None
         };
-        tracing::debug!(predictor_latency_ms = predictor_start.elapsed().as_millis(), "Prediction check completed");
+        let predictor_ms = predictor_start.elapsed().as_millis() as u64;
+        tracing::debug!(predictor_latency_ms = predictor_ms, "Prediction check completed");
 
         // 4. Verificar riesgo crítico
         if let Some(predictor) = &self.predictor {
@@ -1316,7 +1324,10 @@ impl SubagentOrchestrator {
         // la médula decide write_intent. Con BYEBUT_NERVIO_GATE=on un
         // reject bloquea la ejecución; si no, queda registrado en
         // .nervio/decisions.jsonl y sigue. Fail-open si :8080 cae.
-        if !nervio_hook::maybe_intent(task, &agent_name).await {
+        let nervio_intent_start = std::time::Instant::now();
+        let nervio_admitted = nervio_hook::maybe_intent(task, &agent_name).await;
+        let nervio_intent_ms = nervio_intent_start.elapsed().as_millis() as u64;
+        if !nervio_admitted {
             return SubagentResult::failure(
                 task.task_id.clone(),
                 agent_name,
@@ -1341,6 +1352,7 @@ impl SubagentOrchestrator {
         tracing::info!(agent_latency_ms = agent_latency, success = result.success, "Agent execution completed");
 
         // Fase 4: Carbon Footprint - Registrar métricas de carbon
+        let hooks_start = std::time::Instant::now();
         self.carbon_engine.record_execution(&agent_name, agent_latency as u64);
 
         // Knowledge flywheel: ejecución exitosa → ejemplo SFT al dataset
@@ -1359,18 +1371,22 @@ impl SubagentOrchestrator {
         // .nervio/events.jsonl vía :8080 — telemetría del enjambre en el
         // sistema nervioso. Fire-and-forget, nunca bloquea.
         nervio_hook::maybe_report(task, &agent_name, &result);
+        let hooks_ms = hooks_start.elapsed().as_millis() as u64;
 
         // 5. Guardar resultado en caché Redis (Fase 2: Scalability)
+        let mut cache_write_ms = 0u64;
         if let Some(cache) = &self.cache {
             if result.success {
                 let cache_write_start = std::time::Instant::now();
                 let cache_key = format!("{}{}:{}", keys::AGENT_RESULT, task.task_id, agent_name);
                 let _ = cache.set_with_ttl(&cache_key, &result, 300).await; // 5 minutos TTL
-                tracing::debug!(cache_write_latency_ms = cache_write_start.elapsed().as_millis(), "Cached result for task");
+                cache_write_ms = cache_write_start.elapsed().as_millis() as u64;
+                tracing::debug!(cache_write_latency_ms = cache_write_ms, "Cached result for task");
             }
         }
 
         // 6. Feedback real a PredictionBridge → :8087 /agent-performance/record.
+        let feedback_start = std::time::Instant::now();
         // Cierra el loop predict→execute→learn: las próximas predicciones de
         // este (agent, task_type) usan métricas reales, no priors.
         if let Some(bridge) = &self.prediction_bridge {
@@ -1482,6 +1498,8 @@ impl SubagentOrchestrator {
             }
         }
 
+        let feedback_ms = feedback_start.elapsed().as_millis() as u64;
+
         // 7. Enriquecer resultado con metadata de predicción + next_steps.
         // next_steps: sugerencias de continuación concretas y ejecutables —
         // el humano (o el propio swarm) puede encadenar el siguiente paso sin
@@ -1513,6 +1531,39 @@ impl SubagentOrchestrator {
                 );
             }
             result_value.insert("next_steps".to_string(), serde_json::json!(steps));
+
+            // Desglose de latencia por etapa — todo medido con Instant,
+            // nada estimado. unattributed_ms es el residual honesto:
+            // serialización, enrich y lo que no se pudo atribuir.
+            let total_so_far = start.elapsed().as_millis() as u64;
+            let known_ms: u64 = routing_ms
+                + instinct_ms
+                + cache_check_ms
+                + prediction_latency.map(|v| v as u64).unwrap_or(0)
+                + step_timing_ms
+                + predictor_ms
+                + nervio_intent_ms
+                + agent_latency as u64
+                + hooks_ms
+                + cache_write_ms
+                + feedback_ms;
+            result_value.insert(
+                "stage_timings_ms".to_string(),
+                serde_json::json!({
+                    "routing": routing_ms,
+                    "agent_instinct": instinct_ms,
+                    "cache_check": cache_check_ms,
+                    "agent_perf_predict": prediction_latency.map(|v| v as u64),
+                    "step_timing_predict": step_timing_ms,
+                    "predictor": predictor_ms,
+                    "nervio_intent": nervio_intent_ms,
+                    "agent_execute": agent_latency as u64,
+                    "post_hooks": hooks_ms,
+                    "cache_write": cache_write_ms,
+                    "bridge_feedback": feedback_ms,
+                    "unattributed": total_so_far.saturating_sub(known_ms),
+                }),
+            );
         }
 
         let total_latency = start.elapsed().as_millis();
