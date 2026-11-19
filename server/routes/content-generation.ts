@@ -290,6 +290,8 @@ Copy (sin explicaciones, solo el texto):`;
       correlation_id: correlationId,
     });
   }
+
+  return;
 });
 
 function getAspectRatioForPlatform(platform: string, contentType?: string): string {

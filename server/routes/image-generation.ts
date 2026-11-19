@@ -270,6 +270,8 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error generating image:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -305,6 +307,8 @@ router.get('/:id', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error fetching image:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -360,6 +364,8 @@ router.get('/', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error listing images:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -395,6 +401,8 @@ router.delete('/:id', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error deleting image:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 export default router;

@@ -105,6 +105,8 @@ router.get('/', async (req: Request, res: Response) => {
     logger.error('wiring-audit failed', { error });
     res.status(503).json({ error: 'Wiring audit unavailable', detail: String(error) });
   }
+
+  return;
 });
 
 router.get('/summary', async (_req: Request, res: Response) => {
@@ -129,6 +131,8 @@ router.get('/run', async (req: Request, res: Response) => {
     logger.error('wiring-audit run failed', { error });
     res.status(503).json({ error: 'Wiring audit failed', detail: String(error) });
   }
+
+  return;
 });
 
 export default router;

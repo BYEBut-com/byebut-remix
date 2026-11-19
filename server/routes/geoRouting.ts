@@ -80,6 +80,8 @@ router.get('/routing', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**
@@ -109,6 +111,8 @@ router.post('/routing/by-ip', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**
@@ -159,6 +163,8 @@ router.get('/regions/:id', (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 // ─── Admin Endpoints ────────────────────────────────────────────────────────
@@ -197,6 +203,8 @@ router.post('/regions/:id/enable', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**
@@ -232,6 +240,8 @@ router.post('/failover', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**
@@ -299,6 +309,8 @@ router.post('/cdn/purge', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**
@@ -362,6 +374,8 @@ router.post('/replication/promote', async (req, res) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 export default router;

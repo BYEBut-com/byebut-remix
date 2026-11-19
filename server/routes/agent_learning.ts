@@ -960,6 +960,8 @@ router.post('/feedback', async (req, res) => {
   } else {
     res.status(404).json({ error: 'Learning record not found' });
   }
+
+  return;
 });
 
 /**

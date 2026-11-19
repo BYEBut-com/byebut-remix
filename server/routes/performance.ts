@@ -57,6 +57,8 @@ router.post('/report', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Unknown error',
     });
   }
+
+  return;
 });
 
 /**

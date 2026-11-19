@@ -125,6 +125,8 @@ router.post(
         message: 'Failed to invite member',
       });
     }
+
+    return;
   }
 );
 
@@ -172,6 +174,8 @@ router.get('/', requireAccountAccess(), async (req, res) => {
       message: 'Failed to list members',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -264,6 +268,8 @@ router.put('/:id', validate(UpdateMemberSchema), async (req, res) => {
       message: 'Failed to update member',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -352,6 +358,8 @@ router.delete('/:id', async (req, res) => {
       message: 'Failed to remove member',
     });
   }
+
+  return;
 });
 
 export default router;

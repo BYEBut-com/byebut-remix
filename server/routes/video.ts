@@ -98,6 +98,8 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     logger.error('[VideoGen] Unexpected error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -152,6 +154,8 @@ router.post('/upload', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error uploading video:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -187,6 +191,8 @@ router.get('/:videoId', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error fetching video:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -241,6 +247,8 @@ router.put('/:videoId/schedule', verifyAuth, async (req: Request, res: Response)
     logger.error('Error scheduling video:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -290,6 +298,8 @@ router.get('/', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error listing videos:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**
@@ -325,6 +335,8 @@ router.delete('/:videoId', verifyAuth, async (req: Request, res: Response) => {
     logger.error('Error deleting video:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
+
+  return;
 });
 
 /**

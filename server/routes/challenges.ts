@@ -86,6 +86,8 @@ router.put(
     const updates = req.body;
     const challenge = await simulatorService.updateChallenge(req.user!.id, id, updates);
     res.json({ challenge });
+
+    return;
   })
 );
 
@@ -101,6 +103,8 @@ router.delete(
     if (!id) return res.status(400).json({ error: 'id is required' });
     await simulatorService.deleteChallenge(req.user!.id, id);
     res.json({ message: 'Challenge deleted successfully' });
+
+    return;
   })
 );
 

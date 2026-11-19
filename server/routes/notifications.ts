@@ -84,6 +84,8 @@ router.post('/send', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -167,6 +169,8 @@ router.post('/slack', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -202,6 +206,8 @@ router.post('/email', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+
+  return;
 });
 
 export default router;

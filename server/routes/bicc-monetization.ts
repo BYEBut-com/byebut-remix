@@ -216,6 +216,8 @@ router.get('/usage/:tenantId', (req: Request, res: Response) => {
       total_due: Number(total_invoice_usd.toFixed(2)),
     },
   });
+
+  return;
 });
 
 /**
@@ -253,6 +255,8 @@ router.post('/provision', (req: Request, res: Response) => {
     tier: BICC_TIERS[validTier],
     bicc_cache_endpoint: `http://127.0.0.1:4040/api/bicc/${tenant_id}`,
   });
+
+  return;
 });
 
 export default router;

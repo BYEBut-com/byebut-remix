@@ -209,6 +209,8 @@ export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
         message: error instanceof Error ? error.message : 'JWT verification failed',
       });
     }
+
+    return;
   };
 }
 

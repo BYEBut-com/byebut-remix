@@ -22,6 +22,8 @@ router.get(
       .order('created_at', { ascending: false });
     if (error) return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
     res.status(200).json({ agreements: agreements || [] });
+
+    return;
   })
 );
 
@@ -54,6 +56,8 @@ router.post(
       .single();
     if (error) return res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
     res.status(201).json({ message: 'Family agreement created successfully', agreement });
+
+    return;
   })
 );
 
@@ -73,6 +77,8 @@ router.put(
     if (!agreement)
       return res.status(404).json({ error: 'UPDATE_FAILED', message: 'Resource not found' });
     res.status(200).json({ message: 'Family agreement updated successfully', agreement });
+
+    return;
   })
 );
 

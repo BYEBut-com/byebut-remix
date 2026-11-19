@@ -141,6 +141,8 @@ router.post(
         error: 'Failed to analyze molecular structure',
       });
     }
+
+    return;
   })
 );
 
@@ -196,6 +198,8 @@ router.post(
         error: 'Failed to simulate physics',
       });
     }
+
+    return;
   })
 );
 
@@ -246,6 +250,8 @@ router.post(
         error: 'Failed to convert code to energy',
       });
     }
+
+    return;
   })
 );
 
@@ -342,6 +348,8 @@ router.post(
         error: 'Failed to batch simulate',
       });
     }
+
+    return;
   })
 );
 
@@ -425,6 +433,8 @@ router.post(
         error: 'Failed to export ESG certificate',
       });
     }
+
+    return;
   })
 );
 

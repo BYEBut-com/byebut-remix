@@ -86,6 +86,8 @@ router.put('/members/:id', async (req: Request, res: Response) => {
     console.error('[Members] Update error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update family member' });
   }
+
+  return;
 });
 
 /**

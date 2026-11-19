@@ -132,6 +132,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch hologram data' });
     }
+
+    return;
   })
 );
 
@@ -195,6 +197,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to explore time-space' });
     }
+
+    return;
   })
 );
 
@@ -280,6 +284,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to execute command' });
     }
+
+    return;
   })
 );
 
@@ -360,6 +366,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch environment' });
     }
+
+    return;
   })
 );
 
@@ -429,6 +437,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update settings' });
     }
+
+    return;
   })
 );
 

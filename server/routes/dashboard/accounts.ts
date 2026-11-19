@@ -143,6 +143,8 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
       message: 'Failed to create account',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -221,6 +223,8 @@ router.get('/', async (req, res) => {
       message: 'Failed to list accounts',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -276,6 +280,8 @@ router.get('/:id', requireAccountAccess(), async (req, res) => {
       message: 'Failed to get account',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -341,6 +347,8 @@ router.put(
         message: 'Failed to update account',
       });
     }
+
+    return;
   }
 );
 
@@ -398,6 +406,8 @@ router.delete(
         message: 'Failed to delete account',
       });
     }
+
+    return;
   }
 );
 

@@ -74,6 +74,8 @@ router.post('/run-migrations', async (req: Request, res: Response) => {
       details: error.message,
     });
   }
+
+  return;
 });
 
 export default router;

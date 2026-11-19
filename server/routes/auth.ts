@@ -210,6 +210,8 @@ router.post(
         : null,
       user: data.user,
     });
+
+    return;
   })
 );
 
@@ -452,6 +454,8 @@ router.post(
     await auditLog(supabaseAdmin, auditEntry);
 
     res.status(200).json(result);
+
+    return;
   })
 );
 
@@ -494,6 +498,8 @@ router.post(
     await auditLog(supabaseAdmin, auditEntry);
 
     res.status(200).json(result);
+
+    return;
   })
 );
 
@@ -536,6 +542,8 @@ router.post(
     await auditLog(supabaseAdmin, auditEntry);
 
     res.status(200).json(result);
+
+    return;
   })
 );
 
@@ -594,6 +602,8 @@ router.get(
         error: message,
       });
     }
+
+    return;
   })
 );
 
@@ -665,6 +675,8 @@ router.get(
         error: message,
       });
     }
+
+    return;
   })
 );
 
@@ -778,6 +790,8 @@ router.post(
         device_id: device.device_id,
       },
     });
+
+    return;
   })
 );
 

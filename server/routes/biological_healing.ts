@@ -297,6 +297,8 @@ router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => 
     logger.error('Checkpoint error', error);
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // POST /api/v1/biological/mitochondrial/apoptosis
@@ -366,6 +368,8 @@ router.post(
       logger.error('Manual apoptosis error', error);
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -443,6 +447,8 @@ router.post('/apoptosis', apoptosisRateLimiter, async (req: Request, res: Respon
     logger.error('Manual apoptosis error', error);
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // GET /api/v1/biological/octopus/status
@@ -477,6 +483,8 @@ router.post('/octopus/distribute', async (req: Request, res: Response) => {
     logger.error('Octopus distribute error', error);
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // GET /api/v1/biological/shark/status
@@ -536,6 +544,8 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
     logger.error('Shark scan error', error);
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // GET /api/v1/biological/immune/status
@@ -598,6 +608,8 @@ router.get('/audit-logs', async (req: Request, res: Response) => {
     logger.error('Audit logs error', error);
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // DEPRECATED: Use specific metric endpoints (/mitochondrial/health, /metrics/history, /metrics/trending)
@@ -678,6 +690,8 @@ router.post('/metrics/history', extractTenantId, async (req: Request, res: Respo
     logger.error('Historical metrics error', error, { user_id: userId });
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 /**
@@ -713,6 +727,8 @@ router.get('/metrics/trending', extractTenantId, async (req: Request, res: Respo
     logger.error('Trending metrics error', error, { user_id: userId });
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 // === PHASE 5: PREDICTIVE DEGRADATION ===
@@ -760,6 +776,8 @@ router.post(
       logger.error('Prediction error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -812,6 +830,8 @@ router.get(
       logger.error('Predictions cache error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -849,6 +869,8 @@ router.get(
       logger.error('List policies error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -911,6 +933,8 @@ router.post(
       logger.error('Create policy error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -950,6 +974,8 @@ router.post(
       logger.error('Policy simulation error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -1024,6 +1050,8 @@ router.post(
       logger.error('Policy execution error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -1071,6 +1099,8 @@ router.post('/organizations/create', requireMultiTenant, async (req: Request, re
     logger.error('Create organization error', error, { user_id: userId });
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 /**
@@ -1100,6 +1130,8 @@ router.get('/organizations/my', requireMultiTenant, async (req: Request, res: Re
     logger.error('List organizations error', error, { user_id: userId });
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });
 
 /**
@@ -1142,6 +1174,8 @@ router.get(
       logger.error('List members error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -1199,6 +1233,8 @@ router.post(
       logger.error('Invite member error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
+
+    return;
   }
 );
 
@@ -1293,4 +1329,6 @@ router.post('/apoptosis', apoptosisRateLimiter, async (req: Request, res: Respon
     logger.error('Apoptosis error (deprecated endpoint)', error, { user_id: userId });
     res.status(503).json({ error: 'Service unavailable' });
   }
+
+  return;
 });

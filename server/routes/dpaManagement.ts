@@ -45,6 +45,8 @@ router.get('/providers', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -75,6 +77,8 @@ router.get('/providers/:providerName', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -118,6 +122,8 @@ router.put('/providers/:providerName', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -150,6 +156,8 @@ router.get('/alerts', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 export default router;

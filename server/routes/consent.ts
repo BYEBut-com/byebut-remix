@@ -224,6 +224,8 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
     logger.error('[Consent] Send verification email error', error);
     res.status(500).json({ error: 'SEND_EMAIL_FAILED' });
   }
+
+  return;
 });
 
 /**
@@ -286,6 +288,8 @@ router.post('/verify-email', async (req: Request, res: Response) => {
     logger.error('[Consent] Verify email error', error);
     res.status(500).json({ error: 'VERIFY_FAILED' });
   }
+
+  return;
 });
 
 // ────────────────────────────────────────────────────────────────────────────

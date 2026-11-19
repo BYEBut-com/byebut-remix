@@ -174,6 +174,8 @@ router.get('/payment/:id', optionalAuth, async (req: Request, res: Response) => 
       message: error instanceof Error ? error.message : 'Failed to fetch payment',
     });
   }
+
+  return;
 });
 
 // ─── Webhook Receiver ───────────────────────────────────────────────────────
@@ -270,6 +272,8 @@ router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) 
       request_id: requestId,
     });
   }
+
+  return;
 });
 
 export default router;

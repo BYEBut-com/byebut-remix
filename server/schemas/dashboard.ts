@@ -398,6 +398,8 @@ export function validate(schema: z.ZodSchema, source: 'body' | 'query' | 'params
         message: 'Validation failed unexpectedly',
       });
     }
+
+    return;
   };
 }
 

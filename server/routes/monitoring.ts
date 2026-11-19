@@ -167,6 +167,8 @@ router.get('/devices/:deviceId', (req: Request, res: Response) => {
       error: error.message,
     });
   }
+
+  return;
 });
 
 // ============================================

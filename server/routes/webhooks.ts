@@ -66,6 +66,8 @@ router.post('/track', async (req: Request, res: Response) => {
     console.error('[Webhooks] Track error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to track webhook event' });
   }
+
+  return;
 });
 
 /**
@@ -118,6 +120,8 @@ router.get('/logs', async (req: Request, res: Response) => {
     console.error('[Webhooks] Logs error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch webhook logs' });
   }
+
+  return;
 });
 
 export default router;

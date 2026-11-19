@@ -46,6 +46,8 @@ router.post('/errors/detect', async (req: Request, res: Response) => {
     logger.error('Failed to detect error', { error });
     res.status(500).json({ error: 'Failed to detect error' });
   }
+
+  return;
 });
 
 /**
@@ -73,6 +75,8 @@ router.get('/feedback', async (req: Request, res: Response) => {
     logger.error('Failed to get feedback', { error });
     res.status(500).json({ error: 'Failed to get feedback' });
   }
+
+  return;
 });
 
 /**
@@ -114,6 +118,8 @@ router.post('/suggestions/:id/apply', async (req: Request, res: Response) => {
     logger.error('Failed to apply suggestion', { error });
     res.status(500).json({ error: 'Failed to apply suggestion' });
   }
+
+  return;
 });
 
 /**

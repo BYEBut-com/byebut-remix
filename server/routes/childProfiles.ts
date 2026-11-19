@@ -50,6 +50,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch child profiles' });
     }
+
+    return;
   })
 );
 
@@ -143,6 +145,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create child profile' });
     }
+
+    return;
   })
 );
 
@@ -175,6 +179,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch child profile' });
     }
+
+    return;
   })
 );
 
@@ -264,6 +270,8 @@ router.put(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update child profile' });
     }
+
+    return;
   })
 );
 
@@ -315,6 +323,8 @@ router.delete(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to delete child profile' });
     }
+
+    return;
   })
 );
 

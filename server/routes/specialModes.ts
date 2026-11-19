@@ -23,6 +23,8 @@ router.get(
       .order('created_at', { ascending: false });
     if (error) return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
     res.status(200).json({ modes: modes || [] });
+
+    return;
   })
 );
 
@@ -72,6 +74,8 @@ router.post(
       .single();
     if (error) return res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
     res.status(201).json({ message: 'Special mode created successfully', mode });
+
+    return;
   })
 );
 
@@ -87,6 +91,8 @@ router.put(
       .single();
     if (error) return res.status(400).json({ error: 'ACTIVATE_FAILED', message: error.message });
     res.status(200).json({ message: 'Special mode activated', mode });
+
+    return;
   })
 );
 
@@ -102,6 +108,8 @@ router.put(
       .single();
     if (error) return res.status(400).json({ error: 'DEACTIVATE_FAILED', message: error.message });
     res.status(200).json({ message: 'Special mode deactivated', mode });
+
+    return;
   })
 );
 

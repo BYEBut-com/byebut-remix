@@ -53,6 +53,8 @@ router.post(
     if (!id) return res.status(400).json({ error: 'id is required' });
     const reward = await simulatorService.approveReward(req.user!.id, id);
     res.json({ reward });
+
+    return;
   })
 );
 

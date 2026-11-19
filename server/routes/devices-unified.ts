@@ -435,6 +435,8 @@ router.get('/list', requireAuth, optionalTenant, async (req: Request, res: Respo
       message: 'An unexpected error occurred',
     });
   }
+
+  return;
 });
 
 /**

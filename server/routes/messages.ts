@@ -65,6 +65,8 @@ router.post(
     if (!id) return res.status(400).json({ error: 'id is required' });
     const message = await simulatorService.claimMessageCoins(req.user!.id, id);
     res.json({ message });
+
+    return;
   })
 );
 
@@ -82,6 +84,8 @@ router.post(
     const { reply } = req.body;
     const message = await simulatorService.replyToMessage(req.user!.id, id, reply.trim());
     res.json({ message });
+
+    return;
   })
 );
 

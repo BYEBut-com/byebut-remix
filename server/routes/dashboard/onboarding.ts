@@ -104,6 +104,8 @@ router.post('/qr', validate(GenerateQRSchema), requireAccountAccess(), async (re
       message: 'Failed to generate QR code',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -175,6 +177,8 @@ router.post('/pin', validate(GeneratePINSchema), requireAccountAccess(), async (
       message: 'Failed to generate PIN code',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -279,6 +283,8 @@ router.post(
         message: 'Failed to verify onboarding',
       });
     }
+
+    return;
   }
 );
 
@@ -465,6 +471,8 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
       message: 'Failed to register device',
     });
   }
+
+  return;
 });
 
 export default router;

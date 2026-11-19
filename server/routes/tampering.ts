@@ -57,6 +57,8 @@ function validateTamperingReport(req: Request, res: Response, next: Function) {
   }
 
   next();
+
+  return;
 }
 
 // ─── Routes ─────────────────────────────────────────────────────────────────
@@ -215,6 +217,8 @@ router.post(
         message: 'Failed to process tampering report',
       });
     }
+
+    return;
   }
 );
 
@@ -304,6 +308,8 @@ router.get('/tampering-events', requireDeviceAuth, async (req: Request, res: Res
       message: 'Failed to fetch tampering events',
     });
   }
+
+  return;
 });
 
 export default router;

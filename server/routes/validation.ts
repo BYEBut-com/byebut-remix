@@ -98,6 +98,8 @@ router.post('/validate-document', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Failed to validate document',
     });
   }
+
+  return;
 });
 
 /**
@@ -154,6 +156,8 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
       message: error instanceof Error ? error.message : 'Failed to fetch identification types',
     });
   }
+
+  return;
 });
 
 /**
@@ -185,6 +189,8 @@ router.post('/format-document', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Failed to format document',
     });
   }
+
+  return;
 });
 
 /**
@@ -215,6 +221,8 @@ router.post('/encrypt-document', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Failed to encrypt document',
     });
   }
+
+  return;
 });
 
 /**
@@ -245,6 +253,8 @@ router.post('/decrypt-document', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Failed to decrypt document',
     });
   }
+
+  return;
 });
 
 /**

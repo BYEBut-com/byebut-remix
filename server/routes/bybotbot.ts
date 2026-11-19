@@ -33,6 +33,8 @@ const requireAuth = (req: Request, res: Response, next: Function) => {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
+
+  return;
 };
 
 router.use(requireAuth);
@@ -280,6 +282,8 @@ router.get('/memory/search', async (req: Request, res: Response) => {
       message: error.message,
     });
   }
+
+  return;
 });
 
 /**

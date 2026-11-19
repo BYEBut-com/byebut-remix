@@ -37,6 +37,8 @@ router.post('/markets', async (req: Request, res: Response) => {
     logger.error('Failed to create market', { error });
     res.status(500).json({ error: 'Failed to create market' });
   }
+
+  return;
 });
 
 /**
@@ -77,6 +79,8 @@ router.get('/markets/:id', async (req: Request, res: Response) => {
     logger.error('Failed to get market', { error });
     res.status(500).json({ error: 'Failed to get market' });
   }
+
+  return;
 });
 
 /**
@@ -136,6 +140,8 @@ router.post('/bets', async (req: Request, res: Response) => {
     logger.error('Failed to place bet', { error });
     res.status(500).json({ error: 'Failed to place bet' });
   }
+
+  return;
 });
 
 /**
@@ -155,6 +161,8 @@ router.get('/bets', async (req: Request, res: Response) => {
     logger.error('Failed to get user bets', { error });
     res.status(500).json({ error: 'Failed to get user bets' });
   }
+
+  return;
 });
 
 /**
@@ -174,6 +182,8 @@ router.get('/roi', async (req: Request, res: Response) => {
     logger.error('Failed to calculate ROI', { error });
     res.status(500).json({ error: 'Failed to calculate ROI' });
   }
+
+  return;
 });
 
 // ============ MARKET RESOLUTION ============
@@ -197,6 +207,8 @@ router.post('/markets/:id/resolve', async (req: Request, res: Response) => {
     logger.error('Failed to resolve market', { error });
     res.status(500).json({ error: 'Failed to resolve market' });
   }
+
+  return;
 });
 
 export default router;

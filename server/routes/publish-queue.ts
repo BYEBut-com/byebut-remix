@@ -136,6 +136,8 @@ router.post('/queue/enqueue', requireAuth, async (req: Request, res: Response) =
     });
     res.status(500).json({ error: 'Enqueue failed', correlation_id: correlationId });
   }
+
+  return;
 });
 
 /**
@@ -175,6 +177,8 @@ router.get('/queue/status', requireAuth, async (req: Request, res: Response) => 
   } catch (error) {
     res.status(500).json({ error: 'Query failed' });
   }
+
+  return;
 });
 
 /**
@@ -310,6 +314,8 @@ router.post('/queue/process', async (req: Request, res: Response) => {
     });
     res.status(500).json({ error: 'Process job failed', correlation_id: correlationId });
   }
+
+  return;
 });
 
 /**

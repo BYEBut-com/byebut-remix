@@ -99,6 +99,8 @@ router.put(
         error: error.message || 'Failed to update profile',
       });
     }
+
+    return;
   })
 );
 
@@ -165,6 +167,8 @@ router.get(
         error: error.message || 'Failed to get profile',
       });
     }
+
+    return;
   })
 );
 
@@ -219,6 +223,8 @@ router.get(
         error: error.message || 'Failed to check onboarding status',
       });
     }
+
+    return;
   })
 );
 

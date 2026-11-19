@@ -122,6 +122,8 @@ router.get('/version', async (req: Request, res: Response) => {
       message: 'Failed to fetch version information',
     });
   }
+
+  return;
 });
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -274,6 +276,8 @@ router.get('/download/:version', async (req: DownloadRequest, res: Response) => 
       message: 'Failed to download binary',
     });
   }
+
+  return;
 });
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -351,6 +355,8 @@ router.post('/verify-integrity', async (req: Request, res: Response) => {
       message: 'Failed to record integrity verification',
     });
   }
+
+  return;
 });
 
 export default router;

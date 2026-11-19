@@ -67,6 +67,8 @@ router.get(
     }
     const contract = await performanceBillingService.getPerformanceContract(id);
     res.status(200).json(contract);
+
+    return;
   })
 );
 
@@ -84,6 +86,8 @@ router.post(
     }
     await performanceBillingService.activatePerformanceContract(id);
     res.status(200).json({ status: 'activated', contract_id: id });
+
+    return;
   })
 );
 

@@ -67,6 +67,8 @@ router.get(
     }
     const project = await consultingService.getConsultingProject(id);
     res.status(200).json(project);
+
+    return;
   })
 );
 
@@ -83,6 +85,8 @@ router.post(
     }
     await consultingService.startConsultingProject(id);
     res.status(200).json({ status: 'started', project_id: id });
+
+    return;
   })
 );
 
@@ -102,6 +106,8 @@ router.post(
       ...req.body,
     });
     res.status(200).json(project);
+
+    return;
   })
 );
 
@@ -121,6 +127,8 @@ router.post(
       ...req.body,
     });
     res.status(200).json(project);
+
+    return;
   })
 );
 
@@ -137,6 +145,8 @@ router.post(
     }
     const invoiceInfo = await consultingService.generateProjectInvoice(id);
     res.status(200).json(invoiceInfo);
+
+    return;
   })
 );
 

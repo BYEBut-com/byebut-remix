@@ -72,6 +72,8 @@ router.post(
         error: 'Internal server error',
       });
     }
+
+    return;
   }
 );
 
@@ -103,6 +105,8 @@ router.get('/export/:exportId/progress', async (req: Request, res: Response) => 
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 /**
@@ -134,6 +138,8 @@ router.get('/export/:exportId/download', async (req: Request, res: Response) => 
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -182,6 +188,8 @@ router.post(
         error: 'Internal server error',
       });
     }
+
+    return;
   }
 );
 
@@ -212,6 +220,8 @@ router.post('/deletion/:requestId/cancel', async (req: Request, res: Response) =
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 /**
@@ -241,6 +251,8 @@ router.get('/deletion/:requestId/status', async (req: Request, res: Response) =>
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 export default router;

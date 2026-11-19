@@ -319,6 +319,8 @@ router.post(
 
       throw new BadRequestError('Failed to apply gamification reward');
     }
+
+    return;
   })
 );
 

@@ -55,6 +55,8 @@ router.get(
         error: error.message || 'Failed to fetch opportunities',
       });
     }
+
+    return;
   })
 );
 
@@ -112,6 +114,8 @@ router.get(
         error: error.message || 'Failed to fetch campaign',
       });
     }
+
+    return;
   })
 );
 
@@ -161,6 +165,8 @@ router.post(
         error: error.message || 'Failed to track interaction',
       });
     }
+
+    return;
   })
 );
 
@@ -197,6 +203,8 @@ router.get(
         error: error.message || 'Failed to fetch campaigns',
       });
     }
+
+    return;
   })
 );
 
@@ -237,6 +245,8 @@ router.get(
         error: error.message || 'Failed to fetch metrics',
       });
     }
+
+    return;
   })
 );
 

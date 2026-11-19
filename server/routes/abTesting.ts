@@ -83,6 +83,8 @@ router.get(
         error: error.message,
       });
     }
+
+    return;
   })
 );
 
@@ -129,6 +131,8 @@ router.get(
         error: error.message,
       });
     }
+
+    return;
   })
 );
 
@@ -171,6 +175,8 @@ router.post(
         error: error.message,
       });
     }
+
+    return;
   })
 );
 

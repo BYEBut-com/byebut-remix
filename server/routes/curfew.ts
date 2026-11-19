@@ -50,6 +50,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew rules' });
     }
+
+    return;
   })
 );
 
@@ -125,6 +127,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create curfew rule' });
     }
+
+    return;
   })
 );
 
@@ -196,6 +200,8 @@ router.put(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update curfew rule' });
     }
+
+    return;
   })
 );
 
@@ -245,6 +251,8 @@ router.delete(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to delete curfew rule' });
     }
+
+    return;
   })
 );
 
@@ -314,6 +322,8 @@ router.post(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to create curfew override' });
     }
+
+    return;
   })
 );
 
@@ -347,6 +357,8 @@ router.get(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew overrides' });
     }
+
+    return;
   })
 );
 
@@ -403,6 +415,8 @@ router.delete(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to cancel curfew override' });
     }
+
+    return;
   })
 );
 
@@ -499,6 +513,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get curfew status' });
     }
+
+    return;
   })
 );
 

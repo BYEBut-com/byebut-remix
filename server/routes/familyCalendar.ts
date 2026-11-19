@@ -22,6 +22,8 @@ router.get(
       .order('start_time', { ascending: true });
     if (error) return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
     res.status(200).json({ events: events || [] });
+
+    return;
   })
 );
 
@@ -66,6 +68,8 @@ router.post(
       .single();
     if (error) return res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
     res.status(201).json({ message: 'Calendar event created successfully', event });
+
+    return;
   })
 );
 
@@ -85,6 +89,8 @@ router.put(
     if (!event)
       return res.status(404).json({ error: 'UPDATE_FAILED', message: 'Resource not found' });
     res.status(200).json({ message: 'Calendar event updated successfully', event });
+
+    return;
   })
 );
 
@@ -104,6 +110,8 @@ router.delete(
     if (!event)
       return res.status(404).json({ error: 'DELETE_FAILED', message: 'Resource not found' });
     res.status(200).json({ message: 'Calendar event deleted successfully' });
+
+    return;
   })
 );
 

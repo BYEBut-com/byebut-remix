@@ -610,6 +610,8 @@ router.get('/payment/:paymentId', requireAuth, async (req: Request, res: Respons
       message: error instanceof Error ? error.message : 'Failed to fetch payment',
     });
   }
+
+  return;
 });
 
 /**
@@ -717,6 +719,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch subscription payments',
       });
     }
+
+    return;
   }
 );
 
@@ -777,6 +781,8 @@ router.get('/email/:payerEmail', requireAuth, async (req: Request, res: Response
       message: error instanceof Error ? error.message : 'Failed to search payments by email',
     });
   }
+
+  return;
 });
 
 /**
@@ -810,6 +816,8 @@ router.get('/metrics/revenue', requireAuth, async (req: Request, res: Response) 
       message: error instanceof Error ? error.message : 'Failed to fetch revenue metrics',
     });
   }
+
+  return;
 });
 
 /**
@@ -843,6 +851,8 @@ router.get('/metrics/approval-rate', requireAuth, async (req: Request, res: Resp
       message: error instanceof Error ? error.message : 'Failed to fetch approval rates',
     });
   }
+
+  return;
 });
 
 // ─── Refund and Cancellation Endpoints ───────────────────────────────────────
@@ -915,6 +925,8 @@ router.post('/cancel-payment', requireAuth, async (req: Request, res: Response) 
       message: error instanceof Error ? error.message : 'Failed to cancel payment',
     });
   }
+
+  return;
 });
 
 /**
@@ -1004,6 +1016,8 @@ router.post('/refund-payment', requireAuth, async (req: Request, res: Response) 
       message: error instanceof Error ? error.message : 'Failed to refund payment',
     });
   }
+
+  return;
 });
 
 /**
@@ -1087,6 +1101,8 @@ router.post('/partial-refund', requireAuth, async (req: Request, res: Response) 
       message: error instanceof Error ? error.message : 'Failed to process partial refund',
     });
   }
+
+  return;
 });
 
 /**
@@ -1139,6 +1155,8 @@ router.post('/refund-with-balance-check', requireAuth, async (req: Request, res:
       message: error instanceof Error ? error.message : 'Failed to refund',
     });
   }
+
+  return;
 });
 
 /**
@@ -1173,6 +1191,8 @@ router.get('/refund-details/:paymentId', requireAuth, async (req: Request, res: 
       message: error instanceof Error ? error.message : 'Failed to fetch refund details',
     });
   }
+
+  return;
 });
 
 /**
@@ -1202,6 +1222,8 @@ router.post('/cancel-expired', requireAuth, async (req: Request, res: Response) 
       message: error instanceof Error ? error.message : 'Failed to cancel expired payments',
     });
   }
+
+  return;
 });
 
 // ─── Card Token Endpoints ───────────────────────────────────────────────────────
@@ -1263,6 +1285,8 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
         error instanceof Error ? error.message : 'Failed to create family subscription with card',
     });
   }
+
+  return;
 });
 
 /**
@@ -1309,6 +1333,8 @@ router.post('/subscription-with-card', requireAuth, async (req: Request, res: Re
       message: error instanceof Error ? error.message : 'Failed to create subscription with card',
     });
   }
+
+  return;
 });
 
 /**
@@ -1339,6 +1365,8 @@ router.post('/validate-card-token', requireAuth, async (req: Request, res: Respo
       message: error instanceof Error ? error.message : 'Failed to validate card token',
     });
   }
+
+  return;
 });
 
 // ─── Prorating Endpoints ───────────────────────────────────────────────────────
@@ -1371,6 +1399,8 @@ router.post('/calculate-prorating', requireAuth, async (req: Request, res: Respo
       message: error instanceof Error ? error.message : 'Failed to calculate prorating',
     });
   }
+
+  return;
 });
 
 /**
@@ -1407,6 +1437,8 @@ router.post('/change-family-plan', requireAuth, async (req: Request, res: Respon
       message: error instanceof Error ? error.message : 'Failed to change family plan',
     });
   }
+
+  return;
 });
 
 /**
@@ -1444,6 +1476,8 @@ router.post('/change-enterprise-plan', requireAuth, async (req: Request, res: Re
       message: error instanceof Error ? error.message : 'Failed to change enterprise plan',
     });
   }
+
+  return;
 });
 
 // ─── Invoice Endpoints ───────────────────────────────────────────────────────
@@ -1484,6 +1518,8 @@ router.get('/invoices', requireAuth, async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Failed to fetch invoices',
     });
   }
+
+  return;
 });
 
 /**
@@ -1523,6 +1559,8 @@ router.post('/invoices/generate', requireAuth, async (req: Request, res: Respons
       message: error instanceof Error ? error.message : 'Failed to generate invoice',
     });
   }
+
+  return;
 });
 
 /**
@@ -1563,6 +1601,8 @@ router.get('/invoices/:id', requireAuth, async (req: Request, res: Response) => 
       message: error instanceof Error ? error.message : 'Failed to fetch invoice',
     });
   }
+
+  return;
 });
 
 /**
@@ -1605,6 +1645,8 @@ router.post('/invoices/:id/regenerate', requireAuth, async (req: Request, res: R
       message: error instanceof Error ? error.message : 'Failed to regenerate invoice',
     });
   }
+
+  return;
 });
 
 /**
@@ -1680,6 +1722,8 @@ router.post('/cancel-subscription', requireAuth, async (req: Request, res: Respo
       message: error instanceof Error ? error.message : 'Failed to cancel subscription',
     });
   }
+
+  return;
 });
 
 export default router;

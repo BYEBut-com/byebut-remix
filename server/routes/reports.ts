@@ -79,6 +79,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch reports' });
     }
+
+    return;
   })
 );
 
@@ -157,6 +159,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create report' });
     }
+
+    return;
   })
 );
 
@@ -189,6 +193,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch report' });
     }
+
+    return;
   })
 );
 
@@ -266,6 +272,8 @@ router.put(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update report' });
     }
+
+    return;
   })
 );
 
@@ -315,6 +323,8 @@ router.delete(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to delete report' });
     }
+
+    return;
   })
 );
 
@@ -382,6 +392,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate report' });
     }
+
+    return;
   })
 );
 
@@ -443,6 +455,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to schedule report' });
     }
+
+    return;
   })
 );
 
@@ -575,6 +589,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch released money report',
       });
     }
+
+    return;
   })
 );
 
@@ -636,6 +652,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch account money report',
       });
     }
+
+    return;
   })
 );
 
@@ -672,6 +690,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch all transactions report',
       });
     }
+
+    return;
   })
 );
 
@@ -708,6 +728,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch split payments report',
       });
     }
+
+    return;
   })
 );
 
@@ -763,6 +785,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to fetch financial dashboard',
       });
     }
+
+    return;
   })
 );
 
@@ -796,6 +820,8 @@ router.post(
         message: error instanceof Error ? error.message : 'Failed to reconcile payments',
       });
     }
+
+    return;
   })
 );
 
@@ -832,6 +858,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to calculate financial metrics',
       });
     }
+
+    return;
   })
 );
 
@@ -867,6 +895,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to export report',
       });
     }
+
+    return;
   })
 );
 
@@ -902,6 +932,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to export report',
       });
     }
+
+    return;
   })
 );
 
@@ -934,6 +966,8 @@ router.post(
         message: error instanceof Error ? error.message : 'Failed to generate daily reports',
       });
     }
+
+    return;
   })
 );
 
@@ -998,6 +1032,8 @@ router.post(
         message: error instanceof Error ? error.message : 'Failed to clean cache',
       });
     }
+
+    return;
   })
 );
 

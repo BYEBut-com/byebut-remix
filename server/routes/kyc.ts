@@ -101,6 +101,8 @@ router.post(
       tier: 1,
       estimatedReviewTime: '1-2 horas',
     });
+
+    return;
   })
 );
 
@@ -165,6 +167,8 @@ router.post(
       tier: 2,
       estimatedReviewTime: '1-2 días hábiles',
     });
+
+    return;
   })
 );
 
@@ -241,6 +245,8 @@ router.post(
       tier: 3,
       estimatedReviewTime: '2-3 días hábiles',
     });
+
+    return;
   })
 );
 
@@ -329,6 +335,8 @@ router.post(
       tier: 4,
       estimatedReviewTime: '3-5 días hábiles',
     });
+
+    return;
   })
 );
 
@@ -362,6 +370,8 @@ router.get(
       submittedAt: kycData.submittedAt,
       message: `Verificación Tier ${kycData.tier} ${kycData.status}`,
     });
+
+    return;
   })
 );
 

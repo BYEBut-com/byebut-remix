@@ -66,6 +66,8 @@ router.get(
     }
     const subscription = await dataAnalyticsService.getDataAnalyticsSubscription(id);
     res.status(200).json(subscription);
+
+    return;
   })
 );
 
@@ -82,6 +84,8 @@ router.post(
     }
     await dataAnalyticsService.activateDataAnalyticsSubscription(id);
     res.status(200).json({ status: 'activated', subscription_id: id });
+
+    return;
   })
 );
 
@@ -129,6 +133,8 @@ router.get(
       (segment as string) || 'families'
     );
     res.status(200).json(report);
+
+    return;
   })
 );
 

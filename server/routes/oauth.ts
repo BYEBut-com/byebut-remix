@@ -55,6 +55,8 @@ router.post(
         message: error instanceof Error ? error.message : 'Failed to refresh token',
       });
     }
+
+    return;
   })
 );
 
@@ -88,6 +90,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to get token status',
       });
     }
+
+    return;
   })
 );
 
@@ -121,6 +125,8 @@ router.post(
         message: error instanceof Error ? error.message : 'Failed to load token',
       });
     }
+
+    return;
   })
 );
 
@@ -165,6 +171,8 @@ router.get(
         message: error instanceof Error ? error.message : 'Failed to check configuration',
       });
     }
+
+    return;
   })
 );
 

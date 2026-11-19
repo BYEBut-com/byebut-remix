@@ -93,6 +93,8 @@ router.get(
 
     await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
     res.status(200).json(responsePayload);
+
+    return;
   })
 );
 
@@ -184,6 +186,8 @@ router.get(
 
     await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
     res.status(200).json(responsePayload);
+
+    return;
   })
 );
 
@@ -258,6 +262,8 @@ router.get(
 
     await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
     res.status(200).json(responsePayload);
+
+    return;
   })
 );
 
@@ -319,6 +325,8 @@ router.get(
 
     await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
     res.status(200).json(responsePayload);
+
+    return;
   })
 );
 

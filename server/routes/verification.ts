@@ -117,6 +117,8 @@ router.post('/generate', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -194,6 +196,8 @@ router.post('/verify', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 // ============================================
@@ -230,6 +234,8 @@ router.get('/status/:email', async (req: Request, res: Response) => {
       error: 'Internal server error',
     });
   }
+
+  return;
 });
 
 export default router;

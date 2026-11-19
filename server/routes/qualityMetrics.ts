@@ -201,6 +201,8 @@ router.get(
         message: 'Failed to get quality breakdown',
       });
     }
+
+    return;
   })
 );
 

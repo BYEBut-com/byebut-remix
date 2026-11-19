@@ -264,6 +264,8 @@ router.post('/force-cleanup', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+
+  return;
 });
 
 // ============================================

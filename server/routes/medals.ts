@@ -39,6 +39,8 @@ router.post(
     if (!id) return res.status(400).json({ error: 'id is required' });
     const medal = await simulatorService.progressMedal(req.user!.id, id);
     res.json({ medal });
+
+    return;
   })
 );
 
@@ -54,6 +56,8 @@ router.post(
     if (!id) return res.status(400).json({ error: 'id is required' });
     const medal = await simulatorService.claimMedal(req.user!.id, id);
     res.json({ medal });
+
+    return;
   })
 );
 

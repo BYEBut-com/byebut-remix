@@ -85,6 +85,8 @@ router.post(
       message: 'Birth date updated successfully',
       verification: verificationStatus,
     });
+
+    return;
   })
 );
 
@@ -195,6 +197,8 @@ router.post(
       message: 'Parental consent request created',
       consent: result.consent,
     });
+
+    return;
   })
 );
 
@@ -247,6 +251,8 @@ router.post(
       message: 'Parental consent verified successfully',
       consent: result.consent,
     });
+
+    return;
   })
 );
 
@@ -279,6 +285,8 @@ router.get(
       hasValidConsent,
       needsRenewal,
     });
+
+    return;
   })
 );
 
@@ -327,6 +335,8 @@ router.post(
       success: true,
       message: 'Parental consent revoked successfully',
     });
+
+    return;
   })
 );
 

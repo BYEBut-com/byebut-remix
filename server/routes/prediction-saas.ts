@@ -165,6 +165,8 @@ router.post('/query', async (req: Request, res: Response) => {
       error: 'rust-prediction-sidecar temporarily unavailable for inference',
     });
   }
+
+  return;
 });
 
 /**
@@ -211,6 +213,8 @@ router.get('/billing/:tenantId', (req: Request, res: Response) => {
       total_amount: Number(total_invoice.toFixed(2)),
     },
   });
+
+  return;
 });
 
 export default router;

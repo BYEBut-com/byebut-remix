@@ -87,6 +87,8 @@ router.get(
         results,
       },
     });
+
+    return;
   })
 );
 
@@ -116,6 +118,8 @@ router.post(
       message: 'Experiment created (Note: Current implementation uses code-based experiments)',
       data: newExperiment,
     });
+
+    return;
   })
 );
 
@@ -144,6 +148,8 @@ router.put(
       success: true,
       message: `Experiment status updated to ${status}`,
     });
+
+    return;
   })
 );
 
@@ -200,6 +206,8 @@ router.post(
         error: error.message,
       });
     }
+
+    return;
   })
 );
 
@@ -238,6 +246,8 @@ router.get(
       data: enrichedAssignments,
       count: enrichedAssignments.length,
     });
+
+    return;
   })
 );
 
@@ -305,6 +315,8 @@ router.get(
       success: true,
       data: results,
     });
+
+    return;
   })
 );
 
@@ -363,6 +375,8 @@ router.get(
         error: error.message,
       });
     }
+
+    return;
   })
 );
 

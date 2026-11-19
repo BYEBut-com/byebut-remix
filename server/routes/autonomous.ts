@@ -32,6 +32,8 @@ const requireAuth = (req: Request, res: Response, next: Function) => {
     return res.status(401).json({ error: 'Unauthorized - authentication required' });
   }
   next();
+
+  return;
 };
 
 autonomousRouter.use(requireAuth);
@@ -210,6 +212,8 @@ autonomousRouter.post('/anticipate', async (req: Request, res: Response) => {
       message: errorMessage,
     });
   }
+
+  return;
 });
 
 /**
@@ -292,6 +296,8 @@ autonomousRouter.post('/investigate', async (req: Request, res: Response) => {
       message: errorMessage,
     });
   }
+
+  return;
 });
 
 /**
@@ -371,6 +377,8 @@ autonomousRouter.post('/execute-7-step', async (req: Request, res: Response) => 
       message: errorMessage,
     });
   }
+
+  return;
 });
 
 /**
@@ -427,6 +435,8 @@ autonomousRouter.post('/full-pipeline', async (req: Request, res: Response) => {
       message: errorMessage,
     });
   }
+
+  return;
 });
 
 /**
@@ -601,6 +611,8 @@ autonomousRouter.post('/scaffold', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Unknown error',
     });
   }
+
+  return;
 });
 
 /**
@@ -664,6 +676,8 @@ autonomousRouter.post('/implement', async (req: Request, res: Response) => {
       message: error instanceof Error ? error.message : 'Unknown error',
     });
   }
+
+  return;
 });
 
 /**

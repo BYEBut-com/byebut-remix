@@ -35,6 +35,8 @@ router.post('/events', async (req: Request, res: Response) => {
     logger.error('Failed to log audit event', { error });
     res.status(500).json({ error: 'Failed to log event' });
   }
+
+  return;
 });
 
 /**
@@ -113,6 +115,8 @@ router.post('/verify', async (req: Request, res: Response) => {
     logger.error('Failed to verify audit trail', { error });
     res.status(500).json({ error: 'Failed to verify' });
   }
+
+  return;
 });
 
 /**

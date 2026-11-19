@@ -65,6 +65,8 @@ router.get(
     }
     const certification = await esgCertificationService.getESGCertification(id);
     res.status(200).json(certification);
+
+    return;
   })
 );
 
@@ -87,6 +89,8 @@ router.post(
 
     await esgCertificationService.issueESGCertification(id, certificate_url);
     res.status(200).json({ status: 'issued', certification_id: id });
+
+    return;
   })
 );
 
@@ -106,6 +110,8 @@ router.post(
       ...req.body,
     });
     res.status(200).json(certification);
+
+    return;
   })
 );
 
@@ -122,6 +128,8 @@ router.get(
     }
     const validation = await esgCertificationService.validateCertificateForAudit(id);
     res.status(200).json(validation);
+
+    return;
   })
 );
 

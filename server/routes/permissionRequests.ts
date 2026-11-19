@@ -49,6 +49,8 @@ router.get(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch permission requests' });
     }
+
+    return;
   })
 );
 
@@ -113,6 +115,8 @@ router.post(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to create permission request' });
     }
+
+    return;
   })
 );
 
@@ -168,6 +172,8 @@ router.put(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to respond to permission request' });
     }
+
+    return;
   })
 );
 

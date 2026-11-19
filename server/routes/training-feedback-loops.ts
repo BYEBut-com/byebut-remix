@@ -225,6 +225,8 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
     console.error('[TrainingFeedbackLoop] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -319,6 +321,8 @@ router.post('/broadcast-insight', async (req: Request, res: Response) => {
     console.error('[CrossAgentInsight] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -447,6 +451,8 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
     console.error('[ExtractUnknownUnknowns] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -541,6 +547,8 @@ router.post('/train-agent', async (req: Request, res: Response) => {
     console.error('[TrainingOrchestrator] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -578,6 +586,8 @@ router.get('/coherence-metrics', async (req: Request, res: Response) => {
     console.error('[CoherenceMetrics] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -634,6 +644,8 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
     console.error('[ConsolidateMetrics] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 // ============================================================================
@@ -688,6 +700,8 @@ router.post('/cross-validate-example', async (req: Request, res: Response) => {
     console.error('[CrossValidate] Error:', error);
     res.status(500).json({ error: String(error) });
   }
+
+  return;
 });
 
 export default router;

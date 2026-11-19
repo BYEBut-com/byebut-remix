@@ -69,6 +69,8 @@ router.get(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch device rules' });
     }
+
+    return;
   })
 );
 
@@ -186,6 +188,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create device rule' });
     }
+
+    return;
   })
 );
 
@@ -271,6 +275,8 @@ router.put(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update device rule' });
     }
+
+    return;
   })
 );
 
@@ -331,6 +337,8 @@ router.delete(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to delete device rule' });
     }
+
+    return;
   })
 );
 
@@ -387,6 +395,8 @@ router.post(
     } catch (error) {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to activate device rule' });
     }
+
+    return;
   })
 );
 
@@ -445,6 +455,8 @@ router.post(
         .status(500)
         .json({ error: 'INTERNAL_ERROR', message: 'Failed to deactivate device rule' });
     }
+
+    return;
   })
 );
 

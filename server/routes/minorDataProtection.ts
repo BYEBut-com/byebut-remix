@@ -126,6 +126,8 @@ router.post(
       ...result,
       success: true,
     });
+
+    return;
   })
 );
 
@@ -190,6 +192,8 @@ router.post(
       ...result,
       success: true,
     });
+
+    return;
   })
 );
 
@@ -215,6 +219,8 @@ router.get(
       userId,
       ...result.status,
     });
+
+    return;
   })
 );
 
@@ -241,6 +247,8 @@ router.post(
       success: true,
       message: 'Minor data deletion cancelled successfully',
     });
+
+    return;
   })
 );
 
@@ -284,6 +292,8 @@ router.post(
       success: true,
       message: 'Retention policy updated successfully',
     });
+
+    return;
   })
 );
 
@@ -307,6 +317,8 @@ router.get(
       minors: result.minors,
       count: result.minors?.length || 0,
     });
+
+    return;
   })
 );
 
@@ -346,6 +358,8 @@ router.post(
       message: `Processed ${result.processedCount} permanent deletions`,
       processedCount: result.processedCount,
     });
+
+    return;
   })
 );
 

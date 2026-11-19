@@ -73,6 +73,8 @@ sustainabilityRouter.post('/esg-scope', async (req: Request, res: Response) => {
     logger.error('Error calculating ESG scope:', error);
     res.status(500).json({ error: 'Failed to calculate ESG scope' });
   }
+
+  return;
 });
 
 /**
@@ -154,6 +156,8 @@ sustainabilityRouter.post('/eco-hero', async (req: Request, res: Response) => {
     logger.error('Error getting eco hero profile:', error);
     res.status(500).json({ error: 'Failed to get eco hero profile' });
   }
+
+  return;
 });
 
 /**
@@ -226,6 +230,8 @@ sustainabilityRouter.post('/mint-token', async (req: Request, res: Response) => 
     logger.error('Error minting token:', error);
     res.status(500).json({ error: 'Failed to mint token' });
   }
+
+  return;
 });
 
 /**
@@ -281,6 +287,8 @@ sustainabilityRouter.post('/certifier-partnership', async (req: Request, res: Re
     logger.error('Error adding certifier partnership:', error);
     res.status(500).json({ error: 'Failed to add certifier partnership' });
   }
+
+  return;
 });
 
 /**
@@ -351,4 +359,6 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
     logger.error('Error generating regulatory report:', error);
     res.status(500).json({ error: 'Failed to generate regulatory report' });
   }
+
+  return;
 });

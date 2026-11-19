@@ -41,6 +41,8 @@ router.put(
     const updates = req.body;
     const quest = await simulatorService.updateQuest(req.user!.id, id, updates);
     res.json({ quest });
+
+    return;
   })
 );
 
@@ -66,6 +68,8 @@ router.post(
       coins_reward || 60
     );
     res.json({ quest });
+
+    return;
   })
 );
 
