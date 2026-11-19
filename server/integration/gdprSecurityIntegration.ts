@@ -148,17 +148,16 @@ gdprExportRouter.post('/request', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'userId is required' });
     }
 
-    // TODO: Implement data extraction queries
-    // For now, return placeholder
-    const exportId = `export-${Date.now()}`;
+    // No hay pipeline de extracción implementado: devolver success+pending
+    // era una señal falsa de compliance (el usuario cree que sus datos se
+    // están exportando y nunca llegan). Error honesto hasta implementarlo.
+    logger.warn('export_requested_not_implemented', { userId, format });
 
-    logger.info('export_requested', { userId, format, exportId });
-
-    return res.json({
-      success: true,
-      exportId,
-      status: 'pending',
-      message: 'Data export request created',
+    return res.status(501).json({
+      success: false,
+      error: 'not_implemented',
+      message:
+        'Data export is not implemented yet. No export was created and no data will be delivered.',
     });
   } catch (error: any) {
     logger.error('export_request_error', { error: error.message });

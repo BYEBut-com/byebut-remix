@@ -48,6 +48,7 @@ import {
 import { getWebSocketServer } from '../services/websocketServer.js';
 import type { DeviceCommandType } from '../types/deviceAgent.js';
 import type { LogContext } from '../services/logger.js';
+import { randomInt } from 'node:crypto';
 
 const router = express.Router();
 
@@ -341,7 +342,7 @@ router.post(
     }
 
     // Generate registration code (6-digit)
-    const registrationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const registrationCode = randomInt(100000, 1000000).toString();
 
     // Insert into devices_unified
     const { data, error } = await supabaseAdmin

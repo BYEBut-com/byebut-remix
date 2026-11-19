@@ -423,19 +423,23 @@ class AdvancedUserSegmentation {
   }
 
   private async createPowerUserSegment(): Promise<UserSegment | null> {
+    // Criterio determinista real: usuarios con actividad en los últimos 7
+    // días (misma fuente `last_active` que usa el segmento dormant).
+    // Antes asignaba ~30% al azar — membresía inventada.
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: users } = await supabaseAdmin
       .from('users')
-      .select('id')
+      .select('id, last_active')
       .gte('created_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString());
 
     if (!users) return null;
 
-    // Filter for power users (high engagement, multiple features)
     const powerUserIds = users
-      .filter((u) => {
-        // In production, apply real filtering logic
-        return Math.random() > 0.7; // Placeholder
-      })
+      .filter(
+        (u) =>
+          (u as { last_active?: string | null }).last_active &&
+          (u as { last_active: string }).last_active >= sevenDaysAgo
+      )
       .map((u) => u.id);
 
     return {
@@ -456,15 +460,18 @@ class AdvancedUserSegmentation {
   }
 
   private async createAtRiskSegment(): Promise<UserSegment | null> {
-    const { data: users } = await supabaseAdmin.from('users').select('id');
+    // Criterio determinista real: inactivos entre 7 y 30 días (ventana entre
+    // power-users y dormant). Antes asignaba ~20% al azar.
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: users } = await supabaseAdmin.from('users').select('id, last_active');
 
     if (!users) return null;
 
-    // Use churn prediction to identify at-risk users
     const atRiskIds = users
       .filter((u) => {
-        // In production, use real churn prediction
-        return Math.random() > 0.8; // Placeholder
+        const la = (u as { last_active?: string | null }).last_active;
+        return la != null && la < sevenDaysAgo && la >= thirtyDaysAgo;
       })
       .map((u) => u.id);
 

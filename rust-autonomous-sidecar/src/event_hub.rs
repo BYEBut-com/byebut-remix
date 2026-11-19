@@ -186,6 +186,53 @@ pub fn publish_agent_completed(
     }
 }
 
+/// Snapshot de capacidad por agente — una fila por agente con métricas
+/// reales acumuladas del bus: ejecuciones, éxitos, fallos, tasa de éxito,
+/// latencia promedio y `capacity_pct` (éxito% sobre ejecuciones con
+/// resultado conocido; `null` si el agente nunca corrió — no inventamos
+/// capacidad para agentes sin datos).
+pub fn capacity_snapshot() -> Value {
+    let events = init();
+    let stats = events.stats.read().unwrap_or_else(|e| e.into_inner());
+
+    let mut agents: Vec<Value> = stats
+        .agents
+        .iter()
+        .map(|(name, s)| {
+            let decided = s.successes + s.failures;
+            let success_rate = if decided > 0 {
+                Some(s.successes as f64 / decided as f64)
+            } else {
+                None
+            };
+            json!({
+                "agent": name,
+                "executions": s.executions,
+                "successes": s.successes,
+                "failures": s.failures,
+                "undecided": s.executions.saturating_sub(decided),
+                "success_rate": success_rate,
+                "capacity_pct": success_rate.map(|r| r * 100.0),
+                "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
+                "last_event_at": s.last_ts,
+            })
+        })
+        .collect();
+    agents.sort_by(|a, b| {
+        b["executions"]
+            .as_u64()
+            .unwrap_or(0)
+            .cmp(&a["executions"].as_u64().unwrap_or(0))
+    });
+
+    json!({
+        "agents_with_data": agents.len(),
+        "agents": agents,
+        "total_events": stats.total,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    })
+}
+
 /// Snapshot JSON de las stats del bus — consumido por el endpoint
 /// `/api/v1/subagents/events` y por ObservabilityAgent.
 pub fn stats_snapshot() -> Value {

@@ -22,6 +22,7 @@ import { generateVerificationCode, verifyCode } from '../services/verificationCo
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { createClient as createRedisClient } from 'redis';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
+import { randomInt } from 'node:crypto';
 
 const router = express.Router();
 
@@ -102,7 +103,7 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
     }
 
     // Generar código 6-digit
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = randomInt(100000, 1000000).toString();
 
     // Guardar en Redis con TTL 10 min
     const verificationKey = `email_verification:${email}:${code}`;

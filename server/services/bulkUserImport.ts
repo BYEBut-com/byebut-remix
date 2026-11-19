@@ -13,6 +13,7 @@
 import { supabaseAdmin } from './supabaseClient.js';
 import { auditLog, extractIp } from './auditLogger.js';
 import type { AuditLogEntry } from './auditLogger.js';
+import { randomInt } from 'node:crypto';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -340,7 +341,7 @@ function generateRandomPassword(): string {
   let password = '';
 
   for (let i = 0; i < length; i++) {
-    password += charset.charAt(Math.floor(Math.random() * charset.length));
+    password += charset.charAt(randomInt(charset.length));
   }
 
   return password;

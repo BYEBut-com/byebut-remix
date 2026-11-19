@@ -52,27 +52,68 @@ impl Subagent for SecurityAgent {
             .parameters
             .get("file_path")
             .and_then(|v| v.as_str())
-            .unwrap_or("server/auth.ts");
+            .map(|s| s.to_string());
 
-        let code_content = task
+        // Contenido a auditar: `content` explícito > lectura real del
+        // `file_path` en disco (relativo al workspace root). Antes el default
+        // era un snippet inventado — el SAST scaneaba código que no existe.
+        let code_content: Option<String> = task
             .parameters
             .get("content")
             .and_then(|v| v.as_str())
-            .unwrap_or("// Default safe code snippet\nexport const authenticated = true;");
+            .map(|s| s.to_string())
+            .or_else(|| {
+                file_path.as_deref().and_then(|rel| {
+                    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+                    let candidate = if std::path::Path::new(rel).is_absolute() {
+                        std::path::PathBuf::from(rel)
+                    } else {
+                        root.join(rel)
+                    };
+                    std::fs::read_to_string(&candidate).ok()
+                })
+            });
+
+        let Some(code_content) = code_content else {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                "No audit content: pass `content` or a readable `file_path`".to_string(),
+                start.elapsed().as_millis() as u64,
+            );
+        };
+
+        let target = file_path.as_deref().unwrap_or("(inline content)");
+
+        // Flags de compliance: override explícito por parámetro; si no, se
+        // derivan del contenido real auditado (heurística declarada, no
+        // certificación). Antes se pasaban `true` hardcodeado → "100%
+        // compliant" sin evidencia.
+        let explicit = |key: &str| task.parameters.get(key).and_then(|v| v.as_bool());
+        let assessment = rust_shared_modules::guardian::GuardianEngine::assess_capabilities(&code_content);
+        let (has_encryption, has_audit, has_gdpr, has_esg) = (
+            explicit("has_encryption").unwrap_or(assessment.has_encryption),
+            explicit("has_audit").unwrap_or(assessment.has_audit),
+            explicit("has_gdpr").unwrap_or(assessment.has_gdpr),
+            explicit("has_esg").unwrap_or(assessment.has_esg),
+        );
 
         let report = self.guardian.audit_system(
-            file_path,
-            code_content,
-            true, // has_encryption
-            true, // has_audit
-            true, // has_gdpr
-            true, // has_esg
+            target,
+            &code_content,
+            has_encryption,
+            has_audit,
+            has_gdpr,
+            has_esg,
         );
 
         let result = serde_json::json!({
             "security_type": "guardian_sentinel_audit",
             "report": report,
-            "target_file": file_path,
+            "target_file": target,
+            "content_source": if task.parameters.get("content").is_some() { "inline" } else { "file" },
+            "capability_assessment": assessment,
+            "assessment_method": "content_heuristic_not_certification",
             "audited_at": chrono::Utc::now().to_rfc3339()
         });
 

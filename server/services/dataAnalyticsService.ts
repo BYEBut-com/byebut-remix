@@ -95,10 +95,7 @@ export type AnalyticsBillResult = z.infer<typeof AnalyticsBillResultSchema>;
  *
  * Invariant: Overage = max(0, api_calls_used - api_calls_included)
  */
-export function calculateAPIOverage(
-  callsUsed: number,
-  callsIncluded: number
-): number {
+export function calculateAPIOverage(callsUsed: number, callsIncluded: number): number {
   return Math.max(0, callsUsed - callsIncluded);
 }
 
@@ -107,10 +104,7 @@ export function calculateAPIOverage(
  *
  * Invariant: Overage fee = overage * overage_per_call_usd
  */
-export function calculateOverageFee(
-  overage: number,
-  overagePerCallUSD: number
-): number {
+export function calculateOverageFee(overage: number, overagePerCallUSD: number): number {
   return overage * overagePerCallUSD;
 }
 
@@ -119,10 +113,7 @@ export function calculateOverageFee(
  *
  * Invariant: Total bill = monthly_fee + overage_fee
  */
-export function calculateAnalyticsBillTotal(
-  monthlyFeeUSD: number,
-  overageFeeUSD: number
-): number {
+export function calculateAnalyticsBillTotal(monthlyFeeUSD: number, overageFeeUSD: number): number {
   return monthlyFeeUSD + overageFeeUSD;
 }
 
@@ -200,16 +191,16 @@ export async function getDataAnalyticsSubscription(
 /**
  * Activa una suscripción
  */
-export async function activateDataAnalyticsSubscription(
-  subscriptionId: string
-): Promise<void> {
+export async function activateDataAnalyticsSubscription(subscriptionId: string): Promise<void> {
   const { error } = await supabaseAdmin
     .from('data_analytics_subscriptions')
     .update({ status: 'active', updated_at: new Date().toISOString() })
     .eq('id', subscriptionId);
 
   if (error) {
-    logger.error('[DataAnalyticsService] Failed to activate subscription', error, { subscriptionId });
+    logger.error('[DataAnalyticsService] Failed to activate subscription', error, {
+      subscriptionId,
+    });
     throw new Error(`Failed to activate data analytics subscription: ${error.message}`);
   }
 
@@ -338,33 +329,10 @@ export async function generateBenchmarkReport(
   reportData: Record<string, unknown>;
   generatedAt: string;
 }> {
-  // Placeholder: En implementación real, esto agregaría datos de Landing Intelligence
-  // y compararía con peers del mismo segmento
-
-  const reportData = {
-    percentile_rank: Math.floor(Math.random() * 100),
-    peer_comparison: {
-      avg_energy_savings: Math.floor(Math.random() * 40) + 10,
-      avg_co2_reduction: Math.floor(Math.random() * 30) + 5,
-    },
-    recommendations: [
-      'Optimizar horarios de uso',
-      'Implementar eco-dimming',
-      'Monitorizar picos de consumo',
-    ],
-  };
-
-  logger.info('[DataAnalyticsService] Benchmark report generated', {
-    customerId,
-    segment,
-  });
-
-  return {
-    customerId,
-    segment,
-    reportData,
-    generatedAt: new Date().toISOString(),
-  };
+  // No existe agregación de datos de peers implementada: devolver percentiles
+  // y comparativas inventadas a un cliente es una señal falsa de analytics.
+  // Error honesto hasta implementar la agregación real.
+  throw new Error('benchmark_not_implemented: peer benchmarking requires real data aggregation');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

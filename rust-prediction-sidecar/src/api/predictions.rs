@@ -3474,21 +3474,52 @@ async fn guardian_audit_handler(
     req: web::Json<GuardianAuditRequest>,
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    let path = req.file_path.as_deref().unwrap_or("server/index.ts");
-    let code = req
-        .code_content
-        .as_deref()
-        .unwrap_or("// Clean baseline code\nconst x = 1;");
+    // Contenido real: `code_content` explícito > lectura de `file_path`
+    // en disco (relativo al workspace root). Antes el default era un
+    // snippet inventado y los flags de compliance `true` hardcodeado.
+    let code_owned;
+    let code: &str = if let Some(c) = req.code_content.as_deref() {
+        c
+    } else if let Some(p) = req.file_path.as_deref() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let pb = std::path::PathBuf::from(p);
+        let candidate = if pb.is_absolute() { pb } else { root.join(pb) };
+        match std::fs::read_to_string(&candidate) {
+            Ok(c) => {
+                code_owned = c;
+                code_owned.as_str()
+            }
+            Err(e) => {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "error": "file_not_readable",
+                    "message": format!("No se pudo leer {}: {}", candidate.display(), e),
+                }));
+            }
+        }
+    } else {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "missing_content",
+            "message": "Se requiere `code_content` o un `file_path` legible",
+        }));
+    };
+
+    let path = req.file_path.as_deref().unwrap_or("(inline content)");
+    let assessment = rust_shared_modules::guardian::GuardianEngine::assess_capabilities(code);
 
     let report = state.guardian.audit_system(
         path,
         code,
-        req.has_encryption.unwrap_or(true),
-        req.has_audit.unwrap_or(true),
-        req.has_gdpr.unwrap_or(true),
-        req.has_esg.unwrap_or(true),
+        req.has_encryption.unwrap_or(assessment.has_encryption),
+        req.has_audit.unwrap_or(assessment.has_audit),
+        req.has_gdpr.unwrap_or(assessment.has_gdpr),
+        req.has_esg.unwrap_or(assessment.has_esg),
     );
-    HttpResponse::Ok().json(report)
+    HttpResponse::Ok().json(serde_json::json!({
+        "report": report,
+        "target_file": path,
+        "capability_assessment": assessment,
+        "assessment_method": "content_heuristic_not_certification",
+    }))
 }
 
 #[derive(Debug, Deserialize)]

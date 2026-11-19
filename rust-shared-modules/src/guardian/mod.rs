@@ -78,13 +78,15 @@ impl GuardianEngine {
         }
 
         let compliance = self.compliance.assess_compliance(has_encryption, has_audit, has_gdpr, has_esg);
-        let active_anomalies = self.anomaly_detector.evaluate_telemetry("system_core", 500.0, 0, false);
+        // Sin fuente de telemetría real no hay anomalías que reportar —
+        // antes se fabricaba una señal fija ("system_core", 500.0).
+        let active_anomalies = Vec::new();
 
         let is_system_secure = security_scan.critical_count == 0 && compliance.is_production_certified;
 
         GuardianAuditReport {
-            engine_version: "1.0.0-alpha".to_string(),
-            timestamp: "2026-10-26T08:36:00Z".to_string(),
+            engine_version: env!("CARGO_PKG_VERSION").to_string(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
             security_scan,
             available_security_patches,
             compliance,
@@ -92,6 +94,77 @@ impl GuardianEngine {
             is_system_secure,
         }
     }
+
+    /// Evalúa capacidades de compliance a partir del contenido auditado.
+    ///
+    /// Antes los callers pasaban `true` hardcodeado para las 4 flags, lo que
+    /// producía reportes "100% compliant" sin evidencia. Esta heurística
+    /// busca señales reales en el código; el resultado es una estimación
+    /// declarada (`assessment_method: "content_heuristic"`), no una
+    /// certificación — una auditoría formal sigue requiriendo revisión humana.
+    pub fn assess_capabilities(code: &str) -> CapabilityAssessment {
+        let lower = code.to_ascii_lowercase();
+
+        let encryption_evidence: Vec<&str> = [
+            "encrypt", "aes-", "aes_", "crypto", "cipher", "bcrypt", "argon2",
+            "sha256", "sha-256", "hmac", "jsonwebtoken", "jwt.sign",
+        ]
+        .iter()
+        .copied()
+        .filter(|n| lower.contains(n))
+        .collect();
+
+        let audit_evidence: Vec<&str> = [
+            "audit", "audit_log", "auditlog", "append_only", "appendonly",
+            "immutable_log", "event_log", "log_event",
+        ]
+        .iter()
+        .copied()
+        .filter(|n| lower.contains(n))
+        .collect();
+
+        let gdpr_evidence: Vec<&str> = [
+            "gdpr", "consent", "data_subject", "data-subject", "right_to_erasure",
+            "right-to-erasure", "pii", "personal_data", "anonymiz",
+        ]
+        .iter()
+        .copied()
+        .filter(|n| lower.contains(n))
+        .collect();
+
+        let esg_evidence: Vec<&str> = [
+            "esg", "carbon", "co2", "sustainab", "renewable", "footprint",
+        ]
+        .iter()
+        .copied()
+        .filter(|n| lower.contains(n))
+        .collect();
+
+        CapabilityAssessment {
+            has_encryption: !encryption_evidence.is_empty(),
+            has_audit: !audit_evidence.is_empty(),
+            has_gdpr: !gdpr_evidence.is_empty(),
+            has_esg: !esg_evidence.is_empty(),
+            encryption_evidence,
+            audit_evidence,
+            gdpr_evidence,
+            esg_evidence,
+        }
+    }
+}
+
+/// Resultado de [`GuardianEngine::assess_capabilities`]: flags booleanas +
+/// evidencia textual encontrada en el código auditado.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CapabilityAssessment {
+    pub has_encryption: bool,
+    pub has_audit: bool,
+    pub has_gdpr: bool,
+    pub has_esg: bool,
+    pub encryption_evidence: Vec<&'static str>,
+    pub audit_evidence: Vec<&'static str>,
+    pub gdpr_evidence: Vec<&'static str>,
+    pub esg_evidence: Vec<&'static str>,
 }
 
 #[cfg(test)]

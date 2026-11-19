@@ -506,6 +506,51 @@ async fn event_bus_stats() -> HttpResponse {
     HttpResponse::Ok().json(rust_autonomous_sidecar::event_hub::stats_snapshot())
 }
 
+/// GET /capacity — capacidad real por agente medida del event bus.
+/// `capacity_pct` = éxito% sobre ejecuciones con resultado conocido;
+/// `null` para agentes registrados que nunca corrieron.
+async fn agent_capacity() -> HttpResponse {
+    let mut snapshot = rust_autonomous_sidecar::event_hub::capacity_snapshot();
+    let registered = SubagentOrchestrator::new().list_agents();
+    let registered_total = registered.len();
+    let seen: std::collections::HashSet<String> = snapshot["agents"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v["agent"].as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut no_data: Vec<serde_json::Value> = registered
+        .into_iter()
+        .filter(|name| !seen.contains(name.as_str()))
+        .map(|name| {
+            serde_json::json!({
+                "agent": name,
+                "executions": 0,
+                "successes": 0,
+                "failures": 0,
+                "success_rate": null,
+                "capacity_pct": null,
+                "avg_ms": null,
+                "last_event_at": null,
+                "status": "registered_no_data",
+            })
+        })
+        .collect();
+    if let Some(arr) = snapshot["agents"].as_array_mut() {
+        arr.append(&mut no_data);
+    }
+    if let Some(obj) = snapshot.as_object_mut() {
+        obj.insert("agents_registered".to_string(), serde_json::json!(registered_total));
+    }
+    HttpResponse::Ok().json(snapshot)
+}
+
+async fn event_reactor_snapshot() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::event_reactor::snapshot())
+}
+
 async fn dataset_info() -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
         "examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
@@ -1694,6 +1739,32 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
             .route("/api/v1/subagents/events", web::get().to(event_bus_stats))
+            .route("/api/v1/subagents/capacity", web::get().to(agent_capacity))
+            // Architecture Patterns API (system_architecture, wired 2026-11-18)
+            .route(
+                "/api/v1/architecture/patterns",
+                web::get().to(architecture_patterns),
+            )
+            .route(
+                "/api/v1/architecture/patterns/{id}",
+                web::get().to(architecture_pattern),
+            )
+            .route(
+                "/api/v1/subagents/event-reactor",
+                web::get().to(event_reactor_snapshot),
+            )
+            .route(
+                "/api/v1/subagents/repair-approvals",
+                web::get().to(list_repair_approvals),
+            )
+            .route(
+                "/api/v1/subagents/repair-approvals/{id}/decision",
+                web::post().to(decide_repair_approval),
+            )
+            .route(
+                "/api/v1/subagents/guardian/briefing",
+                web::get().to(get_guardian_briefing),
+            )
             .route(
                 "/api/v1/subagents/pipeline",
                 web::post().to(execute_pipeline_endpoint),
