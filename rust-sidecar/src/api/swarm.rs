@@ -485,6 +485,7 @@ pub fn swarm_routes() -> Scope {
             web::get().to(get_nervio_conflict_stats),
         )
         .route("/nervio/event", web::post().to(post_nervio_event))
+        .route("/nervio/metrics", web::get().to(get_nervio_metrics))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -687,4 +688,16 @@ pub async fn post_nervio_event(
             "error": e.to_string(),
         })),
     }
+}
+
+/// GET /api/swarm/nervio/metrics
+///
+/// Agregador de métricas sobre `.nervio/events.jsonl` + `decisions.jsonl`:
+/// velocidad (series horaria), efectividad (admit/reject, success rate del
+/// enjambre), eficiencia (rework: intents repetidos, fallos) y cobertura
+/// del gate (implements vs write_intents). Todo desde disco — nada estimado.
+pub async fn get_nervio_metrics(nervio: web::Data<Arc<NervioBridge>>) -> impl Responder {
+    let (events_path, decisions_path) = nervio.log_paths();
+    let metrics = crate::nervio_metrics::compute_metrics(&events_path, &decisions_path);
+    HttpResponse::Ok().json(metrics)
 }

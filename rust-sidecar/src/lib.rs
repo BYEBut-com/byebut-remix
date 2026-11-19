@@ -35,6 +35,7 @@ pub mod mirror; // Code Mirror — passive self-reflection snapshots/diff/option
 pub mod ml; // ML Module - Topic modeling, summarization, relation extraction, TTS
 pub mod modules;
 pub mod nervio_bridge;
+pub mod nervio_metrics;
 pub mod nervio_swarm_interceptor;
 pub mod services; // Inter-Service Communication Layer
 

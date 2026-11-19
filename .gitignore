@@ -291,6 +291,7 @@ rust-sidecar/src/nervio_*.rs
 # Excepción: lib.rs los declara como módulos pub — son requeridos para compilar.
 !rust-sidecar/src/nervio_bridge.rs
 !rust-sidecar/src/nervio_swarm_interceptor.rs
+!rust-sidecar/src/nervio_metrics.rs
 docs/nervio/
 
 # Code evolution system (internal autonomous development)
@@ -439,3 +440,6 @@ envs/generated/
 monitoring/prometheus.yml
 .ide-captures/
 .ide-uploads/
+
+# Release snapshots (binarios compilados, ~22MB) — se regeneran con cargo build --release
+rust-sidecar/deploy/

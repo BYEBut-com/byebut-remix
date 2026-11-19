@@ -185,6 +185,12 @@ impl NervioBridge {
         }
     }
 
+    /// Paths de los JSONL en disco para el agregador de métricas.
+    /// Lectura directa — no requiere `System` abierto ni mutación.
+    pub fn log_paths(&self) -> (std::path::PathBuf, std::path::PathBuf) {
+        (self.dir.events_path(), self.dir.decision_log_path())
+    }
+
     /// Últimos `limit` eventos, opcionalmente filtrados por `kind`
     /// (comparado contra `EventKind::as_str()`, ej. "implement",
     /// "swarm:decision" para `Custom`).

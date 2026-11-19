@@ -67,10 +67,15 @@ def post(url: str, payload: dict, key: str = "", timeout: int = 120) -> tuple[in
         return 0, {"error": str(e)}, time.monotonic() - t0
 
 
-def get(url: str, timeout: int = 10) -> tuple[int, dict]:
+def get(url: str, timeout: int = 10, key: str = "") -> tuple[int, dict]:
+    req = urllib.request.Request(url)
+    if key:
+        req.add_header("X-Sidecar-Key", key)
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, {"error": e.read().decode()[:300]}
     except Exception as e:
         return 0, {"error": str(e)}
 
@@ -193,6 +198,21 @@ def main() -> int:
         decs = body.get("decisions", [])
         report["metrics"]["gate_probe_kind"] = decs[0].get("kind") if decs else None
 
+    # 4) Snapshot de métricas agregadas (endpoint /nervio/metrics — disco)
+    mst, mbody = get(f"{MONOLITH}/api/swarm/nervio/metrics", key=key)
+    if mst == 200:
+        mm = mbody.get("medulla", {})
+        report["metrics"]["nervio_metrics"] = {
+            "events_total": mbody.get("sources", {}).get("events_total"),
+            "decisions_total": mbody.get("sources", {}).get("decisions_total"),
+            "reject_rate": mm.get("reject_rate"),
+            "swarm_success_rate": mbody.get("swarm_execution", {}).get("success_rate"),
+            "rework_repeat_keys": mbody.get("rework", {}).get("repeat_write_intent_keys"),
+            "gate_implement_coverage": mbody.get("gate", {}).get("implement_coverage"),
+        }
+    else:
+        report["metrics"]["nervio_metrics_error"] = f"http {mst}"
+
     out_path = args.out or f"docs/NERVIO_SWARM_BENCHMARK_{time.strftime('%Y%m%d_%H%M%S')}.md"
     md = render_md(report)
     Path(out_path).write_text(md, encoding="utf-8")
@@ -241,6 +261,20 @@ def render_md(r: dict) -> str:
         f"- Decisiones médula (delta): **{m['decisions_delta']}** → {m['decision_reflex_kinds']}",
         f"- Rechazos de la médula: **{m['rejects']}**",
         f"- Gate probe (`write_intent` docs/): decisión `{m.get('gate_probe_kind')}`",
+    ]
+    nm = m.get("nervio_metrics")
+    if nm:
+        lines += [
+            "",
+            "## Métricas agregadas (disco, /api/swarm/nervio/metrics)",
+            "",
+            f"- Eventos totales: **{nm.get('events_total')}** | decisiones: **{nm.get('decisions_total')}**",
+            f"- Reject rate médula: **{nm.get('reject_rate')}**",
+            f"- Swarm success rate (`agent:execute`): **{nm.get('swarm_success_rate')}**",
+            f"- Rework (intents repetidos misma célula+paths): **{nm.get('rework_repeat_keys')}**",
+            f"- Gate implement coverage: **{nm.get('gate_implement_coverage')}**",
+        ]
+    lines += [
         "",
         "## Notas",
         "",
