@@ -392,7 +392,7 @@ impl OllamaClient {
     ) -> Result<String, String> {
         let examples = dataset.retrieve(query, k);
         let few_shot = dataset.format_few_shot(&examples);
-        let prompt = format!("{}Pregunta: {}", few_shot, query);
+        let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         self.generate_with_system(
             crate::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
             &prompt,
@@ -400,6 +400,24 @@ impl OllamaClient {
         )
         .await
     }
+
+/// Prompt de síntesis grounded: el LLM recibe evidencia recuperada y
+/// reglas explícitas para usarla — no es un oráculo, es un sintetizador.
+fn rag_synthesis_prompt(few_shot: &str, query: &str) -> String {
+    format!(
+        "{}
+
+INSTRUCCIONES DE SÍNTESIS (obligatorias):
+         - Respondé SOLO con base en los ejemplos canónicos de arriba.
+         - Citá la fuente/dominio de cada dato que uses (ej: [agent:market]).
+         - Si la evidencia no alcanza para responder, decilo explícitamente          en vez de rellenar con generalidades.
+         - Estructura: Hallazgos → Evidencia → Limitaciones.
+         - No inventes métricas, benchmarks ni resultados no presentes en la evidencia.
+
+         Pregunta: {}",
+        few_shot, query
+    )
+}
 
     /// Generar con RAG híbrido: retrieval keyword + semántico (embeddings
     /// Ollama, modelo `BYEBUT_EMBED_MODEL`, default `nomic-embed-text`).
@@ -434,7 +452,7 @@ impl OllamaClient {
 
         let examples = dataset.retrieve_hybrid(query, k, qv.as_deref());
         let few_shot = dataset.format_few_shot(&examples);
-        let prompt = format!("{}Pregunta: {}", few_shot, query);
+        let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         self.generate_with_system(
             rag::BYEBUT_SYSTEM_PROMPT,
             &prompt,
