@@ -23,6 +23,7 @@ import express, { Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuthDevBypass } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
+import { randomInt, randomUUID } from 'crypto';
 
 // Constants
 const ORGANIZATIONS_TABLE = 'organizations';
@@ -870,7 +871,7 @@ router.post('/credits/generate', async (req: Request, res: Response) => {
     }
 
     // Create carbon NFT
-    const tokenId = `CARBON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const tokenId = `CARBON-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 9)}`;
     const { data: nft, error: nftError } = await supabaseAdmin
       .from('carbon_nfts')
       .insert({

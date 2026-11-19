@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { randomInt } from 'crypto';
 import { POLYGON_AMOY_CHAIN_ID, signCarbonNFTMint } from '@/lib/web3/eip712Signer';
 import { CARBON_NFT_ADDRESS } from '@/lib/web3/contracts';
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     const rarity =
       co2Kg >= 100 ? 'Genesis' : co2Kg >= 50 ? 'Premium' : co2Kg >= 10 ? 'Standard' : 'Starter';
     const certificationLevel = co2Kg >= 50 ? 'Platinum' : co2Kg >= 25 ? 'Gold' : 'Silver';
-    const nonce = BigInt(Date.now() * 1000 + Math.floor(Math.random() * 1000));
+    const nonce = BigInt(Date.now()) * 1000n + BigInt(randomInt(0, 1000));
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600); // 1 hour validity
 
     const tokenUri = `ipfs://bafybeibyebutpod${nonce}/metadata.json`;

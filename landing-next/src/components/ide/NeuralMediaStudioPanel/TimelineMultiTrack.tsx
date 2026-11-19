@@ -58,11 +58,11 @@ const TRACK_KIND_LABELS: Record<TrackKind, string> = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function makeClipId() {
-  return `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  return `clip-${Date.now()}-${crypto.randomUUID().replace(/-/g, '').slice(0, 4)}`;
 }
 
 function makeTrackId() {
-  return `track-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  return `track-${Date.now()}-${crypto.randomUUID().replace(/-/g, '').slice(0, 4)}`;
 }
 
 function clamp(v: number, min: number, max: number) {

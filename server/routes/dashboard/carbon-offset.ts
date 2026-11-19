@@ -23,6 +23,7 @@ import { logger } from '../../services/logger';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { extractJWT, authenticateUser, AuthenticatedRequest } from '../../middleware/auth';
 import { validate, CarbonOffsetPurchaseSchema } from '../../schemas/dashboard';
+import { randomInt, randomUUID } from 'crypto';
 
 const router = Router();
 
@@ -62,7 +63,7 @@ function determineRarity(co2Kg: number): 'legendary' | 'epic' | 'rare' | 'common
  */
 function generateNftId(): string {
   const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8);
+  const random = randomUUID().replace(/-/g, '').slice(0, 8);
   return `carbon-cert-${timestamp}-${random}`;
 }
 

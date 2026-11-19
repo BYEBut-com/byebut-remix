@@ -17,6 +17,7 @@ import { verificationPipeline, VerificationResult } from './verificationPipeline
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
+import { randomInt, randomUUID } from 'crypto';
 
 export interface AdvancedGenerationConfig {
   enable_code_quality: boolean;
@@ -568,7 +569,7 @@ module.exports = logger;
   ): Promise<VerificationResult> {
     const tempDir = path.join(
       os.tmpdir(),
-      `verify-${Date.now()}-${Math.random().toString(36).substring(7)}`
+      `verify-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 9)}`
     );
 
     try {

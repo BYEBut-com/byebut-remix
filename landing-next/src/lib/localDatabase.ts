@@ -207,7 +207,7 @@ class LocalDatabase {
   ): Promise<void> {
     const queueItem: LocalSyncQueueItem = {
       ...item,
-      id: `queue_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      id: `queue_${Date.now()}_${crypto.randomUUID().replace(/-/g, '').slice(0, 9)}`,
       createdAt: new Date().toISOString(),
       retryCount: 0,
     };

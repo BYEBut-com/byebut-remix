@@ -5,6 +5,7 @@
  */
 
 import type { QueuedTask } from '../types/swarmIntelligence.js';
+import { randomInt, randomUUID } from 'crypto';
 
 export interface ApprovalRequest {
   approval_id: string;
@@ -32,7 +33,7 @@ export class ApprovalQueue {
    * Add task to approval queue
    */
   requestApproval(task: QueuedTask, orchestrator: string): string {
-    const approval_id = `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const approval_id = `approval_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 9)}`;
     const now = Date.now();
 
     const request: ApprovalRequest = {

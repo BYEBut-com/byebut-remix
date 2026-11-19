@@ -46,7 +46,7 @@ async function generateReportHash(data: Partial<ESGReportData>): Promise<string>
   }
 
   // Fallback determinístico si crypto no está disponible
-  return `byebut-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `byebut-${Date.now()}-${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
 function getPeriodLabel(period: 'monthly' | 'quarterly' | 'annual'): string {

@@ -12,6 +12,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Readable } from 'stream';
 import { uploadDataExport, generateExportDownloadUrl } from '../utils/r2Storage.js';
+import { randomInt, randomUUID } from 'crypto';
 
 const supabaseUrl = process.env.SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -48,7 +49,7 @@ export async function createExportRequest(
 ): Promise<{ success: boolean; exportId: string; error?: string }> {
   try {
     const { userId, format } = options;
-    const exportId = `export_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    const exportId = `export_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 9)}`;
 
     // Create export record in database
     const { error } = await supabase.from('data_exports').insert({

@@ -13,6 +13,7 @@
 
 import twilio from 'twilio';
 import { supabaseAdmin } from './supabaseClient.js';
+import { randomInt, randomUUID } from 'crypto';
 
 // Constants
 const TWILIO_ACCOUNT_SID_ENV = 'TWILIO_ACCOUNT_SID';
@@ -56,7 +57,7 @@ export interface VerifyOtpResult {
  * Generate a 6-digit OTP code
  */
 function generateOtpCode(): string {
-  return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();
+  return randomInt(OTP_MIN, OTP_MAX + 1).toString();
 }
 
 function formatPhoneNumber(phone: string): string {

@@ -12,6 +12,7 @@ import type {
   AgentPerformanceMetrics,
   CoordinatorStats,
 } from '../types/swarmIntelligence.js';
+import { randomUUID } from 'crypto';
 
 export type OrchestratorType = 'ai' | 'extraordinary' | 'swarm';
 
@@ -111,7 +112,7 @@ export class SwarmCoordinator {
     }
 
     const decision: CoordinationDecision = {
-      decision_id: `coord_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      decision_id: `coord_${Date.now()}_${randomUUID().replace(/-/g,'').slice(0, 9)}`,
       orchestrator,
       task_id: task.task_id,
       action: 'execute',

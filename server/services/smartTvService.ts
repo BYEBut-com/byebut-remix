@@ -13,6 +13,7 @@
 import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
 import dgram from 'dgram';
+import { randomInt, randomUUID } from 'crypto';
 
 export type SmartTvBrand =
   'Samsung' | 'LG' | 'Sony' | 'AndroidTV' | 'FireTV' | 'AppleTV' | 'Roku' | 'Generic';
@@ -73,7 +74,7 @@ export class SmartTvService {
     ipAddress?: string;
     model?: string;
   }): Promise<{ pairingCode: string; temporaryTvId: string; qrPayload: string }> {
-    const randomDigits = Math.floor(1000 + Math.random() * 9000);
+    const randomDigits = randomInt(1000, 10000);
     const pairingCode = `TV-${randomDigits}`;
 
     const { data, error } = await supabaseAdmin

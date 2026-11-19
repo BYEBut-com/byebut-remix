@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'planId is required' }, { status: 400 });
     }
 
-    const intentId = `intent_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const intentId = `intent_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 9)}`;
 
     recordCheckoutIntent('success', String(provider));
     incCheckoutSuccess();

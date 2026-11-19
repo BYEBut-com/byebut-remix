@@ -229,7 +229,7 @@ export function useFeedbackLoop(
       if (!enabled) return;
 
       const feedback: FeedbackItem = {
-        id: `feedback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: `feedback-${Date.now()}-${crypto.randomUUID().replace(/-/g, '').slice(0, 9)}`,
         timestamp: Date.now(),
         type,
         context: {

@@ -79,7 +79,7 @@ const DIRECTION_ARROWS: Record<MotionDirection, string> = {
 };
 
 function makeRegionId() {
-  return `rgn-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+  return `rgn-${Date.now()}-${crypto.randomUUID().replace(/-/g, '').slice(0, 3)}`;
 }
 
 // ─── Canvas renderer ────────────────────────────────────────────────────────

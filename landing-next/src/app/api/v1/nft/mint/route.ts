@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createHash } from 'crypto';
+import { createHash, randomInt } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getAuthenticatedUser } from '@/lib/api-auth';
 
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
 
     const tokenId = `${Math.floor(Date.now() / 1000)
       .toString()
-      .slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;
+      .slice(-4)}${randomInt(100, 1000)}`;
 
     const energySavedKWh = Number((numCo2Kg * KWH_PER_KG_CO2).toFixed(2));
     const dailyYieldKg = Number((numCo2Kg * 0.0015).toFixed(4));

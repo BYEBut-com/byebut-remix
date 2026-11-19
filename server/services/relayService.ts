@@ -10,6 +10,7 @@ import { rustBridge } from '../index.js';
 import { NotFoundError, BadRequestError, ForbiddenError } from '../middleware/errorHandler.js';
 import { auditLog, extractIp } from './auditLogger.js';
 import { supabaseAdmin } from './supabaseClient.js';
+import { randomInt, randomUUID } from 'crypto';
 
 export interface CreateRelaySessionInput {
   device_ids: string[];
@@ -52,7 +53,7 @@ export class RelayService {
     }
 
     // Generate session ID
-    const sessionId = `relay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const sessionId = `relay_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 9)}`;
 
     // Create session in database
     const session = await relaySessionRepository.create({

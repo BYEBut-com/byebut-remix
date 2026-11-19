@@ -13,6 +13,7 @@
  */
 
 import { logger } from './logger.js';
+import { randomInt, randomUUID } from 'crypto';
 
 // ============================================================================
 // PUBLIC TYPES
@@ -2434,7 +2435,7 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export function randomId(prefix = 'id'): string {
-  return \`\${prefix}-\${Date.now().toString(36)}-\${Math.random().toString(36).slice(2, 8)}\`;
+  return \`\${prefix}-\${Date.now().toString(36)}-\${randomUUID().replace(/-/g,'').slice(0, 8)}\`;
 }
 `;
 }
@@ -3609,7 +3610,7 @@ class NotificationManagerImpl {
 
   add(title: string, message: string, level: NotificationLevel = 'info'): Notification {
     const notification: Notification = {
-      id: \`notif-\${Date.now()}-\${Math.random().toString(36).slice(2)}\`,
+      id: \`notif-\${Date.now()}-\${randomUUID().replace(/-/g,'')}\`,
       title,
       message,
       level,

@@ -10,6 +10,7 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { randomInt, randomUUID } from 'crypto';
 
 const router = express.Router();
 
@@ -232,7 +233,7 @@ router.post(
     const activeMiners = currentMetadata.active_miners || [];
 
     const newMiner = {
-      id: `MINER-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,
+      id: `MINER-${randomUUID().replace(/-/g, '').slice(0, 9).toUpperCase()}`,
       type: miner_type,
       purchased_at: new Date().toISOString(),
       price_usd,

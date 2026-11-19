@@ -27,7 +27,6 @@ import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
 import { InlineHints } from './InlineHints';
 import { CommandSuggestions } from './TerminalCommandPrediction';
 import { PanelOrderControls } from './RelevanceBasedPanelOrdering';
-import { HoverPreview } from './SmartHoverDecorations';
 // Predictive UX Hooks
 import { useCodeAnalysisAgent } from './useCodeAnalysisAgent';
 import { useSmartHover } from './SmartHoverDecorations';
@@ -812,6 +811,25 @@ const Columns = ({ size = 16, className = '', ...props }: IconProps) => (
   </svg>
 );
 
+const Map = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+    <line x1="9" y1="3" x2="9" y2="18" />
+    <line x1="15" y1="6" x2="15" y2="21" />
+  </svg>
+);
+
 // Custom scrollbar styles
 const customScrollbarStyles = `
   .custom-scrollbar::-webkit-scrollbar {
@@ -1088,7 +1106,10 @@ export function IDEDashboard() {
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState('');
   const [showPanelOrderControls, setShowPanelOrderControls] = useState(false);
-  const [hoverPreviewInfo, setHoverPreviewInfo] = useState<any>(null);
+  const [smartHoverBadgeDismissed, setSmartHoverBadgeDismissed] = useState(false);
+  useEffect(() => {
+    setSmartHoverBadgeDismissed(false);
+  }, [selectedFile]);
 
   // ─── Predictive UX Hooks ─────────────────────────────────────────────────
   // Code Analysis Agent for Monaco
@@ -2014,7 +2035,7 @@ export function IDEDashboard() {
       [
         {
           ...entry,
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          id: `${Date.now()}-${crypto.randomUUID().replace(/-/g, '')}`,
           timestamp: new Date().toLocaleTimeString('es-UY', {
             hour: '2-digit',
             minute: '2-digit',
@@ -2170,10 +2191,7 @@ export function IDEDashboard() {
   // (con lazy-loading de hijas, igual que toggleFolder).
   const revealInTree = useCallback(
     async (targetPath: string, expandTargetItself = false) => {
-      const expandToPath = async (
-        nodes: FileNode[],
-        target: string
-      ): Promise<FileNode[]> => {
+      const expandToPath = async (nodes: FileNode[], target: string): Promise<FileNode[]> => {
         const updated: FileNode[] = [];
         for (const node of nodes) {
           if (target === node.path || target.startsWith(node.path + '/')) {
@@ -2183,9 +2201,7 @@ export function IDEDashboard() {
             if (shouldExpand) {
               if (!children || children.length === 0) {
                 try {
-                  const res = await fetch(
-                    `/api/ide/tree?path=${encodeURIComponent(node.path)}`
-                  );
+                  const res = await fetch(`/api/ide/tree?path=${encodeURIComponent(node.path)}`);
                   if (res.ok) {
                     const data = await res.json();
                     children = data.items || [];
@@ -3946,6 +3962,58 @@ export function IDEDashboard() {
                   >
                     <FolderOpen size={11} />
                   </button>
+                  {smartHoverEnabled && !smartHoverBadgeDismissed && (
+                    <span className="flex items-center gap-1 rounded border border-slate-700/70 bg-slate-800/60 px-1.5 py-0.5 text-[10px] text-slate-400">
+                      Smart Hover
+                      <button
+                        onClick={() => setSmartHoverBadgeDismissed(true)}
+                        className="text-slate-500 hover:text-white transition-colors"
+                        title="Ocultar indicador de Smart Hover"
+                        aria-label="Ocultar indicador de Smart Hover"
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  )}
+                  {isFeatureEnabled('INLINE_SUBAGENT_HINTS') &&
+                    (hintsCount > 0 || markersCount > 0) && (
+                      <span className="flex items-center gap-1 rounded border border-slate-700/70 bg-slate-800/60 px-1.5 py-0.5 text-[10px] text-slate-400">
+                        <Sparkles size={10} className="text-emerald-400" />
+                        {hintsCount} hints
+                        {markersCount > 0 && (
+                          <>
+                            <span className="text-slate-600">·</span>
+                            <AlertCircle size={10} className="text-amber-400" />
+                            {markersCount} markers
+                          </>
+                        )}
+                        <button
+                          onClick={() => clearAnalysis()}
+                          className="text-slate-500 hover:text-white transition-colors"
+                          title="Limpiar análisis"
+                          aria-label="Limpiar análisis del editor"
+                        >
+                          <X size={10} />
+                        </button>
+                      </span>
+                    )}
+                  <button
+                    onClick={() =>
+                      updateEditorPreferences({ minimapEnabled: !editorPreferences.minimapEnabled })
+                    }
+                    className={`transition-colors ${
+                      editorPreferences.minimapEnabled
+                        ? 'text-blue-400 hover:text-blue-300'
+                        : 'text-slate-500 hover:text-slate-300'
+                    }`}
+                    title={
+                      editorPreferences.minimapEnabled ? 'Ocultar minimapa' : 'Mostrar minimapa'
+                    }
+                    aria-label="Alternar minimapa del editor"
+                    aria-pressed={editorPreferences.minimapEnabled}
+                  >
+                    <Map size={11} />
+                  </button>
                 </div>
               </div>
             )}
@@ -3965,21 +4033,6 @@ export function IDEDashboard() {
                       }
                       visible={hintsCount > 0}
                     />
-                    {/* Smart Hover Decorations */}
-                    {smartHoverEnabled && (
-                      <div className="absolute top-2 right-2 text-[10px] text-slate-500 bg-slate-900/80 px-2 py-1 rounded">
-                        Smart Hover Active
-                      </div>
-                    )}
-                    {/* Hover Preview Panel */}
-                    {hoverPreviewInfo && (
-                      <div className="absolute top-10 right-2 z-50">
-                        <HoverPreview
-                          info={hoverPreviewInfo}
-                          onClose={() => setHoverPreviewInfo(null)}
-                        />
-                      </div>
-                    )}
                     <Editor
                       height="100%"
                       language={getLanguageFromPath(selectedFile)}
@@ -4038,29 +4091,6 @@ export function IDEDashboard() {
                         folding: editorPreferences.folding,
                       }}
                     />
-                    {/* Predictive UX: Inline Hints Status Indicator */}
-                    {isFeatureEnabled('INLINE_SUBAGENT_HINTS') &&
-                      (hintsCount > 0 || markersCount > 0) && (
-                        <div className="absolute top-2 right-2 flex items-center gap-2 px-2 py-1 bg-slate-900/90 border border-slate-700 rounded text-[10px] text-slate-400">
-                          <span className="flex items-center gap-1">
-                            <Sparkles size={10} className="text-emerald-400" />
-                            {hintsCount} hints
-                          </span>
-                          {markersCount > 0 && (
-                            <span className="flex items-center gap-1">
-                              <AlertCircle size={10} className="text-amber-400" />
-                              {markersCount} markers
-                            </span>
-                          )}
-                          <button
-                            onClick={() => clearAnalysis()}
-                            className="ml-1 hover:text-white transition-colors"
-                            title="Limpiar análisis"
-                          >
-                            <X size={10} />
-                          </button>
-                        </div>
-                      )}
                   </div>
 
                   {/* Secondary Editor (Split View) */}

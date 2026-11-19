@@ -13,6 +13,7 @@
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { logger } from './logger.js';
+import { randomInt, randomUUID } from 'crypto';
 
 // Constants
 const DEFAULT_SIDECAR_URL = 'http://127.0.0.1:8080';
@@ -596,7 +597,7 @@ export class RustSidecarBridge {
   }
 
   private generateCorrelationId(): string {
-    return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    return `corr-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 9)}`;
   }
 
   private logWithCorrelation(

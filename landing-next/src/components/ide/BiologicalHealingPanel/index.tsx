@@ -777,7 +777,7 @@ export function BiologicalHealingPanel() {
     },
     onAlert: (alert) => {
       const newAlert: AlertToastData = {
-        id: `${Date.now()}-${Math.random()}`,
+        id: `${Date.now()}-${crypto.randomUUID()}`,
         severity: alert.severity.toUpperCase() as 'CRITICAL' | 'WARNING' | 'INFO',
         message: alert.message,
         timestamp: new Date().toISOString(),

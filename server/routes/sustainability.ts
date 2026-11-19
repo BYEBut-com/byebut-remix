@@ -8,6 +8,7 @@ import { Router, Request, Response } from 'express';
 import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { randomInt, randomUUID } from 'crypto';
 
 export const sustainabilityRouter = Router();
 
@@ -209,7 +210,7 @@ sustainabilityRouter.post('/mint-token', async (req: Request, res: Response) => 
     }
 
     const current_value_usd = backing_co2_kg * 15.0; // 15 USD per kg CO2
-    const token_id = `token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const token_id = `token-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 9)}`;
     const blockchain_address = `0x${Buffer.from(token_id).toString('hex').substr(0, 40)}`;
 
     const tokenResult = await pool.query(

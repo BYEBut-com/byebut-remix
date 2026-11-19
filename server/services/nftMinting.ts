@@ -6,6 +6,7 @@
  */
 
 import { logger } from './logger.js';
+import { randomInt, randomUUID } from 'crypto';
 
 export type NFTRarity = 'Starter' | 'Standard' | 'Premium' | 'Genesis';
 export type CertificationLevel = 'Basic' | 'Silver' | 'Gold' | 'Platinum';
@@ -203,7 +204,7 @@ export class NFTMintingService {
       rarity,
       certificationLevel
     );
-    const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;
+    const tokenId = `${Date.now().toString().slice(-6)}${randomInt(0, 1000)}`;
 
     const metadata = this.generateMetadata({
       tokenId,
@@ -216,7 +217,7 @@ export class NFTMintingService {
     });
 
     const nftItem: CarbonNFTItem = {
-      id: `nft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `nft-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 5)}`,
       tokenId,
       ownerId: input.userId,
       organizationId: input.organizationId,

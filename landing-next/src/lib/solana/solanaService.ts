@@ -8,7 +8,7 @@
  *  - Ed25519 cryptographic notary signatures
  */
 
-import { createHash } from 'crypto';
+import { createHash, randomInt } from 'crypto';
 
 // Solana Cluster Configuration
 export const SOLANA_RPC_ENDPOINT = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
@@ -85,7 +85,7 @@ export class SolanaService {
     deviceId?: string;
   }): Promise<SolanaCompressedNFT> {
     const now = Date.now();
-    const leafIndex = Math.floor(Math.random() * 100000);
+    const leafIndex = randomInt(0, 100000);
     const treeAddress = 'TreeBYEBUT111111111111111111111111111111111111';
 
     // Clasificación de rareza algorítmica

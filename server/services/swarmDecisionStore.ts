@@ -3,6 +3,7 @@
  * Merges with Rust sidecar decisions so the family dashboard
  * always has honest data even when the sidecar is offline.
  */
+import { randomInt, randomUUID } from 'crypto';
 
 export interface StoredSwarmDecision {
   decision_id: string;
@@ -201,7 +202,7 @@ export function createParentDeviceDecision(
     : `Reanudar internet en ${params.deviceName}`;
 
   const decision: StoredSwarmDecision = {
-    decision_id: `dec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    decision_id: `dec-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 6)}`,
     tenant_id: tenantId,
     agent_role: 'CurfewAgent',
     action_proposed: actionLabel,

@@ -35,7 +35,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [toasts, setToasts] = useState<ToastProps[]>([]);
 
   const toast = useCallback((props: Omit<ToastProps, 'id'>) => {
-    const id = Date.now().toString() + Math.random().toString();
+    const id = Date.now().toString() + crypto.randomUUID();
     const newToast: ToastProps = { ...props, id };
 
     setToasts((prev) => [newToast, ...prev].slice(0, TOAST_LIMIT));
