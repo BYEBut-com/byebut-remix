@@ -95,7 +95,12 @@ fn save_state(state: &RepairState) {
         let _ = std::fs::create_dir_all(parent);
     }
     if let Ok(s) = serde_json::to_string_pretty(state) {
-        let _ = std::fs::write(path, s);
+        // Write atómico (tmp+rename): el circuit breaker no debe corromperse
+        // en un crash — perder restarts registrados habilitaría rebotes extra.
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, s).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
     }
 }
 

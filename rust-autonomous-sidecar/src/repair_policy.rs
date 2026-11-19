@@ -1,0 +1,392 @@
+//! repair_policy — clasificación de riesgo + cola de aprobación humana.
+//!
+//! Capa de control GENERAL para toda acción de reparación del sistema
+//! (no solo ServiceGuardianAgent): cada `(agente, acción)` se clasifica
+//! en un nivel de riesgo y la política decide si puede ejecutarse
+//! directo, necesita aprobación humana, o se deniega.
+//!
+//! Niveles:
+//! - `read_only` / `safe_write`: auto-ejecutables (health checks,
+//!   addendums append-only, limpieza de locks, análisis).
+//! - `process_control`: requiere aprobación humana por defecto
+//!   (`BYEBUT_REPAIR_REQUIRE_APPROVAL=off` la saltea — útil en dev).
+//! - `destructive`: SIEMPRE requiere aprobación (sin bypass por env).
+//!
+//! Flujo de aprobación:
+//! 1. El agente llama `gate()` antes de mutar → `Pending{approval_id}`.
+//! 2. Un humano (o política) llama `POST /repair-approvals/{id}/decision`.
+//! 3. Al aprobar, el endpoint re-ejecuta la task con `approval_id` en
+//!    parameters → `gate()` lo consume (`consume_approval`) y la acción
+//!    corre UNA sola vez.
+//!
+//! Persistencia: `.agents/data/repair_approvals.json` (cap 200, poda los
+//! más viejos). Cada decisión queda en el archivo + el resultado de la
+//! ejecución cae al battery vía `battery_hook` como cualquier agente.
+//! Los eventos `repair.requested` se publican al bus por el caller.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RiskLevel {
+    ReadOnly,
+    SafeWrite,
+    ProcessControl,
+    Destructive,
+}
+
+impl RiskLevel {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::ReadOnly => "read_only",
+            Self::SafeWrite => "safe_write",
+            Self::ProcessControl => "process_control",
+            Self::Destructive => "destructive",
+        }
+    }
+}
+
+/// Clasificación por (agente, acción). Default conservador: lo
+/// desconocido es `destructive` — agregar una acción nueva exige
+/// clasificarla acá o irá a aprobación humana.
+pub fn classify(agent: &str, action: &str) -> RiskLevel {
+    match (agent, action) {
+        // ServiceGuardianAgent — acciones reales pero acotadas.
+        ("ServiceGuardianAgent", "health_sweep") => RiskLevel::ReadOnly,
+        ("ServiceGuardianAgent", "disk_report") => RiskLevel::ReadOnly,
+        ("ServiceGuardianAgent", "clear_stale_locks") => RiskLevel::SafeWrite,
+        ("ServiceGuardianAgent", "restart_sidecar") => RiskLevel::ProcessControl,
+        ("ServiceGuardianAgent", "rebuild_sidecar") => RiskLevel::ProcessControl,
+        // disk_cleanup borra directorios reales (aunque sean caches
+        // regenerables) → destructive: siempre aprobación humana.
+        ("ServiceGuardianAgent", "disk_cleanup") => RiskLevel::Destructive,
+        // DocFreshnessAgent — append-only con snapshot+rollback.
+        ("DocFreshnessAgent", _) => RiskLevel::SafeWrite,
+        // Escritores acotados al workspace (sus propios scope guards).
+        ("WorkspaceWriterAgent", _) | ("PatchAgent", _) | ("DocumentWriterAgent", _) => {
+            RiskLevel::SafeWrite
+        }
+        // AutoRepairAgent hoy es solo análisis — read_only.
+        ("AutoRepairAgent", _) => RiskLevel::ReadOnly,
+        _ => RiskLevel::Destructive,
+    }
+}
+
+// ─── Store ─────────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Approval {
+    pub id: String,
+    pub fingerprint: String,
+    pub agent: String,
+    pub action: String,
+    #[serde(default)]
+    pub params: Value,
+    pub risk: String,
+    /// pending | approved | denied | executed
+    pub status: String,
+    pub task_id: Option<String>,
+    pub requested_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub execution_result: Option<Value>,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct Store {
+    #[serde(default)]
+    approvals: Vec<Approval>,
+}
+
+fn store_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents/data/repair_approvals.json")
+}
+
+fn lock() -> &'static Mutex<()> {
+    static L: Mutex<()> = Mutex::new(());
+    &L
+}
+
+fn load() -> Store {
+    std::fs::read_to_string(store_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save(store: &Store) {
+    let path = store_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(body) = serde_json::to_string_pretty(store) {
+        // Write atómico: tmp + rename. Un crash a mitad de write no debe
+        // corromper la cola de aprobaciones (fail-safe: load() caería a
+        // store vacío y perdería pending approvals).
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, body).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+}
+
+/// Fingerprint estable: agent|action|params (params ya va ordenado —
+/// serde_json::Map es BTreeMap salvo feature preserve_order).
+pub fn fingerprint(agent: &str, action: &str, params: &Value) -> String {
+    let cleaned = match params {
+        Value::Object(map) => {
+            let mut m = map.clone();
+            m.remove("approval_id");
+            m.remove("task_id");
+            Value::Object(m)
+        }
+        other => other.clone(),
+    };
+    format!(
+        "{}|{}|{}",
+        agent,
+        action,
+        serde_json::to_string(&cleaned).unwrap_or_default()
+    )
+}
+
+fn approval_ttl_hours() -> i64 {
+    std::env::var("BYEBUT_REPAIR_APPROVAL_TTL_HOURS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(24)
+}
+
+fn approval_expired(a: &Approval) -> bool {
+    chrono::DateTime::parse_from_rfc3339(&a.requested_at)
+        .map(|t| {
+            (chrono::Utc::now() - t.with_timezone(&chrono::Utc))
+                .num_hours()
+                > approval_ttl_hours()
+        })
+        .unwrap_or(true)
+}
+
+// ─── Gate ──────────────────────────────────────────────────────────────
+
+pub enum GateOutcome {
+    Allow,
+    Pending { approval_id: String },
+    Denied { reason: String },
+}
+
+/// Decide si una acción puede ejecutarse. `params` es el objeto
+/// `task.parameters` completo (se usa para fingerprint y approval_id).
+pub fn gate(agent: &str, action: &str, params: &Value, task_id: Option<&str>) -> GateOutcome {
+    let risk = classify(agent, action);
+    if risk <= RiskLevel::SafeWrite {
+        return GateOutcome::Allow;
+    }
+
+    let fp = fingerprint(agent, action, params);
+
+    // Re-ejecución post-aprobación: approval_id en params debe matchear
+    // una aprobación vigente y no consumida.
+    if let Some(aid) = params.get("approval_id").and_then(|v| v.as_str()) {
+        return match consume_approval(aid, &fp) {
+            true => GateOutcome::Allow,
+            false => GateOutcome::Denied {
+                reason: "approval_invalid_expired_or_consumed".to_string(),
+            },
+        };
+    }
+
+    // process_control puede saltearse la cola por env (dev); destructive no.
+    if risk == RiskLevel::ProcessControl {
+        let bypass = std::env::var("BYEBUT_REPAIR_REQUIRE_APPROVAL")
+            .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+            .unwrap_or(false);
+        if bypass {
+            return GateOutcome::Allow;
+        }
+    }
+
+    // Crear solicitud pendiente (dedup: si ya hay una pending igual, reusar).
+    let _g = lock().lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load();
+    if let Some(existing) = store.approvals.iter().find(|a| {
+        a.fingerprint == fp && a.status == "pending" && !approval_expired(a)
+    }) {
+        return GateOutcome::Pending {
+            approval_id: existing.id.clone(),
+        };
+    }
+    let id = format!(
+        "ra-{}-{}",
+        chrono::Utc::now().format("%Y%m%dT%H%M%S"),
+        &uuid::Uuid::new_v4().simple().to_string()[..6]
+    );
+    store.approvals.push(Approval {
+        id: id.clone(),
+        fingerprint: fp,
+        agent: agent.to_string(),
+        action: action.to_string(),
+        params: params.clone(),
+        risk: risk.as_str().to_string(),
+        status: "pending".to_string(),
+        task_id: task_id.map(|s| s.to_string()),
+        requested_at: chrono::Utc::now().to_rfc3339(),
+        decided_at: None,
+        decided_by: None,
+        execution_result: None,
+    });
+    // Poda: cap 200 approvals.
+    if store.approvals.len() > 200 {
+        let excess = store.approvals.len() - 200;
+        store.approvals.drain(..excess);
+    }
+    save(&store);
+    GateOutcome::Pending { approval_id: id }
+}
+
+/// Marca una aprobación como consumida por una ejecución real.
+/// Solo `approved` + fingerprint match + no expirada → executed.
+fn consume_approval(approval_id: &str, fp: &str) -> bool {
+    let _g = lock().lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load();
+    let Some(entry) = store.approvals.iter_mut().find(|a| a.id == approval_id) else {
+        return false;
+    };
+    if entry.status != "approved" || entry.fingerprint != *fp || approval_expired(entry) {
+        return false;
+    }
+    entry.status = "executed".to_string();
+    save(&store);
+    true
+}
+
+// ─── API para los endpoints HTTP ───────────────────────────────────────
+
+pub fn list(status_filter: Option<&str>) -> Value {
+    let store = load();
+    let items: Vec<&Approval> = store
+        .approvals
+        .iter()
+        .filter(|a| status_filter.map(|s| a.status == s).unwrap_or(true))
+        .collect();
+    json!({
+        "approvals": items,
+        "total": items.len(),
+        "pending": store.approvals.iter().filter(|a| a.status == "pending").count(),
+    })
+}
+
+/// decide(id, approve, by) → Some(entry actualizada) si estaba pending.
+pub fn decide(approval_id: &str, approve: bool, decided_by: &str) -> Option<Approval> {
+    let _g = lock().lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load();
+    let entry = store
+        .approvals
+        .iter_mut()
+        .find(|a| a.id == approval_id && a.status == "pending")?;
+    entry.status = if approve { "approved" } else { "denied" }.to_string();
+    entry.decided_at = Some(chrono::Utc::now().to_rfc3339());
+    entry.decided_by = Some(decided_by.to_string());
+    let out = entry.clone();
+    save(&store);
+    Some(out)
+}
+
+/// Registra el resultado de la ejecución post-aprobación.
+pub fn record_execution(approval_id: &str, result: Value) {
+    let _g = lock().lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load();
+    if let Some(entry) = store.approvals.iter_mut().find(|a| a.id == approval_id) {
+        entry.execution_result = Some(result);
+        save(&store);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classify_defaults_to_destructive() {
+        assert_eq!(classify("ServiceGuardianAgent", "health_sweep"), RiskLevel::ReadOnly);
+        assert_eq!(classify("ServiceGuardianAgent", "restart_sidecar"), RiskLevel::ProcessControl);
+        assert_eq!(classify("UnknownAgent", "anything"), RiskLevel::Destructive);
+        assert_eq!(classify("DocFreshnessAgent", "apply_addendums"), RiskLevel::SafeWrite);
+    }
+
+    #[test]
+    fn classify_new_guardian_actions() {
+        // disk_report es read-only → auto-ejecutable.
+        assert_eq!(classify("ServiceGuardianAgent", "disk_report"), RiskLevel::ReadOnly);
+        // rebuild_sidecar es process_control → approval por defecto.
+        assert_eq!(classify("ServiceGuardianAgent", "rebuild_sidecar"), RiskLevel::ProcessControl);
+        // disk_cleanup es destructive → SIEMPRE aprobación humana.
+        assert_eq!(classify("ServiceGuardianAgent", "disk_cleanup"), RiskLevel::Destructive);
+    }
+
+    #[test]
+    fn gate_allows_read_only_without_approval() {
+        let params = json!({"action":"disk_report"});
+        match gate("ServiceGuardianAgent", "disk_report", &params, Some("t-disk")) {
+            GateOutcome::Allow => {}
+            _ => panic!("disk_report debió pasar directo (read_only)"),
+        }
+    }
+
+    #[test]
+    fn gate_disk_cleanup_always_pending() {
+        let params = json!({"action":"disk_cleanup","threshold_gb":999.0});
+        match gate("ServiceGuardianAgent", "disk_cleanup", &params, Some("t-clean")) {
+            GateOutcome::Pending { approval_id } => {
+                let entry = list(Some("pending"));
+                let found = entry["approvals"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|a| a["id"] == approval_id && a["risk"] == "destructive");
+                assert!(found, "la approval debió quedar pending con risk=destructive");
+                let _ = decide(&approval_id, false, "test");
+            }
+            _ => panic!("disk_cleanup debió crear pending (destructive)"),
+        }
+    }
+
+    #[test]
+    fn fingerprint_ignores_approval_id_and_task_id() {
+        let p1 = json!({"action":"restart_sidecar","target":"x","approval_id":"ra-1"});
+        let p2 = json!({"action":"restart_sidecar","target":"x","task_id":"t1"});
+        assert_eq!(
+            fingerprint("ServiceGuardianAgent", "restart_sidecar", &p1),
+            fingerprint("ServiceGuardianAgent", "restart_sidecar", &p2)
+        );
+    }
+
+    #[test]
+    fn pending_dedup_reuses_same_fingerprint() {
+        // gate con risk alto crea pending; segundo gate devuelve el mismo id.
+        let params = json!({"action":"restart_sidecar","target":"rust-sidecar"});
+        // process_control: sin BYEBUT_REPAIR_REQUIRE_APPROVAL=off → pending.
+        // (El entorno de test no setea esa var.)
+        match gate("ServiceGuardianAgent", "restart_sidecar", &params, Some("t-gate")) {
+            GateOutcome::Pending { approval_id } => {
+                match gate("ServiceGuardianAgent", "restart_sidecar", &params, Some("t-gate2")) {
+                    GateOutcome::Pending { approval_id: second } => {
+                        assert_eq!(approval_id, second, "dedup debe reusar la pending");
+                    }
+                    _ => panic!("segundo gate debió ser Pending"),
+                }
+                // Limpiar: deny la entrada de test.
+                let _ = decide(&approval_id, false, "test");
+            }
+            _ => panic!("gate debió crear pending (process_control)"),
+        }
+    }
+}

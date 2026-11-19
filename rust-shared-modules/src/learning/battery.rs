@@ -239,12 +239,18 @@ impl BatteryRecorder {
             .append(true)
             .open(&path)
             .map_err(|e| format!("open {}: {}", path.display(), e))?;
-        writeln!(
-            file,
-            "{}",
-            serde_json::to_string(&record).map_err(|e| e.to_string())?
-        )
-        .map_err(|e| format!("write {}: {}", path.display(), e))?;
+        // Una sola write syscall por record: writeln! emitia el JSON y el
+        // salto de linea en writes separados y dos procesos concurrentes
+        // podian intercalar, dejando lineas con concatenados "}{"
+        // (146 records corruptos detectados en battery_inbox.jsonl el
+        // 2026-11-19).
+        let line = format!(
+            "{}{}",
+            serde_json::to_string(&record).map_err(|e| e.to_string())?,
+            char::from(10)
+        );
+        file.write_all(line.as_bytes())
+            .map_err(|e| format!("write {}: {}", path.display(), e))?;
 
         let file_records = fs::read_to_string(&path)
             .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
@@ -428,6 +434,11 @@ pub struct DomainQuality {
     /// Records de este dominio que provienen de feedback verificado
     /// (`source` contiene "feedback" o el archivo es prediction_feedback.jsonl).
     pub verified_records: usize,
+    /// Distribución por tier de procedencia: `verified`, `agent_reported`,
+    /// `llm_distilled`, `other`. Un record sin evidencia objetiva no vale
+    /// lo mismo que uno con ground truth — el fine-tune debería pesar
+    /// por tier, no solo por confidence.
+    pub records_by_tier: std::collections::BTreeMap<String, usize>,
 }
 
 /// Reporte global del quality gate.
@@ -445,6 +456,8 @@ pub struct QualityReport {
     pub verified_ratio: f64,
     /// Records elegibles para fine-tune (confidence >= 0.7).
     pub fine_tune_eligible: usize,
+    /// Totales globales por tier de procedencia (ver `DomainQuality::records_by_tier`).
+    pub by_tier: std::collections::BTreeMap<String, usize>,
     pub by_domain: Vec<DomainQuality>,
 }
 
@@ -493,10 +506,50 @@ fn quality_fields(line: &serde_json::Value) -> (Option<String>, Option<f64>, Opt
     (domain, confidence, source, verified)
 }
 
+/// Tier de procedencia de un record para el quality gate.
+///
+/// - `verified`: ground truth — feedback de outcome real, evidencia
+///   objetiva (`verified:*`, `metadata.verification` objective/deterministic)
+///   o archivo `*feedback*.jsonl`.
+/// - `llm_distilled`: output de un LLM sin verificación (SCRIBE distill,
+///   `agent:llm_distilled`, `verification: llm_inferred`).
+/// - `agent_reported`: ejecución de subagente auto-reportada (solo éxitos
+///   llegan al battery) — útil pero sin verificación externa.
+/// - `other`: productores varios (research fast-path, self-play, etc.).
+fn provenance_tier(line: &serde_json::Value, verified: bool) -> &'static str {
+    if verified {
+        return "verified";
+    }
+    let verification = line
+        .pointer("/metadata/verification")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let source = line
+        .get("source")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let domain = line
+        .get("domain")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    if verification == "llm_inferred" || source.contains("llm") {
+        "llm_distilled"
+    } else if verification == "self_reported"
+        || domain.starts_with("agent:")
+        || source.starts_with("agent:")
+    {
+        "agent_reported"
+    } else {
+        "other"
+    }
+}
+
 /// Construye el reporte de calidad sobre `root` (directorio canónico).
 pub fn quality_report(root: &Path) -> QualityReport {
     let self_gen = root.join("self_generated");
     let mut by_domain: std::collections::BTreeMap<String, DomainQuality> =
+        std::collections::BTreeMap::new();
+    let mut by_tier: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
     let mut total_records = 0usize;
 
@@ -534,8 +587,15 @@ pub fn quality_report(root: &Path) -> QualityReport {
                     avg_confidence: 0.0,
                     sources: Vec::new(),
                     verified_records: 0,
+                    records_by_tier: std::collections::BTreeMap::new(),
                 });
                 entry.records += 1;
+                let tier = provenance_tier(&v, verified);
+                *entry
+                    .records_by_tier
+                    .entry(tier.to_string())
+                    .or_default() += 1;
+                *by_tier.entry(tier.to_string()).or_default() += 1;
                 if conf >= FINE_TUNE_CONFIDENCE_THRESHOLD {
                     entry.high_confidence += 1;
                 }
@@ -580,6 +640,7 @@ pub fn quality_report(root: &Path) -> QualityReport {
             0.0
         },
         fine_tune_eligible,
+        by_tier,
         by_domain: domains,
     }
 }
@@ -1095,6 +1156,44 @@ mod tests {
         assert_eq!(eligible, 1);
         assert_eq!(target, 2);
         assert!((pct - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn quality_report_counts_provenance_tiers() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        fs::create_dir_all(&sg).unwrap();
+        fs::write(
+            sg.join("tiers.jsonl"),
+            concat!(
+                // verified: source contiene "verified"
+                r#"{"domain":"session:x","confidence":0.8,"source":"verified:session_observer","metadata":{"verification":"deterministic_ground_truth"},"input":{"query":"q1"},"expected_output":"o"}"#,
+                "\n",
+                // llm_distilled: verification explícita
+                r#"{"domain":"session:x","confidence":0.55,"source":"agent:llm_distilled","metadata":{"verification":"llm_inferred"},"input":{"query":"q2"},"expected_output":"o"}"#,
+                "\n",
+                // agent_reported: dominio agent:* sin evidencia objetiva
+                r#"{"domain":"agent:TestAgent","confidence":0.6,"source":"agent:TestAgent","metadata":{"verification":"self_reported"},"input":{"query":"q3"},"expected_output":"o"}"#,
+                "\n",
+                // other: research sin tier explícito
+                r#"{"domain":"research:x","confidence":0.4,"source":"research:fast","input":{"query":"q4"},"expected_output":"o"}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        let report = quality_report(&root);
+        assert_eq!(report.by_tier.get("verified"), Some(&1));
+        assert_eq!(report.by_tier.get("llm_distilled"), Some(&1));
+        assert_eq!(report.by_tier.get("agent_reported"), Some(&1));
+        assert_eq!(report.by_tier.get("other"), Some(&1));
+        let sx = report
+            .by_domain
+            .iter()
+            .find(|d| d.domain == "session:x")
+            .unwrap();
+        assert_eq!(sx.records_by_tier.get("verified"), Some(&1));
+        assert_eq!(sx.records_by_tier.get("llm_distilled"), Some(&1));
     }
 
     fn line(domain: &str, conf: f64, source: &str, query: &str, output: &str) -> String {
