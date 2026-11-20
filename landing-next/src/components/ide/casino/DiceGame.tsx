@@ -40,10 +40,10 @@ export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
   const animatingRef = useRef(false);
 
   // Win presentation: el premio "cuenta" ~900ms al revelarse.
-  const winShown = useCountUp(
-    phase === 'done' && result ? result.win : 0,
-    { duration: 900, delay: 250 }
-  );
+  const winShown = useCountUp(phase === 'done' && result ? result.win : 0, {
+    duration: 900,
+    delay: 250,
+  });
 
   const setAnimating = (v: boolean) => {
     if (animatingRef.current === v) return;

@@ -175,11 +175,20 @@ export function Avatar3D() {
 
       // Pose actual (lerp hacia targets cada frame).
       const cur = {
-        headX: 0, headY: 0, headZ: 0,
-        bodyY: 0.55, headBob: 0,
-        shLX: 0.18, shLZ: 0.42, shRX: 0.18, shRZ: -0.42,
-        elL: 0.35, elR: 0.35,
-        browY: 0, eyeS: 1, jaw: 0,
+        headX: 0,
+        headY: 0,
+        headZ: 0,
+        bodyY: 0.55,
+        headBob: 0,
+        shLX: 0.18,
+        shLZ: 0.42,
+        shRX: 0.18,
+        shRZ: -0.42,
+        elL: 0.35,
+        elR: 0.35,
+        browY: 0,
+        eyeS: 1,
+        jaw: 0,
         rootY: 0,
       };
 
@@ -195,8 +204,7 @@ export function Avatar3D() {
           activeEmote = 'idle';
         }
         const ep = activeEmote === 'idle' ? 0 : Math.min(1, (t - emoteStart) / 0.18);
-        const ewave =
-          activeEmote === 'idle' ? 0 : Math.sin((t - emoteStart) * 9) * ep;
+        const ewave = activeEmote === 'idle' ? 0 : Math.sin((t - emoteStart) * 9) * ep;
 
         // Auto-emotes e idle phrases.
         if (t > nextAutoEmote) {
@@ -230,9 +238,16 @@ export function Avatar3D() {
           headZ: 0,
           bodyY: 0.55 + Math.sin(t * 2.1) * 0.045,
           headBob: Math.sin(t * 2.1 + 0.6) * 0.03,
-          shLX: 0.18, shLZ: 0.42, shRX: 0.18, shRZ: -0.42,
-          elL: 0.35, elR: 0.35,
-          browY: 0, eyeS: 1, jaw: talkJaw, rootY: 0,
+          shLX: 0.18,
+          shLZ: 0.42,
+          shRX: 0.18,
+          shRZ: -0.42,
+          elL: 0.35,
+          elR: 0.35,
+          browY: 0,
+          eyeS: 1,
+          jaw: talkJaw,
+          rootY: 0,
         };
 
         const bounce = Math.abs(Math.sin(t * 7)) * ep;
@@ -240,9 +255,12 @@ export function Avatar3D() {
           case 'happy':
             d.bodyY += bounce * 0.24;
             d.headBob += bounce * 0.08;
-            d.shLX = -2.2; d.shLZ = 0.9;
-            d.shRX = -2.2; d.shRZ = -0.9;
-            d.elL = 0.5; d.elR = 0.5;
+            d.shLX = -2.2;
+            d.shLZ = 0.9;
+            d.shRX = -2.2;
+            d.shRZ = -0.9;
+            d.elL = 0.5;
+            d.elR = 0.5;
             d.browY = 0.07;
             d.jaw = Math.max(d.jaw, 0.18 + bounce * 0.15);
             break;
@@ -257,15 +275,19 @@ export function Avatar3D() {
           case 'thinking':
             d.headZ = 0.3 * ep;
             d.headX = lookY * 0.15 - 0.18 * ep;
-            d.shRX = -0.95; d.shRZ = -0.5;
+            d.shRX = -0.95;
+            d.shRZ = -0.5;
             d.elR = 1.7;
             d.browY = 0.05;
             break;
           case 'excited':
             d.bodyY += Math.abs(Math.sin(t * 9)) * 0.3 * ep;
-            d.shLX = -2.5; d.shLZ = 1.0;
-            d.shRX = -2.5; d.shRZ = -1.0;
-            d.elL = 1.3; d.elR = 1.3;
+            d.shLX = -2.5;
+            d.shLZ = 1.0;
+            d.shRX = -2.5;
+            d.shRZ = -1.0;
+            d.elL = 1.3;
+            d.elR = 1.3;
             d.browY = 0.1;
             d.jaw = Math.max(d.jaw, 0.3 * ep);
             d.rootY = Math.sin(t * 6) * 0.12 * ep;
@@ -273,9 +295,12 @@ export function Avatar3D() {
           case 'sad':
             d.bodyY -= 0.16 * ep;
             d.headX += 0.32 * ep;
-            d.shLX = 0.7; d.shRX = 0.7;
-            d.shLZ = 0.25; d.shRZ = -0.25;
-            d.elL = 0.15; d.elR = 0.15;
+            d.shLX = 0.7;
+            d.shRX = 0.7;
+            d.shLZ = 0.25;
+            d.shRZ = -0.25;
+            d.elL = 0.15;
+            d.elR = 0.15;
             d.browY = -0.02;
             break;
           case 'surprised':

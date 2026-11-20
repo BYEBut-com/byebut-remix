@@ -10,18 +10,18 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 ## Dónde está cada cosa
 
-| Necesitás... | Andá a |
-|---|---|
-| Estado actual del sistema (sidecars, agentes, features, git) | `docs/STATE.md` |
-| Opciones de deployment (Vercel/Render/Hetzner/Railway) | `docs/DEPLOYMENT.md` |
-| Registro detallado de subagentes | `docs/SUBAGENT_REGISTRY.md` |
-| Contratos por agente (propósito, I/O, límites) | `docs/AGENT_CONTRACTS.md` |
-| API del servicio de investigación web | `docs/RESEARCH_API.md` |
-| API del fact-checker | `docs/FACTCHECK_API.md` |
-| ByeBut Studio (generador de apps) | `docs/STUDIO.md` |
-| Nervio (sistema nervioso multi-agente) | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio` |
-| Portfolio estratégico / selección | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |
-| Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md` |
+| Necesitás...                                                        | Andá a                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Estado actual del sistema (sidecars, agentes, features, git)        | `docs/STATE.md`                                                            |
+| Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
+| Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
+| Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
+| API del servicio de investigación web                               | `docs/RESEARCH_API.md`                                                     |
+| API del fact-checker                                                | `docs/FACTCHECK_API.md`                                                    |
+| ByeBut Studio (generador de apps)                                   | `docs/STUDIO.md`                                                           |
+| Nervio (sistema nervioso multi-agente)                              | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio`             |
+| Portfolio estratégico / selección                                   | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |
+| Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md`                                            |
 
 ## Reglas de mantenimiento de este archivo
 
@@ -33,6 +33,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 - Idioma: español rioplatense, voseo, directo. Explicar siglas la primera vez.
 
 ---
+
 ## 1. PROPÓSITO
 
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una **Plataforma Ecosistémica Multi-Vertical y Extensible** (Familias, Escuelas, Empresas, Healthcare, Gobierno, Retail, Casino/Gaming Responsable, Video Studio, Tech-Startups, Web3, ESG y Fábrica Autónoma de Apps).
@@ -1085,7 +1086,6 @@ Predicción → Ejecución → Verificación → Learning → Pattern Mining →
 ```
 
 ---
-
 
 ---
 

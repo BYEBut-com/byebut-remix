@@ -9,17 +9,17 @@
 
 ## Sidecars y puertos
 
-| Servicio | Puerto | Rol | Env override |
-|---|---|---|---|
-| `server/` (Express) | 3002 | API pública, proxies a sidecars | — |
-| `rust-sidecar` (monolito) | 8080 | Blockchain L1 RPC, UDLP module, nervio endpoint | `RUST_SIDECAR_PORT` |
-| Go gateway | 8081 | Gateway | — |
-| `rust-media-sidecar` | 8083 | Fusion engines, asset postprocess | — |
-| `rust-autonomous-sidecar` | 8084 | Subagents orchestrator, event hub | — |
-| `rust-prediction-sidecar` | 8087 | Prediction engines, factcheck, research, battery | `RUST_PREDICTION_SIDECAR_PORT` |
-| `rust-game-dev-sidecar` | 8090 | Casino games, genre playbooks, asset gen | — |
-| `rust-sidecar-core` | 8091 | Core modules (Nuclear ×6, wellness, etc.) | `RUST_SIDECAR_CORE_PORT` |
-| dev-core-gateway | 4040 | Gateway dev | — |
+| Servicio                  | Puerto | Rol                                              | Env override                   |
+| ------------------------- | ------ | ------------------------------------------------ | ------------------------------ |
+| `server/` (Express)       | 3002   | API pública, proxies a sidecars                  | —                              |
+| `rust-sidecar` (monolito) | 8080   | Blockchain L1 RPC, UDLP module, nervio endpoint  | `RUST_SIDECAR_PORT`            |
+| Go gateway                | 8081   | Gateway                                          | —                              |
+| `rust-media-sidecar`      | 8083   | Fusion engines, asset postprocess                | —                              |
+| `rust-autonomous-sidecar` | 8084   | Subagents orchestrator, event hub                | —                              |
+| `rust-prediction-sidecar` | 8087   | Prediction engines, factcheck, research, battery | `RUST_PREDICTION_SIDECAR_PORT` |
+| `rust-game-dev-sidecar`   | 8090   | Casino games, genre playbooks, asset gen         | —                              |
+| `rust-sidecar-core`       | 8091   | Core modules (Nuclear ×6, wellness, etc.)        | `RUST_SIDECAR_CORE_PORT`       |
+| dev-core-gateway          | 4040   | Gateway dev                                      | —                              |
 
 ## Capacidades verificadas (2026-11-20)
 

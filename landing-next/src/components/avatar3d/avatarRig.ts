@@ -113,13 +113,7 @@ export function buildAvatarRig(T: ThreeModule): AvatarRig {
     depthWrite: false,
   });
 
-  const mesh = (
-    geo: THREE_TYPE.BufferGeometry,
-    mat: THREE_TYPE.Material,
-    x = 0,
-    y = 0,
-    z = 0
-  ) => {
+  const mesh = (geo: THREE_TYPE.BufferGeometry, mat: THREE_TYPE.Material, x = 0, y = 0, z = 0) => {
     const m = new T.Mesh(geo, mat);
     m.position.set(x, y, z);
     return m;

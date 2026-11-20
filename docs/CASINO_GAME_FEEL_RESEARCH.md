@@ -24,17 +24,17 @@ esto (`SlotsSpinResult` viene del engine y `SlotsMachine.tsx` solo anima; ver §
 
 ### 1.2 Timing de rodillos: números concretos de la industria
 
-| Parámetro | Valor típico | Fuente |
-|---|---|---|
-| Duración total del spin principal | **1.5–2.6s** (NetEnt tunea ~1.5–2s; Pragmatic similar) | EntroPi Games, review de NetEnt |
-| Símbolos por rodillo (strip scroll) | actualizar cada **~80ms** en demos/simple; producción usa velocidad constante en px/ms | Rise chain cookbook |
-| Stagger de inicio (reels arrancan) | intervalo **menor** que el de stop — cohesionan sin parecer sincronizados | Spark reel engine |
-| Stagger de stop (reels frenan) | **200–420ms entre rodillos**, intervalo mayor que el de start | TouMaili, Rise |
-| Overshoot del rodillo | ≤ **0.5 símbolo de altura**; más allá el jugador sospecha que cambió el resultado | Spark |
-| Pre-bounce (retroceso antes de largar) | unos pocos ms de desplazamiento hacia atrás antes de acelerar — da sensación de fuerza | Spark |
-| Curva de desaceleración | ease-out fuerte (cubic-bezier tipo `0.12,0.78,0.22,1` o más agresiva) + snap final | Spark, pixi-reels |
-| Velocidad inicial | ~3000–5000 px/s en simulaciones JS; aceleración negativa tipo fricción -1500 px/s² | TouMaili |
-| Frame-rate independence | SIEMPRE delta-time / elapsed ms, nunca frames | Spark, TouMaili |
+| Parámetro                              | Valor típico                                                                           | Fuente                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------- |
+| Duración total del spin principal      | **1.5–2.6s** (NetEnt tunea ~1.5–2s; Pragmatic similar)                                 | EntroPi Games, review de NetEnt |
+| Símbolos por rodillo (strip scroll)    | actualizar cada **~80ms** en demos/simple; producción usa velocidad constante en px/ms | Rise chain cookbook             |
+| Stagger de inicio (reels arrancan)     | intervalo **menor** que el de stop — cohesionan sin parecer sincronizados              | Spark reel engine               |
+| Stagger de stop (reels frenan)         | **200–420ms entre rodillos**, intervalo mayor que el de start                          | TouMaili, Rise                  |
+| Overshoot del rodillo                  | ≤ **0.5 símbolo de altura**; más allá el jugador sospecha que cambió el resultado      | Spark                           |
+| Pre-bounce (retroceso antes de largar) | unos pocos ms de desplazamiento hacia atrás antes de acelerar — da sensación de fuerza | Spark                           |
+| Curva de desaceleración                | ease-out fuerte (cubic-bezier tipo `0.12,0.78,0.22,1` o más agresiva) + snap final     | Spark, pixi-reels               |
+| Velocidad inicial                      | ~3000–5000 px/s en simulaciones JS; aceleración negativa tipo fricción -1500 px/s²     | TouMaili                        |
+| Frame-rate independence                | SIEMPRE delta-time / elapsed ms, nunca frames                                          | Spark, TouMaili                 |
 
 **Hallazgo clave de Spark reel engine**: el intervalo de **start y stop deben diferir**. Start corto
 (~80–120ms entre rodillos) para cohesión; stop largo (~230–420ms) porque el stagger de frenada es
@@ -53,6 +53,7 @@ pipeline del rodillo**, no como un delay genérico:
 3. **Creep**: sigue lento mientras entran los símbolos del resultado, uno por celda.
 
 Detalles de implementación del ADR-020 de pixi-reels:
+
 - `anticipation:reel` / `anticipation:reelEnd` como eventos auditables.
 - La tease **sobrevive al skip**: si el jugador salta, el hold se colapsa pero la fase no se rompe.
 - Audio: `anticipation()` sube de ~300Hz a ~900Hz sawtooth en 1.4s (ByeBut ya tiene esto en
@@ -77,6 +78,7 @@ La evidencia académica es abrumadora (GREO/Harrigan 2016, revisión de 51 estud
   losses-disguised-as-wins (LDW).
 
 Implicación para ByeBut (B2B, "provably fair"):
+
 - La anticipación por **scatters reales ya en el grid** es legítima (revela un resultado real).
 - Lo que hay que evitar: weighted reels que fabriquen near-misses, o animaciones que sugieran
   "casi gana" cuando el resultado ya era derrota total.
@@ -89,13 +91,14 @@ Implicación para ByeBut (B2B, "provably fair"):
 
 Jerarquía de celebraciones observada en la industria (Spark audio-sfx, PaintPool, SlotVFX, Dribbble):
 
-| Tier | Disparo | Visual | Audio | Duración |
-|---|---|---|---|---|
-| Win chico | win > 0, ratio < 5 | pulse en celdas ganadoras + spark/coins sutil | arpegio corto 1–2s | ~1–2s |
-| Big win | ratio ≥ 5× bet | banner + coins 3D + screen shake soft | arpegio extendido + strings 3–5s | 3–5s |
+| Tier        | Disparo                     | Visual                                         | Audio                                      | Duración   |
+| ----------- | --------------------------- | ---------------------------------------------- | ------------------------------------------ | ---------- |
+| Win chico   | win > 0, ratio < 5          | pulse en celdas ganadoras + spark/coins sutil  | arpegio corto 1–2s                         | ~1–2s      |
+| Big win     | ratio ≥ 5× bet              | banner + coins 3D + screen shake soft          | arpegio extendido + strings 3–5s           | 3–5s       |
 | Jackpot/top | ratio ≥ 10× o jackpot_win>0 | confetti full + shake hard + banner full-width | fanfarria 8–15s, capas (coins+brass+vocal) | hasta 15s+ |
 
 Reglas duras de las fuentes:
+
 - **Umbral por ratio win/bet, no por monto absoluto** — si no, los high-rollers se desensibilizan y
   los low-rollers nunca oyen el top tier (Spark).
 - **Al menos 2× duración por tier + nueva familia instrumental** — si solo es "más fuerte", el
@@ -113,16 +116,16 @@ Reglas duras de las fuentes:
 
 ### 1.6 Estructura de fases: timings recomendados (síntesis)
 
-| Fase | Duración | Feedback clave |
-|---|---|---|
-| Click spin | 0–120ms | click sonoro + botón press squash; el resultado YA está decidido |
-| Pre-roll/anticipation | 0–300ms | reels pueden hacer pre-bounce (movimiento hacia atrás ~30ms) + spin whoosh |
-| Spin | 1500–2200ms base / hasta 3000ms near-miss | strips a velocidad constante, tick sutil cada ~120ms |
-| Stop staggered | step 200–400ms rodillo a rodillo | `reelStop(i)` con tono decreciente por rodillo (ByeBut: 900−90i Hz ✓) |
-| Reveal/settle | 200–400ms post-último-rodillo | squash de la máquina (~400ms) + flash en celdas ganadoras |
-| Win count-up | 400ms–2s según monto | counter eased, sonido que acelera con el count |
-| Celebration | 3–15s según tier | burst/particles + shake + banner |
-| Return to idle | inmediato tras celebration | auto-spin tiene cooldown ~500ms |
+| Fase                  | Duración                                  | Feedback clave                                                             |
+| --------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
+| Click spin            | 0–120ms                                   | click sonoro + botón press squash; el resultado YA está decidido           |
+| Pre-roll/anticipation | 0–300ms                                   | reels pueden hacer pre-bounce (movimiento hacia atrás ~30ms) + spin whoosh |
+| Spin                  | 1500–2200ms base / hasta 3000ms near-miss | strips a velocidad constante, tick sutil cada ~120ms                       |
+| Stop staggered        | step 200–400ms rodillo a rodillo          | `reelStop(i)` con tono decreciente por rodillo (ByeBut: 900−90i Hz ✓)      |
+| Reveal/settle         | 200–400ms post-último-rodillo             | squash de la máquina (~400ms) + flash en celdas ganadoras                  |
+| Win count-up          | 400ms–2s según monto                      | counter eased, sonido que acelera con el count                             |
+| Celebration           | 3–15s según tier                          | burst/particles + shake + banner                                           |
+| Return to idle        | inmediato tras celebration                | auto-spin tiene cooldown ~500ms                                            |
 
 ---
 
@@ -170,6 +173,7 @@ Fuentes: Born Digital (iGaming UX patterns), Zenix UX, NovaPlay, Gaminity (Stake
 ### 2.4 Responsible gaming (obligatorio para B2B serio)
 
 Patrones 2026 (Spinlab, ClefDev, iDesy):
+
 - Límites **donde está la plata**: junto al balance y al botón de depositar, no en settings.
 - **Reality check con datos**: "Jugaste 38 minutos, gastaste X, neto Y" con 2–3 acciones
   (pausa / setear límite / seguir) — no un toast que se desvanece.
@@ -186,15 +190,15 @@ Para ByeBut play-money esto es más liviano, pero el patrón "net position de se
 
 ### 3.1 Opciones reales
 
-| Opción | Qué es | Costo/licencia | Viabilidad self-hosted |
-|---|---|---|---|
-| **VRM + @pixiv/three-vrm** | Estándar japonés de avatar 3D con blendshapes (visemas aa/ih/ou/ee/oh, parpadeo, expressions) | Gratis, open source (three-vrm MIT) | ✅ Total — GLB/VRM en public/, corre en browser |
-| **glTF riggeado + morph targets ARKit/Oculus** | Ready Player Me exportaba GLB con 52–72 morph targets. **OJO: RPM cerró su servicio público el 31-ene-2026 (Netflix lo compró)** — los GLB ya exportados siguen funcionando self-hosted | Gratis si tenés el GLB | ✅ con asset propio (Market, Sketchfab CC, Mixamo-based) |
-| **Procedural Three.js (partes articuladas)** | Geometría primitiva articulada (cabeza, ojos, boca) — lo que ya hace ByeBut con `AvatarFace` | $0 | ✅ trivial |
-| **three-vrm-lip-sync** | Lip-sync real-time por MFCC→visemas en AudioWorklet, `playUrl()/useMicrophone()/useStream()`, escribe solo los 5 visemas VRM | MIT, npm | ✅ drop-in sobre three-vrm |
-| **wawa-lipsync / avatar-engine / WEBWAIFUV2** | Repos de referencia: blink 2.5–6.5s random, eye tracking a cursor, idle breathing, morph targets jawOpen/mouthFunnel | MIT | ✅ copiar patrones |
-| **Tavus CVI / HeyGen LiveAvatar / Anam / Simli / D-ID** | Avatares fotorrealistas/neural rendering por API (WebRTC, <300ms first frame) | $59–397+/mes + $0.08–0.19/min | ❌ hosted-only, caro para landing |
-| **Inworld** | Es un LLM/conversational AI (no avatar renderer) — para la parte "cerebro" sí es viable vía API | API paga | ⚠️ opcional |
+| Opción                                                  | Qué es                                                                                                                                                                                  | Costo/licencia                      | Viabilidad self-hosted                                   |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| **VRM + @pixiv/three-vrm**                              | Estándar japonés de avatar 3D con blendshapes (visemas aa/ih/ou/ee/oh, parpadeo, expressions)                                                                                           | Gratis, open source (three-vrm MIT) | ✅ Total — GLB/VRM en public/, corre en browser          |
+| **glTF riggeado + morph targets ARKit/Oculus**          | Ready Player Me exportaba GLB con 52–72 morph targets. **OJO: RPM cerró su servicio público el 31-ene-2026 (Netflix lo compró)** — los GLB ya exportados siguen funcionando self-hosted | Gratis si tenés el GLB              | ✅ con asset propio (Market, Sketchfab CC, Mixamo-based) |
+| **Procedural Three.js (partes articuladas)**            | Geometría primitiva articulada (cabeza, ojos, boca) — lo que ya hace ByeBut con `AvatarFace`                                                                                            | $0                                  | ✅ trivial                                               |
+| **three-vrm-lip-sync**                                  | Lip-sync real-time por MFCC→visemas en AudioWorklet, `playUrl()/useMicrophone()/useStream()`, escribe solo los 5 visemas VRM                                                            | MIT, npm                            | ✅ drop-in sobre three-vrm                               |
+| **wawa-lipsync / avatar-engine / WEBWAIFUV2**           | Repos de referencia: blink 2.5–6.5s random, eye tracking a cursor, idle breathing, morph targets jawOpen/mouthFunnel                                                                    | MIT                                 | ✅ copiar patrones                                       |
+| **Tavus CVI / HeyGen LiveAvatar / Anam / Simli / D-ID** | Avatares fotorrealistas/neural rendering por API (WebRTC, <300ms first frame)                                                                                                           | $59–397+/mes + $0.08–0.19/min       | ❌ hosted-only, caro para landing                        |
+| **Inworld**                                             | Es un LLM/conversational AI (no avatar renderer) — para la parte "cerebro" sí es viable vía API                                                                                         | API paga                            | ⚠️ opcional                                              |
 
 ### 3.2 Lo que usa la industria
 
@@ -209,6 +213,7 @@ Para ByeBut play-money esto es más liviano, pero el patrón "net position de se
 
 **Tier A (recomendado, P1): avatar procedural mejorado** — ya tienen `AvatarFace` en
 `concierge/avatars.tsx` y `CasinoHost`. Mejoras baratas:
+
 - Parpadeo procedural: `scaleY` de párpados a intervalo random 2.5–6.5s (patrón firefly).
 - Eye tracking: ojos siguen el puntero del mouse (drei `useCursor` o leer `state.pointer`).
 - Head/body sutil: rotate/tilt siguiendo mouse (parallax), squash-and-stretch al hablar.
@@ -216,6 +221,7 @@ Para ByeBut play-money esto es más liviano, pero el patrón "net position de se
 - Drag: pointer events con inertia/damping (drei `PivotControls` o custom).
 
 **Tier B (si quieren "cara real"): GLB estilo Ready Player Me ya exportado** —
+
 - Cualquier GLB humanoide con morph targets ARKit u Oculus visemes funciona.
 - `three-vrm` si conseguís un .vrm (hay paquetes gratuitos tipo VRoid Studio).
 - Lip-sync: `three-vrm-lip-sync` (MFCC→visemas, 100% browser, sin server) o RMS amplitude mapping
@@ -254,16 +260,16 @@ feature de producto, no de marketing).
 
 ### 4.3 Traducción directa al casino HTML5
 
-| AAA | Casino |
-|---|---|
-| Hitstop (congelar 2–3 frames al impacto) | Congelar 80–150ms el frame antes del último rodillo en bonus/jackpot reveal |
-| Screen shake por magnitud | `casino-screen-shake` (soft) / `casino-shake-hard` — ya existe, calibrar por tier |
-| Slow-mo en kill/carrera | Slow-mo 0.4× en el reveal del scatter que falta / antes del bust del crash |
-| Chromatic aberration en daño | Flash rojo/violeta sutil en pantalla en `bust` |
-| Sound que acelera con la acción | Arpegio de win que acelera con el count-up (Starburst-style) |
-| Dust/particles en impacto | `ParticleBurst` coins/confetti/sparks — ya existe, falta sync con el count |
-| Combo counter | Multiplier/chain counter visible en cascades (`cascades[].multiplier`) |
-| Killcam/replay | Botón "verificar spin" → drawer provably-fair (commit hash → nonce → recompute) |
+| AAA                                      | Casino                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| Hitstop (congelar 2–3 frames al impacto) | Congelar 80–150ms el frame antes del último rodillo en bonus/jackpot reveal       |
+| Screen shake por magnitud                | `casino-screen-shake` (soft) / `casino-shake-hard` — ya existe, calibrar por tier |
+| Slow-mo en kill/carrera                  | Slow-mo 0.4× en el reveal del scatter que falta / antes del bust del crash        |
+| Chromatic aberration en daño             | Flash rojo/violeta sutil en pantalla en `bust`                                    |
+| Sound que acelera con la acción          | Arpegio de win que acelera con el count-up (Starburst-style)                      |
+| Dust/particles en impacto                | `ParticleBurst` coins/confetti/sparks — ya existe, falta sync con el count        |
+| Combo counter                            | Multiplier/chain counter visible en cascades (`cascades[].multiplier`)            |
+| Killcam/replay                           | Botón "verificar spin" → drawer provably-fair (commit hash → nonce → recompute)   |
 
 ---
 
@@ -273,48 +279,48 @@ feature de producto, no de marketing).
 
 ### Slots (`SlotsMachine.tsx`)
 
-| Acción | Duración | Feedback |
-|---|---|---|
-| Click SPIN | 0–120 | `casinoAudio.click()` + button `:active` scale 0.95; bloqueo inmediato del botón |
-| Pre-roll | 80–150 | reels strip 1–2 símbolos de "kick" hacia atrás (pre-bounce) o simplemente whoosh `casinoAudio.spin()` |
-| Spin base | **1700–2000** | strips a velocidad constante; tick sutil cada ~120ms (opcional, `casinoAudio` nuevo `reelTick`) |
-| Spin near-miss | **2400–3000** | último rodillo a ~30% velocidad con hold 400–600ms + `casinoAudio.anticipation()` + overlay oscuro |
-| Stagger de stops | **step 200–350** entre rodillos | `reelStop(i)` tono decreciente 900→630Hz + squash de máquina al final |
-| Settle/reveal | 250–400 | celdas ganadoras pulse + flash; grid final visible |
-| Win count-up | **600–1500** (escala con log10 monto) | counter eased-out; arpegio que acelera; `winSmall`/`winBig`/`jackpot` por ratio win/bet |
-| Celebration | win:1.5s / big:3s / jackpot:4–8s | `ParticleBurst` + shake soft/hard + banner; host reacciona (`CasinoHost event`) |
-| Return idle | 400–600 | auto-spin habilita; `onAnimatingChange(false)` |
-| Bonus free spins | cada spin 900–1100, step 100–150 | banner "Giro gratis i/n" + `winBig` al entrar + acumulador visible |
-| Jackpot | banner 2400 + fade | `casinoAudio.jackpot()` + confetti intensity 1 |
+| Acción           | Duración                              | Feedback                                                                                              |
+| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Click SPIN       | 0–120                                 | `casinoAudio.click()` + button `:active` scale 0.95; bloqueo inmediato del botón                      |
+| Pre-roll         | 80–150                                | reels strip 1–2 símbolos de "kick" hacia atrás (pre-bounce) o simplemente whoosh `casinoAudio.spin()` |
+| Spin base        | **1700–2000**                         | strips a velocidad constante; tick sutil cada ~120ms (opcional, `casinoAudio` nuevo `reelTick`)       |
+| Spin near-miss   | **2400–3000**                         | último rodillo a ~30% velocidad con hold 400–600ms + `casinoAudio.anticipation()` + overlay oscuro    |
+| Stagger de stops | **step 200–350** entre rodillos       | `reelStop(i)` tono decreciente 900→630Hz + squash de máquina al final                                 |
+| Settle/reveal    | 250–400                               | celdas ganadoras pulse + flash; grid final visible                                                    |
+| Win count-up     | **600–1500** (escala con log10 monto) | counter eased-out; arpegio que acelera; `winSmall`/`winBig`/`jackpot` por ratio win/bet               |
+| Celebration      | win:1.5s / big:3s / jackpot:4–8s      | `ParticleBurst` + shake soft/hard + banner; host reacciona (`CasinoHost event`)                       |
+| Return idle      | 400–600                               | auto-spin habilita; `onAnimatingChange(false)`                                                        |
+| Bonus free spins | cada spin 900–1100, step 100–150      | banner "Giro gratis i/n" + `winBig` al entrar + acumulador visible                                    |
+| Jackpot          | banner 2400 + fade                    | `casinoAudio.jackpot()` + confetti intensity 1                                                        |
 
 ### Crash (`CrashGame.tsx`)
 
-| Acción | Duración | Feedback |
-|---|---|---|
-| Launch | 0–100 | whoosh + curve empieza; `crashRiserStart()` riser 2.4s→1400Hz |
-| Flight | hasta crash_point (cap visual 25x, ANIM_MS 2600 actual — considerar 3000–4000 para drama en crashes altos) | curva exponencial `t^2.4`, liveMult grande, history strip actualiza |
-| Cashout manual | instantáneo | `casinoAudio.cashout()` + burst + curva se congela con marcador |
-| Bust | 0–300 | `crashBust()` + pantalla flash roja sutil + curva muere |
-| Auto-cashout | antes del bust check | payout = bet × mult at cashout (verificar orden en engine) |
+| Acción         | Duración                                                                                                   | Feedback                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Launch         | 0–100                                                                                                      | whoosh + curve empieza; `crashRiserStart()` riser 2.4s→1400Hz       |
+| Flight         | hasta crash_point (cap visual 25x, ANIM_MS 2600 actual — considerar 3000–4000 para drama en crashes altos) | curva exponencial `t^2.4`, liveMult grande, history strip actualiza |
+| Cashout manual | instantáneo                                                                                                | `casinoAudio.cashout()` + burst + curva se congela con marcador     |
+| Bust           | 0–300                                                                                                      | `crashBust()` + pantalla flash roja sutil + curva muere             |
+| Auto-cashout   | antes del bust check                                                                                       | payout = bet × mult at cashout (verificar orden en engine)          |
 
 ### Ruleta (`RouletteTable.tsx`) / Dados / Baccarat
 
-| Acción | Duración | Feedback |
-|---|---|---|
-| Spin/throw | 1500–2500 | bola/dado animado + ticks por casilla/paso |
-| Result reveal | 300–500 | número resaltado en layout + `rouletteTick()` + historial prepend |
-| Win | 800–1500 | payout count-up + burst suave |
-| Baccarat deal | 4 cartas × 400–600 stagger | cartas deslizan desde shoe, flip 300ms |
+| Acción        | Duración                   | Feedback                                                          |
+| ------------- | -------------------------- | ----------------------------------------------------------------- |
+| Spin/throw    | 1500–2500                  | bola/dado animado + ticks por casilla/paso                        |
+| Result reveal | 300–500                    | número resaltado en layout + `rouletteTick()` + historial prepend |
+| Win           | 800–1500                   | payout count-up + burst suave                                     |
+| Baccarat deal | 4 cartas × 400–600 stagger | cartas deslizan desde shoe, flip 300ms                            |
 
 ### Global / lobby
 
-| Acción | Duración | Feedback |
-|---|---|---|
-| Hover tile | instant | lift 2–4px + glow; thumbnail puede animar (CSS) |
-| Click tile → juego | ≤800ms perceived | skeleton/spinner del juego; balance visible desde el primer frame |
-| Balance update | 300–500 | count-up del delta + flash verde/rojo sutil; nunca saltar el número |
-| Session reality check | cada 30–60min (opt-in) | modal con tiempo + neto + 3 botones (P2, no urgente en play-money) |
-| Provably-fair drawer | <300ms open | commit hash visible con copy button; "verificar" llama /verify |
+| Acción                | Duración               | Feedback                                                            |
+| --------------------- | ---------------------- | ------------------------------------------------------------------- |
+| Hover tile            | instant                | lift 2–4px + glow; thumbnail puede animar (CSS)                     |
+| Click tile → juego    | ≤800ms perceived       | skeleton/spinner del juego; balance visible desde el primer frame   |
+| Balance update        | 300–500                | count-up del delta + flash verde/rojo sutil; nunca saltar el número |
+| Session reality check | cada 30–60min (opt-in) | modal con tiempo + neto + 3 botones (P2, no urgente en play-money)  |
+| Provably-fair drawer  | <300ms open            | commit hash visible con copy button; "verificar" llama /verify      |
 
 ---
 

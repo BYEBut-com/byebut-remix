@@ -5,14 +5,7 @@
  * Todo hardcodeado: cero dependencia de red, fallback instantáneo siempre.
  */
 
-export type Emote =
-  | 'idle'
-  | 'happy'
-  | 'wave'
-  | 'thinking'
-  | 'excited'
-  | 'sad'
-  | 'surprised';
+export type Emote = 'idle' | 'happy' | 'wave' | 'thinking' | 'excited' | 'sad' | 'surprised';
 
 export interface EmoteDef {
   id: Emote;
@@ -89,12 +82,7 @@ export const EMOTES: Record<Emote, EmoteDef> = {
     id: 'surprised',
     durationMs: 1800,
     phraseChance: 0.7,
-    phrases: [
-      '¡Ah! ¿En serio?',
-      '¡No me digas!',
-      '¿¡Viste eso!?',
-      '¡Wow! Contame más.',
-    ],
+    phrases: ['¡Ah! ¿En serio?', '¡No me digas!', '¿¡Viste eso!?', '¡Wow! Contame más.'],
   },
 };
 

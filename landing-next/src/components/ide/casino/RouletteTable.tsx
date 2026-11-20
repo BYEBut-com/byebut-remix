@@ -148,9 +148,7 @@ function Cell({
       disabled={disabled || !onClick}
       style={style}
       className={`relative flex items-center justify-center border border-black/50 font-mono font-bold transition-all duration-150 ${
-        onClick && !disabled
-          ? 'cursor-pointer hover:brightness-125 active:scale-[0.97]'
-          : ''
+        onClick && !disabled ? 'cursor-pointer hover:brightness-125 active:scale-[0.97]' : ''
       } ${won ? 'casino-glow-pulse brightness-125' : ''} ${className}`}
     >
       <span className="leading-none">
@@ -305,8 +303,7 @@ export function RouletteTable({
 
   const place = (bet: RouletteBetKind) => onPlaceBet?.(bet);
 
-  const cellBase =
-    'h-8 text-[13px] sm:h-9 sm:text-sm border-white/10';
+  const cellBase = 'h-8 text-[13px] sm:h-9 sm:text-sm border-white/10';
   const numBg = (n: number) =>
     n === 0
       ? 'bg-emerald-700 text-white'
@@ -319,7 +316,9 @@ export function RouletteTable({
       {/* Historial de pockets */}
       {history.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-500">Recientes</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+            Recientes
+          </span>
           {history.slice(-12).map((n, i) => (
             <span
               key={`${n}-${i}`}
@@ -441,9 +440,7 @@ export function RouletteTable({
                 onClick={() => place({ kind })}
                 disabled={disabled}
                 className={`h-8 text-[10px] sm:h-9 sm:text-[11px] ${
-                  kind === 'red'
-                    ? 'bg-red-800/90 text-red-50'
-                    : 'bg-zinc-950/85 text-zinc-200'
+                  kind === 'red' ? 'bg-red-800/90 text-red-50' : 'bg-zinc-950/85 text-zinc-200'
                 }`}
               />
             ))}
@@ -477,8 +474,7 @@ export function RouletteTable({
                     : 'border-zinc-700'
           }`}
           style={{
-            background:
-              'radial-gradient(circle at 50% 35%, #166534 0%, #052e16 70%, #031f12 100%)',
+            background: 'radial-gradient(circle at 50% 35%, #166534 0%, #052e16 70%, #031f12 100%)',
             boxShadow:
               pocket != null && phase === 'reveal'
                 ? '0 0 22px rgba(212,175,55,0.5), inset 0 0 18px rgba(0,0,0,0.6)'
@@ -492,8 +488,7 @@ export function RouletteTable({
             style={{
               marginLeft: -7,
               marginTop: -7,
-              transform:
-                phase === 'ball' ? 'translate(0px,-44px)' : 'translate(0px,0px)',
+              transform: phase === 'ball' ? 'translate(0px,-44px)' : 'translate(0px,0px)',
               opacity: phase === 'ball' ? 1 : 0.9,
             }}
           />
@@ -517,7 +512,8 @@ export function RouletteTable({
         {phase === 'reveal' && result && (
           <div className="text-left font-mono text-xs">
             <p className="font-bold uppercase tracking-wider text-zinc-300">
-              {result.color === 'green' ? '¡CERO!' : result.color === 'red' ? 'ROJO' : 'NEGRO'} #{result.pocket}
+              {result.color === 'green' ? '¡CERO!' : result.color === 'red' ? 'ROJO' : 'NEGRO'} #
+              {result.pocket}
             </p>
             <p className="text-zinc-500 tabular">
               retorno {result.total_return} / apostado {result.total_bet}

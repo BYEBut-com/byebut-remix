@@ -159,10 +159,10 @@ export function SlotsMachine({
   poolRef.current = symbolPool;
 
   // Win presentation: el total del spin "cuenta" ~1.1s al quedar done.
-  const winShown = useCountUp(
-    phase === 'done' && result ? result.total_win : 0,
-    { duration: 1100, delay: 200 }
-  );
+  const winShown = useCountUp(phase === 'done' && result ? result.total_win : 0, {
+    duration: 1100,
+    delay: 200,
+  });
 
   const animateTo = useCallback(
     (grid: string[][], dur: number, step: number, lastExtraMs = 0) =>
@@ -185,10 +185,7 @@ export function SlotsMachine({
             setReels((prev) => prev.map((r) => ({ ...r, offset: -FILLER * CELL })));
           })
         );
-        setTimeout(
-          resolve,
-          dur + lastExtraMs + (reelsCount - 1) * step + 140
-        );
+        setTimeout(resolve, dur + lastExtraMs + (reelsCount - 1) * step + 140);
       }),
     [reelsCount, rowsCount]
   );
@@ -241,8 +238,7 @@ export function SlotsMachine({
       ? countScattersInReels(result.grid, Math.max(1, reelsCount - 1), scatter)
       : 0;
     const scattersTotal = scatter ? totalScatters(result.grid, scatter) : 0;
-    const lastReelDecides =
-      !!scatter && scattersEarly >= trigger - 1 && scattersTotal >= trigger;
+    const lastReelDecides = !!scatter && scattersEarly >= trigger - 1 && scattersTotal >= trigger;
     const lastReelLocked = !!scatter && scattersEarly >= trigger;
     const lastReelDrama = nearMiss || lastReelDecides || lastReelLocked;
     const pace = reducedMotion() ? 0.45 : 1;

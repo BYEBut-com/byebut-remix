@@ -13,14 +13,14 @@ devolvió, con `retrieval_date` real por `DataSource`.
 
 ## Proveedores (catálogo vivo: `GET /research/sources`)
 
-| Categoría | Proveedores | Tier |
-|---|---|---|
-| academic | arXiv, Semantic Scholar, OpenAlex, Europe PMC, Crossref, Unpaywall (post-pass DOI→PDF OA) | primary / aggregator |
-| news | GDELT DOC 2.0 (global, tiempo real, 7d), Google News RSS (es-419/UY, en-US/US) | aggregator |
-| dev | GitHub Search + READMEs (`GITHUB_TOKEN` opcional), crates.io, npm, Hugging Face, StackExchange | primary / community |
-| data | Wikidata (`wbsearchentities`) | primary |
-| community | HackerNews (Algolia), Reddit | aggregator / community |
-| web | Wikipedia (es/en), DuckDuckGo Instant Answer, Brave Search (`BRAVE_SEARCH_API_KEY` opcional) | community / aggregator |
+| Categoría | Proveedores                                                                                    | Tier                   |
+| --------- | ---------------------------------------------------------------------------------------------- | ---------------------- |
+| academic  | arXiv, Semantic Scholar, OpenAlex, Europe PMC, Crossref, Unpaywall (post-pass DOI→PDF OA)      | primary / aggregator   |
+| news      | GDELT DOC 2.0 (global, tiempo real, 7d), Google News RSS (es-419/UY, en-US/US)                 | aggregator             |
+| dev       | GitHub Search + READMEs (`GITHUB_TOKEN` opcional), crates.io, npm, Hugging Face, StackExchange | primary / community    |
+| data      | Wikidata (`wbsearchentities`)                                                                  | primary                |
+| community | HackerNews (Algolia), Reddit                                                                   | aggregator / community |
+| web       | Wikipedia (es/en), DuckDuckGo Instant Answer, Brave Search (`BRAVE_SEARCH_API_KEY` opcional)   | community / aggregator |
 
 Todo sin API key obligatoria. Opcionales por env: `GITHUB_TOKEN`,
 `BRAVE_SEARCH_API_KEY`. Unpaywall usa `BYEBUT_RESEARCH_EMAIL` (default
@@ -44,15 +44,15 @@ Body:
 }
 ```
 
-| Campo | Default | Descripción |
-|---|---|---|
-| `query` | — | requerido, texto libre es/en |
-| `interpret` | `true` | interpretación LLM (`mode:"llm"`) o digest determinista |
-| `learn` | `true` | destila interpretación al dataset canónico (research_learnings) |
-| `mode` | `fast` | `"fast"` digest determinista ms / `"llm"` síntesis+autocrítica local |
-| `repo` | repo_tag | namespacing multi-workspace del aprendizaje |
-| `sources` | `auto` | filtro: ids separados por coma (`"arxiv,gdelt"`) o `"all"` |
-| `depth` | `fast` | `"deep"` → todos los providers + per_page 10 + Unpaywall |
+| Campo       | Default  | Descripción                                                          |
+| ----------- | -------- | -------------------------------------------------------------------- |
+| `query`     | —        | requerido, texto libre es/en                                         |
+| `interpret` | `true`   | interpretación LLM (`mode:"llm"`) o digest determinista              |
+| `learn`     | `true`   | destila interpretación al dataset canónico (research_learnings)      |
+| `mode`      | `fast`   | `"fast"` digest determinista ms / `"llm"` síntesis+autocrítica local |
+| `repo`      | repo_tag | namespacing multi-workspace del aprendizaje                          |
+| `sources`   | `auto`   | filtro: ids separados por coma (`"arxiv,gdelt"`) o `"all"`           |
+| `depth`     | `fast`   | `"deep"` → todos los providers + per_page 10 + Unpaywall             |
 
 Response (campos nuevos vs. versión anterior):
 
@@ -60,23 +60,54 @@ Response (campos nuevos vs. versión anterior):
 {
   "status": "ok",
   "sources_retrieved": 9,
-  "sources": [ { "name": "...", "url": "...", "retrieval_date": "...",
-                 "data_points": ["..."], "is_validated": true,
-                 "provider": "arxiv", "category": "academic",
-                 "tier": "primary", "latency_ms": 812 } ],
+  "sources": [
+    {
+      "name": "...",
+      "url": "...",
+      "retrieval_date": "...",
+      "data_points": ["..."],
+      "is_validated": true,
+      "provider": "arxiv",
+      "category": "academic",
+      "tier": "primary",
+      "latency_ms": 812
+    }
+  ],
   "findings": ["..."],
-  "provider_matrix": [ { "provider": "arxiv", "name": "arXiv API",
-      "category": "academic", "tier": "primary", "status": "ok",
-      "latency_ms": 812, "results": 6 } ],
+  "provider_matrix": [
+    {
+      "provider": "arxiv",
+      "name": "arXiv API",
+      "category": "academic",
+      "tier": "primary",
+      "status": "ok",
+      "latency_ms": 812,
+      "results": 6
+    }
+  ],
   "corroboration": {
-    "shared_identifiers": [ { "kind": "doi", "value": "10.xxxx/...",
-        "providers": ["semanticscholar","openalex"], "mentions": 2 } ],
+    "shared_identifiers": [
+      {
+        "kind": "doi",
+        "value": "10.xxxx/...",
+        "providers": ["semanticscholar", "openalex"],
+        "mentions": 2
+      }
+    ],
     "category_coverage": { "academic": 4, "web": 2 },
     "sources_with_data": 9,
     "providers_consulted": 11
   },
-  "plan": ["arxiv","semanticscholar","openalex","europepmc","crossref",
-           "wikipedia","duckduckgo","brave"],
+  "plan": [
+    "arxiv",
+    "semanticscholar",
+    "openalex",
+    "europepmc",
+    "crossref",
+    "wikipedia",
+    "duckduckgo",
+    "brave"
+  ],
   "cache_hit": false,
   "depth": "fast",
   "plan_tier": "open"
@@ -128,11 +159,11 @@ que un solo paper indexado.
 
 `BYEBUT_RESEARCH_API_KEYS` (comma-sep, formato `key` o `key:plan`):
 
-| Plan | Requests/día |
-|---|---|
-| `free` | 30 |
-| `pro` / `business` | 500 |
-| `enterprise` | ilimitado |
+| Plan               | Requests/día |
+| ------------------ | ------------ |
+| `free`             | 30           |
+| `pro` / `business` | 500          |
+| `enterprise`       | ilimitado    |
 
 - Sin env configurada → API abierta (dev/staging).
 - Rate limit por minuto: `BYEBUT_RESEARCH_RATE_PER_MIN` (default 30).

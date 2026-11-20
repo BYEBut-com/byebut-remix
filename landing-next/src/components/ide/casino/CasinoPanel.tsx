@@ -124,11 +124,7 @@ interface PlayResponse {
   nonce: number;
   client_seed: string;
   result:
-    | SlotsSpinResult
-    | RouletteSpinResult
-    | CrashSpinResult
-    | DiceSpinResult
-    | BaccaratSpinResult;
+    SlotsSpinResult | RouletteSpinResult | CrashSpinResult | DiceSpinResult | BaccaratSpinResult;
 }
 
 interface LastRound {
@@ -207,7 +203,9 @@ export default function CasinoPanel() {
   const [bacSpot, setBacSpot] = useState<'player' | 'banker' | 'tie'>('player');
   const [bacResult, setBacResult] = useState<BaccaratRoundResult | null>(null);
   const [bacKey, setBacKey] = useState(0);
-  const [bacPhase, setBacPhase] = useState<'betting' | 'noMoreBets' | 'dealing' | 'result'>('betting');
+  const [bacPhase, setBacPhase] = useState<'betting' | 'noMoreBets' | 'dealing' | 'result'>(
+    'betting'
+  );
   const [crashKey, setCrashKey] = useState(0);
   const [rouletteResult, setRouletteResult] = useState<RouletteSpinResult | null>(null);
   const [rouletteKey, setRouletteKey] = useState(0);
@@ -461,14 +459,24 @@ export default function CasinoPanel() {
         setBacPhase('dealing');
         setAnimating(true);
         if (bacTimerRef.current) clearTimeout(bacTimerRef.current);
-        bacTimerRef.current = setTimeout(() => {
-          bacTimerRef.current = null;
-          setBacPhase('result');
-          setAnimating(false);
-        }, reducedMotion() ? 700 : PACING.baccaratResultMs);
+        bacTimerRef.current = setTimeout(
+          () => {
+            bacTimerRef.current = null;
+            setBacPhase('result');
+            setAnimating(false);
+          },
+          reducedMotion() ? 700 : PACING.baccaratResultMs
+        );
         if (br.total_return > br.total_bet) {
-          setPanelBurst({ n: Date.now(), kind: 'coins', intensity: Math.min(1, (br.total_return - br.total_bet) / br.total_bet / 6) });
-          emitHost(br.winner === 'tie' ? 'win' : 'bigwin', `¡${br.winner.toUpperCase()}! +${br.total_return - br.total_bet}`);
+          setPanelBurst({
+            n: Date.now(),
+            kind: 'coins',
+            intensity: Math.min(1, (br.total_return - br.total_bet) / br.total_bet / 6),
+          });
+          emitHost(
+            br.winner === 'tie' ? 'win' : 'bigwin',
+            `¡${br.winner.toUpperCase()}! +${br.total_return - br.total_bet}`
+          );
         } else {
           emitHost('idle', `gana ${br.winner}`);
         }
@@ -870,35 +878,35 @@ export default function CasinoPanel() {
                   </div>
                 </div>
               ) : (
-              <div className="flex items-center gap-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
-                  Apuesta
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {[5, 25, 100, 500, 1000].map((v) => (
-                    <button
-                      key={v}
-                      onClick={() => {
-                        casinoAudio.chipPlace();
-                        setBet(v);
-                      }}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold transition ${
-                        bet === v ? skin.chipActiveClass : skin.chipIdleClass
-                      }`}
-                      title={`Apostar ${v}`}
-                    >
-                      {v >= 1000 ? '1K' : v}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+                    Apuesta
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[5, 25, 100, 500, 1000].map((v) => (
+                      <button
+                        key={v}
+                        onClick={() => {
+                          casinoAudio.chipPlace();
+                          setBet(v);
+                        }}
+                        className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold transition ${
+                          bet === v ? skin.chipActiveClass : skin.chipIdleClass
+                        }`}
+                        title={`Apostar ${v}`}
+                      >
+                        {v >= 1000 ? '1K' : v}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    value={bet}
+                    onChange={(e) => setBet(Math.max(0, parseInt(e.target.value || '0', 10)))}
+                    className="w-20 rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-center font-mono font-semibold text-amber-200"
+                  />
                 </div>
-                <input
-                  type="number"
-                  min={1}
-                  value={bet}
-                  onChange={(e) => setBet(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                  className="w-20 rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-center font-mono font-semibold text-amber-200"
-                />
-              </div>
               )}
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
@@ -1023,9 +1031,7 @@ export default function CasinoPanel() {
                       {rouletteBets.map((b, i) => (
                         <button
                           key={i}
-                          onClick={() =>
-                            setRouletteBets((prev) => prev.filter((_, j) => j !== i))
-                          }
+                          onClick={() => setRouletteBets((prev) => prev.filter((_, j) => j !== i))}
                           className="rounded-full border border-red-800/60 bg-red-950/50 px-2.5 py-1 font-mono text-[10px] text-red-300 hover:bg-red-900/50"
                           title="Quitar apuesta"
                         >
@@ -1096,11 +1102,7 @@ export default function CasinoPanel() {
                     </span>
                   </label>
                 </div>
-                <DiceGame
-                  result={diceResult}
-                  animKey={diceKey}
-                  onAnimatingChange={setAnimating}
-                />
+                <DiceGame result={diceResult} animKey={diceKey} onAnimatingChange={setAnimating} />
               </div>
             )}
 
@@ -1109,8 +1111,7 @@ export default function CasinoPanel() {
               <div className="space-y-3">
                 {bacTotal > 0 && (
                   <p className="text-center font-mono text-xs text-zinc-400">
-                    Total en mesa:{' '}
-                    <span className="font-bold text-amber-300">{bacTotal}</span>
+                    Total en mesa: <span className="font-bold text-amber-300">{bacTotal}</span>
                     {' · '}PLAYER {bacBets.player ?? 0} · BANKER {bacBets.banker ?? 0} · TIE{' '}
                     {bacBets.tie ?? 0}
                   </p>
