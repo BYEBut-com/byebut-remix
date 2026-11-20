@@ -38,14 +38,24 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
 - `GET /api/v1/subagents/capacity` — cada fila ahora incluye `contract`
   (mismo objeto) junto a las métricas. El dashboard consume esto sin
   cambios de frontend.
+- `POST /api/v1/subagents/smoke` — corre las **smoke probes**
+  (`SMOKE_PROBES` en `agent_contracts.rs`): una ejecución mínima por cada
+  agente `delegates_http`, en paralelo y con timeout de 50s. Responde
+  `{total, passed, failed, results[]}` con `ok`, `wall_ms`, `error` y
+  `result_preview` por agente. Es el diagnóstico vivo del wiring
+  agente→sidecar: detecta parámetros no forwardeados, sidecars caídos o
+  endpoints movidos sin adivinar qué probar. Proxy Express:
+  `POST /api/v1/autonomous-rust/smoke`.
 
 ## Cobertura forzada
 
 `cargo test --lib agent_contracts` incluye
 `every_registered_agent_has_contract`: falla si un agente registrado no
 tiene contrato, o si un contrato apunta a un agente no registrado.
+También `every_delegates_http_agent_has_smoke_probe`: todo agente que
+delega HTTP debe declarar su sonda en `SMOKE_PROBES`.
 **Agregar un agente al orchestrator ⇒ agregar su contrato en el mismo
-commit.**
+commit; si es `delegates_http`, también su smoke probe.**
 
 ## Cómo agregar un agente nuevo
 

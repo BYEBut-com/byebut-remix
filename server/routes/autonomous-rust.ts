@@ -166,6 +166,17 @@ router.get('/contracts', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/subagents/contracts', req, res);
 });
 
+/**
+ * POST /api/v1/autonomous-rust/smoke
+ * Smoke probes de los agentes delegates_http (agent_contracts::SMOKE_PROBES):
+ * ejecución mínima por agente en paralelo con timeout — diagnóstico vivo
+ * del wiring agente→sidecar (detecta params no forwardeados, sidecars
+ * caídos). Responde {total, passed, failed, results[]}.
+ */
+router.post('/smoke', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/smoke', req, res, 'POST');
+});
+
 // ============ AGENT EXECUTION ============
 
 /**

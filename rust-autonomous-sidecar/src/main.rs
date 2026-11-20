@@ -853,6 +853,99 @@ async fn agent_contracts() -> HttpResponse {
     }))
 }
 
+/// POST /api/v1/subagents/smoke — corre las sondas declaradas en
+/// `agent_contracts::SMOKE_PROBES` (una por agente `delegates_http`)
+/// en paralelo, cada una con timeout. Reporta pass/fail + error por
+/// agente: diagnóstico vivo del wiring agente→sidecar sin adivinar qué
+/// probar a mano. Detecta exactamente la clase de bug del gap
+/// `pick`/`baccarat_bets` (param no forwardeado, sidecar caído).
+async fn smoke_agents() -> HttpResponse {
+    use rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES;
+    const SMOKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(50);
+
+    let mut set = tokio::task::JoinSet::new();
+    for probe in SMOKE_PROBES {
+        let agent = probe.agent.to_string();
+        let task_type = probe.task_type.to_string();
+        let params_json = probe.parameters.to_string();
+        set.spawn(async move {
+            let started = std::time::Instant::now();
+            let parsed = serde_json::from_str::<serde_json::Value>(&params_json)
+                .ok()
+                .and_then(|v| v.as_object().cloned());
+            let outcome: Result<AgentExecutionResponse, String> = match parsed {
+                Some(map) => {
+                    let request = AgentExecutionRequest {
+                        task_id: Some(format!(
+                            "smoke-{}-{}",
+                            agent,
+                            chrono::Utc::now().timestamp_millis()
+                        )),
+                        agent_name: Some(agent.clone()),
+                        task_type: Some(task_type.clone()),
+                        task: None,
+                        parameters: Some(map),
+                        context: None,
+                        required_capability: None,
+                        repo: None,
+                    };
+                    match tokio::time::timeout(
+                        SMOKE_TIMEOUT,
+                        execute_agent_request(request),
+                    )
+                    .await
+                    {
+                        Ok(resp) if resp.success => Ok(resp),
+                        Ok(resp) => Err(resp
+                            .error
+                            .unwrap_or_else(|| "execution failed".to_string())),
+                        Err(_) => Err(format!(
+                            "timeout after {}s",
+                            SMOKE_TIMEOUT.as_secs()
+                        )),
+                    }
+                }
+                None => Err("probe parameters JSON inválido".to_string()),
+            };
+            serde_json::json!({
+                "agent": agent,
+                "task_type": task_type,
+                "ok": outcome.is_ok(),
+                "wall_ms": started.elapsed().as_millis() as u64,
+                "error": outcome.as_ref().err().cloned(),
+                "result_preview": outcome
+                    .ok()
+                    .map(|r| r.result.to_string().chars().take(400).collect::<String>()),
+            })
+        });
+    }
+
+    let mut results = Vec::new();
+    while let Some(joined) = set.join_next().await {
+        match joined {
+            Ok(v) => results.push(v),
+            Err(e) => results.push(serde_json::json!({
+                "agent": "unknown",
+                "ok": false,
+                "error": format!("probe task join error: {e}"),
+            })),
+        }
+    }
+    results.sort_by(|a, b| a["agent"].as_str().cmp(&b["agent"].as_str()));
+    let passed = results
+        .iter()
+        .filter(|r| r["ok"].as_bool() == Some(true))
+        .count();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "total": results.len(),
+        "passed": passed,
+        "failed": results.len() - passed,
+        "results": results,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
 /// GET /capacity/export — snapshot JSON completo del EventStats
 /// (agentes, slices por repo, samples de latencia, calibración
 /// predictiva, últimos 100 eventos). Es el camino corto para restaurar
@@ -2256,6 +2349,7 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(capacity_restore),
             )
             .route("/api/v1/subagents/contracts", web::get().to(agent_contracts))
+            .route("/api/v1/subagents/smoke", web::post().to(smoke_agents))
             // Architecture Patterns API (system_architecture, wired 2026-11-18)
             .route(
                 "/api/v1/architecture/patterns",

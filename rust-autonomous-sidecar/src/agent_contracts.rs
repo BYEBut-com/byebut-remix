@@ -515,9 +515,9 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "WebSearchAgent",
-        purpose: "Búsqueda web multi-fuente real vía :8087 research/query → 7 APIs públicas (HN, Wikipedia, arXiv, DDG, GitHub, Reddit, StackExchange).",
+        purpose: "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
         task_types: &["web_search", "search_web", "research_web"],
-        inputs: &["query", "interpret", "timeout_secs"],
+        inputs: &["query", "interpret", "timeout_secs", "sources (filtro providers)", "depth (fast|deep)"],
         outputs: &["findings", "sources", "sources_retrieved"],
         limits: &[
             "Depende de :8087 research/query; mejor esfuerzo, nunca inventa",
@@ -570,6 +570,75 @@ pub fn contract_for(agent: &str) -> Option<&'static AgentContract> {
     CONTRACTS.iter().find(|c| c.agent == agent)
 }
 
+// ─── Smoke probes ─────────────────────────────────────────────────────
+//
+// Sonda de humo por agente `delegates_http`: ejecución mínima que
+// ejercita el path real de delegación (agente → sidecar/servicio). El
+// endpoint `POST /api/v1/subagents/smoke` las corre y reporta pass/fail
+// — detecta wiring roto (como el gap de `pick`/`baccarat_bets`) sin
+// tener que adivinar qué probar a mano.
+//
+// Reglas para escribir una sonda:
+// - Barata y no destructiva: `list`/`status`/`report`, nunca `play`
+//   con apuesta ni `generate` (crea estado).
+// - `agent_name` explícito: el smoke prueba el AGENTE, no el routing
+//   (el routing ya tiene su propio test).
+// - `parameters` es un objeto JSON literal — se parsea en runtime.
+// - Todo agente con `write_scope == "delegates_http"` DEBE tener sonda
+//   (forzado por test).
+
+/// Sonda de humo declarativa de un agente.
+pub struct SmokeProbe {
+    pub agent: &'static str,
+    pub task_type: &'static str,
+    /// Objeto JSON literal con `task.parameters` (se parsea al correr).
+    pub parameters: &'static str,
+}
+
+/// Sondas de humo canónicas — una por agente `delegates_http`.
+pub const SMOKE_PROBES: &[SmokeProbe] = &[
+    SmokeProbe {
+        agent: "CasinoGameAgent",
+        task_type: "casino",
+        parameters: r#"{"action":"list"}"#,
+    },
+    SmokeProbe {
+        agent: "ContextBrokerAgent",
+        task_type: "broker",
+        parameters: r#"{"query":"smoke probe","k":1,"web":true}"#,
+    },
+    SmokeProbe {
+        agent: "DocumentationAgent",
+        task_type: "doc_search",
+        parameters: r#"{"query":"serde_json","doc_source":"rust","timeout_secs":25}"#,
+    },
+    SmokeProbe {
+        agent: "ObservabilityAgent",
+        task_type: "observability",
+        parameters: r#"{}"#,
+    },
+    SmokeProbe {
+        agent: "PredictionsAgent",
+        task_type: "predict",
+        parameters: r#"{"domain":"general"}"#,
+    },
+    SmokeProbe {
+        agent: "WebSearchAgent",
+        task_type: "web_search",
+        parameters: r#"{"query":"actix web","depth":"fast","timeout_secs":25}"#,
+    },
+    SmokeProbe {
+        agent: "WiringAuditAgent",
+        task_type: "wiring_audit",
+        parameters: r#"{"section":"summary"}"#,
+    },
+];
+
+/// Sonda de un agente, si existe.
+pub fn smoke_probe_for(agent: &str) -> Option<&'static SmokeProbe> {
+    SMOKE_PROBES.iter().find(|p| p.agent == agent)
+}
+
 /// Todos los contratos registrados.
 pub fn all() -> &'static [AgentContract] {
     CONTRACTS
@@ -616,6 +685,44 @@ mod tests {
         let mut seen = HashSet::new();
         for c in CONTRACTS {
             assert!(seen.insert(c.agent), "contrato duplicado: {}", c.agent);
+        }
+    }
+
+    /// Todo agente que delega HTTP debe tener sonda de humo: es la clase
+    /// de agente donde el wiring se rompe en silencio (parámetros que el
+    /// agente no forwardea, sidecar caído, endpoint movido).
+    #[test]
+    fn every_delegates_http_agent_has_smoke_probe() {
+        let mut missing = Vec::new();
+        for c in CONTRACTS.iter().filter(|c| c.write_scope == "delegates_http") {
+            if smoke_probe_for(c.agent).is_none() {
+                missing.push(c.agent);
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "agentes delegates_http sin smoke probe: {:?}",
+            missing
+        );
+        // Y al revés: ninguna sonda apunta a un agente inexistente o que
+        // no delega HTTP.
+        for p in SMOKE_PROBES {
+            let c = contract_for(p.agent)
+                .unwrap_or_else(|| panic!("smoke probe de agente sin contrato: {}", p.agent));
+            assert_eq!(
+                c.write_scope, "delegates_http",
+                "smoke probe {} pero write_scope={}",
+                p.agent, c.write_scope
+            );
+        }
+    }
+
+    #[test]
+    fn smoke_probe_parameters_are_valid_json_objects() {
+        for p in SMOKE_PROBES {
+            let v: serde_json::Value = serde_json::from_str(p.parameters)
+                .unwrap_or_else(|e| panic!("smoke {} parameters JSON inválido: {}", p.agent, e));
+            assert!(v.is_object(), "smoke {} parameters debe ser objeto", p.agent);
         }
     }
 

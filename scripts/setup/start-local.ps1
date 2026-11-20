@@ -124,6 +124,25 @@ try {
   Save-ServiceState
   Wait-ForHttp "$rustUrl/health" 'Rust sidecar'
 
+  # Sidecars del enjambre (:8084 autónomo, :8087 prediction, :8090 game-dev,
+  # :8083 media, :8091 core, gateway :4040): start-all-sidecars reutiliza
+  # los que ya están sanos y levanta los que falten. Corre como proceso
+  # aparte — si muere o se lo mata, los sidecars que ya arrancó quedan
+  # vivos y el próximo arranque los reutiliza. Best-effort: si falla, el
+  # stack web sigue funcionando (los agentes degradan).
+  $sidecarsScript = Join-Path $PSScriptRoot 'start-all-sidecars.ps1'
+  if (Test-Path $sidecarsScript) {
+    try {
+      $services += Start-LocalService 'sidecars-supervisor' 'pwsh' @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sidecarsScript
+      ) $root @{ RUST_LOG = 'info' }
+      Save-ServiceState
+      Write-Host '  Supervisor de sidecars lanzado (puertos fijos :8084/:8087/etc; logs en .local-runtime\sidecars-supervisor-*.log)' -ForegroundColor DarkGray
+    } catch {
+      Write-Warning "No se pudo lanzar el supervisor de sidecars: $_"
+    }
+  }
+
   # BICC cache service — best effort: el frontend degrada a cache normal de
   # Next.js si el servicio no está disponible (ver bicc-cache-handler.mjs).
   $biccServiceScript = Join-Path $PSScriptRoot 'bicc\bicc-service.ps1'
@@ -185,7 +204,7 @@ try {
   Write-Host "  Backend API: $backendUrl"
   Write-Host "  Rust:        $rustUrl/health"
   Write-Host ''
-  Write-Host 'Mantené esta terminal abierta. Ctrl+C detiene solo estos tres procesos.' -ForegroundColor Yellow
+  Write-Host 'Mantené esta terminal abierta. Ctrl+C detiene el stack web; los sidecars (:8084/:8087/etc) pueden quedar corriendo — el próximo arranque los reutiliza.' -ForegroundColor Yellow
 
   while (($services | Where-Object { Get-Process -Id $_.pid -ErrorAction SilentlyContinue }).Count -gt 0) {
     Wait-Event -Timeout 2 | Remove-Event -ErrorAction SilentlyContinue

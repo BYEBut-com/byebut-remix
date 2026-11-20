@@ -17,6 +17,10 @@
 //! - `BYEBUT_EVENTS_STREAM` — nombre del stream (default `byebut:agent_events`).
 //! - `BYEBUT_EVENTS_CONSUMER` — "off" desactiva el consumer XREAD.
 //! - `BYEBUT_EVENTS_FROM` — "$" (solo nuevos, default) | "0" (replay) | ID.
+//! - `BYEBUT_STATS_AUTOSAVE_SECS` — intervalo del snapshot a disco
+//!   (default 300, 0 = off). `BYEBUT_STATS_AUTORESTORE=off` desactiva el
+//!   restore al boot. `BYEBUT_STATS_FILE` pisa el path default
+//!   `.local-runtime/event-stats.json`.
 //!
 //! Persistencia del acumulado (2026-11-20): las stats son in-process; el
 //! stream Redis es la fuente durable. Dos caminos de recuperación:
@@ -259,7 +263,7 @@ static EVENTS: OnceLock<Arc<SidecarEvents>> = OnceLock::new();
 /// Inicializa el bus: hub + subscriber de stats + consumer Redis.
 /// Idempotente — seguro llamar desde main y desde tests/bins.
 pub fn init() -> Arc<SidecarEvents> {
-    EVENTS
+    let events = EVENTS
         .get_or_init(|| {
             let hub = Arc::new(EventHub::new());
             let stats = Arc::new(RwLock::new(EventStats::default()));
@@ -295,13 +299,19 @@ pub fn init() -> Arc<SidecarEvents> {
                 tracing::info!("event bus: sin REDIS_URL — solo dispatch local (sin stream)");
             }
 
+            // Restore del último snapshot en disco — las métricas del bus
+            // sobreviven restarts sin replay del stream Redis.
+            restore_stats_from_disk(&stats);
+
             Arc::new(SidecarEvents {
                 hub,
                 stats,
                 intel_stream,
             })
         })
-        .clone()
+        .clone();
+    spawn_stats_autosave(&events);
+    events
 }
 
 /// Publica `agent.completed`: dispatch local inmediato + XADD al stream
@@ -640,7 +650,31 @@ pub fn stats_snapshot() -> Value {
         "top_failing_agents": top_failing,
         "recent_events": recent,
         "stream": events::stream_name(),
+        "persistence": persistence_status(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
+    })
+}
+
+/// Estado del autosave a disco — expuesto en `/api/v1/subagents/events`
+/// para que el operador/dashboard vea si las métricas son durables sin
+/// tener que revisar el filesystem.
+pub fn persistence_status() -> Value {
+    let path = stats_file_path();
+    let exists = path.as_ref().map(|p| p.exists()).unwrap_or(false);
+    let exported_at = path
+        .as_ref()
+        .filter(|p| p.exists())
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|c| serde_json::from_str::<Value>(&c).ok())
+        .and_then(|v| v.get("exported_at").and_then(|x| x.as_str()).map(|s| s.to_string()));
+    json!({
+        "file": path.map(|p| p.display().to_string()),
+        "autosave_secs": autosave_interval_secs(),
+        "autorestore": !std::env::var("BYEBUT_STATS_AUTORESTORE")
+            .map(|v| v.eq_ignore_ascii_case("off"))
+            .unwrap_or(false),
+        "snapshot_exists": exists,
+        "snapshot_exported_at": exported_at,
     })
 }
 
@@ -725,33 +759,9 @@ fn agent_stats_from_json(v: &Value) -> Result<AgentStats, String> {
 pub fn export_stats_snapshot() -> Value {
     let events = init();
     let stats = events.stats.read().unwrap_or_else(|e| e.into_inner());
-
-    let agents: serde_json::Map<String, Value> = stats
-        .agents
-        .iter()
-        .map(|(name, s)| (name.clone(), agent_stats_to_json(s)))
-        .collect();
-    // Clave compuesta "repo\u{1f}agent" — \u{1f} no puede aparecer en
-    // tags sanitizados ni en nombres de agente.
-    let repo_agents: serde_json::Map<String, Value> = stats
-        .repo_agents
-        .iter()
-        .map(|((repo, agent), s)| {
-            (format!("{}\u{1f}{}", repo, agent), agent_stats_to_json(s))
-        })
-        .collect();
-
-    json!({
-        "version": 1,
-        "exported_at": chrono::Utc::now().to_rfc3339(),
-        "stream": events::stream_name(),
-        "total": stats.total,
-        "by_event": stats.by_event,
-        "by_repo": stats.by_repo,
-        "agents": Value::Object(agents),
-        "repo_agents": Value::Object(repo_agents),
-        "recent": stats.recent.iter().collect::<Vec<&AgentEvent>>(),
-    })
+    let mut snap = stats_snapshot_json(&stats);
+    snap["stream"] = json!(events::stream_name());
+    snap
 }
 
 /// Restaura `EventStats` desde un snapshot de `export_stats_snapshot`.
@@ -761,7 +771,12 @@ pub fn export_stats_snapshot() -> Value {
 pub fn restore_stats_snapshot(v: &Value) -> Result<(), String> {
     let events = init();
     let mut stats = events.stats.write().unwrap_or_else(|e| e.into_inner());
+    restore_stats_into(&mut stats, v)
+}
 
+/// Núcleo del restore sobre un `EventStats` ya lockeado — usable desde
+/// `init()` (antes de que `EVENTS` exista) sin recursión.
+fn restore_stats_into(stats: &mut EventStats, v: &Value) -> Result<(), String> {
     let agents_v = v
         .get("agents")
         .and_then(|a| a.as_object())
@@ -823,6 +838,146 @@ pub fn restore_stats_snapshot(v: &Value) -> Result<(), String> {
     // `seen`/`seen_order` se preservan: eventos nuevos deduplican igual.
 
     Ok(())
+}
+
+// ─── Autosave a disco (persistencia sin operador) ─────────────────────
+//
+// export/restore manual existe desde hace rato, pero dependía de que
+// alguien lo invoque. Acá el bus se persiste solo: al boot restaura el
+// último snapshot y un thread escribe uno nuevo cada
+// `BYEBUT_STATS_AUTOSAVE_SECS` (default 300, 0 = off). Path:
+// `BYEBUT_STATS_FILE` o `<workspace>/.local-runtime/event-stats.json`.
+// Escritura atómica (tmp + rename) — un crash a mitad de write no
+// corrompe el último snapshot válido. `BYEBUT_STATS_AUTORESTORE=off`
+// desactiva el restore (útil para arrancar limpio en tests).
+
+fn stats_file_path() -> Option<std::path::PathBuf> {
+    if let Ok(p) = std::env::var("BYEBUT_STATS_FILE") {
+        if !p.trim().is_empty() {
+            return Some(std::path::PathBuf::from(p));
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()?
+        .to_path_buf();
+    Some(root.join(".local-runtime").join("event-stats.json"))
+}
+
+fn autosave_interval_secs() -> u64 {
+    std::env::var("BYEBUT_STATS_AUTOSAVE_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(300)
+}
+
+fn write_stats_file(snapshot: &Value) -> std::io::Result<()> {
+    let Some(path) = stats_file_path() else {
+        return Ok(());
+    };
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(snapshot).unwrap_or_default())?;
+    std::fs::rename(&tmp, &path)
+}
+
+/// Restaura el snapshot en disco si existe y es reciente (<30 días por
+/// `exported_at`; snapshots viejos se ignoran para no resucitar stats
+/// de otra época). Fail-open: cualquier error deja stats vacías.
+fn restore_stats_from_disk(stats: &Arc<RwLock<EventStats>>) {
+    if std::env::var("BYEBUT_STATS_AUTORESTORE")
+        .map(|v| v.eq_ignore_ascii_case("off"))
+        .unwrap_or(false)
+    {
+        return;
+    }
+    let Some(path) = stats_file_path() else {
+        return;
+    };
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let Ok(v) = serde_json::from_str::<Value>(&content) else {
+        tracing::warn!("event stats: snapshot corrupto en {}", path.display());
+        return;
+    };
+    if let Some(ts) = v.get("exported_at").and_then(|x| x.as_str()) {
+        if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(ts) {
+            let age_days = chrono::Utc::now()
+                .signed_duration_since(dt.with_timezone(&chrono::Utc))
+                .num_days();
+            if age_days > 30 {
+                tracing::info!(
+                    "event stats: snapshot de {} tiene {}d — skip restore",
+                    ts,
+                    age_days
+                );
+                return;
+            }
+        }
+    }
+    let mut guard = stats.write().unwrap_or_else(|e| e.into_inner());
+    match restore_stats_into(&mut guard, &v) {
+        Ok(()) => tracing::info!("event stats: restaurado {}", path.display()),
+        Err(e) => tracing::warn!("event stats: restore falló ({}): {}", path.display(), e),
+    }
+}
+
+/// Spawnea el thread de autosave una sola vez por proceso. Llama a
+/// `export_stats_snapshot` (que ya pasa por `init()` → `EVENTS.get()`
+/// ya inicializado — sin recursión).
+fn spawn_stats_autosave(events: &Arc<SidecarEvents>) {
+    let secs = autosave_interval_secs();
+    if secs == 0 {
+        return;
+    }
+    let stats = Arc::clone(&events.stats);
+    static AUTOSAVE_ONCE: std::sync::Once = std::sync::Once::new();
+    AUTOSAVE_ONCE.call_once(|| {
+        let spawned = std::thread::Builder::new()
+            .name("event-stats-autosave".to_string())
+            .spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(secs));
+                let snapshot = {
+                    let guard = stats.read().unwrap_or_else(|e| e.into_inner());
+                    stats_snapshot_json(&guard)
+                };
+                if let Err(e) = write_stats_file(&snapshot) {
+                    tracing::warn!("event stats: autosave falló: {}", e);
+                }
+            });
+        if spawned.is_err() {
+            tracing::warn!("event stats: no se pudo spawnear thread de autosave");
+        }
+    });
+}
+
+/// Extraído de `export_stats_snapshot` para reusar en el thread de
+/// autosave sin pasar por `init()` (que exige el lock de EVENTS).
+fn stats_snapshot_json(stats: &EventStats) -> Value {
+    let agents: serde_json::Map<String, Value> = stats
+        .agents
+        .iter()
+        .map(|(name, s)| (name.clone(), agent_stats_to_json(s)))
+        .collect();
+    let repo_agents: serde_json::Map<String, Value> = stats
+        .repo_agents
+        .iter()
+        .map(|((repo, agent), s)| {
+            (format!("{}\u{1f}{}", repo, agent), agent_stats_to_json(s))
+        })
+        .collect();
+    json!({
+        "version": 1,
+        "exported_at": chrono::Utc::now().to_rfc3339(),
+        "total": stats.total,
+        "by_event": stats.by_event,
+        "by_repo": stats.by_repo,
+        "agents": Value::Object(agents),
+        "repo_agents": Value::Object(repo_agents),
+        "recent": stats.recent.iter().collect::<Vec<&AgentEvent>>(),
+    })
 }
 
 #[cfg(test)]
