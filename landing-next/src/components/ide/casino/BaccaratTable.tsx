@@ -123,19 +123,25 @@ function MiniCard({
   card,
   faceDown,
   small,
+  flipDelay = 0,
 }: {
   card?: BaccaratCardT | null;
   faceDown: boolean;
   small?: boolean;
+  /** Retardo del flip 3D (stagger carta a carta). */
+  flipDelay?: number;
 }) {
   const w = small ? 'h-14 w-10' : 'h-20 w-14';
   const text = small ? 'text-sm' : 'text-lg';
   return (
     <div className="[perspective:600px]">
       <div
-        className={`relative ${w} transition-transform duration-700 [transform-style:preserve-3d] ${
+        className={`relative ${w} [transform-style:preserve-3d] ${
           faceDown ? '[transform:rotateY(0deg)]' : '[transform:rotateY(180deg)]'
         }`}
+        style={{
+          transition: `transform 700ms cubic-bezier(0.3,0.9,0.3,1) ${flipDelay}ms`,
+        }}
       >
         {/* Cara (se ve al girar 180°) */}
         <div
@@ -202,7 +208,7 @@ function CardRow({
       </span>
       <div className="flex gap-1.5">
         {cards.map((card, i) => (
-          <MiniCard key={i} card={card} faceDown={!revealed} small />
+          <MiniCard key={i} card={card} faceDown={!revealed} small flipDelay={i * 130} />
         ))}
         {cards.length === 0 && (
           <div className="flex h-14 w-10 items-center justify-center rounded-md border border-dashed border-zinc-600 text-[9px] text-zinc-600">
@@ -234,33 +240,47 @@ export function BaccaratTable({
   revealKey = 0,
   className = '',
 }: BaccaratTableProps) {
-  const [flipped, setFlipped] = useState(false);
-  const revealed = flipped || phase === 'result';
+  // Reveal escalonado: 0 = todo boca abajo, 1 = PLAYER, 2 = BANKER.
+  // ~400ms de pausa dramática entre PLAYER y BANKER.
+  const [stage, setStage] = useState(0);
 
-  // Flip de cartas: revealKey sube → secuencia de flips escalonada.
+  // Flip de cartas: revealKey sube → PLAYER gira, pausa, BANKER gira.
   useEffect(() => {
     if (revealKey === 0) return;
     casinoAudio.resume();
     casinoAudio.click();
-    setFlipped(false);
-    const t = window.setTimeout(() => {
-      setFlipped(true);
+    setStage(0);
+    const t1 = window.setTimeout(() => {
+      setStage(1);
+      casinoAudio.cardFlip();
       casinoAudio.reelStop(0);
+    }, 550);
+    const t2 = window.setTimeout(() => {
+      setStage(2);
+      casinoAudio.cardFlip();
+      casinoAudio.reelStop(1);
       if (result && result.winner !== 'tie') casinoAudio.winSmall();
-    }, 650);
-    return () => window.clearTimeout(t);
+    }, 950);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealKey]);
 
   useEffect(() => {
-    if (phase === 'result' && result) setFlipped(true);
+    if (phase === 'result' && result) setStage(2);
+    // Nueva ronda: las cartas vuelven boca abajo durante las apuestas.
+    if (phase === 'betting' || phase === 'noMoreBets') setStage(0);
   }, [phase, result]);
 
   const winner = phase === 'result' ? (result?.winner ?? null) : null;
-  const playerCards: (BaccaratCardT | null)[] = revealed
+  const playerRevealed = stage >= 1 || phase === 'result';
+  const bankerRevealed = stage >= 2 || phase === 'result';
+  const playerCards: (BaccaratCardT | null)[] = playerRevealed
     ? (result?.playerCards ?? []).slice(0, 3)
     : [null, null, null].slice(0, result?.playerCards.length || 2);
-  const bankerCards: (BaccaratCardT | null)[] = revealed
+  const bankerCards: (BaccaratCardT | null)[] = bankerRevealed
     ? (result?.bankerCards ?? []).slice(0, 3)
     : [null, null, null].slice(0, result?.bankerCards.length || 2);
 
@@ -381,14 +401,14 @@ export function BaccaratTable({
               who="PLAYER"
               cards={playerCards}
               total={result?.playerTotal}
-              revealed={revealed}
+              revealed={playerRevealed}
               winner={winner}
             />
             <CardRow
               who="BANKER"
               cards={bankerCards}
               total={result?.bankerTotal}
-              revealed={revealed}
+              revealed={bankerRevealed}
               winner={winner}
             />
             {winner === 'tie' && phase === 'result' && (

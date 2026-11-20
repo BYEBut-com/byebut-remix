@@ -104,6 +104,38 @@ class CasinoAudio {
     this.tone(220, 0.3, 'sawtooth', 0.12, 0, 440);
   }
 
+  /** Fichas sobre la mesa: clic metálico + thock grave. */
+  chipPlace() {
+    this.tone(1900, 0.045, 'square', 0.2);
+    this.noise(0.045, 5200, 0.18, 0, 'highpass');
+    this.tone(720, 0.07, 'triangle', 0.18, 0.012);
+  }
+
+  /** Volteo de carta: whoosh suave con attack corto. */
+  cardFlip() {
+    this.noise(0.13, 2600, 0.22, 0, 'bandpass');
+    this.tone(480, 0.08, 'sine', 0.1, 0.02, 840);
+  }
+
+  /** Campana "no more bets": dos toques + cola grave. */
+  noMoreBets() {
+    this.tone(660, 0.15, 'square', 0.2);
+    this.tone(660, 0.15, 'square', 0.2, 0.24);
+    this.tone(330, 0.32, 'triangle', 0.14, 0.06);
+  }
+
+  /** Tres blips ascendentes: "apuntando" antes de lanzar (dado/ruleta). */
+  aim() {
+    this.tone(420, 0.07, 'square', 0.14);
+    this.tone(640, 0.07, 'square', 0.14, 0.09);
+    this.tone(960, 0.11, 'square', 0.14, 0.18);
+  }
+
+  /** Tick seco de cuenta regresiva / giro de bolilla. */
+  countTick(step = 0) {
+    this.tone(1300 - step * 60, 0.04, 'square', 0.12);
+  }
+
   /** Tick metálico por rodillo al aterrizar (índice baja el tono). */
   reelStop(i = 0) {
     const f = 900 - i * 90;

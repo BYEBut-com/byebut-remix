@@ -728,8 +728,183 @@ body:has(.public-page) {
   animation: casino-win-flash 0.9s ease-out forwards;
 }
 
+/* ── Coreografía de fases (NO MORE BETS / bust / aim) ── */
+
+@keyframes casino-bet-closed-in {
+  0%   { opacity: 0; transform: scale(0.82) rotate(-2deg); }
+  60%  { opacity: 1; transform: scale(1.05) rotate(0.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes casino-bust-flash {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes casino-aim-pulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(245, 197, 66, 0.2); }
+  50%      { box-shadow: 0 0 42px rgba(245, 197, 66, 0.65); }
+}
+
+.casino-no-more-bets {
+  animation: casino-bet-closed-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.casino-bust-flash {
+  animation: casino-bust-flash 0.8s ease-out forwards;
+}
+
+.casino-aim-pulse {
+  animation: casino-aim-pulse 0.9s ease-in-out 2;
+}
+
 /* Números tabulares: los dígitos no "bailan" al cambiar rápido. */
 .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+}
+
+/* ==========================================================================
+   Avatar3D — mascota flotante draggable (landing principal)
+   ========================================================================== */
+
+.avatar3d-wrap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 240px;
+  height: 290px;
+  z-index: 45;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+
+.avatar3d-wrap.avatar3d-dragging {
+  cursor: grabbing;
+}
+
+.avatar3d-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.avatar3d-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Burbuja de diálogo */
+.avatar3d-bubble {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  max-width: 230px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(10, 15, 26, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 175, 55, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: normal;
+}
+
+.avatar3d-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(10, 15, 26, 0.92);
+}
+
+.avatar3d-bubble--show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Toolbar de emotes */
+.avatar3d-toolbar {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 15, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.avatar3d-wrap:hover .avatar3d-toolbar,
+.avatar3d-wrap:focus-within .avatar3d-toolbar {
+  opacity: 1;
+}
+
+.avatar3d-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.avatar3d-toolbar button:hover {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+/* Botón para restaurar el avatar cerrado */
+.avatar3d-restore {
+  position: fixed;
+  z-index: 45;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(10, 15, 26, 0.9);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.25);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.avatar3d-restore:hover {
+  transform: scale(1.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.4);
 }

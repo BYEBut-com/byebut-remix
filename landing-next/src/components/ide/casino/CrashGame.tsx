@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { casinoAudio } from '@/lib/casinoAudio';
 import { ParticleBurst } from './ParticleBurst';
+import { reducedMotion, useCountUp } from './gameFeel';
 
 export interface CrashOutcome {
   result: 'cashed_out' | 'busted';
@@ -60,18 +61,25 @@ export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
   const rafRef = useRef<number>(0);
   const tokenRef = useRef(0);
 
+  // Win presentation: el premio del cashout "cuenta" ~900ms.
+  const winShown = useCountUp(
+    result?.outcome.result === 'cashed_out' ? (result.outcome.win ?? 0) : 0,
+    { duration: 900, delay: 300 }
+  );
+
   useEffect(() => {
     if (!result || animKey === 0) return;
     const token = ++tokenRef.current;
     const alive = () => token === tokenRef.current;
     const peak = Math.min(result.crash_point / 100, DISPLAY_CAP);
+    const animMs = reducedMotion() ? 900 : ANIM_MS;
     const t0 = performance.now();
     setPhase('flying');
     onAnimatingChange?.(true);
 
     const tick = (now: number) => {
       if (!alive()) return;
-      const t = Math.min(1, (now - t0) / ANIM_MS);
+      const t = Math.min(1, (now - t0) / animMs);
       // ease-out suave para que no se sienta lineal
       const te = 1 - Math.pow(1 - t, 1.6);
       setProgress(te);
@@ -126,9 +134,18 @@ export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
   })();
 
   const busted = result.outcome.result === 'busted';
+  const bustImpact = phase === 'done' && busted;
 
   return (
-    <div className="relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-3 shadow-[inset_0_1px_0_rgba(245,197,66,0.15)]">
+    <div
+      className={`relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-3 shadow-[inset_0_1px_0_rgba(245,197,66,0.15)] ${
+        bustImpact ? 'casino-shake-hard' : ''
+      }`}
+    >
+      {/* Flash rojo de bust: un solo golpe visual al explotar */}
+      {bustImpact && (
+        <div className="casino-bust-flash pointer-events-none absolute inset-0 z-10 rounded-xl bg-red-500/25" />
+      )}
       {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.8} originY={0.4} />}
       {/* Multiplicador gigante */}
       <div className="mb-1 flex items-end justify-between px-2">
@@ -222,7 +239,9 @@ export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
               <span className="text-emerald-400 font-semibold">
                 ✓ Retirado a {fmtMult(result.outcome.cashout ?? 0)}
               </span>
-              <span className="font-bold text-emerald-300">+{result.outcome.win}</span>
+              <span className="font-bold text-emerald-300 tabular-nums">
+                +{Math.round(winShown)}
+              </span>
             </>
           ) : (
             <>

@@ -22,10 +22,12 @@ import { BrandMark } from './BrandMark';
 import { BtcTicker } from './BtcTicker';
 import { CrashGame, type CrashSpinResult } from './CrashGame';
 import { DiceGame, type DiceSpinResult } from './DiceGame';
+import { BaccaratTable, type BaccaratRoundResult, type BaccaratSpot } from './BaccaratTable';
 import { RouletteTable, type RouletteSpinResult } from './RouletteTable';
 import { SlotsMachine, type SlotsSpinResult } from './SlotsMachine';
 import { resolveCasinoSkin } from './skins';
 import { CasinoHost, type CasinoHostEvent } from './CasinoHost';
+import { PACING, reducedMotion, sleep } from './gameFeel';
 
 // ─── Tipos del API casino ──────────────────────────────────────────────
 
@@ -86,11 +88,47 @@ interface PlacedBet {
   amount: number;
 }
 
+/** "AS"→{rank:'A',suit:'spades'} — cartas del engine baccarat. */
+function parseBaccaratCard(code: string) {
+  const suitMap: Record<string, 'spades' | 'hearts' | 'diamonds' | 'clubs'> = {
+    S: 'spades',
+    H: 'hearts',
+    D: 'diamonds',
+    C: 'clubs',
+  };
+  const suit = suitMap[code.slice(-1).toUpperCase()] ?? 'spades';
+  return { rank: code.slice(0, -1), suit };
+}
+
+/** Shape de `BaccaratRound` serializado por el engine (baccarat.rs). */
+interface BaccaratSpinResult {
+  player_cards: string[];
+  banker_cards: string[];
+  player_total: number;
+  banker_total: number;
+  natural: boolean;
+  winner: 'player' | 'banker' | 'tie';
+  bets: {
+    kind: 'player' | 'banker' | 'tie' | 'player_pair' | 'banker_pair';
+    amount: number;
+    won: boolean;
+    push?: boolean;
+    payout: number;
+  }[];
+  total_bet: number;
+  total_return: number;
+}
+
 interface PlayResponse {
   game_type: string;
   nonce: number;
   client_seed: string;
-  result: SlotsSpinResult | RouletteSpinResult | CrashSpinResult | DiceSpinResult;
+  result:
+    | SlotsSpinResult
+    | RouletteSpinResult
+    | CrashSpinResult
+    | DiceSpinResult
+    | BaccaratSpinResult;
 }
 
 interface LastRound {
@@ -100,6 +138,7 @@ interface LastRound {
   bets?: PlacedBet[];
   cashout?: number;
   pick?: { kind: string; target: number };
+  baccarat_bets?: { kind: string; amount: number }[];
   result: PlayResponse['result'];
 }
 
@@ -131,7 +170,9 @@ function RollingNumber({ value }: { value: number }) {
       return;
     }
     const t0 = performance.now();
-    const dur = 650;
+    // Win presentation: cuánto mayor el delta, más tarda el count-up
+    // (650ms base → hasta 1.6s para premios grandes).
+    const dur = Math.min(1600, Math.max(650, 500 + Math.abs(value - from) * 0.08));
     let raf = 0;
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / dur);
@@ -153,7 +194,6 @@ export default function CasinoPanel() {
   const [bet, setBet] = useState(DEFAULT_BET);
   const [clientSeed, setClientSeed] = useState('ui-player');
   const [rouletteBets, setRouletteBets] = useState<PlacedBet[]>([]);
-  const [straightNum, setStraightNum] = useState(17);
   const [cashoutMult, setCashoutMult] = useState('');
   const [lastRound, setLastRound] = useState<LastRound | null>(null);
   const [slotsResult, setSlotsResult] = useState<SlotsSpinResult | null>(null);
@@ -163,6 +203,11 @@ export default function CasinoPanel() {
   const [diceKey, setDiceKey] = useState(0);
   const [diceKind, setDiceKind] = useState<'under' | 'over'>('under');
   const [diceTarget, setDiceTarget] = useState(50);
+  const [bacBets, setBacBets] = useState<Partial<Record<BaccaratSpot, number>>>({});
+  const [bacSpot, setBacSpot] = useState<'player' | 'banker' | 'tie'>('player');
+  const [bacResult, setBacResult] = useState<BaccaratRoundResult | null>(null);
+  const [bacKey, setBacKey] = useState(0);
+  const [bacPhase, setBacPhase] = useState<'betting' | 'noMoreBets' | 'dealing' | 'result'>('betting');
   const [crashKey, setCrashKey] = useState(0);
   const [rouletteResult, setRouletteResult] = useState<RouletteSpinResult | null>(null);
   const [rouletteKey, setRouletteKey] = useState(0);
@@ -171,6 +216,10 @@ export default function CasinoPanel() {
   const [autoOn, setAutoOn] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Fase betting-closed global: overlay "NO MORE BETS" ~450ms antes
+   *  de que la máquina revele (el fetch puede resolver en ms, la UI
+   *  espacia la coreografía). */
+  const [bettingClosed, setBettingClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -190,6 +239,7 @@ export default function CasinoPanel() {
     n: 0,
   });
   const autoStopRef = useRef(false);
+  const bacTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /** Emite un evento al host del casino (avatar + frase). `n` re-dispara
    *  el mismo tipo de evento consecutivo. */
@@ -208,6 +258,11 @@ export default function CasinoPanel() {
 
   useEffect(() => {
     if (!selectedId) return;
+    if (bacTimerRef.current) {
+      clearTimeout(bacTimerRef.current);
+      bacTimerRef.current = null;
+    }
+    setBettingClosed(false);
     setDetail(null);
     setLastRound(null);
     setVerifyMsg(null);
@@ -215,6 +270,9 @@ export default function CasinoPanel() {
     setSlotsResult(null);
     setCrashResult(null);
     setDiceResult(null);
+    setBacResult(null);
+    setBacBets({});
+    setBacPhase('betting');
     setRouletteResult(null);
     setRouletteHistory([]);
     setAutoOn(false);
@@ -222,6 +280,15 @@ export default function CasinoPanel() {
       .then(setDetail)
       .catch(() => setDetail(null));
   }, [selectedId]);
+
+  // Cleanup de timers de coreografía al desmontar.
+  useEffect(
+    () => () => {
+      if (bacTimerRef.current) clearTimeout(bacTimerRef.current);
+      casinoAudio.crashRiserStop();
+    },
+    []
+  );
 
   const selected = useMemo(
     () => games.find((g) => g.game_id === selectedId) ?? null,
@@ -250,49 +317,84 @@ export default function CasinoPanel() {
     return ids.length > 0 ? ids : ['zeus', 'pegasus', 'wild_trident', 'scatter_bolt'];
   }, [slotsCfg]);
 
-  const canPlay = bet > 0 && bet <= credits && !busy && !animating;
+  const bacTotal = Object.values(bacBets).reduce((s, a) => s + (a ?? 0), 0);
+  const canPlay =
+    (selected?.type === 'baccarat'
+      ? bacTotal > 0 && bacTotal <= credits
+      : bet > 0 && bet <= credits) &&
+    !busy &&
+    !animating;
 
   const play = useCallback(async () => {
     if (!selectedId || !canPlay) return;
     casinoAudio.resume();
     casinoAudio.click();
-    if (selected?.type === 'crash') casinoAudio.crashRiserStart();
-    else if (selected?.type !== 'slots') casinoAudio.spin();
-    emitHost('spin');
-    setBusy(true);
     setError(null);
     setVerifyMsg(null);
-    try {
-      const body: Record<string, unknown> = { bet, client_seed: clientSeed };
-      let wager = bet;
-      if (selected?.type === 'roulette') {
-        const bets =
-          rouletteBets.length > 0
-            ? rouletteBets
-            : [{ bet: { kind: 'red' } as RouletteBetKind, amount: bet }];
-        body.bets = bets;
-        wager = bets.reduce((s, b) => s + b.amount, 0);
+
+    // ── Payload (síncrono): se construye y valida ANTES de la
+    // coreografía para que un error no gaste el "NO MORE BETS". ──
+    const body: Record<string, unknown> = { bet, client_seed: clientSeed };
+    let wager = bet;
+    if (selected?.type === 'roulette') {
+      const bets =
+        rouletteBets.length > 0
+          ? rouletteBets
+          : [{ bet: { kind: 'red' } as RouletteBetKind, amount: bet }];
+      body.bets = bets;
+      wager = bets.reduce((s, b) => s + b.amount, 0);
+    }
+    if (selected?.type === 'crash' && cashoutMult.trim() !== '') {
+      const mult = parseFloat(cashoutMult);
+      if (Number.isFinite(mult) && mult >= 1.0) {
+        body.cashout = Math.round(mult * 100);
       }
-      if (selected?.type === 'crash' && cashoutMult.trim() !== '') {
-        const mult = parseFloat(cashoutMult);
-        if (Number.isFinite(mult) && mult >= 1.0) {
-          body.cashout = Math.round(mult * 100);
-        }
-      }
-      if (selected?.type === 'dice') {
-        body.pick = { kind: diceKind, target: diceTarget };
-      }
-      if (wager > credits) {
-        setError('Las apuestas superan los créditos disponibles.');
-        setBusy(false);
+    }
+    if (selected?.type === 'dice') {
+      body.pick = { kind: diceKind, target: diceTarget };
+    }
+    if (selected?.type === 'baccarat') {
+      const entries = (Object.entries(bacBets) as [BaccaratSpot, number][])
+        .filter(([, a]) => a > 0)
+        .map(([kind, amount]) => ({ kind, amount }));
+      if (entries.length === 0) {
+        setError('Elegí al menos una apuesta (PLAYER / BANKER / TIE).');
         return;
       }
+      body.baccarat_bets = entries;
+      wager = entries.reduce((s, b) => s + b.amount, 0);
+    }
+    if (wager > credits) {
+      setError('Las apuestas superan los créditos disponibles.');
+      return;
+    }
+
+    // ── FASE 1 · betting-closed: ~450ms de anticipación con overlay.
+    // El resultado del server puede llegar en ms; la UI lo dosifica. ──
+    emitHost('spin');
+    setBusy(true);
+    setBettingClosed(true);
+    if (selected?.type === 'baccarat') {
+      setBacPhase('noMoreBets');
+      casinoAudio.noMoreBets();
+    } else {
+      casinoAudio.noMoreBets();
+    }
+    await sleep(reducedMotion() ? 150 : PACING.bettingClosedMs);
+    // El riser del crash arranca cuando el cohete ya va a volar.
+    if (selected?.type === 'crash') casinoAudio.crashRiserStart();
+
+    try {
       const resp = await api<PlayResponse>(`/api/v1/game-dev/casino/games/${selectedId}/play`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const r = resp.result;
+      // Cierre de la fase betting-closed: las máquinas toman el resultado
+      // y ejecutan su propia coreografía de reveal (rodillos/bolilla/
+      // cartas/curva). Los créditos cuentan vía RollingNumber.
+      setBettingClosed(false);
       let payout = 0;
       if (selected?.type === 'slots') {
         const sr = r as SlotsSpinResult;
@@ -342,6 +444,34 @@ export default function CasinoPanel() {
         } else {
           emitHost('idle', `roll ${dr.roll}`);
         }
+      } else if (selected?.type === 'baccarat') {
+        const br = r as BaccaratSpinResult;
+        wager = br.total_bet || wager;
+        payout = br.total_return;
+        setBacResult({
+          playerCards: br.player_cards.map(parseBaccaratCard),
+          bankerCards: br.banker_cards.map(parseBaccaratCard),
+          playerTotal: br.player_total,
+          bankerTotal: br.banker_total,
+          winner: br.winner,
+        });
+        setBacKey((k) => k + 1);
+        // Coreografía: dealing (flips PLAYER→BANKER escalonados) →
+        // recién ahí phase 'result' enciende el glow del ganador.
+        setBacPhase('dealing');
+        setAnimating(true);
+        if (bacTimerRef.current) clearTimeout(bacTimerRef.current);
+        bacTimerRef.current = setTimeout(() => {
+          bacTimerRef.current = null;
+          setBacPhase('result');
+          setAnimating(false);
+        }, reducedMotion() ? 700 : PACING.baccaratResultMs);
+        if (br.total_return > br.total_bet) {
+          setPanelBurst({ n: Date.now(), kind: 'coins', intensity: Math.min(1, (br.total_return - br.total_bet) / br.total_bet / 6) });
+          emitHost(br.winner === 'tie' ? 'win' : 'bigwin', `¡${br.winner.toUpperCase()}! +${br.total_return - br.total_bet}`);
+        } else {
+          emitHost('idle', `gana ${br.winner}`);
+        }
       } else if (selected?.type === 'crash') {
         const o = (r as CrashSpinResult).outcome;
         payout = o.result === 'cashed_out' ? (o.win ?? 0) : 0;
@@ -371,12 +501,20 @@ export default function CasinoPanel() {
         bets: body.bets as PlacedBet[] | undefined,
         cashout: body.cashout as number | undefined,
         pick: body.pick as { kind: string; target: number } | undefined,
+        baccarat_bets: body.baccarat_bets as { kind: string; amount: number }[] | undefined,
         result: r,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      if (selected?.type === 'baccarat') setBacPhase('betting');
+      if (bacTimerRef.current) {
+        clearTimeout(bacTimerRef.current);
+        bacTimerRef.current = null;
+      }
+      setAnimating(false);
     } finally {
       setBusy(false);
+      setBettingClosed(false);
     }
   }, [
     selectedId,
@@ -387,6 +525,7 @@ export default function CasinoPanel() {
     clientSeed,
     rouletteBets,
     cashoutMult,
+    bacBets,
     diceKind,
     diceTarget,
     emitHost,
@@ -418,6 +557,7 @@ export default function CasinoPanel() {
       if (lastRound.bets) body.bets = lastRound.bets;
       if (lastRound.cashout !== undefined) body.cashout = lastRound.cashout;
       if (lastRound.pick) body.pick = lastRound.pick;
+      if (lastRound.baccarat_bets) body.baccarat_bets = lastRound.baccarat_bets;
       // Slots con pozo: el jackpot depende de pot_before — es público,
       // viene en el resultado del play y hay que reenviarlo.
       if (selected?.type === 'slots') {
@@ -445,6 +585,7 @@ export default function CasinoPanel() {
   }, [selectedId, lastRound, selected]);
 
   const addRouletteBet = (betKind: RouletteBetKind) => {
+    casinoAudio.chipPlace();
     setRouletteBets((prev) => [...prev, { bet: betKind, amount: bet }]);
   };
 
@@ -674,6 +815,61 @@ export default function CasinoPanel() {
                   {slotsCfg.free_spins.spins ?? 6} giros gratis
                 </span>
               )}
+              {gtype === 'baccarat' ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+                    Mesa
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        ['player', 'PLAYER', '1:1'],
+                        ['banker', 'BANKER', '0.95:1'],
+                        ['tie', 'TIE', '8:1'],
+                      ] as const
+                    ).map(([spot, label, odds]) => {
+                      const active = bacSpot === spot;
+                      const amount = bacBets[spot] ?? 0;
+                      return (
+                        <button
+                          key={spot}
+                          onClick={() => setBacSpot(spot)}
+                          className={`flex h-9 flex-col items-center justify-center rounded-lg border-2 px-2.5 font-mono text-[10px] font-bold transition ${
+                            active
+                              ? 'border-amber-300 bg-amber-400/20 text-amber-100 shadow-[0_0_12px_rgba(245,197,66,0.45)]'
+                              : 'border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-zinc-500'
+                          }`}
+                          title={`${label} paga ${odds}`}
+                        >
+                          <span className="uppercase tracking-wider">{label}</span>
+                          <span className="text-[9px] opacity-70">
+                            {odds} · {amount > 0 ? amount : '—'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {[5, 25, 100, 500, 1000].map((v) => (
+                      <button
+                        key={v}
+                        onClick={() => {
+                          casinoAudio.chipPlace();
+                          setBacBets((b) => ({ ...b, [bacSpot]: (b[bacSpot] ?? 0) + v }));
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-900 font-mono text-[11px] font-bold text-zinc-300 transition hover:border-amber-400/60 hover:text-amber-200"
+                        title={`+${v} a ${bacSpot.toUpperCase()}`}
+                      >
+                        {v >= 1000 ? '1K' : v}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setBacBets({})}
+                      className="rounded-md border border-red-900/60 px-2 py-1 text-[10px] font-bold uppercase text-red-400 hover:bg-red-950/40"
+                    >
+                      limpiar
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="flex items-center gap-3">
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
                   Apuesta
@@ -682,7 +878,10 @@ export default function CasinoPanel() {
                   {[5, 25, 100, 500, 1000].map((v) => (
                     <button
                       key={v}
-                      onClick={() => setBet(v)}
+                      onClick={() => {
+                        casinoAudio.chipPlace();
+                        setBet(v);
+                      }}
                       className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold transition ${
                         bet === v ? skin.chipActiveClass : skin.chipIdleClass
                       }`}
@@ -700,6 +899,7 @@ export default function CasinoPanel() {
                   className="w-20 rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-center font-mono font-semibold text-amber-200"
                 />
               </div>
+              )}
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
                   Client seed
@@ -740,7 +940,9 @@ export default function CasinoPanel() {
                       ? 'Lanzar'
                       : gtype === 'dice'
                         ? 'Lanzar dado'
-                        : 'Girar rueda'}
+                        : gtype === 'baccarat'
+                          ? 'Repartir'
+                          : 'Girar rueda'}
               </button>
               {gtype === 'slots' && (
                 <button
@@ -776,6 +978,16 @@ export default function CasinoPanel() {
             {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
             {cryptoMsg && <p className="mb-3 text-xs font-mono text-amber-300">{cryptoMsg}</p>}
 
+            {/* Fase betting-closed global: "NO MORE BETS" ~450ms antes
+                de que la máquina revele el resultado del server. */}
+            {bettingClosed && (
+              <div className="mb-3 flex justify-center">
+                <span className="casino-no-more-bets rounded-lg border-2 border-red-400 bg-red-950/85 px-5 py-1.5 text-sm font-black uppercase tracking-[0.3em] text-red-200 shadow-[0_0_30px_rgba(239,68,68,0.45)]">
+                  No more bets
+                </span>
+              </div>
+            )}
+
             {/* ── SLOTS ── */}
             {gtype === 'slots' && (
               <SlotsMachine
@@ -801,56 +1013,32 @@ export default function CasinoPanel() {
             {gtype === 'roulette' && (
               <div className="space-y-4">
                 <div className="mb-2">
-                  <p className="mb-2 text-xs text-zinc-400">Apuestas rápidas (monto = apuesta):</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['red', 'black', 'even', 'odd', 'low', 'high'] as const).map((k) => (
-                      <button
-                        key={k}
-                        onClick={() => addRouletteBet({ kind: k })}
-                        className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-sm hover:bg-zinc-700"
-                      >
-                        {k}
-                      </button>
-                    ))}
-                    {[1, 2, 3].map((d) => (
-                      <button
-                        key={'d' + d}
-                        onClick={() => addRouletteBet({ kind: 'dozen', dozen: d })}
-                        className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-sm hover:bg-zinc-700"
-                      >
-                        docena {d}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => addRouletteBet({ kind: 'straight', number: straightNum })}
-                      className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-sm hover:bg-zinc-700"
-                    >
-                      directo {straightNum}
-                    </button>
-                    <input
-                      type="number"
-                      min={0}
-                      max={36}
-                      value={straightNum}
-                      onChange={(e) =>
-                        setStraightNum(
-                          Math.min(36, Math.max(0, parseInt(e.target.value || '0', 10)))
-                        )
-                      }
-                      className="w-16 rounded-lg border border-zinc-600 bg-zinc-800 px-2 py-1.5 text-center text-sm"
-                    />
-                  </div>
+                  <p className="mb-2 text-xs text-zinc-400">
+                    Tocá cualquier casillero de la mesa para apostar{' '}
+                    <span className="font-mono font-bold text-amber-300">{bet}</span> créditos
+                    (cambiá el monto con las fichas de arriba).
+                  </p>
                   {rouletteBets.length > 0 && (
-                    <p className="mt-2 text-xs text-zinc-400">
-                      {rouletteBets.length} apuesta(s) — stake total{' '}
-                      {rouletteBets.reduce((s, b) => s + b.amount, 0)}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {rouletteBets.map((b, i) => (
+                        <button
+                          key={i}
+                          onClick={() =>
+                            setRouletteBets((prev) => prev.filter((_, j) => j !== i))
+                          }
+                          className="rounded-full border border-red-800/60 bg-red-950/50 px-2.5 py-1 font-mono text-[10px] text-red-300 hover:bg-red-900/50"
+                          title="Quitar apuesta"
+                        >
+                          {JSON.stringify(b.bet)} · {b.amount} ✕
+                        </button>
+                      ))}
                       <button
                         onClick={() => setRouletteBets([])}
-                        className="ml-2 text-red-400 hover:underline"
+                        className="rounded-md border border-red-900/60 px-2 py-1 text-[10px] font-bold uppercase text-red-400 hover:bg-red-950/40"
                       >
                         limpiar
                       </button>
-                    </p>
+                    </div>
                   )}
                 </div>
                 <RouletteTable
@@ -858,6 +1046,10 @@ export default function CasinoPanel() {
                   history={rouletteHistory}
                   animKey={rouletteKey}
                   skin={skin}
+                  bets={rouletteBets}
+                  onPlaceBet={addRouletteBet}
+                  disabled={busy || animating}
+                  onAnimatingChange={setAnimating}
                 />
               </div>
             )}
@@ -904,7 +1096,31 @@ export default function CasinoPanel() {
                     </span>
                   </label>
                 </div>
-                <DiceGame result={diceResult} animKey={diceKey} />
+                <DiceGame
+                  result={diceResult}
+                  animKey={diceKey}
+                  onAnimatingChange={setAnimating}
+                />
+              </div>
+            )}
+
+            {/* ── BACCARAT — mesa verde real ── */}
+            {gtype === 'baccarat' && (
+              <div className="space-y-3">
+                {bacTotal > 0 && (
+                  <p className="text-center font-mono text-xs text-zinc-400">
+                    Total en mesa:{' '}
+                    <span className="font-bold text-amber-300">{bacTotal}</span>
+                    {' · '}PLAYER {bacBets.player ?? 0} · BANKER {bacBets.banker ?? 0} · TIE{' '}
+                    {bacBets.tie ?? 0}
+                  </p>
+                )}
+                <BaccaratTable
+                  result={bacResult}
+                  bets={bacBets}
+                  phase={bacPhase}
+                  revealKey={bacKey}
+                />
               </div>
             )}
 

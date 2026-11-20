@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { casinoAudio } from '@/lib/casinoAudio';
 import { ParticleBurst } from './ParticleBurst';
+import { PACING, reducedMotion, useCountUp } from './gameFeel';
 
 export interface DiceSpinResult {
   roll: number;
@@ -23,57 +24,91 @@ export interface DiceSpinResult {
 interface Props {
   result: DiceSpinResult | null;
   animKey: number;
+  /** true mientras corre la coreografía (cierra apuestas en el padre). */
+  onAnimatingChange?: (animating: boolean) => void;
 }
 
 const ROLL_MS = 1400;
 
-export function DiceGame({ result, animKey }: Props) {
+export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
   const [display, setDisplay] = useState<number | null>(null);
-  const [phase, setPhase] = useState<'idle' | 'rolling' | 'done'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'aiming' | 'rolling' | 'done'>('idle');
   const [burst, setBurst] = useState(0);
   const rafRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tokenRef = useRef(0);
+  const animatingRef = useRef(false);
+
+  // Win presentation: el premio "cuenta" ~900ms al revelarse.
+  const winShown = useCountUp(
+    phase === 'done' && result ? result.win : 0,
+    { duration: 900, delay: 250 }
+  );
+
+  const setAnimating = (v: boolean) => {
+    if (animatingRef.current === v) return;
+    animatingRef.current = v;
+    onAnimatingChange?.(v);
+  };
 
   useEffect(() => {
     if (!result || animKey === 0) return;
     const token = ++tokenRef.current;
     const alive = () => token === tokenRef.current;
-    const t0 = performance.now();
-    setPhase('rolling');
-    casinoAudio.spin();
+    const rollMs = reducedMotion() ? 600 : ROLL_MS;
+    const aimMs = reducedMotion() ? 120 : PACING.diceAimMs;
+    setDisplay(null);
+    setPhase('aiming');
+    setAnimating(true);
+    casinoAudio.resume();
+    casinoAudio.aim();
 
-    const tick = (now: number) => {
+    timerRef.current = setTimeout(() => {
       if (!alive()) return;
-      const t = Math.min(1, (now - t0) / ROLL_MS);
-      // números pseudo-aleatorios que desaceleran hacia el final
-      if (t < 0.85) {
-        setDisplay(Math.floor(Math.random() * 10000));
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        const ease = 1 - Math.pow(1 - (t - 0.85) / 0.15, 2);
-        setDisplay(
-          Math.round(
-            result.roll * ease +
-              (result.roll - result.roll * ease) * 0 +
-              (Math.random() * 40 - 20) * (1 - ease)
-          )
-        );
-        if (t < 1) {
+      setPhase('rolling');
+      casinoAudio.spin();
+      const t0 = performance.now();
+
+      const tick = (now: number) => {
+        if (!alive()) return;
+        const t = Math.min(1, (now - t0) / rollMs);
+        // números pseudo-aleatorios que desaceleran hacia el final
+        if (t < 0.85) {
+          setDisplay(Math.floor(Math.random() * 10000));
           rafRef.current = requestAnimationFrame(tick);
         } else {
-          setDisplay(result.roll);
-          setPhase('done');
-          const won = result.valid && result.win > result.bet;
-          if (won) {
-            casinoAudio.winSmall();
-            if (result.win >= result.bet * 5) casinoAudio.winBig();
-            setBurst((b) => b + 1);
+          const ease = 1 - Math.pow(1 - (t - 0.85) / 0.15, 2);
+          setDisplay(
+            Math.round(
+              result.roll * ease +
+                (result.roll - result.roll * ease) * 0 +
+                (Math.random() * 40 - 20) * (1 - ease)
+            )
+          );
+          if (t < 1) {
+            rafRef.current = requestAnimationFrame(tick);
+          } else {
+            setDisplay(result.roll);
+            setPhase('done');
+            setAnimating(false);
+            const won = result.valid && result.win > result.bet;
+            if (won) {
+              casinoAudio.winSmall();
+              if (result.win >= result.bet * 5) casinoAudio.winBig();
+              setBurst((b) => b + 1);
+            }
           }
         }
-      }
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    }, aimMs);
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      cancelAnimationFrame(rafRef.current);
+      setAnimating(false);
     };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, animKey]);
 
   if (!result) {
@@ -89,7 +124,11 @@ export function DiceGame({ result, animKey }: Props) {
   const lost = phase === 'done' && (!result.valid || result.win <= result.bet);
 
   return (
-    <div className="relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-4">
+    <div
+      className={`relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 ${
+        phase === 'aiming' ? 'casino-aim-pulse' : ''
+      }`}
+    >
       {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.7} originY={0.4} />}
 
       {/* Número gigante */}
@@ -108,11 +147,13 @@ export function DiceGame({ result, animKey }: Props) {
           {display ?? '····'}
         </div>
         <div className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">
-          {phase === 'rolling'
-            ? 'girando…'
-            : result.kind === 'under'
-              ? `under ${result.target}`
-              : `over ${result.target}`}
+          {phase === 'aiming'
+            ? 'apuntando…'
+            : phase === 'rolling'
+              ? 'girando…'
+              : result.kind === 'under'
+                ? `under ${result.target}`
+                : `over ${result.target}`}
         </div>
       </div>
 
@@ -148,10 +189,10 @@ export function DiceGame({ result, animKey }: Props) {
           }`}
         >
           {won
-            ? `GANASTE ${result.win - result.bet} (total ${result.win})`
+            ? `GANASTE ${Math.max(0, Math.round(winShown) - result.bet)} (total ${Math.round(winShown)})`
             : lost
               ? 'SIN PREMIO — ¡OTRA!'
-              : `devuelve ${result.win}`}
+              : `devuelve ${Math.round(winShown)}`}
         </p>
       )}
       {!result.valid && phase === 'done' && (

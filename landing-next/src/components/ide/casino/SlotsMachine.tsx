@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { casinoAudio } from '@/lib/casinoAudio';
 import { SlotIcon } from './symbols';
 import { ParticleBurst, type BurstKind } from './ParticleBurst';
+import { reducedMotion, useCountUp } from './gameFeel';
 import type { CasinoSkin } from './skins';
 
 export interface LineWin {
@@ -157,15 +158,23 @@ export function SlotsMachine({
   const poolRef = useRef(symbolPool);
   poolRef.current = symbolPool;
 
+  // Win presentation: el total del spin "cuenta" ~1.1s al quedar done.
+  const winShown = useCountUp(
+    phase === 'done' && result ? result.total_win : 0,
+    { duration: 1100, delay: 200 }
+  );
+
   const animateTo = useCallback(
-    (grid: string[][], dur: number, step: number) =>
+    (grid: string[][], dur: number, step: number, lastExtraMs = 0) =>
       new Promise<void>((resolve) => {
         const pool = poolRef.current;
         setReels((prev) =>
           prev.map((_, i) => ({
             strip: buildStrip(grid, i, pool, rowsCount),
             offset: 0,
-            dur,
+            // El último rodillo puede tener "dur" extra (anticipación):
+            // frena notablemente después que el resto.
+            dur: i === reelsCount - 1 ? dur + lastExtraMs : dur,
             delay: i * step,
           }))
         );
@@ -176,7 +185,10 @@ export function SlotsMachine({
             setReels((prev) => prev.map((r) => ({ ...r, offset: -FILLER * CELL })));
           })
         );
-        setTimeout(resolve, dur + (reelsCount - 1) * step + 140);
+        setTimeout(
+          resolve,
+          dur + lastExtraMs + (reelsCount - 1) * step + 140
+        );
       }),
     [reelsCount, rowsCount]
   );
@@ -221,10 +233,26 @@ export function SlotsMachine({
       totalScatters(result.grid, scatter) < trigger &&
       countScattersInReels(result.grid, 3, scatter) >= Math.min(2, trigger - 1);
 
-    // Sonidos escalonados por rodillo al aterrizar.
-    const scheduleReelStops = (dur: number, step: number, gain = 1) => {
+    // Anticipación del ÚLTIMO rodillo: puede caer bonus/scatter.
+    // Cubre 3 casos: near-miss clásico, el bonus ya está ganado en los
+    // primeros N-1 rodillos (scattersEarly >= trigger), o el último
+    // rodillo decide (scattersEarly == trigger-1 y el total llega).
+    const scattersEarly = scatter
+      ? countScattersInReels(result.grid, Math.max(1, reelsCount - 1), scatter)
+      : 0;
+    const scattersTotal = scatter ? totalScatters(result.grid, scatter) : 0;
+    const lastReelDecides =
+      !!scatter && scattersEarly >= trigger - 1 && scattersTotal >= trigger;
+    const lastReelLocked = !!scatter && scattersEarly >= trigger;
+    const lastReelDrama = nearMiss || lastReelDecides || lastReelLocked;
+    const pace = reducedMotion() ? 0.45 : 1;
+
+    // Sonidos escalonados por rodillo al aterrizar (el último puede
+    // tener dur extra por anticipación).
+    const scheduleReelStops = (dur: number, step: number, gain = 1, lastExtra = 0) => {
       for (let i = 0; i < reelsCount; i++) {
-        const t = dur + i * step + 60;
+        const extra = i === reelsCount - 1 ? lastExtra : 0;
+        const t = dur + extra + i * step + 60;
         timersRef.current.push(
           setTimeout(() => {
             if (alive()) casinoAudio.reelStop(i * gain);
@@ -239,7 +267,7 @@ export function SlotsMachine({
               setTimeout(() => alive() && setSquash(false), 420);
             }
           },
-          dur + (reelsCount - 1) * step + 80
+          dur + lastExtra + (reelsCount - 1) * step + 80
         )
       );
     };
@@ -268,15 +296,17 @@ export function SlotsMachine({
       try {
         casinoAudio.resume();
         casinoAudio.spin();
-        // Spin principal: en near-miss los últimos rodillos tardan más.
-        const mainDur = nearMiss ? 2600 : 1700;
-        const mainStep = nearMiss ? 420 : 230;
-        if (nearMiss) {
+        // Spin principal: stagger normal o "drama" si el último rodillo
+        // puede definir bonus/scatter (near-miss / locked / decides).
+        const mainDur = Math.round((lastReelDrama ? 2600 : 1700) * pace);
+        const mainStep = Math.round((lastReelDrama ? 420 : 230) * pace);
+        const lastExtra = Math.round((lastReelDrama ? 800 : 0) * pace);
+        if (lastReelDrama) {
           setAnticipating(true);
           casinoAudio.anticipation();
         }
-        scheduleReelStops(mainDur, mainStep);
-        await animateTo(result.grid, mainDur, mainStep);
+        scheduleReelStops(mainDur, mainStep, 1, lastExtra);
+        await animateTo(result.grid, mainDur, mainStep, lastExtra);
         setAnticipating(false);
         if (!alive()) return;
         setVisibleGrid(result.grid);
@@ -286,28 +316,30 @@ export function SlotsMachine({
           setPhase('bonus');
           setBanner(`¡BONUS! ${bonus.spins.length} giros gratis`);
           casinoAudio.winBig();
-          await sleep(1100);
+          await sleep(Math.round(1100 * pace));
           if (!alive()) return;
           let acc = 0;
           for (let i = 0; i < bonus.spins.length; i++) {
             const bs = bonus.spins[i];
             setBonusProgress({ i: i + 1, n: bonus.spins.length, acc });
             casinoAudio.spin();
-            scheduleReelStops(900, 110, 0.5);
-            await animateTo(bs.grid, 900, 110);
+            const bsDur = Math.round(900 * pace);
+            const bsStep = Math.round(110 * pace);
+            scheduleReelStops(bsDur, bsStep, 0.5);
+            await animateTo(bs.grid, bsDur, bsStep);
             if (!alive()) return;
             acc += bs.total_win;
             setBonusProgress({ i: i + 1, n: bonus.spins.length, acc });
-            await sleep(420);
+            await sleep(Math.round(420 * pace));
             if (!alive()) return;
           }
           setBanner(`Bonus completo: +${bonus.total_win}`);
           casinoAudio.winBig();
           setBurst({ n: Date.now(), kind: 'coins', intensity: 0.7 });
-          await sleep(1500);
+          await sleep(Math.round(1500 * pace));
           if (!alive()) return;
           // Volver al grid base del spin principal.
-          await animateTo(result.grid, 650, 80);
+          await animateTo(result.grid, Math.round(650 * pace), Math.round(80 * pace));
           if (!alive()) return;
           setVisibleGrid(result.grid);
         }
@@ -315,7 +347,7 @@ export function SlotsMachine({
         if ((result.jackpot_win ?? 0) > 0) {
           setBanner(`★ ¡JACKPOT! +${result.jackpot_win} ★`);
           setPhase('bonus');
-          await sleep(2400);
+          await sleep(Math.round(2400 * pace));
           if (!alive()) return;
         }
 
@@ -549,8 +581,8 @@ export function SlotsMachine({
             {result.total_win <= 0
               ? 'SIN PREMIO — ¡OTRA!'
               : result.total_win < result.bet
-                ? `GANASTE ${result.total_win} (menor a la apuesta)`
-                : `GANASTE ${result.total_win}`}
+                ? `GANASTE ${Math.round(winShown)} (menor a la apuesta)`
+                : `GANASTE ${Math.round(winShown)}`}
           </p>
         </div>
       )}

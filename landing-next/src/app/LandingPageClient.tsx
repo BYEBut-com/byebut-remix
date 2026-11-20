@@ -11,6 +11,7 @@ import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
 import { ConciergeLayer } from '@/components/concierge/ConciergeLayer';
+import { Avatar3D } from '@/components/avatar3d/Avatar3D';
 import { avatarForSegment } from '@/components/concierge/avatars';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
@@ -351,6 +352,9 @@ export default function LandingPageClient() {
       {/* Landing Concierge: el "mozo" que observa la sesión y sirve la
           acción correcta en el momento indicado (no intrusivo). */}
       <ConciergeLayer avatarId={avatarForSegment(selectedSegment)} />
+
+      {/* Mascota 3D flotante y draggable — vive sobre toda la landing. */}
+      <Avatar3D />
 
       <FooterPremium segment={selectedSegment ?? undefined} />
     </main>
