@@ -11,6 +11,10 @@ on:
         default: 'false'
         type: boolean
 
+defaults:
+  run:
+    shell: bash
+
 env:
   RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
   SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -19,7 +23,7 @@ env:
 
 jobs:
   deploy-backend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, byebut]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -30,7 +34,7 @@ jobs:
       - name: Login to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: railway login
+        run: railway whoami
 
       - name: Deploy Backend to Railway
         env:
@@ -53,7 +57,7 @@ jobs:
 
   deploy-rust-sidecar:
     if: github.event.inputs.deploy_rust == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, byebut]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -64,7 +68,7 @@ jobs:
       - name: Login to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: railway login
+        run: railway whoami
 
       - name: Deploy Rust Sidecar to Railway
         env:
@@ -80,7 +84,7 @@ jobs:
           curl -f $RUST_URL/api/health || exit 1
 
   deploy-frontend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, byebut]
     needs: deploy-backend
     steps:
       - name: Checkout code
