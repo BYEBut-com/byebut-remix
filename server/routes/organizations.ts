@@ -125,6 +125,8 @@ router.get('/', requireMultiTenant, async (req: Request, res: Response) => {
     logger.error('GET /organizations: Error', error, { user_id: user.id });
     res.status(500).json({ error: 'Failed to fetch organizations' });
   }
+
+  return;
 });
 
 /**
@@ -200,6 +202,8 @@ router.post('/', requireMultiTenant, async (req: Request, res: Response) => {
     logger.error('POST /organizations: Error', error, { user_id: user.id });
     res.status(500).json({ error: 'Failed to create organization' });
   }
+
+  return;
 });
 
 /**
@@ -242,6 +246,8 @@ router.get('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res:
     logger.error('GET /organizations/:id: Error', error, { user_id: user.id, org_id: id });
     res.status(500).json({ error: 'Failed to fetch organization' });
   }
+
+  return;
 });
 
 /**
@@ -301,6 +307,8 @@ router.put('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res:
     logger.error('PUT /organizations/:id: Error', error, { user_id: user.id, org_id: id });
     res.status(500).json({ error: 'Failed to update organization' });
   }
+
+  return;
 });
 
 /**
@@ -339,196 +347,220 @@ router.delete('/:id', requireMultiTenant, async (req: Request<{ id: string }>, r
     logger.error('DELETE /organizations/:id: Error', error, { user_id: user.id, org_id: id });
     res.status(500).json({ error: 'Failed to delete organization' });
   }
+
+  return;
 });
 
 /**
  * GET /api/v1/organizations/:id/members
  * List organization members
  */
-router.get('/:id/members', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
-  const user = (req as any).user;
-  const { id } = req.params;
+router.get(
+  '/:id/members',
+  requireMultiTenant,
+  async (req: Request<{ id: string }>, res: Response) => {
+    const user = (req as any).user;
+    const { id } = req.params;
 
-  if (!user) {
-    logger.warn('GET /organizations/:id/members: Missing user', { path: req.path });
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  try {
-    const role = await getOrgRole(id, user.id);
-    if (!role) {
-      return res.status(403).json({ error: 'Forbidden' });
+    if (!user) {
+      logger.warn('GET /organizations/:id/members: Missing user', { path: req.path });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { data: members, error } = await supabaseAdmin
-      .from('organization_members')
-      .select('org_id, user_id, role, invited_at, accepted_at')
-      .eq('org_id', id)
-      .order('accepted_at', { ascending: true });
+    try {
+      const role = await getOrgRole(id, user.id);
+      if (!role) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
 
-    if (error) {
-      logger.error('GET /organizations/:id/members: query failed', {
-        error: error.message,
+      const { data: members, error } = await supabaseAdmin
+        .from('organization_members')
+        .select('org_id, user_id, role, invited_at, accepted_at')
+        .eq('org_id', id)
+        .order('accepted_at', { ascending: true });
+
+      if (error) {
+        logger.error('GET /organizations/:id/members: query failed', {
+          error: error.message,
+          org_id: id,
+        });
+        return res.status(500).json({ error: 'Failed to fetch organization members' });
+      }
+
+      res.json({ data: members ?? [] });
+    } catch (error) {
+      logger.error('GET /organizations/:id/members: Error', error, {
+        user_id: user.id,
         org_id: id,
       });
-      return res.status(500).json({ error: 'Failed to fetch organization members' });
+      res.status(500).json({ error: 'Failed to fetch organization members' });
     }
 
-    res.json({ data: members ?? [] });
-  } catch (error) {
-    logger.error('GET /organizations/:id/members: Error', error, {
-      user_id: user.id,
-      org_id: id,
-    });
-    res.status(500).json({ error: 'Failed to fetch organization members' });
+    return;
   }
-});
+);
 
 /**
  * POST /api/v1/organizations/:id/members
  * Invite member to organization
  */
-router.post('/:id/members', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
-  const user = (req as any).user;
-  const { id } = req.params;
+router.post(
+  '/:id/members',
+  requireMultiTenant,
+  async (req: Request<{ id: string }>, res: Response) => {
+    const user = (req as any).user;
+    const { id } = req.params;
 
-  if (!user) {
-    logger.warn('POST /organizations/:id/members: Missing user', { path: req.path });
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  try {
-    const body = InviteMemberSchema.parse(req.body);
-    const role = body.role || 'member';
-
-    const callerRole = await getOrgRole(id, user.id);
-    if (callerRole !== 'owner' && callerRole !== 'admin') {
-      return res.status(403).json({ error: 'Only admins can add members' });
+    if (!user) {
+      logger.warn('POST /organizations/:id/members: Missing user', { path: req.path });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // Resolver email → user_id via Supabase Auth admin
-    const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
-    const target = usersPage?.users?.find(
-      (u) => u.email?.toLowerCase() === body.user_email.toLowerCase()
-    );
-    if (!target) {
-      return res.status(404).json({
-        error: 'User not found',
-        message: 'No registered user with that email',
-      });
-    }
+    try {
+      const body = InviteMemberSchema.parse(req.body);
+      const role = body.role || 'member';
 
-    const now = new Date().toISOString();
-    const { data: member, error } = await supabaseAdmin
-      .from('organization_members')
-      .upsert(
-        {
+      const callerRole = await getOrgRole(id, user.id);
+      if (callerRole !== 'owner' && callerRole !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can add members' });
+      }
+
+      // Resolver email → user_id via Supabase Auth admin
+      const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+      const target = usersPage?.users?.find(
+        (u) => u.email?.toLowerCase() === body.user_email.toLowerCase()
+      );
+      if (!target) {
+        return res.status(404).json({
+          error: 'User not found',
+          message: 'No registered user with that email',
+        });
+      }
+
+      const now = new Date().toISOString();
+      const { data: member, error } = await supabaseAdmin
+        .from('organization_members')
+        .upsert(
+          {
+            org_id: id,
+            user_id: target.id,
+            role,
+            invited_at: now,
+            accepted_at: now,
+          },
+          { onConflict: 'org_id,user_id' }
+        )
+        .select('org_id, user_id, role, invited_at, accepted_at')
+        .single();
+
+      if (error) {
+        logger.error('POST /organizations/:id/members: insert failed', {
+          error: error.message,
           org_id: id,
-          user_id: target.id,
-          role,
-          invited_at: now,
-          accepted_at: now,
-        },
-        { onConflict: 'org_id,user_id' }
-      )
-      .select('org_id, user_id, role, invited_at, accepted_at')
-      .single();
+        });
+        return res.status(500).json({ error: 'Failed to add member' });
+      }
 
-    if (error) {
-      logger.error('POST /organizations/:id/members: insert failed', {
-        error: error.message,
-        org_id: id,
-      });
-      return res.status(500).json({ error: 'Failed to add member' });
-    }
+      res.status(201).json({ member, email: body.user_email });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        logger.warn('POST /organizations/:id/members: Validation error', {
+          user_id: user.id,
+          org_id: id,
+          errors: error.issues,
+        });
+        return res.status(400).json({
+          error: 'validation_error',
+          issues: error.issues,
+        });
+      }
 
-    res.status(201).json({ member, email: body.user_email });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      logger.warn('POST /organizations/:id/members: Validation error', {
+      logger.error('POST /organizations/:id/members: Error', error, {
         user_id: user.id,
         org_id: id,
-        errors: error.issues,
       });
-      return res.status(400).json({
-        error: 'validation_error',
-        issues: error.issues,
-      });
+      res.status(500).json({ error: 'Failed to invite member' });
     }
 
-    logger.error('POST /organizations/:id/members: Error', error, {
-      user_id: user.id,
-      org_id: id,
-    });
-    res.status(500).json({ error: 'Failed to invite member' });
+    return;
   }
-});
+);
 
 /**
  * DELETE /api/v1/organizations/:id/members/:userId
  * Remove member from organization
  */
-router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request<{ id: string; userId: string }>, res: Response) => {
-  const user = (req as any).user;
-  const { id, userId } = req.params;
+router.delete(
+  '/:id/members/:userId',
+  requireMultiTenant,
+  async (req: Request<{ id: string; userId: string }>, res: Response) => {
+    const user = (req as any).user;
+    const { id, userId } = req.params;
 
-  if (!user) {
-    logger.warn('DELETE /organizations/:id/members/:userId: Missing user', { path: req.path });
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  try {
-    const callerRole = await getOrgRole(id, user.id);
-    if (callerRole !== 'owner' && callerRole !== 'admin') {
-      return res.status(403).json({ error: 'Only admins can remove members' });
+    if (!user) {
+      logger.warn('DELETE /organizations/:id/members/:userId: Missing user', { path: req.path });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // Nadie puede remover al owner por esta vía
-    const { data: org } = await supabaseAdmin
-      .from('organizations')
-      .select('owner_id, owner_user_id')
-      .eq('id', id)
-      .maybeSingle();
-    if (org && (org.owner_id === userId || org.owner_user_id === userId)) {
-      return res.status(400).json({ error: 'Cannot remove the organization owner' });
-    }
+    try {
+      const callerRole = await getOrgRole(id, user.id);
+      if (callerRole !== 'owner' && callerRole !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can remove members' });
+      }
 
-    const { error } = await supabaseAdmin
-      .from('organization_members')
-      .delete()
-      .eq('org_id', id)
-      .eq('user_id', userId);
+      // Nadie puede remover al owner por esta vía
+      const { data: org } = await supabaseAdmin
+        .from('organizations')
+        .select('owner_id, owner_user_id')
+        .eq('id', id)
+        .maybeSingle();
+      if (org && (org.owner_id === userId || org.owner_user_id === userId)) {
+        return res.status(400).json({ error: 'Cannot remove the organization owner' });
+      }
 
-    if (error) {
-      logger.error('DELETE /organizations/:id/members/:userId: delete failed', {
-        error: error.message,
+      const { error } = await supabaseAdmin
+        .from('organization_members')
+        .delete()
+        .eq('org_id', id)
+        .eq('user_id', userId);
+
+      if (error) {
+        logger.error('DELETE /organizations/:id/members/:userId: delete failed', {
+          error: error.message,
+          org_id: id,
+        });
+        return res.status(500).json({ error: 'Failed to remove member' });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      logger.error('DELETE /organizations/:id/members/:userId: Error', error, {
+        user_id: user.id,
         org_id: id,
+        removed_user_id: userId,
       });
-      return res.status(500).json({ error: 'Failed to remove member' });
+      res.status(500).json({ error: 'Failed to remove member' });
     }
 
-    res.status(204).send();
-  } catch (error) {
-    logger.error('DELETE /organizations/:id/members/:userId: Error', error, {
-      user_id: user.id,
-      org_id: id,
-      removed_user_id: userId,
-    });
-    res.status(500).json({ error: 'Failed to remove member' });
+    return;
   }
-});
+);
 
 // GET /:id/billing — billing a nivel organización NO existe todavía
 // (subscriptions son user-scoped). Respuesta honesta: 200 con billing:null
 // para que el dashboard muestre empty-state en vez de error (wiring fix 2026-11-13).
-router.get('/:id/billing', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
-  res.json({
-    organization_id: req.params.id,
-    billing: null,
-    implemented: false,
-    note: 'Org-level billing is not implemented; subscriptions are user-scoped (/api/v1/subscriptions)',
-  });
-});
+router.get(
+  '/:id/billing',
+  requireMultiTenant,
+  async (req: Request<{ id: string }>, res: Response) => {
+    res.json({
+      organization_id: req.params.id,
+      billing: null,
+      implemented: false,
+      note: 'Org-level billing is not implemented; subscriptions are user-scoped (/api/v1/subscriptions)',
+    });
+  }
+);
 
 // ─── Demo endpoints (EnterpriseOnboardingWizard modo demo) ──────────────────
 // Datos de demostración explícitos — NO persisten nada. Responden `demo: true`

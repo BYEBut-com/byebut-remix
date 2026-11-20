@@ -19,6 +19,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { supabaseAdmin } from '../lib/supabase-server';
 import { logger } from '../services/logger';
+import { PLAN_CATALOG, getPlan } from '../services/planCatalog.js';
 import type { AuthenticatedRequest } from './auth';
 
 // Constants
@@ -36,36 +37,24 @@ export interface TierConfig {
   features: string[];
 }
 
-export const TIER_LIMITS: Record<SubscriptionTier, TierConfig> = {
-  free: {
-    devices: 5,
-    members: 3,
-    features: ['basic_dashboard', 'device_monitoring'],
-  },
-  basic: {
-    devices: 20,
-    members: 10,
-    features: ['basic_dashboard', 'device_monitoring', 'carbon_tracking', 'challenges'],
-  },
-  premium: {
-    devices: 100,
-    members: 50,
-    features: [
-      'basic_dashboard',
-      'device_monitoring',
-      'carbon_tracking',
-      'challenges',
-      'nft_marketplace',
-      'analytics',
-      'export',
-    ],
-  },
-  enterprise: {
-    devices: Infinity,
-    members: Infinity,
-    features: ['*'], // all features
-  },
-};
+// Los límites numéricos viven en services/planCatalog.ts (fuente única).
+// Acá se proyectan al shape TierConfig que consume este middleware.
+export const TIER_LIMITS: Record<SubscriptionTier, TierConfig> = Object.fromEntries(
+  (['free', 'basic', 'premium', 'enterprise'] as SubscriptionTier[]).map((tier) => {
+    const plan = getPlan(tier);
+    return [
+      tier,
+      {
+        devices: plan.devices === Infinity ? UNLIMITED : plan.devices,
+        members: plan.members === Infinity ? UNLIMITED : plan.members,
+        features: plan.features,
+      },
+    ];
+  })
+) as Record<SubscriptionTier, TierConfig>;
+
+// PLAN_CATALOG queda re-exportado para callers que necesiten el catálogo completo.
+export { PLAN_CATALOG };
 
 // ============================================
 // HELPERS

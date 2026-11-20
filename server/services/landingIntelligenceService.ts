@@ -80,6 +80,50 @@ export interface AbVariantStat {
   conversion_rate: number;
 }
 
+// ═════════════════════════════════════════════════════════════════════════════
+// LANDING CONCIERGE ("el mozo")
+// Observa cada sesión en tiempo real y decide la próxima acción correcta:
+// qué mostrar, cuándo y cómo — sin interrumpir. Máx 3 intervenciones por
+// sesión, cooldown de 45s, nunca repite una intervención descartada.
+// ═════════════════════════════════════════════════════════════════════════════
+
+export type ConciergeActionType =
+  | 'none'
+  | 'highlight_cta'
+  | 'suggest_section'
+  | 'offer_help'
+  | 'preempt_exit';
+
+export interface ConciergeAction {
+  type: ConciergeActionType;
+  /** null cuando type === 'none' */
+  intervention_id: string | null;
+  /** Sección destino para highlight_cta / suggest_section */
+  section?: string;
+  href?: string;
+  headline: string;
+  body: string;
+  cta_label?: string;
+  reason: string;
+  confidence: number;
+  expires_at: string | null;
+}
+
+interface ConciergeState {
+  /** intervention key -> timestamp served */
+  served: Map<string, number>;
+  dismissed: Set<string>;
+  servedCount: number;
+  lastServedAt: number;
+  converted: boolean;
+}
+
+const CONCIERGE_MAX_INTERVENTIONS = 3;
+const CONCIERGE_COOLDOWN_MS = 45_000;
+const CONCIERGE_ACTION_TTL_MS = 90_000;
+const CONCIERGE_IDLE_OFFER_MS = 90_000;
+const CONCIERGE_IDLE_EXIT_MS = 120_000;
+
 export interface AbTestEvidence {
   test_name: string;
   variants: AbVariantStat[];
@@ -91,6 +135,22 @@ export interface AbTestEvidence {
 /** Mínimo de assignments totales por test para hablar de "señal" A/B. */
 const MIN_AB_SAMPLE = 30;
 
+/** Segmento predicho → ruta pública de la vertical (verificada en disco). */
+const SEGMENT_TO_PATH: Record<string, string> = {
+  families: '/families',
+  enterprise: '/enterprise',
+  schools: '/schools',
+  government: '/government',
+  healthcare: '/healthcare',
+  casino: '/casino',
+  retail: '/retail',
+  office: '/office',
+  'video-studio': '/video-studio',
+  'tech-startups': '/tech-startups',
+  web3: '/web3-dev',
+  esg: '/energy-discovery',
+};
+
 // ═════════════════════════════════════════════════════════════════════════════
 // LANDING INTELLIGENCE SERVICE
 // ═════════════════════════════════════════════════════════════════════════════
@@ -98,6 +158,7 @@ const MIN_AB_SAMPLE = 30;
 class LandingIntelligenceService {
   private sessionProfiles = new Map<string, SessionProfile>();
   private segmentPatterns: Map<string, SegmentPattern> = new Map();
+  private conciergeStates = new Map<string, ConciergeState>();
   private readonly SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutos
 
   /**
@@ -107,7 +168,7 @@ class LandingIntelligenceService {
     try {
       // Obtener o crear perfil de sesión
       let profile = this.sessionProfiles.get(event.sessionId);
-      
+
       if (!profile) {
         profile = this.createSessionProfile(event.sessionId, event.userId);
         this.sessionProfiles.set(event.sessionId, profile);
@@ -314,11 +375,9 @@ class LandingIntelligenceService {
       total_visitors: t.visitors || 0,
       total_sessions: (f.sessions ? Math.min(f.sessions, t.visitors || 0) : 0) || t.visitors || 0,
       total_events: t.events || 0,
-      segment_distribution: Object.fromEntries(
-        segments.rows.map((r: any) => [r.segment, r.n])
-      ),
+      segment_distribution: Object.fromEntries(segments.rows.map((r: any) => [r.segment, r.n])),
       avg_scroll_depth: t.avg_scroll || 0,
-      avg_time_on_page_seconds: ((durationResult.rows[0]?.avg_ms || 0) / 1000),
+      avg_time_on_page_seconds: (durationResult.rows[0]?.avg_ms || 0) / 1000,
       top_sections: sections.rows.map((r: any) => ({
         section: r.section,
         views: r.views,
@@ -369,7 +428,7 @@ class LandingIntelligenceService {
        GROUP BY section
        ORDER BY views DESC
        LIMIT 5`,
-      params
+        params
       ),
       pool.query(
         `SELECT test_name, variant,
@@ -383,9 +442,7 @@ class LandingIntelligenceService {
     const abSummary = this.buildAbEvidence(abRows.rows);
 
     const recommendations = result.rows.map((r: any, i: number) => {
-      const evidence = abSummary.filter((t) =>
-        this.sectionMatchesTest(r.section, t.test_name)
-      );
+      const evidence = abSummary.filter((t) => this.sectionMatchesTest(r.section, t.test_name));
       const signal = evidence.find((t) => t.has_signal);
 
       let confidence: number | null = null;
@@ -395,7 +452,8 @@ class LandingIntelligenceService {
       if (signal?.best_variant) {
         confidence = signal.best_variant.conversion_rate;
         reasoning += `; test A/B "${signal.test_name}" sugiere variante "${signal.best_variant.variant}" (correlación observacional)`;
-        estimatedImpact = 'Engagement real + correlación A/B observacional; no es causalidad probada';
+        estimatedImpact =
+          'Engagement real + correlación A/B observacional; no es causalidad probada';
       } else if (evidence.length > 0) {
         reasoning += '; hay tests A/B asociados pero con muestra insuficiente para concluir';
       }
@@ -414,6 +472,221 @@ class LandingIntelligenceService {
     });
 
     return { recommendations, ab_summary: abSummary };
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════════
+  // LANDING CONCIERGE — próxima acción para la sesión ("el mozo")
+  // ═════════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Decide la próxima intervención para una sesión. Reglas conservadoras:
+   * sesión nueva → silencio; cooldown 45s; máx 3 intervenciones; nunca
+   * repite una descartada; expira a los 90s si el frontend no la muestra.
+   */
+  async getNextAction(sessionId: string): Promise<ConciergeAction> {
+    const none: ConciergeAction = {
+      type: 'none',
+      intervention_id: null,
+      headline: '',
+      body: '',
+      reason: 'no_profile',
+      confidence: 0,
+      expires_at: null,
+    };
+
+    const profile = this.sessionProfiles.get(sessionId);
+    if (!profile) return none;
+
+    const state = this.getConciergeState(sessionId);
+    if (state.converted) return { ...none, reason: 'already_converted' };
+    if (state.servedCount >= CONCIERGE_MAX_INTERVENTIONS) {
+      return { ...none, reason: 'max_interventions' };
+    }
+
+    const now = Date.now();
+    if (now - state.lastServedAt < CONCIERGE_COOLDOWN_MS) {
+      return { ...none, reason: 'cooldown' };
+    }
+
+    const factors = this.calculateConversionFactors(profile);
+    const prediction = this.applyConversionModel(factors);
+    const idleMs = now - profile.lastActivity.getTime();
+    const engaged =
+      profile.sectionsVisited.length >= 2 ||
+      Object.keys(profile.timePerSection).length >= 2 ||
+      profile.clicksCount >= 2;
+
+    // Demasiado temprano: el mozo no interrumpe a quien recién se sentó.
+    if (!engaged && idleMs < CONCIERGE_IDLE_OFFER_MS) {
+      return { ...none, reason: 'too_early' };
+    }
+
+    const candidate = this.pickConciergeCandidate(profile, prediction, state, idleMs);
+    if (!candidate) return { ...none, reason: 'no_candidate' };
+
+    // Registrar servicio (dedup + cooldown + cap)
+    state.served.set(candidate.key, now);
+    state.servedCount += 1;
+    state.lastServedAt = now;
+
+    return {
+      type: candidate.type,
+      intervention_id: candidate.key,
+      section: candidate.section,
+      href: candidate.href,
+      headline: candidate.headline,
+      body: candidate.body,
+      cta_label: candidate.ctaLabel,
+      reason: candidate.reason,
+      confidence: prediction.confidence,
+      expires_at: new Date(now + CONCIERGE_ACTION_TTL_MS).toISOString(),
+    };
+  }
+
+  /**
+   * Registra el resultado de una intervención (shown/dismissed/clicked/
+   * converted). Persiste como evento 'concierge' en navigation_events.
+   */
+  async recordInterventionOutcome(
+    sessionId: string,
+    interventionId: string,
+    outcome: 'shown' | 'dismissed' | 'clicked' | 'converted'
+  ): Promise<void> {
+    const state = this.getConciergeState(sessionId);
+    if (outcome === 'dismissed') {
+      state.dismissed.add(interventionId);
+    }
+    if (outcome === 'converted') {
+      state.converted = true;
+    }
+
+    // Best-effort: el estado en memoria ya quedó actualizado; si la DB
+    // falla el endpoint no debe romperse (mismo criterio que persistEvent
+    // dentro de trackNavigationEvent).
+    try {
+      await this.persistEvent({
+        id: crypto.randomUUID(),
+        sessionId,
+        timestamp: new Date(),
+        section: 'concierge',
+        action: outcome === 'shown' ? 'view' : 'click',
+        metadata: {
+          concierge: true,
+          intervention_id: interventionId,
+          outcome,
+        },
+      });
+    } catch (error) {
+      logger.warn('[LandingIntelligence] Intervention persist failed (state updated)', {
+        error,
+      });
+    }
+  }
+
+  private getConciergeState(sessionId: string): ConciergeState {
+    let state = this.conciergeStates.get(sessionId);
+    if (!state) {
+      state = {
+        served: new Map(),
+        dismissed: new Set(),
+        servedCount: 0,
+        lastServedAt: 0,
+        converted: false,
+      };
+      this.conciergeStates.set(sessionId, state);
+    }
+    return state;
+  }
+
+  private pickConciergeCandidate(
+    profile: SessionProfile,
+    prediction: ReturnType<LandingIntelligenceService['applyConversionModel']>,
+    state: ConciergeState,
+    idleMs: number
+  ): {
+    key: string;
+    type: ConciergeActionType;
+    section?: string;
+    href?: string;
+    headline: string;
+    body: string;
+    ctaLabel?: string;
+    reason: string;
+  } | null {
+    const canServe = (key: string) =>
+      !state.dismissed.has(key) && !state.served.has(key);
+
+    // 1) Alta intención de conversión → destacar el CTA primario.
+    if (
+      prediction.action === 'signup' &&
+      prediction.confidence >= 0.65 &&
+      canServe('cta_highlight')
+    ) {
+      return {
+        key: 'cta_highlight',
+        type: 'highlight_cta',
+        section: 'empezar',
+        headline: '¿Listo para empezar?',
+        body: 'Ya recorriste lo suficiente — el siguiente paso te lleva a crear tu cuenta en menos de un minuto.',
+        ctaLabel: 'Crear mi cuenta',
+        reason: `signup_score_${prediction.confidence.toFixed(2)}`,
+      };
+    }
+
+    // 2) Intención media → sugerir la página del segmento predicho.
+    if (
+      (prediction.action === 'trial' || prediction.action === 'contact_sales') &&
+      prediction.confidence >= 0.5 &&
+      canServe('segment_suggest')
+    ) {
+      const href = SEGMENT_TO_PATH[profile.predictedSegment] || '/#segmentos';
+      const label =
+        profile.predictedSegment === 'unknown'
+          ? 'Ver soluciones'
+          : `Ver solución para ${profile.predictedSegment}`;
+      return {
+        key: 'segment_suggest',
+        type: 'suggest_section',
+        href,
+        headline: 'Una opción para tu contexto',
+        body: 'Por lo que viniste mirando, esta puede ser la experiencia que mejor encaja.',
+        ctaLabel: label,
+        reason: `${prediction.action}_${profile.predictedSegment}`,
+      };
+    }
+
+    // 3) Sesión idle con engagement previo → oferta de ayuda suave.
+    if (idleMs > CONCIERGE_IDLE_OFFER_MS && canServe('idle_help')) {
+      return {
+        key: 'idle_help',
+        type: 'offer_help',
+        href: '/faq',
+        headline: '¿Necesitás una mano?',
+        body: 'Si algo no quedó claro, podés revisar las preguntas frecuentes o escribirnos.',
+        ctaLabel: 'Ver preguntas frecuentes',
+        reason: `idle_${Math.round(idleMs / 1000)}s`,
+      };
+    }
+
+    // 4) Abandono probable + idle prolongado → último empujón suave (nunca modal).
+    if (
+      prediction.action === 'abandon' &&
+      prediction.confidence >= 0.6 &&
+      idleMs > CONCIERGE_IDLE_EXIT_MS &&
+      canServe('exit_soft')
+    ) {
+      return {
+        key: 'exit_soft',
+        type: 'preempt_exit',
+        section: 'beneficios',
+        headline: '¿Te quedás con una duda?',
+        body: 'Contanos qué te gustaría resolver y te orientamos sin compromiso.',
+        ctaLabel: 'Hacer una consulta',
+        reason: 'abandon_idle',
+      };
+    }
+
+    return null;
   }
 
   // ═════════════════════════════════════════════════════════════════════════════
@@ -441,14 +714,11 @@ class LandingIntelligenceService {
         assignments: s.assignments,
         conversions: s.conversions,
         conversion_rate:
-          s.assignments > 0
-            ? Math.round((s.conversions / s.assignments) * 10000) / 10000
-            : 0,
+          s.assignments > 0 ? Math.round((s.conversions / s.assignments) * 10000) / 10000 : 0,
       }));
       const totalAssignments = variants.reduce((a, v) => a + v.assignments, 0);
       const best = [...variants].sort(
-        (a, b) =>
-          b.conversion_rate - a.conversion_rate || b.assignments - a.assignments
+        (a, b) => b.conversion_rate - a.conversion_rate || b.assignments - a.assignments
       )[0];
       if (!best) continue;
       out.push({
@@ -456,8 +726,7 @@ class LandingIntelligenceService {
         variants,
         total_assignments: totalAssignments,
         best_variant: best,
-        has_signal:
-          totalAssignments >= MIN_AB_SAMPLE && variants.length >= 2,
+        has_signal: totalAssignments >= MIN_AB_SAMPLE && variants.length >= 2,
       });
     }
     return out.sort((a, b) => b.total_assignments - a.total_assignments);
@@ -504,7 +773,8 @@ class LandingIntelligenceService {
 
     // Acumular tiempo en sección
     if (event.durationMs) {
-      profile.timePerSection[event.section] = (profile.timePerSection[event.section] || 0) + event.durationMs;
+      profile.timePerSection[event.section] =
+        (profile.timePerSection[event.section] || 0) + event.durationMs;
     }
 
     // Contar interacciones
@@ -513,7 +783,13 @@ class LandingIntelligenceService {
     } else if (event.action === 'form_submit') {
       profile.formInteractions++;
     } else if (event.action === 'scroll') {
-      profile.scrollDepth = Math.max(profile.scrollDepth, event.metadata?.scrollDepth as number || 0);
+      // El frontend envía scroll_depth en escala 0-1 (useBehaviorTracking);
+      // se normaliza a 0-100 que es lo que espera calculateConversionFactors.
+      const raw =
+        (event.metadata?.scroll_depth as number | undefined) ??
+        (event.metadata?.scrollDepth as number | undefined);
+      const normalized = typeof raw === 'number' ? (raw <= 1 ? raw * 100 : raw) : 0;
+      profile.scrollDepth = Math.max(profile.scrollDepth, normalized);
     }
 
     // Recalcular factores de conversión
@@ -523,29 +799,39 @@ class LandingIntelligenceService {
   private calculateSegmentFactors(profile: SessionProfile): Record<string, number> {
     const totalTime = Object.values(profile.timePerSection).reduce((a, b) => a + b, 0);
     const sectionsCount = profile.sectionsVisited.length;
-    const interactionRate = totalTime > 0 ? (profile.clicksCount + profile.formInteractions) / (totalTime / 1000) : 0;
+    const interactionRate =
+      totalTime > 0 ? (profile.clicksCount + profile.formInteractions) / (totalTime / 1000) : 0;
 
     return {
       totalTime,
       sectionsCount,
       interactionRate,
       scrollDepth: profile.scrollDepth,
-      familySignals: profile.sectionsVisited.filter(s => s.includes('family') || s.includes('menor')).length,
-      enterpriseSignals: profile.sectionsVisited.filter(s => s.includes('enterprise') || s.includes('business')).length,
-      schoolSignals: profile.sectionsVisited.filter(s => s.includes('school') || s.includes('education')).length,
+      familySignals: profile.sectionsVisited.filter(
+        (s) => s.includes('family') || s.includes('menor')
+      ).length,
+      enterpriseSignals: profile.sectionsVisited.filter(
+        (s) => s.includes('enterprise') || s.includes('business')
+      ).length,
+      schoolSignals: profile.sectionsVisited.filter(
+        (s) => s.includes('school') || s.includes('education')
+      ).length,
     };
   }
 
   private applySegmentModel(factors: Record<string, number>): {
-    segment: Segment,
-    confidence: number,
+    segment: Segment;
+    confidence: number;
   } {
     // Modelo simplificado - en producción usar ML real
     // Inicializar scores para todos los segmentos
     const scores: Record<Segment, number> = {
-      families: (factors.familySignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.5 ? 0.3 : 0),
-      enterprise: (factors.enterpriseSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.3 ? 0.3 : 0),
-      schools: (factors.schoolSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.4 ? 0.3 : 0),
+      families:
+        (factors.familySignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.5 ? 0.3 : 0),
+      enterprise:
+        (factors.enterpriseSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.3 ? 0.3 : 0),
+      schools:
+        (factors.schoolSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.4 ? 0.3 : 0),
       government: 0, // Por ahora 0, se calcularía con signals específicos
       healthcare: 0,
       casino: 0,
@@ -558,7 +844,9 @@ class LandingIntelligenceService {
     };
 
     const maxScore = Math.max(...Object.values(scores));
-    const segment = Object.keys(scores).reduce((a, b) => scores[a as Segment] > scores[b as Segment] ? a : b) as Segment;
+    const segment = Object.keys(scores).reduce((a, b) =>
+      scores[a as Segment] > scores[b as Segment] ? a : b
+    ) as Segment;
 
     return {
       segment,
@@ -569,7 +857,8 @@ class LandingIntelligenceService {
   private calculateConversionFactors(profile: SessionProfile): SessionProfile['conversionFactors'] {
     const totalTime = Object.values(profile.timePerSection).reduce((a, b) => a + b, 0);
     const sectionsCount = profile.sectionsVisited.length;
-    const interactionRate = totalTime > 0 ? (profile.clicksCount + profile.formInteractions) / (totalTime / 1000) : 0;
+    const interactionRate =
+      totalTime > 0 ? (profile.clicksCount + profile.formInteractions) / (totalTime / 1000) : 0;
 
     return {
       timeOnPage: Math.min(totalTime / 60000, 1), // Normalizado a 0-1 (60 minutos = 1)
@@ -580,15 +869,16 @@ class LandingIntelligenceService {
   }
 
   private applyConversionModel(factors: SessionProfile['conversionFactors']): {
-    action: 'signup' | 'trial' | 'contact_sales' | 'abandon',
-    confidence: number,
-    timeToAction: number,
-    intervention?: string,
+    action: 'signup' | 'trial' | 'contact_sales' | 'abandon';
+    confidence: number;
+    timeToAction: number;
+    intervention?: string;
   } {
-    const score = (factors.timeOnPage * 0.3) + 
-                   (factors.sectionEngagement * 0.3) + 
-                   (factors.scrollDepth * 0.2) + 
-                   (factors.interactionRate * 0.2);
+    const score =
+      factors.timeOnPage * 0.3 +
+      factors.sectionEngagement * 0.3 +
+      factors.scrollDepth * 0.2 +
+      factors.interactionRate * 0.2;
 
     if (score > 0.7) {
       return {
@@ -699,6 +989,7 @@ class LandingIntelligenceService {
     for (const [sessionId, profile] of this.sessionProfiles.entries()) {
       if (now - profile.lastActivity.getTime() > this.SESSION_TIMEOUT_MS) {
         this.sessionProfiles.delete(sessionId);
+        this.conciergeStates.delete(sessionId);
         cleaned++;
       }
     }

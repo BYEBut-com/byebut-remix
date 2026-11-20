@@ -36,6 +36,7 @@ vi.mock('../services/supabaseClient.js', () => {
     }),
     supabaseAdmin: {
       from: vi.fn(),
+      rpc: vi.fn(),
     },
   };
 });
@@ -74,19 +75,58 @@ describe('POST /api/v1/layer2/subscription/pay', () => {
     expect(res.status).toBe(400);
   });
 
-  it('rejects payment if user has no Layer 2 wallet with 400', async () => {
-    (supabaseAdmin.from as any).mockImplementation((table: string) => {
-      if (table === 'bye_wallets') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn().mockResolvedValue({ data: null, error: new Error('Not found') }),
-            })),
+  // Mock chain helpers para el flujo off-chain (Postgres ledger + RPC atómico)
+  const walletTableMock = (table: string, opts: { walletExists: boolean }) => {
+    if (table === 'bye_wallets') {
+      const walletData = opts.walletExists
+        ? { wallet_address: testWalletAddress, created_at: new Date().toISOString() }
+        : null;
+      return {
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            maybeSingle: vi.fn().mockResolvedValue({ data: walletData, error: null }),
           })),
-        };
-      }
-      return {};
+        })),
+        insert: vi.fn(() => ({
+          select: vi.fn(() => ({
+            single: vi.fn().mockResolvedValue({
+              data: { wallet_address: testWalletAddress, created_at: new Date().toISOString() },
+              error: null,
+            }),
+          })),
+        })),
+      };
+    }
+    if (table === 'subscriptions') {
+      return {
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            order: vi.fn(() => ({
+              limit: vi.fn(() => ({
+                maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+              })),
+            })),
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          })),
+        })),
+      };
+    }
+    return null;
+  };
+
+  const mockWalletTables = (opts: { walletExists: boolean }) => {
+    (supabaseAdmin.from as any).mockImplementation((table: string) => {
+      return walletTableMock(table, opts) ?? {};
     });
+  };
+
+  const mockPayRpc = (result: Record<string, unknown>) => {
+    (supabaseAdmin.rpc as any).mockResolvedValue({ data: result, error: null });
+  };
+
+  it('provisions wallet on demand and rejects with INSUFFICIENT_BALANCE when balance is zero', async () => {
+    mockWalletTables({ walletExists: false });
+    mockPayRpc({ ok: false, error: 'INSUFFICIENT_BALANCE', available: 0, required: 69.9 });
 
     const res = await request(app)
       .post('/api/v1/layer2/subscription/pay')
@@ -94,32 +134,16 @@ describe('POST /api/v1/layer2/subscription/pay', () => {
       .send({ plan_tier: 'basic', billing_cycle: 'monthly' });
 
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('WALLET_NOT_FOUND');
+    expect(res.body.code).toBe('INSUFFICIENT_BALANCE');
+    expect(supabaseAdmin.rpc).toHaveBeenCalledWith(
+      'wallet_pay_subscription_atomic',
+      expect.objectContaining({ p_user_id: testUserId, p_amount_bye: 69.9 })
+    );
   });
 
   it('rejects payment if user has insufficient $BYE balance with 400', async () => {
-    (supabaseAdmin.from as any).mockImplementation((table: string) => {
-      if (table === 'bye_wallets') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn().mockResolvedValue({
-                data: { wallet_address: testWalletAddress },
-                error: null,
-              }),
-            })),
-          })),
-        };
-      }
-      return {};
-    });
-
-    vi.mocked(layer2BridgeService.getLayer2Balance).mockResolvedValue({
-      address: testWalletAddress,
-      balance: 10,
-      staked: 0,
-      available: 10, // Needs 69.90 for basic monthly (6.99 * 10)
-    });
+    mockWalletTables({ walletExists: true });
+    mockPayRpc({ ok: false, error: 'INSUFFICIENT_BALANCE', available: 10, required: 69.9 });
 
     const res = await request(app)
       .post('/api/v1/layer2/subscription/pay')
@@ -130,66 +154,13 @@ describe('POST /api/v1/layer2/subscription/pay', () => {
     expect(res.body.code).toBe('INSUFFICIENT_BALANCE');
   });
 
-  it('successfully executes subscription payment with $BYE and updates subscriptions', async () => {
-    (supabaseAdmin.from as any).mockImplementation((table: string) => {
-      if (table === 'bye_wallets') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn().mockResolvedValue({
-                data: { wallet_address: testWalletAddress },
-                error: null,
-              }),
-            })),
-          })),
-        };
-      }
-      if (table === 'subscriptions') {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: {
-                  id: 'sub-existing-uuid',
-                  current_period_ends_at: new Date(Date.now() + 86400000).toISOString(),
-                },
-                error: null,
-              }),
-            })),
-          })),
-          update: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              select: vi.fn(() => ({
-                single: vi.fn().mockResolvedValue({
-                  data: { id: 'sub-existing-uuid' },
-                  error: null,
-                }),
-              })),
-            })),
-          })),
-        };
-      }
-      if (table === 'billing_ledger') {
-        return {
-          insert: vi.fn().mockResolvedValue({ error: null }),
-        };
-      }
-      return {};
-    });
-
-    vi.mocked(layer2BridgeService.getLayer2Balance).mockResolvedValue({
-      address: testWalletAddress,
-      balance: 500,
-      staked: 0,
-      available: 500,
-    });
-
-    vi.mocked(layer2BridgeService.executeLayer2Transfer).mockResolvedValue({
-      tx_id: 'l2-tx-12345',
-      from: testWalletAddress,
-      to: '0000000000000000000000000000000000000000000000000000000000000001',
-      amount: 69.9,
-      timestamp: new Date().toISOString(),
+  it('successfully executes subscription payment with $BYE via atomic RPC', async () => {
+    mockWalletTables({ walletExists: true });
+    mockPayRpc({
+      ok: true,
+      tx_id: 'tx-uuid-1234',
+      subscription_id: 'sub-existing-uuid',
+      new_available: 430.1,
     });
 
     const res = await request(app)
@@ -203,8 +174,16 @@ describe('POST /api/v1/layer2/subscription/pay', () => {
     expect(res.body.plan_type).toBe('family-monthly');
     expect(res.body.amount_bye).toBe(69.9);
     expect(res.body.equivalent_usd).toBe(6.99);
-    expect(res.body.tx_id).toBe('l2-tx-12345');
+    expect(res.body.tx_id).toBe('tx-uuid-1234');
     expect(res.body.new_balance).toBe(430.1);
+    expect(supabaseAdmin.rpc).toHaveBeenCalledWith(
+      'wallet_pay_subscription_atomic',
+      expect.objectContaining({
+        p_plan_type: 'family-monthly',
+        p_billing_cycle: 'monthly',
+        p_max_devices: expect.any(Number),
+      })
+    );
   });
 });
 

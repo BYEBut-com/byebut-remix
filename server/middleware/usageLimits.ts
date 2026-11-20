@@ -16,6 +16,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { detectUpsellOpportunities } from '../services/upsellService.js';
+import { PLAN_CATALOG, getPlan, type PlanId } from '../services/planCatalog.js';
 
 // Constants
 const SOFT_LIMIT_FREE = 0.8;
@@ -32,48 +33,27 @@ interface UsageLimitConfig {
   softLimitThreshold: number;
 }
 
-const PLAN_LIMITS: Record<string, UsageLimitConfig> = {
-  free: {
-    planType: 'free',
-    maxDevices: 2,
-    maxFamilyMembers: 3,
-    maxScreenTimeHours: 4,
-    maxPremiumFeatures: 0,
-    softLimitThreshold: SOFT_LIMIT_FREE,
-  },
-  family: {
-    planType: 'family',
-    maxDevices: 5,
-    maxFamilyMembers: 6,
-    maxScreenTimeHours: 8,
-    maxPremiumFeatures: 5,
-    softLimitThreshold: SOFT_LIMIT_FAMILY,
-  },
-  enterprise: {
-    planType: 'enterprise',
-    maxDevices: 50,
-    maxFamilyMembers: 100,
-    maxScreenTimeHours: 24,
-    maxPremiumFeatures: UNLIMITED,
-    softLimitThreshold: SOFT_LIMIT_ENTERPRISE,
-  },
-  government: {
-    planType: 'government',
-    maxDevices: 100,
-    maxFamilyMembers: 500,
-    maxScreenTimeHours: 24,
-    maxPremiumFeatures: Infinity,
-    softLimitThreshold: 0.95,
-  },
-  hospital: {
-    planType: 'hospital',
-    maxDevices: 75,
-    maxFamilyMembers: 200,
-    maxScreenTimeHours: 24,
-    maxPremiumFeatures: Infinity,
-    softLimitThreshold: 0.95,
-  },
-};
+// Los límites viven en services/planCatalog.ts (fuente única, unificada con
+// subscriptionTier.ts). Acá se proyectan al shape UsageLimitConfig.
+// Cambios de reconciliación vs. la tabla anterior: free.maxDevices 2→5
+// (gana el valor spec-backed de subscriptionTier), enterprise members/devices
+// 100/50→ilimitado (enterprise = plan tope).
+const PLAN_LIMITS: Record<string, UsageLimitConfig> = Object.fromEntries(
+  (Object.keys(PLAN_CATALOG) as PlanId[]).map((id) => {
+    const plan = PLAN_CATALOG[id];
+    return [
+      id,
+      {
+        planType: id,
+        maxDevices: plan.devices === Infinity ? UNLIMITED : plan.devices,
+        maxFamilyMembers: plan.members === Infinity ? UNLIMITED : plan.members,
+        maxScreenTimeHours: plan.screenTimeHours,
+        maxPremiumFeatures: plan.premiumFeatures === Infinity ? UNLIMITED : plan.premiumFeatures,
+        softLimitThreshold: plan.softLimitThreshold,
+      },
+    ];
+  })
+);
 
 interface UsageCheckResult {
   withinLimits: boolean;

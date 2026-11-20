@@ -129,6 +129,8 @@ router.post('/x/account-activity', async (req: Request, res: Response) => {
     logger.error('[Webhooks] X webhook processing failed', { error: (error as any).message });
     res.status(500).json({ error: 'Processing failed' });
   }
+
+  return;
 });
 
 /**
@@ -220,6 +222,8 @@ router.post('/instagram/updates', async (req: Request, res: Response) => {
     });
     res.status(500).json({ error: 'Processing failed' });
   }
+
+  return;
 });
 
 /**
@@ -245,18 +249,20 @@ router.post('/youtube/analytics-polling', async (req: Request, res: Response) =>
     // HONESTO: no existe integracion con YouTube Analytics API (sin credenciales
     // ni cliente implementado). No insertamos metricas inventadas en
     // platform_metrics — eso contaminaria analytics con datos falsos.
-    logger.warn('[Webhooks] YouTube analytics-polling called but YouTube Analytics API is not integrated');
+    logger.warn(
+      '[Webhooks] YouTube analytics-polling called but YouTube Analytics API is not integrated'
+    );
     return res.status(503).json({
       error: 'not_implemented',
       message:
         'YouTube Analytics ingestion is not implemented: missing YouTube Data API credentials/client',
     });
-
-
   } catch (error) {
     logger.error('[Webhooks] YouTube polling failed', { error: (error as any).message });
     res.status(500).json({ error: 'Polling failed' });
   }
+
+  return;
 });
 
 /**

@@ -112,7 +112,7 @@ export class SwarmCoordinator {
     }
 
     const decision: CoordinationDecision = {
-      decision_id: `coord_${Date.now()}_${randomUUID().replace(/-/g,'').slice(0, 9)}`,
+      decision_id: `coord_${Date.now()}_${randomUUID().replace(/-/g, '').slice(0, 9)}`,
       orchestrator,
       task_id: task.task_id,
       action: 'execute',

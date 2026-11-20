@@ -209,6 +209,57 @@ export async function getUserBYEBalance(userId: string): Promise<number> {
 }
 
 /**
+ * Totales de transferencias P2P del usuario (enviadas y recibidas).
+ * Fuente: wallet_transfers (migración 20261117000002).
+ */
+export async function getUserTransferTotals(
+  userId: string
+): Promise<{ sent: number; received: number }> {
+  const { data: sentData, error: sentError } = await supabaseAdmin
+    .from('wallet_transfers')
+    .select('amount_bye')
+    .eq('user_id', userId)
+    .eq('status', 'completed');
+
+  if (sentError) {
+    logger.error('[BYETokenService] Sent transfers query failed', { error: sentError, userId });
+    throw new Error(`Sent transfers query failed: ${sentError.message}`);
+  }
+
+  const { data: receivedData, error: receivedError } = await supabaseAdmin
+    .from('wallet_transfers')
+    .select('amount_bye')
+    .eq('to_user_id', userId)
+    .eq('status', 'completed');
+
+  if (receivedError) {
+    logger.error('[BYETokenService] Received transfers query failed', {
+      error: receivedError,
+      userId,
+    });
+    throw new Error(`Received transfers query failed: ${receivedError.message}`);
+  }
+
+  const toNum = (rows: { amount_bye: unknown }[] | null) =>
+    (rows || []).reduce((sum, row) => sum + Number(row.amount_bye ?? 0), 0);
+
+  return { sent: toNum(sentData), received: toNum(receivedData) };
+}
+
+/**
+ * Balance $BYE total del usuario: recompensas/staking contables
+ * (bye_token_transactions) + transferencias P2P recibidas - enviadas.
+ * Es la fuente autoritativa para /tokens/balance y validación de transfer/stake.
+ */
+export async function getUserTokenBalance(userId: string): Promise<number> {
+  const [rewards, transfers] = await Promise.all([
+    getUserBYEBalance(userId),
+    getUserTransferTotals(userId),
+  ]);
+  return rewards + transfers.received - transfers.sent;
+}
+
+/**
  * Retrieves the last N transactions for a user for transparency and auditing.
  *
  * @param userId The user UUID

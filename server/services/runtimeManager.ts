@@ -231,7 +231,9 @@ export class RuntimeManager {
         process.env.USERPROFILE || '',
         '.cargo/bin/cargo-serial.ps1'
       );
-      const hasCargoSerial = await access(cargoSerialPath).then(() => true).catch(() => false);
+      const hasCargoSerial = await access(cargoSerialPath)
+        .then(() => true)
+        .catch(() => false);
       if (hasCargoSerial) {
         return `powershell -ExecutionPolicy Bypass -File "${cargoSerialPath}" run --bin byebut-sidecar`;
       }
@@ -253,7 +255,9 @@ export class RuntimeManager {
         process.env.USERPROFILE || '',
         '.cargo/bin/cargo-serial.ps1'
       );
-      const hasCargoSerial = await access(cargoSerialPath).then(() => true).catch(() => false);
+      const hasCargoSerial = await access(cargoSerialPath)
+        .then(() => true)
+        .catch(() => false);
       if (hasCargoSerial) {
         cmd = `powershell -ExecutionPolicy Bypass -File "${cargoSerialPath}" ${command}`;
       }

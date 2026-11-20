@@ -190,6 +190,32 @@ export async function authenticatedFetch(
   });
 }
 
+/**
+ * Descarga un archivo autenticado (el <a href> plano no envía el Bearer token).
+ * Fetchea el blob con authenticatedFetch y dispara la descarga vía object URL.
+ */
+export async function authenticatedDownload(
+  path: string,
+  fallbackName = 'download'
+): Promise<void> {
+  const res = await authenticatedFetch(path);
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+    throw new Error(data.error || data.message || `Download failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = match?.[1] ?? fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 // ─── Token Refresh Helper ─────────────────────────────────────────────────────
 
 async function refreshAuthToken(): Promise<boolean> {

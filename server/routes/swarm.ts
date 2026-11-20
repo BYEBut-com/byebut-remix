@@ -26,11 +26,29 @@ import {
 } from '../services/swarmDecisionStore.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { getWebSocketServer } from '../services/websocketServer.js';
 
 const router = express.Router();
 
 // All routes require authentication
 router.use(requireAuth);
+
+/**
+ * Push de tiempo real al dashboard vía WS unificado (:8082).
+ * El hook useSwarmAIReal escucha `swarm_decision`/`decision` y hace upsert
+ * por id; useRealTimeUpdates lo traduce a `swarm_decision`.
+ */
+function notifySwarmDecision(userId: string, decision: unknown) {
+  try {
+    getWebSocketServer()?.sendToUser(userId, {
+      type: 'swarm_decision',
+      decision,
+      timestamp: new Date().toISOString(),
+    });
+  } catch {
+    // WS es best-effort: nunca rompe el flujo REST.
+  }
+}
 
 function getTenantId(req: Request): string {
   const header = req.headers['x-tenant-id'];
@@ -205,6 +223,7 @@ router.post(
         : [];
       if (remoteDecisions.length > 0) {
         appendDecisions(tenantId, remoteDecisions);
+        for (const d of remoteDecisions) notifySwarmDecision(userId, d);
       }
 
       // Audit log
@@ -248,6 +267,14 @@ router.post(
           userAgent: req.headers['user-agent'] ?? undefined,
           success: true,
           additionalMetadata: { tenantId, decisionId: id },
+        });
+
+        notifySwarmDecision(userId, {
+          decision_id: id,
+          approved: true,
+          was_executed: true,
+          pending_approval: false,
+          ...(local ?? {}),
         });
 
         return res.json({
@@ -310,6 +337,8 @@ router.post(
         success: true,
         additionalMetadata: { tenantId, decisionId: id, reason },
       });
+
+      notifySwarmDecision(userId, updated);
 
       return res.json({
         status: 'rejected',
@@ -441,12 +470,130 @@ router.post(
         additionalMetadata: { tenantId, deviceId, action },
       });
 
+      notifySwarmDecision(userId, decision);
+
       return res.status(201).json({
         message: 'Parent action decision created',
         decision,
       });
     } catch (error) {
       console.error('Swarm parent action failed:', error);
+      return res.status(500).json({ error: 'Internal Server Error' });
+    }
+  })
+);
+
+// ── Aliases de compatibilidad para useSwarmAIReal ──────────────────────────
+// El hook consume { decisions, autonomy_level, insights } y llama
+// POST /decisions/request + PUT /autonomy. Se mapean a la lógica real.
+
+// GET /api/swarm/state — snapshot completo para el dashboard del swarm
+router.get(
+  '/state',
+  asyncHandler(async (req: Request, res: Response) => {
+    const tenantId = getTenantId(req);
+
+    let autonomyLevel = 'manual';
+    try {
+      const autonomy = await rustBridge.getSwarmAutonomy(tenantId);
+      autonomyLevel =
+        (autonomy as { level?: string; autonomy_level?: string }).level ??
+        (autonomy as { autonomy_level?: string }).autonomy_level ??
+        'manual';
+    } catch {
+      // Swarm caído: devolver estado local igual (fail-open honesto).
+    }
+
+    const local = getDecisions(tenantId);
+    let remoteDecisions: unknown[] = [];
+    try {
+      const result = await rustBridge.getSwarmDecisions(tenantId);
+      remoteDecisions = Array.isArray((result as { decisions?: unknown[] }).decisions)
+        ? (result as { decisions: unknown[] }).decisions
+        : [];
+    } catch {
+      // idem
+    }
+
+    return res.json({
+      tenant_id: tenantId,
+      decisions: mergeDecisionLists(tenantId, remoteDecisions),
+      autonomy_level: autonomyLevel,
+      insights: [],
+      pending_approvals: local.filter((d) => d.pending_approval && !d.approved),
+    });
+  })
+);
+
+// POST /api/swarm/decisions/request — el hook manda { tenant_id, context }
+// y espera que el swarm genere una decisión. Se despacha como evento.
+router.post(
+  '/decisions/request',
+  asyncHandler(async (req: Request, res: Response) => {
+    const tenantId = getTenantId(req);
+    const userId = req.user!.id;
+    const { context } = req.body || {};
+
+    if (!context) {
+      return res
+        .status(400)
+        .json({ error: 'Bad Request', message: 'context is required' });
+    }
+
+    try {
+      const result = await rustBridge.dispatchSwarmEvent(tenantId, {
+        type: 'decision_request',
+        context,
+        requested_by: userId,
+      });
+      const remoteDecisions = Array.isArray((result as { decisions?: unknown[] }).decisions)
+        ? (result as { decisions: unknown[] }).decisions
+        : [];
+      if (remoteDecisions.length > 0) {
+        appendDecisions(tenantId, remoteDecisions);
+        for (const d of remoteDecisions) notifySwarmDecision(userId, d);
+      }
+      return res.json(result);
+    } catch (error) {
+      console.error('Swarm decision request failed:', error);
+      return res.status(500).json({ error: 'Internal Server Error' });
+    }
+  })
+);
+
+// PUT /api/swarm/autonomy — alias del POST (mismo handler lógico)
+router.put(
+  '/autonomy',
+  asyncHandler(async (req: Request, res: Response) => {
+    const tenantId = getTenantId(req);
+    const userId = req.user!.id;
+    const { level } = req.body || {};
+
+    if (!level) {
+      return res.status(400).json({ error: 'Bad Request', message: 'level is required' });
+    }
+
+    try {
+      const result = await rustBridge.setSwarmAutonomy(tenantId, level);
+
+      await auditLog(supabaseAdmin, {
+        userId,
+        eventType: 'swarm_autonomy_changed',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: true,
+        additionalMetadata: { tenantId, level, via: 'put' },
+      });
+
+      getWebSocketServer()?.sendToUser(userId, {
+        type: 'swarm_decision',
+        decision: { autonomy_level: level },
+        timestamp: new Date().toISOString(),
+      });
+
+      return res.json(result);
+    } catch (error) {
+      console.error('Swarm autonomy set (PUT) failed:', error);
       return res.status(500).json({ error: 'Internal Server Error' });
     }
   })

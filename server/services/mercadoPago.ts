@@ -38,6 +38,11 @@ import {
   revokeLicenseForPayment as revokeCcaLicense,
   handleCcaPaymentStatus,
 } from './codeCloneArmyLicenseService.js';
+import {
+  parseFcsubRef,
+  provisionFactCheckKey,
+  revokeFactCheckKeysForPlan,
+} from './factcheckKeyService.js';
 
 // Constants
 const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
@@ -1039,6 +1044,86 @@ export async function createFamilySubscription(params: {
 }
 
 /**
+ * Suscripción FactCheck API (pro/business) — preapproval plan mensual USD.
+ * Precios SSOT: docs/FACTCHECK_API.md + landing /factcheck (pro $49, business $299).
+ * external_reference formato: `fcsub_<plan>_<uuid>` para reconciliación webhook.
+ */
+export async function createFactCheckSubscription(params: {
+  plan: 'pro' | 'business';
+  payerEmail: string;
+  externalReference: string;
+  backUrl?: string;
+}): Promise<SubscriptionPlanResponse> {
+  if (!mpAccessToken) {
+    const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
+    console.error(msg);
+    throw new Error(msg);
+  }
+
+  const AMOUNTS = { pro: 49, business: 299 } as const;
+  const totalAmount = AMOUNTS[params.plan];
+  const planReason = `ByeBut FactCheck API — plan ${params.plan} (USD ${totalAmount}/mes)`;
+
+  if (FORCE_SIMULATION) {
+    console.log('[MercadoPago] Simulation mode - creating fake factcheck subscription');
+    return {
+      id: `sim-fc-${Date.now()}`,
+      preapprovalPlanId: `MP-FC-SIM-${crypto.randomInt(100000, 1000000)}`,
+      initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-FC-${Date.now()}`,
+      status: 'pending',
+      reason: planReason,
+      externalReference: params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  const backUrl =
+    params.backUrl ||
+    `${process.env.FRONTEND_URL || 'https://byebut.com'}/factcheck?payment_status=`;
+
+  try {
+    const body = {
+      reason: planReason,
+      external_reference: params.externalReference,
+      payer_email: params.payerEmail,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months' as const,
+        transaction_amount: totalAmount,
+        currency_id: 'USD',
+        billing_day: 1,
+      },
+      back_urls: {
+        success: `${backUrl}success`,
+        failure: `${backUrl}failure`,
+        pending: `${backUrl}pending`,
+      },
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'https://byebut.com'}/api/mercado-pago/webhook`,
+      status: 'active',
+    };
+
+    const result = await preapprovalPlan.create({ body });
+
+    return {
+      id: result.id || `mp-fc-${Date.now()}`,
+      preapprovalPlanId: result.id || `MP-FC-${Date.now()}`,
+      initPoint: result.init_point || '',
+      status: result.status || 'pending',
+      reason: planReason,
+      externalReference: (result as any).external_reference || params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error('[MercadoPago] Error creating factcheck subscription:', error);
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create factcheck subscription'
+    );
+  }
+}
+
+/**
  * Crea una suscripción familiar con card token (CRÍTICO para planes asociados)
  * Las suscripciones con plan asociado SIEMPRE requieren card_token_id y status 'authorized'
  */
@@ -1907,6 +1992,34 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       return { handled: true, action: 'cca_payment_processed', payment: record };
     }
 
+    // FactCheck API subscriptions ("fcsub_<plan>_<userId>_<rand>") — auto-provisioning
+    const fcRef = parseFcsubRef(record.externalReference);
+    if (fcRef) {
+      try {
+        if (record.status === 'approved') {
+          const prov = await provisionFactCheckKey({
+            userId: fcRef.userId,
+            plan: fcRef.plan,
+            source: 'webhook',
+          });
+          console.log(
+            `[MercadoPago] ✅ FactCheck ${fcRef.plan} key ${
+              'alreadyProvisioned' in prov && prov.alreadyProvisioned ? 'already active' : 'provisioned'
+            } for user ${fcRef.userId}`
+          );
+        } else if (record.status === 'refunded' || record.status === 'cancelled') {
+          await revokeFactCheckKeysForPlan({
+            userId: fcRef.userId,
+            plan: fcRef.plan,
+            reason: `payment_${record.status}`,
+          });
+        }
+      } catch (fcError) {
+        console.error('[MercadoPago] FactCheck provisioning error:', fcError);
+      }
+      return { handled: true, action: 'fcsub_payment_processed', payment: record };
+    }
+
     // Handle different payment statuses
     switch (record.status) {
       case 'approved':
@@ -2020,6 +2133,26 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
     }
 
     console.log(`[MercadoPago] ✅ Subscription activated via preapproval: ${preapprovalId}`);
+
+    // Auto-provisión FactCheck: si la suscripción activada es fcsub_*,
+    // emitir la API key del plan pago sin intervención manual.
+    const extRef = (data as { external_reference?: string } | null)?.external_reference;
+    const fcRef = parseFcsubRef(extRef ?? null);
+    if (fcRef) {
+      try {
+        const prov = await provisionFactCheckKey({
+          userId: fcRef.userId,
+          plan: fcRef.plan,
+          source: 'webhook',
+        });
+        console.log(
+          `[MercadoPago] ✅ FactCheck ${fcRef.plan} key provisioned via preapproval for ${fcRef.userId}`
+        );
+        void prov;
+      } catch (fcError) {
+        console.error('[MercadoPago] FactCheck preapproval provisioning error:', fcError);
+      }
+    }
 
     return {
       handled: true,

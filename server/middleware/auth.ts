@@ -398,9 +398,23 @@ export const requireAdmin = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
+  // Mismo criterio que requireAuthDevBypass: en desarrollo local el rol
+  // admin se bypasea para no friccionar el trabajo diario. Nunca en prod.
+  if (process.env.NODE_ENV === 'development') {
+    req.user = {
+      id: 'dev-admin-local',
+      email: 'dev@byebut.local',
+      role: 'admin',
+      app_metadata: { role: 'admin' },
+    } as AuthenticatedRequest['user'];
+    return next();
+  }
+
+  const isAdminRole = (role: unknown) => role === 'admin' || role === 'owner';
+
   if (req.user) {
     const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;
-    if (role === 'admin') {
+    if (isAdminRole(role)) {
       next();
       return;
     }
@@ -421,7 +435,7 @@ export const requireAdmin = async (
       return;
     }
     const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;
-    if (role !== 'admin') {
+    if (!isAdminRole(role)) {
       logger.warn(`User ${req.user.id} attempted admin-only route`);
       res.status(403).json({
         error: 'FORBIDDEN',

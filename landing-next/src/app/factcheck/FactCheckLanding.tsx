@@ -45,7 +45,11 @@ const FACTCHECK_BASE_URL = (
   process.env.NEXT_PUBLIC_FACTCHECK_URL ?? 'http://localhost:8087'
 ).replace(/\/+$/, '');
 const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
-const CHECKOUT_URL = `${FACTCHECK_BASE_URL}/api/v1/factcheck/billing/checkout`;
+// El checkout de planes pagos vive en Express (Mercado Pago), no en el sidecar.
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? FACTCHECK_BASE_URL
+).replace(/\/+$/, '');
+const CHECKOUT_URL = `${API_BASE_URL}/api/v1/factcheck/billing/checkout`;
 
 // ============================================================
 // Tipos de la respuesta de la API (docs/FACTCHECK_API.md)

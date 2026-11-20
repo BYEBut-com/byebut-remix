@@ -6,13 +6,14 @@
  *  - GET  /api/v1/layer2/wallet/{address}       → obtener balance
  *  - POST /api/v1/layer2/transfer               → transferir tokens
  *  - POST /api/v1/layer2/stake                  → staking
- *  - GET  /api/v1/layer2/merkle/root            → obtener Merkle root
- *  - POST /api/v1/layer2/bridge/{user_id}       → bridge a off-chain
+ *  - GET  /api/v1/layer2/transfers              → historial P2P
+ *  - POST /api/v1/layer2/bridge/settle-l1       → liquidación L1 de recibos
  *
  * Spec: Phase 3 - Token $BYE and Staking (Layer 2 implementation)
  */
 
-import express, { Request, Response } from 'express';
+import express, { Response } from 'express';
+import crypto from 'crypto';
 import { z, ZodError } from 'zod';
 import { extractJWT, authenticateUser } from '../middleware/auth.js';
 import {
@@ -24,18 +25,67 @@ import {
 import logger from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { FAMILY_PRICING } from '../config/pricing.js';
-import {
-  createLayer2Wallet,
-  getLayer2Balance,
-  executeLayer2Transfer,
-  executeLayer2Stake,
-  getLayer2MerkleRoot,
-  bridgeWalletState,
-  verifyBridgeReceipt,
-} from '../services/layer2BridgeService.js';
+import { getUserTokenBalance } from '../services/byeTokenService.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// HELPERS OFF-CHAIN ($BYE ledger en Postgres)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Dirección determinista de 64 hex chars derivada del user_id.
+ * Estable entre requests — no requiere generar/almacenar claves.
+ */
+function deriveWalletAddress(userId: string): string {
+  return crypto.createHash('sha256').update(`byebut-wallet:${userId}`).digest('hex');
+}
+
+/** Total $BYE en posiciones de staking activas del usuario. */
+async function getStakedAmount(userId: string): Promise<number> {
+  const { data, error } = await supabaseAdmin
+    .from('staking_positions')
+    .select('staked_amount')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  if (error) {
+    logger.error('[Layer2WalletRouter] Staking query failed', { userId, error: error.message });
+    return 0;
+  }
+  return (data || []).reduce((sum, row) => sum + Number(row.staked_amount || 0), 0);
+}
+
+/** Devuelve la billetera del usuario, creándola si no existe (idempotente). */
+async function ensureWallet(userId: string): Promise<{ wallet_address: string; created_at: string }> {
+  const { data: existing } = await supabaseAdmin
+    .from('bye_wallets')
+    .select('wallet_address, created_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (existing) return existing;
+
+  const address = deriveWalletAddress(userId);
+  const { data: created, error } = await supabaseAdmin
+    .from('bye_wallets')
+    .insert({ user_id: userId, wallet_address: address })
+    .select('wallet_address, created_at')
+    .single();
+
+  if (!error && created) return created;
+
+  // Race o tabla inexistente → reintentar lectura (otro request pudo crearla)
+  const { data: again } = await supabaseAdmin
+    .from('bye_wallets')
+    .select('wallet_address, created_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (again) return again;
+
+  throw new Error(`Failed to create wallet: ${error?.message ?? 'unknown'}`);
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SCHEMAS DE VALIDACIÓN (Zod)
@@ -185,17 +235,20 @@ router.post(
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
     }
 
-    // Create wallet in Layer 2
-    const wallet = await createLayer2Wallet(userId);
+    const wallet = await ensureWallet(userId);
+    const [balance, staked] = await Promise.all([
+      getUserTokenBalance(userId),
+      getStakedAmount(userId),
+    ]);
 
     const response: z.infer<typeof CreateWalletResponseSchema> = {
-      address: wallet.address,
-      user_id: wallet.user_id,
-      balance: wallet.balance,
+      address: wallet.wallet_address,
+      user_id: userId,
+      balance,
       created_at: wallet.created_at,
     };
 
-    logger.info('[Layer2WalletRouter] Wallet created', { userId, address: wallet.address });
+    logger.info('[Layer2WalletRouter] Wallet created', { userId, address: wallet.wallet_address });
 
     res.status(200).json(response);
   })
@@ -217,40 +270,18 @@ router.get(
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
     }
 
-    const { data: existingWallet } = await supabaseAdmin
-      .from('bye_wallets')
-      .select('wallet_address, balance, staked, created_at')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const wallet = await ensureWallet(userId);
+    const [balance, staked] = await Promise.all([
+      getUserTokenBalance(userId),
+      getStakedAmount(userId),
+    ]);
 
-    if (existingWallet) {
-      try {
-        const balance = await getLayer2Balance(existingWallet.wallet_address);
-        return res.status(200).json({
-          address: existingWallet.wallet_address,
-          balance: balance.balance,
-          staked: balance.staked,
-          available: balance.available,
-          created_at: existingWallet.created_at,
-        });
-      } catch {
-        return res.status(200).json({
-          address: existingWallet.wallet_address,
-          balance: existingWallet.balance || 0,
-          staked: existingWallet.staked || 0,
-          available: (existingWallet.balance || 0) - (existingWallet.staked || 0),
-          created_at: existingWallet.created_at,
-        });
-      }
-    }
-
-    const created = await createLayer2Wallet(userId);
     return res.status(200).json({
-      address: created.address,
-      balance: created.balance,
-      staked: 0,
-      available: created.balance,
-      created_at: created.created_at,
+      address: wallet.wallet_address,
+      balance,
+      staked,
+      available: balance - staked,
+      created_at: wallet.created_at,
     });
   })
 );
@@ -293,16 +324,34 @@ router.get(
       throw new BadRequestError('Invalid wallet address format', 'INVALID_ADDRESS');
     }
 
-    // Get balance from Layer 2
-    const balance = await getLayer2Balance(address);
+    // Resolver address → user_id vía bye_wallets y calcular balance del ledger
+    const { data: walletRow } = await supabaseAdmin
+      .from('bye_wallets')
+      .select('user_id')
+      .eq('wallet_address', address)
+      .maybeSingle();
+
+    if (!walletRow) {
+      throw new NotFoundError('Wallet not found', 'WALLET_NOT_FOUND');
+    }
+
+    const [balance, staked] = await Promise.all([
+      getUserTokenBalance(walletRow.user_id),
+      getStakedAmount(walletRow.user_id),
+    ]);
 
     logger.info('[Layer2WalletRouter] Balance retrieved', {
       userId,
       address,
-      balance: balance.balance,
+      balance,
     });
 
-    res.status(200).json(balance);
+    return res.status(200).json({
+      address,
+      balance,
+      staked,
+      available: balance - staked,
+    });
   })
 );
 
@@ -355,39 +404,79 @@ router.post(
       throw err;
     }
 
-    // Get user's wallet address from Postgres
-    const { data: wallet, error: walletError } = await supabaseAdmin
-      .from('bye_wallets')
-      .select('wallet_address')
-      .eq('user_id', userId)
-      .single();
+    // Get or create user's wallet (off-chain)
+    const wallet = await ensureWallet(userId);
 
-    if (walletError || !wallet) {
-      throw new BadRequestError(
-        'User wallet not found. Create a wallet first.',
-        'WALLET_NOT_FOUND'
-      );
+    if (body.to_address === wallet.wallet_address) {
+      throw new BadRequestError('Cannot transfer to your own wallet', 'SELF_TRANSFER');
     }
 
-    // Execute transfer in Layer 2
-    const result = await executeLayer2Transfer(wallet.wallet_address, body.to_address, body.amount);
+    // Resolver recipient (best-effort: puede no tener billeterra registrada)
+    const { data: recipient } = await supabaseAdmin
+      .from('bye_wallets')
+      .select('user_id')
+      .eq('wallet_address', body.to_address)
+      .maybeSingle();
 
-    const response: z.infer<typeof TransferResponseSchema> = {
-      tx_id: result.tx_id,
-      from: result.from,
-      to: result.to,
-      amount: result.amount,
-      timestamp: result.timestamp,
+    // Transfer atómica en Postgres: advisory lock por usuario + validación de
+    // saldo + insert en una sola transacción (sin doble gasto concurrente)
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
+      'wallet_transfer_atomic',
+      {
+        p_from_user: userId,
+        p_to_address: body.to_address,
+        p_to_user: recipient?.user_id ?? null,
+        p_amount: body.amount,
+      }
+    );
+
+    if (rpcError) {
+      logger.error('[Layer2WalletRouter] Transfer RPC failed', {
+        userId,
+        error: rpcError.message,
+      });
+      throw new Error('Failed to execute transfer');
+    }
+
+    const result = rpcResult as {
+      ok: boolean;
+      error?: string;
+      tx_id?: string;
+      from?: string;
+      available?: number;
     };
 
-    logger.info('[Layer2WalletRouter] Transfer executed', {
+    if (!result.ok) {
+      if (result.error === 'INSUFFICIENT_BALANCE') {
+        throw new BadRequestError(
+          `Insufficient balance. Available: ${result.available}, requested: ${body.amount}`,
+          'INSUFFICIENT_BALANCE'
+        );
+      }
+      if (result.error === 'SELF_TRANSFER') {
+        throw new BadRequestError('Cannot transfer to your own wallet', 'SELF_TRANSFER');
+      }
+      throw new Error(`Transfer failed: ${result.error ?? 'unknown'}`);
+    }
+
+    const txId = result.tx_id as string;
+
+    const response: z.infer<typeof TransferResponseSchema> = {
+      tx_id: txId,
+      from: wallet.wallet_address,
+      to: body.to_address,
+      amount: body.amount,
+      timestamp: new Date().toISOString(),
+    };
+
+    logger.info('[Layer2WalletRouter] Transfer executed (offchain)', {
       userId,
-      from: result.from,
-      to: result.to,
-      amount: result.amount,
+      from: wallet.wallet_address,
+      to: body.to_address,
+      amount: body.amount,
     });
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   })
 );
 
@@ -437,27 +526,43 @@ router.post(
       throw err;
     }
 
-    // Get user's wallet address from Postgres
-    const { data: wallet, error: walletError } = await supabaseAdmin
-      .from('bye_wallets')
-      .select('wallet_address')
-      .eq('user_id', userId)
-      .single();
+    // Staking atómico en Postgres: lock + validación de saldo + insert en una tx
+    await ensureWallet(userId);
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
+      'wallet_stake_atomic',
+      { p_user_id: userId, p_amount: body.amount }
+    );
 
-    if (walletError || !wallet) {
-      throw new BadRequestError(
-        'User wallet not found. Create a wallet first.',
-        'WALLET_NOT_FOUND'
-      );
+    if (rpcError) {
+      logger.error('[Layer2WalletRouter] Stake RPC failed', {
+        userId,
+        error: rpcError.message,
+      });
+      throw new Error('Failed to create staking position');
     }
 
-    // Execute staking in Layer 2
-    const result = await executeLayer2Stake(wallet.wallet_address, body.amount);
+    const result = rpcResult as {
+      ok: boolean;
+      error?: string;
+      position_id?: string;
+      staked_amount?: number;
+      available?: number;
+    };
+
+    if (!result.ok) {
+      if (result.error === 'INSUFFICIENT_BALANCE') {
+        throw new BadRequestError(
+          `Insufficient balance. Available: ${result.available}, requested: ${body.amount}`,
+          'INSUFFICIENT_BALANCE'
+        );
+      }
+      throw new Error(`Stake failed: ${result.error ?? 'unknown'}`);
+    }
 
     const response: z.infer<typeof StakeResponseSchema> = {
-      position_id: result.position_id,
-      staked_amount: result.staked_amount,
-      timestamp: result.timestamp,
+      position_id: result.position_id as string,
+      staked_amount: body.amount,
+      timestamp: new Date().toISOString(),
     };
 
     logger.info('[Layer2WalletRouter] Stake executed', {
@@ -470,42 +575,6 @@ router.post(
   })
 );
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ENDPOINT 5: GET /api/v1/layer2/merkle/root
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Obtiene el Merkle root actual del Layer 2.
- * Útil para verificación de estado.
- *
- * Respuesta (200):
- * {
- *   "root_hash": "0xabc...",
- *   "timestamp": "2026-09-19T12:00:00Z"
- * }
- *
- * Errores:
- * - 500: Error en Layer 2
- */
-router.get(
-  '/merkle/root',
-  asyncHandler(async (req: Request, res: Response) => {
-    const merkleRoot = await getLayer2MerkleRoot();
-
-    const response: z.infer<typeof MerkleRootResponseSchema> = {
-      root_hash: merkleRoot.root_hash,
-      timestamp: merkleRoot.timestamp,
-    };
-
-    logger.info('[Layer2WalletRouter] Merkle root retrieved', {
-      rootHash: merkleRoot.root_hash,
-    });
-
-    res.status(200).json(response);
-  })
-);
-
-// ═══════════════════════════════════════════════════════════════════════════════
 // ENDPOINT 6: POST /api/v1/layer2/bridge/settle-l1
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -648,53 +717,6 @@ router.post(
   })
 );
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ENDPOINT 7: POST /api/v1/layer2/bridge/{user_id}
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Ejecuta un bridge del estado Layer 2 a off-chain Postgres.
- * Genera un recibo criptográfico verificable.
- *
- * Respuesta (200):
- * {
- *   "receipt": "BRIDGE_RECEIPT_...",
- *   "user_id": "uuid",
- *   "timestamp": "2026-09-19T12:00:00Z"
- * }
- *
- * Errores:
- * - 401: Sin JWT válido
- * - 500: Error en Layer 2 o Postgres
- */
-router.post(
-  '/bridge/:userId',
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { userId } = req.params;
-    const authenticatedUserId = req.user?.id;
-
-    if (!authenticatedUserId) {
-      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
-    }
-
-    // Only allow users to bridge their own wallets
-    if (userId !== authenticatedUserId) {
-      throw new UnauthorizedError('Can only bridge own wallet', 'FORBIDDEN');
-    }
-
-    // Execute bridge
-    const result = await bridgeWalletState(userId);
-
-    logger.info('[Layer2WalletRouter] Bridge executed', {
-      userId,
-      receipt: result.receipt,
-    });
-
-    res.status(200).json(result);
-  })
-);
-
-// ═══════════════════════════════════════════════════════════════════════════════
 // ENDPOINT 7: POST /api/v1/layer2/subscription/pay
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -765,47 +787,17 @@ router.post(
     const byeRatePerUsd = parseFloat(process.env.BYE_TOKEN_RATE_PER_USD || '10');
     const amountByeRequired = Math.round(costUsd * byeRatePerUsd * 100) / 100;
 
-    // Obtener billetera Layer 2 del usuario desde Postgres
-    const { data: wallet, error: walletError } = await supabaseAdmin
-      .from('bye_wallets')
-      .select('wallet_address')
-      .eq('user_id', userId)
-      .single();
-
-    if (walletError || !wallet) {
-      throw new BadRequestError(
-        'User wallet not found. Create a Layer 2 wallet first.',
-        'WALLET_NOT_FOUND'
-      );
-    }
-
-    // Consultar balance disponible en Layer 2
-    const balance = await getLayer2Balance(wallet.wallet_address);
-    if (balance.available < amountByeRequired) {
-      throw new BadRequestError(
-        `Insufficient $BYE balance. Required: ${amountByeRequired} $BYE ($${costUsd} USD), Available: ${balance.available} $BYE`,
-        'INSUFFICIENT_BALANCE',
-        {
-          required: amountByeRequired,
-          available: balance.available,
-          cost_usd: costUsd,
-        }
-      );
-    }
+    // Obtener o crear billetera off-chain del usuario (el RPC la requiere)
+    await ensureWallet(userId);
 
     // Dirección Treasury de ByeBut para recepción de tokens
     const treasuryAddress =
       process.env.BYE_TREASURY_ADDRESS ||
       '0000000000000000000000000000000000000000000000000000000000000001';
 
-    // Ejecutar transferencia L2 del usuario hacia la Treasury
-    const transferResult = await executeLayer2Transfer(
-      wallet.wallet_address,
-      treasuryAddress,
-      amountByeRequired
-    );
-
-    // Calcular nueva fecha de expiración del período
+    // Calcular nueva fecha de expiración del período.
+    // Se lee la suscripción vigente SOLO para extender el período; el upsert
+    // real ocurre dentro del RPC atómico.
     const now = new Date();
     const periodEnd = new Date(now);
     if (body.billing_cycle === 'annual') {
@@ -814,20 +806,15 @@ router.post(
       periodEnd.setMonth(periodEnd.getMonth() + 1);
     }
 
-    const planType = body.plan_tier === 'premium' ? 'family' : 'family-monthly';
-    const maxDevices = tierConfig.maxDevices || 5;
-
-    // Actualizar o crear registro en `subscriptions`
     const { data: existingSub } = await supabaseAdmin
       .from('subscriptions')
       .select('id, current_period_ends_at')
       .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
 
-    let subscriptionId: string;
     let effectivePeriodEnd = periodEnd;
-
-    // Si ya tenía suscripción activa vigente en el futuro, extender desde esa fecha
     if (existingSub?.current_period_ends_at) {
       const currentExpiry = new Date(existingSub.current_period_ends_at);
       if (currentExpiry > now) {
@@ -840,90 +827,64 @@ router.post(
       }
     }
 
-    if (existingSub) {
-      const { data: updatedSub, error: updateError } = await supabaseAdmin
-        .from('subscriptions')
-        .update({
-          plan_type: planType,
-          status: 'active',
-          current_period_ends_at: effectivePeriodEnd.toISOString(),
-          payment_provider: 'layer2_bye_token',
-          external_reference: transferResult.tx_id,
-          max_devices: maxDevices,
-          updated_at: now.toISOString(),
-        })
-        .eq('id', existingSub.id)
-        .select('id')
-        .single();
+    const planType = body.plan_tier === 'premium' ? 'family' : 'family-monthly';
+    const maxDevices = tierConfig.maxDevices || 5;
 
-      if (updateError || !updatedSub) {
-        logger.error('[Layer2WalletRouter] Failed to update subscription with $BYE payment', {
-          userId,
-          error: updateError?.message,
-        });
-        throw new Error('Failed to update subscription');
+    // Pago atómico en Postgres: lock + validación de saldo + débito a Treasury
+    // + upsert de suscripción + billing_ledger en UNA transacción. Si algo
+    // falla, no queda ni el débito ni la suscripción (antes era multi-write
+    // no transaccional y el insert a billing_ledger fallaba en silencio).
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
+      'wallet_pay_subscription_atomic',
+      {
+        p_user_id: userId,
+        p_amount_bye: amountByeRequired,
+        p_amount_usd: costUsd,
+        p_plan_type: planType,
+        p_period_end: effectivePeriodEnd.toISOString(),
+        p_max_devices: maxDevices,
+        p_billing_cycle: body.billing_cycle,
+        p_rate: byeRatePerUsd,
+        p_treasury_address: treasuryAddress,
       }
-      subscriptionId = updatedSub.id;
-    } else {
-      const { data: newSub, error: insertError } = await supabaseAdmin
-        .from('subscriptions')
-        .insert({
-          user_id: userId,
-          plan_type: planType,
-          status: 'active',
-          started_at: now.toISOString(),
-          current_period_ends_at: effectivePeriodEnd.toISOString(),
-          payment_provider: 'layer2_bye_token',
-          external_reference: transferResult.tx_id,
-          max_devices: maxDevices,
-        })
-        .select('id')
-        .single();
+    );
 
-      if (insertError || !newSub) {
-        logger.error('[Layer2WalletRouter] Failed to create subscription with $BYE payment', {
-          userId,
-          error: insertError?.message,
-        });
-        throw new Error('Failed to create subscription');
-      }
-      subscriptionId = newSub.id;
-    }
-
-    // Registrar en billing_ledger para auditoría contable estricta
-    try {
-      const { error: ledgerError } = await supabaseAdmin.from('billing_ledger').insert({
-        user_id: userId,
-        amount: costUsd,
-        currency: 'USD',
-        status: 'approved',
-        provider: 'layer2_bye_token',
-        external_id: transferResult.tx_id,
-        reason_code: 'BILLING_LEDGER_VERIFIED',
-        metadata: {
-          token_amount_bye: amountByeRequired,
-          token_rate: byeRatePerUsd,
-          plan_tier: body.plan_tier,
-          billing_cycle: body.billing_cycle,
-          subscription_id: subscriptionId,
-        },
-      });
-
-      if (ledgerError) {
-        logger.warn('[Layer2WalletRouter] Could not record into billing_ledger', {
-          error: ledgerError.message,
-          userId,
-        });
-      }
-    } catch (err: any) {
-      logger.warn('[Layer2WalletRouter] Exception writing to billing_ledger', {
-        error: err?.message,
+    if (rpcError) {
+      logger.error('[Layer2WalletRouter] Subscription pay RPC failed', {
         userId,
+        error: rpcError.message,
       });
+      throw new Error('Failed to process subscription payment');
     }
 
-    // Nuevo balance remanente
-    const newBalance = Math.max(0, balance.available - amountByeRequired);
+    const result = rpcResult as {
+      ok: boolean;
+      error?: string;
+      tx_id?: string;
+      subscription_id?: string;
+      available?: number;
+      new_available?: number;
+      required?: number;
+    };
+
+    if (!result.ok) {
+      if (result.error === 'INSUFFICIENT_BALANCE') {
+        throw new BadRequestError(
+          `Insufficient $BYE balance. Required: ${result.required} $BYE ($${costUsd} USD), Available: ${result.available} $BYE`,
+          'INSUFFICIENT_BALANCE',
+          {
+            required: result.required,
+            available: result.available,
+            cost_usd: costUsd,
+          }
+        );
+      }
+      throw new Error(`Subscription payment failed: ${result.error ?? 'unknown'}`);
+    }
+
+    const transferResult = { tx_id: result.tx_id as string };
+    const subscriptionId = result.subscription_id as string;
+    const newBalance = Math.max(0, (result.new_available as number) ?? 0);
 
     logger.info('[Layer2WalletRouter] Subscription successfully paid with $BYE', {
       userId,
@@ -943,6 +904,71 @@ router.post(
       current_period_ends_at: effectivePeriodEnd.toISOString(),
       tx_id: transferResult.tx_id,
     });
+  })
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ENDPOINT 8: GET /api/v1/layer2/transfers
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Historial de transferencias P2P del usuario (enviadas y recibidas).
+ *
+ * Query params:
+ * - limit: máximo de resultados (default 20, máx 100)
+ *
+ * Respuesta (200):
+ * {
+ *   "transfers": [
+ *     {
+ *       "id": "uuid",
+ *       "direction": "sent" | "received",
+ *       "counterparty_address": "...",
+ *       "amount_bye": 100.5,
+ *       "tx_id": "...",
+ *       "status": "completed",
+ *       "created_at": "..."
+ *     }
+ *   ]
+ * }
+ */
+router.get(
+  '/transfers',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '20'), 10) || 20, 1), 100);
+
+    const { data, error } = await supabaseAdmin
+      .from('wallet_transfers')
+      .select('id, user_id, to_user_id, from_address, to_address, amount_bye, tx_id, status, created_at')
+      .or(`user_id.eq.${userId},to_user_id.eq.${userId}`)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      logger.error('[Layer2WalletRouter] Transfers query failed', {
+        userId,
+        error: error.message,
+      });
+      throw new Error('Failed to fetch transfers');
+    }
+
+    const transfers = (data || []).map((row) => ({
+      id: row.id,
+      direction: row.user_id === userId ? 'sent' : 'received',
+      counterparty_address: row.user_id === userId ? row.to_address : row.from_address,
+      amount_bye: row.amount_bye,
+      tx_id: row.tx_id,
+      status: row.status,
+      created_at: row.created_at,
+    }));
+
+    res.status(200).json({ transfers });
   })
 );
 

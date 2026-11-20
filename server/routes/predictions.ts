@@ -6,11 +6,31 @@
 import { Router, Request, Response } from 'express';
 import { predictionMarketService } from '../services/predictionMarketService.js';
 import { requireAuth } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 import logger from '../services/logger.js';
 
 const router = Router();
 
 router.use(requireAuth);
+
+// Real-money prediction markets are a regulated activity (gambling / event
+// contracts depending on jurisdiction). Bets stay DISABLED until legal review
+// clears them: set PREDICTION_MARKET_BETS_ENABLED=on explicitly.
+const BETS_ENABLED = process.env.PREDICTION_MARKET_BETS_ENABLED === 'on';
+
+function betsGate(_req: Request, res: Response, next: () => void): void {
+  if (!BETS_ENABLED) {
+    res.status(403).json({
+      error: 'prediction_market_unavailable',
+      message:
+        'Los mercados de predicción con dinero real están deshabilitados ' +
+        'pendiente de revisión legal (licencias de gaming/event contracts por ' +
+        'jurisdicción, KYC y términos de riesgo). Contactá a soporte para más info.',
+    });
+    return;
+  }
+  next();
+}
 
 // ============ MARKET MANAGEMENT ============
 
@@ -18,7 +38,7 @@ router.use(requireAuth);
  * POST /predictions/markets
  * Create a new prediction market
  */
-router.post('/markets', async (req: Request, res: Response) => {
+router.post('/markets', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { title, description, category, initialOdds } = req.body;
 
@@ -117,7 +137,7 @@ router.get('/markets/:id/odds-history', async (req: Request, res: Response) => {
  * POST /predictions/bets
  * Place a bet on a market
  */
-router.post('/bets', async (req: Request, res: Response) => {
+router.post('/bets', betsGate, async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user?.id;
     if (!userId) {
@@ -192,9 +212,8 @@ router.get('/roi', async (req: Request, res: Response) => {
  * POST /predictions/markets/:id/resolve
  * Resolve a market (admin only)
  */
-router.post('/markets/:id/resolve', async (req: Request, res: Response) => {
+router.post('/markets/:id/resolve', requireAdmin, async (req: Request, res: Response) => {
   try {
-    // In production, check admin role
     const { resolution } = req.body;
 
     if (!resolution || !['yes', 'no'].includes(resolution)) {

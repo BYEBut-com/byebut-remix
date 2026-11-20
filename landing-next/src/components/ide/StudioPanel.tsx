@@ -1,8 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Wand2, Download, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
-import { authenticatedFetch } from '@/lib/api';
+import {
+  Sparkles,
+  Wand2,
+  Download,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  Container,
+  GitBranch,
+  ScrollText,
+  Terminal,
+} from 'lucide-react';
+import { authenticatedFetch, authenticatedDownload } from '@/lib/api';
 
 interface Blueprint {
   name: string;
@@ -45,6 +56,36 @@ export default function StudioPanel() {
   const [interpretation, setInterpretation] = useState<InterpretResponse | null>(null);
   const [result, setResult] = useState<GenerateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [assets, setAssets] = useState<Record<string, unknown> | null>(null);
+  const [assetLoading, setAssetLoading] = useState<string | null>(null);
+  const [repoPath, setRepoPath] = useState('');
+  const [publishDesc, setPublishDesc] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState<boolean | null>(null);
+
+  /** Generadores Rust del sidecar (:8080) vía proxy Express → /api/v1/studio/generators/* */
+  const runGenerator = async (kind: string, extra: Record<string, unknown> = {}) => {
+    if (!result) return;
+    setAssetLoading(kind);
+    setError(null);
+    try {
+      const res = await authenticatedFetch(`/api/v1/studio/generators/${kind}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          app_name: result.app_name,
+          app_type: 'nodejs',
+          ...extra,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.details || `${kind} failed`);
+      setAssets((prev) => ({ ...(prev || {}), [kind]: data }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Error en generador ${kind}`);
+    } finally {
+      setAssetLoading(null);
+    }
+  };
 
   const handleInterpret = async () => {
     setInterpreting(true);
@@ -77,10 +118,34 @@ export default function StudioPanel() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.details || 'Generation failed');
       setResult(data as GenerateResponse);
+      setPublished(null);
+      setPublishDesc('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al generar');
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!result) return;
+    setPublishing(true);
+    setError(null);
+    try {
+      const res = await authenticatedFetch(`/api/v1/studio/apps/${result.id}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({
+          is_public: true,
+          gallery_description: publishDesc.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.message || 'No se pudo publicar');
+      setPublished(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al publicar');
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -256,13 +321,131 @@ export default function StudioPanel() {
                 {result.manifest.advanced_generation_summary.failed_checks.length} con issues
               </p>
             )}
-            <a
-              href={result.download_url}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold transition-colors"
-            >
-              <Download size={16} />
-              Descargar ZIP
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() =>
+                  authenticatedDownload(result.download_url, `${result.app_name}.zip`).catch(
+                    (e) => setError(e instanceof Error ? e.message : 'Error al descargar')
+                  )
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold transition-colors"
+              >
+                <Download size={16} />
+                Descargar ZIP
+              </button>
+              {published === true ? (
+                <span className="text-xs text-emerald-400 flex items-center gap-1.5">
+                  <CheckCircle2 size={14} /> Publicada en la galería
+                </span>
+              ) : (
+                <>
+                  <input
+                    value={publishDesc}
+                    onChange={(e) => setPublishDesc(e.target.value)}
+                    placeholder="Descripción pública (opcional)"
+                    className="flex-1 min-w-48 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-emerald-500/50"
+                  />
+                  <button
+                    onClick={handlePublish}
+                    disabled={publishing}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm font-semibold transition-colors"
+                  >
+                    {publishing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                    Publicar en galería
+                  </button>
+                </>
+              )}
+            </div>
+            {published === null && (
+              <p className="text-[11px] text-slate-500">
+                Publicar muestra la app (solo metadata) en la vitrina pública. Cualquiera podrá
+                descargarla.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Generadores Rust (sidecar :8080) — activos DevOps post-generación */}
+        {result && (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <Container size={16} className="text-cyan-400" />
+              <h2 className="text-base font-semibold">Activos DevOps</h2>
+              <span className="text-xs text-slate-500">generadores deterministas del sidecar Rust</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => runGenerator('docker', { enable_postgres: true })}
+                disabled={assetLoading !== null}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
+              >
+                {assetLoading === 'docker' ? <Loader2 size={12} className="animate-spin" /> : <Container size={12} />}
+                Dockerfile + compose
+              </button>
+              <button
+                onClick={() => runGenerator('cicd', { platform: 'github' })}
+                disabled={assetLoading !== null}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
+              >
+                {assetLoading === 'cicd' ? <Loader2 size={12} className="animate-spin" /> : <GitBranch size={12} />}
+                Pipeline CI/CD
+              </button>
+              <button
+                onClick={() => runGenerator('logging')}
+                disabled={assetLoading !== null}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
+              >
+                {assetLoading === 'logging' ? <Loader2 size={12} className="animate-spin" /> : <ScrollText size={12} />}
+                Logging + métricas
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Terminal size={14} className="text-slate-400" />
+              <input
+                value={repoPath}
+                onChange={(e) => setRepoPath(e.target.value)}
+                placeholder="repo_path para git hook (ej: ./mi-repo)"
+                className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-cyan-500/50"
+              />
+              <button
+                onClick={() => runGenerator('git-hook/install', { repo_path: repoPath })}
+                disabled={assetLoading !== null || !repoPath.trim()}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold"
+              >
+                {assetLoading === 'git-hook/install' ? '…' : 'Instalar hook'}
+              </button>
+              <button
+                onClick={() => runGenerator('git-hook/uninstall', { repo_path: repoPath })}
+                disabled={assetLoading !== null || !repoPath.trim()}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold"
+              >
+                {assetLoading === 'git-hook/uninstall' ? '…' : 'Quitar hook'}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              El git hook escribe/borra <code>.git/hooks/pre-push</code> en el servidor — requiere una ruta
+              de repo accesible por el backend.
+            </p>
+
+            {assets &&
+              Object.entries(assets).map(([kind, data]) => {
+                const out = (data as { output?: Record<string, string> })?.output || {};
+                const preview = Object.entries(out)
+                  .slice(0, 2)
+                  .map(([k, v]) => `--- ${k} ---\n${String(v).slice(0, 1200)}`)
+                  .join('\n\n');
+                return (
+                  <details key={kind} className="bg-slate-950 rounded-lg border border-slate-800">
+                    <summary className="px-3 py-2 text-xs font-semibold text-cyan-300 cursor-pointer">
+                      {kind} — generado
+                    </summary>
+                    <pre className="px-3 pb-3 text-[11px] text-slate-400 overflow-x-auto whitespace-pre-wrap">
+                      {preview}
+                    </pre>
+                  </details>
+                );
+              })}
           </div>
         )}
       </div>

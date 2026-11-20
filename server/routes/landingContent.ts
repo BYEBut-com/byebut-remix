@@ -33,7 +33,11 @@ const MAX_FIELDS_BYTES = 32 * 1024; // 32KB por sección — sanity cap
 // ─── Validación ─────────────────────────────────────────────────────────────
 
 const DraftSchema = z.object({
-  section_id: z.string().min(1).max(64).regex(/^[a-z0-9_-]+$/),
+  section_id: z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[a-z0-9_-]+$/),
   segment: z.string().max(40).default('*'),
   locale: z.string().max(10).default('es'),
   fields: z.record(z.string(), z.unknown()),

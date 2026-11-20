@@ -9,6 +9,7 @@
 
 import { Router } from 'express';
 import { requireAccountAccess } from '../../middleware/auth';
+import { checkMemberLimit } from '../../middleware/subscriptionTier';
 import { validate } from '../../schemas/dashboard';
 import { InviteMemberSchema, UpdateMemberSchema } from '../../schemas/dashboard';
 import { supabaseAdmin } from '../../lib/supabase-server';
@@ -37,6 +38,7 @@ router.post(
   '/',
   validate(InviteMemberSchema),
   requireAccountAccess(() => ['owner', 'admin', 'parent', 'manager', 'teacher']),
+  checkMemberLimit(),
   async (req, res) => {
     try {
       const { account_id, email, member_role, metadata } = req.body;

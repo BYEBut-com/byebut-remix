@@ -46,6 +46,8 @@ export const generatedAppsCache = new Map<
     files: Map<string, string>;
     manifest: any;
     generated_at: string;
+    owner_id?: string | null;
+    is_public?: boolean;
   }
 >();
 
@@ -469,9 +471,11 @@ generatorRouter.get('/apps/:id', requireAdmin, async (req: Request, res: Respons
 
 /**
  * GET /api/v1/generator/apps/:id/download
- * Download generated app as ZIP (ADMIN ONLY)
+ * Download generated app as ZIP.
+ * Access: admin/owner, app owner, or any user when the app is public
+ * (is_public opt-in en generated_apps / cache flag). Galería depende de esto.
  */
-generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res: Response) => {
+generatorRouter.get('/apps/:id/download', async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {
@@ -485,8 +489,33 @@ generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res
       return res.status(400).json({ error: 'App id is required' });
     }
 
-    // Try memory cache first (for testing without DB)
+    const isAdmin = user.role === 'admin' || user.role === 'owner';
     const cachedApp = generatedAppsCache.get(appId);
+
+    // Access check: admin, owner (cache flag o DB), o app pública.
+    let allowed = isAdmin;
+    if (!allowed && cachedApp) {
+      if (cachedApp.owner_id && cachedApp.owner_id === user.id) allowed = true;
+      else if (cachedApp.is_public === true) allowed = true;
+    }
+    if (!allowed) {
+      try {
+        const accessCheck = await pool.query(
+          `SELECT 1 FROM generated_apps
+           WHERE id = $1 AND (user_id = $2 OR is_public = true)
+           LIMIT 1`,
+          [appId, user.id]
+        );
+        allowed = accessCheck.rows.length > 0;
+      } catch {
+        allowed = false;
+      }
+    }
+    if (!allowed) {
+      return res.status(403).json({ error: 'Forbidden: app is private' });
+    }
+
+    // Try memory cache first (for testing without DB)
     if (cachedApp) {
       logger.info(`[GeneratorAPI] Downloading app ${appId} from memory cache`);
       const { app_name, files } = cachedApp;
@@ -508,7 +537,8 @@ generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res
       const result = await pool.query(
         `SELECT generated_files, app_name
          FROM generated_apps
-         WHERE id = $1 AND user_id = $2 AND status = 'generated'`,
+         WHERE id = $1 AND status = 'generated'
+           AND (user_id = $2 OR is_public = true)`,
         [appId, user.id]
       );
 

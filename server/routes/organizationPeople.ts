@@ -98,6 +98,8 @@ router.get('/:orgId/employees', async (req: Request<{ orgId: string }>, res: Res
     logger.error('[OrgPeople] list employees exception', { error, orgId });
     res.status(500).json({ error: 'Failed to list employees' });
   }
+
+  return;
 });
 
 router.post('/:orgId/employees', async (req: Request<{ orgId: string }>, res: Response) => {
@@ -142,78 +144,90 @@ router.post('/:orgId/employees', async (req: Request<{ orgId: string }>, res: Re
     logger.error('[OrgPeople] create employee exception', { error, orgId });
     res.status(500).json({ error: 'Failed to create employee' });
   }
+
+  return;
 });
 
-router.patch('/:orgId/employees/:employeeId', async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
-  const uid = userId(req);
-  const { orgId, employeeId } = req.params;
-  if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+router.patch(
+  '/:orgId/employees/:employeeId',
+  async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
+    const uid = userId(req);
+    const { orgId, employeeId } = req.params;
+    if (!uid) return res.status(401).json({ error: 'Unauthorized' });
 
-  try {
-    const parsed = EmployeePatchSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'validation_error', issues: parsed.error.issues });
+    try {
+      const parsed = EmployeePatchSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'validation_error', issues: parsed.error.issues });
+      }
+
+      const role = await getOrgRole(orgId, uid);
+      if (role !== 'owner' && role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can update employees' });
+      }
+
+      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      for (const [k, v] of Object.entries(parsed.data)) {
+        if (v !== undefined) update[k] = v;
+      }
+
+      const { data, error } = await supabaseAdmin
+        .from('organization_employees')
+        .update(update)
+        .eq('id', employeeId)
+        .eq('org_id', orgId)
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        logger.error('[OrgPeople] update employee failed', { error: error.message });
+        return res.status(500).json({ error: 'Failed to update employee' });
+      }
+      if (!data) return res.status(404).json({ error: 'Employee not found' });
+
+      res.json({ employee: data });
+    } catch (error) {
+      logger.error('[OrgPeople] update employee exception', { error });
+      res.status(500).json({ error: 'Failed to update employee' });
     }
 
-    const role = await getOrgRole(orgId, uid);
-    if (role !== 'owner' && role !== 'admin') {
-      return res.status(403).json({ error: 'Only admins can update employees' });
-    }
-
-    const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    for (const [k, v] of Object.entries(parsed.data)) {
-      if (v !== undefined) update[k] = v;
-    }
-
-    const { data, error } = await supabaseAdmin
-      .from('organization_employees')
-      .update(update)
-      .eq('id', employeeId)
-      .eq('org_id', orgId)
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      logger.error('[OrgPeople] update employee failed', { error: error.message });
-      return res.status(500).json({ error: 'Failed to update employee' });
-    }
-    if (!data) return res.status(404).json({ error: 'Employee not found' });
-
-    res.json({ employee: data });
-  } catch (error) {
-    logger.error('[OrgPeople] update employee exception', { error });
-    res.status(500).json({ error: 'Failed to update employee' });
+    return;
   }
-});
+);
 
-router.delete('/:orgId/employees/:employeeId', async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
-  const uid = userId(req);
-  const { orgId, employeeId } = req.params;
-  if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+router.delete(
+  '/:orgId/employees/:employeeId',
+  async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
+    const uid = userId(req);
+    const { orgId, employeeId } = req.params;
+    if (!uid) return res.status(401).json({ error: 'Unauthorized' });
 
-  try {
-    const role = await getOrgRole(orgId, uid);
-    if (role !== 'owner' && role !== 'admin') {
-      return res.status(403).json({ error: 'Only admins can remove employees' });
+    try {
+      const role = await getOrgRole(orgId, uid);
+      if (role !== 'owner' && role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can remove employees' });
+      }
+
+      const { error } = await supabaseAdmin
+        .from('organization_employees')
+        .delete()
+        .eq('id', employeeId)
+        .eq('org_id', orgId);
+
+      if (error) {
+        logger.error('[OrgPeople] delete employee failed', { error: error.message });
+        return res.status(500).json({ error: 'Failed to delete employee' });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      logger.error('[OrgPeople] delete employee exception', { error });
+      res.status(500).json({ error: 'Failed to delete employee' });
     }
 
-    const { error } = await supabaseAdmin
-      .from('organization_employees')
-      .delete()
-      .eq('id', employeeId)
-      .eq('org_id', orgId);
-
-    if (error) {
-      logger.error('[OrgPeople] delete employee failed', { error: error.message });
-      return res.status(500).json({ error: 'Failed to delete employee' });
-    }
-
-    res.status(204).send();
-  } catch (error) {
-    logger.error('[OrgPeople] delete employee exception', { error });
-    res.status(500).json({ error: 'Failed to delete employee' });
+    return;
   }
-});
+);
 
 // ─── Departments ──────────────────────────────────────────────────────────────
 
@@ -258,6 +272,8 @@ router.get('/:orgId/departments', async (req: Request<{ orgId: string }>, res: R
     logger.error('[OrgPeople] list departments exception', { error, orgId });
     res.status(500).json({ error: 'Failed to list departments' });
   }
+
+  return;
 });
 
 router.post('/:orgId/departments', async (req: Request<{ orgId: string }>, res: Response) => {
@@ -296,35 +312,42 @@ router.post('/:orgId/departments', async (req: Request<{ orgId: string }>, res: 
     logger.error('[OrgPeople] create department exception', { error, orgId });
     res.status(500).json({ error: 'Failed to create department' });
   }
+
+  return;
 });
 
-router.delete('/:orgId/departments/:deptId', async (req: Request<{ orgId: string; deptId: string }>, res: Response) => {
-  const uid = userId(req);
-  const { orgId, deptId } = req.params;
-  if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+router.delete(
+  '/:orgId/departments/:deptId',
+  async (req: Request<{ orgId: string; deptId: string }>, res: Response) => {
+    const uid = userId(req);
+    const { orgId, deptId } = req.params;
+    if (!uid) return res.status(401).json({ error: 'Unauthorized' });
 
-  try {
-    const role = await getOrgRole(orgId, uid);
-    if (role !== 'owner' && role !== 'admin') {
-      return res.status(403).json({ error: 'Only admins can delete departments' });
+    try {
+      const role = await getOrgRole(orgId, uid);
+      if (role !== 'owner' && role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can delete departments' });
+      }
+
+      const { error } = await supabaseAdmin
+        .from('organization_departments')
+        .delete()
+        .eq('id', deptId)
+        .eq('org_id', orgId);
+
+      if (error) {
+        logger.error('[OrgPeople] delete department failed', { error: error.message });
+        return res.status(500).json({ error: 'Failed to delete department' });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      logger.error('[OrgPeople] delete department exception', { error });
+      res.status(500).json({ error: 'Failed to delete department' });
     }
 
-    const { error } = await supabaseAdmin
-      .from('organization_departments')
-      .delete()
-      .eq('id', deptId)
-      .eq('org_id', orgId);
-
-    if (error) {
-      logger.error('[OrgPeople] delete department failed', { error: error.message });
-      return res.status(500).json({ error: 'Failed to delete department' });
-    }
-
-    res.status(204).send();
-  } catch (error) {
-    logger.error('[OrgPeople] delete department exception', { error });
-    res.status(500).json({ error: 'Failed to delete department' });
+    return;
   }
-});
+);
 
 export default router;

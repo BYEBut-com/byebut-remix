@@ -22,47 +22,48 @@ router.use(requireAuth);
  */
 router.post('/feedback', async (req: Request, res: Response) => {
   try {
-    const {
-      prediction_id,
-      domain,
-      predicted_impact,
-      actual_impact,
-      predicted_cost,
-      actual_cost,
-      predicted_time_hours,
-      actual_time_hours,
-      confidence_pct,
-      was_successful,
-      context,
-    } = req.body;
+    // Dos contratos coexisten:
+    //  (a) Loop completo: prediction_id + predicted_*/actual_* → cierra
+    //      predicciones tracked (actualize_tracked en el sidecar).
+    //  (b) Feedback ligero (frontend landing/innovation): engine,
+    //      was_helpful/was_successful, actual_impact?, context — sin
+    //      prediction_id. Antes esto devolvía 400 siempre y el loop
+    //      quedaba write-only. Ahora se reenvía tal cual; el sidecar
+    //      genera un id si falta y registra el outcome igual.
+    const body = { ...req.body };
 
-    if (!prediction_id || !predicted_impact || !actual_impact) {
+    // Normalización: el frontend manda was_helpful (bool) y a veces
+    // was_successful. Unificar a was_successful para el sidecar.
+    if (body.was_successful === undefined && body.was_helpful !== undefined) {
+      body.was_successful = body.was_helpful;
+    }
+    if (body.domain === undefined && body.engine !== undefined) {
+      body.domain = `engine:${body.engine}`;
+    }
+
+    const hasObservable =
+      body.prediction_id ||
+      body.actual_impact !== undefined ||
+      body.actual_cost !== undefined ||
+      body.actual_time_hours !== undefined ||
+      body.was_successful !== undefined ||
+      body.confidence_pct !== undefined;
+
+    if (!hasObservable) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
     const data = await requestPredictionSidecar(
       'post',
       '/api/v1/predictions/feedback',
-      {
-        prediction_id,
-        domain,
-        predicted_impact,
-        actual_impact,
-        predicted_cost,
-        actual_cost,
-        predicted_time_hours,
-        actual_time_hours,
-        confidence_pct,
-        was_successful,
-        context,
-      },
+      body,
       1500
     );
 
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Feedback error:', error);
-    res.status(500).json({ error: 'Failed to register feedback' });
+    return res.status(500).json({ error: 'Failed to register feedback' });
   }
 });
 
@@ -80,10 +81,10 @@ router.get('/metrics', async (req: Request, res: Response) => {
       undefined,
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Metrics error:', error);
-    res.status(500).json({ error: 'Failed to get metrics' });
+    return res.status(500).json({ error: 'Failed to get metrics' });
   }
 });
 
@@ -106,10 +107,10 @@ router.get('/metrics/domain/:domain', async (req: Request, res: Response) => {
       undefined,
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Domain metrics error:', error);
-    res.status(500).json({ error: 'Failed to get domain metrics' });
+    return res.status(500).json({ error: 'Failed to get domain metrics' });
   }
 });
 
@@ -125,10 +126,10 @@ router.get('/metrics/all-domains', async (req: Request, res: Response) => {
       undefined,
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] All domains metrics error:', error);
-    res.status(500).json({ error: 'Failed to get all domain metrics' });
+    return res.status(500).json({ error: 'Failed to get all domain metrics' });
   }
 });
 
@@ -146,10 +147,10 @@ router.post('/tune', async (req: Request, res: Response) => {
       undefined,
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Auto-tune error:', error);
-    res.status(500).json({ error: 'Failed to auto-tune' });
+    return res.status(500).json({ error: 'Failed to auto-tune' });
   }
 });
 
@@ -168,10 +169,10 @@ router.post('/diana/scan', async (req: Request, res: Response) => {
       { target_path, code, file_path },
       5000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[DIANA] Scan error:', error);
-    res.status(500).json({ error: 'Failed to execute DIANA scan' });
+    return res.status(500).json({ error: 'Failed to execute DIANA scan' });
   }
 });
 
@@ -188,10 +189,10 @@ router.post('/diana/remediate', async (req: Request, res: Response) => {
       { file_path, line_number, line_content, message, language },
       3000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[DIANA] Remediate error:', error);
-    res.status(500).json({ error: 'Failed to generate DIANA patch' });
+    return res.status(500).json({ error: 'Failed to generate DIANA patch' });
   }
 });
 
@@ -207,10 +208,10 @@ router.get('/diana/metrics', async (req: Request, res: Response) => {
       undefined,
       5000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[DIANA] Metrics error:', error);
-    res.status(500).json({ error: 'Failed to retrieve DIANA metrics' });
+    return res.status(500).json({ error: 'Failed to retrieve DIANA metrics' });
   }
 });
 
@@ -229,10 +230,10 @@ router.post('/spark/analyze', async (req: Request, res: Response) => {
       { resident_bytes, total_limit_bytes, code_snippet, file_path },
       3000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[SPARK] Analysis error:', error);
-    res.status(500).json({ error: 'Failed to execute SPARK performance analysis' });
+    return res.status(500).json({ error: 'Failed to execute SPARK performance analysis' });
   }
 });
 
@@ -248,10 +249,10 @@ router.get('/spark/health', async (req: Request, res: Response) => {
       undefined,
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[SPARK] Health error:', error);
-    res.status(500).json({ error: 'Failed to get SPARK health status' });
+    return res.status(500).json({ error: 'Failed to get SPARK health status' });
   }
 });
 
@@ -270,10 +271,10 @@ router.post('/omni-test/evaluate', async (req: Request, res: Response) => {
       { modified_files: modified_files || [], file_path, code_content },
       5000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[OMNI-TEST] Evaluation error:', error);
-    res.status(500).json({ error: 'Failed to evaluate test changes with OMNI-TEST' });
+    return res.status(500).json({ error: 'Failed to evaluate test changes with OMNI-TEST' });
   }
 });
 
@@ -289,10 +290,10 @@ router.get('/omni-test/flaky', async (req: Request, res: Response) => {
       undefined,
       2000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[OMNI-TEST] Flaky fetch error:', error);
-    res.status(500).json({ error: 'Failed to fetch flaky test analysis' });
+    return res.status(500).json({ error: 'Failed to fetch flaky test analysis' });
   }
 });
 
@@ -311,10 +312,10 @@ router.post('/nexus/route', async (req: Request, res: Response) => {
       { task_id, required_capability },
       3000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[NEXUS] Routing error:', error);
-    res.status(500).json({ error: 'Failed to route task in NEXUS agent mesh' });
+    return res.status(500).json({ error: 'Failed to route task in NEXUS agent mesh' });
   }
 });
 
@@ -330,10 +331,10 @@ router.get('/nexus/mesh', async (req: Request, res: Response) => {
       undefined,
       3000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[NEXUS] Mesh audit error:', error);
-    res.status(500).json({ error: 'Failed to audit NEXUS agent mesh' });
+    return res.status(500).json({ error: 'Failed to audit NEXUS agent mesh' });
   }
 });
 
@@ -356,10 +357,10 @@ router.post('/chronos/orchestrate', async (req: Request, res: Response) => {
       },
       5000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[CHRONOS] Orchestrate error:', error);
-    res.status(500).json({ error: 'Failed to orchestrate build with CHRONOS' });
+    return res.status(500).json({ error: 'Failed to orchestrate build with CHRONOS' });
   }
 });
 
@@ -376,10 +377,10 @@ router.post('/chronos/conflicts', async (req: Request, res: Response) => {
       { package_name, existing_version, incoming_version },
       2000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[CHRONOS] Conflict analysis error:', error);
-    res.status(500).json({ error: 'Failed to evaluate dependency conflicts' });
+    return res.status(500).json({ error: 'Failed to evaluate dependency conflicts' });
   }
 });
 
@@ -398,10 +399,10 @@ router.post('/guardian/audit', async (req: Request, res: Response) => {
       { file_path, code_content, has_encryption, has_audit, has_gdpr, has_esg },
       5000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[GUARDIAN] Audit error:', error);
-    res.status(500).json({ error: 'Failed to audit security and compliance' });
+    return res.status(500).json({ error: 'Failed to audit security and compliance' });
   }
 });
 
@@ -418,10 +419,10 @@ router.post('/guardian/remediate', async (req: Request, res: Response) => {
       { vuln_id, file_path, snippet, vuln_type },
       3000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[GUARDIAN] Remediation error:', error);
-    res.status(500).json({ error: 'Failed to synthesize security patch' });
+    return res.status(500).json({ error: 'Failed to synthesize security patch' });
   }
 });
 
@@ -443,10 +444,65 @@ router.post('/messaging/publish', async (req: Request, res: Response) => {
       { topic, payload, sender },
       1500
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[MESSAGING] Publish error:', error);
-    res.status(500).json({ error: 'Failed to publish message to bus' });
+    return res.status(500).json({ error: 'Failed to publish message to bus' });
+  }
+});
+
+/**
+ * GET /api/v1/predictions/state/load
+ * Proxy al sidecar Rust — el frontend (useDashboardState) lo consume directo.
+ */
+router.get('/state/load', async (req: Request, res: Response) => {
+  try {
+    const data = await requestPredictionSidecar(
+      'get',
+      '/api/v1/predictions/state/load',
+      undefined,
+      1000
+    );
+    return res.json(data);
+  } catch (error) {
+    logger.error('[STATE] Load error:', error);
+    return res.status(500).json({ error: 'Failed to load dashboard state' });
+  }
+});
+
+/**
+ * POST /api/v1/predictions/state/save
+ */
+router.post('/state/save', async (req: Request, res: Response) => {
+  try {
+    const data = await requestPredictionSidecar(
+      'post',
+      '/api/v1/predictions/state/save',
+      req.body,
+      1000
+    );
+    return res.json(data);
+  } catch (error) {
+    logger.error('[STATE] Save error:', error);
+    return res.status(500).json({ error: 'Failed to save dashboard state' });
+  }
+});
+
+/**
+ * POST /api/v1/predictions/state/sync
+ */
+router.post('/state/sync', async (req: Request, res: Response) => {
+  try {
+    const data = await requestPredictionSidecar(
+      'post',
+      '/api/v1/predictions/state/sync',
+      req.body,
+      1000
+    );
+    return res.json(data);
+  } catch (error) {
+    logger.error('[STATE] Sync error:', error);
+    return res.status(500).json({ error: 'Failed to sync dashboard state' });
   }
 });
 
@@ -465,10 +521,10 @@ router.get('/state/get', async (req: Request, res: Response) => {
       undefined,
       1000
     );
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[STATE] Get error:', error);
-    res.status(500).json({ error: 'Failed to retrieve state' });
+    return res.status(500).json({ error: 'Failed to retrieve state' });
   }
 });
 
@@ -482,10 +538,10 @@ router.post('/state/set', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Missing required field: key' });
     }
     const data = await requestPredictionSidecar('post', '/api/v1/state/set', { key, value }, 1000);
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     logger.error('[STATE] Set error:', error);
-    res.status(500).json({ error: 'Failed to set state' });
+    return res.status(500).json({ error: 'Failed to set state' });
   }
 });
 

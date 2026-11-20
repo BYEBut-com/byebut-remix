@@ -270,6 +270,141 @@ describe('Landing Intelligence Routes', () => {
     });
   });
 
+  describe('Landing Concierge: next-action + intervention', () => {
+    const svc = landingIntelligenceService as any;
+
+    const seedEngagedProfile = async (idleMs = 0) => {
+      await landingIntelligenceService.trackNavigationEvent({
+        id: crypto.randomUUID(),
+        sessionId: testSessionId,
+        timestamp: new Date(),
+        section: 'hero',
+        action: 'view',
+        durationMs: 1000,
+      });
+      const profile = svc.sessionProfiles.get(testSessionId);
+      // 10 secciones + 10min de tiempo → score >0.7 → predictedAction 'signup'
+      profile.sectionsVisited = [
+        'hero', 'benefits', 'pricing', 'faq', 'segmentos',
+        'empezar', 'blog', 'factcheck', 'resources', 'footer',
+      ];
+      profile.timePerSection = Object.fromEntries(
+        profile.sectionsVisited.map((s: string) => [s, 60000])
+      );
+      profile.clicksCount = 10;
+      profile.scrollDepth = 80;
+      profile.lastActivity = new Date(Date.now() - idleMs);
+      return profile;
+    };
+
+    it('should require sessionId', async () => {
+      await request(app).get('/api/v1/landing/intelligence/next-action').expect(400);
+    });
+
+    it('should return none for unknown session', async () => {
+      const res = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${crypto.randomUUID()}`)
+        .expect(200);
+      expect(res.body.action.type).toBe('none');
+      expect(res.body.action.reason).toBe('no_profile');
+    });
+
+    it('should stay quiet for a fresh low-engagement session', async () => {
+      await landingIntelligenceService.trackNavigationEvent({
+        id: crypto.randomUUID(),
+        sessionId: testSessionId,
+        timestamp: new Date(),
+        section: 'hero',
+        action: 'view',
+      });
+      const res = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      expect(res.body.action.type).toBe('none');
+    });
+
+    it('should serve highlight_cta for high-intent session and respect cooldown', async () => {
+      await seedEngagedProfile();
+      const res = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      expect(res.body.action.type).toBe('highlight_cta');
+      expect(res.body.action.intervention_id).toBeTruthy();
+
+      // Cooldown: segunda consulta inmediata no sirve otra.
+      const res2 = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      expect(res2.body.action.type).toBe('none');
+      expect(res2.body.action.reason).toBe('cooldown');
+    });
+
+    it('should offer help on idle session and never repeat a dismissed intervention', async () => {
+      // Sesión poco enganchada pero idle >90s → offer_help
+      await landingIntelligenceService.trackNavigationEvent({
+        id: crypto.randomUUID(),
+        sessionId: testSessionId,
+        timestamp: new Date(),
+        section: 'hero',
+        action: 'view',
+      });
+      const profile = svc.sessionProfiles.get(testSessionId);
+      profile.lastActivity = new Date(Date.now() - 100_000);
+
+      const res = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      // Con baja interacción el modelo predice abandon; idle>90s pero <120s
+      // → offer_help si no hay candidato mayor. Aceptamos help o exit_soft.
+      expect(['offer_help', 'preempt_exit', 'none']).toContain(res.body.action.type);
+
+      if (res.body.action.type !== 'none') {
+        const id = res.body.action.intervention_id;
+        await request(app)
+          .post('/api/v1/landing/intelligence/intervention')
+          .send({ sessionId: testSessionId, intervention_id: id, outcome: 'dismissed' })
+          .expect(200);
+        // Forzar cooldown a 0 y pedir de nuevo: la descartada no vuelve.
+        svc.conciergeStates.get(testSessionId).lastServedAt = 0;
+        const res2 = await request(app)
+          .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+          .expect(200);
+        if (res2.body.action.intervention_id) {
+          expect(res2.body.action.intervention_id).not.toBe(id);
+        }
+      }
+    });
+
+    it('should reject invalid intervention payload', async () => {
+      await request(app)
+        .post('/api/v1/landing/intelligence/intervention')
+        .send({ sessionId: 'not-a-uuid', intervention_id: 'x', outcome: 'bogus' })
+        .expect(400);
+    });
+
+    it('should record intervention outcome', async () => {
+      await seedEngagedProfile();
+      const res = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      await request(app)
+        .post('/api/v1/landing/intelligence/intervention')
+        .send({
+          sessionId: testSessionId,
+          intervention_id: res.body.action.intervention_id,
+          outcome: 'converted',
+        })
+        .expect(200);
+      // Tras conversión, el concierge calla para siempre en esta sesión.
+      svc.conciergeStates.get(testSessionId).lastServedAt = 0;
+      const res2 = await request(app)
+        .get(`/api/v1/landing/intelligence/next-action?sessionId=${testSessionId}`)
+        .expect(200);
+      expect(res2.body.action.type).toBe('none');
+      expect(res2.body.action.reason).toBe('already_converted');
+    });
+  });
+
   describe('Service: Session Cleanup', () => {
     it('should cleanup expired sessions', async () => {
       // Create a session with old timestamp

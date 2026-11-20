@@ -562,8 +562,7 @@ async function attemptRealPaymentRetry(
   subscription: DunningState
 ): Promise<{ success: boolean; reason?: string }> {
   const mpAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-  const isSimulation =
-    process.env.FORCE_SIMULATION_MODE === 'true' || !mpAccessToken;
+  const isSimulation = process.env.FORCE_SIMULATION_MODE === 'true' || !mpAccessToken;
 
   if (isSimulation) {
     console.warn(

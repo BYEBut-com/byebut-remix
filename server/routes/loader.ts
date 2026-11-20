@@ -5,7 +5,7 @@ import {
   userRateLimiter,
   webhookRateLimiter,
 } from '../middleware/rateLimiter.js';
-import { extractJWT, authenticateUser } from '../middleware/auth.js';
+import { extractJWT, authenticateUser, optionalAuth } from '../middleware/auth.js';
 
 import authRoutes from './auth.js';
 import signupRoutes from './signup.js';
@@ -100,6 +100,7 @@ import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import landingIntelligenceRoutes from './landingIntelligence.js';
+import landingContentRoutes from './landingContent.js';
 import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
 import drpRoutes from './drp.js';
@@ -115,6 +116,8 @@ import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
 import { studioRouter } from './studio.js';
+import factcheckKeysRouter from './factcheckKeys.js';
+import factcheckBillingRouter from './factcheckBilling.js';
 import { previewRouter } from './preview.js';
 import { appSecretsRouter } from './appSecrets.js';
 import { autonomousRouter } from './autonomous.js';
@@ -257,6 +260,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/metrics', metricsRoutes);
   // Landing Intelligence (Universo 1: Conversión en Tiempo Real)
   apiV1Router.use('/landing/intelligence', landingIntelligenceRoutes);
+  // Landing Content Store — público GET live, admin draft/approve (2026-11-17)
+  // optionalAuth: GET / queda público; las rutas admin exigen requireAdmin
+  // dentro del router (req.user poblado solo si hay JWT válido).
+  apiV1Router.use('/landing/content', optionalAuth, landingContentRoutes);
 
   // 6. Environment & ESG
   apiV1Router.use('/co2', co2Routes);
@@ -315,6 +322,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), previewRouter);
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), appSecretsRouter);
   apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
+  apiV1Router.use('/factcheck-keys', extractJWT(), authenticateUser(), factcheckKeysRouter);
+  apiV1Router.use('/factcheck', extractJWT(), authenticateUser(), factcheckBillingRouter);
   apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   // Automation Metrics API (2026-10-06)

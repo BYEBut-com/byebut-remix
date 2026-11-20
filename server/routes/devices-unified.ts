@@ -41,6 +41,7 @@ import {
   logDeviceHeartbeat,
 } from '../services/auditLogger.js';
 import { detectRaceCondition, getDeviceHeartbeatLockKey } from '../services/distributedLock.js';
+import { usageLimitCheck, canPerformAction } from '../middleware/usageLimits.js';
 
 // Constants
 const API_V1_PREFIX = '/api/v1/devices';
@@ -75,7 +76,7 @@ const router = Router();
  * - 409 Conflict: Device already registered to another user
  * - 500 Internal Server Error: Database error
  */
-router.post('/register', requireAuth, async (req: Request, res: Response) => {
+router.post('/register', requireAuth, usageLimitCheck, async (req: Request, res: Response) => {
   try {
     // Validate request body with Zod
     const validationResult = DeviceRegistrationSchema.safeParse(req.body);
@@ -91,6 +92,27 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
 
     const input = validationResult.data;
     const userId = req.user!.id; // Guaranteed by requireAuth middleware
+
+    // Plan limit: solo aplica a devices NUEVOS — re-registrar (upsert) un
+    // device_id propio no consume cupo extra.
+    const { data: existingDevice } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id')
+      .eq('device_id', input.device_id)
+      .eq('owner_id', userId)
+      .maybeSingle();
+
+    if (!existingDevice) {
+      const actionCheck = canPerformAction(req, 'add_device');
+      if (!actionCheck.allowed) {
+        res.status(403).json({
+          error: 'PLAN_LIMIT',
+          message: actionCheck.reason || 'Device limit reached for your plan',
+          upsell_available: actionCheck.upsellAvailable === true,
+        });
+        return;
+      }
+    }
 
     // Register device (service handles upsert logic)
     const device = await registerDevice(input, userId);
