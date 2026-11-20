@@ -10,38 +10,38 @@
 
 ### WIRE_IT — capacidad real que merece conectarse
 
-| Archivo | Items | Por qué sirve |
-|---|---|---|
-| `rust-sidecar/src/modules/multi_agent_capture.rs` | 9 | Captura conversaciones/decisiones de TODOS los agentes SWARM+Autonomous para el Neural Learning Bridge — **cierra el loop de learning que hoy está abierto** |
-| `rust-sidecar/src/autonomous/continuous_learning.rs` | 7 | Track accuracy de predicciones + healing success + lessons — el flywheel de learning existe pero no aprende de ejecuciones reales |
-| `rust-sidecar/src/modules/meta_learning_engine.rs` | 7 | Fusión de 4 sistemas de learning (engine + neural bridge + roadmap + cross-agent) — la pieza que haría al sistema meta-aprendiz |
-| `rust-sidecar/src/modules/ab_testing_engine.rs` | 6 | A/B testing predictivo con auto-deploy de variantes — **monetización directa** (conversión de landing) |
-| `rust-sidecar-core/src/modules/co2_tracker.rs` | 11 | CO2/ESG/carbon credits — capability lista para el wedge "certificados de impacto" |
-| `rust-sidecar-core/src/swarm_integration.rs` | 8 (dead_island) | TraceSink Supabase para decision traces multi-tenant — observabilidad/audit trail |
-| `byebut-lab/src/sentinel_security.rs` | 15 | Fusión Security Sentry + DLP + secret detection + incident response — security suite completa sin conectar |
-| `rust-sidecar/src/modules/debugger.rs` | 17 | Suite "Quantum Debugging" (breakpoints, watches, memory profiling, deadlock detection) — dev-tools capability, alineado con wedge DIANA/SPARK |
+| Archivo                                              | Items           | Por qué sirve                                                                                                                                                |
+| ---------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rust-sidecar/src/modules/multi_agent_capture.rs`    | 9               | Captura conversaciones/decisiones de TODOS los agentes SWARM+Autonomous para el Neural Learning Bridge — **cierra el loop de learning que hoy está abierto** |
+| `rust-sidecar/src/autonomous/continuous_learning.rs` | 7               | Track accuracy de predicciones + healing success + lessons — el flywheel de learning existe pero no aprende de ejecuciones reales                            |
+| `rust-sidecar/src/modules/meta_learning_engine.rs`   | 7               | Fusión de 4 sistemas de learning (engine + neural bridge + roadmap + cross-agent) — la pieza que haría al sistema meta-aprendiz                              |
+| `rust-sidecar/src/modules/ab_testing_engine.rs`      | 6               | A/B testing predictivo con auto-deploy de variantes — **monetización directa** (conversión de landing)                                                       |
+| `rust-sidecar-core/src/modules/co2_tracker.rs`       | 11              | CO2/ESG/carbon credits — capability lista para el wedge "certificados de impacto"                                                                            |
+| `rust-sidecar-core/src/swarm_integration.rs`         | 8 (dead_island) | TraceSink Supabase para decision traces multi-tenant — observabilidad/audit trail                                                                            |
+| `byebut-lab/src/sentinel_security.rs`                | 15              | Fusión Security Sentry + DLP + secret detection + incident response — security suite completa sin conectar                                                   |
+| `rust-sidecar/src/modules/debugger.rs`               | 17              | Suite "Quantum Debugging" (breakpoints, watches, memory profiling, deadlock detection) — dev-tools capability, alineado con wedge DIANA/SPARK                |
 
 ### PRUNE — código muerto declarado o superado
 
-| Archivo | Items | Por qué |
-|---|---|---|
-| `rust-sidecar/src/modules/curfew_engine.rs` | 23 | Header literal: **"DEPRECATED - Use WellnessEngine instead"** — reemplazado, 1.260 líneas muertas |
-| `rust-sidecar/src/modules/blockchain/block.rs` | 9 | Estructura de bloques L1 — el token/L1 está `blocked` por launch gate; R&D sin roadmap de conexión |
-| `rust-sidecar/src/knowledge/{part1,final_part1,runtime_new,temp_runtime_memory}.rs` | ~53 (undeclared) | 4 archivos-fragmento del mismo "Runtime Memory" — nunca declarados como mod, son restos de generación |
-| `rust-autonomous-sidecar/src/{system_architecture,realtime_intelligence}.rs` | ~16 (undeclared) | Módulos de "patrones y best practices" — documentación con struct, no funcionalidad |
-| `rust-sidecar/src/heatmap.rs` | 11 (undeclared) | Dice "compiled to WebAssembly (wasm-pack)" — **verificar**: si se compila aparte como bin wasm, NO es dead; si no, prune |
-| `rust-sidecar/src/modules/{git_hook,cicd_generator,docker_generator,logging_generator}.rs` | ~15 (dead_island) | Generadores de scaffolding código — islas declaradas sin consumidor |
+| Archivo                                                                                    | Items             | Por qué                                                                                                                  |
+| ------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `rust-sidecar/src/modules/curfew_engine.rs`                                                | 23                | Header literal: **"DEPRECATED - Use WellnessEngine instead"** — reemplazado, 1.260 líneas muertas                        |
+| `rust-sidecar/src/modules/blockchain/block.rs`                                             | 9                 | Estructura de bloques L1 — el token/L1 está `blocked` por launch gate; R&D sin roadmap de conexión                       |
+| `rust-sidecar/src/knowledge/{part1,final_part1,runtime_new,temp_runtime_memory}.rs`        | ~53 (undeclared)  | 4 archivos-fragmento del mismo "Runtime Memory" — nunca declarados como mod, son restos de generación                    |
+| `rust-autonomous-sidecar/src/{system_architecture,realtime_intelligence}.rs`               | ~16 (undeclared)  | Módulos de "patrones y best practices" — documentación con struct, no funcionalidad                                      |
+| `rust-sidecar/src/heatmap.rs`                                                              | 11 (undeclared)   | Dice "compiled to WebAssembly (wasm-pack)" — **verificar**: si se compila aparte como bin wasm, NO es dead; si no, prune |
+| `rust-sidecar/src/modules/{git_hook,cicd_generator,docker_generator,logging_generator}.rs` | ~15 (dead_island) | Generadores de scaffolding código — islas declaradas sin consumidor                                                      |
 
 ### EVALUAR — casos que necesitan decisión de producto
 
-| Archivo | Items | Duda |
-|---|---|---|
-| `rust-sidecar/src/modules/unified_knowledge_engine.rs` | 15 | El archivo es CLAVE (HybridRAG vive acá) — los 15 items son API surface interna no usada; podar items, no archivo |
-| `byebut-lab/src/{omniscient_tester,predictive_debugger}.rs` | ~16 | byebut-lab es sandbox de experimentos — definir si el lab es producto o attic |
-| `rust-sidecar/src/modules/console_alert_system.rs` | 6 | Alertas de consola — probablemente superseded por ObservabilityAgent/Alertmanager |
-| `rust-sidecar/src/modules/media_generation/image_generator.rs` | 6 | Generación de imágenes — feature incompleta o planeada |
-| `rust-sidecar/src/autonomous/tool_composition.rs` | 7 | Composición de tools para agentes — infra del swarm, evaluar wiring |
-| `rust-dev-core-gateway/src/{cache/prefetch,debt/file_watcher,dispatcher/build_watcher,inspector/mod}.rs` | ~8 (dead_island) | Piezas del gateway dev-core — alguna puede ser hot-path no detectado |
+| Archivo                                                                                                  | Items            | Duda                                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rust-sidecar/src/modules/unified_knowledge_engine.rs`                                                   | 15               | El archivo es CLAVE (HybridRAG vive acá) — los 15 items son API surface interna no usada; podar items, no archivo |
+| `byebut-lab/src/{omniscient_tester,predictive_debugger}.rs`                                              | ~16              | byebut-lab es sandbox de experimentos — definir si el lab es producto o attic                                     |
+| `rust-sidecar/src/modules/console_alert_system.rs`                                                       | 6                | Alertas de consola — probablemente superseded por ObservabilityAgent/Alertmanager                                 |
+| `rust-sidecar/src/modules/media_generation/image_generator.rs`                                           | 6                | Generación de imágenes — feature incompleta o planeada                                                            |
+| `rust-sidecar/src/autonomous/tool_composition.rs`                                                        | 7                | Composición de tools para agentes — infra del swarm, evaluar wiring                                               |
+| `rust-dev-core-gateway/src/{cache/prefetch,debt/file_watcher,dispatcher/build_watcher,inspector/mod}.rs` | ~8 (dead_island) | Piezas del gateway dev-core — alguna puede ser hot-path no detectado                                              |
 
 ## Duplicados estructurales (el problema "dos verdades")
 
@@ -59,8 +59,8 @@ para eso) en una migración dedicada, no en esta limpieza.
 ### VERIFICADO 2026-11-18 (lectura de fuentes)
 
 - **`knowledge/{part1,final_part1,runtime_new,temp_runtime_memory}.rs`** → PRUNE **EJECUTADO** (2026-11-18, `git rm`).
-  `knowledge/mod.rs` lo documenta literalmente: *"TRUNCATED patch drafts of
-  runtime_memory.rs (unclosed delimiters) — intentionally not declared"*.
+  `knowledge/mod.rs` lo documenta literalmente: _"TRUNCATED patch drafts of
+  runtime_memory.rs (unclosed delimiters) — intentionally not declared"_.
   También eliminados los scripts residuo del mismo parche:
   `fix_runtime_memory.py`, `modify_runtime_memory.awk`, `patch_runtime_memory.py`.
   `knowledge/` quedó solo con módulos canónicos + `mod.rs`.
@@ -72,7 +72,7 @@ para eso) en una migración dedicada, no en esta limpieza.
   wiring quedó a medias).
 - **`co2_tracker.rs` (rust-sidecar-core)** → YA está wired:
   `api/co2.rs` expone `/api/v1/co2/{calculate-savings,track,validate-credit,
-  batch-process,esg-metrics,/{org}/report}` y `batch_process` devuelve
+batch-process,esg-metrics,/{org}/report}` y `batch_process` devuelve
   `BatchEsgResult` que INCLUYE `EsgAuditCertificate` + `merkle_root`.
   Los certificados ESG ya fluyen E2E. Pendiente menor: `Co2PolicyEngine`
   (budget→CurfewAgent) y endpoint GET de certificado por ID.
@@ -134,22 +134,22 @@ bien debe terminar con `npm run wiring:baseline` para bajar el techo.
 
 ## Re-review needs_review (2026-11-18, verificación de referencias real)
 
-| Archivo | Veredicto final | Evidencia |
-|---|---|---|
-| rust-dev-core-gateway/src/cache/prefetch.rs | `stub_phase1` conservar | CachePrefetcher BICC, 0 usos — placeholder documentado (11 líneas) |
-| rust-dev-core-gateway/src/debt/file_watcher.rs | `stub_phase1` conservar | DebtFileWatcher notify, 0 usos — placeholder documentado |
-| rust-dev-core-gateway/src/dispatcher/build_watcher.rs | `stub_phase1` conservar | BuildWatcher CHRONOS, 0 usos — placeholder documentado |
-| rust-prediction-sidecar/src/api/repo.rs | `wired` | API repo context del predictor, montada en /api/v1/predictions/repo |
-| rust-autonomous-sidecar/src/realtime_intelligence.rs | `dead_undeclared` | 983 líneas reales, SIN `mod` declaration → no compila, código atrapado |
-| rust-autonomous-sidecar/src/system_architecture.rs | `dead_undeclared` | 554 líneas reales, SIN `mod` declaration → no compila |
-| rust-media-sidecar/src/service_bridge_example.rs | `dead_undeclared` | Ejemplo sin `mod` declaration → no compila (candidato a mover a examples/) |
-| byebut-lab/src/quantum_performance_optimizer.rs | `keep` | Declarado en byebut-lab lib.rs — crate experimental por diseño |
-| rust-autonomous-sidecar/src/cache.rs | `wired` | RedisCache usado por subagents/mod.rs:61,674,875 (orchestrator cache) |
-| rust-shared-modules/src/nexus/agent_coordinator.rs | `keep_api` | nexus/mod.rs lo declara; shared-modules = API pública de library |
-| rust-sidecar-core/src/modules/crypto_envelope.rs | `keep_api` | `pub use` en lib.rs:47 — API pública de sidecar-core (ZK envelope Blind Relay) |
-| rust-sidecar/src/autonomous/tool_composition.rs | `unwired_module` | Declarado en autonomous/mod.rs pero 0 usos de ToolComposition → wire o attic |
-| rust-sidecar/src/modules/unified_knowledge_engine.rs | `wired` | API knowledge_synthesizer + bins + shared-modules knowledge |
-| rust-sidecar/src/swarm/orchestrator.rs | `wired` | crate::swarm::SwarmOrchestrator usado por api/mirror.rs y más |
+| Archivo                                               | Veredicto final         | Evidencia                                                                      |
+| ----------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
+| rust-dev-core-gateway/src/cache/prefetch.rs           | `stub_phase1` conservar | CachePrefetcher BICC, 0 usos — placeholder documentado (11 líneas)             |
+| rust-dev-core-gateway/src/debt/file_watcher.rs        | `stub_phase1` conservar | DebtFileWatcher notify, 0 usos — placeholder documentado                       |
+| rust-dev-core-gateway/src/dispatcher/build_watcher.rs | `stub_phase1` conservar | BuildWatcher CHRONOS, 0 usos — placeholder documentado                         |
+| rust-prediction-sidecar/src/api/repo.rs               | `wired`                 | API repo context del predictor, montada en /api/v1/predictions/repo            |
+| rust-autonomous-sidecar/src/realtime_intelligence.rs  | `dead_undeclared`       | 983 líneas reales, SIN `mod` declaration → no compila, código atrapado         |
+| rust-autonomous-sidecar/src/system_architecture.rs    | `dead_undeclared`       | 554 líneas reales, SIN `mod` declaration → no compila                          |
+| rust-media-sidecar/src/service_bridge_example.rs      | `dead_undeclared`       | Ejemplo sin `mod` declaration → no compila (candidato a mover a examples/)     |
+| byebut-lab/src/quantum_performance_optimizer.rs       | `keep`                  | Declarado en byebut-lab lib.rs — crate experimental por diseño                 |
+| rust-autonomous-sidecar/src/cache.rs                  | `wired`                 | RedisCache usado por subagents/mod.rs:61,674,875 (orchestrator cache)          |
+| rust-shared-modules/src/nexus/agent_coordinator.rs    | `keep_api`              | nexus/mod.rs lo declara; shared-modules = API pública de library               |
+| rust-sidecar-core/src/modules/crypto_envelope.rs      | `keep_api`              | `pub use` en lib.rs:47 — API pública de sidecar-core (ZK envelope Blind Relay) |
+| rust-sidecar/src/autonomous/tool_composition.rs       | `unwired_module`        | Declarado en autonomous/mod.rs pero 0 usos de ToolComposition → wire o attic   |
+| rust-sidecar/src/modules/unified_knowledge_engine.rs  | `wired`                 | API knowledge_synthesizer + bins + shared-modules knowledge                    |
+| rust-sidecar/src/swarm/orchestrator.rs                | `wired`                 | crate::swarm::SwarmOrchestrator usado por api/mirror.rs y más                  |
 
 ## Resolución needs_review (2026-11-18, post-fix)
 

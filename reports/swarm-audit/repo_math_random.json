@@ -1,1 +1,581 @@
-{"success":true,"task_id":"11543dad-2086-4328-8b94-e39e588aa92f","agent_name":"RepoInspectorAgent","result":{"files_scanned":3076,"inspection":"repo_grep","match_count":110,"matches":[{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbon.ts","line":873,"text":"const tokenId = `CARBON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.ts","line":344,"text":"const registrationCode = Math.floor(100000 + Math.random() * 900000).toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/consent.ts","line":105,"text":"const code = Math.floor(100000 + Math.random() * 900000).toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/content-generation.ts","line":257,"text":"scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/dashboard/carbon-offset.ts","line":65,"text":"const random = Math.random().toString(36).substring(2, 8);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts","line":115,"text":"position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts","line":330,"text":"position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts","line":345,"text":"position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/mobileBridge.ts","line":235,"text":"id: `MINER-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts","line":82,"text":"const jitter = Math.random() * 5_000; // ±5 segundos de jitter"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/sustainability.ts","line":212,"text":"const token_id = `token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/advancedGeneratorIntegration.ts","line":571,"text":"`verify-${Date.now()}-${Math.random().toString(36).substring(7)}`"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/aiMLService.ts","line":437,"text":"return Math.random() > 0.7; // Placeholder"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/aiMLService.ts","line":467,"text":"return Math.random() > 0.8; // Placeholder"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/approvalQueue.ts","line":35,"text":"const approval_id = `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/bulkUserImport.ts","line":343,"text":"password += charset.charAt(Math.floor(Math.random() * charset.length));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts","line":345,"text":"percentile_rank: Math.floor(Math.random() * 100),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts","line":347,"text":"avg_energy_savings: Math.floor(Math.random() * 40) + 10,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts","line":348,"text":"avg_co2_reduction: Math.floor(Math.random() * 30) + 5,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataExportService.ts","line":51,"text":"const exportId = `export_${Date.now()}_${Math.random().toString(36).substring(7)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts","line":2437,"text":"return \\`\\${prefix}-\\${Date.now().toString(36)}-\\${Math.random().toString(36).slice(2, 8)}\\`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts","line":3612,"text":"id: \\`notif-\\${Date.now()}-\\${Math.random().toString(36).slice(2)}\\`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/invoiceGenerationService.ts","line":154,"text":"const r = (Math.random() * 16) | 0;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts","line":62,"text":"preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts","line":148,"text":"preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts","line":245,"text":"preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts","line":887,"text":"preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts","line":980,"text":"preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts","line":1084,"text":"preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/mfaService.ts","line":512,"text":"return Math.floor(100000 + Math.random() * 900000).toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts","line":206,"text":"const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts","line":219,"text":"id: `nft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/otpService.ts","line":59,"text":"return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/parentalConsent.ts","line":325,"text":"const randomPart = Math.random().toString(36).substring(2, 15);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/relayService.ts","line":55,"text":"const sessionId = `relay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/retentionService.ts","line":426,"text":"return Math.random() * 20;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts","line":117,"text":"const jitter = Math.random() * 100; // 0-100ms jitter"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts","line":599,"text":"return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/smartTvService.ts","line":76,"text":"const randomDigits = Math.floor(1000 + Math.random() * 9000);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmCoordinator.ts","line":114,"text":"decision_id: `coord_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.integ.test.ts","line":361,"text":"decision_id: `dec-test-${Math.random()}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.ts","line":204,"text":"decision_id: `dec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/upsellService.ts","line":297,"text":"const engagementScore = Math.random() * 100; // In production, get real data"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts","line":34,"text":"`test-${Date.now()}-${Math.random().toString(36).substring(7)}@example.com`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts","line":35,"text":"const generateTestPassword = () => `Test${Math.random().toString(36).substring(7)}123!`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts","line":530,"text":"battery_level: Math.floor(Math.random() * 100),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/mercadoPago.e2e.test.ts","line":44,"text":"preapprovalPlanId: 'MP-PLAN-' + Math.random().toString(36).slice(2),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/mocks/supabase.mock.ts","line":59,"text":"id: item.id || `mock-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/checkout/intents/route.ts","line":20,"text":"const intentId = `intent_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/payments/pix/route.ts","line":43,"text":"const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/mint/route.ts","line":100,"text":".slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/sign-mint/route.ts","line":30,"text":"const nonce = BigInt(Date.now() * 1000 + Math.floor(Math.random() * 1000));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/nft/page.tsx","line":166,"text":"? `Solana cNFT #${Math.floor(Math.random() * 9000 + 1000)}`"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/nft/page.tsx","line":167,"text":": `Miner #${Math.floor(Math.random() * 9000 + 1000)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":31,"text":"x: Math.random() * 100,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":32,"text":"y: Math.random() * 100,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":33,"text":"vx: (Math.random() - 0.5) * 0.5,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":34,"text":"vy: (Math.random() - 0.5) * 0.5,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":65,"text":"duration: 2 + Math.random() * 2,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx","line":67,"text":"delay: Math.random() * 2,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/partners/page.tsx","line":65,"text":"key: `bb_${Math.random().toString(16).substr(2, 32)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx","line":187,"text":"eventStr = `NODE_RES_${Math.floor(Math.random() * 99)}: Harmonics matched at ${frequency + (Math.random() * 10 - 5).toFixed(2)}Hz`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx","line":189,"text":"eventStr = `FLUX_DELTA: ${(Math.random() * 0.05).toFixed(4)} TeV detected in canopy sector ${Math.floor(Math.random() * 10)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx","line":191,"text":"eventStr = `CHAOS_PRED: Trajectory diverging by ${Math.floor(Math.random() * 5)} degrees`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ABTesting.tsx","line":13,"text":"* local por hash(subject_id + test_name) — nunca Math.random(), así el"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/agent/VoiceAgentInterface.tsx","line":100,"text":"id: Math.random().toString(36).substring(7),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/GamificationPanel.tsx","line":84,"text":"xp: Math.max(0, currentXP - (days - i - 1) * Math.random() * 50),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/GamificationPanel.tsx","line":85,"text":"coins: Math.random() * 20,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":64,"text":"completedDays: Array.from({ length: 35 }, (_, i) => i % 3 !== 0 && Math.random() > 0.2),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":72,"text":"completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.3),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":80,"text":"completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.4),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":98,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.25),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":106,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":114,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.35),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":132,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":140,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.4),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":150,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":158,"text":"completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx","line":169,"text":"progreso: Math.round(40 + Math.random() * 55),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx","line":85,"text":"if (Math.random() > 0.7) {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx","line":101,"text":"const type = types[Math.floor(Math.random() * types.length)];"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx","line":115,"text":"amount: Math.floor(Math.random() * 30) + 10,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx","line":124,"text":"amount: Math.floor(Math.random() * 15) + 5,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/WellnessHeroPanel.tsx","line":171,"text":"const next = phrases[Math.floor(Math.random() * phrases.length)];"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/InstallWizard.tsx","line":39,"text":"const code = Math.floor(100000 + Math.random() * 900000).toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/esg/ESGReportButton.tsx","line":49,"text":"return `byebut-${Date.now()}-${Math.random().toString(36).slice(2)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalHealingPanel/index.tsx","line":780,"text":"id: `${Date.now()}-${Math.random()}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalSystemsPanel.tsx","line":181,"text":"setAtpGenerated((prev) => prev + Math.floor(Math.random() * 15 + 10));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalSystemsPanel.tsx","line":182,"text":"setEnergyConsumed((prev) => prev + Math.floor(Math.random() * 16 + 10));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/FloatingPanel/hooks/useKeyboardNavigation.ts","line":149,"text":"const helpId = `keyboard-shortcuts-${Math.random().toString(36).substr(2, 9)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/IDEDashboard.tsx","line":2017,"text":"id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/MotionBrush.tsx","line":82,"text":"return `rgn-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/TimelineMultiTrack.tsx","line":61,"text":"return `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/TimelineMultiTrack.tsx","line":65,"text":"return `track-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/useFeedbackLoop.ts","line":232,"text":"id: `feedback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/identity/components/ui/Toast.tsx","line":38,"text":"const id = Date.now().toString() + Math.random().toString();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/kyc/SelfieCapture.tsx","line":158,"text":"{instructions[Math.floor(Math.random() * instructions.length)]}"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx","line":69,"text":"return Math.random() * (max - min) + min;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx","line":92,"text":"const useFirst = Math.random() < 0.6;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx","line":95,"text":"x: Math.random() * width,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx","line":96,"text":"y: Math.random() * height,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx","line":133,"text":"const useFirst = Math.random() < 0.6;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx","line":116,"text":"if (Math.random() > 0.7) {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx","line":117,"text":"const app = apps[Math.floor(Math.random() * apps.length)];"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx","line":122,"text":"duration_ms: Math.random() * 3600000,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/video/ScheduledVideoUploader.tsx","line":140,"text":"progress += Math.random() * 30;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/video/ScheduledVideoUploader.tsx","line":155,"text":"if (Math.random() < 0.1) {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/heatmap-wasm.test.ts","line":70,"text":"duration_ms: Math.random() * 3600000,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/localDatabase.ts","line":210,"text":"id: `queue_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/solana/solanaService.ts","line":88,"text":"const leafIndex = Math.floor(Math.random() * 100000);"}],"next_steps":[{"action":"Encadenar con un agente complementario","hint":"Ver /api/v1/subagents/agents para el registry completo","via":"POST /api/v1/subagents/execute"}],"pattern":"Math.random","prediction_metadata":{"confidence":0.5833333333333334,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"regex_mode":false,"truncated":false},"execution_time_ms":47339,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "11543dad-2086-4328-8b94-e39e588aa92f",
+  "agent_name": "RepoInspectorAgent",
+  "result": {
+    "files_scanned": 3076,
+    "inspection": "repo_grep",
+    "match_count": 110,
+    "matches": [
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbon.ts",
+        "line": 873,
+        "text": "const tokenId = `CARBON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.ts",
+        "line": 344,
+        "text": "const registrationCode = Math.floor(100000 + Math.random() * 900000).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/consent.ts",
+        "line": 105,
+        "text": "const code = Math.floor(100000 + Math.random() * 900000).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/content-generation.ts",
+        "line": 257,
+        "text": "scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/dashboard/carbon-offset.ts",
+        "line": 65,
+        "text": "const random = Math.random().toString(36).substring(2, 8);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 115,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 330,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 345,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/mobileBridge.ts",
+        "line": 235,
+        "text": "id: `MINER-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts",
+        "line": 82,
+        "text": "const jitter = Math.random() * 5_000; // ±5 segundos de jitter"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/sustainability.ts",
+        "line": 212,
+        "text": "const token_id = `token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/advancedGeneratorIntegration.ts",
+        "line": 571,
+        "text": "`verify-${Date.now()}-${Math.random().toString(36).substring(7)}`"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/aiMLService.ts",
+        "line": 437,
+        "text": "return Math.random() > 0.7; // Placeholder"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/aiMLService.ts",
+        "line": 467,
+        "text": "return Math.random() > 0.8; // Placeholder"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/approvalQueue.ts",
+        "line": 35,
+        "text": "const approval_id = `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/bulkUserImport.ts",
+        "line": 343,
+        "text": "password += charset.charAt(Math.floor(Math.random() * charset.length));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts",
+        "line": 345,
+        "text": "percentile_rank: Math.floor(Math.random() * 100),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts",
+        "line": 347,
+        "text": "avg_energy_savings: Math.floor(Math.random() * 40) + 10,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataAnalyticsService.ts",
+        "line": 348,
+        "text": "avg_co2_reduction: Math.floor(Math.random() * 30) + 5,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataExportService.ts",
+        "line": 51,
+        "text": "const exportId = `export_${Date.now()}_${Math.random().toString(36).substring(7)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
+        "line": 2437,
+        "text": "return \\`\\${prefix}-\\${Date.now().toString(36)}-\\${Math.random().toString(36).slice(2, 8)}\\`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
+        "line": 3612,
+        "text": "id: \\`notif-\\${Date.now()}-\\${Math.random().toString(36).slice(2)}\\`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/invoiceGenerationService.ts",
+        "line": 154,
+        "text": "const r = (Math.random() * 16) | 0;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 62,
+        "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 148,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 245,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 887,
+        "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 980,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 1084,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mfaService.ts",
+        "line": 512,
+        "text": "return Math.floor(100000 + Math.random() * 900000).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
+        "line": 206,
+        "text": "const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
+        "line": 219,
+        "text": "id: `nft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/otpService.ts",
+        "line": 59,
+        "text": "return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/parentalConsent.ts",
+        "line": 325,
+        "text": "const randomPart = Math.random().toString(36).substring(2, 15);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/relayService.ts",
+        "line": 55,
+        "text": "const sessionId = `relay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/retentionService.ts",
+        "line": 426,
+        "text": "return Math.random() * 20;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
+        "line": 117,
+        "text": "const jitter = Math.random() * 100; // 0-100ms jitter"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
+        "line": 599,
+        "text": "return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/smartTvService.ts",
+        "line": 76,
+        "text": "const randomDigits = Math.floor(1000 + Math.random() * 9000);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmCoordinator.ts",
+        "line": 114,
+        "text": "decision_id: `coord_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.integ.test.ts",
+        "line": 361,
+        "text": "decision_id: `dec-test-${Math.random()}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.ts",
+        "line": 204,
+        "text": "decision_id: `dec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/upsellService.ts",
+        "line": 297,
+        "text": "const engagementScore = Math.random() * 100; // In production, get real data"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts",
+        "line": 34,
+        "text": "`test-${Date.now()}-${Math.random().toString(36).substring(7)}@example.com`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts",
+        "line": 35,
+        "text": "const generateTestPassword = () => `Test${Math.random().toString(36).substring(7)}123!`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/integration.test.ts",
+        "line": 530,
+        "text": "battery_level: Math.floor(Math.random() * 100),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/mercadoPago.e2e.test.ts",
+        "line": 44,
+        "text": "preapprovalPlanId: 'MP-PLAN-' + Math.random().toString(36).slice(2),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/mocks/supabase.mock.ts",
+        "line": 59,
+        "text": "id: item.id || `mock-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/checkout/intents/route.ts",
+        "line": 20,
+        "text": "const intentId = `intent_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/payments/pix/route.ts",
+        "line": 43,
+        "text": "const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/mint/route.ts",
+        "line": 100,
+        "text": ".slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/sign-mint/route.ts",
+        "line": 30,
+        "text": "const nonce = BigInt(Date.now() * 1000 + Math.floor(Math.random() * 1000));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/nft/page.tsx",
+        "line": 166,
+        "text": "? `Solana cNFT #${Math.floor(Math.random() * 9000 + 1000)}`"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/nft/page.tsx",
+        "line": 167,
+        "text": ": `Miner #${Math.floor(Math.random() * 9000 + 1000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 31,
+        "text": "x: Math.random() * 100,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 32,
+        "text": "y: Math.random() * 100,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 33,
+        "text": "vx: (Math.random() - 0.5) * 0.5,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 34,
+        "text": "vy: (Math.random() - 0.5) * 0.5,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 65,
+        "text": "duration: 2 + Math.random() * 2,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/landing/page.tsx",
+        "line": 67,
+        "text": "delay: Math.random() * 2,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/partners/page.tsx",
+        "line": 65,
+        "text": "key: `bb_${Math.random().toString(16).substr(2, 32)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx",
+        "line": 187,
+        "text": "eventStr = `NODE_RES_${Math.floor(Math.random() * 99)}: Harmonics matched at ${frequency + (Math.random() * 10 - 5).toFixed(2)}Hz`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx",
+        "line": 189,
+        "text": "eventStr = `FLUX_DELTA: ${(Math.random() * 0.05).toFixed(4)} TeV detected in canopy sector ${Math.floor(Math.random() * 10)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/resonance/page.tsx",
+        "line": 191,
+        "text": "eventStr = `CHAOS_PRED: Trajectory diverging by ${Math.floor(Math.random() * 5)} degrees`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ABTesting.tsx",
+        "line": 13,
+        "text": "* local por hash(subject_id + test_name) — nunca Math.random(), así el"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/agent/VoiceAgentInterface.tsx",
+        "line": 100,
+        "text": "id: Math.random().toString(36).substring(7),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/GamificationPanel.tsx",
+        "line": 84,
+        "text": "xp: Math.max(0, currentXP - (days - i - 1) * Math.random() * 50),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/GamificationPanel.tsx",
+        "line": 85,
+        "text": "coins: Math.random() * 20,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 64,
+        "text": "completedDays: Array.from({ length: 35 }, (_, i) => i % 3 !== 0 && Math.random() > 0.2),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 72,
+        "text": "completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.3),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 80,
+        "text": "completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.4),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 98,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.25),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 106,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 114,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.35),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 132,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 140,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.4),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 150,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 158,
+        "text": "completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/HabitsProgressVisual.tsx",
+        "line": 169,
+        "text": "progreso: Math.round(40 + Math.random() * 55),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx",
+        "line": 85,
+        "text": "if (Math.random() > 0.7) {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx",
+        "line": 101,
+        "text": "const type = types[Math.floor(Math.random() * types.length)];"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx",
+        "line": 115,
+        "text": "amount: Math.floor(Math.random() * 30) + 10,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/RewardNotificationSystem.tsx",
+        "line": 124,
+        "text": "amount: Math.floor(Math.random() * 15) + 5,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/WellnessHeroPanel.tsx",
+        "line": 171,
+        "text": "const next = phrases[Math.floor(Math.random() * phrases.length)];"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/InstallWizard.tsx",
+        "line": 39,
+        "text": "const code = Math.floor(100000 + Math.random() * 900000).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/esg/ESGReportButton.tsx",
+        "line": 49,
+        "text": "return `byebut-${Date.now()}-${Math.random().toString(36).slice(2)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalHealingPanel/index.tsx",
+        "line": 780,
+        "text": "id: `${Date.now()}-${Math.random()}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalSystemsPanel.tsx",
+        "line": 181,
+        "text": "setAtpGenerated((prev) => prev + Math.floor(Math.random() * 15 + 10));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/BiologicalSystemsPanel.tsx",
+        "line": 182,
+        "text": "setEnergyConsumed((prev) => prev + Math.floor(Math.random() * 16 + 10));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/FloatingPanel/hooks/useKeyboardNavigation.ts",
+        "line": 149,
+        "text": "const helpId = `keyboard-shortcuts-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/IDEDashboard.tsx",
+        "line": 2017,
+        "text": "id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/MotionBrush.tsx",
+        "line": 82,
+        "text": "return `rgn-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/TimelineMultiTrack.tsx",
+        "line": 61,
+        "text": "return `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/NeuralMediaStudioPanel/TimelineMultiTrack.tsx",
+        "line": 65,
+        "text": "return `track-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/useFeedbackLoop.ts",
+        "line": 232,
+        "text": "id: `feedback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/identity/components/ui/Toast.tsx",
+        "line": 38,
+        "text": "const id = Date.now().toString() + Math.random().toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/kyc/SelfieCapture.tsx",
+        "line": 158,
+        "text": "{instructions[Math.floor(Math.random() * instructions.length)]}"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx",
+        "line": 69,
+        "text": "return Math.random() * (max - min) + min;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx",
+        "line": 92,
+        "text": "const useFirst = Math.random() < 0.6;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx",
+        "line": 95,
+        "text": "x: Math.random() * width,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx",
+        "line": 96,
+        "text": "y: Math.random() * height,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/sections/HeroQuantumCanvas.tsx",
+        "line": 133,
+        "text": "const useFirst = Math.random() < 0.6;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx",
+        "line": 116,
+        "text": "if (Math.random() > 0.7) {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx",
+        "line": 117,
+        "text": "const app = apps[Math.floor(Math.random() * apps.length)];"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx",
+        "line": 122,
+        "text": "duration_ms: Math.random() * 3600000,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/video/ScheduledVideoUploader.tsx",
+        "line": 140,
+        "text": "progress += Math.random() * 30;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/video/ScheduledVideoUploader.tsx",
+        "line": 155,
+        "text": "if (Math.random() < 0.1) {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/heatmap-wasm.test.ts",
+        "line": 70,
+        "text": "duration_ms: Math.random() * 3600000,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/localDatabase.ts",
+        "line": 210,
+        "text": "id: `queue_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/lib/solana/solanaService.ts",
+        "line": 88,
+        "text": "const leafIndex = Math.floor(Math.random() * 100000);"
+      }
+    ],
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "pattern": "Math.random",
+    "prediction_metadata": {
+      "confidence": 0.5833333333333334,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "regex_mode": false,
+    "truncated": false
+  },
+  "execution_time_ms": 47339,
+  "error": null,
+  "error_code": null
+}

@@ -34,11 +34,11 @@ Los 4 ya son ejecutables vía `POST /api/v1/subagents/execute`. Además están e
 
 ## Pendientes reales que quedan de este track
 
-| # | Ítem | Acción | Prioridad |
-|---|------|--------|-----------|
-| T1 | `rust-sidecar/*.exe` sueltos + `rustup-init.exe` | Borrar (residuo de build) | Baja — requiere OK del usuario |
-| T2 | `rust-sidecar/deploy/rust-sidecar-release-20261002/` (22MB) | Decidir: borrar, mover a backups/, o mantener | Baja — decisión usuario |
-| T3 | `landing-next/*.backup` trackeados | Borrar del repo | Baja |
-| T4 | Documentar los 3 CLIs (device-agent, intelligent-cache, patent-forge) + apps en _attic en AGENTS.md | Doc | Baja |
-| T5 | Rescan DIANA post-patches para medir nuevo crash_risk_count (target roadmap: <10) | Correr DebtTrackerAgent | Media — requiere sidecars arriba |
-| T6 | Testing agents [SIMULATED] en `testing.rs` — evaluar cuáles siguen mock | Auditoría | Media |
+| #   | Ítem                                                                                                | Acción                                        | Prioridad                        |
+| --- | --------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------- |
+| T1  | `rust-sidecar/*.exe` sueltos + `rustup-init.exe`                                                    | Borrar (residuo de build)                     | Baja — requiere OK del usuario   |
+| T2  | `rust-sidecar/deploy/rust-sidecar-release-20261002/` (22MB)                                         | Decidir: borrar, mover a backups/, o mantener | Baja — decisión usuario          |
+| T3  | `landing-next/*.backup` trackeados                                                                  | Borrar del repo                               | Baja                             |
+| T4  | Documentar los 3 CLIs (device-agent, intelligent-cache, patent-forge) + apps en _attic en AGENTS.md | Doc                                           | Baja                             |
+| T5  | Rescan DIANA post-patches para medir nuevo crash_risk_count (target roadmap: <10)                   | Correr DebtTrackerAgent                       | Media — requiere sidecars arriba |
+| T6  | Testing agents [SIMULATED] en `testing.rs` — evaluar cuáles siguen mock                             | Auditoría                                     | Media                            |

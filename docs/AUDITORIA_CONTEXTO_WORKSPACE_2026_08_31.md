@@ -685,7 +685,6 @@ Tests:                  ~150 archivos
 _Este reporte documenta el estado COMPLETO del workspace ByeBut. No hay archivos críticos sin evaluar._
 ````
 
-
 ---
 
 ## Auditoría de frescura — 2026-11-17 (DocFreshnessAgent)
@@ -699,7 +698,6 @@ _Este reporte documenta el estado COMPLETO del workspace ByeBut. No hay archivos
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
 
-
 ---
 
 ## Auditoría de frescura — 2026-11-18 (DocFreshnessAgent)
@@ -712,7 +710,6 @@ _Este reporte documenta el estado COMPLETO del workspace ByeBut. No hay archivos
 > - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-11-18T00-08-04Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
-
 
 ---
 

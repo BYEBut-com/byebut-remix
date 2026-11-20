@@ -1,254 +1,254 @@
 {
- "ok": true,
- "agent": "RepoInspectorAgent",
- "exec_ms": 8757,
- "wall_ms": 8781,
- "client_wall_ms": 11006,
- "err": null,
- "stages": {
-  "agent_execute": 8758,
-  "agent_instinct": 0,
-  "agent_perf_predict": 5,
-  "bridge_feedback": 0,
-  "cache_check": 0,
-  "cache_write": 0,
-  "nervio_intent": 0,
-  "post_hooks": 9,
-  "predictor": 2,
-  "routing": 0,
-  "step_timing_predict": 4,
-  "unattributed": 2
- },
- "result": {
-  "files_scanned": 493,
-  "inspection": "repo_grep",
-  "match_count": 39,
-  "matches": [
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/advancedGeneratorIntegration.ts",
-    "line": 571,
-    "text": "`verify-${Date.now()}-${Math.random().toString(36).substring(7)}`"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/approvalQueue.ts",
-    "line": 35,
-    "text": "const approval_id = `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataExportService.ts",
-    "line": 51,
-    "text": "const exportId = `export_${Date.now()}_${Math.random().toString(36).substring(7)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
-    "line": 2437,
-    "text": "return \\`\\${prefix}-\\${Date.now().toString(36)}-\\${Math.random().toString(36).slice(2, 8)}\\`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
-    "line": 3612,
-    "text": "id: \\`notif-\\${Date.now()}-\\${Math.random().toString(36).slice(2)}\\`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/invoiceGenerationService.ts",
-    "line": 151,
-    "text": "* Genera UUID v4 — crypto.randomUUID (CSPRNG), no Math.random."
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
-    "line": 62,
-    "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
-    "line": 148,
-    "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
-    "line": 245,
-    "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
-    "line": 887,
-    "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
-    "line": 980,
-    "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
-    "line": 1084,
-    "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mfaService.ts",
-    "line": 512,
-    "text": "return Math.floor(100000 + Math.random() * 900000).toString();"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
-    "line": 206,
-    "text": "const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
-    "line": 219,
-    "text": "id: `nft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/otpService.ts",
-    "line": 59,
-    "text": "return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/parentalConsent.ts",
-    "line": 325,
-    "text": "const randomPart = Math.random().toString(36).substring(2, 15);"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/relayService.ts",
-    "line": 55,
-    "text": "const sessionId = `relay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/retentionService.ts",
-    "line": 426,
-    "text": "return Math.random() * 20;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
-    "line": 117,
-    "text": "const jitter = Math.random() * 100; // 0-100ms jitter"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
-    "line": 599,
-    "text": "return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/smartTvService.ts",
-    "line": 76,
-    "text": "const randomDigits = Math.floor(1000 + Math.random() * 9000);"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmCoordinator.ts",
-    "line": 114,
-    "text": "decision_id: `coord_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.integ.test.ts",
-    "line": 361,
-    "text": "decision_id: `dec-test-${Math.random()}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.ts",
-    "line": 204,
-    "text": "decision_id: `dec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/upsellService.ts",
-    "line": 297,
-    "text": "const engagementScore = Math.random() * 100; // In production, get real data"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbon.ts",
-    "line": 873,
-    "text": "const tokenId = `CARBON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/content-generation.ts",
-    "line": 257,
-    "text": "scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/dashboard/carbon-offset.ts",
-    "line": 65,
-    "text": "const random = Math.random().toString(36).substring(2, 8);"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
-    "line": 115,
-    "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
-    "line": 330,
-    "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
-    "line": 345,
-    "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/mobileBridge.ts",
-    "line": 235,
-    "text": "id: `MINER-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts",
-    "line": 82,
-    "text": "const jitter = Math.random() * 5_000; // ±5 segundos de jitter"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/sustainability.ts",
-    "line": 212,
-    "text": "const token_id = `token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/checkout/intents/route.ts",
-    "line": 20,
-    "text": "const intentId = `intent_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/payments/pix/route.ts",
-    "line": 43,
-    "text": "const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/mint/route.ts",
-    "line": 100,
-    "text": ".slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;"
-   },
-   {
-    "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/sign-mint/route.ts",
-    "line": 30,
-    "text": "const nonce = BigInt(Date.now() * 1000 + Math.floor(Math.random() * 1000));"
-   }
-  ],
-  "next_steps": [
-   {
-    "action": "Encadenar con un agente complementario",
-    "hint": "Ver /api/v1/subagents/agents para el registry completo",
-    "via": "POST /api/v1/subagents/execute"
-   }
-  ],
-  "pattern": "Math\\.random",
-  "prediction_metadata": {
-   "confidence": 0.7222222222222222,
-   "risk_level": "low",
-   "suggested_action": "Proceed",
-   "technical_debt_score": null
+  "ok": true,
+  "agent": "RepoInspectorAgent",
+  "exec_ms": 8757,
+  "wall_ms": 8781,
+  "client_wall_ms": 11006,
+  "err": null,
+  "stages": {
+    "agent_execute": 8758,
+    "agent_instinct": 0,
+    "agent_perf_predict": 5,
+    "bridge_feedback": 0,
+    "cache_check": 0,
+    "cache_write": 0,
+    "nervio_intent": 0,
+    "post_hooks": 9,
+    "predictor": 2,
+    "routing": 0,
+    "step_timing_predict": 4,
+    "unattributed": 2
   },
-  "regex_mode": true,
-  "stage_timings_ms": {
-   "agent_execute": 8758,
-   "agent_instinct": 0,
-   "agent_perf_predict": 5,
-   "bridge_feedback": 0,
-   "cache_check": 0,
-   "cache_write": 0,
-   "nervio_intent": 0,
-   "post_hooks": 9,
-   "predictor": 2,
-   "routing": 0,
-   "step_timing_predict": 4,
-   "unattributed": 2
-  },
-  "truncated": false
- }
+  "result": {
+    "files_scanned": 493,
+    "inspection": "repo_grep",
+    "match_count": 39,
+    "matches": [
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/advancedGeneratorIntegration.ts",
+        "line": 571,
+        "text": "`verify-${Date.now()}-${Math.random().toString(36).substring(7)}`"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/approvalQueue.ts",
+        "line": 35,
+        "text": "const approval_id = `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/dataExportService.ts",
+        "line": 51,
+        "text": "const exportId = `export_${Date.now()}_${Math.random().toString(36).substring(7)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
+        "line": 2437,
+        "text": "return \\`\\${prefix}-\\${Date.now().toString(36)}-\\${Math.random().toString(36).slice(2, 8)}\\`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/generatorEngine.ts",
+        "line": 3612,
+        "text": "id: \\`notif-\\${Date.now()}-\\${Math.random().toString(36).slice(2)}\\`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/invoiceGenerationService.ts",
+        "line": 151,
+        "text": "* Genera UUID v4 — crypto.randomUUID (CSPRNG), no Math.random."
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 62,
+        "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 148,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago/subscriptions.ts",
+        "line": 245,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 887,
+        "text": "preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 980,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mercadoPago.ts",
+        "line": 1084,
+        "text": "preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/mfaService.ts",
+        "line": 512,
+        "text": "return Math.floor(100000 + Math.random() * 900000).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
+        "line": 206,
+        "text": "const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/nftMinting.ts",
+        "line": 219,
+        "text": "id: `nft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/otpService.ts",
+        "line": 59,
+        "text": "return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/parentalConsent.ts",
+        "line": 325,
+        "text": "const randomPart = Math.random().toString(36).substring(2, 15);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/relayService.ts",
+        "line": 55,
+        "text": "const sessionId = `relay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/retentionService.ts",
+        "line": 426,
+        "text": "return Math.random() * 20;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
+        "line": 117,
+        "text": "const jitter = Math.random() * 100; // 0-100ms jitter"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/rustBridge.ts",
+        "line": 599,
+        "text": "return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/smartTvService.ts",
+        "line": 76,
+        "text": "const randomDigits = Math.floor(1000 + Math.random() * 9000);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmCoordinator.ts",
+        "line": 114,
+        "text": "decision_id: `coord_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.integ.test.ts",
+        "line": 361,
+        "text": "decision_id: `dec-test-${Math.random()}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/swarmDecisionStore.ts",
+        "line": 204,
+        "text": "decision_id: `dec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/upsellService.ts",
+        "line": 297,
+        "text": "const engagementScore = Math.random() * 100; // In production, get real data"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbon.ts",
+        "line": 873,
+        "text": "const tokenId = `CARBON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/content-generation.ts",
+        "line": 257,
+        "text": "scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/dashboard/carbon-offset.ts",
+        "line": 65,
+        "text": "const random = Math.random().toString(36).substring(2, 8);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 115,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 330,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/metaverse.ts",
+        "line": 345,
+        "text": "position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/mobileBridge.ts",
+        "line": 235,
+        "text": "id: `MINER-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts",
+        "line": 82,
+        "text": "const jitter = Math.random() * 5_000; // ±5 segundos de jitter"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/sustainability.ts",
+        "line": 212,
+        "text": "const token_id = `token-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/checkout/intents/route.ts",
+        "line": 20,
+        "text": "const intentId = `intent_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/payments/pix/route.ts",
+        "line": 43,
+        "text": "const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/mint/route.ts",
+        "line": 100,
+        "text": ".slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/api/v1/nft/sign-mint/route.ts",
+        "line": 30,
+        "text": "const nonce = BigInt(Date.now() * 1000 + Math.floor(Math.random() * 1000));"
+      }
+    ],
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "pattern": "Math\\.random",
+    "prediction_metadata": {
+      "confidence": 0.7222222222222222,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "regex_mode": true,
+    "stage_timings_ms": {
+      "agent_execute": 8758,
+      "agent_instinct": 0,
+      "agent_perf_predict": 5,
+      "bridge_feedback": 0,
+      "cache_check": 0,
+      "cache_write": 0,
+      "nervio_intent": 0,
+      "post_hooks": 9,
+      "predictor": 2,
+      "routing": 0,
+      "step_timing_predict": 4,
+      "unattributed": 2
+    },
+    "truncated": false
+  }
 }

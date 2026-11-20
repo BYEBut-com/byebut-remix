@@ -1,1 +1,296 @@
-{"success":true,"task_id":"96f74a76-ced2-4b49-8f35-4a4492de1b2d","agent_name":"RepoInspectorAgent","result":{"files_scanned":3076,"inspection":"repo_grep","match_count":53,"matches":[{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/index.ts","line":487,"text":"error: 'image_analysis_not_implemented',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/complianceMetrics.ts","line":394,"text":"error: 'compliance_wizard_not_implemented',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/generator.features.test.ts","line":119,"text":"expect(response.body.workflow_report.stages[13].status).toBe('not_implemented');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/platform-webhooks.ts","line":252,"text":"error: 'not_implemented',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts","line":137,"text":"function respondNotImplemented(res: express.Response, message: string, errorCode: string): void {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts","line":284,"text":"respondNotImplemented("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts","line":348,"text":"respondNotImplemented("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts","line":373,"text":"respondNotImplemented("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.test.ts","line":46,"text":"expect(report.stages[13].status).toBe('not_implemented');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.test.ts","line":47,"text":"expect(report.stages[14].status).toBe('not_implemented');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts","line":31,"text":"| 'not_implemented';"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts","line":206,"text":"status: 'not_implemented',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts","line":214,"text":"status: 'not_implemented',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":10,"text":"* - On unfixed code: Tests FAIL (confirming bug exists - subscriptions throw NotImplemented error)"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":17,"text":"* - Test 1: Verify that subscription resolvers exist and don't throw NotImplemented errors"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":33,"text":"* Bug Condition: realTimeMetricsUpdated subscription resolver exists but throws NotImplemented"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":51,"text":"it('2.1 Should allow realTimeMetricsUpdated subscription without NotImplemented error', async () => {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":79,"text":"* Expected on unfixed code: FAIL - throws NotImplemented error"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":115,"text":"* Expected on unfixed code: FAIL - throws NotImplemented before any yield"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":172,"text":"* Test 6: Bug Condition Verification - NotImplemented Error on Unfixed Code"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":178,"text":"* Expected on fixed code: Doesn't throw NotImplemented, establishes subscription"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":182,"text":"it('1.2 Should surface NotImplemented error as counterexample of bug condition', () => {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":186,"text":"let threwNotImplementedError = false;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":199,"text":"threwNotImplementedError = true;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":206,"text":"threwNotImplementedError = true;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":225,"text":"*           subscriptions should throw NotImplemented on unfixed code"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":256,"text":"// On unfixed code: should throw NotImplemented"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":269,"text":"it('Should document counterexample: Subscription request throws NotImplemented', () => {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":285,"text":"errorType: 'NotImplementedError',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts","line":292,"text":"errorType: 'NotImplementedError',"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/auth.rs","line":81,"text":"AuthError::NotImplemented => HttpResponse::NotImplemented().json("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/auth.rs","line":319,"text":"Err(AuthError::NotImplemented) => HttpResponse::NotImplemented().json("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/headless.rs","line":111,"text":"\"not_implemented\": ["},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/notebook.rs","line":462,"text":"return HttpResponse::NotImplemented().json(json!({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/notebook.rs","line":522,"text":"\"not_implemented\": ["},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":26,"text":"fn not_implemented(endpoint: &str) -> HttpResponse {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":29,"text":"\"error\": \"not_implemented\","},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":94,"text":"not_implemented(\"detect-patterns\")"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":99,"text":"not_implemented(\"auto-optimize\")"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":104,"text":"not_implemented(\"verify-compliance\")"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs","line":109,"text":"not_implemented(\"start-pattern-detection\")"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/auth.rs","line":34,"text":"NotImplemented,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/auth.rs","line":623,"text":"Err(AuthError::NotImplemented)"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/error_pattern_database.rs","line":205,"text":"pattern_id: \"rust_trait_not_implemented\".to_string(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/state_tracker.rs","line":148,"text":"let placeholder_re = Regex::new(r\"todo!|unimplemented!|placeholder\").unwrap();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/diana/scanner.rs","line":141,"text":"rust_panic_regex: Regex::new(r\"\\b(?:panic!|todo!|unimplemented!)\\(\").unwrap(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/diana/scanner.rs","line":304,"text":"\"Explicit panic!/todo!/unimplemented! invocation in non-test code\","},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/marketplace.rs","line":34,"text":"HttpResponse::NotImplemented().json(serde_json::json!({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs","line":155,"text":"fn not_implemented(feature: &'static str) -> HttpResponse {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs","line":156,"text":"HttpResponse::NotImplemented().json(serde_json::json!({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs","line":582,"text":"use super::{health_check, liveness_check, not_implemented};"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs","line":597,"text":"fn unhandled_feature_reports_not_implemented() {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs","line":603,"text":"not_implemented(feature).status(),"}],"next_steps":[{"action":"Encadenar con un agente complementario","hint":"Ver /api/v1/subagents/agents para el registry completo","via":"POST /api/v1/subagents/execute"}],"pattern":"not_implemented|NotImplemented|unimplemented!","prediction_metadata":{"confidence":0.6428571428571429,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"regex_mode":true,"truncated":false},"execution_time_ms":7685,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "96f74a76-ced2-4b49-8f35-4a4492de1b2d",
+  "agent_name": "RepoInspectorAgent",
+  "result": {
+    "files_scanned": 3076,
+    "inspection": "repo_grep",
+    "match_count": 53,
+    "matches": [
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/index.ts",
+        "line": 487,
+        "text": "error: 'image_analysis_not_implemented',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/complianceMetrics.ts",
+        "line": 394,
+        "text": "error: 'compliance_wizard_not_implemented',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/generator.features.test.ts",
+        "line": 119,
+        "text": "expect(response.body.workflow_report.stages[13].status).toBe('not_implemented');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/platform-webhooks.ts",
+        "line": 252,
+        "text": "error: 'not_implemented',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts",
+        "line": 137,
+        "text": "function respondNotImplemented(res: express.Response, message: string, errorCode: string): void {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts",
+        "line": 284,
+        "text": "respondNotImplemented("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts",
+        "line": 348,
+        "text": "respondNotImplemented("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/routes/subagents.ts",
+        "line": 373,
+        "text": "respondNotImplemented("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.test.ts",
+        "line": 46,
+        "text": "expect(report.stages[13].status).toBe('not_implemented');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.test.ts",
+        "line": 47,
+        "text": "expect(report.stages[14].status).toBe('not_implemented');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts",
+        "line": 31,
+        "text": "| 'not_implemented';"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts",
+        "line": 206,
+        "text": "status: 'not_implemented',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/services/projectWorkflow.ts",
+        "line": 214,
+        "text": "status: 'not_implemented',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 10,
+        "text": "* - On unfixed code: Tests FAIL (confirming bug exists - subscriptions throw NotImplemented error)"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 17,
+        "text": "* - Test 1: Verify that subscription resolvers exist and don't throw NotImplemented errors"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 33,
+        "text": "* Bug Condition: realTimeMetricsUpdated subscription resolver exists but throws NotImplemented"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 51,
+        "text": "it('2.1 Should allow realTimeMetricsUpdated subscription without NotImplemented error', async () => {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 79,
+        "text": "* Expected on unfixed code: FAIL - throws NotImplemented error"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 115,
+        "text": "* Expected on unfixed code: FAIL - throws NotImplemented before any yield"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 172,
+        "text": "* Test 6: Bug Condition Verification - NotImplemented Error on Unfixed Code"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 178,
+        "text": "* Expected on fixed code: Doesn't throw NotImplemented, establishes subscription"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 182,
+        "text": "it('1.2 Should surface NotImplemented error as counterexample of bug condition', () => {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 186,
+        "text": "let threwNotImplementedError = false;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 199,
+        "text": "threwNotImplementedError = true;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 206,
+        "text": "threwNotImplementedError = true;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 225,
+        "text": "*           subscriptions should throw NotImplemented on unfixed code"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 256,
+        "text": "// On unfixed code: should throw NotImplemented"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 269,
+        "text": "it('Should document counterexample: Subscription request throws NotImplemented', () => {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 285,
+        "text": "errorType: 'NotImplementedError',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/tests/graphql-subscriptions-bug-condition.test.ts",
+        "line": 292,
+        "text": "errorType: 'NotImplementedError',"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/auth.rs",
+        "line": 81,
+        "text": "AuthError::NotImplemented => HttpResponse::NotImplemented().json("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/auth.rs",
+        "line": 319,
+        "text": "Err(AuthError::NotImplemented) => HttpResponse::NotImplemented().json("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/headless.rs",
+        "line": 111,
+        "text": "\"not_implemented\": ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/notebook.rs",
+        "line": 462,
+        "text": "return HttpResponse::NotImplemented().json(json!({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/notebook.rs",
+        "line": 522,
+        "text": "\"not_implemented\": ["
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 26,
+        "text": "fn not_implemented(endpoint: &str) -> HttpResponse {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 29,
+        "text": "\"error\": \"not_implemented\","
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 94,
+        "text": "not_implemented(\"detect-patterns\")"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 99,
+        "text": "not_implemented(\"auto-optimize\")"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 104,
+        "text": "not_implemented(\"verify-compliance\")"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/api/nuclear_orchestration.rs",
+        "line": 109,
+        "text": "not_implemented(\"start-pattern-detection\")"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/auth.rs",
+        "line": 34,
+        "text": "NotImplemented,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/auth.rs",
+        "line": 623,
+        "text": "Err(AuthError::NotImplemented)"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/error_pattern_database.rs",
+        "line": 205,
+        "text": "pattern_id: \"rust_trait_not_implemented\".to_string(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/state_tracker.rs",
+        "line": 148,
+        "text": "let placeholder_re = Regex::new(r\"todo!|unimplemented!|placeholder\").unwrap();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/diana/scanner.rs",
+        "line": 141,
+        "text": "rust_panic_regex: Regex::new(r\"\\b(?:panic!|todo!|unimplemented!)\\(\").unwrap(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/diana/scanner.rs",
+        "line": 304,
+        "text": "\"Explicit panic!/todo!/unimplemented! invocation in non-test code\","
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/marketplace.rs",
+        "line": 34,
+        "text": "HttpResponse::NotImplemented().json(serde_json::json!({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs",
+        "line": 155,
+        "text": "fn not_implemented(feature: &'static str) -> HttpResponse {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs",
+        "line": 156,
+        "text": "HttpResponse::NotImplemented().json(serde_json::json!({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs",
+        "line": 582,
+        "text": "use super::{health_check, liveness_check, not_implemented};"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs",
+        "line": 597,
+        "text": "fn unhandled_feature_reports_not_implemented() {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar-core/src/main.rs",
+        "line": 603,
+        "text": "not_implemented(feature).status(),"
+      }
+    ],
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "pattern": "not_implemented|NotImplemented|unimplemented!",
+    "prediction_metadata": {
+      "confidence": 0.6428571428571429,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "regex_mode": true,
+    "truncated": false
+  },
+  "execution_time_ms": 7685,
+  "error": null,
+  "error_code": null
+}

@@ -43,12 +43,12 @@
    resultado (misma `StrategicQueryResponse`) se consulta en
    `GET /api/v1/predictions/strategic-query/{job_id}`. Jobs en memoria,
    máx 32 con evicción del más viejo.
-6. **LLM solo en `deep`** — `interpret_opts` (síntesis + autocrítica) con
-   deadline global de **240s** para todo el pipeline. Si el modelo
-   principal (`BYEBUT_OLLAMA_MODEL`, default byebut-mistral) no llega en su
-   mitad de presupuesto, UN retry con modelo rápido
-   (`BYEBUT_STRATEGIC_FAST_MODEL`, default `qwen2.5:1.5b-instruct`) de
-   pasada única. Si nada responde → `degraded` honesto, nunca bloqueo.
+10. **LLM solo en `deep`** — `interpret_opts` (síntesis + autocrítica) con
+    deadline global de **240s** para todo el pipeline. Si el modelo
+    principal (`BYEBUT_OLLAMA_MODEL`, default byebut-mistral) no llega en su
+    mitad de presupuesto, UN retry con modelo rápido
+    (`BYEBUT_STRATEGIC_FAST_MODEL`, default `qwen2.5:1.5b-instruct`) de
+    pasada única. Si nada responde → `degraded` honesto, nunca bloqueo.
 
 ## Confianza explicada (no constante)
 

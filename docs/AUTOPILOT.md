@@ -6,7 +6,7 @@ combinación de métodos por dominio sobre el historial real de ejecución,
 valida candidatos y —solo si se habilita explícitamente— promueve.
 
 > **Modo por defecto: SHADOW (Option A).** El autopilot calcula todo y
-> loguea qué *se promovería*, pero **no toca el registry ni el
+> loguea qué _se promovería_, pero **no toca el registry ni el
 > EnsembleForecaster**. La promoción real requiere
 > `BYEBUT_AUTOPILOT_PROMOTE=on`. Esto es deliberado: un bug en la evidencia
 > no puede cambiar el comportamiento productivo sin opt-in.
@@ -42,10 +42,10 @@ task tokio).
 
 ## Endpoints
 
-| Método | Ruta | Qué devuelve |
-|---|---|---|
-| GET | `/api/v1/predictions/autopilot/status` | modo, intervalo, running, último ciclo completo, `next_run_eta` |
-| POST | `/api/v1/predictions/autopilot/run` | dispara un ciclo manual (puede tardar minutos); `409` si ya hay uno corriendo |
+| Método | Ruta                                   | Qué devuelve                                                                  |
+| ------ | -------------------------------------- | ----------------------------------------------------------------------------- |
+| GET    | `/api/v1/predictions/autopilot/status` | modo, intervalo, running, último ciclo completo, `next_run_eta`               |
+| POST   | `/api/v1/predictions/autopilot/run`    | dispara un ciclo manual (puede tardar minutos); `409` si ya hay uno corriendo |
 
 Auth: heredan el guard global `SIDECAR_API_KEY` (`X-Sidecar-Key` header o
 `?key=` query param) — igual que el resto de `/api/v1/predictions/*`.
@@ -71,13 +71,13 @@ Scrapers: si `SIDECAR_API_KEY` está seteada, mandar la key por header
 
 ## Variables de entorno
 
-| Var | Default | Efecto |
-|---|---|---|
-| `BYEBUT_AUTOPILOT` | on | `off`/`0`/`false`/`no` desactiva el scheduler (los endpoints manuales siguen vivos) |
-| `BYEBUT_AUTOPILOT_INTERVAL_SECS` | `21600` (6h) | intervalo del ciclo (mínimo 60s) |
-| `BYEBUT_AUTOPILOT_PROMOTE` | off (shadow) | `on` habilita promoción REAL al estado `promoted` |
-| `BYEBUT_AUTOPILOT_RETIRE` | on | `off` desactiva el auto-retire de `promoted` |
-| `BYEBUT_STRATEGY_REQUIRE_MEASURED` | off | (registry) si `=1`, `evidence_class: synthetic` no puede promoverse |
+| Var                                | Default      | Efecto                                                                              |
+| ---------------------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `BYEBUT_AUTOPILOT`                 | on           | `off`/`0`/`false`/`no` desactiva el scheduler (los endpoints manuales siguen vivos) |
+| `BYEBUT_AUTOPILOT_INTERVAL_SECS`   | `21600` (6h) | intervalo del ciclo (mínimo 60s)                                                    |
+| `BYEBUT_AUTOPILOT_PROMOTE`         | off (shadow) | `on` habilita promoción REAL al estado `promoted`                                   |
+| `BYEBUT_AUTOPILOT_RETIRE`          | on           | `off` desactiva el auto-retire de `promoted`                                        |
+| `BYEBUT_STRATEGY_REQUIRE_MEASURED` | off          | (registry) si `=1`, `evidence_class: synthetic` no puede promoverse                 |
 
 ## Operación
 

@@ -29,11 +29,11 @@ Por candidato, el searcher ahora computa dos scores:
 walkforward_efficiency = is_score / walkforward_score      (oos)
 ```
 
-| Valor | Interpretación |
-|---|---|
-| `1.0` | Cero degradación OOS (IS = OOS) |
-| `→0` | Overfit severo (IS casi perfecto, OOS mucho peor) |
-| `>1` | OOS mejora al IS (régimen favorable) — se reporta tal cual |
+| Valor | Interpretación                                             |
+| ----- | ---------------------------------------------------------- |
+| `1.0` | Cero degradación OOS (IS = OOS)                            |
+| `→0`  | Overfit severo (IS casi perfecto, OOS mucho peor)          |
+| `>1`  | OOS mejora al IS (régimen favorable) — se reporta tal cual |
 
 **Guards** (nunca fabrica): scores no finitos → `None`; ambos ≈0 → `Some(1.0)`;
 IS≈0 con OOS>0 → `Some(0.0)`; OOS≈0 con IS>0 → `None` (ratio no interpretable).
@@ -87,13 +87,13 @@ robust_score = mean(fold_scores) − λ · stddev_poblacional(fold_scores)
 
 ## Env vars summary
 
-| Var | Default | Rango | Efecto |
-|---|---|---|---|
-| `BYEBUT_SEARCH_FOLDS` | 5 | 3..=10 (clamp) | Nº de folds walk-forward |
-| `BYEBUT_SEARCH_TRAIN_WINDOW` | 0 | usize ≥0 | 0=todo el historial; N=últimos N records/fold |
-| `BYEBUT_SEARCH_RISK_LAMBDA` | 0.5 | f64 ≥0 finito | λ de robust_score |
-| `BYEBUT_STRATEGY_REQUIRE_WFE` | off | flag | Gate WFE opt-in en promotion_gates |
-| `BYEBUT_STRATEGY_WFE_MIN` | 0.6 | f64 | Umbral WFE si el gate está ON |
+| Var                           | Default | Rango          | Efecto                                        |
+| ----------------------------- | ------- | -------------- | --------------------------------------------- |
+| `BYEBUT_SEARCH_FOLDS`         | 5       | 3..=10 (clamp) | Nº de folds walk-forward                      |
+| `BYEBUT_SEARCH_TRAIN_WINDOW`  | 0       | usize ≥0       | 0=todo el historial; N=últimos N records/fold |
+| `BYEBUT_SEARCH_RISK_LAMBDA`   | 0.5     | f64 ≥0 finito  | λ de robust_score                             |
+| `BYEBUT_STRATEGY_REQUIRE_WFE` | off     | flag           | Gate WFE opt-in en promotion_gates            |
+| `BYEBUT_STRATEGY_WFE_MIN`     | 0.6     | f64            | Umbral WFE si el gate está ON                 |
 
 ## Superficie expuesta
 

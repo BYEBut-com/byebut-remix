@@ -18,20 +18,20 @@
 
 ## FINANCE (DomainType::Finance / Economics)
 
-| API | Endpoint ejemplo | Key | Cadencia | Oráculo propuesto | Pri |
-|---|---|---|---|---|---|
-| **Binance** ✅ ya corre | `api.binance.com/api/v3/ticker/price?symbol=BTCUSDT` | No | segundos | retorno 15min crypto (implementado) | P0 |
-| **Frankfurter v2** | `api.frankfurter.dev/v2/rates?base=uyu&quotes=usd,eur,brl` | No, sin cuotas | 1-2 veces/día | retorno diario USD/UYU (provider `bcu` = oficial uruguayo), EUR/USD | P0 |
-| **Frankfurter BCU** | `api.frankfurter.dev/v2/providers/bcu/rates` | No | diaria | idem, fuente primaria BCU | P0 |
-| **gold-api.com** | `gold-api.com/api/prices/XAU` (o similar) | No, sin rate limit en spot | segundos-minutos | retorno intradía oro XAU/USD, plata XAG | P0 |
-| **xaus.com** | `xaus.com/api/v1/spot?currency=usd` | No, 60 req/min | ~60s cache | XAU/USD + silver + gold/silver ratio + BTC en una llamada | P0 |
-| **chartgoldprice.com** | `chartgoldprice.com/api/data?history=gold` | No, CORS, atribución | 2 veces/día | oro/plata diario + 6.5k puntos históricos | P1 |
-| **metalmetric.com** | `metalmetric.com/api/gpt?action=spot_prices` | No, 30 req/min | 60s (COMEX/LBMA) | spot prices metales, melt value, GSR | P1 |
-| **alyawmgold.com** | `alyawmgold.com/api/v1/spot/latest?country=UY`? — países soportados verificar | No | ~30s | oro en moneda local (¿UYU?) | P2 |
-| **Stooq** | `stooq.com/q/l/?s=^spx,^ndq,eurusd&f=sd2t2ohlcv&h&e=csv` | No | diario (EOD) | retorno diario índices S&P/Nasdaq/DAX, FX | P1 |
-| **open.er-api.com** | `open.er-api.com/v6/latest/USD` | No (~1.5k req/día) | diaria | backup FX, ~160 monedas | P2 |
-| **CoinGecko keyless** | `api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd` | No (~5 req/min IP compartida) | minutos | backup crypto + global market stats | P2 |
-| **yfinance/Yahoo** (unofficial) | `query1.finance.yahoo.com/v8/finance/chart/AAPL` | No | 15-20min delay | acciones/índices — OJO: scraping unofficial, ToS gris, rate-limit por IP | P2 |
+| API                             | Endpoint ejemplo                                                              | Key                           | Cadencia         | Oráculo propuesto                                                        | Pri |
+| ------------------------------- | ----------------------------------------------------------------------------- | ----------------------------- | ---------------- | ------------------------------------------------------------------------ | --- |
+| **Binance** ✅ ya corre         | `api.binance.com/api/v3/ticker/price?symbol=BTCUSDT`                          | No                            | segundos         | retorno 15min crypto (implementado)                                      | P0  |
+| **Frankfurter v2**              | `api.frankfurter.dev/v2/rates?base=uyu&quotes=usd,eur,brl`                    | No, sin cuotas                | 1-2 veces/día    | retorno diario USD/UYU (provider `bcu` = oficial uruguayo), EUR/USD      | P0  |
+| **Frankfurter BCU**             | `api.frankfurter.dev/v2/providers/bcu/rates`                                  | No                            | diaria           | idem, fuente primaria BCU                                                | P0  |
+| **gold-api.com**                | `gold-api.com/api/prices/XAU` (o similar)                                     | No, sin rate limit en spot    | segundos-minutos | retorno intradía oro XAU/USD, plata XAG                                  | P0  |
+| **xaus.com**                    | `xaus.com/api/v1/spot?currency=usd`                                           | No, 60 req/min                | ~60s cache       | XAU/USD + silver + gold/silver ratio + BTC en una llamada                | P0  |
+| **chartgoldprice.com**          | `chartgoldprice.com/api/data?history=gold`                                    | No, CORS, atribución          | 2 veces/día      | oro/plata diario + 6.5k puntos históricos                                | P1  |
+| **metalmetric.com**             | `metalmetric.com/api/gpt?action=spot_prices`                                  | No, 30 req/min                | 60s (COMEX/LBMA) | spot prices metales, melt value, GSR                                     | P1  |
+| **alyawmgold.com**              | `alyawmgold.com/api/v1/spot/latest?country=UY`? — países soportados verificar | No                            | ~30s             | oro en moneda local (¿UYU?)                                              | P2  |
+| **Stooq**                       | `stooq.com/q/l/?s=^spx,^ndq,eurusd&f=sd2t2ohlcv&h&e=csv`                      | No                            | diario (EOD)     | retorno diario índices S&P/Nasdaq/DAX, FX                                | P1  |
+| **open.er-api.com**             | `open.er-api.com/v6/latest/USD`                                               | No (~1.5k req/día)            | diaria           | backup FX, ~160 monedas                                                  | P2  |
+| **CoinGecko keyless**           | `api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd`         | No (~5 req/min IP compartida) | minutos          | backup crypto + global market stats                                      | P2  |
+| **yfinance/Yahoo** (unofficial) | `query1.finance.yahoo.com/v8/finance/chart/AAPL`                              | No                            | 15-20min delay   | acciones/índices — OJO: scraping unofficial, ToS gris, rate-limit por IP | P2  |
 
 **Nota Uruguay**: Frankfurter con `providers=bcu` da la cotización oficial del
 Banco Central del Uruguay (USD, EUR, BRL, UI incluida según cobertura).
@@ -40,31 +40,31 @@ se quiere evitar el agregador.
 
 ## ENVIRONMENT / GEOGRAPHY / SCIENCE
 
-| API | Endpoint ejemplo | Key | Cadencia | Oráculo propuesto | Pri |
-|---|---|---|---|---|---|
-| **Open-Meteo** | `api.open-meteo.com/v1/forecast?latitude=-34.9&longitude=-56.16&daily=temperature_2m_max` | No, 10k calls/día no-comercial | hourly models | temp máxima Montevideo mañana vs hoy — DomainType::Environment o Geography | P0 |
-| **Open-Meteo histórico** | mismo host `/v1/archive` | No | — | backtest de oráculos climáticos | P1 |
-| **USGS Earthquakes** | `earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` | No | ~1 min | # sismos M≥4.5 en últimas 24h, magnitud máx — DomainType::Geography | P0 |
-| **USGS FDSN** | `earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&...` | No | continuo | queries por región/magnitud — más flexible que feeds fijos | P1 |
-| **NASA NeoWs** | `api.nasa.gov/neo/rest/v1/feed?start_date=...&api_key=DEMO_KEY` | DEMO_KEY (30/h) o key gratis (1000/h) | diaria | distancia mínima de acercamiento asteroide → DomainType::Astronomy | P0 |
-| **JPL SBDB cad.api** | `ssd-api.jpl.nasa.gov/cad.api?dist-max=10LD` | No (público) | continuo | close approaches NEOs — más rico que NeoWs | P1 |
-| **NASA DONKI** | `api.nasa.gov/DONKI/FLR?startDate=...&api_key=DEMO_KEY` | DEMO_KEY | event-driven | # solar flares por clase/día — DomainType::Astronomy | P1 |
-| **NOAA SWPC** | `services.swpc.noaa.gov/products/noaa-planetary-k-index.json` | No | 3h (Kp), ~1min (solar wind) | Kp index / solar wind speed — clima espacial | P1 |
-| **PocketWorld** | `pocketworld.org/api/quakes`, `/api/volcanoes`, `/api/storms`, `/api/wildfires`, `/api/air-quality` | No, CORS abierto | 2-15min según fuente | agregador: una sola base para varios oráculos de desastres — DomainType::Environment | P1 |
-| **worldnaturaldisasters** | `worldnaturaldisasters.com/api/v1/events?type=earthquake&lite=1` | No, 120 req/min | 2-15min | eventos globales por tipo/severidad/país | P2 |
-| **ISS position** | `api.wheretheiss.at/v1/satellites/25544` | No | ~segundos | posición ISS — liviano, más demo que oráculo | P2 |
-| **UK Carbon Intensity** | `api.carbonintensity.org.uk/intensity` | No | 30min | intensidad carbono UK — solo UK, DomainType::EnergySystems pero geo-limitado | P2 |
-| **wheretheiss / spaceflightnews** | varios | No | variado | noticias espacio — no numérico | P2 |
+| API                               | Endpoint ejemplo                                                                                    | Key                                   | Cadencia                    | Oráculo propuesto                                                                    | Pri |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ | --- |
+| **Open-Meteo**                    | `api.open-meteo.com/v1/forecast?latitude=-34.9&longitude=-56.16&daily=temperature_2m_max`           | No, 10k calls/día no-comercial        | hourly models               | temp máxima Montevideo mañana vs hoy — DomainType::Environment o Geography           | P0  |
+| **Open-Meteo histórico**          | mismo host `/v1/archive`                                                                            | No                                    | —                           | backtest de oráculos climáticos                                                      | P1  |
+| **USGS Earthquakes**              | `earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson`                                 | No                                    | ~1 min                      | # sismos M≥4.5 en últimas 24h, magnitud máx — DomainType::Geography                  | P0  |
+| **USGS FDSN**                     | `earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&...`                                       | No                                    | continuo                    | queries por región/magnitud — más flexible que feeds fijos                           | P1  |
+| **NASA NeoWs**                    | `api.nasa.gov/neo/rest/v1/feed?start_date=...&api_key=DEMO_KEY`                                     | DEMO_KEY (30/h) o key gratis (1000/h) | diaria                      | distancia mínima de acercamiento asteroide → DomainType::Astronomy                   | P0  |
+| **JPL SBDB cad.api**              | `ssd-api.jpl.nasa.gov/cad.api?dist-max=10LD`                                                        | No (público)                          | continuo                    | close approaches NEOs — más rico que NeoWs                                           | P1  |
+| **NASA DONKI**                    | `api.nasa.gov/DONKI/FLR?startDate=...&api_key=DEMO_KEY`                                             | DEMO_KEY                              | event-driven                | # solar flares por clase/día — DomainType::Astronomy                                 | P1  |
+| **NOAA SWPC**                     | `services.swpc.noaa.gov/products/noaa-planetary-k-index.json`                                       | No                                    | 3h (Kp), ~1min (solar wind) | Kp index / solar wind speed — clima espacial                                         | P1  |
+| **PocketWorld**                   | `pocketworld.org/api/quakes`, `/api/volcanoes`, `/api/storms`, `/api/wildfires`, `/api/air-quality` | No, CORS abierto                      | 2-15min según fuente        | agregador: una sola base para varios oráculos de desastres — DomainType::Environment | P1  |
+| **worldnaturaldisasters**         | `worldnaturaldisasters.com/api/v1/events?type=earthquake&lite=1`                                    | No, 120 req/min                       | 2-15min                     | eventos globales por tipo/severidad/país                                             | P2  |
+| **ISS position**                  | `api.wheretheiss.at/v1/satellites/25544`                                                            | No                                    | ~segundos                   | posición ISS — liviano, más demo que oráculo                                         | P2  |
+| **UK Carbon Intensity**           | `api.carbonintensity.org.uk/intensity`                                                              | No                                    | 30min                       | intensidad carbono UK — solo UK, DomainType::EnergySystems pero geo-limitado         | P2  |
+| **wheretheiss / spaceflightnews** | varios                                                                                              | No                                    | variado                     | noticias espacio — no numérico                                                       | P2  |
 
 ## SPORTS
 
-| API | Endpoint ejemplo | Key | Cobertura | Oráculo propuesto | Pri |
-|---|---|---|---|---|---|
-| **ESPN hidden** | `site.api.espn.com/apis/site/v2/sports/soccer/{league}/scoreboard` | No, CORS `*` | NFL/NBA/MLB/NHL + soccer EPL/LaLiga/Bundesliga/SerieA/Ligue1 | resultado próximo partido — DomainType::Sports. **Caveat**: no cubre Primera División Uruguay ni CONMEBOL | P2 |
-| **TheSportsDB** | `thesportsdb.com/api/v1/json/123/...` | key pública `123` en path | multi-deporte | similar ESPN con key "pública" | P2 |
-| **OpenLigaDB** | `api.openligadb.de/getmatchdata/bl1/2026` | No | Bundesliga + ligas community | resultados Bundesliga — gratis pero solo fútbol alemán | P2 |
-| **openfootball** | GitHub JSON files | No (dominio público) | 8 ligas top-5 europeas 2026-27 | datasets estáticos de fixtures/resultados | P2 |
-| **Sportscore** | — | No, ~10k req/día, atribución | multi | alternativa ESPN | P2 |
+| API              | Endpoint ejemplo                                                   | Key                          | Cobertura                                                    | Oráculo propuesto                                                                                         | Pri |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --- |
+| **ESPN hidden**  | `site.api.espn.com/apis/site/v2/sports/soccer/{league}/scoreboard` | No, CORS `*`                 | NFL/NBA/MLB/NHL + soccer EPL/LaLiga/Bundesliga/SerieA/Ligue1 | resultado próximo partido — DomainType::Sports. **Caveat**: no cubre Primera División Uruguay ni CONMEBOL | P2  |
+| **TheSportsDB**  | `thesportsdb.com/api/v1/json/123/...`                              | key pública `123` en path    | multi-deporte                                                | similar ESPN con key "pública"                                                                            | P2  |
+| **OpenLigaDB**   | `api.openligadb.de/getmatchdata/bl1/2026`                          | No                           | Bundesliga + ligas community                                 | resultados Bundesliga — gratis pero solo fútbol alemán                                                    | P2  |
+| **openfootball** | GitHub JSON files                                                  | No (dominio público)         | 8 ligas top-5 europeas 2026-27                               | datasets estáticos de fixtures/resultados                                                                 | P2  |
+| **Sportscore**   | —                                                                  | No, ~10k req/día, atribución | multi                                                        | alternativa ESPN                                                                                          | P2  |
 
 **Caveat honesto**: ninguna API gratis sin key cubre el fútbol uruguayo
 (Primera División / selección). Si el dominio Sports importa para UY,
@@ -73,19 +73,19 @@ Sportmonks) o aceptar solo ligas europeas.
 
 ## NO son oráculos (contenido estático o requiere key)
 
-| API | Por qué no | Uso alternativo |
-|---|---|---|
-| Unsplash | Requiere key gratuita; fotos estáticas | Referencias visuales para media studio (images) |
-| Pexels | Requiere key gratuita | **Mejor que Unsplash para video** — fotos+videos gratis |
-| PokeAPI | Datos estáticos (stats pokemon) | Dataset de prueba / contenido Entertainment |
-| Rick and Morty | Personajes/episodios cuasi-estáticos | Contenido Entertainment / tests |
-| Chuck Norris | Chistes | Nada útil |
-| Quotes API | Citas estáticas | Nada |
-| RandomUser | Perfiles falsos | Tests/demos |
-| MealDB / CocktailDB | Recetas estáticas | Contenido food para Studio |
-| MovieDB | Requiere key; ratings cuasi-estáticos | Contenido Entertainment |
-| FakeStore / Platzi FakeStore | E-commerce ficticio | Demos de Studio (CRUD de prueba) |
-| NASA APOD | 1 foto/día, no numérico | Contenido diario opcional |
+| API                          | Por qué no                             | Uso alternativo                                         |
+| ---------------------------- | -------------------------------------- | ------------------------------------------------------- |
+| Unsplash                     | Requiere key gratuita; fotos estáticas | Referencias visuales para media studio (images)         |
+| Pexels                       | Requiere key gratuita                  | **Mejor que Unsplash para video** — fotos+videos gratis |
+| PokeAPI                      | Datos estáticos (stats pokemon)        | Dataset de prueba / contenido Entertainment             |
+| Rick and Morty               | Personajes/episodios cuasi-estáticos   | Contenido Entertainment / tests                         |
+| Chuck Norris                 | Chistes                                | Nada útil                                               |
+| Quotes API                   | Citas estáticas                        | Nada                                                    |
+| RandomUser                   | Perfiles falsos                        | Tests/demos                                             |
+| MealDB / CocktailDB          | Recetas estáticas                      | Contenido food para Studio                              |
+| MovieDB                      | Requiere key; ratings cuasi-estáticos  | Contenido Entertainment                                 |
+| FakeStore / Platzi FakeStore | E-commerce ficticio                    | Demos de Studio (CRUD de prueba)                        |
+| NASA APOD                    | 1 foto/día, no numérico                | Contenido diario opcional                               |
 
 ## Enfoque GLOBAL (corregido 2026-11-19)
 
@@ -101,7 +101,7 @@ no el centro del sistema. Los oráculos se diseñan como **grillas**:
   ZAR,KRW,...} = oráculos por economía emergente vs desarrollada.
   `providers=bcu` queda como uno más (UYU es cobertura local, no prioridad).
 - **Crypto**: Binance/CoinGecko listan cientos de pares → BTC, ETH, SOL,
-  + altcoins por capitalización = oráculos por liquidez/riesgo.
+  - altcoins por capitalización = oráculos por liquidez/riesgo.
 - **Metales/índices**: XAU, XAG, S&P, Nasdaq, DAX, Nikkei (Stooq) =
   oráculos por clase de activo y región.
 - **Desastres**: USGS/PocketWorld son globales por naturaleza — sismos,
@@ -117,16 +117,16 @@ existan, pero no sesga el diseño.
 
 ## Cadencia vs delay del oráculo
 
-| Fuente | Frecuencia | `BYEBUT_ORACLE_DELAY_SECS` sugerido |
-|---|---|---|
-| Binance crypto | segundos | 900 (15min) — ya corre |
-| gold-api / xaus spot | segundos-minutos | 900-3600 |
-| Open-Meteo forecast | modelos 1-6h | 86400 (24h — predecir mañana) |
-| USGS quakes | ~1min feeds | 3600-86400 (conteo diario) |
-| NeoWs / DONKI | diaria/eventos | 86400 |
-| Frankfurter FX | 1-2/día | 86400 (cierre a cierre) |
-| Stooq | EOD diario | 86400 |
-| ESPN scores | event-driven | 7200-21600 según deporte |
+| Fuente               | Frecuencia       | `BYEBUT_ORACLE_DELAY_SECS` sugerido |
+| -------------------- | ---------------- | ----------------------------------- |
+| Binance crypto       | segundos         | 900 (15min) — ya corre              |
+| gold-api / xaus spot | segundos-minutos | 900-3600                            |
+| Open-Meteo forecast  | modelos 1-6h     | 86400 (24h — predecir mañana)       |
+| USGS quakes          | ~1min feeds      | 3600-86400 (conteo diario)          |
+| NeoWs / DONKI        | diaria/eventos   | 86400                               |
+| Frankfurter FX       | 1-2/día          | 86400 (cierre a cierre)             |
+| Stooq                | EOD diario       | 86400                               |
+| ESPN scores          | event-driven     | 7200-21600 según deporte            |
 
 ## Roadmap oráculos propuesto
 
@@ -159,18 +159,18 @@ Implementado en `rust-prediction-sidecar/src/api/oracles/` (10 oráculos,
 trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
 `api/outcome_oracles.rs`). Endpoints verificados EN VIVO el 2026-11-19.
 
-| Oráculo | Estado | Scalar (`actual_impact`) | Notas / desviaciones |
-|---|---|---|---|
-| `finance_binance_btc` | ✅ migrado al grid | retorno % precio (delay 900s) | Id nuevo `finance_binance_btc`; records viejos `oracle="binance_*"` siguen resolviendo vía `matches_legacy`. |
-| `fx_frankfurter` | ✅ | retorno % del par USD→quote (86400s) | Usa **v2** `api.frankfurter.dev/v2/rates?base=USD&quotes=...` (array `{date,base,quote,rate}`). Quotes default EUR,JPY,BRL,INR,ZAR,GBP (`BYEBUT_ORACLE_FX_QUOTES`). |
-| `weather_openmeteo` | ✅ | delta °C = max real(target_date) − max forecast(hoy) (86400s) | Grilla de **9 ciudades** (NYC, London, Tokyo, São Paulo, Cape Town, Sydney, Dubai, CDMX, **Montevideo**). UNA llamada multi-location; actual vía `archive-api.open-meteo.com` (fallback forecast). Override: `BYEBUT_ORACLE_WEATHER_CITIES` = `name\|lat\|lon;...`. |
-| `metals_xau` | ✅ | retorno % spot USD/oz (3600s) | `xaus.com/api/v1/spot?currency=usd` verificado: `xau.price` + `silver_usd_oz` → instancias `XAUUSD` y `XAGUSD`. gold-api.com no hizo falta (fallback documentado en catálogo queda sin usar). |
-| `geo_usgs_quakes` | ✅ | conteo de sismos M≥4.5 en ventana [T, T+24h] | FDSN `format=geojson&minmagnitude=4.5&limit=20000`. reference_value = conteo trailing-24h. resolve_at = fin de ventana +6h buffer (catalogación USGS). |
-| `astro_neows` | ✅ | miss distance en **distancias lunares** (`miss_distance.lunar`) | DEMO_KEY con cooldown 1h en 429 (`BYEBUT_NASA_API_KEY` override). Elige el NEO de menor miss en feed 7d; resolve re-fetch ventana ±1d del approach y lee el miss del mismo `neo_id`. |
-| **`astro_donki_flares`** | ✅ **DESVIACIÓN** | conteo de flares clase **M/X por día UTC** | **DONKI migró el 2026-09-30**: `api.nasa.gov/DONKI/FLR` → 404. Nuevo endpoint oficial `ccmc.gsfc.nasa.gov/DONKI-API/get/FLR` — **sin api_key**. Target = mañana UTC; resolve_at = target 23:59 + 6h. |
-| `indices_stooq` | ⚠️ implementado, **upstream caído** | retorno % diario del Close (86400s) | `/q/l/` devuelve "page does not exist"/HTML desde 2026-11-19 (anti-bot); `/q/d/l/` tiene challenge JS. Oráculo fail-soft: skipea hasta que Stooq responda CSV o `BYEBUT_ORACLE_STOOQ_BASE` apunte a mirror. Symbols: `^spx,^ndq,^dji,^nkx,eurusd`. |
-| `space_swpc_kp` | ✅ | valor **Kp** del próximo slot 3h (0-9) | `noaa-planetary-k-index.json` (array de objetos `{time_tag,Kp,...}`). resolve = primera fila con `time_tag >` el último al predecir; si aún no publicó → retry. |
-| `disasters_pocketworld` | ✅ | conteo de eventos activos por categoría | `pocketworld.org/api/{volcanoes,storms,wildfires}` — shapes verificados: `volcanoes[]`, `storms[]`+`count`, `fires[]`. 3 specs por generación (volcanoes/storms/wildfires). |
+| Oráculo                  | Estado                              | Scalar (`actual_impact`)                                        | Notas / desviaciones                                                                                                                                                                                                                                                |
+| ------------------------ | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finance_binance_btc`    | ✅ migrado al grid                  | retorno % precio (delay 900s)                                   | Id nuevo `finance_binance_btc`; records viejos `oracle="binance_*"` siguen resolviendo vía `matches_legacy`.                                                                                                                                                        |
+| `fx_frankfurter`         | ✅                                  | retorno % del par USD→quote (86400s)                            | Usa **v2** `api.frankfurter.dev/v2/rates?base=USD&quotes=...` (array `{date,base,quote,rate}`). Quotes default EUR,JPY,BRL,INR,ZAR,GBP (`BYEBUT_ORACLE_FX_QUOTES`).                                                                                                 |
+| `weather_openmeteo`      | ✅                                  | delta °C = max real(target_date) − max forecast(hoy) (86400s)   | Grilla de **9 ciudades** (NYC, London, Tokyo, São Paulo, Cape Town, Sydney, Dubai, CDMX, **Montevideo**). UNA llamada multi-location; actual vía `archive-api.open-meteo.com` (fallback forecast). Override: `BYEBUT_ORACLE_WEATHER_CITIES` = `name\|lat\|lon;...`. |
+| `metals_xau`             | ✅                                  | retorno % spot USD/oz (3600s)                                   | `xaus.com/api/v1/spot?currency=usd` verificado: `xau.price` + `silver_usd_oz` → instancias `XAUUSD` y `XAGUSD`. gold-api.com no hizo falta (fallback documentado en catálogo queda sin usar).                                                                       |
+| `geo_usgs_quakes`        | ✅                                  | conteo de sismos M≥4.5 en ventana [T, T+24h]                    | FDSN `format=geojson&minmagnitude=4.5&limit=20000`. reference_value = conteo trailing-24h. resolve_at = fin de ventana +6h buffer (catalogación USGS).                                                                                                              |
+| `astro_neows`            | ✅                                  | miss distance en **distancias lunares** (`miss_distance.lunar`) | DEMO_KEY con cooldown 1h en 429 (`BYEBUT_NASA_API_KEY` override). Elige el NEO de menor miss en feed 7d; resolve re-fetch ventana ±1d del approach y lee el miss del mismo `neo_id`.                                                                                |
+| **`astro_donki_flares`** | ✅ **DESVIACIÓN**                   | conteo de flares clase **M/X por día UTC**                      | **DONKI migró el 2026-09-30**: `api.nasa.gov/DONKI/FLR` → 404. Nuevo endpoint oficial `ccmc.gsfc.nasa.gov/DONKI-API/get/FLR` — **sin api_key**. Target = mañana UTC; resolve_at = target 23:59 + 6h.                                                                |
+| `indices_stooq`          | ⚠️ implementado, **upstream caído** | retorno % diario del Close (86400s)                             | `/q/l/` devuelve "page does not exist"/HTML desde 2026-11-19 (anti-bot); `/q/d/l/` tiene challenge JS. Oráculo fail-soft: skipea hasta que Stooq responda CSV o `BYEBUT_ORACLE_STOOQ_BASE` apunte a mirror. Symbols: `^spx,^ndq,^dji,^nkx,eurusd`.                  |
+| `space_swpc_kp`          | ✅                                  | valor **Kp** del próximo slot 3h (0-9)                          | `noaa-planetary-k-index.json` (array de objetos `{time_tag,Kp,...}`). resolve = primera fila con `time_tag >` el último al predecir; si aún no publicó → retry.                                                                                                     |
+| `disasters_pocketworld`  | ✅                                  | conteo de eventos activos por categoría                         | `pocketworld.org/api/{volcanoes,storms,wildfires}` — shapes verificados: `volcanoes[]`, `storms[]`+`count`, `fires[]`. 3 specs por generación (volcanoes/storms/wildfires).                                                                                         |
 
 ### Notas de diseño del grid
 

@@ -1,54 +1,54 @@
 {
- "ok": true,
- "exec_ms": 4194,
- "wall_ms": 4226,
- "client_wall_ms": 6376,
- "err": null,
- "stages": {
-  "agent_execute": 4194,
-  "agent_instinct": 0,
-  "agent_perf_predict": 22,
-  "bridge_feedback": 0,
-  "cache_check": 0,
-  "cache_write": 0,
-  "nervio_intent": 0,
-  "post_hooks": 0,
-  "predictor": 7,
-  "routing": 0,
-  "step_timing_predict": 1,
-  "unattributed": 2
- },
- "result": {
-  "market_analysis_markdown": "[fast-path determinista — sin generación LLM] MarketAgent — Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.. Evidencia canónica (3 ejemplos):\n1. [research:fast_digest] P: innovacion disruptiva para plataforma ByeBut: usuario tiene un enjambre de agentes Rust, verificador factual FACtCHEC co → S: {\"degraded\":null,\"internal_context_used\":false,\"internal_examples_count\":0,\"mode\":\"fast_deterministic\",\"model\":\"none\",\"self_critique\":\"\",\"synthesis\":\"[fast-path determinista — sin interpretación LLM] Consulta: innovacion disruptiva para plataforma ByeBut: usuario tiene un enjambre de agentes Rust, v\n2. [doc:AGENTS.md] P: RAM-6 · AUTONOMÍA (cuándo interrumpir al humano) AGENTS.md **Interrumpís SOLO si**:\n\n1. Vas a borrar datos / force-push  → S: **Interrumpís SOLO si**:\n\n1. Vas a borrar datos / force-push / migrar irreversible / tocar billing / exponer secretos\n2. Hay dos arquitecturas incompatibles y ambas son razonables\n3. Falta un secreto que no está en `.env.example`\n4. El pedido contradice una invariante explícita del repo\n\n**Formato**\n3. [doc:docs/CAPABILITY_INVENTORY_2026-11-11.md] P: 7. TRAINING / IA DE AGENTES docs/CAPABILITY_INVENTORY_2026-11-11.md - **Dataset canónico**: `.agents/training/canonical/ → S: - **Dataset canónico**: `.agents/training/canonical/` — 16 archivos / ~910 records (MANIFEST.md). Dominios: codebase, cross_agent, fusion, operations, pricing, prompts, research, self_generated.\n- **Modelo**: Ollama `byebut-mistral` (CPU-only) + `CanonicalDataset::load_repo` (lee el dir en cada relo\n",
-  "mode": "fast_deterministic",
-  "next_steps": [
-   {
-    "action": "Encadenar con un agente complementario",
-    "hint": "Ver /api/v1/subagents/agents para el registry completo",
-    "via": "POST /api/v1/subagents/execute"
-   }
-  ],
-  "prediction_metadata": {
-   "confidence": 0.1,
-   "risk_level": "medium",
-   "suggested_action": "Proceed with monitoring",
-   "technical_debt_score": null
+  "ok": true,
+  "exec_ms": 4194,
+  "wall_ms": 4226,
+  "client_wall_ms": 6376,
+  "err": null,
+  "stages": {
+    "agent_execute": 4194,
+    "agent_instinct": 0,
+    "agent_perf_predict": 22,
+    "bridge_feedback": 0,
+    "cache_check": 0,
+    "cache_write": 0,
+    "nervio_intent": 0,
+    "post_hooks": 0,
+    "predictor": 7,
+    "routing": 0,
+    "step_timing_predict": 1,
+    "unattributed": 2
   },
-  "rag_examples": 3,
-  "simulated": false,
-  "stage_timings_ms": {
-   "agent_execute": 4194,
-   "agent_instinct": 0,
-   "agent_perf_predict": 22,
-   "bridge_feedback": 0,
-   "cache_check": 0,
-   "cache_write": 0,
-   "nervio_intent": 0,
-   "post_hooks": 0,
-   "predictor": 7,
-   "routing": 0,
-   "step_timing_predict": 1,
-   "unattributed": 2
+  "result": {
+    "market_analysis_markdown": "[fast-path determinista — sin generación LLM] MarketAgent — Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.. Evidencia canónica (3 ejemplos):\n1. [research:fast_digest] P: innovacion disruptiva para plataforma ByeBut: usuario tiene un enjambre de agentes Rust, verificador factual FACtCHEC co → S: {\"degraded\":null,\"internal_context_used\":false,\"internal_examples_count\":0,\"mode\":\"fast_deterministic\",\"model\":\"none\",\"self_critique\":\"\",\"synthesis\":\"[fast-path determinista — sin interpretación LLM] Consulta: innovacion disruptiva para plataforma ByeBut: usuario tiene un enjambre de agentes Rust, v\n2. [doc:AGENTS.md] P: RAM-6 · AUTONOMÍA (cuándo interrumpir al humano) AGENTS.md **Interrumpís SOLO si**:\n\n1. Vas a borrar datos / force-push  → S: **Interrumpís SOLO si**:\n\n1. Vas a borrar datos / force-push / migrar irreversible / tocar billing / exponer secretos\n2. Hay dos arquitecturas incompatibles y ambas son razonables\n3. Falta un secreto que no está en `.env.example`\n4. El pedido contradice una invariante explícita del repo\n\n**Formato**\n3. [doc:docs/CAPABILITY_INVENTORY_2026-11-11.md] P: 7. TRAINING / IA DE AGENTES docs/CAPABILITY_INVENTORY_2026-11-11.md - **Dataset canónico**: `.agents/training/canonical/ → S: - **Dataset canónico**: `.agents/training/canonical/` — 16 archivos / ~910 records (MANIFEST.md). Dominios: codebase, cross_agent, fusion, operations, pricing, prompts, research, self_generated.\n- **Modelo**: Ollama `byebut-mistral` (CPU-only) + `CanonicalDataset::load_repo` (lee el dir en cada relo\n",
+    "mode": "fast_deterministic",
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.1,
+      "risk_level": "medium",
+      "suggested_action": "Proceed with monitoring",
+      "technical_debt_score": null
+    },
+    "rag_examples": 3,
+    "simulated": false,
+    "stage_timings_ms": {
+      "agent_execute": 4194,
+      "agent_instinct": 0,
+      "agent_perf_predict": 22,
+      "bridge_feedback": 0,
+      "cache_check": 0,
+      "cache_write": 0,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 7,
+      "routing": 0,
+      "step_timing_predict": 1,
+      "unattributed": 2
+    }
   }
- }
 }

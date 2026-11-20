@@ -8,13 +8,14 @@ Estado real tras la limpieza de esta sesión. Complementa
 Hay **tres** servidores WS distintos; el problema era que los clientes
 apuntaban a puertos donde no existe el endpoint que esperan:
 
-| Server | Puerto | Protocolo | Estado |
-|---|---|---|---|
-| Express `FamilyChatWebSocket` (`server/services/websocketServer.ts`) | 8082 | JWT handshake + family chat | ✅ correcto, lo usa `useChildDevices` vía `NEXT_PUBLIC_WS_URL` |
-| Rust `ws-server` (bin del crate `rust-sidecar`, axum) | **8085** (nuevo) | `/ws` broadcast por `account_id`, `/landing/ws`, `POST /broadcast` | ✅ **agregado a `start-all-sidecars.ps1`** — antes no se deployaba |
-| Monolito :8080 (actix) | 8080 | solo `/ws/relay` (blind relay) | HTTP, no WS general |
+| Server                                                               | Puerto           | Protocolo                                                          | Estado                                                             |
+| -------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Express `FamilyChatWebSocket` (`server/services/websocketServer.ts`) | 8082             | JWT handshake + family chat                                        | ✅ correcto, lo usa `useChildDevices` vía `NEXT_PUBLIC_WS_URL`     |
+| Rust `ws-server` (bin del crate `rust-sidecar`, axum)                | **8085** (nuevo) | `/ws` broadcast por `account_id`, `/landing/ws`, `POST /broadcast` | ✅ **agregado a `start-all-sidecars.ps1`** — antes no se deployaba |
+| Monolito :8080 (actix)                                               | 8080             | solo `/ws/relay` (blind relay)                                     | HTTP, no WS general                                                |
 
 **Cambios:**
+
 - `scripts/setup/start-all-sidecars.ps1`: nueva entrada `rust-ws-server`
   (`Binary = 'ws-server'`, `WS_PORT=8085`, `WS_HOST=127.0.0.1`,
   health `GET :8085/health`). Puerto 8085 elegido: libre y sin colisión
@@ -65,12 +66,14 @@ arbitrario). Los endpoints que no existían se resolvieron así:
 ## 3. Limpieza de artefactos
 
 Eliminados del tracking git (`git rm`, recuperables en historia):
+
 - `rust-sidecar/execute_code_evolution.exe`
 - `rust-sidecar/predict_code_future.exe`
 - `landing-next/package-lock.json.backup`
 - `landing-next/package.json.backup`
 
 **Conservados a propósito:**
+
 - `rust-sidecar/deploy/rust-sidecar-release-20261002/` — snapshot de
   release trackeado (decisión del usuario pendiente, ~peso muerto).
 - `rust-sidecar/scripts/rustup-init.exe` — instalador de toolchain.

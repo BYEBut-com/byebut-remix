@@ -15,7 +15,7 @@
 
 **Resumen**:
 
-Un sistema computacional que cierra el ciclo completo *detectar → clasificar → autorizar → reparar → verificar → auditar* para servicios distribuidos, donde un agente autónomo de observabilidad convierte alertas de infraestructura en acciones de remediación gobernadas por una política de riesgo explícita de cuatro niveles.
+Un sistema computacional que cierra el ciclo completo _detectar → clasificar → autorizar → reparar → verificar → auditar_ para servicios distribuidos, donde un agente autónomo de observabilidad convierte alertas de infraestructura en acciones de remediación gobernadas por una política de riesgo explícita de cuatro niveles.
 
 La invención combina cinco mecanismos que operan en conjunto:
 
@@ -118,7 +118,7 @@ Los sistemas de observabilidad moderna (Prometheus + Alertmanager, Datadog, New 
 
 - **Categoría de producto**: AIOps / Autonomous SRE con governance — "AI SRE con aprobación humana granular".
 - **Mercado objetivo**: empresas que operan microservicios y no pueden o no quieren dar a un agente autonomía irrestricta sobre producción (fintech, healthcare, gobierno); MSPs que gestionan flotas de clientes.
-- **Diferenciador comercial**: es el único sistema donde la auto-remediación es *opt-in por nivel de riesgo* y cada acción destructiva queda ligada a una aprobación humana de un solo uso con audit trail — directamente vendible como feature de compliance.
+- **Diferenciador comercial**: es el único sistema donde la auto-remediación es _opt-in por nivel de riesgo_ y cada acción destructiva queda ligada a una aprobación humana de un solo uso con audit trail — directamente vendible como feature de compliance.
 - **Estado de implementación**: PROD — implementado y verificado en `rust-autonomous-sidecar` (:8084), con tests unitarios del clasificador y del gate, cola de aprobaciones expuesta vía API y UI.
 
 ---

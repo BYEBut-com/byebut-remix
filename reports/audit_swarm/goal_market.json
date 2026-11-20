@@ -3,5 +3,5 @@
   "domain": "docs",
   "auto_execute": true,
   "background": true,
-  "step_parameters": {"target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true}
+  "step_parameters": { "target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true }
 }

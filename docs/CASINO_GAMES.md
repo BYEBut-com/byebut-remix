@@ -32,11 +32,11 @@ El `SubagentOrchestrator` rutea automáticamente task_types que contengan
 
 ## Juegos implementados
 
-| Juego | Archivo | Matemática |
-|---|---|---|
-| Slots 5×3 | `games/slots.rs` | Simbolos ponderados, 5 paylines, wild+scatter, paytable entera. Configs: `default_olympus` (RTP sim ~0.952) y `default_classic` (~0.936) — calibradas por simulación 50k spins |
-| Ruleta europea | `games/roulette.rs` | 37 pockets, orden WHEEL_ORDER real, straight/red/black/even/odd/low/high/dozen/column |
-| Crash | `games/crash.rs` | `crash = max(1.00, (1-edge)/u)` con u∈(0,1]; centi-multipliers u64, house edge 1% default |
+| Juego          | Archivo             | Matemática                                                                                                                                                                     |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Slots 5×3      | `games/slots.rs`    | Simbolos ponderados, 5 paylines, wild+scatter, paytable entera. Configs: `default_olympus` (RTP sim ~0.952) y `default_classic` (~0.936) — calibradas por simulación 50k spins |
+| Ruleta europea | `games/roulette.rs` | 37 pockets, orden WHEEL_ORDER real, straight/red/black/even/odd/low/high/dozen/column                                                                                          |
+| Crash          | `games/crash.rs`    | `crash = max(1.00, (1-edge)/u)` con u∈(0,1]; centi-multipliers u64, house edge 1% default                                                                                      |
 
 ## Provably-fair (commit-reveal)
 
@@ -85,13 +85,13 @@ cableado en v1 — integración manual por ahora.
 
 `rust-autonomous-sidecar/src/subagents/casino_game_agent.rs`:
 
-| parameters.action | Endpoint | Notas |
-|---|---|---|
-| `generate` | POST /games/generate | requiere `prompt`; `game_type` opcional (auto-infer: ruleta/roulette→roulette, crash/avalanche/rocket→crash, resto→slots) |
-| `list` | GET /games | default si no hay prompt ni game_id |
-| `get` | GET /games/{id} | `reveal:true` expone server_seed |
-| `play` | POST /games/{id}/play | `game_id` + `bet` (+bets/cashout/client_seed/nonce) |
-| `verify` | POST /games/{id}/verify | reproduce un round por seeds |
+| parameters.action | Endpoint                | Notas                                                                                                                     |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `generate`        | POST /games/generate    | requiere `prompt`; `game_type` opcional (auto-infer: ruleta/roulette→roulette, crash/avalanche/rocket→crash, resto→slots) |
+| `list`            | GET /games              | default si no hay prompt ni game_id                                                                                       |
+| `get`             | GET /games/{id}         | `reveal:true` expone server_seed                                                                                          |
+| `play`            | POST /games/{id}/play   | `game_id` + `bet` (+bets/cashout/client_seed/nonce)                                                                       |
+| `verify`          | POST /games/{id}/verify | reproduce un round por seeds                                                                                              |
 
 ChainOrchestrator: un goal "creame un slot de temática X" puede encadenar
 `PlanningAgent → CasinoGameAgent(generate) → UnitTestAgent →
@@ -99,12 +99,12 @@ SemanticReviewAgent` vía `parameters.chain`.
 
 ## Go-to-market (B2B)
 
-| Segmento | Producto |
-|---|---|
-| Operadores licenciados | Juegos white-label: engine API + manifest + assets reskineables |
+| Segmento                   | Producto                                                              |
+| -------------------------- | --------------------------------------------------------------------- |
+| Operadores licenciados     | Juegos white-label: engine API + manifest + assets reskineables       |
 | Streamers / casinos crypto | Minijuegos con marca propia — provably-fair es requisito del segmento |
-| Social apps play-money | Catálogo de juegos (sin fricción legal) |
-| Agregadores | Contenido vía API de catálogo |
+| Social apps play-money     | Catálogo de juegos (sin fricción legal)                               |
+| Agregadores                | Contenido vía API de catálogo                                         |
 
 El demo play-money propio (futura UI) es el escaparate; el paquete
 manifest+engine es el SKU.

@@ -35,7 +35,7 @@ cliente → :8092 (Actix) → auth/quota → RunnerPool → llama-server :19100+
   `BYEBUT_LLM_MAX_RUNNERS` (default 2), idle-evict cada 60s tras
   `BYEBUT_LLM_IDLE_SECS` (default 1800). `kill_on_drop` evita huérfanos.
 - **Registry**: lee los manifests OCI de `~/.ollama/models/{manifests,
-  manifests-v2}` — el layer `image.model` apunta al blob `.gguf` (cero copia
+manifests-v2}` — el layer `image.model` apunta al blob `.gguf` (cero copia
   de pesos). Extrae también capas `image.system` (system prompt),
   `image.params` (num_predict, temperature, top_p, top_k, stop) e
   `image.template`. Suma `.gguf` sueltos de `BYEBUT_LLM_MODELS_DIR`.
@@ -52,20 +52,20 @@ cliente → :8092 (Actix) → auth/quota → RunnerPool → llama-server :19100+
 
 ### Protocolo Ollama (drop-in)
 
-| Endpoint | Notas |
-|---|---|
-| `GET /api/tags` | Lista modelos (shape Ollama + bloque `byebut` extra) |
+| Endpoint             | Notas                                                                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/tags`      | Lista modelos (shape Ollama + bloque `byebut` extra)                                                                                                                                                        |
 | `POST /api/generate` | `{model, prompt, system?, stream?, raw?, options}`. No-raw → chat completions (template instruct, paridad con Ollama `raw=false`); `raw:true` → `/completion` pelado. Stream = NDJSON con campo `response`. |
-| `POST /api/chat` | `{model, messages[], stream?, options}` → `/v1/chat/completions`. Stream = NDJSON con `message.content`. |
-| `POST /api/embed` | `{model, input: string\|[string]}` → `{embeddings: [[...]]}` |
+| `POST /api/chat`     | `{model, messages[], stream?, options}` → `/v1/chat/completions`. Stream = NDJSON con `message.content`.                                                                                                    |
+| `POST /api/embed`    | `{model, input: string\|[string]}` → `{embeddings: [[...]]}`                                                                                                                                                |
 
 ### Superficie propia `/api/v1`
 
-| Endpoint | Auth | Notas |
-|---|---|---|
-| `GET /health` `/live` `/ready` `/metrics` | público | Prometheus text en `/metrics` |
-| `GET /api/v1/models` | público | Registry detallado + runner_port por modelo |
-| `GET /api/v1/usage` | API key | Uso hoy + history 7 días de la key |
+| Endpoint                                     | Auth          | Notas                                             |
+| -------------------------------------------- | ------------- | ------------------------------------------------- |
+| `GET /health` `/live` `/ready` `/metrics`    | público       | Prometheus text en `/metrics`                     |
+| `GET /api/v1/models`                         | público       | Registry detallado + runner_port por modelo       |
+| `GET /api/v1/usage`                          | API key       | Uso hoy + history 7 días de la key                |
 | `POST/GET/DELETE /api/v1/admin/keys[/{key}]` | `x-admin-key` | Gestión de keys (requiere `BYEBUT_LLM_ADMIN_KEY`) |
 
 ## Auth y billing
@@ -84,22 +84,22 @@ cliente → :8092 (Actix) → auth/quota → RunnerPool → llama-server :19100+
 
 ## Variables de entorno
 
-| Var | Default | Qué hace |
-|---|---|---|
-| `BYEBUT_LLM_SIDECAR_PORT` | `8092` | Puerto del sidecar |
-| `BYEBUT_LLM_SIDECAR_HOST` | `127.0.0.1` | Bind |
-| `LLAMA_SERVER_BIN` | bundled de Ollama | Path a llama-server.exe |
-| `OLLAMA_MODELS` | `~/.ollama/models` | Raíz de manifests/blobs |
-| `BYEBUT_LLM_MODELS_DIR` | — | .gguf sueltos extra |
-| `BYEBUT_LLM_MAX_RUNNERS` | `2` | Runners simultáneos (LRU) |
-| `BYEBUT_LLM_CTX` | `8192` | ctx-size por runner |
-| `BYEBUT_LLM_RUNNER_PORT_BASE` | `19100` | Puerto base runners |
-| `BYEBUT_LLM_RUNNER_READY_SECS` | `300` | Timeout carga de modelo |
-| `BYEBUT_LLM_IDLE_SECS` | `1800` | Idle-evict (0=never) |
-| `BYEBUT_LLM_DB` | `llm_sidecar.db` | SQLite |
-| `BYEBUT_LLM_API_KEYS` | — | Bootstrap keys `key:plan` |
-| `BYEBUT_LLM_ADMIN_KEY` | — | Habilita admin de keys |
-| `BYEBUT_LLM_EMBED_MODELS` | — | Fuerza kind=embed por nombre |
+| Var                            | Default            | Qué hace                     |
+| ------------------------------ | ------------------ | ---------------------------- |
+| `BYEBUT_LLM_SIDECAR_PORT`      | `8092`             | Puerto del sidecar           |
+| `BYEBUT_LLM_SIDECAR_HOST`      | `127.0.0.1`        | Bind                         |
+| `LLAMA_SERVER_BIN`             | bundled de Ollama  | Path a llama-server.exe      |
+| `OLLAMA_MODELS`                | `~/.ollama/models` | Raíz de manifests/blobs      |
+| `BYEBUT_LLM_MODELS_DIR`        | —                  | .gguf sueltos extra          |
+| `BYEBUT_LLM_MAX_RUNNERS`       | `2`                | Runners simultáneos (LRU)    |
+| `BYEBUT_LLM_CTX`               | `8192`             | ctx-size por runner          |
+| `BYEBUT_LLM_RUNNER_PORT_BASE`  | `19100`            | Puerto base runners          |
+| `BYEBUT_LLM_RUNNER_READY_SECS` | `300`              | Timeout carga de modelo      |
+| `BYEBUT_LLM_IDLE_SECS`         | `1800`             | Idle-evict (0=never)         |
+| `BYEBUT_LLM_DB`                | `llm_sidecar.db`   | SQLite                       |
+| `BYEBUT_LLM_API_KEYS`          | —                  | Bootstrap keys `key:plan`    |
+| `BYEBUT_LLM_ADMIN_KEY`         | —                  | Habilita admin de keys       |
+| `BYEBUT_LLM_EMBED_MODELS`      | —                  | Fuerza kind=embed por nombre |
 
 ## Uso
 
@@ -131,8 +131,8 @@ Ollama sigue corriendo en paralelo — rollback = volver la URL.
   (ej. `code_generation` → `qwen2.5-coder:7b`, `embed` → `nomic-embed-text`,
   default → `byebut-mistral`). Override por env `BYEBUT_LLM_ROUTE_<KEY>`.
 - `GET /api/v1/billing/plans` + `POST /billing/checkout` + `POST /billing/webhook`
-  + `GET /billing/usage-cost` → billing MP por tokens (patrón factcheck;
-  sin `BYEBUT_MP_ACCESS_TOKEN` → 503 honesto).
+  - `GET /billing/usage-cost` → billing MP por tokens (patrón factcheck;
+    sin `BYEBUT_MP_ACCESS_TOKEN` → 503 honesto).
 - **Consumidores cableados por env** (2026-11-19): `OllamaConfig::default()`
   en rust-shared-modules, `ollama_inference.rs`/`unified_engine.rs` de
   prediction, `unified_prediction_engine.rs`/`ollama_client.rs`/

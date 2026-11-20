@@ -1,1 +1,262 @@
-{"success":true,"task_id":"b5a28fa1-a85a-44ea-9dcb-63cde1464e1b","agent_name":"ObservabilityAgent","result":{"agent":"ObservabilityAgent","agent_events":{"by_event":{"agent.completed":40},"recent_events":[{"agent_name":"RepoInspectorAgent","event":"agent.completed","execution_time_ms":5840,"source":"rust-autonomous-sidecar","success":false,"task_type":"repo_inspect","timestamp":"2026-11-18T23:46:58.909435300+00:00"},{"agent_name":"SemanticReviewAgent","event":"agent.completed","execution_time_ms":25,"source":"rust-autonomous-sidecar","success":true,"task_type":"semantic_review","timestamp":"2026-11-18T23:46:57.414915800+00:00"},{"agent_name":"SecurityAgent","event":"agent.completed","execution_time_ms":19,"source":"rust-autonomous-sidecar","success":true,"task_type":"security_scan","timestamp":"2026-11-18T23:46:56.390148800+00:00"},{"agent_name":"SecurityTestAgent","event":"agent.completed","execution_time_ms":8884,"source":"rust-autonomous-sidecar","success":false,"task_type":"security_test","timestamp":"2026-11-18T23:45:47.072291300+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2272,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T23:45:25.130977100+00:00"},{"agent_name":"UnitTestAgent","event":"agent.completed","execution_time_ms":110860,"source":"rust-autonomous-sidecar","success":false,"task_type":"unit_test","timestamp":"2026-11-18T23:45:04.506805+00:00"},{"agent_name":"PredictionValidationAgent","event":"agent.completed","execution_time_ms":43209,"source":"rust-autonomous-sidecar","success":true,"task_type":"validate_predictors","timestamp":"2026-11-18T23:43:00.061905+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2211,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T23:41:59.501515600+00:00"},{"agent_name":"UnitTestAgent","event":"agent.completed","execution_time_ms":600122,"source":"rust-autonomous-sidecar","success":false,"task_type":"unit_test","timestamp":"2026-11-18T23:41:36.670509800+00:00"},{"agent_name":"PredictionValidationAgent","event":"agent.completed","execution_time_ms":16494,"source":"rust-autonomous-sidecar","success":true,"task_type":"validate_predictors","timestamp":"2026-11-18T23:31:20.880816600+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2344,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T23:26:15.416527600+00:00"},{"agent_name":"UnitTestAgent","event":"agent.completed","execution_time_ms":125564,"source":"rust-autonomous-sidecar","success":true,"task_type":"unit_test","timestamp":"2026-11-18T23:25:57.691322800+00:00"},{"agent_name":"PredictionValidationAgent","event":"agent.completed","execution_time_ms":159636,"source":"rust-autonomous-sidecar","success":true,"task_type":"validate_predictors","timestamp":"2026-11-18T23:23:33.608620700+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2256,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T23:11:24.780671500+00:00"},{"agent_name":"UnitTestAgent","event":"agent.completed","execution_time_ms":3290,"source":"rust-autonomous-sidecar","success":true,"task_type":"unit_test","timestamp":"2026-11-18T23:11:09.888126600+00:00"},{"agent_name":"PredictionValidationAgent","event":"agent.completed","execution_time_ms":1368,"source":"rust-autonomous-sidecar","success":true,"task_type":"validate_predictors","timestamp":"2026-11-18T23:10:53.390599800+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2034,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T23:01:23.816202500+00:00"},{"agent_name":"UnitTestAgent","event":"agent.completed","execution_time_ms":4224,"source":"rust-autonomous-sidecar","success":true,"task_type":"unit_test","timestamp":"2026-11-18T23:01:09.789211500+00:00"},{"agent_name":"PredictionValidationAgent","event":"agent.completed","execution_time_ms":1490,"source":"rust-autonomous-sidecar","success":true,"task_type":"validate_predictors","timestamp":"2026-11-18T23:00:53.473927500+00:00"},{"agent_name":"WiringAuditAgent","event":"agent.completed","execution_time_ms":2044,"source":"rust-autonomous-sidecar","success":false,"task_type":"wiring_audit","timestamp":"2026-11-18T22:53:06.736708800+00:00"}],"stream":"byebut:agent_events","timestamp":"2026-11-18T23:47:04.728416+00:00","top_failing_agents":[{"agent":"WiringAuditAgent","avg_ms":2188.6666666666665,"executions":9,"failure_rate":1.0,"failures":9,"last_event_at":"2026-11-18T23:45:25.130977100+00:00","successes":0},{"agent":"RepoInspectorAgent","avg_ms":2026.6666666666667,"executions":3,"failure_rate":0.3333333333333333,"failures":1,"last_event_at":"2026-11-18T23:46:58.909435300+00:00","successes":2},{"agent":"UnitTestAgent","avg_ms":108791.66666666667,"executions":9,"failure_rate":0.3333333333333333,"failures":3,"last_event_at":"2026-11-18T23:45:04.506805+00:00","successes":6},{"agent":"PredictionValidationAgent","avg_ms":196941.11111111112,"executions":9,"failure_rate":0.0,"failures":0,"last_event_at":"2026-11-18T23:43:00.061905+00:00","successes":9}],"total_events":40},"alertmanager":{"active_alerts":0,"by_severity":{},"reachable":false,"url":"http://127.0.0.1:9093"},"alerts":{"findings":[],"reported":0,"truncated":false},"auto_dispatch":{"enabled":false,"hint":"auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on habilita nivel 1: solo diagnósticos read-only de alertas critical"},"mode":"full","next_steps":[{"action":"Encadenar con un agente complementario","hint":"Ver /api/v1/subagents/agents para el registry completo","via":"POST /api/v1/subagents/execute"}],"repair_dispatch":{"enabled":false,"hint":"repair_autodispatch=true o BYEBUT_REPAIR_AUTODISPATCH=on habilita nivel 2: restart_sidecar vía ServiceGuardianAgent (con circuit breaker)"},"suggested_tasks":[],"timestamp":"2026-11-18T23:47:02.457732+00:00"},"execution_time_ms":2274,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "b5a28fa1-a85a-44ea-9dcb-63cde1464e1b",
+  "agent_name": "ObservabilityAgent",
+  "result": {
+    "agent": "ObservabilityAgent",
+    "agent_events": {
+      "by_event": { "agent.completed": 40 },
+      "recent_events": [
+        {
+          "agent_name": "RepoInspectorAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 5840,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "repo_inspect",
+          "timestamp": "2026-11-18T23:46:58.909435300+00:00"
+        },
+        {
+          "agent_name": "SemanticReviewAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 25,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "semantic_review",
+          "timestamp": "2026-11-18T23:46:57.414915800+00:00"
+        },
+        {
+          "agent_name": "SecurityAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 19,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "security_scan",
+          "timestamp": "2026-11-18T23:46:56.390148800+00:00"
+        },
+        {
+          "agent_name": "SecurityTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 8884,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "security_test",
+          "timestamp": "2026-11-18T23:45:47.072291300+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2272,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T23:45:25.130977100+00:00"
+        },
+        {
+          "agent_name": "UnitTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 110860,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "unit_test",
+          "timestamp": "2026-11-18T23:45:04.506805+00:00"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 43209,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "validate_predictors",
+          "timestamp": "2026-11-18T23:43:00.061905+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2211,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T23:41:59.501515600+00:00"
+        },
+        {
+          "agent_name": "UnitTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 600122,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "unit_test",
+          "timestamp": "2026-11-18T23:41:36.670509800+00:00"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 16494,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "validate_predictors",
+          "timestamp": "2026-11-18T23:31:20.880816600+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2344,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T23:26:15.416527600+00:00"
+        },
+        {
+          "agent_name": "UnitTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 125564,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "unit_test",
+          "timestamp": "2026-11-18T23:25:57.691322800+00:00"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 159636,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "validate_predictors",
+          "timestamp": "2026-11-18T23:23:33.608620700+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2256,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T23:11:24.780671500+00:00"
+        },
+        {
+          "agent_name": "UnitTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 3290,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "unit_test",
+          "timestamp": "2026-11-18T23:11:09.888126600+00:00"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 1368,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "validate_predictors",
+          "timestamp": "2026-11-18T23:10:53.390599800+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2034,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T23:01:23.816202500+00:00"
+        },
+        {
+          "agent_name": "UnitTestAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 4224,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "unit_test",
+          "timestamp": "2026-11-18T23:01:09.789211500+00:00"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 1490,
+          "source": "rust-autonomous-sidecar",
+          "success": true,
+          "task_type": "validate_predictors",
+          "timestamp": "2026-11-18T23:00:53.473927500+00:00"
+        },
+        {
+          "agent_name": "WiringAuditAgent",
+          "event": "agent.completed",
+          "execution_time_ms": 2044,
+          "source": "rust-autonomous-sidecar",
+          "success": false,
+          "task_type": "wiring_audit",
+          "timestamp": "2026-11-18T22:53:06.736708800+00:00"
+        }
+      ],
+      "stream": "byebut:agent_events",
+      "timestamp": "2026-11-18T23:47:04.728416+00:00",
+      "top_failing_agents": [
+        {
+          "agent": "WiringAuditAgent",
+          "avg_ms": 2188.6666666666665,
+          "executions": 9,
+          "failure_rate": 1.0,
+          "failures": 9,
+          "last_event_at": "2026-11-18T23:45:25.130977100+00:00",
+          "successes": 0
+        },
+        {
+          "agent": "RepoInspectorAgent",
+          "avg_ms": 2026.6666666666667,
+          "executions": 3,
+          "failure_rate": 0.3333333333333333,
+          "failures": 1,
+          "last_event_at": "2026-11-18T23:46:58.909435300+00:00",
+          "successes": 2
+        },
+        {
+          "agent": "UnitTestAgent",
+          "avg_ms": 108791.66666666667,
+          "executions": 9,
+          "failure_rate": 0.3333333333333333,
+          "failures": 3,
+          "last_event_at": "2026-11-18T23:45:04.506805+00:00",
+          "successes": 6
+        },
+        {
+          "agent": "PredictionValidationAgent",
+          "avg_ms": 196941.11111111112,
+          "executions": 9,
+          "failure_rate": 0.0,
+          "failures": 0,
+          "last_event_at": "2026-11-18T23:43:00.061905+00:00",
+          "successes": 9
+        }
+      ],
+      "total_events": 40
+    },
+    "alertmanager": {
+      "active_alerts": 0,
+      "by_severity": {},
+      "reachable": false,
+      "url": "http://127.0.0.1:9093"
+    },
+    "alerts": { "findings": [], "reported": 0, "truncated": false },
+    "auto_dispatch": {
+      "enabled": false,
+      "hint": "auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on habilita nivel 1: solo diagnósticos read-only de alertas critical"
+    },
+    "mode": "full",
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "repair_dispatch": {
+      "enabled": false,
+      "hint": "repair_autodispatch=true o BYEBUT_REPAIR_AUTODISPATCH=on habilita nivel 2: restart_sidecar vía ServiceGuardianAgent (con circuit breaker)"
+    },
+    "suggested_tasks": [],
+    "timestamp": "2026-11-18T23:47:02.457732+00:00"
+  },
+  "execution_time_ms": 2274,
+  "error": null,
+  "error_code": null
+}

@@ -51,12 +51,12 @@ npm run ground-truth -- --json        # solo resumen JSON a stdout
 
 El loop completo del swarm ya produce los insumos que este engine consume:
 
-| Agente | Aporta |
-|---|---|
-| `WiringAuditAgent` / `scripts/wiring-audit/audit-wiring.mjs` | S3 — rutas, huérfanos, env vars |
-| `EnvMeshAgent` / `scripts/envmesh/audit-env.mjs` | S4 — variables sin definir |
-| `DocFreshnessAgent` | S5 — docs stale/rotos |
-| `GuardianBriefingAgent` | agrega todo en `briefing-latest.json` cada 6h |
+| Agente                                                       | Aporta                                        |
+| ------------------------------------------------------------ | --------------------------------------------- |
+| `WiringAuditAgent` / `scripts/wiring-audit/audit-wiring.mjs` | S3 — rutas, huérfanos, env vars               |
+| `EnvMeshAgent` / `scripts/envmesh/audit-env.mjs`             | S4 — variables sin definir                    |
+| `DocFreshnessAgent`                                          | S5 — docs stale/rotos                         |
+| `GuardianBriefingAgent`                                      | agrega todo en `briefing-latest.json` cada 6h |
 
 Para correr el loop completo end-to-end:
 
@@ -82,11 +82,11 @@ npm run ground-truth:loop   # agentes → wiring-contract → gate → collect �
 machine-readable** y un **trinquete**: la deuda de conexiones solo puede
 bajar, nunca subir.
 
-| Pieza | Qué hace |
-|---|---|
+| Pieza                | Qué hace                                                                                                                                                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `build-contract.mjs` | Lee el último `wiring-audit-*.json` → `reports/wiring-contract-latest.json`. Detecta **archivos candidatos a poda** (todos sus `pub` items son huérfanos) y los agrupa en waves por directorio (`prune_plan`). Ojo: el audit capa la lista de huérfanos en 200/sidecar; el total real sale de `orphan_count`. |
-| `gate.mjs` | Compara el contrato contra `baseline.json`. Exit 1 si `rust_orphans_total`, `express_routes_uncalled`, `env_vars_missing` o `dead_file_candidates` SUBEN, o si `frontend_calls_missing_backend > 0`. Si bajan, sugiere `--update`. |
-| `baseline.json` | El techo de deuda actual (7.340 huérfanos, 1.937 rutas sin consumidor, 267 env vars). Versionado en git. |
+| `gate.mjs`           | Compara el contrato contra `baseline.json`. Exit 1 si `rust_orphans_total`, `express_routes_uncalled`, `env_vars_missing` o `dead_file_candidates` SUBEN, o si `frontend_calls_missing_backend > 0`. Si bajan, sugiere `--update`.                                                                            |
+| `baseline.json`      | El techo de deuda actual (7.340 huérfanos, 1.937 rutas sin consumidor, 267 env vars). Versionado en git.                                                                                                                                                                                                      |
 
 Uso:
 

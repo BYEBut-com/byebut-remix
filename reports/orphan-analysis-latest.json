@@ -5084,12 +5084,7 @@
       },
       {
         "name": "record_feedback",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules",
-          "byebut-lab"
-        ],
+        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules", "byebut-lab"],
         "crate_count": 4
       },
       {
@@ -5164,22 +5159,12 @@
       },
       {
         "name": "VulnerabilitySeverity",
-        "crates": [
-          "rust-sidecar",
-          "rust-prediction-sidecar",
-          "rust-shared-modules",
-          "byebut-lab"
-        ],
+        "crates": ["rust-sidecar", "rust-prediction-sidecar", "rust-shared-modules", "byebut-lab"],
         "crate_count": 4
       },
       {
         "name": "Result",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-autonomous-sidecar",
-          "byebut-lab"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-autonomous-sidecar", "byebut-lab"],
         "crate_count": 4
       },
       {
@@ -5294,110 +5279,62 @@
       },
       {
         "name": "config",
-        "crates": [
-          "rust-sidecar",
-          "rust-shared-modules",
-          "rust-patent-forge"
-        ],
+        "crates": ["rust-sidecar", "rust-shared-modules", "rust-patent-forge"],
         "crate_count": 3
       },
       {
         "name": "Priority",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "register",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-autonomous-sidecar"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-autonomous-sidecar"],
         "crate_count": 3
       },
       {
         "name": "configure",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-prediction-sidecar"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-prediction-sidecar"],
         "crate_count": 3
       },
       {
         "name": "calculate_savings",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "generate_report",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "CircuitBreaker",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "RateLimiter",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-patent-forge"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-patent-forge"],
         "crate_count": 3
       },
       {
         "name": "success",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "failure",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "PerformanceMetrics",
-        "crates": [
-          "rust-sidecar",
-          "rust-prediction-sidecar",
-          "rust-shared-modules"
-        ],
+        "crates": ["rust-sidecar", "rust-prediction-sidecar", "rust-shared-modules"],
         "crate_count": 3
       },
       {
         "name": "health",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-prediction-sidecar"
-        ],
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-prediction-sidecar"],
         "crate_count": 3
       }
     ]

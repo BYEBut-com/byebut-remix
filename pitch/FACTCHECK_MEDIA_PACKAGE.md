@@ -28,21 +28,21 @@ nativo + precio de entrada 3–10× menor.
 **"Auditoría de Desinformación"** — usamos la API en lote sobre el archivo del
 medio y entregamos:
 
-| Entregable | Descripción |
-|---|---|
-| Reporte de veracidad | % de claims verificados/contradichos por sección, autor y período |
-| Mapa de riesgo | Temas y fuentes con mayor tasa de contradicción |
-| ClaimReview pack | Marcup JSON-LD listo para publicar en sus artículos |
+| Entregable               | Descripción                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| Reporte de veracidad     | % de claims verificados/contradichos por sección, autor y período                                |
+| Mapa de riesgo           | Temas y fuentes con mayor tasa de contradicción                                                  |
+| ClaimReview pack         | Marcup JSON-LD listo para publicar en sus artículos                                              |
 | Recomendación de proceso | Dónde integrar verificación pre-publicación (nuestro factcheck_gate ya existe para 5 conectores) |
 
 **Precios**:
 
-| Tier | Precio | Incluye |
-|---|---|---|
-| Auditoría puntual | **$1.500** | 500 claims del archivo + reporte + 1 sesión de resultados |
-| Retainer mensual | **$800/mes** | 2.000 claims/mes + monitoreo + actualizaciones |
-| API Business | **$299/mes** | self-serve, 10K verificaciones/día |
-| Bundle auditoría+API | **$1.200 primer mes** | auditoría completa + 3 meses Business |
+| Tier                 | Precio                | Incluye                                                   |
+| -------------------- | --------------------- | --------------------------------------------------------- |
+| Auditoría puntual    | **$1.500**            | 500 claims del archivo + reporte + 1 sesión de resultados |
+| Retainer mensual     | **$800/mes**          | 2.000 claims/mes + monitoreo + actualizaciones            |
+| API Business         | **$299/mes**          | self-serve, 10K verificaciones/día                        |
+| Bundle auditoría+API | **$1.200 primer mes** | auditoría completa + 3 meses Business                     |
 
 ## 3. Script de outreach (copiar/pegar, adaptar)
 
@@ -80,9 +80,9 @@ medio y entregamos:
 
 ## 6. Métricas de éxito del wedge
 
-| Hito | Target |
-|---|---|
-| Auditorías gratuitas entregadas | 10 |
-| Conversión a retainer | 20% (2 clientes) |
-| MRR al mes 3 | $1.600–3.200 |
-| Clientes API Business | 2–3 |
+| Hito                            | Target           |
+| ------------------------------- | ---------------- |
+| Auditorías gratuitas entregadas | 10               |
+| Conversión a retainer           | 20% (2 clientes) |
+| MRR al mes 3                    | $1.600–3.200     |
+| Clientes API Business           | 2–3              |

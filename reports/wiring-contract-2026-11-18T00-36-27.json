@@ -56,9 +56,7 @@
         "file": "rust-sidecar-core/src/modules/co2_tracker.rs",
         "orphan_items": 91,
         "pub_items": 96,
-        "sidecars": [
-          "rust-sidecar-core"
-        ],
+        "sidecars": ["rust-sidecar-core"],
         "top_dir": "rust-sidecar-core/src/modules",
         "dead_file_candidate": false
       },
@@ -66,9 +64,7 @@
         "file": "rust-sidecar/src/api/agent.rs",
         "orphan_items": 68,
         "pub_items": 71,
-        "sidecars": [
-          "rust-sidecar"
-        ],
+        "sidecars": ["rust-sidecar"],
         "top_dir": "rust-sidecar/src/api",
         "dead_file_candidate": false
       },
@@ -76,9 +72,7 @@
         "file": "rust-prediction-sidecar/src/api/predictions.rs",
         "orphan_items": 39,
         "pub_items": 44,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/api",
         "dead_file_candidate": false
       },
@@ -86,9 +80,7 @@
         "file": "rust-sidecar/src/agent_interface/chat_interface.rs",
         "orphan_items": 29,
         "pub_items": 33,
-        "sidecars": [
-          "rust-sidecar"
-        ],
+        "sidecars": ["rust-sidecar"],
         "top_dir": "rust-sidecar/src/agent_interface",
         "dead_file_candidate": false
       },
@@ -96,9 +88,7 @@
         "file": "rust-sidecar-core/src/modules/auth.rs",
         "orphan_items": 26,
         "pub_items": 28,
-        "sidecars": [
-          "rust-sidecar-core"
-        ],
+        "sidecars": ["rust-sidecar-core"],
         "top_dir": "rust-sidecar-core/src/modules",
         "dead_file_candidate": false
       },
@@ -106,9 +96,7 @@
         "file": "rust-autonomous-sidecar/src/advanced_patterns.rs",
         "orphan_items": 25,
         "pub_items": 29,
-        "sidecars": [
-          "rust-autonomous-sidecar"
-        ],
+        "sidecars": ["rust-autonomous-sidecar"],
         "top_dir": "rust-autonomous-sidecar/src",
         "dead_file_candidate": false
       },
@@ -116,9 +104,7 @@
         "file": "rust-prediction-sidecar/src/api/domain_predictors.rs",
         "orphan_items": 22,
         "pub_items": 25,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/api",
         "dead_file_candidate": false
       },
@@ -126,9 +112,7 @@
         "file": "rust-sidecar/src/analysis/sed_report.rs",
         "orphan_items": 20,
         "pub_items": 20,
-        "sidecars": [
-          "rust-sidecar"
-        ],
+        "sidecars": ["rust-sidecar"],
         "top_dir": "rust-sidecar/src/analysis",
         "dead_file_candidate": true
       },
@@ -136,9 +120,7 @@
         "file": "rust-sidecar-core/src/error.rs",
         "orphan_items": 18,
         "pub_items": 21,
-        "sidecars": [
-          "rust-sidecar-core"
-        ],
+        "sidecars": ["rust-sidecar-core"],
         "top_dir": "rust-sidecar-core/src",
         "dead_file_candidate": false
       },
@@ -146,9 +128,7 @@
         "file": "rust-prediction-sidecar/src/prediction_modules/ensemble_forecaster.rs",
         "orphan_items": 18,
         "pub_items": 19,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/prediction_modules",
         "dead_file_candidate": false
       },
@@ -156,9 +136,7 @@
         "file": "rust-dev-core-gateway/src/api/nexus.rs",
         "orphan_items": 17,
         "pub_items": 17,
-        "sidecars": [
-          "rust-dev-core-gateway"
-        ],
+        "sidecars": ["rust-dev-core-gateway"],
         "top_dir": "rust-dev-core-gateway/src/api",
         "dead_file_candidate": true
       },
@@ -166,9 +144,7 @@
         "file": "rust-media-sidecar/src/modules/fusion/bsre_integration.rs",
         "orphan_items": 16,
         "pub_items": 21,
-        "sidecars": [
-          "rust-media-sidecar"
-        ],
+        "sidecars": ["rust-media-sidecar"],
         "top_dir": "rust-media-sidecar/src/modules",
         "dead_file_candidate": false
       },
@@ -176,9 +152,7 @@
         "file": "rust-prediction-sidecar/src/prediction_modules/fatigue.rs",
         "orphan_items": 16,
         "pub_items": 17,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/prediction_modules",
         "dead_file_candidate": false
       },
@@ -186,9 +160,7 @@
         "file": "rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
         "orphan_items": 15,
         "pub_items": 37,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/prediction_modules",
         "dead_file_candidate": false
       },
@@ -196,9 +168,7 @@
         "file": "rust-autonomous-sidecar/src/advanced_techniques.rs",
         "orphan_items": 14,
         "pub_items": 18,
-        "sidecars": [
-          "rust-autonomous-sidecar"
-        ],
+        "sidecars": ["rust-autonomous-sidecar"],
         "top_dir": "rust-autonomous-sidecar/src",
         "dead_file_candidate": false
       },
@@ -206,9 +176,7 @@
         "file": "rust-prediction-sidecar/src/api/factcheck_store.rs",
         "orphan_items": 14,
         "pub_items": 15,
-        "sidecars": [
-          "rust-prediction-sidecar"
-        ],
+        "sidecars": ["rust-prediction-sidecar"],
         "top_dir": "rust-prediction-sidecar/src/api",
         "dead_file_candidate": false
       },
@@ -216,9 +184,7 @@
         "file": "rust-sidecar-core/src/modules/blind_relay.rs",
         "orphan_items": 13,
         "pub_items": 16,
-        "sidecars": [
-          "rust-sidecar-core"
-        ],
+        "sidecars": ["rust-sidecar-core"],
         "top_dir": "rust-sidecar-core/src/modules",
         "dead_file_candidate": false
       },
@@ -226,9 +192,7 @@
         "file": "rust-autonomous-sidecar/src/agentic_reasoning.rs",
         "orphan_items": 13,
         "pub_items": 14,
-        "sidecars": [
-          "rust-autonomous-sidecar"
-        ],
+        "sidecars": ["rust-autonomous-sidecar"],
         "top_dir": "rust-autonomous-sidecar/src",
         "dead_file_candidate": false
       },
@@ -236,9 +200,7 @@
         "file": "rust-autonomous-sidecar/src/code_training.rs",
         "orphan_items": 13,
         "pub_items": 16,
-        "sidecars": [
-          "rust-autonomous-sidecar"
-        ],
+        "sidecars": ["rust-autonomous-sidecar"],
         "top_dir": "rust-autonomous-sidecar/src",
         "dead_file_candidate": false
       },
@@ -246,9 +208,7 @@
         "file": "rust-autonomous-sidecar/src/continuous_improvement.rs",
         "orphan_items": 13,
         "pub_items": 14,
-        "sidecars": [
-          "rust-autonomous-sidecar"
-        ],
+        "sidecars": ["rust-autonomous-sidecar"],
         "top_dir": "rust-autonomous-sidecar/src",
         "dead_file_candidate": false
       }
@@ -260,9 +220,7 @@
         "dir": "rust-sidecar/src/analysis",
         "files": 1,
         "orphan_items": 20,
-        "files_list": [
-          "rust-sidecar/src/analysis/sed_report.rs"
-        ]
+        "files_list": ["rust-sidecar/src/analysis/sed_report.rs"]
       },
       {
         "dir": "rust-dev-core-gateway/src/api",
@@ -298,9 +256,7 @@
         "dir": "rust-media-sidecar/src",
         "files": 1,
         "orphan_items": 5,
-        "files_list": [
-          "rust-media-sidecar/src/service_bridge_example.rs"
-        ]
+        "files_list": ["rust-media-sidecar/src/service_bridge_example.rs"]
       },
       {
         "dir": "rust-dev-core-gateway/src/dispatcher",
@@ -324,25 +280,19 @@
         "dir": "rust-dev-core-gateway/src/auditor",
         "files": 1,
         "orphan_items": 3,
-        "files_list": [
-          "rust-dev-core-gateway/src/auditor/transit_scanner.rs"
-        ]
+        "files_list": ["rust-dev-core-gateway/src/auditor/transit_scanner.rs"]
       },
       {
         "dir": "rust-dev-core-gateway/src/cache",
         "files": 1,
         "orphan_items": 2,
-        "files_list": [
-          "rust-dev-core-gateway/src/cache/prefetch.rs"
-        ]
+        "files_list": ["rust-dev-core-gateway/src/cache/prefetch.rs"]
       },
       {
         "dir": "rust-dev-core-gateway/src/debt",
         "files": 1,
         "orphan_items": 2,
-        "files_list": [
-          "rust-dev-core-gateway/src/debt/file_watcher.rs"
-        ]
+        "files_list": ["rust-dev-core-gateway/src/debt/file_watcher.rs"]
       }
     ],
     "note": "dead_file_candidate = heurística: todos los pub items del archivo aparecen como huérfanos. Verificar con cargo check antes de borrar."

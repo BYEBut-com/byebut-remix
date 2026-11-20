@@ -1,1 +1,9 @@
-{"success":false,"task_id":"36108f73-c84c-4bd2-b541-745eb3af05a4","agent_name":"WiringAuditAgent","result":null,"execution_time_ms":2037,"error":"wiring-audit request failed: error sending request for url (http://127.0.0.1:3002/api/v1/wiring-audit/run)","error_code":"EXECUTION_FAILED"}
+{
+  "success": false,
+  "task_id": "36108f73-c84c-4bd2-b541-745eb3af05a4",
+  "agent_name": "WiringAuditAgent",
+  "result": null,
+  "execution_time_ms": 2037,
+  "error": "wiring-audit request failed: error sending request for url (http://127.0.0.1:3002/api/v1/wiring-audit/run)",
+  "error_code": "EXECUTION_FAILED"
+}

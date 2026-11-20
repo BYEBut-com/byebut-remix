@@ -8,7 +8,7 @@
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/casino_game_agent.rs`
 - **Routing**: keywords `casino|slot|roulette|crash_game|game_creator|
-  slot_machine` en task_type; nombre directo `CasinoGameAgent`.
+slot_machine` en task_type; nombre directo `CasinoGameAgent`.
 - **Rol**: juegos de casino **play-money/B2B** — delega en
   `rust-game-dev-sidecar:8090` `POST /api/v1/game-dev/casino/*`
   (mismo patrón que WebSearchAgent → :8087). El motor es Rust
@@ -29,8 +29,8 @@
   (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea
   el header de cada archivo y clasifica por INTENCIÓN:
   `prune_deprecated | prune_fragment | prune_blocked | wire_learning |
-  wire_impact | wire_security | wire_studio | wire_devtools |
-  wire_observability | verify_wasm | keep_test | needs_review`.
+wire_impact | wire_security | wire_studio | wire_devtools |
+wire_observability | verify_wasm | keep_test | needs_review`.
 - **Salida**: `reports/semantic-review-latest.json` (+ timestamped).
 - **Params**: `report` (path alternativo al orphan-analysis),
   `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).
@@ -47,7 +47,7 @@
   `BYEBUT_LEARNING_AGENT_HOOK=off` desactiva; `RUST_SIDECAR_URL` /
   `BYEBUT_SIDECAR_URL` override (default `http://127.0.0.1:8080`).
 - **Consumidor**: `rust-sidecar/src/api/agent_learning.rs::
-  receive_learning_metrics` — antes solo logueaba y descartaba; ahora
+receive_learning_metrics` — antes solo logueaba y descartaba; ahora
   construye `AgentLearningEvent` y llama
   `global_bridge().submit_learning_event` → MultiAgentCapture +
   CrossAgentLearning + KnowledgeGraph (+patrón si quality>0.7, +lección
@@ -55,8 +55,8 @@
 - **Verificado E2E**: ejecución real de RepoInspectorAgent →
   `cohesion/status.total_events_processed` incrementó.
 - **Payload**: `{latency, confidence, domain:"performance",
-  modality:"subagent_execution", success, agent_name, agent_domain:"swarm",
-  task_type, insight?, tags[]}` — campos nuevos opcionales
+modality:"subagent_execution", success, agent_name, agent_domain:"swarm",
+task_type, insight?, tags[]}` — campos nuevos opcionales
   (`agent_name`, `agent_domain`, `task_type`, `insight`, `tags`).
 
 ## Subagent: GuardianBriefingAgent (2026-11-17 — registry completo: **40 agentes**)
@@ -67,7 +67,7 @@
 - **Rol**: agregador del estado del sistema para el operador humano —
   briefing criollo priorizado (NO es un agente trabajador; solo lee las
   salidas de los demás). Fuentes: `repair_policy::list`, `event_hub::
-  stats_snapshot`, `reports/{doc-freshness,envmesh,wiring-audit}-*.json`,
+stats_snapshot`, `reports/{doc-freshness,envmesh,wiring-audit}-*.json`,
   `research_learnings.jsonl`, checklist legal/token $BYE (filesystem +
   `.env` presencia-sin-valores).
 - **Salida**: `.agents/guardian/briefing-latest.json` + JSON en el result.
@@ -118,7 +118,7 @@
   `parameters.apply_addendums=true` o `DOC_FRESHNESS_APPLY=on`, por cada doc
   `stale` con fecha declarada (cap `DOC_FRESHNESS_MAX_APPLY`, default 3) se
   AGREGA al final un bloque `## Auditoría de frescura — <fecha>
-  (DocFreshnessAgent)` con fecha declarada, último commit, commits del repo
+(DocFreshnessAgent)` con fecha declarada, último commit, commits del repo
   y path al reporte. Append-only, marcado como generado, dedup por día
   (no re-aplica si ya existe el marcador de hoy). Solo docs stale con
   fecha — nunca reescribe contenido ni toca `missing_date`/`broken_refs`

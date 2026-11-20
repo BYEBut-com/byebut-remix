@@ -26,10 +26,7 @@
     },
     {
       "age_days": 0,
-      "broken_refs": [
-        "dir_inexistente:start-all-sidecars",
-        "dir_inexistente:x-sidecar-key"
-      ],
+      "broken_refs": ["dir_inexistente:start-all-sidecars", "dir_inexistente:x-sidecar-key"],
       "declared_date": "2026-11-17",
       "doc": "docs/SUBAGENT_REGISTRY.md",
       "effective_date": "2026-11-17",
@@ -101,9 +98,7 @@
     },
     {
       "age_days": 1,
-      "broken_refs": [
-        "dir_inexistente:byebut-coder"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-coder"],
       "declared_date": "2026-11-16",
       "doc": "docs/STUDIO.md",
       "effective_date": "2026-11-16",
@@ -131,10 +126,7 @@
     },
     {
       "age_days": 2,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-15",
       "doc": "docs/TRAINING_LOOP.md",
       "effective_date": "2026-11-15",
@@ -166,9 +158,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-14",
       "doc": "docs/PRINCIPIOS.md",
       "effective_date": "2026-11-14",
@@ -244,9 +234,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": null,
       "doc": "docs/AGENT_COORDINATION.md",
       "effective_date": "2026-11-14",
@@ -295,9 +283,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral-game-dev"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral-game-dev"],
       "declared_date": "2026-11-13",
       "doc": "docs/GAME_DEV_NICHE_FRICTION_ANALYSIS_2026-11-13.md",
       "effective_date": "2026-11-14",
@@ -333,9 +319,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-13",
       "doc": "docs/PLAN_CODE_MIRROR_2026-11-12.md",
       "effective_date": "2026-11-14",
@@ -359,9 +343,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-remix"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-remix"],
       "declared_date": null,
       "doc": "docs/GITHUB_SECRETS_MANUAL_SETUP.md",
       "effective_date": "2026-11-14",
@@ -373,9 +355,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-test"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-test"],
       "declared_date": null,
       "doc": "docs/GITHUB_SECRETS_CONFIGURATION.md",
       "effective_date": "2026-11-14",
@@ -387,10 +367,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-latam",
-        "dir_inexistente:byebut-remix"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-latam", "dir_inexistente:byebut-remix"],
       "declared_date": null,
       "doc": "docs/GITHUB_CLI_SETUP_WINDOWS.md",
       "effective_date": "2026-11-14",
@@ -402,9 +379,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-com"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-com"],
       "declared_date": null,
       "doc": "docs/SERVICIOS_CONFIGURADOS.md",
       "effective_date": "2026-11-14",
@@ -416,10 +391,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-backend-production",
-        "dir_inexistente:byebut-com"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-backend-production", "dir_inexistente:byebut-com"],
       "declared_date": null,
       "doc": "docs/DEPLOY_INSTRUCTIONS.md",
       "effective_date": "2026-11-14",
@@ -479,9 +451,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-com"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-com"],
       "declared_date": null,
       "doc": "docs/CREDENCIALES_RESUMEN.md",
       "effective_date": "2026-11-13",
@@ -493,9 +463,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-com"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-com"],
       "declared_date": null,
       "doc": "docs/ARQUITECTURA_COMPLETA_ANALISIS_2026.md",
       "effective_date": "2026-11-13",
@@ -531,9 +499,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:rust_autonomous_sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:rust_autonomous_sidecar"],
       "declared_date": null,
       "doc": "docs/swarm_health.md",
       "effective_date": "2026-11-13",
@@ -629,9 +595,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-11",
       "doc": "docs/canonical.md",
       "effective_date": "2026-11-13",
@@ -643,9 +607,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-chain-node"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-chain-node"],
       "declared_date": "2026-11-11",
       "doc": "docs/SEPARATION_STRATEGY_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -657,9 +619,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-11",
       "doc": "docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -671,9 +631,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-11",
       "doc": "docs/ORPHAN_CODE_RECOVERY_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -697,9 +655,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-11",
       "doc": "docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -711,9 +667,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "puerto_no_declarado:8088"
-      ],
+      "broken_refs": ["puerto_no_declarado:8088"],
       "declared_date": "2026-11-12",
       "doc": "docs/BICC_INTEGRATION_GUIDE_2026-10-28.md",
       "effective_date": "2026-11-13",
@@ -749,10 +703,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar",
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar", "dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-11",
       "doc": "docs/MONETIZACION_CERTIFICACIONES_INDUSTRIAS_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -764,10 +715,7 @@
     },
     {
       "age_days": 4,
-      "broken_refs": [
-        "dir_inexistente:byebut-chain-node",
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-chain-node", "dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-11",
       "doc": "docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md",
       "effective_date": "2026-11-13",
@@ -826,9 +774,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "dir_inexistente:byebut-theme"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-theme"],
       "declared_date": "2026-11-08",
       "doc": "docs/THEME_SYSTEM.md",
       "effective_date": "2026-11-08",
@@ -892,10 +838,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-08",
       "doc": "docs/INVENTORY_COMPLETE_2026-11-08.md",
       "effective_date": "2026-11-08",
@@ -927,9 +870,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "dir_inexistente:media-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:media-sidecar"],
       "declared_date": "2026-11-07",
       "doc": "docs/GENERATED_AGENTS_MD.md",
       "effective_date": "2026-11-08",
@@ -981,9 +922,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-07",
       "doc": "docs/PREDICTION_VALIDATION_FINAL_REPORT_2026-11-06.md",
       "effective_date": "2026-11-08",
@@ -995,9 +934,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar"],
       "declared_date": "2026-11-06",
       "doc": "docs/RUST_MODULE_OWNERSHIP.md",
       "effective_date": "2026-11-06",
@@ -1009,10 +946,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:byebut-chain-node",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-chain-node", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-04",
       "doc": "docs/ESTADO_ACTUAL_PROYECTO.md",
       "effective_date": "2026-11-06",
@@ -1171,9 +1105,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:rust_media_sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:rust_media_sidecar"],
       "declared_date": "2026-11-02",
       "doc": "docs/SOVEREIGN_MEDIA_GENERATION_ARCHITECTURE_2026-11-02.md",
       "effective_date": "2026-11-06",
@@ -1185,9 +1117,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/SCHEMA_FLUJO_SISTEMA_COMPLETO_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1199,10 +1129,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:inter-sidecar",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:inter-sidecar", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/RESUMEN_FINAL_AGENTES_COLABORATIVOS_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1320,9 +1247,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:-sidecar"],
       "declared_date": "2026-11-04",
       "doc": "docs/NAMING_CONVENTION_GUIDE.md",
       "effective_date": "2026-11-06",
@@ -1346,9 +1271,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-05",
       "doc": "docs/MAXIMUM_EFFICIENCY_ANALYSIS_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1360,9 +1283,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-03",
       "doc": "docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1398,9 +1319,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-02",
       "doc": "docs/INNOVATION_STRATEGY_2026-11-02.md",
       "effective_date": "2026-11-06",
@@ -1448,9 +1367,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar"],
       "declared_date": "2026-11-03",
       "doc": "docs/IDE_DASHBOARD_AGENT_ORCHESTRATION_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1474,9 +1391,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:rust-sidecar-api"
-      ],
+      "broken_refs": ["dir_inexistente:rust-sidecar-api"],
       "declared_date": "2026-11-03",
       "doc": "docs/IDE.md",
       "effective_date": "2026-11-06",
@@ -1540,9 +1455,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/EXTRAORDINARY_LANDING_TECHNOLOGY_INTEGRATION_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1566,9 +1479,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/EXTRAORDINARY_LANDING_FINAL_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1604,9 +1515,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar"],
       "declared_date": "2026-11-03",
       "doc": "docs/EXECUTION_REPORT_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1630,9 +1539,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral"],
       "declared_date": "2026-11-04",
       "doc": "docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1644,10 +1551,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/ESTADO_COHESION_COMPLETA_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1687,9 +1591,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/COMPREHENSIVE_EVOLUTION_REPORT_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1701,10 +1603,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:byebut-chain-node",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-chain-node", "dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/COMPREHENSIVE_CODEBASE_ANALYSIS_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1776,9 +1675,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": null,
       "doc": "docs/BICC_CLI_USER_GUIDE.md",
       "effective_date": "2026-11-06",
@@ -1802,9 +1699,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-05",
       "doc": "docs/AUTONOMOUS_DELEGATION_REPORT_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1845,9 +1740,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/ANTICIPATORY_OPTIMIZATION_DECISIONS_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1871,9 +1764,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-10-29",
       "doc": "docs/ANALISIS_FINANCIERO_CERTIFICADOS_2026-10-29.md",
       "effective_date": "2026-11-06",
@@ -1901,9 +1792,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar"],
       "declared_date": "2026-11-03",
       "doc": "docs/AGENT_MEDICAL_BAY_INTEGRATION_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1939,9 +1828,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -1953,9 +1840,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:autonomous-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:autonomous-sidecar"],
       "declared_date": "2026-11-03",
       "doc": "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -2027,9 +1912,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "dir_inexistente:compile_rust_sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:compile_rust_sidecar"],
       "declared_date": "2026-11-07",
       "doc": "docs/PREDICTION_VALIDATION_DELEGATION_REPORT_2026-11-06.md",
       "effective_date": "2026-11-08",
@@ -2053,9 +1936,7 @@
     },
     {
       "age_days": -866,
-      "broken_refs": [
-        "dir_inexistente:byebut-mistral"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-mistral"],
       "declared_date": "2029-04-01",
       "doc": "docs/IP_PATENT_STRATEGY_2026-11-03.md",
       "effective_date": "2029-04-01",
@@ -2135,9 +2016,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-11-03",
       "doc": "docs/PROMPT_RUST_SWARM_REFACTORING_2026-11-03.md",
       "effective_date": "2026-11-06",
@@ -2288,9 +2167,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:byebut-remix"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-remix"],
       "declared_date": "2026-07-28",
       "doc": "docs/beta-deployment-plan.md",
       "effective_date": "2026-10-29",
@@ -2314,9 +2191,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:rust-sidecar-alta-prioridad"
-      ],
+      "broken_refs": ["dir_inexistente:rust-sidecar-alta-prioridad"],
       "declared_date": "2026-10-13",
       "doc": "docs/WORKTREE_ANALYSIS_2026-10-13.md",
       "effective_date": "2026-10-29",
@@ -2340,9 +2215,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:byebut-dev"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-dev"],
       "declared_date": "2026-10-03",
       "doc": "docs/WEBSOCKET_JWT_INTEGRATION.md",
       "effective_date": "2026-10-29",
@@ -2366,9 +2239,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:byebut-backend"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-backend"],
       "declared_date": null,
       "doc": "docs/WALLETCONNECT_CONFIG.md",
       "effective_date": "2026-10-29",
@@ -2478,9 +2349,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:byebut-pwa"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-pwa"],
       "declared_date": "2026-10-04",
       "doc": "docs/VALIDATION_REPORT_2026-10-04.md",
       "effective_date": "2026-10-29",
@@ -2556,9 +2425,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-10-28",
       "doc": "docs/TURBOPACK_EXECUTIVE_SUMMARY_2026-10-28.md",
       "effective_date": "2026-10-29",
@@ -2570,9 +2437,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:sidecars"],
       "declared_date": "2026-10-28",
       "doc": "docs/TURBOPACK_ANALYSIS_AND_INNOVATION_2026-10-28.md",
       "effective_date": "2026-10-29",
@@ -2584,10 +2449,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:multi-sidecar",
-        "dir_inexistente:sidecars"
-      ],
+      "broken_refs": ["dir_inexistente:multi-sidecar", "dir_inexistente:sidecars"],
       "declared_date": "2026-10-23",
       "doc": "docs/THREE_FOLD_EVOLUTION_PLAN_2026-10-23.md",
       "effective_date": "2026-10-29",
@@ -2623,10 +2485,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "dir_inexistente:byebut-latam",
-        "dir_inexistente:byebut-remix"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-latam", "dir_inexistente:byebut-remix"],
       "declared_date": null,
       "doc": "docs/TEST_COVERAGE_IMPROVEMENT_PLAN.md",
       "effective_date": "2026-10-29",

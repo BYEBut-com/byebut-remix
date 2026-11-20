@@ -2,9 +2,7 @@
   "agent": "SemanticReviewAgent",
   "by_verdict": [
     {
-      "files": [
-        "rust-shared-modules/src/proptest_utils.rs"
-      ],
+      "files": ["rust-shared-modules/src/proptest_utils.rs"],
       "verdict": "keep_test"
     },
     {
@@ -17,15 +15,11 @@
       "verdict": "needs_review"
     },
     {
-      "files": [
-        "rust-dev-core-gateway/src/inspector/mod.rs"
-      ],
+      "files": ["rust-dev-core-gateway/src/inspector/mod.rs"],
       "verdict": "wire_devtools"
     },
     {
-      "files": [
-        "rust-sidecar-core/src/swarm_integration.rs"
-      ],
+      "files": ["rust-sidecar-core/src/swarm_integration.rs"],
       "verdict": "wire_observability"
     },
     {

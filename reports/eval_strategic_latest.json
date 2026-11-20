@@ -149,9 +149,7 @@
       "domain": "identity_wallet",
       "confidence": 0.9,
       "mode": "degraded",
-      "degraded": [
-        "repo_context_timeout"
-      ]
+      "degraded": ["repo_context_timeout"]
     },
     {
       "query": "is the udlp legislative protocol ready for a government pilot",
@@ -172,9 +170,7 @@
       "domain": "udlp",
       "confidence": 0.75,
       "mode": "degraded",
-      "degraded": [
-        "repo_context_timeout"
-      ]
+      "degraded": ["repo_context_timeout"]
     },
     {
       "query": "can service guardian auto-repair sidecars safely",
@@ -195,9 +191,7 @@
       "domain": "repair_governance",
       "confidence": 0.8,
       "mode": "degraded",
-      "degraded": [
-        "repo_context_timeout"
-      ]
+      "degraded": ["repo_context_timeout"]
     }
   ]
 }

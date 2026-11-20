@@ -14,19 +14,19 @@ byebut.com
 
 ## Subdominios reservados (convención del repo)
 
-| Subdominio | Uso |
-|---|---|
-| `byebut.com` / `www.byebut.com` | Landing, marketing, checkout |
-| `app.byebut.com` | App/dashboard autenticado |
-| `api.byebut.com` | API pública (factcheck, etc.) |
-| `api-staging.byebut.com` | API staging |
-| `docs.byebut.com` | Documentación pública |
-| `status.byebut.com` | Status page |
-| `cdn.byebut.com` | Assets estáticos |
-| `updates.byebut.com` | Update feed / agent releases |
-| `unsub.byebut.com` | Unsubscribe de emails |
-| `payment.byebut.com` | Webhooks/retorno de pagos |
-| `help.byebut.com` | Soporte |
+| Subdominio                      | Uso                           |
+| ------------------------------- | ----------------------------- |
+| `byebut.com` / `www.byebut.com` | Landing, marketing, checkout  |
+| `app.byebut.com`                | App/dashboard autenticado     |
+| `api.byebut.com`                | API pública (factcheck, etc.) |
+| `api-staging.byebut.com`        | API staging                   |
+| `docs.byebut.com`               | Documentación pública         |
+| `status.byebut.com`             | Status page                   |
+| `cdn.byebut.com`                | Assets estáticos              |
+| `updates.byebut.com`            | Update feed / agent releases  |
+| `unsub.byebut.com`              | Unsubscribe de emails         |
+| `payment.byebut.com`            | Webhooks/retorno de pagos     |
+| `help.byebut.com`               | Soporte                       |
 
 Dominios hermanos ya referenciados en el código (NO son el canónico de producto,
 pero existen como namespaces del proyecto): `byebut.app`, `byebut.network`,

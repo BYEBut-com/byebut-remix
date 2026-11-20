@@ -1,1 +1,11 @@
-{"success":false,"task_id":"7984057a-a9b7-489e-8c19-d825cf93a200","agent_name":"CreativityAgent","result":null,"execution_time_ms":621867,"wall_time_ms":622127,"overhead_ms":260,"error":"Generación LLM falló: Error enviando request: error sending request for url (http://127.0.0.1:11434/api/generate)","error_code":"EXECUTION_FAILED"}
+{
+  "success": false,
+  "task_id": "7984057a-a9b7-489e-8c19-d825cf93a200",
+  "agent_name": "CreativityAgent",
+  "result": null,
+  "execution_time_ms": 621867,
+  "wall_time_ms": 622127,
+  "overhead_ms": 260,
+  "error": "Generación LLM falló: Error enviando request: error sending request for url (http://127.0.0.1:11434/api/generate)",
+  "error_code": "EXECUTION_FAILED"
+}

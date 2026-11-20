@@ -1,37 +1,42 @@
 # Orphan Analysis — items Rust "huérfanos" clasificados
+
 > 2026-11-18T01:33:24.827Z · método: token-index reachability — nombre referenciado en cualquier .rs del workspace
 
 ## Buckets
-| Bucket | Items | Significado | Acción |
-|---|---|---|---|
-| entry_wired | 1433 | citado en main/lib | nada — conectado |
-| crate_internal | 4797 | usado por módulos hermanos | **falso positivo del audit** — está wired |
-| test_only | 80 | solo tests lo usan | mantener (cobertura) o evaluar |
-| cross_crate | 1203 | otro crate lo usa | mantener — API compartida |
-| module_internal | 2717 | usado solo dentro de su propio archivo (módulo vivo) | **falso positivo** — está wired |
-| dead_island | 40 | archivo declarado pero ningún item tiene refs externas | **borrar archivo entero** |
-| dead_undeclared_module | 85 | archivo no declarado como mod | **borrar archivo entero** |
-| unreachable | 642 | declarado, módulo vivo, pero el item no se usa ni adentro | candidato real a poda |
+
+| Bucket                 | Items | Significado                                               | Acción                                    |
+| ---------------------- | ----- | --------------------------------------------------------- | ----------------------------------------- |
+| entry_wired            | 1433  | citado en main/lib                                        | nada — conectado                          |
+| crate_internal         | 4797  | usado por módulos hermanos                                | **falso positivo del audit** — está wired |
+| test_only              | 80    | solo tests lo usan                                        | mantener (cobertura) o evaluar            |
+| cross_crate            | 1203  | otro crate lo usa                                         | mantener — API compartida                 |
+| module_internal        | 2717  | usado solo dentro de su propio archivo (módulo vivo)      | **falso positivo** — está wired           |
+| dead_island            | 40    | archivo declarado pero ningún item tiene refs externas    | **borrar archivo entero**                 |
+| dead_undeclared_module | 85    | archivo no declarado como mod                             | **borrar archivo entero**                 |
+| unreachable            | 642   | declarado, módulo vivo, pero el item no se usa ni adentro | candidato real a poda                     |
 
 Total clasificados: **10997**
 
 ## Por crate
-| Crate | wired | interno | test | cross | mod-internal | dead-island | undeclared | unreachable |
-|---|---|---|---|---|---|---|---|---|
-| rust-sidecar | 896 | 3732 | 71 | 366 | 1925 | 15 | 64 | 475 |
-| rust-sidecar-core | 43 | 91 | 0 | 368 | 77 | 8 | 0 | 18 |
-| rust-autonomous-sidecar | 151 | 274 | 9 | 84 | 293 | 0 | 16 | 62 |
-| rust-media-sidecar | 51 | 9 | 0 | 15 | 14 | 0 | 5 | 2 |
-| rust-prediction-sidecar | 34 | 200 | 0 | 187 | 102 | 1 | 0 | 6 |
-| rust-game-dev-sidecar | 17 | 39 | 0 | 9 | 34 | 0 | 0 | 2 |
-| rust-dev-core-gateway | 15 | 36 | 0 | 14 | 22 | 8 | 0 | 3 |
-| rust-shared-modules | 169 | 339 | 0 | 105 | 104 | 8 | 0 | 31 |
-| rust-patent-forge | 42 | 52 | 0 | 6 | 25 | 0 | 0 | 3 |
-| byebut-lab | 0 | 25 | 0 | 49 | 121 | 0 | 0 | 40 |
-| generated_apps/landing_generator/backend | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Crate                                    | wired | interno | test | cross | mod-internal | dead-island | undeclared | unreachable |
+| ---------------------------------------- | ----- | ------- | ---- | ----- | ------------ | ----------- | ---------- | ----------- |
+| rust-sidecar                             | 896   | 3732    | 71   | 366   | 1925         | 15          | 64         | 475         |
+| rust-sidecar-core                        | 43    | 91      | 0    | 368   | 77           | 8           | 0          | 18          |
+| rust-autonomous-sidecar                  | 151   | 274     | 9    | 84    | 293          | 0           | 16         | 62          |
+| rust-media-sidecar                       | 51    | 9       | 0    | 15    | 14           | 0           | 5          | 2           |
+| rust-prediction-sidecar                  | 34    | 200     | 0    | 187   | 102          | 1           | 0          | 6           |
+| rust-game-dev-sidecar                    | 17    | 39      | 0    | 9     | 34           | 0           | 0          | 2           |
+| rust-dev-core-gateway                    | 15    | 36      | 0    | 14    | 22           | 8           | 0          | 3           |
+| rust-shared-modules                      | 169   | 339     | 0    | 105   | 104          | 8           | 0          | 31          |
+| rust-patent-forge                        | 42    | 52      | 0    | 6     | 25           | 0           | 0          | 3           |
+| byebut-lab                               | 0     | 25      | 0    | 49    | 121          | 0           | 0          | 40          |
+| generated_apps/landing_generator/backend | 15    | 0       | 0    | 0     | 0            | 0           | 0          | 0           |
 
 ## Top archivos por bucket (unreachable = poda priorizada)
+
 ### unreachable (642 items)
+
 - `rust-sidecar/src/modules/curfew_engine.rs` — 23 items
 - `rust-sidecar/src/modules/debugger.rs` — 17 items
 - `rust-sidecar/src/modules/unified_knowledge_engine.rs` — 15 items
@@ -44,6 +49,7 @@ Total clasificados: **10997**
 - `rust-sidecar/src/autonomous/tool_composition.rs` — 7 items
 
 ### dead_island (40 items)
+
 - `rust-sidecar-core/src/swarm_integration.rs` — 8 items
 - `rust-shared-modules/src/proptest_utils.rs` — 8 items
 - `rust-sidecar/src/modules/git_hook.rs` — 6 items
@@ -56,6 +62,7 @@ Total clasificados: **10997**
 - `rust-dev-core-gateway/src/inspector/mod.rs` — 2 items
 
 ### module_internal (2717 items)
+
 - `rust-sidecar/src/api/agent.rs` — 63 items
 - `rust-sidecar/src/api/biological_healing.rs` — 46 items
 - `rust-sidecar/src/api/dashboard.rs` — 44 items
@@ -68,6 +75,7 @@ Total clasificados: **10997**
 - `rust-sidecar/src/modules/blockchain/rpc_server.rs` — 27 items
 
 ### cross_crate (1203 items)
+
 - `rust-sidecar/src/modules/unified_prediction_engine.rs` — 47 items
 - `rust-prediction-sidecar/src/prediction_modules/neural_learning_types.rs` — 37 items
 - `rust-sidecar-core/src/modules/system_bridge.rs` — 36 items
@@ -80,6 +88,7 @@ Total clasificados: **10997**
 - `rust-prediction-sidecar/src/prediction_modules/unified_engine.rs` — 23 items
 
 ### test_only (80 items)
+
 - `rust-sidecar/src/modules/biological/bacterial_module.rs` — 8 items
 - `rust-sidecar/src/modules/cohesion_bridge.rs` — 7 items
 - `rust-sidecar/src/modules/drp_orchestrator.rs` — 7 items
@@ -92,6 +101,7 @@ Total clasificados: **10997**
 - `rust-sidecar/src/swarm/agents/learning_agent.rs` — 3 items
 
 ### crate_internal (4797 items)
+
 - `rust-sidecar/src/modules/meta_orchestrator.rs` — 60 items
 - `rust-sidecar/src/modules/unified_knowledge_engine.rs` — 44 items
 - `rust-sidecar/src/modules/unified_prediction_engine.rs` — 43 items
@@ -104,6 +114,7 @@ Total clasificados: **10997**
 - `rust-sidecar/src/swarm/types.rs` — 25 items
 
 ### entry_wired (1433 items)
+
 - `rust-media-sidecar/src/main.rs` — 19 items
 - `rust-sidecar/src/modules/unified_prediction_engine.rs` — 16 items
 - `rust-sidecar/src/modules/meta_orchestrator.rs` — 15 items
@@ -116,6 +127,7 @@ Total clasificados: **10997**
 - `rust-sidecar/src/modules/unified_knowledge_engine.rs` — 9 items
 
 ## Duplicados entre crates: 1060 nombres en >1 crate
+
 - `health_check` → rust-sidecar, rust-sidecar-core, rust-autonomous-sidecar, rust-prediction-sidecar, rust-game-dev-sidecar, rust-shared-modules
 - `get_all_metrics` → rust-sidecar, rust-autonomous-sidecar, rust-media-sidecar, rust-prediction-sidecar, rust-game-dev-sidecar, rust-shared-modules
 - `RiskLevel` → rust-sidecar, rust-sidecar-core, rust-autonomous-sidecar, rust-prediction-sidecar, byebut-lab
@@ -132,4 +144,4 @@ Total clasificados: **10997**
 - `analyze` → rust-sidecar, rust-prediction-sidecar, rust-shared-modules, rust-patent-forge
 - `as_str` → rust-sidecar, rust-autonomous-sidecar, rust-prediction-sidecar, rust-shared-modules
 
-*Detalle completo en `reports/orphan-analysis-latest.json`.*
+_Detalle completo en `reports/orphan-analysis-latest.json`._

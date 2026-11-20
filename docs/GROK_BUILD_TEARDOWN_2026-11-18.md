@@ -36,7 +36,7 @@ Auth y database están **OFF por default** con una lista cerrada de triggers ("a
 ### 2.3 Reglas duras no negociables
 
 - `startup.sh` es un **contrato de revive**: path fijo, idempotente, no-bloqueante, probe `127.0.0.1:8080`, se actualiza el mismo turno que cambia el server.
-- Chrome de plataforma intocable (branding, `PreviewHostBridge`) — hay regla explícita de *rehusar* pedidos de ocultarlo y redirigir a project settings.
+- Chrome de plataforma intocable (branding, `PreviewHostBridge`) — hay regla explícita de _rehusar_ pedidos de ocultarlo y redirigir a project settings.
 - "Never invent tool calls": solo llamar `imagine_*` si aparecen en las tools disponibles; sin ellas, arte procedural es "the correct path, not a failure".
 
 ### 2.4 Ejecución en loop
@@ -62,7 +62,7 @@ description: >
   Design and build polished, non-generic UI ... Triggers on "design", "UI",
   "make it look good", "polish", "landing page", "theme", "style", ...
 metadata:
-  short-description: "Polished, non-generic UI: tokens, layout, type, color, motion, anti-slop"
+  short-description: 'Polished, non-generic UI: tokens, layout, type, color, motion, anti-slop'
 user-invocable: false
 ---
 ```
@@ -94,18 +94,18 @@ O sea: **skills de terceros se vendorean con licencia y pin de commit**, y se ad
 
 ### 3.5 Catálogo
 
-| Skill | Rol |
-|---|---|
-| `design-ui` | UI pulida anti-"AI-slop": tokens CSS-first, shadcn/Radix, tipografía, motion |
-| `building-games` | Loop de juego, timing delta, 3D/cámara, colisiones, performance + playbooks por género |
-| `controls` | Controles WASD/vehículo/vuelo — "inverted A/D is the top ship-blocker" |
-| `threejs` | API dump oficial de Three.js |
-| `auth`, `neon`, `xai-api` | Integraciones concretas |
-| `og` | Share cards / identidad de app |
-| `multiplayer-p2p` | WebRTC mesh para co-op casual |
-| `imagine` | Uso de las tools de generación de imagen/video |
-| `generate2dsprite` / `generate2dmap` / `video2dsprite` | Pipelines de arte 2D |
-| `game-asset-core` + 4 especialistas | Doctrine/QC de assets |
+| Skill                                                  | Rol                                                                                    |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `design-ui`                                            | UI pulida anti-"AI-slop": tokens CSS-first, shadcn/Radix, tipografía, motion           |
+| `building-games`                                       | Loop de juego, timing delta, 3D/cámara, colisiones, performance + playbooks por género |
+| `controls`                                             | Controles WASD/vehículo/vuelo — "inverted A/D is the top ship-blocker"                 |
+| `threejs`                                              | API dump oficial de Three.js                                                           |
+| `auth`, `neon`, `xai-api`                              | Integraciones concretas                                                                |
+| `og`                                                   | Share cards / identidad de app                                                         |
+| `multiplayer-p2p`                                      | WebRTC mesh para co-op casual                                                          |
+| `imagine`                                              | Uso de las tools de generación de imagen/video                                         |
+| `generate2dsprite` / `generate2dmap` / `video2dsprite` | Pipelines de arte 2D                                                                   |
+| `game-asset-core` + 4 especialistas                    | Doctrine/QC de assets                                                                  |
 
 ---
 
@@ -113,7 +113,7 @@ O sea: **skills de terceros se vendorean con licencia y pin de commit**, y se ad
 
 6 documentos que las skills referencian: `scaffold.md` (snippets exactos para los 4 entry files), `hibernate-revive.md` (ciclo de vida sesión/sandbox), `browser-qa.md` (QA agent-driven), `data-and-auth.md`, `deploy-target.md` (constraints de Vercel), `generated-art.md` (router de pipelines de arte).
 
-Patrón: AGENTS.md dice *cuándo* importa cada referencia ("read X at each point it matters") y la skill dice *leer* el archivo. El conocimiento profundo no compite por atención con las reglas duras.
+Patrón: AGENTS.md dice _cuándo_ importa cada referencia ("read X at each point it matters") y la skill dice _leer_ el archivo. El conocimiento profundo no compite por atención con las reglas duras.
 
 ---
 
@@ -207,7 +207,7 @@ Hay 9 playbooks más: fps, platformer-2d, racing-kart, puzzle-match3-tetris, end
 
 ### 6.7 Otras prácticas notables
 
-- **`imagine`**: "build accurate visuals with code, not the image tools" — los modelos de imagen fallan en texto/números/estructura exacta; cuando la corrección discreta importa, construir con código (HTML/CSS). Loop de verificación: inspeccionar output real con `read_file` y confirmar cada palabra/número/label. "Rule of thumb: no refs → text_to_*; one ref → image_to_*; 2+ refs → reference_to_*". Edit-chaining para consistencia de personaje.
+- **`imagine`**: "build accurate visuals with code, not the image tools" — los modelos de imagen fallan en texto/números/estructura exacta; cuando la corrección discreta importa, construir con código (HTML/CSS). Loop de verificación: inspeccionar output real con `read_file` y confirmar cada palabra/número/label. "Rule of thumb: no refs → text_to__; one ref → image_to__; 2+ refs → reference_to_*". Edit-chaining para consistencia de personaje.
 - **`video2dsprite` platform gate**: "Refuse on non-Grok runtimes with a short explanation + alternative" — gatear la skill por capacidad real, no por nombre de tool.
 - **`browser-qa.md`**: QA 100% agent-driven (Playwright/Chromium baked) — "the user is not your QA".
 - **Abstract stays procedural**: tetris/snake/pong NO llevan arte generado aunque las tools existan — "generated sprite sheets there are a quality regression". La decisión de usar gen-art es por dominio, no por disponibilidad.
@@ -216,19 +216,19 @@ Hay 9 playbooks más: fps, platformer-2d, racing-kart, puzzle-match3-tetris, end
 
 ## 7. Mapa de aplicabilidad a ByeBut
 
-| Práctica Grok | ByeBut hoy | Brecha / oportunidad |
-|---|---|---|
-| AGENTS.md delgado + references on-demand | AGENTS.md de 1.700+ líneas siempre cargado, con drift doc-vs-disco documentado | **Alto valor**: externalizar profundidad a `docs/`/`references/` ya existe parcialmente; las "capacity cards" de §0.1 podrían ser references bajo demanda |
-| Skills con triggers + progressive disclosure | `.agents/skills/` (3), `.devin/skills/` (supabase vendored OK), `.harness/skills/` (3 workflows md) | Formato SKILL.md ya se usa; falta convención de triggers y references/ en skills propias |
-| Nervio (gate determinista pre-write) | Crate portado en `rust-sidecar/crates/nervio` (extendido: kill/scout/directory/system), `NervioBridge` + `/api/swarm/nervio/*`, `.nervio/` vivo — pero `nervio.toml` genérico (`implementer` posee `"."`) = **audit-only, gate off** | Falta: cells reales, CLI para agentes, handoff útil. Es el piloto A+B |
-| Handoff de una pantalla | No existe equivalente; `.agents/` tiene reportes pero nada generado/proyectado | Barato de implementar vía el crate existente |
-| Doctrine vs pipeline de arte | `rust-game-dev-sidecar` tiene `asset_generator` (bridge a media-sidecar) y `character_consistency` **stub fake** ("ML-based" que calcula un ratio de bytes) | La doctrine es portable como prompts/reglas; el postproceso determinista puede ser Rust en media-sidecar (ver ASSET_FORGE_DOCTRINE) |
-| Verify ciego / spec checklist | AGENTS.md dice "verificá" pero no hay checklist mecánico | Incorporable como checklist en skills propias de generación |
-| Genre playbooks | No existen; rust-game-dev-sidecar tiene game_designer/game_learning_engine | Adaptables como references por género para el sidecar de game-dev |
-| SOURCE.md+LICENSE para skills vendored | `.devin/skills` supabase ya trae CHANGELOG; sin SOURCE.md | Convención a adoptar si se vendorea más skills |
-| scout cell (evidencia URL+hash) | `WebResearchClient` + battery ya hacen research con fuentes; falta el contrato de "evidencia, no opinión" | El concepto ya está en espíritu; formalizar como cell/prompt |
-| startup.sh revive contract | `scripts/setup/start-all-sidecars.ps1` hace restart de sidecars | Mismo patrón; el de Grok es más estricto (idempotente+probe+sync same-turn) |
-| Triage antes de scaffold | No existe como regla explícita en AGENTS.md | Candidata a regla en sección de prompts de agentes |
+| Práctica Grok                                | ByeBut hoy                                                                                                                                                                                                                           | Brecha / oportunidad                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AGENTS.md delgado + references on-demand     | AGENTS.md de 1.700+ líneas siempre cargado, con drift doc-vs-disco documentado                                                                                                                                                       | **Alto valor**: externalizar profundidad a `docs/`/`references/` ya existe parcialmente; las "capacity cards" de §0.1 podrían ser references bajo demanda |
+| Skills con triggers + progressive disclosure | `.agents/skills/` (3), `.devin/skills/` (supabase vendored OK), `.harness/skills/` (3 workflows md)                                                                                                                                  | Formato SKILL.md ya se usa; falta convención de triggers y references/ en skills propias                                                                  |
+| Nervio (gate determinista pre-write)         | Crate portado en `rust-sidecar/crates/nervio` (extendido: kill/scout/directory/system), `NervioBridge` + `/api/swarm/nervio/*`, `.nervio/` vivo — pero `nervio.toml` genérico (`implementer` posee `"."`) = **audit-only, gate off** | Falta: cells reales, CLI para agentes, handoff útil. Es el piloto A+B                                                                                     |
+| Handoff de una pantalla                      | No existe equivalente; `.agents/` tiene reportes pero nada generado/proyectado                                                                                                                                                       | Barato de implementar vía el crate existente                                                                                                              |
+| Doctrine vs pipeline de arte                 | `rust-game-dev-sidecar` tiene `asset_generator` (bridge a media-sidecar) y `character_consistency` **stub fake** ("ML-based" que calcula un ratio de bytes)                                                                          | La doctrine es portable como prompts/reglas; el postproceso determinista puede ser Rust en media-sidecar (ver ASSET_FORGE_DOCTRINE)                       |
+| Verify ciego / spec checklist                | AGENTS.md dice "verificá" pero no hay checklist mecánico                                                                                                                                                                             | Incorporable como checklist en skills propias de generación                                                                                               |
+| Genre playbooks                              | No existen; rust-game-dev-sidecar tiene game_designer/game_learning_engine                                                                                                                                                           | Adaptables como references por género para el sidecar de game-dev                                                                                         |
+| SOURCE.md+LICENSE para skills vendored       | `.devin/skills` supabase ya trae CHANGELOG; sin SOURCE.md                                                                                                                                                                            | Convención a adoptar si se vendorea más skills                                                                                                            |
+| scout cell (evidencia URL+hash)              | `WebResearchClient` + battery ya hacen research con fuentes; falta el contrato de "evidencia, no opinión"                                                                                                                            | El concepto ya está en espíritu; formalizar como cell/prompt                                                                                              |
+| startup.sh revive contract                   | `scripts/setup/start-all-sidecars.ps1` hace restart de sidecars                                                                                                                                                                      | Mismo patrón; el de Grok es más estricto (idempotente+probe+sync same-turn)                                                                               |
+| Triage antes de scaffold                     | No existe como regla explícita en AGENTS.md                                                                                                                                                                                          | Candidata a regla en sección de prompts de agentes                                                                                                        |
 
 **Lo que NO aplica** (confirmado): chrome de plataforma Grok (branding pill, PreviewHostBridge), reglas de auth/db del app-builder, pipelines `imagine_*`/`generate2d*` atados a tools de xAI, neuro-astro de Órbita.
 
@@ -244,4 +244,4 @@ Hay 9 playbooks más: fps, platformer-2d, racing-kart, puzzle-match3-tetris, end
 
 ---
 
-*Documento generado por análisis directo del workspace `ssgrok-workspace` el 2026-11-18. Archivos fuente citados inline; rutas relativas a `.grok/` salvo indicación.*
+_Documento generado por análisis directo del workspace `ssgrok-workspace` el 2026-11-18. Archivos fuente citados inline; rutas relativas a `.grok/` salvo indicación._

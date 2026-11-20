@@ -1,1 +1,39 @@
-{"success":true,"task_id":"5154cda9-56a2-4a57-9a4e-56d224788060","agent_name":"SemanticReviewAgent","result":{"files_reviewed":44,"next_steps":[{"action":"Encadenar con un agente complementario","hint":"Ver /api/v1/subagents/agents para el registry completo","via":"POST /api/v1/subagents/execute"}],"prediction_metadata":{"confidence":0.1,"risk_level":"medium","suggested_action":"Proceed with monitoring","technical_debt_score":null},"report":"reports/semantic-review-latest.json","verdict_counts":{"keep_test":4,"needs_review":15,"prune_blocked":2,"prune_deprecated":1,"prune_fragment":4,"verify_wasm":1,"wire_devtools":3,"wire_impact":1,"wire_learning":6,"wire_observability":1,"wire_security":1,"wire_studio":5}},"execution_time_ms":25,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "5154cda9-56a2-4a57-9a4e-56d224788060",
+  "agent_name": "SemanticReviewAgent",
+  "result": {
+    "files_reviewed": 44,
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.1,
+      "risk_level": "medium",
+      "suggested_action": "Proceed with monitoring",
+      "technical_debt_score": null
+    },
+    "report": "reports/semantic-review-latest.json",
+    "verdict_counts": {
+      "keep_test": 4,
+      "needs_review": 15,
+      "prune_blocked": 2,
+      "prune_deprecated": 1,
+      "prune_fragment": 4,
+      "verify_wasm": 1,
+      "wire_devtools": 3,
+      "wire_impact": 1,
+      "wire_learning": 6,
+      "wire_observability": 1,
+      "wire_security": 1,
+      "wire_studio": 5
+    }
+  },
+  "execution_time_ms": 25,
+  "error": null,
+  "error_code": null
+}

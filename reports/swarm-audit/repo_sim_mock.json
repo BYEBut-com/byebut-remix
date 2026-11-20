@@ -1,1 +1,1531 @@
-{"success":true,"task_id":"9cfe0f92-145b-44c2-9442-34756994f8d6","agent_name":"RepoInspectorAgent","result":{"files_scanned":3076,"inspection":"repo_grep","match_count":300,"matches":[{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env","line":82,"text":"# Set to true ONLY in local/test environments for safe mock validation."},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example","line":68,"text":"# Added by config:sync; replace placeholders in the secret manager."},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure","line":8,"text":"# 3. Never use placeholder values like 'your-*-here' in production"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure","line":148,"text":"# ENABLE_MOCK_PAYMENT_PROCESSOR=false"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure","line":181,"text":"# [ ] All <SET_IN_RAILWAY_SECRETS> placeholders replaced with real values"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/.env.test","line":18,"text":"# Test mode for accepting mock JWT tokens"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/cron/nftYieldDistributionCron.ts","line":95,"text":"* Start recurring cron job (simulated interval for dev / standard 24h interval in prod)"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/integration/gdprSecurityIntegration.ts","line":152,"text":"// For now, return placeholder"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":16,"text":"// Mock dependencies"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":17,"text":"vi.mock('../services/supabaseClient.js', () => ({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":27,"text":"let mockReq: Partial<Request>;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":28,"text":"let mockRes: Partial<Response>;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":29,"text":"let mockNext: NextFunction;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":32,"text":"mockReq = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":35,"text":"mockRes = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":36,"text":"status: vi.fn(() => mockRes as Response),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":37,"text":"json: vi.fn(() => mockRes as Response),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":39,"text":"mockNext = vi.fn();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":41,"text":"vi.clearAllMocks();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":46,"text":"const mockUser = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":55,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":59,"text":"(verifySupabaseToken as any).mockResolvedValue(mockUser);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":61,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":63,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":64,"text":"expect(mockReq.user).toEqual({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":65,"text":"id: mockUser.id,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":66,"text":"email: mockUser.email,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":67,"text":"aud: mockUser.aud,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":68,"text":"role: mockUser.role,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":69,"text":"app_metadata: mockUser.app_metadata,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":70,"text":"user_metadata: mockUser.user_metadata,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":75,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":77,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":78,"text":"expect(mockRes.status).toHaveBeenCalledWith(401);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":79,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":88,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":92,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":94,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":95,"text":"expect(mockRes.status).toHaveBeenCalledWith(401);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":96,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":104,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":108,"text":"(verifySupabaseToken as any).mockResolvedValue({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":117,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":119,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":120,"text":"expect(mockReq.user).toEqual("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":129,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":133,"text":"(verifySupabaseToken as any).mockResolvedValue(null);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":135,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":137,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":138,"text":"expect(mockRes.status).toHaveBeenCalledWith(401);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":139,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":148,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":152,"text":"(verifySupabaseToken as any).mockRejectedValue(new Error('Service error'));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":154,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":156,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":157,"text":"expect(mockRes.status).toHaveBeenCalledWith(500);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":158,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":166,"text":"const mockUser = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":174,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":178,"text":"(verifySupabaseToken as any).mockResolvedValue(mockUser);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":180,"text":"await requireAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":182,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":183,"text":"expect(mockReq.user?.email).toBe('');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":191,"text":"select: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":192,"text":"eq: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":193,"text":"single: vi.fn().mockResolvedValue({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":198,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":202,"text":"mockReq.query = { account_id: accountId };"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":203,"text":"mockReq.body = {};"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":204,"text":"mockReq.params = {};"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":205,"text":"vi.mocked(supabaseAdmin.from).mockReturnValue(membershipQuery as any);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":207,"text":"await requireAccountAccess()(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":211,"text":"expect(membershipQuery.eq).toHaveBeenCalledWith('user_id', mockReq.user.id);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":213,"text":"expect(mockReq.accountId).toBe(accountId);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":214,"text":"expect(mockNext).toHaveBeenCalledOnce();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":219,"text":"select: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":220,"text":"eq: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":221,"text":"single: vi.fn().mockResolvedValue({ data: null, error: new Error('not found') }),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":223,"text":"mockReq.user = { id: 'user-123', email: 'test@example.com' };"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":224,"text":"mockReq.query = { account_id: '550e8400-e29b-41d4-a716-446655440001' };"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":225,"text":"mockReq.body = {};"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":226,"text":"mockReq.params = {};"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":227,"text":"vi.mocked(supabaseAdmin.from).mockReturnValue(membershipQuery as any);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":229,"text":"await requireAccountAccess()(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":231,"text":"expect(mockRes.status).toHaveBeenCalledWith(403);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":232,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":238,"text":"const mockUser = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":247,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":251,"text":"(verifySupabaseToken as any).mockResolvedValue(mockUser);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":253,"text":"await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":255,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":256,"text":"expect(mockReq.user).toEqual({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":257,"text":"id: mockUser.id,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":258,"text":"email: mockUser.email,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":259,"text":"aud: mockUser.aud,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":260,"text":"role: mockUser.role,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":261,"text":"app_metadata: mockUser.app_metadata,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":262,"text":"user_metadata: mockUser.user_metadata,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":267,"text":"await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":269,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":270,"text":"expect(mockReq.user).toBeUndefined();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":274,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":278,"text":"(verifySupabaseToken as any).mockResolvedValue(null);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":280,"text":"await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":282,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":283,"text":"expect(mockReq.user).toBeUndefined();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":287,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":291,"text":"(verifySupabaseToken as any).mockRejectedValue(new Error('Service error'));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":293,"text":"await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":295,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":296,"text":"expect(mockReq.user).toBeUndefined();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":302,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":312,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":314,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":318,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":328,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":330,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":334,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":344,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":346,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":347,"text":"expect(mockRes.status).toHaveBeenCalledWith(403);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":348,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":358,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":360,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":361,"text":"expect(mockRes.status).toHaveBeenCalledWith(401);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":362,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":370,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":380,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":382,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":386,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":396,"text":"middleware(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":398,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":399,"text":"expect(mockRes.status).toHaveBeenCalledWith(403);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":405,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":414,"text":"requireAdmin(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":416,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":420,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":429,"text":"requireAdmin(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":431,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":432,"text":"expect(mockRes.status).toHaveBeenCalledWith(403);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":433,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":442,"text":"requireAdmin(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":444,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":445,"text":"expect(mockRes.status).toHaveBeenCalledWith(401);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":446,"text":"expect(mockRes.json).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":454,"text":"mockReq.user = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":463,"text":"requireAdmin(mockReq as Request, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts","line":465,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.ts","line":530,"text":"// Set a mock user for development"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":12,"text":"// Mock dependencies - must be at top level before imports"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":13,"text":"vi.mock('../utils/cryptoUtils');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":14,"text":"vi.mock('../utils/redis');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":15,"text":"vi.mock('@supabase/supabase-js', () => ({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":33,"text":"let mockReq: Partial<Request>;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":34,"text":"let mockRes: Partial<Response>;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":35,"text":"let mockNext: NextFunction;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":38,"text":"vi.clearAllMocks();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":40,"text":"// Setup mock request"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":41,"text":"mockReq = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":50,"text":"// Setup mock response"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":51,"text":"mockRes = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":52,"text":"status: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":53,"text":"json: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":54,"text":"setHeader: vi.fn().mockReturnThis(),"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":57,"text":"// Setup mock next function"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":58,"text":"mockNext = vi.fn();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":72,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":77,"text":"await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":79,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":80,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":84,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":88,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":94,"text":"vi.mocked(redisUtils.getCachedChecksum).mockResolvedValue('abc123def456');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":96,"text":"await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":99,"text":"expect(mockRes.setHeader).toHaveBeenCalledWith('X-SHA256-Checksum', 'abc123def456');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":100,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":104,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":110,"text":"vi.mocked(redisUtils.getCachedChecksum).mockResolvedValue(null);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":112,"text":"await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":115,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":116,"text":"expect(mockRes.setHeader).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":120,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":126,"text":"vi.mocked(redisUtils.getCachedChecksum).mockRejectedValue(new Error('Redis error'));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":128,"text":"await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":130,"text":"expect(mockRes.status).toHaveBeenCalledWith(500);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":131,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":135,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":141,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":145,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":147,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":148,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":152,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":156,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":160,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":162,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":163,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":167,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":171,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":172,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":175,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":176,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":179,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":180,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(true);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":182,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":184,"text":"expect(cryptoUtils.computeFileChecksum).toHaveBeenCalledWith(mockStream);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":186,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":190,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":191,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":194,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":195,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":198,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":199,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":201,"text":"// Mock console.error to avoid noise"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":202,"text":"const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":204,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":206,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":207,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":212,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":214,"text":"consoleErrorSpy.mockRestore();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":218,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":219,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":222,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":223,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":226,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":227,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":229,"text":"// Mock console.error to avoid noise"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":230,"text":"const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":232,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":235,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":236,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":242,"text":"consoleErrorSpy.mockRestore();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":246,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":247,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":250,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":251,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":254,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockRejectedValue(new Error('Stream error'));"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":256,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":258,"text":"expect(mockRes.status).toHaveBeenCalledWith(500);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":259,"text":"expect(mockRes.json).toHaveBeenCalledWith({"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":263,"text":"expect(mockNext).not.toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":267,"text":"const mockBuffer = Buffer.from('test data');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":268,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":271,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":272,"text":"buffer: mockBuffer,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":275,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":276,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(true);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":278,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":281,"text":"expect(mockNext).toHaveBeenCalled();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":287,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":289,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":290,"text":"vi.mocked(redisUtils.cacheChecksum).mockResolvedValue(undefined);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":292,"text":"const result = await computeAndCacheChecksum('windows', 'x64', '1.0.0', mockStream);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":294,"text":"expect(cryptoUtils.computeFileChecksum).toHaveBeenCalledWith(mockStream);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":306,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":308,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":309,"text":"vi.mocked(redisUtils.cacheChecksum).mockResolvedValue(undefined);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":311,"text":"await computeAndCacheChecksum('windows', 'x64', '1.0.0', mockStream);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":325,"text":"addChecksumHeader(mockRes as Response, 'abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":327,"text":"expect(mockRes.setHeader).toHaveBeenCalledWith('X-SHA256-Checksum', 'abc123');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":328,"text":"expect(mockRes.setHeader).toHaveBeenCalledWith('X-Checksum-Algorithm', 'SHA-256');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":334,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":335,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":338,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":339,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":341,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":346,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":347,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":349,"text":"// Mock console.error to avoid noise"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":350,"text":"const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":352,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":355,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":357,"text":"consoleErrorSpy.mockRestore();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":361,"text":"const mockStream = Readable.from(['test data']);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":362,"text":"mockReq.body = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":365,"text":"(mockReq as any).uploadedFile = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":366,"text":"stream: mockStream,"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":368,"text":"mockReq.headers = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":371,"text":"mockReq.ip = '127.0.0.1';"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":373,"text":"vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":374,"text":"vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":376,"text":"// Mock console.error to avoid noise"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":377,"text":"const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":379,"text":"await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":382,"text":"expect(mockRes.status).toHaveBeenCalledWith(400);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts","line":384,"text":"consoleErrorSpy.mockRestore();"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":14,"text":"let mockRes: any;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":15,"text":"let mockReq: any;"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":18,"text":"mockRes = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":23,"text":"mockReq = {"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":33,"text":"setAuthCookies(mockRes, accessToken, refreshToken);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":35,"text":"expect(mockRes.cookie).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":52,"text":"setAuthCookies(mockRes, accessToken, refreshToken);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":54,"text":"expect(mockRes.cookie).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":71,"text":"setAuthCookies(mockRes, accessToken, refreshToken);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":73,"text":"expect(mockRes.cookie).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":93,"text":"setAuthCookies(mockRes, accessToken, refreshToken);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":98,"text":"expect(mockRes.cookie).toHaveBeenCalledWith("},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":121,"text":"clearAuthCookies(mockRes);"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":123,"text":"expect(mockRes.clearCookie).toHaveBeenCalledWith('access_token', { path: '/' });"},{"file":"C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts","line":124,"text":"expect(mockRes.clearCookie).toHaveBeenCalledWith('refresh_token', { path: '/' });"}],"next_steps":[{"action":"Encadenar con un agente complementario","hint":"Ver /api/v1/subagents/agents para el registry completo","via":"POST /api/v1/subagents/execute"}],"pattern":"SIM-|simulated|placeholder|fake_|mock","prediction_metadata":{"confidence":0.6153846153846154,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"regex_mode":true,"truncated":true},"execution_time_ms":11542,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "9cfe0f92-145b-44c2-9442-34756994f8d6",
+  "agent_name": "RepoInspectorAgent",
+  "result": {
+    "files_scanned": 3076,
+    "inspection": "repo_grep",
+    "match_count": 300,
+    "matches": [
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env",
+        "line": 82,
+        "text": "# Set to true ONLY in local/test environments for safe mock validation."
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example",
+        "line": 68,
+        "text": "# Added by config:sync; replace placeholders in the secret manager."
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure",
+        "line": 8,
+        "text": "# 3. Never use placeholder values like 'your-*-here' in production"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure",
+        "line": 148,
+        "text": "# ENABLE_MOCK_PAYMENT_PROCESSOR=false"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env.example.secure",
+        "line": 181,
+        "text": "# [ ] All <SET_IN_RAILWAY_SECRETS> placeholders replaced with real values"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/.env.test",
+        "line": 18,
+        "text": "# Test mode for accepting mock JWT tokens"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/cron/nftYieldDistributionCron.ts",
+        "line": 95,
+        "text": "* Start recurring cron job (simulated interval for dev / standard 24h interval in prod)"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/integration/gdprSecurityIntegration.ts",
+        "line": 152,
+        "text": "// For now, return placeholder"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 16,
+        "text": "// Mock dependencies"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 17,
+        "text": "vi.mock('../services/supabaseClient.js', () => ({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 27,
+        "text": "let mockReq: Partial<Request>;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 28,
+        "text": "let mockRes: Partial<Response>;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 29,
+        "text": "let mockNext: NextFunction;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 32,
+        "text": "mockReq = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 35,
+        "text": "mockRes = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 36,
+        "text": "status: vi.fn(() => mockRes as Response),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 37,
+        "text": "json: vi.fn(() => mockRes as Response),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 39,
+        "text": "mockNext = vi.fn();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 41,
+        "text": "vi.clearAllMocks();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 46,
+        "text": "const mockUser = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 55,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 59,
+        "text": "(verifySupabaseToken as any).mockResolvedValue(mockUser);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 61,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 63,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 64,
+        "text": "expect(mockReq.user).toEqual({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 65,
+        "text": "id: mockUser.id,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 66,
+        "text": "email: mockUser.email,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 67,
+        "text": "aud: mockUser.aud,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 68,
+        "text": "role: mockUser.role,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 69,
+        "text": "app_metadata: mockUser.app_metadata,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 70,
+        "text": "user_metadata: mockUser.user_metadata,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 75,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 77,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 78,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(401);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 79,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 88,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 92,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 94,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 95,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(401);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 96,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 104,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 108,
+        "text": "(verifySupabaseToken as any).mockResolvedValue({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 117,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 119,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 120,
+        "text": "expect(mockReq.user).toEqual("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 129,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 133,
+        "text": "(verifySupabaseToken as any).mockResolvedValue(null);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 135,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 137,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 138,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(401);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 139,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 148,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 152,
+        "text": "(verifySupabaseToken as any).mockRejectedValue(new Error('Service error'));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 154,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 156,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 157,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(500);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 158,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 166,
+        "text": "const mockUser = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 174,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 178,
+        "text": "(verifySupabaseToken as any).mockResolvedValue(mockUser);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 180,
+        "text": "await requireAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 182,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 183,
+        "text": "expect(mockReq.user?.email).toBe('');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 191,
+        "text": "select: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 192,
+        "text": "eq: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 193,
+        "text": "single: vi.fn().mockResolvedValue({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 198,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 202,
+        "text": "mockReq.query = { account_id: accountId };"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 203,
+        "text": "mockReq.body = {};"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 204,
+        "text": "mockReq.params = {};"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 205,
+        "text": "vi.mocked(supabaseAdmin.from).mockReturnValue(membershipQuery as any);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 207,
+        "text": "await requireAccountAccess()(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 211,
+        "text": "expect(membershipQuery.eq).toHaveBeenCalledWith('user_id', mockReq.user.id);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 213,
+        "text": "expect(mockReq.accountId).toBe(accountId);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 214,
+        "text": "expect(mockNext).toHaveBeenCalledOnce();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 219,
+        "text": "select: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 220,
+        "text": "eq: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 221,
+        "text": "single: vi.fn().mockResolvedValue({ data: null, error: new Error('not found') }),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 223,
+        "text": "mockReq.user = { id: 'user-123', email: 'test@example.com' };"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 224,
+        "text": "mockReq.query = { account_id: '550e8400-e29b-41d4-a716-446655440001' };"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 225,
+        "text": "mockReq.body = {};"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 226,
+        "text": "mockReq.params = {};"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 227,
+        "text": "vi.mocked(supabaseAdmin.from).mockReturnValue(membershipQuery as any);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 229,
+        "text": "await requireAccountAccess()(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 231,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(403);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 232,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 238,
+        "text": "const mockUser = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 247,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 251,
+        "text": "(verifySupabaseToken as any).mockResolvedValue(mockUser);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 253,
+        "text": "await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 255,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 256,
+        "text": "expect(mockReq.user).toEqual({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 257,
+        "text": "id: mockUser.id,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 258,
+        "text": "email: mockUser.email,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 259,
+        "text": "aud: mockUser.aud,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 260,
+        "text": "role: mockUser.role,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 261,
+        "text": "app_metadata: mockUser.app_metadata,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 262,
+        "text": "user_metadata: mockUser.user_metadata,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 267,
+        "text": "await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 269,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 270,
+        "text": "expect(mockReq.user).toBeUndefined();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 274,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 278,
+        "text": "(verifySupabaseToken as any).mockResolvedValue(null);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 280,
+        "text": "await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 282,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 283,
+        "text": "expect(mockReq.user).toBeUndefined();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 287,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 291,
+        "text": "(verifySupabaseToken as any).mockRejectedValue(new Error('Service error'));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 293,
+        "text": "await optionalAuth(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 295,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 296,
+        "text": "expect(mockReq.user).toBeUndefined();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 302,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 312,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 314,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 318,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 328,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 330,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 334,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 344,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 346,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 347,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(403);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 348,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 358,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 360,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 361,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(401);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 362,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 370,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 380,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 382,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 386,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 396,
+        "text": "middleware(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 398,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 399,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(403);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 405,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 414,
+        "text": "requireAdmin(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 416,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 420,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 429,
+        "text": "requireAdmin(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 431,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 432,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(403);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 433,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 442,
+        "text": "requireAdmin(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 444,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 445,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(401);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 446,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 454,
+        "text": "mockReq.user = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 463,
+        "text": "requireAdmin(mockReq as Request, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.test.ts",
+        "line": 465,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/auth.ts",
+        "line": 530,
+        "text": "// Set a mock user for development"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 12,
+        "text": "// Mock dependencies - must be at top level before imports"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 13,
+        "text": "vi.mock('../utils/cryptoUtils');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 14,
+        "text": "vi.mock('../utils/redis');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 15,
+        "text": "vi.mock('@supabase/supabase-js', () => ({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 33,
+        "text": "let mockReq: Partial<Request>;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 34,
+        "text": "let mockRes: Partial<Response>;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 35,
+        "text": "let mockNext: NextFunction;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 38,
+        "text": "vi.clearAllMocks();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 40,
+        "text": "// Setup mock request"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 41,
+        "text": "mockReq = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 50,
+        "text": "// Setup mock response"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 51,
+        "text": "mockRes = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 52,
+        "text": "status: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 53,
+        "text": "json: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 54,
+        "text": "setHeader: vi.fn().mockReturnThis(),"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 57,
+        "text": "// Setup mock next function"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 58,
+        "text": "mockNext = vi.fn();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 72,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 77,
+        "text": "await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 79,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 80,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 84,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 88,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 94,
+        "text": "vi.mocked(redisUtils.getCachedChecksum).mockResolvedValue('abc123def456');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 96,
+        "text": "await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 99,
+        "text": "expect(mockRes.setHeader).toHaveBeenCalledWith('X-SHA256-Checksum', 'abc123def456');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 100,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 104,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 110,
+        "text": "vi.mocked(redisUtils.getCachedChecksum).mockResolvedValue(null);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 112,
+        "text": "await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 115,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 116,
+        "text": "expect(mockRes.setHeader).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 120,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 126,
+        "text": "vi.mocked(redisUtils.getCachedChecksum).mockRejectedValue(new Error('Redis error'));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 128,
+        "text": "await validateBinaryChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 130,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(500);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 131,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 135,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 141,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 145,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 147,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 148,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 152,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 156,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 160,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 162,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 163,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 167,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 171,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 172,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 175,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 176,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 179,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 180,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(true);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 182,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 184,
+        "text": "expect(cryptoUtils.computeFileChecksum).toHaveBeenCalledWith(mockStream);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 186,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 190,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 191,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 194,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 195,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 198,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 199,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 201,
+        "text": "// Mock console.error to avoid noise"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 202,
+        "text": "const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 204,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 206,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 207,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 212,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 214,
+        "text": "consoleErrorSpy.mockRestore();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 218,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 219,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 222,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 223,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 226,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 227,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 229,
+        "text": "// Mock console.error to avoid noise"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 230,
+        "text": "const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 232,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 235,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 236,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 242,
+        "text": "consoleErrorSpy.mockRestore();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 246,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 247,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 250,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 251,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 254,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockRejectedValue(new Error('Stream error'));"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 256,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 258,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(500);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 259,
+        "text": "expect(mockRes.json).toHaveBeenCalledWith({"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 263,
+        "text": "expect(mockNext).not.toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 267,
+        "text": "const mockBuffer = Buffer.from('test data');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 268,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 271,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 272,
+        "text": "buffer: mockBuffer,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 275,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 276,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(true);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 278,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 281,
+        "text": "expect(mockNext).toHaveBeenCalled();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 287,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 289,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 290,
+        "text": "vi.mocked(redisUtils.cacheChecksum).mockResolvedValue(undefined);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 292,
+        "text": "const result = await computeAndCacheChecksum('windows', 'x64', '1.0.0', mockStream);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 294,
+        "text": "expect(cryptoUtils.computeFileChecksum).toHaveBeenCalledWith(mockStream);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 306,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 308,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 309,
+        "text": "vi.mocked(redisUtils.cacheChecksum).mockResolvedValue(undefined);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 311,
+        "text": "await computeAndCacheChecksum('windows', 'x64', '1.0.0', mockStream);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 325,
+        "text": "addChecksumHeader(mockRes as Response, 'abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 327,
+        "text": "expect(mockRes.setHeader).toHaveBeenCalledWith('X-SHA256-Checksum', 'abc123');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 328,
+        "text": "expect(mockRes.setHeader).toHaveBeenCalledWith('X-Checksum-Algorithm', 'SHA-256');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 334,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 335,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 338,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 339,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 341,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 346,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 347,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 349,
+        "text": "// Mock console.error to avoid noise"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 350,
+        "text": "const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 352,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 355,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 357,
+        "text": "consoleErrorSpy.mockRestore();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 361,
+        "text": "const mockStream = Readable.from(['test data']);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 362,
+        "text": "mockReq.body = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 365,
+        "text": "(mockReq as any).uploadedFile = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 366,
+        "text": "stream: mockStream,"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 368,
+        "text": "mockReq.headers = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 371,
+        "text": "mockReq.ip = '127.0.0.1';"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 373,
+        "text": "vi.mocked(cryptoUtils.computeFileChecksum).mockResolvedValue('wronghash');"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 374,
+        "text": "vi.mocked(cryptoUtils.verifyChecksum).mockReturnValue(false);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 376,
+        "text": "// Mock console.error to avoid noise"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 377,
+        "text": "const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 379,
+        "text": "await verifyUploadedChecksum(mockReq as any, mockRes as Response, mockNext);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 382,
+        "text": "expect(mockRes.status).toHaveBeenCalledWith(400);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/checksumValidation.test.ts",
+        "line": 384,
+        "text": "consoleErrorSpy.mockRestore();"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 14,
+        "text": "let mockRes: any;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 15,
+        "text": "let mockReq: any;"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 18,
+        "text": "mockRes = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 23,
+        "text": "mockReq = {"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 33,
+        "text": "setAuthCookies(mockRes, accessToken, refreshToken);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 35,
+        "text": "expect(mockRes.cookie).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 52,
+        "text": "setAuthCookies(mockRes, accessToken, refreshToken);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 54,
+        "text": "expect(mockRes.cookie).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 71,
+        "text": "setAuthCookies(mockRes, accessToken, refreshToken);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 73,
+        "text": "expect(mockRes.cookie).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 93,
+        "text": "setAuthCookies(mockRes, accessToken, refreshToken);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 98,
+        "text": "expect(mockRes.cookie).toHaveBeenCalledWith("
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 121,
+        "text": "clearAuthCookies(mockRes);"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 123,
+        "text": "expect(mockRes.clearCookie).toHaveBeenCalledWith('access_token', { path: '/' });"
+      },
+      {
+        "file": "C:/Users/byebu/Desktop/ByeBut Remix/server/middleware/cookies.test.ts",
+        "line": 124,
+        "text": "expect(mockRes.clearCookie).toHaveBeenCalledWith('refresh_token', { path: '/' });"
+      }
+    ],
+    "next_steps": [
+      {
+        "action": "Encadenar con un agente complementario",
+        "hint": "Ver /api/v1/subagents/agents para el registry completo",
+        "via": "POST /api/v1/subagents/execute"
+      }
+    ],
+    "pattern": "SIM-|simulated|placeholder|fake_|mock",
+    "prediction_metadata": {
+      "confidence": 0.6153846153846154,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "regex_mode": true,
+    "truncated": true
+  },
+  "execution_time_ms": 11542,
+  "error": null,
+  "error_code": null
+}

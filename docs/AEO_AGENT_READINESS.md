@@ -4,13 +4,13 @@
 
 ## Qué se implementó
 
-| Pieza | Archivo | Qué hace |
-|---|---|---|
-| `llms.txt` reescrito | `landing-next/public/llms.txt` | Índice completo para agentes: verticales públicas, producto, APIs JSON, legales. Reemplaza links a `/dashboard/*` (inaccesibles sin auth) por landings públicas. |
-| `llms-full.txt` | `landing-next/src/app/llms-full.txt/route.ts` | Contenido consolidado: site map + **todo el blog completo** serializado a Markdown. Determinista (datos estructurados, sin LLM). |
-| Markdown del blog | `landing-next/src/app/api/md/blog/[slug]/route.ts` + `api/md/blog/route.ts` | Cada post como `text/markdown` + índice por categoría. |
-| Content negotiation | `landing-next/next.config.mjs` → `rewrites()` | Dos caminos al mismo Markdown: `/blog/{slug}.md` (sufijo) y `Accept: text/markdown` en `/blog/{slug}` (negociación de contenido). |
-| Sitemap completo | `landing-next/src/app/sitemap.ts` | 56 URLs (antes ~20): verticales, producto, contenido, legal + **todos los posts del blog** importados desde `blogPosts.ts`. |
+| Pieza                | Archivo                                                                     | Qué hace                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `llms.txt` reescrito | `landing-next/public/llms.txt`                                              | Índice completo para agentes: verticales públicas, producto, APIs JSON, legales. Reemplaza links a `/dashboard/*` (inaccesibles sin auth) por landings públicas. |
+| `llms-full.txt`      | `landing-next/src/app/llms-full.txt/route.ts`                               | Contenido consolidado: site map + **todo el blog completo** serializado a Markdown. Determinista (datos estructurados, sin LLM).                                 |
+| Markdown del blog    | `landing-next/src/app/api/md/blog/[slug]/route.ts` + `api/md/blog/route.ts` | Cada post como `text/markdown` + índice por categoría.                                                                                                           |
+| Content negotiation  | `landing-next/next.config.mjs` → `rewrites()`                               | Dos caminos al mismo Markdown: `/blog/{slug}.md` (sufijo) y `Accept: text/markdown` en `/blog/{slug}` (negociación de contenido).                                |
+| Sitemap completo     | `landing-next/src/app/sitemap.ts`                                           | 56 URLs (antes ~20): verticales, producto, contenido, legal + **todos los posts del blog** importados desde `blogPosts.ts`.                                      |
 
 ## Decisión de diseño: route handlers, no middleware ni build-time
 

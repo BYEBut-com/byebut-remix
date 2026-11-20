@@ -404,7 +404,6 @@ Equipo ByeBut
 - Pivot o discontinuar
 ````
 
-
 ---
 
 ## Auditoría de frescura — 2026-11-17 (DocFreshnessAgent)
@@ -418,7 +417,6 @@ Equipo ByeBut
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
 
-
 ---
 
 ## Auditoría de frescura — 2026-11-18 (DocFreshnessAgent)
@@ -431,7 +429,6 @@ Equipo ByeBut
 > - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-11-18T00-08-04Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
-
 
 ---
 
