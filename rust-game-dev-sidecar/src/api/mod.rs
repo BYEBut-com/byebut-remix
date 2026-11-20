@@ -5,6 +5,7 @@ pub mod unreal;
 pub mod godot;
 pub mod assets;
 pub mod casino;
+pub mod casino_store;
 pub mod intelligence;
 pub mod history;
 

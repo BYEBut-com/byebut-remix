@@ -1,0 +1,27 @@
+{
+  "assets": [],
+  "game_id": "byebut-slots-olympus",
+  "license": "byebut-games-playmoney-v1",
+  "math": {
+    "max_bet": 10000,
+    "max_win_x": 1000,
+    "min_bet": 1,
+    "rtp_target": 0.96,
+    "volatility": "medium"
+  },
+  "name": "Slots of Olympus",
+  "provably_fair": true,
+  "source": "builtin",
+  "theme": {
+    "background_asset_id": null,
+    "palette": [
+      "#0B1020",
+      "#FFD700",
+      "#7B2FBE",
+      "#FFFFFF"
+    ],
+    "symbol_set": null
+  },
+  "type": "slots",
+  "version": "1.0.0"
+}

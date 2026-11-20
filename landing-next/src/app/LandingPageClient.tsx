@@ -35,7 +35,6 @@ const PricingReal = dynamic(() =>
 const LandingFAQ = dynamic(() =>
   import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ)
 );
-const FinalCTA = dynamic(() => import('@/components/sections/FinalCTA').then((m) => m.FinalCTA));
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
 );
@@ -103,29 +102,31 @@ function SegmentSelector({
   return (
     <section
       id="segmentos"
-      className="relative py-16 sm:py-24 bg-gradient-to-b from-[#050811] via-[#090d18] to-slate-900 border-t border-b border-white/5 overflow-hidden"
+      className="relative py-14 sm:py-20 bg-[#070A12] border-t border-b border-white/5 overflow-hidden"
     >
-      {/* Luz ambiental sutil de fondo */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
+      {/* Misma firma visual del hero: aura esmeralda + grid sutil, sin el
+          salto a gris pizarra que rompía la continuidad. */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-[0.15] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-emerald-500/[0.07] blur-[140px] pointer-events-none rounded-full" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 md:px-8 z-10">
-        <div className="text-center mb-14">
-          <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 z-10">
+        <div className="text-center mb-10">
+          <span className="inline-block px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
             Elegí Tu Experiencia
           </span>
           <h2
             id="segment-heading"
-            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4"
+            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-3"
           >
             Tu Espacio, Tu Decisión
           </h2>
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal">
-            Explora las soluciones disponibles y elige la que corresponde a tu contexto.
+          <p className="text-base sm:text-lg text-slate-400 max-w-xl mx-auto font-normal">
+            Un camino para cada contexto. Tocá el que suene tuyo.
           </p>
         </div>
 
         <div>
-          <div className="mb-8 flex flex-wrap justify-center gap-2">
+          <div className="mb-6 flex flex-wrap justify-center gap-2">
             {SEGMENT_GROUPS.map((group) => (
               <button
                 key={group.id}
@@ -135,10 +136,10 @@ function SegmentSelector({
                   setActiveGroup(group.id);
                   segmentRefs.current = [];
                 }}
-                className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                className={`rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-wider transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                   activeGroup === group.id
-                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                    : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
+                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
+                    : 'border-white/10 bg-white/[0.02] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200'
                 }`}
               >
                 {group.label}
@@ -150,7 +151,7 @@ function SegmentSelector({
             role="radiogroup"
             aria-labelledby="segment-heading"
             onKeyDown={handleKeyDown}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
           >
             {segments.map((segment, idx) => {
               const isSelected = selected === segment.id;
@@ -166,32 +167,43 @@ function SegmentSelector({
                   aria-checked={isSelected}
                   aria-label={segment.description}
                   tabIndex={isSelected || (!selectedInGroup && idx === 0) ? 0 : -1}
-                  className={`group relative p-6 rounded-3xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-1 hover:shadow-2xl ${
+                  className={`group relative p-5 rounded-2xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 ${
                     isSelected
-                      ? 'border-emerald-500 bg-emerald-950/30 shadow-[0_0_40px_rgba(16,185,129,0.25)]'
-                      : 'border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]'
+                      ? 'border-emerald-400/70 bg-emerald-500/[0.08] shadow-[0_0_35px_rgba(16,185,129,0.18)]'
+                      : 'border-white/[0.07] bg-white/[0.02] hover:border-emerald-400/30 hover:bg-white/[0.05]'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="text-3xl p-3 rounded-2xl bg-white/[0.05] border border-white/10 group-hover:scale-110 transition-transform duration-300">
-                      {segment.label.slice(0, 1)}
-                    </div>
+                  {/* Línea de energía lateral al hover/selección — microinteracción
+                      sutil, sin saturar. */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-4 bottom-4 w-[2px] rounded-full transition-all duration-300 ${
+                      isSelected
+                        ? 'bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.8)]'
+                        : 'bg-emerald-400/0 group-hover:bg-emerald-400/40'
+                    }`}
+                  />
+
+                  <div className="flex items-center justify-between mb-3 pl-2">
+                    <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-emerald-400/80">
+                      {SEGMENT_METADATA[segment.id].label}
+                    </span>
                     {isSelected && (
-                      <span className="px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30">
                         Activo
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-xl font-bold text-white mb-2 tracking-tight group-hover:text-emerald-300 transition-colors">
+                  <h3 className="text-base font-bold text-white mb-1.5 pl-2 tracking-tight group-hover:text-emerald-200 transition-colors">
                     {segment.label}
                   </h3>
-                  <p className="text-sm leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors">
+                  <p className="text-xs leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors pl-2">
                     {segment.description}
                   </p>
 
-                  <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-emerald-400 opacity-90 group-hover:translate-x-1 transition-transform">
-                    <span>Ver esta experiencia</span>
+                  <div className="mt-4 pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400/90 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                    <span>Explorar</span>
                     <span aria-hidden="true">→</span>
                   </div>
                 </button>
@@ -332,9 +344,8 @@ export default function LandingPageClient() {
       <ScrollReveal>
         <LandingFAQ content={getLandingSection('faq')} />
       </ScrollReveal>
-      <ScrollReveal>
-        <FinalCTA content={getLandingSection('final_cta')} />
-      </ScrollReveal>
+      {/* FinalCTA eliminado: repetía el hero ("Tu tiempo vale oro") y
+          sumaba un bloque genérico más al final del funnel. */}
 
       {/* Landing Concierge: el "mozo" que observa la sesión y sirve la
           acción correcta en el momento indicado (no intrusivo). */}

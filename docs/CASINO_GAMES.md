@@ -109,8 +109,32 @@ SemanticReviewAgent` vía `parameters.chain`.
 El demo play-money propio (futura UI) es el escaparate; el paquete
 manifest+engine es el SKU.
 
+## Persistencia del catálogo (v1.1)
+
+- `api/casino_store.rs` — JSONL append-only: una línea `StoredPackage`
+  por juego (manifest + configs + `server_seed` en hex + `next_nonce`).
+  El `commit` NO se persiste: se recomputa con `server_seed_commit`.
+- Path: env `BYEBUT_CASINO_CATALOG_PATH`, default
+  `reports/casino-catalog.jsonl` (relativo al CWD del sidecar).
+- `CasinoCatalog::new()` → `load_persisted()` → `seed_builtins()`.
+  Los seeds persistidos ganan: builtins existentes se saltan, no se
+  regeneran → **commits estables entre reinicios** (requisito fairness
+  B2B). Líneas corruptas se skipean con warn, nunca abortan el boot.
+- Los builtins también se persisten en el primer boot (insert() único
+  punto de escritura) — una sola línea por juego, sin duplicados.
+- UI play-money: `/ide/casino` en landing-next (`CasinoPanel.tsx` +
+  `app/ide/casino/page.tsx`) — catálogo, juego por tipo, créditos
+  virtuales en memoria, badge "Play-money — sin apuestas reales" y
+  verificación de rounds vía `POST .../verify`.
+
 ## Verificación
 
+- `cargo test -p rust-game-dev-sidecar casino` → 26 tests (incluye
+  roundtrip JSONL, append/load, hex, seed estable).
+- Persistencia E2E verificada: generate → línea en JSONL → restart →
+  mismo `server_seed_commit` (olympus `3a88d8de…`, vintage
+  `1d05796a…`), sin líneas duplicadas.
+- `npx tsc --noEmit` en landing-next → sin errores en archivos casino.
 - `cargo test -p rust-game-dev-sidecar` → 40 tests (casino: 22,
   incluidos determinismo por seed, distribución de crash, RTP sim).
 - `cargo check -p rust-autonomous-sidecar` → limpio.
@@ -118,14 +142,42 @@ manifest+engine es el SKU.
   `POST .../byebut-roulette-eu/play {"bet":10,"bets":[{"bet":{"kind":"red"},"amount":10}]}`
   (requiere `x-sidecar-key` si `SIDECAR_API_KEY` está seteada).
 
+## Export de paquetes B2B
+
+- `GET /api/v1/game-dev/casino/games/{id}?config=1` → incluye
+  `config.slots_config`/`config.crash_config` (paytable, símbolos,
+  crash params) además del manifest. `?reveal=true` sigue siendo el
+  único camino que expone `server_seed_hex`.
+- `scripts/export_casino_package.mjs` — genera el paquete vendible:
+
+  ```
+  node scripts/export_casino_package.mjs --all            # los 5 juegos
+  node scripts/export_casino_package.mjs --game byebut-crash
+  node scripts/export_casino_package.mjs --all --reveal   # auditoría interna
+  ```
+
+  Salida en `packages/byebut-games/<game_id>/`:
+  - `package.json` — ficha comercial (commit, licencia, nonce inicial)
+  - `manifest.json` — GameManifest completo (tema, math, assets)
+  - `math.json` — config ejecutable + spec de fairness
+    (`blake3(server_seed|client_seed|nonce)` → ChaCha20Rng)
+  - `INTEGRATION.md` — guía de integración + disclaimer play-money/B2B
+
+  `--reveal` escribe `server_seed_hex` en math.json con flag
+  `AUDIT_ONLY` — nunca distribuir seeds a clientes.
+
 ## Limitaciones honestas (v1)
 
 - Slots usa picks ponderados por celda (no reel strips con stops) —
   matemática equivalente para paytable pero sin "near-miss" visual real.
 - `generate` no produce assets automáticamente (`with_assets` no
   cableado); el LLM solo define nombre/paleta/symbol_set.
-- El catálogo es en memoria: los paquetes generados se pierden al
-  reiniciar el sidecar (los builtins se re-arman; seeds nuevos → commits
-  nuevos). Persistencia JSONL = TODO si se vuelve producto.
+- Persistencia = JSONL local del sidecar (single-writer). Multi-instancia
+  o multi-tenant requiere store externo — fuera de scope v1.
+- `server_seed` queda en el JSONL en hex: el archivo es material sensible
+  (quien lo lea puede "revelar" seeds pasados). Protegido por permisos de
+  filesystem; no exponer el path por HTTP.
+- UI play-money: créditos solo en memoria del browser (localStorage no
+  usado — se resetean al recargar; "Recargar" = reset manual).
 - RTP de slots calibrado por simulación (±1%); no hay certificado de
   auditoría externa — declarado en manifest como `rtp_target` estimado.

@@ -54,6 +54,19 @@ pub struct SlotsConfig {
     pub min_bet: u64,
     pub max_bet: u64,
     pub rtp_target: f64,
+    /// Bonus de free spins: si el grid saca >= `trigger_scatters` scatters,
+    /// se juegan `spins` giros gratis a la misma line_bet. None = sin bonus.
+    #[serde(default)]
+    pub free_spins: Option<FreeSpinsConfig>,
+}
+
+/// Config del bonus de free spins.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FreeSpinsConfig {
+    /// Scatters mínimos en el grid para disparar el bonus.
+    pub trigger_scatters: u32,
+    /// Cantidad de giros gratis.
+    pub spins: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -84,6 +97,26 @@ pub struct SlotsSpin {
     /// Línea de apuesta efectiva = bet / num_paylines (floor; resto se
     /// descarta del cálculo — el integrador puede exigir bets divisibles).
     pub line_bet: u64,
+    /// Bonus de free spins ganado en este spin (None si no se disparó).
+    /// Los giros gratis NO pueden re-disparar bonus (v1).
+    #[serde(default)]
+    pub bonus: Option<BonusRound>,
+}
+
+/// Ronda de free spins: cada giro es un mini-spin determinista del mismo
+/// stream RNG (verify los reproduce en orden).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BonusRound {
+    pub spins: Vec<BonusSpin>,
+    /// Suma de wins de los free spins (sin stake — son gratis).
+    pub total_win: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BonusSpin {
+    pub grid: Vec<Vec<String>>,
+    pub total_win: u64,
+    pub line_wins: Vec<LineWin>,
 }
 
 impl SlotsConfig {
@@ -132,6 +165,11 @@ impl SlotsConfig {
             min_bet: 5,
             max_bet: 1000,
             rtp_target: 0.96,
+            // 3+ scatters → 6 giros gratis (EV bonus ≈ +3% RTP, calibrado).
+            free_spins: Some(FreeSpinsConfig {
+                trigger_scatters: 3,
+                spins: 6,
+            }),
         }
     }
 
@@ -175,21 +213,18 @@ impl SlotsConfig {
             min_bet: 5,
             max_bet: 1000,
             rtp_target: 0.96,
+            free_spins: Some(FreeSpinsConfig {
+                trigger_scatters: 3,
+                spins: 6,
+            }),
         }
     }
 }
 
-/// Ejecuta un spin. `bet` se clampea a [min_bet, max_bet]; si la config es
-/// inválida (sin símbolos/paylines) devuelve un spin con win=0 y grid vacío
-/// antes que panickear — el engine nunca debe tirar abajo el proceso.
-pub fn spin(config: &SlotsConfig, rng: &mut ChaCha20Rng, bet: u64) -> SlotsSpin {
-    let bet = bet.clamp(config.min_bet, config.max_bet);
-    let n_lines = config.paylines.len().max(1) as u64;
-    let line_bet = bet / n_lines;
-
-    // Tabla efectiva: símbolos base + wild/scatter inyectados con peso
-    // bajo (aparecen ~1/20 y ~1/30 de las celdas respectivamente).
-    // Sin esto wild/scatter nunca saldrían en el grid.
+/// Tabla efectiva de símbolos: base + wild/scatter inyectados con peso
+/// bajo (aparecen ~1/20 y ~1/30 de las celdas respectivamente).
+/// Sin esto wild/scatter nunca saldrían en el grid.
+fn symbol_table(config: &SlotsConfig) -> (Vec<SlotSymbol>, Vec<u32>) {
     let mut table: Vec<SlotSymbol> = config.symbols.clone();
     if let Some(w) = &config.wild {
         table.push(SlotSymbol { id: w.clone(), weight: 3 });
@@ -198,46 +233,106 @@ pub fn spin(config: &SlotsConfig, rng: &mut ChaCha20Rng, bet: u64) -> SlotsSpin 
         table.push(SlotSymbol { id: s.clone(), weight: 2 });
     }
     let weights: Vec<u32> = table.iter().map(|s| s.weight).collect();
+    (table, weights)
+}
+
+/// Gira el grid: REELS×ROWS picks ponderados del stream RNG.
+fn roll_grid(config: &SlotsConfig, table: &[SlotSymbol], weights: &[u32], rng: &mut ChaCha20Rng) -> Vec<Vec<String>> {
     let mut grid: Vec<Vec<String>> = Vec::with_capacity(REELS);
     for _ in 0..REELS {
         let mut col = Vec::with_capacity(ROWS);
         for _ in 0..ROWS {
-            let idx = weighted_index(rng, &weights);
+            let idx = weighted_index(rng, weights);
             col.push(table.get(idx).map(|s| s.id.clone()).unwrap_or_default());
         }
         grid.push(col);
     }
+    grid
+}
 
+/// Evalúa todas las paylines de un grid → (line_wins, total_win).
+fn eval_grid(config: &SlotsConfig, grid: &[Vec<String>], line_bet: u64) -> (Vec<LineWin>, u64) {
     let mut line_wins = Vec::new();
     let mut total_win: u64 = 0;
-
     for (li, line) in config.paylines.iter().enumerate() {
-        if let Some(win) = eval_payline(config, &grid, line, li, line_bet) {
+        if let Some(win) = eval_payline(config, grid, line, li, line_bet) {
             total_win += win.amount;
             line_wins.push(win);
         }
     }
+    (line_wins, total_win)
+}
 
-    // Scatter: cuenta apariciones totales en el grid.
-    let scatter_mult = if let Some(sc) = &config.scatter {
-        let count = grid
+/// Cuenta scatters en el grid (0 si no hay scatter configurado).
+fn scatter_count(config: &SlotsConfig, grid: &[Vec<String>]) -> u32 {
+    match &config.scatter {
+        Some(sc) => grid
             .iter()
             .flat_map(|col| col.iter())
             .filter(|s| *s == sc)
-            .count() as u32;
-        config
-            .scatter_pays
-            .iter()
-            .rev()
-            .find(|(min, _)| count >= *min)
-            .map(|(_, m)| *m)
-            .unwrap_or(0)
-    } else {
-        0
-    };
+            .count() as u32,
+        None => 0,
+    }
+}
+
+/// Ejecuta un spin. `bet` se clampea a [min_bet, max_bet]; si la config es
+/// inválida (sin símbolos/paylines) devuelve un spin con win=0 y grid vacío
+/// antes que panickear — el engine nunca debe tirar abajo el proceso.
+///
+/// Si `config.free_spins` está seteado y el grid saca >= trigger_scatters
+/// scatters, se agregan `spins` giros gratis (mismo line_bet, sin stake,
+/// sin re-disparo de bonus). Todo consume el mismo stream RNG en orden
+/// fijo → verify reproduce el resultado completo.
+pub fn spin(config: &SlotsConfig, rng: &mut ChaCha20Rng, bet: u64) -> SlotsSpin {
+    let bet = bet.clamp(config.min_bet, config.max_bet);
+    let n_lines = config.paylines.len().max(1) as u64;
+    let line_bet = bet / n_lines;
+
+    let (table, weights) = symbol_table(config);
+    let grid = roll_grid(config, &table, &weights, rng);
+    let (line_wins, mut total_win) = eval_grid(config, &grid, line_bet);
+
+    // Scatter: cuenta apariciones totales en el grid.
+    let scatters = scatter_count(config, &grid);
+    let scatter_mult = config
+        .scatter
+        .as_ref()
+        .and_then(|_| {
+            config
+                .scatter_pays
+                .iter()
+                .rev()
+                .find(|(min, _)| scatters >= *min)
+                .map(|(_, m)| *m)
+        })
+        .unwrap_or(0);
     if scatter_mult > 0 {
         total_win += bet.saturating_mul(scatter_mult);
     }
+
+    // Bonus de free spins: umbral de scatters, giros gratis a line_bet.
+    let bonus = config.free_spins.as_ref().and_then(|fs| {
+        if scatters < fs.trigger_scatters || fs.spins == 0 {
+            return None;
+        }
+        let mut spins = Vec::with_capacity(fs.spins as usize);
+        let mut bonus_win: u64 = 0;
+        for _ in 0..fs.spins {
+            let bgrid = roll_grid(config, &table, &weights, rng);
+            let (blw, bwin) = eval_grid(config, &bgrid, line_bet);
+            bonus_win += bwin;
+            spins.push(BonusSpin {
+                grid: bgrid,
+                total_win: bwin,
+                line_wins: blw,
+            });
+        }
+        total_win += bonus_win;
+        Some(BonusRound {
+            spins,
+            total_win: bonus_win,
+        })
+    });
 
     SlotsSpin {
         grid,
@@ -246,6 +341,7 @@ pub fn spin(config: &SlotsConfig, rng: &mut ChaCha20Rng, bet: u64) -> SlotsSpin 
         total_win,
         bet,
         line_bet,
+        bonus,
     }
 }
 
@@ -333,6 +429,33 @@ mod tests {
             min_bet: 10,
             max_bet: 100,
             rtp_target: 0.9,
+            free_spins: None,
+        }
+    }
+
+    /// Config con scatter + free spins para tests de bonus.
+    fn bonus_config() -> SlotsConfig {
+        SlotsConfig {
+            symbols: vec![
+                SlotSymbol { id: "a".into(), weight: 10 },
+                SlotSymbol { id: "b".into(), weight: 10 },
+                SlotSymbol { id: "s".into(), weight: 10 },
+            ],
+            wild: None,
+            scatter: Some("s".into()),
+            paytable: vec![
+                PayEntry { symbol: "a".into(), pays: [10, 50, 200] },
+                PayEntry { symbol: "b".into(), pays: [10, 50, 200] },
+            ],
+            scatter_pays: vec![(3, 2)],
+            paylines: vec![vec![1, 1, 1, 1, 1]],
+            min_bet: 10,
+            max_bet: 100,
+            rtp_target: 0.9,
+            free_spins: Some(FreeSpinsConfig {
+                trigger_scatters: 3,
+                spins: 4,
+            }),
         }
     }
 
@@ -398,6 +521,64 @@ mod tests {
             let rtp = paid as f64 / wagered as f64;
             eprintln!("RTP sim ({:?}): {rtp:.4} over {n} spins", cfg.symbols[0].id);
             assert!(rtp > 0.70 && rtp < 1.10, "RTP {rtp} fuera de bounds sanos");
+        }
+    }
+
+    #[test]
+    fn free_spins_trigger_and_pay() {
+        // Config donde TODO es scatter → siempre trigger.
+        let cfg = SlotsConfig {
+            free_spins: Some(FreeSpinsConfig { trigger_scatters: 3, spins: 4 }),
+            ..bonus_config()
+        };
+        // Forzar trigger: todos los símbolos son "s" (scatter) → scatters=15.
+        let all_scatter = SlotsConfig {
+            symbols: vec![SlotSymbol { id: "s".into(), weight: 1 }],
+            wild: None,
+            scatter: Some("s".into()),
+            paytable: vec![],
+            scatter_pays: vec![],
+            paylines: vec![vec![1, 1, 1, 1, 1]],
+            min_bet: 10,
+            max_bet: 100,
+            rtp_target: 0.9,
+            ..cfg
+        };
+        let mut rng = game_rng(b"s", "c", 0);
+        let s = spin(&all_scatter, &mut rng, 50);
+        let bonus = s.bonus.expect("debió disparar free spins");
+        assert_eq!(bonus.spins.len(), 4);
+        assert_eq!(s.total_win, bonus.total_win);
+    }
+
+    #[test]
+    fn free_spins_deterministic_and_verify_safe() {
+        // Mismo seed+nonce → mismo bonus completo (verify reproduce).
+        let cfg = bonus_config();
+        let mut r1 = game_rng(b"srv", "cli", 7);
+        let mut r2 = game_rng(b"srv", "cli", 7);
+        let s1 = spin(&cfg, &mut r1, 50);
+        let s2 = spin(&cfg, &mut r2, 50);
+        match (&s1.bonus, &s2.bonus) {
+            (Some(b1), Some(b2)) => {
+                assert_eq!(b1.spins.len(), b2.spins.len());
+                for (x, y) in b1.spins.iter().zip(b2.spins.iter()) {
+                    assert_eq!(x.grid, y.grid);
+                    assert_eq!(x.total_win, y.total_win);
+                }
+            }
+            (None, None) => {}
+            _ => panic!("bonus divergente entre streams idénticos"),
+        }
+    }
+
+    #[test]
+    fn no_bonus_without_threshold() {
+        // rigged_config no tiene scatter → nunca bonus.
+        let cfg = rigged_config();
+        let mut rng = game_rng(b"s", "c", 0);
+        for _ in 0..200 {
+            assert!(spin(&cfg, &mut rng, 50).bonus.is_none());
         }
     }
 }

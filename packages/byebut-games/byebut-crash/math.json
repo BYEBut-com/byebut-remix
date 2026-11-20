@@ -1,0 +1,16 @@
+{
+  "fairness": {
+    "algorithm": "blake3 commit-reveal + ChaCha20Rng",
+    "server_seed_commit": "8fd9113128f90687fd9e965845f19a7611ad9376f0e521ad36cbbcb10e3d9804",
+    "derivation": "blake3(server_seed | client_seed | nonce)"
+  },
+  "config": {
+    "crash_config": {
+      "house_edge_pct": 1,
+      "max_bet": 10000,
+      "max_cashout": 100000,
+      "min_bet": 1
+    },
+    "slots_config": null
+  }
+}

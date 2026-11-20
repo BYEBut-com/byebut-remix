@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { RustSidecarBridge } from '../services/rustBridge.js';
-import { extractJWT, authenticateUser } from '../middleware/auth.js';
+import { extractJWTDevBypass, authenticateUserDevBypass } from '../middleware/auth.js';
 
 // ============================================================================
 // GAME DEV SIDECAR PROXY
@@ -24,7 +24,10 @@ const ENGINE_PREFIXES = ['unity/', 'unreal/', 'godot/', 'assets/'];
 const router = Router();
 const bridge = new RustSidecarBridge(process.env.GAME_DEV_SIDECAR_URL || DEFAULT_GAME_DEV_URL);
 
-router.all('/*', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
+// DevBypass: en NODE_ENV=development no exige JWT (dev@byebut.local mock);
+// en producción cae al auth real. El sidecar sigue exigiendo x-sidecar-key,
+// que RustSidecarBridge inyecta server-side.
+router.all('/*', extractJWTDevBypass(), authenticateUserDevBypass(), async (req: Request, res: Response) => {
   if (!PROXY_METHODS.has(req.method)) {
     return res.status(405).json({ error: 'method_not_allowed' });
   }

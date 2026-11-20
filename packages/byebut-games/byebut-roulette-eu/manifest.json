@@ -1,0 +1,27 @@
+{
+  "assets": [],
+  "game_id": "byebut-roulette-eu",
+  "license": "byebut-games-playmoney-v1",
+  "math": {
+    "max_bet": 10000,
+    "max_win_x": 36,
+    "min_bet": 1,
+    "rtp_target": 0.973,
+    "volatility": "low"
+  },
+  "name": "European Roulette",
+  "provably_fair": true,
+  "source": "builtin",
+  "theme": {
+    "background_asset_id": null,
+    "palette": [
+      "#0B1020",
+      "#FFD700",
+      "#7B2FBE",
+      "#FFFFFF"
+    ],
+    "symbol_set": null
+  },
+  "type": "roulette",
+  "version": "1.0.0"
+}

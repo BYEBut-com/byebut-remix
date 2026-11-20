@@ -10,7 +10,7 @@ interface VolumetricCTAButtonProps {
   pulse?: boolean;
   className?: string;
   variant?: 'emerald' | 'purple' | 'cyan';
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function VolumetricCTAButton({

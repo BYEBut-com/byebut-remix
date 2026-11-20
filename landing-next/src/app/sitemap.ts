@@ -68,6 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/ide', 0.7, 'weekly'),
     entry('/ide/app-generator', 0.7),
     entry('/ide/studio', 0.7),
+    entry('/ide/casino', 0.6),
     entry('/ide/full-stack', 0.6),
     entry('/ide/component-library', 0.6),
     entry('/ide/auto-discovery', 0.6),

@@ -1,0 +1,12 @@
+{
+  "game_id": "byebut-roulette-roulette-vintage",
+  "name": "Roulette Vintage",
+  "type": "roulette",
+  "version": "1.0.0",
+  "license": "byebut-games-playmoney-v1",
+  "provably_fair": true,
+  "server_seed_commit": "1d05796a3f8c6f8ef30c79f84a56e13112d6991d3579968ab11484959795adb1",
+  "next_nonce": 0,
+  "exported_at": "2026-11-20T04:20:52.286Z",
+  "exporter": "byebut-games"
+}

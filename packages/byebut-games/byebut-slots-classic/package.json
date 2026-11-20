@@ -1,0 +1,12 @@
+{
+  "game_id": "byebut-slots-classic",
+  "name": "Classic Slots",
+  "type": "slots",
+  "version": "1.0.0",
+  "license": "byebut-games-playmoney-v1",
+  "provably_fair": true,
+  "server_seed_commit": "8b29eb2c0f025979d91675f29d236df0e412b02ee9525ca229c7482536d17223",
+  "next_nonce": 0,
+  "exported_at": "2026-11-20T04:20:52.222Z",
+  "exporter": "byebut-games"
+}

@@ -188,11 +188,11 @@ export default function AuthenticationForm() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0D1117] text-slate-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
+    <div className="min-h-screen bg-[#0A0F1E] text-slate-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
       {/* Background ambient glowing spheres */}
-      <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#238636]/20 rounded-full blur-3xl pointer-events-none animate-pulse" />
-      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#C9A227]/10 rounded-full blur-3xl pointer-events-none animate-pulse delay-1000" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-[#1A5F1A]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#10B981]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#2DD4BF]/10 rounded-full blur-3xl pointer-events-none delay-1000" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-[#059669]/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Navbar */}
       <header className="relative z-10 max-w-4xl mx-auto w-full py-4 flex items-center justify-between">
@@ -209,18 +209,18 @@ export default function AuthenticationForm() {
 
       {/* Center Form Card */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6">
-        <div className="bg-[#161B22]/95 backdrop-blur-2xl rounded-3xl border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8">
+        <div className="bg-[#0E1424]/95 backdrop-blur-2xl rounded-3xl border border-[#059669]/40 shadow-2xl p-6 sm:p-8">
           {/* Referral registration remains unavailable until its database contract is deployed. */}
           {referralCode && authMode === 'register' && !referralBannerDismissed && (
-            <div className="mb-5 relative overflow-hidden rounded-2xl border border-[#C9A227]/50 bg-gradient-to-br from-[#C9A227]/15 via-[#1A5F1A]/10 to-[#0D1117] p-4">
+            <div className="mb-5 relative overflow-hidden rounded-2xl border border-[#2DD4BF]/50 bg-gradient-to-br from-[#2DD4BF]/15 via-[#059669]/10 to-[#0A0F1E] p-4">
               {/* Ambient glow */}
-              <div className="absolute -top-4 -right-4 w-24 h-24 bg-[#C9A227]/20 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-[#2DD4BF]/20 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-start gap-3">
-                <div className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#C9A227] to-[#A78B55] flex items-center justify-center">
+                <div className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2DD4BF] to-[#14B8A6] flex items-center justify-center">
                   <ShieldCheck className="w-4.5 h-4.5 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[#C9A227] text-xs font-black tracking-wider uppercase mb-0.5">
+                  <p className="text-[#2DD4BF] text-xs font-black tracking-wider uppercase mb-0.5">
                     Referidos temporalmente pausados
                   </p>
                   <p className="text-white text-sm font-bold leading-tight">
@@ -248,8 +248,8 @@ export default function AuthenticationForm() {
 
           {/* Card Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#059669]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-[#2DD4BF]" />
               {authMode === 'login'
                 ? 'Bienestar Digital Seguro'
                 : authMode === 'register'
@@ -288,13 +288,13 @@ export default function AuthenticationForm() {
                       onClick={() => setUserType(type)}
                       className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-gradient-to-br from-[#1A5F1A] to-[#238636] border-[#10B981] text-white shadow-lg shadow-emerald-950/50'
-                          : 'bg-[#0D1117] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                          ? 'bg-gradient-to-br from-[#059669] to-[#10B981] border-[#10B981] text-white shadow-lg shadow-emerald-950/50'
+                          : 'bg-[#0A0F1E] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
                         <Icon
-                          className={`w-4 h-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`}
+                          className={`w-4 h-4 ${isSelected ? 'text-[#2DD4BF]' : 'text-slate-500'}`}
                         />
                         {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                       </div>
@@ -327,7 +327,7 @@ export default function AuthenticationForm() {
                   <div className="w-full border-t border-slate-800"></div>
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-[#161B22] text-slate-500 font-medium">
+                  <span className="px-3 bg-[#0E1424] text-slate-500 font-medium">
                     O continúa con email
                   </span>
                 </div>
@@ -371,7 +371,7 @@ export default function AuthenticationForm() {
                     placeholder="tu@email.com"
                     aria-label="Email"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...loginForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -404,7 +404,7 @@ export default function AuthenticationForm() {
                     placeholder="••••••••"
                     autoComplete="current-password"
                     aria-label="Contraseña"
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...loginForm.register('password')}
                     disabled={actionLoading}
                   />
@@ -426,7 +426,7 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
@@ -464,7 +464,7 @@ export default function AuthenticationForm() {
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     autoComplete="name"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...registerForm.register('fullName')}
                     disabled={actionLoading}
                   />
@@ -484,7 +484,7 @@ export default function AuthenticationForm() {
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...registerForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -506,7 +506,7 @@ export default function AuthenticationForm() {
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Mínimo 8 caracteres"
                     autoComplete="new-password"
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...registerForm.register('password')}
                     disabled={actionLoading}
                   />
@@ -544,7 +544,7 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
@@ -580,7 +580,7 @@ export default function AuthenticationForm() {
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...forgotForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -595,7 +595,7 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
