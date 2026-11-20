@@ -177,6 +177,35 @@ router.post('/smoke', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/subagents/smoke', req, res, 'POST');
 });
 
+/**
+ * GET /api/v1/autonomous-rust/smoke/last
+ * Último reporte del smoke runner (corrida manual o scheduler
+ * BYEBUT_SMOKE_INTERVAL_SECS). 404 si nunca corrió.
+ */
+router.get('/smoke/last', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/smoke/last', req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/missions
+ * Lista las misiones versionadas en .agents/missions/*.json.
+ */
+router.get('/missions', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/missions', req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/mission/:name
+ * Ejecuta una misión versionada (mission_deducer): steps explícitos o
+ * deducidos desde el goal de la misión. Body opcional:
+ * {task_id, background, plan_only, auto_execute, deduce, step_parameters}.
+ * `plan_only: true` devuelve la deducción sin ejecutar.
+ */
+router.post('/mission/:name', async (req: Request, res: Response) => {
+  const name = encodeURIComponent(String(req.params.name || ''));
+  await proxyToSidecar(`/api/v1/subagents/mission/${name}`, req, res, 'POST');
+});
+
 // ============ AGENT EXECUTION ============
 
 /**

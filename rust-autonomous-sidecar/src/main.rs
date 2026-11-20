@@ -853,15 +853,24 @@ async fn agent_contracts() -> HttpResponse {
     }))
 }
 
-/// POST /api/v1/subagents/smoke — corre las sondas declaradas en
-/// `agent_contracts::SMOKE_PROBES` (una por agente `delegates_http`)
-/// en paralelo, cada una con timeout. Reporta pass/fail + error por
-/// agente: diagnóstico vivo del wiring agente→sidecar sin adivinar qué
-/// probar a mano. Detecta exactamente la clase de bug del gap
-/// `pick`/`baccarat_bets` (param no forwardeado, sidecar caído).
-async fn smoke_agents() -> HttpResponse {
+/// Último reporte del smoke runner (scheduler o POST manual). Lo lee
+/// `GET /api/v1/subagents/smoke/last` — el dashboard/operator ve el
+/// estado de wiring sin disparar una corrida nueva.
+static LAST_SMOKE_REPORT: std::sync::OnceLock<
+    std::sync::RwLock<Option<serde_json::Value>>,
+> = std::sync::OnceLock::new();
+
+fn last_smoke_store() -> &'static std::sync::RwLock<Option<serde_json::Value>> {
+    LAST_SMOKE_REPORT.get_or_init(|| std::sync::RwLock::new(None))
+}
+
+/// Corre todas las SMOKE_PROBES en paralelo y devuelve el reporte JSON
+/// ({total, passed, failed, results[], wall_ms}). Lo usan el endpoint
+/// POST /smoke y el scheduler periódico.
+async fn run_smoke_report() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES;
     const SMOKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(50);
+    let started = std::time::Instant::now();
 
     let mut set = tokio::task::JoinSet::new();
     for probe in SMOKE_PROBES {
@@ -937,13 +946,113 @@ async fn smoke_agents() -> HttpResponse {
         .filter(|r| r["ok"].as_bool() == Some(true))
         .count();
 
-    HttpResponse::Ok().json(serde_json::json!({
+    serde_json::json!({
         "total": results.len(),
         "passed": passed,
         "failed": results.len() - passed,
+        "wall_ms": started.elapsed().as_millis() as u64,
         "results": results,
         "timestamp": chrono::Utc::now().to_rfc3339(),
-    }))
+    })
+}
+
+/// POST /api/v1/subagents/smoke — corre las sondas declaradas en
+/// `agent_contracts::SMOKE_PROBES` (una por agente `delegates_http`)
+/// en paralelo, cada una con timeout. Además de responder el reporte,
+/// lo guarda como último estado y lo publica al event bus
+/// (`smoke.completed`) — el scheduler periódico usa el mismo camino.
+async fn smoke_agents() -> HttpResponse {
+    let report = run_smoke_report().await;
+    publish_smoke_report(&report);
+    HttpResponse::Ok().json(report)
+}
+
+/// GET /api/v1/subagents/smoke/last — último reporte de smoke (corrida
+/// manual o scheduler). 404 si nunca corrió.
+async fn smoke_last() -> HttpResponse {
+    let guard = last_smoke_store().read().unwrap_or_else(|e| e.into_inner());
+    match guard.as_ref() {
+        Some(report) => HttpResponse::Ok().json(report.clone()),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "no smoke report yet — POST /api/v1/subagents/smoke o esperar al scheduler"
+        })),
+    }
+}
+
+/// Persiste el último reporte y publica `smoke.completed` al event bus.
+/// El evento lleva `success = (failed == 0)` y en `payload.failed_agents`
+/// la lista de agentes delegates_http con wiring roto — ObservabilityAgent
+/// y el dashboard lo ven sin polling extra.
+fn publish_smoke_report(report: &serde_json::Value) {
+    if let Ok(mut guard) = last_smoke_store().write() {
+        *guard = Some(report.clone());
+    }
+    let failed_agents: Vec<String> = report["results"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter(|r| r["ok"].as_bool() != Some(true))
+                .filter_map(|r| r["agent"].as_str().map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let all_ok = report["failed"].as_u64().unwrap_or(1) == 0;
+
+    let mut event = rust_shared_modules::events::AgentEvent::new(
+        "smoke.completed",
+        "rust-autonomous-sidecar",
+    );
+    event.success = Some(all_ok);
+    event.task_type = Some("smoke_probes".to_string());
+    event.execution_time_ms = report["wall_ms"].as_u64();
+    event.payload = serde_json::json!({
+        "passed": report["passed"],
+        "failed": report["failed"],
+        "total": report["total"],
+        "failed_agents": failed_agents,
+        "report": report,
+    });
+    rust_autonomous_sidecar::event_hub::publish_custom(event);
+    if all_ok {
+        tracing::info!(
+            "smoke: {}/{} agentes delegates_http OK",
+            report["passed"], report["total"]
+        );
+    } else {
+        tracing::warn!(
+            "smoke: {} agentes delegates_http FALLARON: {:?}",
+            report["failed"], failed_agents
+        );
+    }
+}
+
+/// Scheduler del smoke runner: corre `run_smoke_report` cada
+/// `BYEBUT_SMOKE_INTERVAL_SECS` (default 900 = 15min, 0 = off). La
+/// primera corrida espera 60s de warmup para no reportar falsos
+/// negativos mientras los sidecars bootean. Cada corrida publica
+/// `smoke.completed` al event bus — el loop de observabilidad detecta
+/// wiring roto sin que nadie dispare el endpoint a mano.
+fn spawn_smoke_scheduler() {
+    let secs = env::var("BYEBUT_SMOKE_INTERVAL_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .unwrap_or(900);
+    if secs == 0 {
+        tracing::info!("smoke scheduler: desactivado (BYEBUT_SMOKE_INTERVAL_SECS=0)");
+        return;
+    }
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        let mut interval =
+            tokio::time::interval(std::time::Duration::from_secs(secs));
+        interval.tick().await; // consume el tick inmediato
+        loop {
+            interval.tick().await;
+            let report = run_smoke_report().await;
+            publish_smoke_report(&report);
+        }
+    });
+    tracing::info!("smoke scheduler: cada {}s", secs);
 }
 
 /// GET /capacity/export — snapshot JSON completo del EventStats
@@ -1816,6 +1925,112 @@ async fn execute_goal_endpoint(payload: web::Json<GoalHttpRequest>) -> HttpRespo
     HttpResponse::Ok().json(response)
 }
 
+// ─── Missions (deductor + misiones versionadas) ──────────────────────
+//
+// GET  /api/v1/subagents/missions         — lista `.agents/missions/*.json`
+// POST /api/v1/subagents/mission/{name}   — ejecuta la misión: steps
+//   explícitos o deducidos (mission_deducer.rs) vía execute_pipeline_steps.
+//   Body opcional: {task_id, background, plan_only, auto_execute, deduce,
+//   step_parameters}. `plan_only` devuelve la deducción sin ejecutar.
+
+#[derive(Debug, Deserialize)]
+struct MissionHttpRequest {
+    #[serde(default)]
+    task_id: Option<String>,
+    #[serde(default)]
+    background: bool,
+    #[serde(default)]
+    plan_only: bool,
+    #[serde(default)]
+    auto_execute: Option<bool>,
+    #[serde(default)]
+    deduce: Option<bool>,
+    #[serde(default)]
+    step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+async fn list_missions_endpoint() -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "missions": rust_autonomous_sidecar::subagents::list_missions(),
+    }))
+}
+
+async fn run_mission_request(
+    name: String,
+    req: rust_autonomous_sidecar::subagents::MissionRunRequest,
+) -> AgentExecutionResponse {
+    let started = std::time::Instant::now();
+    let task_id = req
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let orchestrator = build_orchestrator().await;
+    let mut run_req = req;
+    run_req.task_id = Some(task_id.clone());
+    let out = orchestrator.execute_mission(&name, run_req).await;
+
+    let success = out.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
+    TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
+    TOTAL_EXECUTION_TIME_MS.fetch_add(started.elapsed().as_millis() as u64, Ordering::Relaxed);
+
+    AgentExecutionResponse {
+        success,
+        task_id,
+        agent_name: "MissionDeductor".to_string(),
+        result: out,
+        execution_time_ms: started.elapsed().as_millis() as u64,
+        wall_time_ms: started.elapsed().as_millis() as u64,
+        overhead_ms: 0,
+        error: if success {
+            None
+        } else {
+            Some("mission failed — see result".to_string())
+        },
+        error_code: if success { None } else { Some("MISSION_FAILED") },
+    }
+}
+
+async fn execute_mission_endpoint(
+    path: web::Path<String>,
+    payload: Option<web::Json<MissionHttpRequest>>,
+) -> HttpResponse {
+    let name = path.into_inner();
+    let http_req = payload.map(|j| j.into_inner()).unwrap_or(MissionHttpRequest {
+        task_id: None,
+        background: false,
+        plan_only: false,
+        auto_execute: None,
+        deduce: None,
+        step_parameters: None,
+    });
+
+    let run_req = rust_autonomous_sidecar::subagents::MissionRunRequest {
+        task_id: http_req.task_id.clone(),
+        background: http_req.background,
+        plan_only: http_req.plan_only,
+        auto_execute: http_req.auto_execute,
+        deduce: http_req.deduce,
+        step_parameters: http_req.step_parameters.clone(),
+    };
+
+    if http_req.background && !http_req.plan_only {
+        let task_id = http_req
+            .task_id
+            .clone()
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        submit_tracked_task(
+            task_id.clone(),
+            Some("MissionDeductor".to_string()),
+            run_mission_request(name.clone(), run_req),
+        );
+        return accepted_response(&task_id, "MissionDeductor");
+    }
+
+    let response = run_mission_request(name, run_req).await;
+    HttpResponse::Ok().json(response)
+}
+
 /// GET /api/v1/subagents/strategy — portfolio estratégico rankeado.
 /// Devuelve objetivos ponderados, north star metrics y oportunidades
 /// ordenadas por score (ejes 0-5 × pesos). Es la "selección natural"
@@ -2266,6 +2481,9 @@ async fn main() -> std::io::Result<()> {
     spawn_envmesh_drift();
     spawn_doc_freshness_drift();
     spawn_guardian_briefing();
+    // Smoke runner periódico: wiring agente→sidecar cada
+    // BYEBUT_SMOKE_INTERVAL_SECS (default 15min) → evento smoke.completed.
+    spawn_smoke_scheduler();
     rust_autonomous_sidecar::calibration_monitor::spawn();
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
@@ -2350,6 +2568,7 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/api/v1/subagents/contracts", web::get().to(agent_contracts))
             .route("/api/v1/subagents/smoke", web::post().to(smoke_agents))
+            .route("/api/v1/subagents/smoke/last", web::get().to(smoke_last))
             // Architecture Patterns API (system_architecture, wired 2026-11-18)
             .route(
                 "/api/v1/architecture/patterns",
@@ -2382,6 +2601,14 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/goal",
                 web::post().to(execute_goal_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/missions",
+                web::get().to(list_missions_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/mission/{name}",
+                web::post().to(execute_mission_endpoint),
             )
             .route(
                 "/api/v1/subagents/strategy",

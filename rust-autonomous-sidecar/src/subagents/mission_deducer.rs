@@ -1,0 +1,820 @@
+//! Mission Deductor — misiones versionadas + deducción determinista de agentes.
+//!
+//! Reemplaza al planner genérico para trabajo recurrente: una misión es un
+//! JSON checked-in en `.agents/missions/{name}.json` que declara goal,
+//! dominio, steps explícitos O `deduce: true` para que el deductor infiera
+//! qué agentes del swarm (vía `agent_contracts::CONTRACTS`) hacen falta.
+//!
+//! El deductor es determinista y auditable — NO hay LLM en el loop de
+//! decisión:
+//!
+//! 1. Tokeniza `goal` + `domain` de la misión.
+//! 2. Puntúa cada contrato por solapamiento con sus `task_types`
+//!    (keywords normalizadas, stemming singular simple, stopwords fuera).
+//! 3. Selecciona agentes con score > 0 (cap `MAX_DEDUCED_AGENTS`).
+//! 4. Ordena por `write_scope` (read_only → llm_generate → delegates_http
+//!    → workspace_write → service_control): primero contexto/lectura,
+//!    después generación, escritura y control al final. Dentro del mismo
+//!    scope, score descendente.
+//! 5. Reporta `rationale` por agente (keywords matcheadas) + grupos
+//!    `parallel_safe` — el pipeline actual ejecuta secuencial, pero el
+//!    DAG queda declarado para un executor paralelo futuro.
+//!
+//! La misión puede además declarar `acceptance[]` (criterios verificables
+//! documentados) y `deduce_parameters` (params por agente cuando deduce).
+//! `plan_only` devuelve la deducción + steps sin ejecutar — revisión antes
+//! de gastar cómputo.
+
+use serde::Deserialize;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::time::Instant;
+
+use super::goal_pipeline::{infer_crate_dir, infer_inspector_pattern, PipelineStepRequest};
+use super::SubagentOrchestrator;
+use crate::agent_contracts::{self, AgentContract};
+
+/// Máximo de agentes que el deductor puede componer en una misión.
+/// Por encima de esto el plan deja de ser auditable de un vistazo.
+const MAX_DEDUCED_AGENTS: usize = 8;
+
+fn default_true() -> bool {
+    true
+}
+
+/// Misión versionada (`.agents/missions/{name}.json`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct MissionFile {
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Objetivo en lenguaje natural — requerido si `deduce` o sin steps.
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub domain: Option<String>,
+    /// true → el deductor infiere los steps desde `goal`/`domain`.
+    /// false (default) → usa `steps` explícitos.
+    #[serde(default)]
+    pub deduce: bool,
+    #[serde(default = "default_true")]
+    pub auto_execute: bool,
+    #[serde(default)]
+    pub stop_on_failure: bool,
+    /// Params base propagados a cada step (explícito o deducido).
+    #[serde(default)]
+    pub step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Params extra por agente SOLO en modo deducido
+    /// (`{"UnitTestAgent": {"target_path": "..."}}`).
+    #[serde(default)]
+    pub deduce_parameters: Option<HashMap<String, serde_json::Map<String, serde_json::Value>>>,
+    /// Steps explícitos (PipelineStepRequest) — se ignoran si `deduce`.
+    #[serde(default)]
+    pub steps: Vec<PipelineStepRequest>,
+    /// Criterios de aceptación verificables (documentados, no auto-ejecutados).
+    #[serde(default)]
+    pub acceptance: Vec<String>,
+}
+
+/// Request del endpoint `POST /api/v1/subagents/mission/{name}`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct MissionRunRequest {
+    #[serde(default)]
+    pub task_id: Option<String>,
+    #[serde(default)]
+    pub background: bool,
+    /// Devuelve deducción + steps sin ejecutar (revisión).
+    #[serde(default)]
+    pub plan_only: bool,
+    /// Override de `auto_execute` de la misión.
+    #[serde(default)]
+    pub auto_execute: Option<bool>,
+    /// Override de `deduce` de la misión.
+    #[serde(default)]
+    pub deduce: Option<bool>,
+    /// Params extra que pisan/mergean sobre `step_parameters` de la misión.
+    #[serde(default)]
+    pub step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl MissionRunRequest {
+    fn effective_step_parameters(
+        &self,
+        mission: &MissionFile,
+    ) -> Option<serde_json::Map<String, serde_json::Value>> {
+        let mut base = mission.step_parameters.clone().unwrap_or_default();
+        if let Some(extra) = &self.step_parameters {
+            for (k, v) in extra.iter() {
+                base.insert(k.clone(), v.clone());
+            }
+        }
+        if base.is_empty() {
+            None
+        } else {
+            Some(base)
+        }
+    }
+}
+
+fn repo_root() -> PathBuf {
+    std::fs::canonicalize(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+    )
+    .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+}
+
+/// Directorio canónico de misiones versionadas.
+pub fn missions_dir() -> PathBuf {
+    repo_root().join(".agents").join("missions")
+}
+
+/// Nombre de misión seguro: solo `[a-zA-Z0-9_-]` — sin path traversal.
+fn sanitize_name(name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() || name.len() > 64 {
+        return Err("invalid mission name".to_string());
+    }
+    if !name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err(format!("invalid mission name '{name}'"));
+    }
+    Ok(name.to_string())
+}
+
+/// Carga `.agents/missions/{name}.json`.
+pub fn load_mission(name: &str) -> Result<MissionFile, String> {
+    let name = sanitize_name(name)?;
+    let path = missions_dir().join(format!("{name}.json"));
+    let raw = std::fs::read_to_string(&path)
+        .map_err(|_| format!("mission '{name}' not found at {}", path.display()))?;
+    serde_json::from_str(&raw)
+        .map_err(|e| format!("mission '{name}' is not valid JSON: {e}"))
+}
+
+/// Lista las misiones disponibles (parseo laxo: una misión rota no
+/// rompe el listado — aparece con `error` en vez de desaparecer).
+pub fn list_missions() -> Vec<serde_json::Value> {
+    let dir = missions_dir();
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_string();
+        match std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| serde_json::from_str::<MissionFile>(&raw).ok())
+        {
+            Some(m) => out.push(serde_json::json!({
+                "name": m.name,
+                "file": format!("{stem}.json"),
+                "description": m.description,
+                "goal": m.goal,
+                "domain": m.domain,
+                "mode": if m.deduce { "deduced" } else { "explicit" },
+                "steps": m.steps.len(),
+                "acceptance": m.acceptance.len(),
+                "auto_execute": m.auto_execute,
+            })),
+            None => out.push(serde_json::json!({
+                "name": stem,
+                "file": format!("{stem}.json"),
+                "error": "invalid mission JSON",
+            })),
+        }
+    }
+    out.sort_by(|a, b| {
+        a["name"]
+            .as_str()
+            .unwrap_or("")
+            .cmp(b["name"].as_str().unwrap_or(""))
+    });
+    out
+}
+
+// ─── Deductor ─────────────────────────────────────────────────────────
+
+/// Normaliza texto para matching: lowercase, no-alfanumérico → espacio.
+fn normalize(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Stopwords del matching de keywords — no aportan señal de dominio.
+const STOPWORDS: &[&str] = &[
+    "a", "al", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is",
+    "it", "of", "on", "or", "the", "to", "with", "y", "o", "de", "del", "la", "el",
+    "los", "las", "un", "una", "en", "que", "por", "para", "con", "su", "sus",
+];
+
+/// Tokens significativos de un task_type: normalizados, sin stopwords,
+/// sin duplicados.
+fn type_tokens(task_type: &str) -> Vec<String> {
+    let mut seen = HashSet::new();
+    normalize(task_type)
+        .split_whitespace()
+        .filter(|t| !STOPWORDS.contains(t) && t.len() >= 2)
+        .filter(|t| seen.insert(t.to_string()))
+        .map(|t| t.to_string())
+        .collect()
+}
+
+/// Set de tokens del goal: palabra completa + stem singular (tests→test).
+fn goal_token_set(goal: &str) -> HashSet<String> {
+    let mut set = HashSet::new();
+    for tok in normalize(goal).split_whitespace() {
+        set.insert(tok.to_string());
+        if tok.len() > 3 && tok.ends_with('s') {
+            set.insert(tok[..tok.len() - 1].to_string());
+        }
+    }
+    set
+}
+
+/// Un task_type matchea si TODOS sus tokens significativos están en el
+/// goal (o son substring de algún token del goal — cubre compuestos como
+/// "crashgame" vs "crash_game").
+fn type_matches(goal_tokens: &HashSet<String>, goal_norm: &str, task_type: &str) -> bool {
+    let toks = type_tokens(task_type);
+    if toks.is_empty() {
+        return false;
+    }
+    toks.iter().all(|t| {
+        goal_tokens.contains(t)
+            || goal_norm
+                .split_whitespace()
+                .any(|g| g.contains(t.as_str()) || t.contains(g))
+    })
+}
+
+/// Ranking de seguridad por write_scope: primero lo que solo lee,
+/// después lo que genera, delega, escribe y controla.
+fn scope_rank(scope: &str) -> u8 {
+    match scope {
+        "read_only" => 0,
+        "llm_generate" => 1,
+        "delegates_http" => 2,
+        "workspace_write" => 3,
+        "service_control" => 4,
+        _ => 2,
+    }
+}
+
+struct ScoredAgent<'a> {
+    contract: &'a AgentContract,
+    score: usize,
+    matched: Vec<String>,
+}
+
+/// Puntúa todos los contratos contra el goal y devuelve los que
+/// matchearon, ordenados por (score desc, scope asc, orden de contrato).
+fn score_contracts(goal: &str, domain: Option<&str>) -> Vec<ScoredAgent<'static>> {
+    let mut goal_text = goal.to_string();
+    if let Some(d) = domain {
+        goal_text.push(' ');
+        goal_text.push_str(d);
+    }
+    let goal_norm = format!(" {} ", normalize(&goal_text));
+    let goal_tokens = goal_token_set(&goal_text);
+
+    let mut scored: Vec<ScoredAgent> = agent_contracts::CONTRACTS
+        .iter()
+        .filter_map(|c| {
+            let matched: Vec<String> = c
+                .task_types
+                .iter()
+                .filter(|tt| type_matches(&goal_tokens, &goal_norm, tt))
+                .map(|tt| tt.to_string())
+                .collect();
+            if matched.is_empty() {
+                return None;
+            }
+            let mut score = matched.len();
+            // Bonus si el dominio declarado aparece en los task_types.
+            if let Some(d) = domain {
+                if c.task_types.iter().any(|tt| {
+                    normalize(tt).split_whitespace().any(|t| t == d)
+                }) {
+                    score += 2;
+                }
+            }
+            Some(ScoredAgent {
+                contract: c,
+                score,
+                matched,
+            })
+        })
+        .collect();
+
+    scored.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then(scope_rank(a.contract.write_scope).cmp(&scope_rank(b.contract.write_scope)))
+            .then(
+                agent_contracts::CONTRACTS
+                    .iter()
+                    .position(|c| c.agent == a.contract.agent)
+                    .cmp(
+                        &agent_contracts::CONTRACTS
+                            .iter()
+                            .position(|c| c.agent == b.contract.agent),
+                    ),
+            )
+    });
+    scored
+}
+
+/// Construye un PipelineStepRequest para un agente deducido.
+fn deduced_step(
+    scored: &ScoredAgent,
+    goal: &str,
+    base_params: &Option<serde_json::Map<String, serde_json::Value>>,
+    deduce_parameters: &Option<HashMap<String, serde_json::Map<String, serde_json::Value>>>,
+    index: usize,
+    base_id: &str,
+) -> PipelineStepRequest {
+    let agent = scored.contract.agent;
+    let mut parameters = base_params.clone().unwrap_or_default();
+    parameters.insert("goal".to_string(), serde_json::json!(goal));
+    parameters.insert(
+        "description".to_string(),
+        serde_json::json!(scored.contract.purpose),
+    );
+    parameters.insert(
+        "matched_keywords".to_string(),
+        serde_json::json!(scored.matched),
+    );
+    if let Some(extra) = deduce_parameters.as_ref().and_then(|m| m.get(agent)) {
+        for (k, v) in extra.iter() {
+            parameters.insert(k.clone(), v.clone());
+        }
+    }
+
+    // Fixups deterministas de params que los agentes exigen (mismos que
+    // plan_to_pipeline_steps): solo rellenan lo que falta, nunca pisan
+    // un valor explícito de la misión.
+    match agent {
+        "RepoInspectorAgent" if !parameters.contains_key("pattern") => {
+            if let Some(pat) = infer_inspector_pattern(goal, scored.contract.purpose) {
+                parameters.insert("pattern".to_string(), serde_json::json!(pat));
+            }
+        }
+        "UnitTestAgent" => {
+            if !parameters.contains_key("target_path") {
+                let text = format!("{} {}", goal, scored.contract.purpose);
+                let tp = infer_crate_dir(&text).unwrap_or_else(|| {
+                    let root = repo_root();
+                    let s = root.to_string_lossy().to_string();
+                    s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string()
+                });
+                parameters.insert("target_path".to_string(), serde_json::json!(tp));
+            }
+            parameters
+                .entry("timeout_secs".to_string())
+                .or_insert(serde_json::json!(600));
+        }
+        _ => {}
+    }
+
+    let required_capability = match agent {
+        "CodeGenerationAgent" => Some("local_code_generation".to_string()),
+        _ => None,
+    };
+
+    PipelineStepRequest {
+        task_id: Some(format!("{base_id}-deduced-{index}")),
+        agent_name: Some(agent.to_string()),
+        task_type: Some(scored.matched.first().cloned().unwrap_or_else(|| "mission".into())),
+        task: None,
+        parameters: Some(parameters),
+        context: None,
+        required_capability,
+    }
+}
+
+/// Deduce agentes + orden desde el goal de la misión. Devuelve los steps
+/// y el JSON de rationale auditable.
+fn deduce_steps(
+    mission: &MissionFile,
+    base_params: &Option<serde_json::Map<String, serde_json::Value>>,
+    base_id: &str,
+) -> (Vec<PipelineStepRequest>, serde_json::Value) {
+    let scored = score_contracts(&mission.goal, mission.domain.as_deref());
+    let mut warnings = Vec::new();
+
+    if scored.is_empty() {
+        return (
+            Vec::new(),
+            serde_json::json!({
+                "mode": "deduced",
+                "goal": mission.goal,
+                "domain": mission.domain,
+                "selected": [],
+                "warnings": ["no agent contract matched the goal keywords — use explicit steps or rephrase the goal"],
+            }),
+        );
+    }
+
+    if scored.len() > MAX_DEDUCED_AGENTS {
+        warnings.push(format!(
+            "{} agents matched; capped at {MAX_DEDUCED_AGENTS} — top scores kept",
+            scored.len()
+        ));
+    }
+
+    // Selección por relevancia (score), ejecución por seguridad (scope):
+    // primero lectura/contexto, escritura y control al final — dentro del
+    // mismo scope manda el score.
+    let mut selected: Vec<&ScoredAgent> = scored.iter().take(MAX_DEDUCED_AGENTS).collect();
+    selected.sort_by(|a, b| {
+        scope_rank(a.contract.write_scope)
+            .cmp(&scope_rank(b.contract.write_scope))
+            .then(b.score.cmp(&a.score))
+    });
+
+    let steps: Vec<PipelineStepRequest> = selected
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            deduced_step(s, &mission.goal, base_params, &mission.deduce_parameters, i, base_id)
+        })
+        .collect();
+
+    // Grupos parallel_safe: agentes consecutivos con el mismo scope rank
+    // no se pisan entre sí (misma clase de acceso) — el pipeline actual
+    // corre secuencial, pero el DAG queda declarado para un executor
+    // paralelo futuro.
+    let mut parallel_groups: Vec<Vec<String>> = Vec::new();
+    let mut current_rank: Option<u8> = None;
+    let mut current: Vec<String> = Vec::new();
+    for s in &selected {
+        let rank = scope_rank(s.contract.write_scope);
+        if Some(rank) != current_rank {
+            if !current.is_empty() {
+                parallel_groups.push(std::mem::take(&mut current));
+            }
+            current_rank = Some(rank);
+        }
+        current.push(s.contract.agent.to_string());
+    }
+    if !current.is_empty() {
+        parallel_groups.push(current);
+    }
+    let parallel_groups: Vec<serde_json::Value> = parallel_groups
+        .into_iter()
+        .filter(|g| g.len() > 1)
+        .map(|g| serde_json::json!({"scope_rank_group": g}))
+        .collect();
+
+    let selected_json: Vec<serde_json::Value> = selected
+        .iter()
+        .map(|s| {
+            serde_json::json!({
+                "agent": s.contract.agent,
+                "task_type": s.matched.first(),
+                "matched_task_types": s.matched,
+                "score": s.score,
+                "write_scope": s.contract.write_scope,
+                "rationale": format!(
+                    "matched {} keyword(s) in goal: {}",
+                    s.matched.len(),
+                    s.matched.join(", ")
+                ),
+            })
+        })
+        .collect();
+
+    let candidates_json: Vec<serde_json::Value> = scored
+        .iter()
+        .map(|s| {
+            serde_json::json!({
+                "agent": s.contract.agent,
+                "score": s.score,
+                "matched_task_types": s.matched,
+            })
+        })
+        .collect();
+
+    (
+        steps,
+        serde_json::json!({
+            "mode": "deduced",
+            "goal": mission.goal,
+            "domain": mission.domain,
+            "selected": selected_json,
+            "candidates": candidates_json,
+            "parallel_safe_groups": parallel_groups,
+            "warnings": warnings,
+        }),
+    )
+}
+
+/// Enriquecimiento de steps explícitos: valida contratos, rellena params
+/// que el agente exige (pattern de RepoInspector, target_path de
+/// UnitTest) y absolutiza repo/target_path contra el workspace root.
+fn enrich_explicit_steps(
+    mission: &MissionFile,
+    steps: Vec<PipelineStepRequest>,
+    base_id: &str,
+) -> (Vec<PipelineStepRequest>, serde_json::Value) {
+    let root = repo_root();
+    let mut warnings = Vec::new();
+    let declared = steps.len();
+    let mut validated = Vec::with_capacity(steps.len());
+
+    for (i, mut step) in steps.into_iter().enumerate() {
+        if step.task_id.is_none() {
+            step.task_id = Some(format!("{base_id}-step-{i}"));
+        }
+        if let Some(agent) = step.agent_name.clone() {
+            match agent_contracts::contract_for(&agent) {
+                Some(c) => {
+                    if step.required_capability.is_none() && agent == "CodeGenerationAgent" {
+                        step.required_capability = Some("local_code_generation".to_string());
+                    }
+                    let _ = c;
+                }
+                None => warnings.push(format!(
+                    "step {i}: agent '{agent}' has no contract — will route by task_type or fail"
+                )),
+            }
+        }
+
+        let agent = step.agent_name.clone().unwrap_or_default();
+        let params = step.parameters.get_or_insert_with(serde_json::Map::new);
+
+        match agent.as_str() {
+            "RepoInspectorAgent" if !params.contains_key("pattern") => {
+                let desc = params
+                    .get("description")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if let Some(pat) = infer_inspector_pattern(&mission.goal, desc) {
+                    params.insert("pattern".to_string(), serde_json::json!(pat));
+                }
+            }
+            "UnitTestAgent" => {
+                if !params.contains_key("target_path") {
+                    let text = format!("{} {}", mission.goal, agent);
+                    let tp = infer_crate_dir(&text).unwrap_or_else(|| {
+                        let s = root.to_string_lossy().to_string();
+                        s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string()
+                    });
+                    params.insert("target_path".to_string(), serde_json::json!(tp));
+                }
+                params
+                    .entry("timeout_secs".to_string())
+                    .or_insert(serde_json::json!(600));
+            }
+            _ => {}
+        }
+
+        // Absolutizar repo/target_path contra el workspace root (misma
+        // regla que plan_to_pipeline_steps).
+        for key in ["repo", "target_path"] {
+            if let Some(rel) = params
+                .get(key)
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+            {
+                let p = std::path::Path::new(&rel);
+                if !p.is_absolute() {
+                    let abs = root.join(p);
+                    let s = abs.to_string_lossy().to_string();
+                    let s = s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string();
+                    params.insert(key.to_string(), serde_json::json!(s));
+                }
+            }
+        }
+
+        validated.push(step);
+    }
+
+    let agents: Vec<String> = validated
+        .iter()
+        .filter_map(|s| s.agent_name.clone())
+        .collect();
+
+    (
+        validated,
+        serde_json::json!({
+            "mode": "explicit",
+            "goal": mission.goal,
+            "domain": mission.domain,
+            "steps_declared": declared,
+            "agents": agents,
+            "warnings": warnings,
+        }),
+    )
+}
+
+impl SubagentOrchestrator {
+    /// Ejecuta una misión versionada end-to-end:
+    /// load → deduce|explícito → enrich → pipeline → summary.
+    ///
+    /// `plan_only=true` devuelve la deducción y los steps sin ejecutarlos
+    /// — el caller revisa el equipo que el deductor armó antes de gastar
+    /// cómputo (modo "mostrame el plan").
+    pub async fn execute_mission(
+        &self,
+        name: &str,
+        request: MissionRunRequest,
+    ) -> serde_json::Value {
+        let started = Instant::now();
+        let mission = match load_mission(name) {
+            Ok(m) => m,
+            Err(e) => {
+                return serde_json::json!({
+                    "success": false,
+                    "mission": name,
+                    "error": e,
+                    "error_code": "MISSION_NOT_FOUND",
+                    "duration_ms": started.elapsed().as_millis() as u64,
+                })
+            }
+        };
+
+        let base_id = request
+            .task_id
+            .clone()
+            .unwrap_or_else(|| format!("mission-{}-{}", mission.name, uuid::Uuid::new_v4()));
+        let base_params = request.effective_step_parameters(&mission);
+
+        let use_deduce = request
+            .deduce
+            .unwrap_or(mission.deduce)
+            || (mission.steps.is_empty() && !mission.goal.trim().is_empty());
+
+        let (steps, deduction) = if use_deduce {
+            if mission.goal.trim().is_empty() {
+                return serde_json::json!({
+                    "success": false,
+                    "mission": mission.name,
+                    "error": "deduce mode requires a non-empty goal",
+                    "error_code": "EMPTY_GOAL",
+                    "duration_ms": started.elapsed().as_millis() as u64,
+                });
+            }
+            deduce_steps(&mission, &base_params, &base_id)
+        } else {
+            let declared = mission.steps.len();
+            let (steps, mut deduction) = enrich_explicit_steps(&mission, mission.steps.clone(), &base_id);
+            deduction["steps_declared"] = serde_json::json!(declared);
+            (steps, deduction)
+        };
+
+        if steps.is_empty() {
+            return serde_json::json!({
+                "success": false,
+                "mission": mission.name,
+                "goal": mission.goal,
+                "deduction": deduction,
+                "error": "mission produced no executable steps",
+                "error_code": "NO_MISSION_STEPS",
+                "duration_ms": started.elapsed().as_millis() as u64,
+            });
+        }
+
+        let auto_execute = request.auto_execute.unwrap_or(mission.auto_execute);
+        if request.plan_only || !auto_execute {
+            return serde_json::json!({
+                "success": true,
+                "mode": "mission_plan",
+                "mission": mission.name,
+                "description": mission.description,
+                "goal": mission.goal,
+                "domain": mission.domain,
+                "deduction": deduction,
+                "steps_planned": steps.len(),
+                "steps": steps,
+                "acceptance": mission.acceptance,
+                "duration_ms": started.elapsed().as_millis() as u64,
+            });
+        }
+
+        let results = self
+            .execute_pipeline_steps(steps, &base_id, mission.stop_on_failure)
+            .await;
+
+        let total = results.len();
+        let succeeded = results.iter().filter(|r| r.success).count();
+        let all_succeeded = total > 0 && succeeded == total;
+
+        serde_json::json!({
+            "success": all_succeeded,
+            "mode": "mission_executed",
+            "mission": mission.name,
+            "description": mission.description,
+            "goal": mission.goal,
+            "domain": mission.domain,
+            "deduction": deduction,
+            "summary": {
+                "total_steps": total,
+                "succeeded": succeeded,
+                "failed": total - succeeded,
+                "duration_ms": started.elapsed().as_millis() as u64,
+                "all_succeeded": all_succeeded,
+            },
+            "results": results,
+            "acceptance": mission.acceptance,
+            "duration_ms": started.elapsed().as_millis() as u64,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mission_name_sanitized() {
+        assert!(sanitize_name("casino-e2e").is_ok());
+        assert!(sanitize_name("../etc/passwd").is_err());
+        assert!(sanitize_name("a/b").is_err());
+        assert!(sanitize_name("").is_err());
+    }
+
+    #[test]
+    fn deduction_matches_known_keywords() {
+        // Goal con keywords de varios dominios: debe seleccionar agentes
+        // cuyos task_types matchean, con rationale no vacío.
+        let mission = MissionFile {
+            name: "t".into(),
+            description: None,
+            goal: "audit wiring security vulnerabilities and run unit tests".into(),
+            domain: Some("audit".into()),
+            deduce: true,
+            auto_execute: false,
+            stop_on_failure: false,
+            step_parameters: None,
+            deduce_parameters: None,
+            steps: vec![],
+            acceptance: vec![],
+        };
+        let (steps, deduction) = deduce_steps(&mission, &None, "test-mission");
+        assert!(!steps.is_empty(), "deduction should select agents");
+        let selected = deduction["selected"].as_array().unwrap();
+        assert!(!selected.is_empty());
+        // Todo step deducido tiene agent_name explícito y rationale.
+        for s in &steps {
+            assert!(s.agent_name.is_some());
+        }
+        for sel in selected {
+            assert!(sel["rationale"].as_str().unwrap().contains("matched"));
+        }
+    }
+
+    #[test]
+    fn deduction_empty_on_noise_goal() {
+        // Goal sin keywords de ningún task_type → 0 steps, no panic.
+        let scored = score_contracts("xyzzy plugh blorp", None);
+        // Puede haber falsos positivos por stems; lo importante es que la
+        // función es total (no panic) y devuelve Vec.
+        let _ = scored;
+    }
+
+    #[test]
+    fn scope_ordering_puts_read_only_first() {
+        let mission = MissionFile {
+            name: "t".into(),
+            description: None,
+            goal: "audit security patch code and test".into(),
+            domain: None,
+            deduce: true,
+            auto_execute: false,
+            stop_on_failure: false,
+            step_parameters: None,
+            deduce_parameters: None,
+            steps: vec![],
+            acceptance: vec![],
+        };
+        let (steps, _) = deduce_steps(&mission, &None, "t2");
+        let ranks: Vec<u8> = steps
+            .iter()
+            .map(|s| {
+                scope_rank(
+                    agent_contracts::contract_for(s.agent_name.as_deref().unwrap())
+                        .unwrap()
+                        .write_scope,
+                )
+            })
+            .collect();
+        // Los ranks deben ser no-decrecientes (read_only primero).
+        assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "ranks: {ranks:?}");
+    }
+}

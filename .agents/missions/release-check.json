@@ -1,0 +1,21 @@
+{
+  "name": "release-check",
+  "description": "Gate de release: tests del crate, deuda técnica y frescura de documentación.",
+  "goal": "release check run unit tests technical debt docs freshness",
+  "domain": "release",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "deduce_parameters": {
+    "UnitTestAgent": {
+      "target_path": "rust-autonomous-sidecar",
+      "timeout_secs": 600
+    },
+    "DocFreshnessAgent": { "mode": "docs" }
+  },
+  "acceptance": [
+    "UnitTestAgent corre la suite del crate sin fallos",
+    "DebtTrackerAgent reporta deuda priorizada",
+    "DocFreshnessAgent no reporta docs críticos stale"
+  ]
+}

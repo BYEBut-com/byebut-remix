@@ -31,6 +31,7 @@ pub mod env_mesh_agent;
 pub mod goal_pipeline;
 pub mod guardian_briefing_agent;
 pub mod migration_validator_agent;
+pub mod mission_deducer;
 pub mod nexus_agent;
 pub mod observability_agent;
 pub mod output_transformer_agent;
@@ -55,6 +56,7 @@ pub use document_writer_agent::{
     WorkspaceWriterAgent,
 };
 pub use goal_pipeline::{GoalRequest, PipelineStepRequest};
+pub use mission_deducer::{list_missions, load_mission, missions_dir, MissionFile, MissionRunRequest};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

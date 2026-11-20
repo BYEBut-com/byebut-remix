@@ -364,7 +364,7 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
 /// ("llms.txt", "infer_allowed_files"). Devuelve None si no hay nada
 /// razonable — el agente falla honesto en vez de buscar "*" en todo el
 /// repo.
-fn infer_inspector_pattern(goal: &str, description: &str) -> Option<String> {
+pub(crate) fn infer_inspector_pattern(goal: &str, description: &str) -> Option<String> {
     let text = format!("{} {}", goal, description);
     // 1) Strings entre "…" o `…` — el caller suele citar el target.
     for quote in ['"', '`'] {
@@ -402,7 +402,7 @@ fn infer_inspector_pattern(goal: &str, description: &str) -> Option<String> {
 }
 
 /// Primer segmento tipo-crate de un path del goal ("crate/tests/x.rs" → "crate").
-fn infer_crate_dir(text: &str) -> Option<String> {
+pub(crate) fn infer_crate_dir(text: &str) -> Option<String> {
     for token in text.split(|c: char| {
         c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')'
     }) {

@@ -1,0 +1,37 @@
+{
+  "name": "casino-e2e",
+  "description": "Auditoría E2E del dominio casino: wiring UI↔API, catálogo de juegos y stats del sidecar :8090.",
+  "goal": "Verificar el dominio casino end-to-end: endpoints, juegos registrados y estadísticas",
+  "domain": "casino",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "casino"
+      }
+    },
+    {
+      "agent_name": "CasinoGameAgent",
+      "task_type": "casino",
+      "parameters": {
+        "action": "list"
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": {
+        "section": "summary"
+      }
+    }
+  ],
+  "acceptance": [
+    "CasinoGameAgent devuelve el catálogo de juegos no vacío",
+    "WiringAuditAgent reporta sin fallos críticos nuevos",
+    "RepoInspectorAgent encuentra referencias casino en el workspace"
+  ]
+}
