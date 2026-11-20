@@ -118,6 +118,7 @@ import generatorRoutes from './generator.js';
 import { studioRouter } from './studio.js';
 import factcheckKeysRouter from './factcheckKeys.js';
 import factcheckBillingRouter from './factcheckBilling.js';
+import { surgeonRouter } from './surgeon.js';
 import { previewRouter } from './preview.js';
 import { appSecretsRouter } from './appSecrets.js';
 import { autonomousRouter } from './autonomous.js';
@@ -324,6 +325,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
   apiV1Router.use('/factcheck-keys', extractJWT(), authenticateUser(), factcheckKeysRouter);
   apiV1Router.use('/factcheck', extractJWT(), authenticateUser(), factcheckBillingRouter);
+  apiV1Router.use('/surgeon', extractJWT(), authenticateUser(), surgeonRouter);
   apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   // Automation Metrics API (2026-10-06)
