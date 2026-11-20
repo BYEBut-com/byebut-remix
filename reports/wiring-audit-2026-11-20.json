@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-20T01:26:13.497Z",
+  "generated_at": "2026-11-20T10:40:43.400Z",
   "summary": {
-    "express_routes": 2243,
-    "next_api_routes": 81,
+    "express_routes": 2259,
+    "next_api_routes": 83,
     "frontend_api_calls": 153,
-    "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 1955,
-    "env_vars_missing": 282,
-    "env_vars_default_only": 280,
-    "rust_orphan_items_total": 7415
+    "frontend_calls_missing_backend": 1,
+    "express_routes_uncalled_by_frontend": 1974,
+    "env_vars_missing": 291,
+    "env_vars_default_only": 289,
+    "rust_orphan_items_total": 7525
   },
   "express_routes": [
     {
@@ -4293,6 +4293,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/landing/intelligence/next-action",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/landing/intelligence/intervention",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/landing/intelligence/ab/results",
       "file": "server/routes/landingIntelligence.ts"
     },
@@ -4334,6 +4344,16 @@
     {
       "method": "POST",
       "path": "/api/landing/intelligence/ab/convert",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/next-action",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/intelligence/intervention",
       "file": "server/routes/landingIntelligence.ts"
     },
     {
@@ -6513,6 +6533,11 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/studio/apps/:id/publish",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/studio/generators/docker",
       "file": "server/routes/studio.ts"
     },
@@ -6549,6 +6574,11 @@
     {
       "method": "GET",
       "path": "/api/studio/gallery",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/apps/:id/publish",
       "file": "server/routes/studio.ts"
     },
     {
@@ -6620,6 +6650,26 @@
       "method": "POST",
       "path": "/api/factcheck/billing/checkout",
       "file": "server/routes/factcheckBilling.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/surgeon/run",
+      "file": "server/routes/surgeon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/surgeon/tasks/:id",
+      "file": "server/routes/surgeon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/surgeon/run",
+      "file": "server/routes/surgeon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/surgeon/tasks/:id",
+      "file": "server/routes/surgeon.ts"
     },
     {
       "method": "POST",
@@ -9812,6 +9862,21 @@
       "file": "server/routes/autonomous-rust.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/autonomous-rust/capacity",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/autonomous-rust/capacity/export",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/autonomous-rust/capacity/restore",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/autonomous-rust/execute",
       "file": "server/routes/autonomous-rust.ts"
@@ -9954,6 +10019,21 @@
     {
       "method": "GET",
       "path": "/api/autonomous-rust/list",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/capacity",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/capacity/export",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/capacity/restore",
       "file": "server/routes/autonomous-rust.ts"
     },
     {
@@ -11227,7 +11307,12 @@
       "file": "server/index.ts"
     }
   ],
-  "frontend_missing_endpoints": [],
+  "frontend_missing_endpoints": [
+    {
+      "call": "/api/llm/chat",
+      "files": ["landing-next/src/components/concierge/ConciergeLayer.tsx"]
+    }
+  ],
   "express_uncalled_routes": [
     {
       "method": "POST",
@@ -13238,6 +13323,9 @@
       "/api/v1/subagents/agents",
       "/api/v1/subagents/capabilities",
       "/api/v1/subagents/capacity",
+      "/api/v1/subagents/capacity/export",
+      "/api/v1/subagents/capacity/restore",
+      "/api/v1/subagents/contracts",
       "/api/v1/subagents/dataset",
       "/api/v1/subagents/dataset/examples",
       "/api/v1/subagents/engine/{engine}/execute",
@@ -13466,6 +13554,13 @@
     "rust-game-dev-sidecar": [
       "/api/v1/assets",
       "/api/v1/game-dev",
+      "/api/v1/game-dev/casino",
+      "/api/v1/game-dev/casino/games",
+      "/api/v1/game-dev/casino/games/generate",
+      "/api/v1/game-dev/casino/games/{id}",
+      "/api/v1/game-dev/casino/games/{id}/play",
+      "/api/v1/game-dev/casino/games/{id}/verify",
+      "/api/v1/game-dev/casino/stats",
       "/api/v1/game-dev/consistency",
       "/api/v1/game-dev/consistency/palette",
       "/api/v1/game-dev/design",
@@ -13474,6 +13569,7 @@
       "/api/v1/game-dev/learning/sync",
       "/api/v1/game-dev/translate",
       "/api/v1/godot",
+      "/api/v1/referrals",
       "/api/v1/unity",
       "/api/v1/unreal",
       "/health",
@@ -13649,8 +13745,8 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 52,
-      "proxied_paths": 21,
+      "rust_routes": 55,
+      "proxied_paths": 24,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/capabilities",
@@ -13668,6 +13764,7 @@
         "/api/v1/subagents/agents",
         "/api/v1/subagents/capabilities",
         "/api/v1/subagents/capacity",
+        "/api/v1/subagents/contracts",
         "/api/v1/subagents/engine/{engine}/execute",
         "/api/v1/subagents/engine/{engine}/tasks",
         "/api/v1/subagents/event-reactor",
@@ -13847,12 +13944,19 @@
     },
     "rust-game-dev-sidecar": {
       "port": 8090,
-      "rust_routes": 14,
+      "rust_routes": 22,
       "proxied_paths": 0,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/v1/assets",
         "/api/v1/game-dev",
+        "/api/v1/game-dev/casino",
+        "/api/v1/game-dev/casino/games",
+        "/api/v1/game-dev/casino/games/generate",
+        "/api/v1/game-dev/casino/games/{id}",
+        "/api/v1/game-dev/casino/games/{id}/play",
+        "/api/v1/game-dev/casino/games/{id}/verify",
+        "/api/v1/game-dev/casino/stats",
         "/api/v1/game-dev/consistency",
         "/api/v1/game-dev/consistency/palette",
         "/api/v1/game-dev/design",
@@ -13861,6 +13965,7 @@
         "/api/v1/game-dev/learning/sync",
         "/api/v1/game-dev/translate",
         "/api/v1/godot",
+        "/api/v1/referrals",
         "/api/v1/unity",
         "/api/v1/unreal",
         "/health",
@@ -15493,8 +15598,8 @@
       "orphan_count": 544
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1010,
-      "wired_in_main_or_lib": 120,
+      "total_public_items": 1018,
+      "wired_in_main_or_lib": 125,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -15813,6 +15918,14 @@
           "file": "rust-autonomous-sidecar/src/agent_capabilities.rs"
         },
         {
+          "name": "AgentContract",
+          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
+        },
+        {
+          "name": "contract_json",
+          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
+        },
+        {
           "name": "AICategory",
           "file": "rust-autonomous-sidecar/src/ai_ml_patterns.rs"
         },
@@ -15930,10 +16043,6 @@
         },
         {
           "name": "AudioEngine",
-          "file": "rust-autonomous-sidecar/src/audio_processing.rs"
-        },
-        {
-          "name": "process",
           "file": "rust-autonomous-sidecar/src/audio_processing.rs"
         },
         {
@@ -16291,13 +16400,9 @@
         {
           "name": "StorageModel",
           "file": "rust-autonomous-sidecar/src/database_storage.rs"
-        },
-        {
-          "name": "QueryPattern",
-          "file": "rust-autonomous-sidecar/src/database_storage.rs"
         }
       ],
-      "orphan_count": 612
+      "orphan_count": 614
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -17298,8 +17403,8 @@
       "orphan_count": 564
     },
     "rust-game-dev-sidecar": {
-      "total_public_items": 118,
-      "wired_in_main_or_lib": 15,
+      "total_public_items": 241,
+      "wired_in_main_or_lib": 19,
       "orphans": [
         {
           "name": "AssetGenerationRequest",
@@ -17352,6 +17457,126 @@
         {
           "name": "configure_assets_routes",
           "file": "rust-game-dev-sidecar/src/api/assets.rs"
+        },
+        {
+          "name": "CasinoPackage",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "stored_pot",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "pots_snapshot",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "display_pot",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "commit_of",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "with_package",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "contains",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "GenerateRequest",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "PlayRequest",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "VerifyRequest",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "GameSummary",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "list_games",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "get_game",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "generate_game",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "play_game",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "verify_round",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "casino_stats",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "StoredPackage",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "from_package",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "into_package",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "load_packages",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "append_package",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "pots_path",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "load_pots",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "save_pots",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "PlayStatRecord",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "GameStats",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "stats_path",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "append_stat",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
+        },
+        {
+          "name": "load_stats",
+          "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
         },
         {
           "name": "GodotAssetRequest",
@@ -17414,6 +17639,46 @@
           "file": "rust-game-dev-sidecar/src/api/intelligence.rs"
         },
         {
+          "name": "CreateLinkRequest",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "ClickRequest",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "ConvertRequest",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "create_link",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "link_info",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "link_stats",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "redirect",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "record_click",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "record_conversion",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
+          "name": "configure_referral_routes",
+          "file": "rust-game-dev-sidecar/src/api/referrals.rs"
+        },
+        {
           "name": "UnityAssetRequest",
           "file": "rust-game-dev-sidecar/src/api/unity.rs"
         },
@@ -17468,6 +17733,242 @@
         {
           "name": "generate",
           "file": "rust-game-dev-sidecar/src/modules/asset_generator.rs"
+        },
+        {
+          "name": "Card",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "value",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "as_str",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "BaccaratBetKind",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "BaccaratBet",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "BaccaratWinner",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "BaccaratBetResult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "BaccaratRound",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "build_shoe",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "hand_value",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "player_draws",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "banker_draws",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "win_payout",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "play",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/baccarat.rs"
+        },
+        {
+          "name": "CentiMult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/crash.rs"
+        },
+        {
+          "name": "CrashConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/crash.rs"
+        },
+        {
+          "name": "CrashOutcome",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/crash.rs"
+        },
+        {
+          "name": "CrashRound",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/crash.rs"
+        },
+        {
+          "name": "crash_point_centis",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/crash.rs"
+        },
+        {
+          "name": "DiceKind",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "DicePick",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "validate",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "win_chance_centipct",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "payout_centimult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "wins",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "DiceRound",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/dice.rs"
+        },
+        {
+          "name": "RouletteBet",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/roulette.rs"
+        },
+        {
+          "name": "PlacedBet",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/roulette.rs"
+        },
+        {
+          "name": "BetResult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/roulette.rs"
+        },
+        {
+          "name": "RouletteSpin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/roulette.rs"
+        },
+        {
+          "name": "spin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/roulette.rs"
+        },
+        {
+          "name": "SlotSymbol",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "PayEntry",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "SlotsConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "CascadeConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "FreeSpinsConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "JackpotConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "LineWin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "SlotsSpin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "CascadeRound",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "BonusRound",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "BonusSpin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "reel_count",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "row_count",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_olympus",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_classic",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_megaways",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_fruity",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "spin_with_pot",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "GameManifest",
+          "file": "rust-game-dev-sidecar/src/modules/casino/manifest.rs"
+        },
+        {
+          "name": "Theme",
+          "file": "rust-game-dev-sidecar/src/modules/casino/manifest.rs"
+        },
+        {
+          "name": "MathSpec",
+          "file": "rust-game-dev-sidecar/src/modules/casino/manifest.rs"
+        },
+        {
+          "name": "AssetRef",
+          "file": "rust-game-dev-sidecar/src/modules/casino/manifest.rs"
+        },
+        {
+          "name": "generate_server_seed",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
+        },
+        {
+          "name": "server_seed_commit",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
+        },
+        {
+          "name": "derive_seed",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
+        },
+        {
+          "name": "game_rng",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
+        },
+        {
+          "name": "weighted_index",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
+        },
+        {
+          "name": "uniform01",
+          "file": "rust-game-dev-sidecar/src/modules/casino/rng.rs"
         },
         {
           "name": "ConsistencyCheckRequest",
@@ -17590,6 +18091,42 @@
           "file": "rust-game-dev-sidecar/src/modules/palette_scorer.rs"
         },
         {
+          "name": "ReferralLink",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "ReferralClick",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "ReferralConversion",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "brand_slug",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "generate_code",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "validate_new_link",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "get_link",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "public_info",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
+          "name": "counts",
+          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
+        },
+        {
           "name": "ServiceBridgeError",
           "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
         },
@@ -17622,7 +18159,7 @@
           "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
         }
       ],
-      "orphan_count": 80
+      "orphan_count": 188
     },
     "rust-dev-core-gateway": {
       "total_public_items": 110,
@@ -18200,7 +18737,7 @@
           "server/routes/predictions-rust.ts",
           "server/routes/training-feedback-loops.ts",
           "server/services/factcheckKeyService.ts",
-          "landing-next/src/app/api/v1/predictions/metrics/all-domains/route.ts"
+          "server/services/surgeonAgent.ts"
         ],
         "kinds": ["node"]
       },
@@ -18323,6 +18860,18 @@
         "kinds": ["node"]
       },
       {
+        "name": "READINESS_SIDECAR",
+        "defined_in": null,
+        "files": ["server/routes/health.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_EVENTS_STREA",
+        "defined_in": null,
+        "files": ["server/routes/health.ts", "scripts/agent-observer/event_bus.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "BYE_TOKEN_RATE_PER_US",
         "defined_in": null,
         "files": ["server/routes/layer2Wallet.ts"],
@@ -18400,7 +18949,7 @@
       {
         "name": "BATTERY_UR",
         "defined_in": null,
-        "files": ["server/routes/studio.ts"],
+        "files": ["server/routes/studio.ts", "server/services/surgeonAgent.ts"],
         "kinds": ["node"]
       },
       {
@@ -18422,6 +18971,7 @@
           "server/routes/studio.ts",
           "server/services/llmRepairLoop.ts",
           "server/services/promptInterpreter.ts",
+          "server/services/surgeonAgent.ts",
           "scripts/eval_llm_rag.mjs"
         ],
         "kinds": ["node"]
@@ -19068,6 +19618,36 @@
         "kinds": ["node"]
       },
       {
+        "name": "SURGEON_MODE",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_REPO_ROO",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_MAX_ATTEMPT",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_LLM_TIMEOUT_M",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_VERIFY_TIMEOUT_M",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
         "name": "DOCUMENT_ENCRYPTION_KE",
         "defined_in": null,
         "files": ["server/services/validation.ts"],
@@ -19305,6 +19885,15 @@
         "kinds": ["node"]
       },
       {
+        "name": "OPEN_METEO_API_KEY",
+        "defined_in": null,
+        "files": [
+          "landing-next/src/app/api/orbita/geocode/route.ts",
+          "landing-next/src/app/api/orbita/weather/route.ts"
+        ],
+        "kinds": ["node"]
+      },
+      {
         "name": "SOLANA_TREASURY_ADDRES",
         "defined_in": null,
         "files": [
@@ -19429,6 +20018,18 @@
         "name": "NEXT_PUBLIC_ENABLE_AUTO_RECOVERY",
         "defined_in": null,
         "files": ["landing-next/src/components/ide/BiologicalHealingPanel/index.tsx"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "NEXT_PUBLIC_LLM_SIDECAR_URL",
+        "defined_in": null,
+        "files": ["landing-next/src/components/ide/casino/CasinoHost.tsx"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "NEXT_PUBLIC_ANNOUNCEMENTS",
+        "defined_in": null,
+        "files": ["landing-next/src/components/marketing/AnnouncementSlot.tsx"],
         "kinds": ["node"]
       },
       {
@@ -19583,12 +20184,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "BYEBUT_EVENTS_STREA",
-        "defined_in": null,
-        "files": ["scripts/agent-observer/event_bus.mjs"],
-        "kinds": ["node"]
-      },
-      {
         "name": "AUTONOMOUS_SIDECAR_UR",
         "defined_in": null,
         "files": ["scripts/agent-observer/spec_harvest.mjs"],
@@ -19666,7 +20261,7 @@
       {
         "name": "SIDECAR_API_KE",
         "defined_in": null,
-        "files": ["scripts/ground-truth/loop.mjs"],
+        "files": ["scripts/export_casino_package.mjs", "scripts/ground-truth/loop.mjs"],
         "kinds": ["node"]
       },
       {
@@ -20117,8 +20712,8 @@
           "server/routes/studio.ts",
           "server/services/rustBridge.ts",
           "scripts/agent-observer/verify.mjs",
-          "scripts/ground-truth/loop.mjs",
-          "rust-sidecar/src/main.rs"
+          "scripts/export_casino_package.mjs",
+          "scripts/ground-truth/loop.mjs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -20217,8 +20812,11 @@
       {
         "name": "GAME_DEV_SIDECAR_URL",
         "defined_in": null,
-        "files": ["server/routes/game_dev.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/game_dev.ts",
+          "rust-autonomous-sidecar/src/subagents/casino_game_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
       },
       {
         "name": "CLOUDFLARE_ZONE_ID",
@@ -20230,6 +20828,18 @@
         "name": "CLOUDFLARE_API_KEY",
         "defined_in": null,
         "files": ["server/routes/geoRouting.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "READINESS_SIDECARS",
+        "defined_in": null,
+        "files": ["server/routes/health.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_EVENTS_STREAM",
+        "defined_in": null,
+        "files": ["server/routes/health.ts", "scripts/agent-observer/event_bus.mjs"],
         "kinds": ["node"]
       },
       {
@@ -20247,7 +20857,7 @@
       {
         "name": "BATTERY_URL",
         "defined_in": null,
-        "files": ["server/routes/studio.ts"],
+        "files": ["server/routes/studio.ts", "server/services/surgeonAgent.ts"],
         "kinds": ["node"]
       },
       {
@@ -20258,10 +20868,10 @@
           "server/services/llmRepairLoop.ts",
           "server/services/promptInterpreter.test.ts",
           "server/services/promptInterpreter.ts",
+          "server/services/surgeonAgent.ts",
           "scripts/eval_llm_rag.mjs",
           "rust-sidecar/src/modules/ollama_client.rs",
-          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
-          "rust-sidecar/src/modules/unified_prediction_engine.rs"
+          "rust-sidecar/src/modules/presentation_agent/llm_client.rs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -20612,6 +21222,36 @@
         "kinds": ["node"]
       },
       {
+        "name": "SURGEON_MODEL",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_REPO_ROOT",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_MAX_ATTEMPTS",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_LLM_TIMEOUT_MS",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SURGEON_VERIFY_TIMEOUT_MS",
+        "defined_in": null,
+        "files": ["server/services/surgeonAgent.ts"],
+        "kinds": ["node"]
+      },
+      {
         "name": "DOCUMENT_ENCRYPTION_KEY",
         "defined_in": null,
         "files": ["server/services/validation.test.ts", "server/services/validation.ts"],
@@ -20814,12 +21454,6 @@
         "name": "DISTILL_TIMEOUT_MS",
         "defined_in": null,
         "files": ["scripts/agent-observer/distill.mjs"],
-        "kinds": ["node"]
-      },
-      {
-        "name": "BYEBUT_EVENTS_STREAM",
-        "defined_in": null,
-        "files": ["scripts/agent-observer/event_bus.mjs"],
         "kinds": ["node"]
       },
       {
@@ -21854,6 +22488,18 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_CASINO_CATALOG_PATH",
+        "defined_in": null,
+        "files": ["rust-game-dev-sidecar/src/api/casino.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CASINO_STATS_PATH",
+        "defined_in": null,
+        "files": ["rust-game-dev-sidecar/src/api/casino_store.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "BYEBUT_GAME_DEV_FAST_MODEL",
         "defined_in": null,
         "files": ["rust-game-dev-sidecar/src/modules/llm.rs"],
@@ -21869,6 +22515,12 @@
         "name": "BYEBUT_GAME_DEV_CACHE_MAX",
         "defined_in": null,
         "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REFERRALS_DIR",
+        "defined_in": null,
+        "files": ["rust-game-dev-sidecar/src/modules/referrals.rs"],
         "kinds": ["rust"]
       },
       {
@@ -22683,6 +23335,12 @@
         "kinds": ["rust"]
       },
       {
+        "name": "RUST_GAME_DEV_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/casino_game_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "RUST_MEDIA_SIDECAR_HOST",
         "defined_in": "docker-compose.yml",
         "files": ["rust-media-sidecar/src/main.rs"],
@@ -22713,7 +23371,7 @@
         "kinds": ["rust"]
       }
     ],
-    "total_refs": 647,
+    "total_refs": 666,
     "total_defined": 146
   }
 }

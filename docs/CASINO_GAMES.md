@@ -16,7 +16,7 @@ Cliente (UI / casino tercero)
   └─ Express :3002  /api/v1/game-dev/casino/*   (proxy autenticado)
        └─ rust-game-dev-sidecar :8090  /api/v1/game-dev/casino/*
             ├─ modules/casino/rng.rs      → ChaCha20Rng + commit-reveal blake3
-            ├─ modules/casino/games/      → slots / roulette / crash (Rust puro)
+            ├─ modules/casino/games/      → slots / roulette / crash / dice / baccarat (Rust puro)
             ├─ modules/casino/manifest.rs → GameManifest (paquete vendible)
             └─ api/casino.rs              → CasinoCatalog + endpoints
 
@@ -40,6 +40,7 @@ El `SubagentOrchestrator` rutea automáticamente task_types que contengan
 | Ruleta europea    | `games/roulette.rs`                   | 37 pockets, orden WHEEL_ORDER real, straight/red/black/even/odd/low/high/dozen/column                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Crash             | `games/crash.rs`                      | `crash = max(1.00, (1-edge)/u)` con u∈(0,1]; centi-multipliers u64, house edge 1% default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Dice Under/Over   | `games/dice.rs`                       | Roll 0-9999 desde el stream seeded; `pick{kind:under\|over, target:2..=98}`. Payout `99/t` (under) / `99/(100-t)` (over) en centi-mult entero → house edge ~1% real. Builtin `byebut-dice` ("Provably Dice")                                                                                                                                                                                                                                                                                                                                                                                         |
+| Baccarat          | `games/baccarat.rs`                   | Shoe de 8 mazos (416 cartas) barajado Fisher-Yates sobre el stream seeded. Reparto P/B x2 + reglas oficiales de 3ra carta completas (player saca 0-5; banker tabla completa). Natural 8-9. `baccarat_bets:[{kind,amount}]` - player 1:1, banker 0.95:1 (math entera), tie 8:1, side pairs 11:1. Player/banker bets hacen push (stake back) en tie. Builtin `byebut-baccarat` ("Baccarat Pro", RTP ~0.989)                                                                                                                                                                                            |
 
 ### Hold&Win — diferido a fase 2b
 
@@ -131,8 +132,8 @@ GET  /api/v1/game-dev/casino/games
 GET  /api/v1/game-dev/casino/stats          → plays/wins/volume por game_id + pots
 POST /api/v1/game-dev/casino/games/generate   {prompt, game_type?, with_assets?}
 GET  /api/v1/game-dev/casino/games/{id}       ?reveal=true → server_seed_hex
-POST /api/v1/game-dev/casino/games/{id}/play  {bet, client_seed?, nonce?, bets?, cashout?, pick?}
-POST /api/v1/game-dev/casino/games/{id}/verify {nonce, client_seed, bet, bets?, cashout?, pick?}
+POST /api/v1/game-dev/casino/games/{id}/play  {bet, client_seed?, nonce?, bets?, cashout?, pick?, baccarat_bets?}
+POST /api/v1/game-dev/casino/games/{id}/verify {nonce, client_seed, bet, bets?, cashout?, pick?, baccarat_bets?}
 ```
 
 - `play` en slots: `{bet}` → `{result: SlotsSpin}` (grid, line_wins,
@@ -146,6 +147,20 @@ POST /api/v1/game-dev/casino/games/{id}/verify {nonce, client_seed, bet, bets?, 
   Payouts: under t → `bet*99/t` aprox (centi-mult `9900/t`); over t →
   `bet*99/(100-t)`. RTP teórico ~0.99.
 - `verify` en dice: mismo body con `pick` → reproduce `DiceRound`.
+- `play` en baccarat: `{bet, baccarat_bets:[{kind,amount}]}` donde
+  `kind` ∈ `player|banker|tie|player_pair|banker_pair` →
+  `{result:{player_cards:["AS",..], banker_cards:[..], player_total,
+banker_total, natural, winner:"player"|"banker"|"tie",
+bets:[{kind,amount,won,push,payout}], total_bet, total_return}}`.
+  Cartas se serializan como strings `"AS"/"10H"/"KC"` (rank A,2-9,10,J,Q,K
+  - suit S,H,D,C). `payout` incluye stake; en `push` = amount (player/
+    banker bets empatan → stake devuelto). Banker paga `amount +
+floor(amount*95/100)`. Requiere `baccarat_bets` no vacío y cada
+    `amount` dentro de `[min_bet,max_bet]` del manifest (si no → 400).
+    `bet` del request no se usa para el juego — las stats toman
+    `total_bet`/`total_return` del resultado.
+- `verify` en baccarat: mismo body con `baccarat_bets` → reproduce
+  `BaccaratRound` completo (shoe, cartas, winner, payouts).
 - `verify` en slots con pozo: incluir `pot_before` del resultado original.
 - `GET /games/{id}` expone `pot` cuando el juego tiene jackpot config.
 - `GET /stats` → `{games: {<id>: {plays, wins, volume, returned}},
@@ -155,7 +170,7 @@ pots: {<id>: amount}}`. Se alimenta de `reports/casino-stats.jsonl`
 - Builtins pre-cargados: `byebut-slots-olympus`, `byebut-slots-classic`,
   `byebut-slots-megaways`, `byebut-slots-fruity`,
   `byebut-roulette-eu`, `byebut-roulette-neon`, `byebut-roulette-crypto`,
-  `byebut-crash`, `byebut-dice`.
+  `byebut-crash`, `byebut-dice`, `byebut-baccarat`.
 
 ## GameManifest — el paquete vendible
 
@@ -175,13 +190,13 @@ cableado en v1 — integración manual por ahora.
 
 `rust-autonomous-sidecar/src/subagents/casino_game_agent.rs`:
 
-| parameters.action | Endpoint                | Notas                                                                                                                                                |
-| ----------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generate`        | POST /games/generate    | requiere `prompt`; `game_type` opcional (auto-infer: ruleta/roulette→roulette, crash/avalanche/rocket→crash, dice/dado/under-over→dice, resto→slots) |
-| `list`            | GET /games              | default si no hay prompt ni game_id                                                                                                                  |
-| `get`             | GET /games/{id}         | `reveal:true` expone server_seed                                                                                                                     |
-| `play`            | POST /games/{id}/play   | `game_id` + `bet` (+bets/cashout/pick/client_seed/nonce)                                                                                             |
-| `verify`          | POST /games/{id}/verify | reproduce un round por seeds                                                                                                                         |
+| parameters.action | Endpoint                | Notas                                                                                                                                                                                       |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generate`        | POST /games/generate    | requiere `prompt`; `game_type` opcional (auto-infer: ruleta/roulette→roulette, crash/avalanche/rocket→crash, dice/dado/under-over→dice, baccarat/banca/punto y banca→baccarat, resto→slots) |
+| `list`            | GET /games              | default si no hay prompt ni game_id                                                                                                                                                         |
+| `get`             | GET /games/{id}         | `reveal:true` expone server_seed                                                                                                                                                            |
+| `play`            | POST /games/{id}/play   | `game_id` + `bet` (+bets/cashout/pick/client_seed/nonce)                                                                                                                                    |
+| `verify`          | POST /games/{id}/verify | reproduce un round por seeds                                                                                                                                                                |
 
 ChainOrchestrator: un goal "creame un slot de temática X" puede encadenar
 `PlanningAgent → CasinoGameAgent(generate) → UnitTestAgent →
@@ -229,10 +244,12 @@ manifest+engine es el SKU.
 
 ## Verificación
 
-- `cargo test -p rust-game-dev-sidecar casino` → 51 tests (incluye
+- `cargo test -p rust-game-dev-sidecar casino` → 73 tests (incluye
   roundtrip JSONL, append/load, hex, seed estable, cascada v2:
   determinismo, multiplicador, verify con pot; dice: determinismo,
-  verify-reproducible, targets 2/98, inválidos fail-soft; stats:
+  verify-reproducible, targets 2/98, inválidos fail-soft; baccarat:
+  determinismo, verify-reproducible, shoe 416×8, tabla completa de
+  tercera carta, natural, payouts banker 0.95/push en tie; stats:
   roundtrip + agregado por game_id).
 - Persistencia E2E verificada: generate → línea en JSONL → restart →
   mismo `server_seed_commit` (olympus `3a88d8de…`, vintage

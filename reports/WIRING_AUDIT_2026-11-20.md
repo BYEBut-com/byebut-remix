@@ -4,17 +4,17 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2243    |
+| Rutas Express relevadas                               | 2259    |
 | Llamadas API desde frontend                           | 153     |
-| **Frontend → backend FALTANTE**                       | **0**   |
-| Rutas Express sin caller frontend                     | 1955    |
-| **Env vars referenciadas sin definir**                | **282** |
-| Env vars solo con default                             | 280     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7415    |
+| **Frontend → backend FALTANTE**                       | **1**   |
+| Rutas Express sin caller frontend                     | 1974    |
+| **Env vars referenciadas sin definir**                | **291** |
+| Env vars solo con default                             | 289     |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7525    |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
-_Ninguno._
+- `/api/llm/chat` ← landing-next/src/components/concierge/ConciergeLayer.tsx
 
 ## 2. Sidecars Rust ↔ proxies Express
 
@@ -60,7 +60,7 @@ _Ninguno._
 
 ### rust-autonomous-sidecar (:8084)
 
-- Rutas Rust: 52 | Proxied paths: 21
+- Rutas Rust: 55 | Proxied paths: 24
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/v1/architecture/patterns`
@@ -120,22 +120,23 @@ _Ninguno._
 
 ### rust-game-dev-sidecar (:8090)
 
-- Rutas Rust: 14 | Proxied paths: 0
+- Rutas Rust: 22 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/assets`
   - `/api/v1/game-dev`
+  - `/api/v1/game-dev/casino`
+  - `/api/v1/game-dev/casino/games`
+  - `/api/v1/game-dev/casino/games/generate`
+  - `/api/v1/game-dev/casino/games/{id}`
+  - `/api/v1/game-dev/casino/games/{id}/play`
+  - `/api/v1/game-dev/casino/games/{id}/verify`
+  - `/api/v1/game-dev/casino/stats`
   - `/api/v1/game-dev/consistency`
   - `/api/v1/game-dev/consistency/palette`
   - `/api/v1/game-dev/design`
   - `/api/v1/game-dev/learning/insights`
   - `/api/v1/game-dev/learning/metrics`
   - `/api/v1/game-dev/learning/sync`
-  - `/api/v1/game-dev/translate`
-  - `/api/v1/godot`
-  - `/api/v1/unity`
-  - `/api/v1/unreal`
-  - `/health`
-  - `/metrics`
 
 ### rust-dev-core-gateway (:4040)
 
@@ -156,7 +157,7 @@ _Ninguno._
 
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 612/1010 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 614/1018 items no referenciados en main.rs/lib.rs
 
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
@@ -168,9 +169,9 @@ _Ninguno._
 
 `autopilot_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `promote_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `retire_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `run_cycle` (rust-prediction-sidecar/src/api/autopilot.rs), `CryptoHealthStatusResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `ErrorResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `get_crypto_health_score` (rust-prediction-sidecar/src/api/crypto_health.rs), `crypto_health_check` (rust-prediction-sidecar/src/api/crypto_health.rs), `TimingRecordRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `TimingActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueIngestRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatiguePredictRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `BiologicalRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `CalibrateRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs)
 
-### rust-game-dev-sidecar: 80/118 items no referenciados en main.rs/lib.rs
+### rust-game-dev-sidecar: 188/241 items no referenciados en main.rs/lib.rs
 
-`AssetGenerationRequest` (rust-game-dev-sidecar/src/api/assets.rs), `AssetGenerationResponse` (rust-game-dev-sidecar/src/api/assets.rs), `AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `insert` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `record` (rust-game-dev-sidecar/src/api/assets.rs), `list` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `configure_assets_routes` (rust-game-dev-sidecar/src/api/assets.rs), `GodotAssetRequest` (rust-game-dev-sidecar/src/api/godot.rs), `GodotAssetResponse` (rust-game-dev-sidecar/src/api/godot.rs)
+`AssetGenerationRequest` (rust-game-dev-sidecar/src/api/assets.rs), `AssetGenerationResponse` (rust-game-dev-sidecar/src/api/assets.rs), `AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `insert` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `record` (rust-game-dev-sidecar/src/api/assets.rs), `list` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `configure_assets_routes` (rust-game-dev-sidecar/src/api/assets.rs), `CasinoPackage` (rust-game-dev-sidecar/src/api/casino.rs), `stored_pot` (rust-game-dev-sidecar/src/api/casino.rs)
 
 ### rust-dev-core-gateway: 79/110 items no referenciados en main.rs/lib.rs
 
@@ -178,7 +179,7 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (282)
+### Referenciadas SIN definir y SIN default (291)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RECONCILIATION_SCHEDUL` — node — server/cron/paymentReconciliation.ts
@@ -230,6 +231,8 @@ _Ninguno._
 - `GAME_DEV_SIDECAR_UR` — node — server/routes/game_dev.ts
 - `CLOUDFLARE_ZONE_I` — node — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KE` — node — server/routes/geoRouting.ts
+- `READINESS_SIDECAR` — node — server/routes/health.ts
+- `BYEBUT_EVENTS_STREA` — node — server/routes/health.ts, scripts/agent-observer/event_bus.mjs
 - `BYE_TOKEN_RATE_PER_US` — node — server/routes/layer2Wallet.ts
 - `BYE_TREASURY_ADDRES` — node — server/routes/layer2Wallet.ts
 - `MERCADOPAGO_APP_ID` — node — server/routes/oauth.ts, server/services/mercadoPago/auth.ts, server/services/mercadoPago/client.ts
@@ -239,7 +242,7 @@ _Ninguno._
 - `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
 - `PREDICTION_MARKET_BETS_ENABLED` — node — server/routes/predictions.ts
-- `BATTERY_UR` — node — server/routes/studio.ts
+- `BATTERY_UR` — node — server/routes/studio.ts, server/services/surgeonAgent.ts
 - `STUDIO_GENERATIONS_PER_MONTH` — node — server/routes/studio.ts
 - `STUDIO_QUOTA_DISABLED` — node — server/routes/studio.ts
 - `OLLAMA_UR` — node — server/routes/studio.ts, server/services/llmRepairLoop.ts, server/services/promptInterpreter.ts
@@ -258,10 +261,8 @@ _Ninguno._
 - `BACKUP_SCHEDUL` — node — server/scripts/backupCronJob.ts
 - `DB_HOS` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
 - `DB_POR` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
-- `DB_NAM` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
-- `DB_USE` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
 
-### Con default (informativo, 280)
+### Con default (informativo, 289)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
@@ -289,17 +290,17 @@ _Ninguno._
 - `DOWNLOAD_LINUX_APPIMAGE_URL` — server/routes/downloads.ts
 - `DOWNLOAD_LINUX_DEB_URL` — server/routes/downloads.ts
 - `BYEBUT_PUBLIC_URL` — server/routes/factcheckBilling.ts, rust-prediction-sidecar/src/api/factcheck.rs
-- `GAME_DEV_SIDECAR_URL` — server/routes/game_dev.ts
+- `GAME_DEV_SIDECAR_URL` — server/routes/game_dev.ts, rust-autonomous-sidecar/src/subagents/casino_game_agent.rs
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
+- `READINESS_SIDECARS` — server/routes/health.ts
+- `BYEBUT_EVENTS_STREAM` — server/routes/health.ts, scripts/agent-observer/event_bus.mjs
 - `X_WEBHOOK_SECRET` — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRET` — server/routes/platform-webhooks.ts
-- `BATTERY_URL` — server/routes/studio.ts
+- `BATTERY_URL` — server/routes/studio.ts, server/services/surgeonAgent.ts
 - `OLLAMA_URL` — server/routes/studio.ts, server/services/llmRepairLoop.ts
 - `STUDIO_LLM_MODEL` — server/routes/studio.ts, server/services/promptInterpreter.ts
 - `STUDIO_REPAIR_MODEL` — server/routes/studio.ts, server/services/llmRepairLoop.ts
 - `SOLANA_TREASURY_MIN_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts
 - `SOLANA_TREASURY_CURRENT_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts
 - `BACKUP_DIR` — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts
-- `BACKUP_RETENTION_DAYS` — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts
-- `BACKUP_SCHEDULE` — server/scripts/backupCronJob.ts
