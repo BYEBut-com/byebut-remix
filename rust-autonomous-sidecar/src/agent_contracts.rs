@@ -84,7 +84,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "CasinoGameAgent",
         purpose: "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
         task_types: &["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
-        inputs: &["action (generate|list|get|play|verify)", "game_type (slots|roulette|crash|dice|baccarat)", "bet", "bets", "cashout", "pick", "baccarat_bets", "client_seed", "nonce", "reveal"],
+        inputs: &["action (generate|list|get|play|verify)", "game_type (slots|roulette|crash|dice|baccarat)", "game_id", "bet", "bets", "cashout", "pick", "baccarat_bets", "client_seed", "nonce", "reveal", "prompt", "with_assets", "timeout_secs"],
         outputs: &["game", "result", "commit", "reveal"],
         limits: &[
             "Play-money únicamente — nunca dinero real",
@@ -715,6 +715,86 @@ mod tests {
                 p.agent, c.write_scope
             );
         }
+    }
+
+    /// Drift doc↔código (referencias): cada `references[]` de un contrato
+    /// debe ser un archivo existente en el workspace. Si renombrás un doc,
+    /// este test falla hasta actualizar el contrato — la referencia nunca
+    /// queda apuntando a un archivo fantasma.
+    #[test]
+    fn contract_references_exist_on_disk() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("workspace root")
+            .to_path_buf();
+        let mut missing = Vec::new();
+        for c in CONTRACTS {
+            for r in c.references {
+                if !root.join(r).exists() {
+                    missing.push(format!("{} -> {}", c.agent, r));
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "referencias de contrato rotas: {:?}",
+            missing
+        );
+    }
+
+    /// Drift doc↔código (casino): `docs/CASINO_GAMES.md` es la fuente de
+    /// verdad de los parámetros de play/verify. Todo parámetro documentado
+    /// debe estar cubierto por `inputs` del contrato de CasinoGameAgent —
+    /// si el doc agrega un campo (como pasó con `pick`/`baccarat_bets`)
+    /// y el agente no lo forwardea, este test lo detecta en CI, no en
+    /// producción.
+    #[test]
+    fn casino_doc_params_covered_by_contract() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("workspace root")
+            .to_path_buf();
+        let doc = std::fs::read_to_string(root.join("docs/CASINO_GAMES.md"))
+            .expect("docs/CASINO_GAMES.md debe existir");
+
+        // Universo de params que el API casino podría documentar.
+        // Si el doc menciona uno, el contrato debe declararlo en inputs.
+        let param_universe = [
+            "bet", "client_seed", "nonce", "bets", "cashout", "pick",
+            "baccarat_bets", "game_type", "reveal", "game_id", "action",
+            "prompt", "with_assets", "timeout_secs",
+        ];
+
+        // Tokeniza un input del contrato en palabras [a-z0-9_].
+        fn tokens(s: &str) -> Vec<String> {
+            s.split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
+                .filter(|t| !t.is_empty())
+                .map(|t| t.to_string())
+                .collect()
+        }
+
+        let contract = contract_for("CasinoGameAgent").expect("casino contract");
+        let covered: std::collections::HashSet<String> = contract
+            .inputs
+            .iter()
+            .flat_map(|i| tokens(i))
+            .collect();
+
+        let mut undocumented = Vec::new();
+        for param in param_universe {
+            // ¿El doc lo menciona como palabra completa?
+            let mentioned = doc
+                .split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
+                .any(|t| t == param);
+            if mentioned && !covered.contains(param) {
+                undocumented.push(param);
+            }
+        }
+        assert!(
+            undocumented.is_empty(),
+            "params documentados en CASINO_GAMES.md sin cobertura en el contrato de CasinoGameAgent: {:?}",
+            undocumented
+        );
     }
 
     #[test]

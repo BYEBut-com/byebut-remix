@@ -49,11 +49,14 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
 
 ## Cobertura forzada
 
-`cargo test --lib agent_contracts` incluye
-`every_registered_agent_has_contract`: falla si un agente registrado no
-tiene contrato, o si un contrato apunta a un agente no registrado.
-También `every_delegates_http_agent_has_smoke_probe`: todo agente que
-delega HTTP debe declarar su sonda en `SMOKE_PROBES`.
+`cargo test --lib agent_contracts` incluye `every_registered_agent_has_contract`:
+falla si un agente registrado no tiene contrato, o si un contrato apunta
+a un agente no registrado. También `every_delegates_http_agent_has_smoke_probe`
+(todo `delegates_http` necesita sonda), `contract_references_exist_on_disk`
+(ninguna `references[]` apunta a un archivo fantasma) y
+`casino_doc_params_covered_by_contract` (todo parámetro que
+`docs/CASINO_GAMES.md` documenta debe estar en `inputs` del contrato —
+drift doc↔código detectado en CI).
 **Agregar un agente al orchestrator ⇒ agregar su contrato en el mismo
 commit; si es `delegates_http`, también su smoke probe.**
 
