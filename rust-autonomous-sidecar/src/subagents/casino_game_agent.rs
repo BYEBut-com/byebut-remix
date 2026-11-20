@@ -138,7 +138,7 @@ impl Subagent for CasinoGameAgent {
                         .ok_or("play requires parameters.game_id")?;
                     let bet = param_u64(task, "bet").unwrap_or(0);
                     let mut body = json!({ "bet": bet });
-                    for key in ["client_seed", "nonce", "cashout"] {
+                    for key in ["client_seed", "nonce", "cashout", "pick", "baccarat_bets"] {
                         if let Some(v) = task.parameters.get(key) {
                             body[key] = v.clone();
                         }
@@ -167,7 +167,7 @@ impl Subagent for CasinoGameAgent {
                         "nonce": nonce,
                         "bet": param_u64(task, "bet").unwrap_or(0),
                     });
-                    for key in ["client_seed", "cashout", "bets"] {
+                    for key in ["client_seed", "cashout", "bets", "pick", "baccarat_bets"] {
                         if let Some(v) = task.parameters.get(key) {
                             body[key] = v.clone();
                         }
