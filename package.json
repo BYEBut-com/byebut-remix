@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "cd landing-next && npm run dev",
     "build": "cd landing-next && npm install && npm run build",
-    "dev:server": "node --import tsx server/index.ts",
+    "dev:server": "tsx watch server/index.ts",
     "clean:ports": "node scripts/clean-ports.js",
     "dev:all": "node scripts/setup/start-local.mjs",
     "build:analyze": "vite build --mode production && npx vite-bundle-visualizer",
@@ -127,7 +127,16 @@
     "diagnose:auth": "node --import tsx scripts/analyzeAuthErrors.ts",
     "generate:openapi": "npm --prefix server run generate:openapi",
     "generate:docs": "npm --prefix server run generate:docs",
-    "battery:mp-outcomes": "node scripts/collect_mp_outcomes.mjs"
+    "battery:mp-outcomes": "node scripts/collect_mp_outcomes.mjs",
+    "ground-truth": "node scripts/ground-truth/collect.mjs",
+    "ground-truth:fast": "node scripts/ground-truth/collect.mjs --no-engine",
+    "ground-truth:json": "node scripts/ground-truth/collect.mjs --json",
+    "ground-truth:loop": "node scripts/ground-truth/loop.mjs",
+    "wiring:contract": "node scripts/wiring-contract/build-contract.mjs",
+    "wiring:contract:refresh": "node scripts/wiring-contract/build-contract.mjs --refresh",
+    "wiring:gate": "node scripts/wiring-contract/gate.mjs",
+    "wiring:baseline": "node scripts/wiring-contract/gate.mjs --update",
+    "orphan:analysis": "node scripts/orphan-analysis/analyze-orphans.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",

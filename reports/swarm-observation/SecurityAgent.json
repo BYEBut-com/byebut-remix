@@ -1,0 +1,120 @@
+{
+ "ok": true,
+ "agent": "SecurityAgent",
+ "exec_ms": 19,
+ "wall_ms": 29,
+ "client_wall_ms": 2203,
+ "err": null,
+ "stages": {
+  "agent_execute": 19,
+  "agent_instinct": 0,
+  "agent_perf_predict": 4,
+  "bridge_feedback": 0,
+  "cache_check": 0,
+  "cache_write": 0,
+  "nervio_intent": 0,
+  "post_hooks": 0,
+  "predictor": 1,
+  "routing": 0,
+  "step_timing_predict": 2,
+  "unattributed": 3
+ },
+ "result": {
+  "assessment_method": "content_heuristic_not_certification",
+  "audited_at": "2026-11-19T01:11:53.732753600+00:00",
+  "capability_assessment": {
+   "audit_evidence": [
+    "audit",
+    "audit_log"
+   ],
+   "encryption_evidence": [],
+   "esg_evidence": [],
+   "gdpr_evidence": [],
+   "has_audit": true,
+   "has_encryption": false,
+   "has_esg": false,
+   "has_gdpr": false
+  },
+  "content_source": "file",
+  "next_steps": [
+   {
+    "action": "Priorizar y remediar vulnerabilidades",
+    "hint": "AutoRepairAgent genera findings accionables",
+    "via": "POST /api/v1/subagents/engine/spark/execute"
+   }
+  ],
+  "prediction_metadata": {
+   "confidence": 0.2857142857142857,
+   "risk_level": "low",
+   "suggested_action": "Proceed",
+   "technical_debt_score": null
+  },
+  "report": {
+   "active_anomalies": [],
+   "available_security_patches": [],
+   "compliance": {
+    "checks": [
+     {
+      "evidence": "Unencrypted data paths detected",
+      "framework": "Soc2",
+      "passed": false,
+      "rule_id": "SOC2-CC6.1",
+      "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+     },
+     {
+      "evidence": "Audit ledger and Security Sentry active",
+      "framework": "Soc2",
+      "passed": true,
+      "rule_id": "SOC2-CC7.2",
+      "title": "Security Event & Immutable Audit Logging"
+     },
+     {
+      "evidence": "No automated erasure endpoint identified",
+      "framework": "Gdpr",
+      "passed": false,
+      "rule_id": "GDPR-Art17",
+      "title": "Right to Erasure / Automated Data Sanitization"
+     },
+     {
+      "evidence": "Unverified carbon offsets",
+      "framework": "EsgMerkle",
+      "passed": false,
+      "rule_id": "ESG-MERKLE-01",
+      "title": "Immutable Carbon Offset Merkle Tree Verification"
+     }
+    ],
+    "is_production_certified": false,
+    "overall_compliance_pct": 25.0,
+    "passed_rules": 1,
+    "total_rules": 4
+   },
+   "engine_version": "0.1.0",
+   "is_system_secure": false,
+   "security_scan": {
+    "critical_count": 0,
+    "high_count": 0,
+    "low_count": 0,
+    "medium_count": 0,
+    "total_vulnerabilities": 0,
+    "vulnerabilities": []
+   },
+   "timestamp": "2026-11-19T01:11:53.732703+00:00"
+  },
+  "security_type": "guardian_sentinel_audit",
+  "stage_timings_ms": {
+   "agent_execute": 19,
+   "agent_instinct": 0,
+   "agent_perf_predict": 4,
+   "bridge_feedback": 0,
+   "cache_check": 0,
+   "cache_write": 0,
+   "nervio_intent": 0,
+   "post_hooks": 0,
+   "predictor": 1,
+   "routing": 0,
+   "step_timing_predict": 2,
+   "unattributed": 3
+  },
+  "target_file": "server/services/dunningService.ts"
+ }
+}

@@ -103,3 +103,25 @@ El objetivo: que el "predictor realiza el roadmap" sea literal — research + in
 - **R1**: LLM en CPU = latencias de 7–10 min por llamada; el roadmap asume Ollama local — si se productiza, evaluar provider externo (ya soportado vía `BYEBUT_LLM_PROVIDER=external` + `EXTERNAL_LLM_URL`).
 - **R2**: Trabajo sin commitear = riesgo de pérdida; Fase 0 es bloqueante.
 - **R3**: Split-brain sin fix impide cualquier demo/launch real aunque el código sea bueno.
+
+---
+
+## ADDENDUM 2026-11-16 — Estado real al día de hoy
+
+> Verificado contra disco. Este roadmap tiene 6 días; varios ítems ya están resueltos.
+
+| Ítem | Estado 2026-11-16 | Evidencia |
+|---|---|---|
+| 0.1 Commitear pipeline LLM | ✅ Hecho (múltiples commits desde entonces) | `git log` |
+| 1.1 Split-brain `/api/v1/*` | 🟡 **Parcialmente resuelto por diseño**: `next.config.mjs` tiene rewrites específicas antes del catch-all. Quedan rutas dudosas: `/api/v1/auth/*` → :8080 probablemente 404 (auth monolito vive en `/api/auth`). Ver `reports/GROUND_TRUTH_CONEXIONES_2026-11-16.md` | `next.config.mjs:169-259` |
+| 1.2 WS :8082 | ❌ Sigue roto: 4 de 6 clientes apuntan a :8080/:3002 | `reports/AUDITORIA_MATRIZ_2026-11-16.md` §A4 |
+| 1.3 Cleanup ~350MB | ✅ Resuelto: `Candle/`, `vcpkg/`, `target/` fuera del repo; `_attic/` gitignored | `find`/`git ls-files` |
+| 1.4 DIANA auto-patches | ✅ Aplicados: commit `f31af219` (64 parches netos en 4 crates; 5 revertidos por bug de string literals) | `git show f31af219` |
+| 1.5 Apps satélite | ✅ Archivadas en `_attic/` (mobile, byebut-pwa, byebut_app, src-tauri, go-backend) — única copia, gitignored | `.gitignore:380` |
+| 1.6 docker-compose refs | ✅ Corregido: `RUST_SIDECAR_CORE_PORT: 8091` + shadow en :8095 | `docker-compose.yml:83-91` |
+| 2.4 Agentes no registrados | ✅ Resueltos: PredictionsAgent/WorkflowAgent/CreativityAgent/MarketAgent registrados (`subagents/mod.rs:643-669`) | grep |
+| ZKP E2E (no estaba en roadmap) | ✅ **Fix aplicado hoy**: rewrites co2/blind-relay/zkp → core :8091; `zkp.ts` default corregido | `next.config.mjs`, `server/routes/zkp.ts:6` |
+| Matriz de conexiones | ✅ Producida: `docs/MATRIZ_CONEXIONES_END2END_2026-11-16.md` + auditorías en `reports/` | — |
+
+**Pendiente real al 2026-11-16**: WS clients unificados, PROXY ROTO del wiring audit (verificar falsos positivos parametrizados), env vars huérfanas `.env`, sidecars CLI documentados, `PAYMENT_SOLANA_ENABLED=true` sin credenciales, Jaeger/Loki/Grafana sin infra, 1885 rutas Express sin caller (triaje), UDLP sin rutas API.
+

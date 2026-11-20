@@ -80,13 +80,15 @@ services:
     container_name: byebut-rust-sidecar-core
     environment:
       HOST: 0.0.0.0
-      RUST_SIDECAR_CORE_PORT: 8080
+      # 8091 canónico — 8080 es del monolito byebut-sidecar (mirror + L1).
+      # Fix 2026-11-16: era 8080 (bug), colisionaba con monolito.
+      RUST_SIDECAR_CORE_PORT: 8091
       DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/byebut_staging'
       JWT_SECRET: ${JWT_SECRET}
       RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
       RUST_LOG: info
     ports:
-      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:8091:8091'
     depends_on:
       db:
         condition: service_healthy
@@ -96,7 +98,7 @@ services:
       - byebut-network
     restart: unless-stopped
     healthcheck:
-      test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost:8080/ready']
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost:8091/ready']
       interval: 30s
       timeout: 5s
       retries: 3
@@ -143,7 +145,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SESSION_SECRET: ${SESSION_SECRET}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-      RUST_SIDECAR_URL: http://rust-sidecar-core:8080
+      RUST_SIDECAR_URL: http://rust-sidecar-core:8091
       RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
       FRONTEND_URL: http://localhost:3000
     ports:

@@ -26,7 +26,30 @@ if (-not $files) {
 }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$writer = [System.IO.StreamWriter]::new($outPath, $false, $utf8NoBom)
+
+# Repo namespacing (2026-11-19): el merge es POR REPO — se pipea por
+# scripts/canonical_repo_filter.mjs (Node) que conserva solo records cuyo
+# `repo` efectivo == BYEBUT_REPO (default "byebut-remix").
+$node = Get-Command node -ErrorAction SilentlyContinue
+if (-not $node) { throw "node no está en PATH (requerido para canonical_repo_filter.mjs)" }
+
+$filterPath = Join-Path $PSScriptRoot "canonical_repo_filter.mjs"
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = $node.Source
+$psi.Arguments = "`"$filterPath`""
+$psi.RedirectStandardInput = $true
+$psi.RedirectStandardOutput = $true
+$psi.RedirectStandardError = $true
+$psi.UseShellExecute = $false
+$psi.CreateNoWindow = $true
+$proc = [System.Diagnostics.Process]::Start($psi)
+# Drenar stdout/stderr EN ASYNC antes de escribir stdin: si el dataset
+# supera el buffer del pipe (~64KB en Windows), node se bloquea escribiendo
+# stdout, deja de leer stdin y el script se deadlockea. ReadToEndAsync
+# consume los pipes en threads del threadpool mientras escribimos.
+$outTask = $proc.StandardOutput.ReadToEndAsync()
+$errTask = $proc.StandardError.ReadToEndAsync()
+$writer = $proc.StandardInput
 $writer.NewLine = "`n"
 try {
     foreach ($file in $files) {
@@ -35,8 +58,14 @@ try {
         }
     }
 } finally {
-    $writer.Dispose()
+    $writer.Close()
 }
+$outText = $outTask.GetAwaiter().GetResult()
+$proc.WaitForExit()
+$errText = $errTask.GetAwaiter().GetResult()
+if ($errText) { Write-Host $errText }
+if ($proc.ExitCode -ne 0) { throw "canonical_repo_filter failed (exit $($proc.ExitCode))" }
+[System.IO.File]::WriteAllText($outPath, $outText, $utf8NoBom)
 
 $recordCount = ([System.IO.File]::ReadLines($outPath) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Measure-Object).Count
 Write-Host "Merged dataset written to $outPath ($recordCount records)"

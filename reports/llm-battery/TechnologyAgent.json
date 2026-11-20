@@ -1,0 +1,1 @@
+{"success":false,"task_id":"a66c763f-87d0-4bb5-8342-84b0b5066088","agent_name":"TechnologyAgent","result":null,"execution_time_ms":619944,"wall_time_ms":619952,"overhead_ms":8,"error":"Generación LLM falló: Error enviando request: error sending request for url (http://127.0.0.1:11434/api/generate)","error_code":"EXECUTION_FAILED"}

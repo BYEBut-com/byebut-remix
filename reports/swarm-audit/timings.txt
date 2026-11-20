@@ -1,0 +1,11 @@
+repo_math_random wall_ms=802
+repo_secrets wall_ms=996
+security_real wall_ms=6252
+semantic_review wall_ms=7855
+repo_notimpl wall_ms=9046
+env_mesh wall_ms=18484
+wiring_audit wall_ms=18315
+observability wall_ms=20462
+debt_scan wall_ms=22860
+repo_sim_mock wall_ms=47040
+doc_freshness wall_ms=46475

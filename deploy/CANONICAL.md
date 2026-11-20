@@ -16,8 +16,8 @@ Single source of truth for how ByeBut ships. Anything not listed here is
 ## Non-canonical / attic
 
 - `k8s/` (raw manifests), `helm/` outside `bicc-http-service` — superseded by compose/Railway/Vercel for app deploys.
-- `Dockerfile.rust-sidecar`, `Dockerfile.rust` — legacy single-sidecar images; `rust-sidecar` itself is a legacy monolith excluded from the Cargo workspace.
-- `deploy/rust-sidecar-release-20261002/` — dated release snapshot, kept for reference only.
+- `Dockerfile.rust-sidecar`, `Dockerfile.rust` — legacy single-sidecar images.
+- `rust-sidecar/deploy/` — snapshots de release con binarios `.exe` compilados. **Decisión 2026-11-17**: fuera del tracking de git (gitignored); se conservan en disco como archivo local. Los binarios se regeneran con `cargo build --release` — no commitear nuevos snapshots.
 - `go-backend/` — live in compose (telemetry ingestion, PORT 8081) but NOT part of Railway/Vercel prod path.
 - `nixpacks.toml`, `railway.toml` at root — apply to the Express backend only.
 

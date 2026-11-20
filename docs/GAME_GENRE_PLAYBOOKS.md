@@ -48,6 +48,25 @@
 - **Postproceso 3D real** (normales, LODs) queda fuera del forge 2D —
   eso es territory de `asset-transformer-toolkit` (Unity), no de este sidecar.
 
+## Casino / Slots / Table Games (2026-11-19)
+
+- **Alcance**: play-money/B2B únicamente — ver `docs/CASINO_GAMES.md`.
+  La matemática del juego vive en `rust-game-dev-sidecar/src/modules/casino/`
+  (Rust determinista, RNG provably-fair); el forge solo produce assets.
+- **Fondos/UI**: prompt con "solid magenta background #FF00FF" →
+  `chroma_key #FF00FF tol 60 despill` → `trim`. Aplicado automáticamente
+  por `genre_playbook.rs` cuando `genre` contiene casino/slot/roulette/
+  crash/gambling.
+- **Symbol sheets** (slots): generar sheet y `slice_grid cols rows` con
+  `trim_cells=true` — cols/rows SIEMPRE explícitos del caller (el playbook
+  no los inventa: dependen del layout del engine).
+- **Ruleta/crash**: fondos `resize contain`; assets de mesa/bote
+  `resize exact` a pot size.
+- **Validación**: símbolos del sheet deben ser visualmente distinguibles
+  a 64×64 (check de histograma por celda post-slice — `palette_scorer`
+  como referencia); consistencia vía `character_consistency.rs` si hay
+  serie de frames.
+
 ## Reglas transversales
 
 1. Todo asset persistido lleva `ops_applied` + prompt hash en metadata.

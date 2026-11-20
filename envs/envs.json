@@ -905,6 +905,68 @@
       "consumers": ["server", "rust-sidecars"]
     },
     {
+      "key": "BYEBUT_LLM_SIDECAR_PORT",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Puerto del inference sidecar propio (default 8092). Los consumidores apuntan OLLAMA_URL/BYEBUT_OLLAMA_URL acá para usarlo en vez de Ollama."
+    },
+    {
+      "key": "BYEBUT_LLM_API_KEYS",
+      "kind": "secret",
+      "targets": ["railway-sidecars", "local-root"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "API keys con plan (key:plan, comma-sep) — bootstrap de llm_api_keys. Vacío = modo abierto (dev)."
+    },
+    {
+      "key": "BYEBUT_LLM_ADMIN_KEY",
+      "kind": "secret",
+      "targets": ["railway-sidecars", "local-root"],
+      "consumers": ["rust-llm-sidecar"]
+    },
+    {
+      "key": "BYEBUT_LLM_DB",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "SQLite del sidecar (default llm_sidecar.db): keys, usage diario, log de requests."
+    },
+    {
+      "key": "LLAMA_SERVER_BIN",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Path a llama-server.exe. Default: el bundled de Ollama en %LOCALAPPDATA%\\Programs\\Ollama\\lib\\ollama."
+    },
+    {
+      "key": "BYEBUT_LLM_MODELS_DIR",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Directorio extra de .gguf sueltos (nombre = file_stem). Además discover lee los manifests/blobs de OLLAMA_MODELS."
+    },
+    {
+      "key": "BYEBUT_LLM_MAX_RUNNERS",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Máximo de runners llama-server simultáneos con LRU unload (default 2)."
+    },
+    {
+      "key": "BYEBUT_LLM_IDLE_SECS",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Segundos sin uso antes de evictar un runner (default 1800, 0 = nunca)."
+    },
+    {
+      "key": "BYEBUT_LLM_CTX",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Context size por runner llama-server (default 8192)."
+    },
+    {
       "key": "GITHUB_TOKEN",
       "kind": "secret",
       "targets": ["local-root", "railway-sidecars"],

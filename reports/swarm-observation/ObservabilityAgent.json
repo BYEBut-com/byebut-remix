@@ -1,0 +1,293 @@
+{
+ "ok": true,
+ "agent": "ObservabilityAgent",
+ "exec_ms": 2241,
+ "wall_ms": 3804,
+ "client_wall_ms": 5951,
+ "err": null,
+ "stages": {
+  "agent_execute": 2241,
+  "agent_instinct": 0,
+  "agent_perf_predict": 2,
+  "bridge_feedback": 0,
+  "cache_check": 0,
+  "cache_write": 0,
+  "nervio_intent": 0,
+  "post_hooks": 0,
+  "predictor": 483,
+  "routing": 0,
+  "step_timing_predict": 1074,
+  "unattributed": 4
+ },
+ "result": {
+  "agent": "ObservabilityAgent",
+  "agent_events": {
+   "by_event": {
+    "agent.completed": 27
+   },
+   "recent_events": [
+    {
+     "agent_name": "GuardianBriefingAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 29,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "guardian_briefing",
+     "timestamp": "2026-11-19T01:11:55.601438800+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 5,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:11:55.281208+00:00"
+    },
+    {
+     "agent_name": "SecurityAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 19,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "security_audit",
+     "timestamp": "2026-11-19T01:11:53.733264900+00:00"
+    },
+    {
+     "agent_name": "WiringAuditAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 19,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "wiring_audit",
+     "timestamp": "2026-11-19T01:11:53.592488600+00:00"
+    },
+    {
+     "agent_name": "ObservabilityAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 2335,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "alert_triage",
+     "timestamp": "2026-11-19T01:11:36.971988700+00:00"
+    },
+    {
+     "agent_name": "GuardianBriefingAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 31,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "guardian_briefing",
+     "timestamp": "2026-11-19T01:11:35.500215700+00:00"
+    },
+    {
+     "agent_name": "SecurityAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 20,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "security_audit",
+     "timestamp": "2026-11-19T01:11:34.518269100+00:00"
+    },
+    {
+     "agent_name": "WiringAuditAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 20,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "wiring_audit",
+     "timestamp": "2026-11-19T01:11:32.632857400+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 3,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:11:32.599667100+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:37.863659400+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:33.855185300+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:30.357781500+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:20.781320400+00:00"
+    },
+    {
+     "agent_name": "SecurityTestAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 7119,
+     "source": "rust-autonomous-sidecar",
+     "success": false,
+     "task_type": "security_test",
+     "timestamp": "2026-11-19T01:07:19.088994700+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:17.505674400+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:09.931369900+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:05.832425+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 4,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:07:01.844860900+00:00"
+    },
+    {
+     "agent_name": "WiringAuditAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 23183,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "wiring_audit",
+     "timestamp": "2026-11-19T01:06:58.904533600+00:00"
+    },
+    {
+     "agent_name": "EnvMeshAgent",
+     "event": "agent.completed",
+     "execution_time_ms": 5,
+     "source": "rust-autonomous-sidecar",
+     "success": true,
+     "task_type": "env_audit",
+     "timestamp": "2026-11-19T01:06:27.802680800+00:00"
+    }
+   ],
+   "stream": "byebut:agent_events",
+   "timestamp": "2026-11-19T01:11:57.507682700+00:00",
+   "top_failing_agents": [
+    {
+     "agent": "WiringAuditAgent",
+     "avg_ms": 7740.666666666667,
+     "executions": 3,
+     "failure_rate": 0.0,
+     "failures": 0,
+     "last_event_at": "2026-11-19T01:11:53.592488600+00:00",
+     "successes": 3
+    },
+    {
+     "agent": "GuardianBriefingAgent",
+     "avg_ms": 32.0,
+     "executions": 3,
+     "failure_rate": 0.0,
+     "failures": 0,
+     "last_event_at": "2026-11-19T01:11:55.601438800+00:00",
+     "successes": 3
+    },
+    {
+     "agent": "EnvMeshAgent",
+     "avg_ms": 92.85714285714286,
+     "executions": 14,
+     "failure_rate": 0.0,
+     "failures": 0,
+     "last_event_at": "2026-11-19T01:11:55.281208+00:00",
+     "successes": 14
+    }
+   ],
+   "total_events": 27
+  },
+  "alertmanager": {
+   "active_alerts": 0,
+   "by_severity": {},
+   "reachable": false,
+   "url": "http://127.0.0.1:9093"
+  },
+  "alerts": {
+   "findings": [],
+   "reported": 0,
+   "truncated": false
+  },
+  "auto_dispatch": {
+   "enabled": false,
+   "hint": "auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on habilita nivel 1: solo diagnósticos read-only de alertas critical"
+  },
+  "mode": "full",
+  "next_steps": [
+   {
+    "action": "Encadenar con un agente complementario",
+    "hint": "Ver /api/v1/subagents/agents para el registry completo",
+    "via": "POST /api/v1/subagents/execute"
+   }
+  ],
+  "prediction_metadata": {
+   "confidence": 0.2857142857142857,
+   "risk_level": "low",
+   "suggested_action": "Proceed",
+   "technical_debt_score": null
+  },
+  "repair_dispatch": {
+   "enabled": false,
+   "hint": "repair_autodispatch=true o BYEBUT_REPAIR_AUTODISPATCH=on habilita nivel 2: restart_sidecar vía ServiceGuardianAgent (con circuit breaker)"
+  },
+  "stage_timings_ms": {
+   "agent_execute": 2241,
+   "agent_instinct": 0,
+   "agent_perf_predict": 2,
+   "bridge_feedback": 0,
+   "cache_check": 0,
+   "cache_write": 0,
+   "nervio_intent": 0,
+   "post_hooks": 0,
+   "predictor": 483,
+   "routing": 0,
+   "step_timing_predict": 1074,
+   "unattributed": 4
+  },
+  "suggested_tasks": [],
+  "timestamp": "2026-11-19T01:11:55.266325700+00:00"
+ }
+}

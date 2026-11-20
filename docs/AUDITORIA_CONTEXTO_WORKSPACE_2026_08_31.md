@@ -684,3 +684,45 @@ Tests:                  ~150 archivos
 
 _Este reporte documenta el estado COMPLETO del workspace ByeBut. No hay archivos críticos sin evaluar._
 ````
+
+
+---
+
+## Auditoría de frescura — 2026-11-17 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-09-01
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 210
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-11-17T04-39-16Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-11-18 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-09-01
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 211
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-11-18T00-08-04Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-11-19 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-09-01
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 238
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-11-19T00-49-03Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

@@ -1,0 +1,1 @@
+{"confidence":0.8,"domain":"studio","expected_output":{"app_id":"audit_probe","verification_passed":true},"input":{"query":"Generar app test-audit (audit probe)"},"metadata":{"app_id":"audit_probe","dedup_key":"audit_probe_001","recorded_at":"2026-11-19T18:53:29.664651+00:00"},"source":"studio_pipeline","task_id":"bat_1795114409664639500"}

@@ -1,0 +1,7 @@
+{
+  "goal": "AUDITORIA FRONTEND/UX — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar landing-next (Next.js, 151 paginas en src/app): (1) cruzar paginas publicas de producto (factcheck, pricing, predictions, generator, ide/studio, dashboard, enterprise, government, healthcare, retail, casino, community, blog) contra backend real — cada CTA/link/debe apuntar a algo que existe; (2) detectar paginas mock/hardcodeadas/datos falsos; (3) app/api/v1/* routes — cuales son mock en memoria vs proxy al Express :3000; (4) dashboard y StudioPanel: que paneles muestran datos reales vs placeholders; (5) auth flow Supabase vs server auth, checkout MercadoPago end-to-end; (6) UX transversal: estados de error/loading, i18n, accesibilidad, mobile. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/frontend.md con tabla pagina×(existe/backend wiring/estado) + top brechas UX. JSON resultado: resumen de hallazgos.",
+  "domain": "web",
+  "auto_execute": true,
+  "background": true,
+  "step_parameters": {"target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true}
+}

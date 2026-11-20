@@ -10,6 +10,14 @@ const dryRun = args.includes('--dry-run') || args.includes('-n');
 const force = args.includes('--force') || args.includes('-f');
 const thresholdIdx = args.indexOf('--threshold-gb');
 const thresholdGB = thresholdIdx !== -1 ? Number(args[thresholdIdx + 1]) : 0;
+// Guard anti-build: si el archivo más nuevo del directorio es más reciente
+// que esta ventana, se asume build/dev-server activo y NO se borra.
+// `next dev` escribe .next constantemente; `cargo build` escribe target/
+// durante toda la compilación. Pasada la ventana sin escrituras, el
+// artefacto se considera stale y es limpiable.
+const windowIdx = args.indexOf('--active-window-min');
+const ACTIVE_WINDOW_MS =
+  windowIdx !== -1 ? Math.max(0, Number(args[windowIdx + 1])) * 60 * 1000 : 10 * 60 * 1000;
 
 // Directorios que NUNCA se exploran al buscar `target` anidados:
 // sus contenidos no son artefactos nuestros o son enormes por naturaleza.
@@ -70,9 +78,11 @@ async function discoverTargets(root) {
   return found.sort();
 }
 
-// Suma recursiva del tamaño de todos los archivos bajo dirPath.
-async function dirSizeBytes(dirPath) {
+// Suma recursiva del tamaño + mtime más reciente bajo dirPath.
+// El mtime máximo alimenta el guard anti-build (ver ACTIVE_WINDOW_MS).
+async function dirStats(dirPath) {
   let total = 0;
+  let lastMtimeMs = 0;
   const stack = [dirPath];
   while (stack.length > 0) {
     const dir = stack.pop();
@@ -88,14 +98,16 @@ async function dirSizeBytes(dirPath) {
         stack.push(full);
       } else if (entry.isFile()) {
         try {
-          total += (await fsp.stat(full)).size;
+          const st = await fsp.stat(full);
+          total += st.size;
+          if (st.mtimeMs > lastMtimeMs) lastMtimeMs = st.mtimeMs;
         } catch {
           // archivo bloqueado o desaparecido: no afecta la decisión
         }
       }
     }
   }
-  return total;
+  return { bytes: total, lastMtimeMs };
 }
 
 // Borrado tolerante a locks (Windows): si un archivo está en uso por un
@@ -184,14 +196,29 @@ async function main() {
 
   // Umbral: si la suma de caches existentes no llega al límite, no borrar nada.
   const existing = [];
+  const skippedActive = [];
   let totalBytes = 0;
+  const now = Date.now();
   for (const target of targets) {
     const absPath = path.resolve(workspaceRoot, target.rel);
     if (!isInsideRoot(absPath, workspaceRoot)) continue;
     if (!fs.existsSync(absPath)) continue;
-    const size = await dirSizeBytes(absPath);
-    totalBytes += size;
-    existing.push({ target, absPath, size });
+    const stats = await dirStats(absPath);
+    totalBytes += stats.bytes;
+    // Guard anti-build: artefacto escrito hace menos de ACTIVE_WINDOW_MS
+    // → probablemente hay un build o dev-server activo; se saltea.
+    if (ACTIVE_WINDOW_MS > 0 && now - stats.lastMtimeMs < ACTIVE_WINDOW_MS) {
+      skippedActive.push({ target, absPath, stats });
+      continue;
+    }
+    existing.push({ target, absPath, size: stats.bytes });
+  }
+
+  for (const { target, stats } of skippedActive) {
+    console.log(
+      `SKIP  ${target.rel} (${target.reason}) — escritura activa hace ` +
+        `${Math.round((now - stats.lastMtimeMs) / 1000)}s (posible build en curso)`
+    );
   }
 
   console.log(`Cache total detectado: ${formatGB(totalBytes)} en ${existing.length} ruta(s)`);

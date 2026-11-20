@@ -12,17 +12,25 @@
 //      (default byebut-mistral:latest)
 // Never crashes the caller: exits 0 on any failure (logged to stderr).
 
-import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishEvent } from './event_bus.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
 const STATE_FILE = join(STREAM_DIR, '.distill_state.json');
+const LOCK_FILE = join(STREAM_DIR, '.distill.lock');
+const LOCK_TTL_MS = 30 * 60 * 1000; // a stale lock older than this is ignored
 const OUT_FILE = join(ROOT, '.agents', 'training', 'canonical', 'self_generated', 'session_learnings.jsonl');
 const OLLAMA = process.env.OLLAMA_HOST || 'http://localhost:11434';
 const MODEL = process.env.OBSERVER_MODEL || 'byebut-mistral:latest';
+// byebut-mistral (7B Q4) on CPU needs minutes per call — 120s was too tight.
+// Override with DISTILL_TIMEOUT_MS; use OBSERVER_MODEL=qwen2.5:1.5b-instruct
+// for a much faster (lower quality) drain.
+const DISTILL_TIMEOUT_MS = parseInt(process.env.DISTILL_TIMEOUT_MS || '360000', 10);
 
 const DOMAINS = new Set([
   'Technology', 'Business', 'Product', 'Autonomous', 'Prediction', 'Media',
@@ -33,6 +41,7 @@ const DOMAINS = new Set([
 const args = process.argv.slice(2);
 const ONCE = args.includes('--once');
 const WATCH = args.includes('--watch');
+const BG = args.includes('--bg');
 const maxIdx = args.indexOf('--max');
 const MAX_EVENTS = maxIdx >= 0 ? parseInt(args[maxIdx + 1], 10) : 120;
 const POLL_MS = 60_000;
@@ -54,10 +63,12 @@ function* newEvents(state) {
     for (let i = start; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line) continue;
+      // Advance the watermark BEFORE yielding so a consumer break still
+      // records progress — otherwise every run reprocesses the same batch.
+      state.files[f] = i + 1;
       try { yield { file: f, line: i, record: JSON.parse(line) }; }
       catch { /* skip malformed */ }
     }
-    state.files[f] = lines.length;
   }
 }
 
@@ -78,7 +89,7 @@ function summarize(record) {
   return parts.join(' | ');
 }
 
-async function ollamaGenerate(prompt, timeoutMs = 120_000) {
+async function ollamaGenerate(prompt, timeoutMs = DISTILL_TIMEOUT_MS) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -90,7 +101,7 @@ async function ollamaGenerate(prompt, timeoutMs = 120_000) {
         prompt,
         stream: false,
         format: 'json',
-        options: { temperature: 0.2, num_predict: 2048 },
+        options: { temperature: 0.2, num_predict: 1536 },
       }),
       signal: ctrl.signal,
     });
@@ -129,7 +140,7 @@ Rules:
 - Max 8 learnings. If nothing useful, output [].
 
 TRANSCRIPT:
-${transcript.slice(0, 24000)}`;
+${transcript.slice(0, 16000)}`;
 
   const raw = await ollamaGenerate(prompt);
   let parsed;
@@ -141,6 +152,13 @@ ${transcript.slice(0, 24000)}`;
     const m = raw.match(/\[[\s\S]*\]/);
     if (!m) return [];
     try { parsed = JSON.parse(m[0]); } catch { return []; }
+  }
+  // Small models often return a single object or {"learnings":[...]} instead
+  // of a bare array — normalize all shapes to an array.
+  if (parsed && !Array.isArray(parsed)) {
+    if (Array.isArray(parsed.learnings)) parsed = parsed.learnings;
+    else if (parsed.query || parsed.output) parsed = [parsed];
+    else return [];
   }
   if (!Array.isArray(parsed)) return [];
 
@@ -161,7 +179,8 @@ ${transcript.slice(0, 24000)}`;
       input: { query, context: { source: 'devin_session_observer' } },
       expected_output: output,
       confidence: 0.55,
-      source: 'agent',
+      source: 'agent:llm_distilled',
+      metadata: { verification: 'llm_inferred' },
     });
   }
   return out;
@@ -190,9 +209,25 @@ async function runOnce() {
   for (const events of bySession.values()) {
     try {
       const learnings = await distillBatch(events);
+      let sessionLearnings = 0;
       for (const l of learnings) {
         appendFileSync(OUT_FILE, JSON.stringify(l) + '\n');
         written++;
+        sessionLearnings++;
+      }
+      if (sessionLearnings > 0) {
+        await publishEvent({
+          event: 'session.distilled',
+          source: 'scribe-distill',
+          task_id: events[0]?.record?.session_id || undefined,
+          task_type: 'devin_session',
+          payload: {
+            session_id: events[0]?.record?.session_id ?? null,
+            events: events.length,
+            learnings: sessionLearnings,
+            model: MODEL,
+          },
+        });
       }
     } catch (e) {
       process.stderr.write(`[scribe] distill error: ${e.message}\n`);
@@ -202,15 +237,43 @@ async function runOnce() {
   return written;
 }
 
+function acquireLock() {
+  try {
+    if (existsSync(LOCK_FILE) && Date.now() - statSync(LOCK_FILE).mtimeMs < LOCK_TTL_MS) return false;
+    writeFileSync(LOCK_FILE, String(Date.now()));
+    return true;
+  } catch { return false; }
+}
+function releaseLock() { try { unlinkSync(LOCK_FILE); } catch { /* ignore */ } }
+
 async function main() {
   try {
-    if (WATCH) {
-      for (;;) {
-        try { await runOnce(); } catch (e) { process.stderr.write(`[scribe] ${e.message}\n`); }
-        await new Promise((r) => setTimeout(r, POLL_MS));
+    // --bg: re-spawn detached and return immediately so lifecycle hooks never block.
+    if (BG) {
+      const self = fileURLToPath(import.meta.url);
+      const child = spawn(process.execPath, [self, '--once', '--max', String(MAX_EVENTS)], {
+        detached: true,
+        stdio: 'ignore',
+        cwd: ROOT,
+      });
+      child.unref();
+      process.exit(0);
+    }
+    if (!acquireLock()) {
+      process.stderr.write('[scribe] another distill run holds the lock — skipping\n');
+      process.exit(0);
+    }
+    try {
+      if (WATCH) {
+        for (;;) {
+          try { await runOnce(); } catch (e) { process.stderr.write(`[scribe] ${e.message}\n`); }
+          await new Promise((r) => setTimeout(r, POLL_MS));
+        }
+      } else {
+        await runOnce();
       }
-    } else {
-      await runOnce();
+    } finally {
+      releaseLock();
     }
   } catch (e) {
     process.stderr.write(`[scribe] fatal: ${e.message}\n`);

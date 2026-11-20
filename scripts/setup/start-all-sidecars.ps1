@@ -25,6 +25,22 @@ $sidecars = @(
     }
   },
   @{
+    # WebSocket server Rust (axum): /ws broadcast por account_id +
+    # /landing/ws + POST /broadcast para Express. Binario propio del
+    # crate rust-sidecar; puerto dedicado 8085 (8080 es del monolito HTTP,
+    # 8082 es el WS de family-chat de Express).
+    Name = 'rust-ws-server'
+    Directory = Join-Path $root 'rust-sidecar'
+    Binary = 'ws-server'
+    HealthUrl = 'http://127.0.0.1:8085/health'
+    Port = 8085
+    Environment = @{
+      WS_PORT = '8085'
+      WS_HOST = '127.0.0.1'
+      RUST_LOG = 'info'
+    }
+  },
+  @{
     Name = 'rust-media-sidecar'
     Directory = Join-Path $root 'rust-media-sidecar'
     Binary = 'rust-media-sidecar'
@@ -176,7 +192,7 @@ function Start-LocalService($sidecar) {
 try {
   Write-Host ''
   Write-Host '========================================' -ForegroundColor Cyan
-  Write-Host 'Iniciando los cinco sidecars Rust' -ForegroundColor Cyan
+  Write-Host 'Iniciando los sidecars Rust' -ForegroundColor Cyan
   Write-Host '========================================' -ForegroundColor Cyan
   Write-Host ''
 
@@ -264,6 +280,7 @@ try {
   Write-Host ''
   Write-Host 'Sidecars listos:' -ForegroundColor Green
   Write-Host '  byebut-sidecar (monolito): http://127.0.0.1:8080/health  (mirror + L1)'
+  Write-Host '  rust-ws-server:           http://127.0.0.1:8085/health  (/ws + /landing/ws)'
   Write-Host '  rust-media-sidecar:       http://127.0.0.1:8083/health'
   Write-Host '  rust-autonomous-sidecar:  http://127.0.0.1:8084/health'
   Write-Host '  rust-prediction-sidecar:  http://127.0.0.1:8087/health'

@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-16T02:51:29.675Z",
+  "generated_at": "2026-11-16T21:15:47.369Z",
   "summary": {
-    "express_routes": 2165,
-    "next_api_routes": 75,
-    "frontend_api_calls": 145,
+    "express_routes": 2167,
+    "next_api_routes": 77,
+    "frontend_api_calls": 148,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 1884,
+    "express_routes_uncalled_by_frontend": 1885,
     "env_vars_missing": 262,
-    "env_vars_default_only": 229,
-    "rust_orphan_items_total": 7308
+    "env_vars_default_only": 231,
+    "rust_orphan_items_total": 7311
   },
   "express_routes": [
     {
@@ -8927,6 +8927,11 @@
       "file": "server/routes/predictions-rust.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/predictions/synthesize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/predictions/health",
       "file": "server/routes/predictions-rust.ts"
@@ -9179,6 +9184,11 @@
     {
       "method": "POST",
       "path": "/api/predictions/strategic-query",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/synthesize",
       "file": "server/routes/predictions-rust.ts"
     },
     {
@@ -13098,7 +13108,8 @@
       "/ollama-inference",
       "/plugins",
       "/ready",
-      "/stats"
+      "/stats",
+      "/synthesize"
     ],
     "rust-game-dev-sidecar": [
       "/api/v1/game-dev/consistency",
@@ -13288,7 +13299,9 @@
         "/{organization_id}/esg-metrics",
         "/{organization_id}/report"
       ],
-      "proxy_files": ["server/routes/zkp.ts"]
+      "proxy_files": [
+        "server/routes/zkp.ts"
+      ]
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
@@ -13355,7 +13368,10 @@
         "/users",
         "/users/:id"
       ],
-      "proxy_files": ["server/routes/autonomous-rust.ts", "server/routes/voice.ts"]
+      "proxy_files": [
+        "server/routes/autonomous-rust.ts",
+        "server/routes/voice.ts"
+      ]
     },
     "rust-media-sidecar": {
       "port": 8083,
@@ -13389,12 +13405,15 @@
         "/sync",
         "/templates"
       ],
-      "proxy_files": ["server/routes/adaptive_video.ts", "server/routes/content-generation.ts"]
+      "proxy_files": [
+        "server/routes/adaptive_video.ts",
+        "server/routes/content-generation.ts"
+      ]
     },
     "rust-prediction-sidecar": {
       "port": 8087,
-      "rust_routes": 135,
-      "proxied_paths": 58,
+      "rust_routes": 136,
+      "proxied_paths": 59,
       "proxied_but_missing_in_rust": [
         "/api/v1/market/brief",
         "/api/v1/media/generate-image",
@@ -16145,7 +16164,7 @@
       "orphan_count": 44
     },
     "rust-prediction-sidecar": {
-      "total_public_items": 556,
+      "total_public_items": 559,
       "wired_in_main_or_lib": 29,
       "orphans": [
         {
@@ -16342,6 +16361,18 @@
         },
         {
           "name": "ollama_inference",
+          "file": "rust-prediction-sidecar/src/api/ollama_inference.rs"
+        },
+        {
+          "name": "SynthesizeRequest",
+          "file": "rust-prediction-sidecar/src/api/ollama_inference.rs"
+        },
+        {
+          "name": "SynthesizeResponse",
+          "file": "rust-prediction-sidecar/src/api/ollama_inference.rs"
+        },
+        {
+          "name": "synthesize_agent_result",
           "file": "rust-prediction-sidecar/src/api/ollama_inference.rs"
         },
         {
@@ -16935,21 +16966,9 @@
         {
           "name": "ImpactEstimate",
           "file": "rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs"
-        },
-        {
-          "name": "Complexity",
-          "file": "rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs"
-        },
-        {
-          "name": "ImperialIntelligenceEngine",
-          "file": "rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs"
-        },
-        {
-          "name": "scan_codebase",
-          "file": "rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs"
         }
       ],
-      "orphan_count": 450
+      "orphan_count": 453
     },
     "rust-game-dev-sidecar": {
       "total_public_items": 115,
@@ -17605,25 +17624,39 @@
           "server/routes/gif_explanations.ts",
           "server/routes/speech.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RECONCILIATION_SCHEDUL",
         "defined_in": null,
-        "files": ["server/cron/paymentReconciliation.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/cron/paymentReconciliation.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_DISTRIBUTION_HOUR_UT",
         "defined_in": null,
-        "files": ["server/cron/stakingApyCron.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/cron/stakingApyCron.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_APY_CRON_ENABLED",
         "defined_in": null,
-        "files": ["server/cron/stakingApyCron.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/cron/stakingApyCron.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "POR",
@@ -17633,13 +17666,19 @@
           "server/scripts/validateConfig.ts",
           "server/services/generatorEngine.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "HOS",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_UR",
@@ -17654,13 +17693,19 @@
           "server/scripts/disasterRecoveryTest.ts",
           "server/scripts/verifyAuthMigration.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALLOWED_ORIGIN",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "FRONTEND_UR",
@@ -17675,13 +17720,19 @@
           "server/services/mercadoPago/subscriptions.ts",
           "server/services/mercadoPago.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ADMIN_HEALTH_TOKEN",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NODE_EN",
@@ -17695,31 +17746,50 @@
           "scripts/execute-retention-scheduled.ts",
           "scripts/generate-compliance-report.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_REQUIRED",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_BACKGROUND_JOBS",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_AUXILIARY_JOBS",
         "defined_in": null,
-        "files": ["server/index.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "WS_POR",
         "defined_in": null,
-        "files": ["server/index.ts", "server/scripts/validateConfig.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts",
+          "server/scripts/validateConfig.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SENDGRID_API_KEY",
@@ -17729,31 +17799,50 @@
           "server/routes/consent.ts",
           "server/services/notifications.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INTERNAL_QUEUE_TOKE",
         "defined_in": null,
-        "files": ["server/jobs/queue-processor.ts", "server/routes/publish-queue.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/jobs/queue-processor.ts",
+          "server/routes/publish-queue.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "API_UR",
         "defined_in": null,
-        "files": ["server/jobs/queue-processor.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/jobs/queue-processor.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_MULTI_TENANT",
         "defined_in": null,
-        "files": ["server/middleware/extractTenantId.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/middleware/extractTenantId.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DISABLE_RATE_LIMITING",
         "defined_in": null,
-        "files": ["server/middleware/rateLimiter.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/middleware/rateLimiter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_UR",
@@ -17763,37 +17852,59 @@
           "server/routes/content-generation.ts",
           "server/routes/neural_media.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_WORKSPACE_ROO",
         "defined_in": null,
-        "files": ["server/routes/agent.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_SIDECAR_POR",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent_learning.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_SIDECAR_HOS",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent_learning.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEEPSEEK_TIMEOUT_M",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent_learning.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ADMIN_EMAILS",
         "defined_in": null,
-        "files": ["server/routes/auth.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/auth.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_AUTONOMOUS_SIDECAR_UR",
@@ -17804,7 +17915,9 @@
           "server/routes/voice.ts",
           "scripts/wiring-audit/dispatch-verify.mjs"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INTERNAL_BROADCAST_SECRET",
@@ -17815,19 +17928,31 @@
           "server/services/rustBridge.ts",
           "rust-sidecar-core/src/api/imperial_intelligence.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_WS_UR",
         "defined_in": null,
-        "files": ["server/routes/broadcast.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/broadcast.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SENDGRID_FROM_EMAI",
         "defined_in": null,
-        "files": ["server/routes/consent.ts", "server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/consent.ts",
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_PREDICTION_SIDECAR_UR",
@@ -17840,79 +17965,129 @@
           "server/routes/training-feedback-loops.ts",
           "scripts/smoke-ensemble.mjs"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "WS_SIDECAR_PORT",
         "defined_in": null,
-        "files": ["server/routes/dashboard/marketplace.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/dashboard/marketplace.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "HEARTBEAT_SYNC_IMMEDIATE",
         "defined_in": null,
-        "files": ["server/routes/devices-unified.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/devices-unified.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_EXE_SHA25",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_MSI_SHA25",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_MAC_SHA25",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_APPIMAGE_SHA25",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_DEB_SHA25",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_EXE_UR",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_MSI_UR",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_MAC_DMG_UR",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_APPIMAGE_UR",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_DEB_UR",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_UR",
@@ -17922,37 +18097,59 @@
           "server/services/redisCheck.ts",
           "server/utils/redis.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "GAME_DEV_SIDECAR_UR",
         "defined_in": null,
-        "files": ["server/routes/game_dev.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/game_dev.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CLOUDFLARE_ZONE_I",
         "defined_in": null,
-        "files": ["server/routes/geoRouting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/geoRouting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CLOUDFLARE_API_KE",
         "defined_in": null,
-        "files": ["server/routes/geoRouting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/geoRouting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TOKEN_RATE_PER_US",
         "defined_in": null,
-        "files": ["server/routes/layer2Wallet.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/layer2Wallet.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TREASURY_ADDRES",
         "defined_in": null,
-        "files": ["server/routes/layer2Wallet.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/layer2Wallet.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_APP_ID",
@@ -17964,7 +18161,9 @@
           "server/services/mercadoPago/oauth.ts",
           "server/services/mercadoPago.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_APP_SECRET",
@@ -17976,7 +18175,9 @@
           "server/services/mercadoPago/oauth.ts",
           "server/services/mercadoPago.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "USE_DYNAMIC_MERCADOPAGO_TOKEN",
@@ -17987,7 +18188,9 @@
           "server/services/mercadoPago/client.ts",
           "server/services/mercadoPago/oauth.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_WEBHOOK_SECRE",
@@ -17997,25 +18200,57 @@
           "server/services/mercadoPago/webhooks.ts",
           "server/services/mercadoPago.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "X_WEBHOOK_SECRE",
         "defined_in": null,
-        "files": ["server/routes/platform-webhooks.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/platform-webhooks.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INSTAGRAM_APP_SECRE",
         "defined_in": null,
-        "files": ["server/routes/platform-webhooks.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/platform-webhooks.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "SIDECAR_API_KEY",
+        "defined_in": null,
+        "files": [
+          "server/routes/predictions-rust.ts",
+          "server/services/rustBridge.ts",
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar/src/modules/self_play_training.rs",
+          "rust-sidecar-core/src/main.rs",
+          "rust-autonomous-sidecar/src/calibration_monitor.rs",
+          "rust-autonomous-sidecar/src/learning/autonomous_learning_engine.rs",
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "BATTERY_UR",
         "defined_in": null,
-        "files": ["server/routes/studio.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OLLAMA_UR",
@@ -18026,49 +18261,83 @@
           "server/services/promptInterpreter.ts",
           "scripts/eval_llm_rag.mjs"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_LLM_MODE",
         "defined_in": null,
-        "files": ["server/routes/studio.ts", "server/services/promptInterpreter.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts",
+          "server/services/promptInterpreter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_MODE",
         "defined_in": null,
-        "files": ["server/routes/studio.ts", "server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts",
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_AUTONOMOUS_SIDECAR_URL_2",
         "defined_in": null,
-        "files": ["server/routes/subagents.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/subagents.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_AUTONOMOUS_SIDECAR_URL_3",
         "defined_in": null,
-        "files": ["server/routes/subagents.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/subagents.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_MIN_BALANC",
         "defined_in": null,
-        "files": ["server/routes/tokens.ts", "server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/tokens.ts",
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_CURRENT_BALANC",
         "defined_in": null,
-        "files": ["server/routes/tokens.ts", "server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/tokens.ts",
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_SIDECAR_CORE_UR",
         "defined_in": null,
-        "files": ["server/routes/zkp.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/zkp.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_SERVICE_ROLE_KE",
@@ -18080,7 +18349,9 @@
           "scripts/db-migrations/check-migrations.js",
           "scripts/db-migrations/run-migrations.js"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_DI",
@@ -18090,7 +18361,9 @@
           "server/scripts/databaseBackup.ts",
           "server/scripts/disasterRecoveryTest.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_RETENTION_DAY",
@@ -18100,7 +18373,9 @@
           "server/scripts/databaseBackup.ts",
           "server/scripts/disasterRecoveryTest.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_COMPRESSION",
@@ -18110,7 +18385,9 @@
           "server/scripts/databaseBackup.ts",
           "server/scripts/disasterRecoveryTest.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALERT_EMAIL_TO",
@@ -18120,13 +18397,19 @@
           "server/services/alerting.ts",
           "server/services/emailService.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_SCHEDUL",
         "defined_in": null,
-        "files": ["server/scripts/backupCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/backupCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_HOS",
@@ -18141,7 +18424,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_POR",
@@ -18156,7 +18441,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_NAM",
@@ -18171,7 +18458,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_USE",
@@ -18186,7 +18475,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_PASSWOR",
@@ -18201,7 +18492,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_DB_PASSWORD",
@@ -18216,19 +18509,29 @@
           "server/scripts/verifyMigrations.ts",
           "server/scripts/verifyPhase4Data.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_CLOUD_API_KEY",
         "defined_in": null,
-        "files": ["server/scripts/configureRedisCloud.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/configureRedisCloud.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_CLOUD_API_USER_KEY",
         "defined_in": null,
-        "files": ["server/scripts/configureRedisCloud.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/configureRedisCloud.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_PROJECT_RE",
@@ -18239,19 +18542,29 @@
           "server/scripts/executePhase4MigrationsDirectly.ts",
           "server/scripts/verifyPhase4Data.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DUNNING_SCHEDUL",
         "defined_in": null,
-        "files": ["server/scripts/dunningCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/dunningCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RETENTION_SCHEDUL",
         "defined_in": null,
-        "files": ["server/scripts/retentionCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/retentionCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TWILIO_ACCOUNT_SID",
@@ -18262,7 +18575,9 @@
           "server/services/notifications.ts",
           "server/services/otpService.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TWILIO_AUTH_TOKEN",
@@ -18273,7 +18588,9 @@
           "server/services/notifications.ts",
           "server/services/otpService.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TWILIO_FROM_NUMBER",
@@ -18283,79 +18600,129 @@
           "server/services/notifications.ts",
           "server/services/otpService.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TWILIO_TEST_PHONE_NUMBER",
         "defined_in": null,
-        "files": ["server/scripts/testTwilio.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/testTwilio.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOG_LEVE",
         "defined_in": null,
-        "files": ["server/services/advancedGeneratorIntegration.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/advancedGeneratorIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALERT_EMAIL_FRO",
         "defined_in": null,
-        "files": ["server/services/alerting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/alerting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "APP_SECRETS_MASTER_KEY",
         "defined_in": null,
-        "files": ["server/services/appSecretsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/appSecretsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "B2B_DATA_PACKAGE_BASE_PRICE_US",
         "defined_in": null,
-        "files": ["server/services/b2bDataMarketplaceService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/b2bDataMarketplaceService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "VERRA_API_KEY",
         "defined_in": null,
-        "files": ["server/services/carbonCredits.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/carbonCredits.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "GOLD_STANDARD_API_KEY",
         "defined_in": null,
-        "files": ["server/services/carbonCredits.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/carbonCredits.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CLIMATETRADE_API_KEY",
         "defined_in": null,
-        "files": ["server/services/carbonCredits.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/carbonCredits.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_MAX_CONNECTION",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_MIN_CONNECTION",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_IDLE_TIMEOUT_M",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_CONNECTION_TIMEOUT_M",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_SSL",
@@ -18367,7 +18734,9 @@
           "scripts/migrations/seedDatabase.ts",
           "scripts/utils/system-health-check.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_SSL_REJECT_UNAUTHORIZED",
@@ -18379,13 +18748,19 @@
           "scripts/migrations/seedDatabase.ts",
           "scripts/utils/system-health-check.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "E2E_ENABLED",
         "defined_in": null,
-        "files": ["server/services/encryptionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/encryptionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_API_UR",
@@ -18400,61 +18775,99 @@
           "landing-next/src/app/api/v1/smart-tv/init/route.ts",
           "landing-next/src/app/api/v1/smart-tv/my-tvs/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PINATA_API_KE",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PINATA_SECRET_KE",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "IPFS_GATEWA",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_TIMEOUT_M",
         "defined_in": null,
-        "files": ["server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_MAX_FILE",
         "defined_in": null,
-        "files": ["server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DD_API_KEY",
         "defined_in": null,
-        "files": ["server/services/logAggregator.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logAggregator.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DD_SERVIC",
         "defined_in": null,
-        "files": ["server/services/logAggregator.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logAggregator.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DD_EN",
         "defined_in": null,
-        "files": ["server/services/logAggregator.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logAggregator.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEBUG",
         "defined_in": null,
-        "files": ["server/services/logger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_ACCESS_TOKE",
@@ -18465,136 +18878,200 @@
           "server/services/mercadoPago/oauth.ts",
           "server/services/reports.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_PUBLIC_KE",
         "defined_in": null,
-        "files": ["server/services/mercadoPago/client.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/mercadoPago/client.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_WEBHOOK_UR",
         "defined_in": null,
-        "files": ["server/services/mercadoPago/orders.ts", "server/services/mercadoPago.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/mercadoPago/orders.ts",
+          "server/services/mercadoPago.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TWILIO_PHONE_NUMBER",
         "defined_in": null,
-        "files": ["server/services/mfaService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/mfaService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "AWS_SES_REGION",
         "defined_in": null,
-        "files": ["server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "AWS_ACCESS_KEY_ID",
         "defined_in": null,
-        "files": ["server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "AWS_SECRET_ACCESS_KEY",
         "defined_in": null,
-        "files": ["server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SES_FROM_EMAI",
         "defined_in": null,
-        "files": ["server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SLACK_ENABLED",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SLACK_WEBHOOK_UR",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SLACK_CHANNE",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "EMAIL_ENABLED",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_HOS",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_POR",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_SECURE",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_USE",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_PAS",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALERT_RECIPIENTS",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_LLM_TIMEOUT_M",
         "defined_in": null,
-        "files": ["server/services/promptInterpreter.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/promptInterpreter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "USERPROFIL",
         "defined_in": null,
-        "files": ["server/services/runtimeManager.ts"],
-        "kinds": ["node"]
-      },
-      {
-        "name": "SIDECAR_API_KEY",
-        "defined_in": null,
         "files": [
-          "server/services/rustBridge.ts",
-          "rust-sidecar/src/main.rs",
-          "rust-sidecar/src/modules/self_play_training.rs",
-          "rust-sidecar-core/src/main.rs",
-          "rust-autonomous-sidecar/src/calibration_monitor.rs",
-          "rust-autonomous-sidecar/src/learning/autonomous_learning_engine.rs",
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/services/prediction_bridge.rs"
+          "server/services/runtimeManager.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "APP_SECRETS_ENCRYPTION_KEY",
@@ -18603,61 +19080,102 @@
           "server/services/secretsManager.ts",
           "server/services/__tests__/secretsManager.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_APY_DEFAUL",
         "defined_in": null,
-        "files": ["server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_APY_MAX_DAILY_CA",
         "defined_in": null,
-        "files": ["server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ACCOUNT_I",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts", "scripts/validation/validateSecurityFeatures.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts",
+          "scripts/validation/validateSecurityFeatures.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_BUCKE",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ENDPOIN",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ACCESS_KEY_I",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts", "scripts/validation/validateSecurityFeatures.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts",
+          "scripts/validation/validateSecurityFeatures.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_SECRET_ACCESS_KE",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_PUBLIC_BASE_UR",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts", "server/utils/r2Storage.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts",
+          "server/utils/r2Storage.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SYNC_INTERVAL_M",
         "defined_in": null,
-        "files": ["server/services/storageService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_ANON_KE",
@@ -18668,13 +19186,19 @@
           "scripts/testing/device-registration-e2e.ts",
           "scripts/verify-supabase-config.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOCUMENT_ENCRYPTION_KE",
         "defined_in": null,
-        "files": ["server/services/validation.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/validation.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEVICE_JWT_SECRE",
@@ -18687,7 +19211,9 @@
           "server/tests/integration/p0-devices.test.ts",
           "scripts/testing/heartbeat-e2e.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "JWT_SECRE",
@@ -18698,7 +19224,9 @@
           "server/tests/integration/device-registration.test.ts",
           "server/tests/integration/p0-devices.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKEND_UR",
@@ -18713,13 +19241,19 @@
           "landing-next/src/app/api/v1/settings/profile/route.ts",
           "landing-next/src/app/api/v1/settings/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TEST_LIVE_SERVER",
         "defined_in": null,
-        "files": ["server/tests/devices-http.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/tests/devices-http.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TEST_MODE",
@@ -18728,73 +19262,119 @@
           "server/tests/integration/device-registration.test.ts",
           "server/tests/integration/p0-devices.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_PARENT_USER_I",
         "defined_in": null,
-        "files": ["server/tests/integration/p0-devices.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/tests/integration/p0-devices.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "E2E_BACKEND_UR",
         "defined_in": null,
-        "files": ["server/tests/integration.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/tests/integration.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CACHE_SERVICE_DEBUG",
         "defined_in": null,
-        "files": ["server/utils/cacheService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/cacheService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_UR",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_USERNAME",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_PASSWORD",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_BATCH_SIZ",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_BATCH_INTERVAL_M",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "VERCEL_GIT_COMMIT_SH",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_BUCKET_NAM",
         "defined_in": null,
-        "files": ["server/utils/r2Storage.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/r2Storage.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_TLS",
         "defined_in": null,
-        "files": ["server/utils/redis.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/redis.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_INTERNAL_IDE",
@@ -18804,7 +19384,9 @@
           "landing-next/src/lib/ide-access.test.ts",
           "landing-next/src/lib/ide-access.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KE",
@@ -18819,7 +19401,9 @@
           "landing-next/src/app/api/referrals/route.ts",
           "landing-next/src/app/api/v1/nft/my-miners/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SITE_UR",
@@ -18829,7 +19413,9 @@
           "landing-next/src/app/api/referrals/route.ts",
           "landing-next/src/lib/metadata.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PREDICTION_SIDECAR_UR",
@@ -18838,7 +19424,9 @@
           "landing-next/src/app/api/blog/recommendations/route.ts",
           "landing-next/src/app/api/ide/tech-radar/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "GO_BACKEND_UR",
@@ -18852,7 +19440,9 @@
           "landing-next/src/app/api/esg/score/[organizationId]/route.ts",
           "landing-next/src/app/api/marketplace/credits/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "AGENT_VERSIO",
@@ -18861,13 +19451,19 @@
           "landing-next/src/app/api/download/agent/windows/route.ts",
           "landing-next/src/app/api/download/agent/windows/version/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEVICE_AGENT_RELEASE_SIGNATUR",
         "defined_in": null,
-        "files": ["landing-next/src/app/api/download/agent/windows/version/route.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/api/download/agent/windows/version/route.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_RUST_SIDECAR_UR",
@@ -18882,7 +19478,9 @@
           "landing-next/src/hooks/useImperialIntelligence.ts",
           "landing-next/src/hooks/useLegalCompliance.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BACKEND_UR",
@@ -18896,19 +19494,29 @@
           "landing-next/src/components/video/NeuralStudioSovereign.tsx",
           "landing-next/src/hooks/dashboard/useDashboardData.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_PREDICTION_SIDECAR_UR",
         "defined_in": null,
-        "files": ["landing-next/src/app/api/ide/tech-radar/route.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/api/ide/tech-radar/route.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "METRICS_BEARER_TOKEN",
         "defined_in": null,
-        "files": ["landing-next/src/app/api/metrics/route.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/api/metrics/route.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_ADDRES",
@@ -18919,7 +19527,9 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_RUST_SIDECAR_WS_UR",
@@ -18928,13 +19538,19 @@
           "landing-next/src/app/dashboard/devices/[id]/page.tsx",
           "landing-next/src/hooks/useSwarmAIReal.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BLOCKCHAIN_ENABLED",
         "defined_in": null,
-        "files": ["landing-next/src/app/dashboard/nft/page.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/dashboard/nft/page.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_MULTI_TENANT",
@@ -18945,25 +19561,39 @@
           "landing-next/src/components/dashboard/DashboardShell.tsx",
           "landing-next/src/lib/OrgContext.tsx"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_FACTCHECK_URL",
         "defined_in": null,
-        "files": ["landing-next/src/app/factcheck/FactCheckLanding.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/factcheck/FactCheckLanding.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_FACTCHECK_API_KEY",
         "defined_in": null,
-        "files": ["landing-next/src/app/factcheck/FactCheckLanding.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/factcheck/FactCheckLanding.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_MOBILE",
         "defined_in": null,
-        "files": ["landing-next/src/app/mobile/layout.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/mobile/layout.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_URL",
@@ -18972,85 +19602,139 @@
           "landing-next/src/components/agent/ByeButAgentConsole.tsx",
           "landing-next/src/components/ide/VoiceCommandRegistry.tsx"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_INSPECT_URL",
         "defined_in": null,
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_APPLY_FIX_URL",
         "defined_in": null,
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_HEALTH_URL",
         "defined_in": null,
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_GA4_ID",
         "defined_in": null,
-        "files": ["landing-next/src/components/Analytics.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/Analytics.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_GTM_ID",
         "defined_in": null,
-        "files": ["landing-next/src/components/Analytics.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/Analytics.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CLARITY_ID",
         "defined_in": null,
-        "files": ["landing-next/src/components/Analytics.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/Analytics.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_FACEBOOK_OAUTH_ENABLED",
         "defined_in": null,
-        "files": ["landing-next/src/components/auth/facebook-oauth-button.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/auth/facebook-oauth-button.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED",
         "defined_in": null,
-        "files": ["landing-next/src/components/auth/google-oauth-button.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/auth/google-oauth-button.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_AUDIT",
         "defined_in": null,
-        "files": ["landing-next/src/components/ide/BiologicalHealingPanel/AuditLogTab.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/ide/BiologicalHealingPanel/AuditLogTab.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_PREDICTIONS",
         "defined_in": null,
-        "files": ["landing-next/src/components/ide/BiologicalHealingPanel/index.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/ide/BiologicalHealingPanel/index.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_AUTO_RECOVERY",
         "defined_in": null,
-        "files": ["landing-next/src/components/ide/BiologicalHealingPanel/index.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/ide/BiologicalHealingPanel/index.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KE",
         "defined_in": null,
-        "files": ["landing-next/src/components/payment/CardPaymentForm.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/payment/CardPaymentForm.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_WEBSOCKET",
         "defined_in": null,
-        "files": ["landing-next/src/hooks/useBiologicalWebSocket.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/hooks/useBiologicalWebSocket.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_WS_UR",
@@ -19060,37 +19744,60 @@
           "landing-next/src/hooks/useRealTimeUpdates.ts",
           "landing-next/src/hooks/useWebSocket.example.tsx"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BACKEND_WS_UR",
         "defined_in": null,
-        "files": ["landing-next/src/hooks/useRealTimeUpdates.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/hooks/useRealTimeUpdates.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SWARM_API_UR",
         "defined_in": null,
-        "files": ["landing-next/src/hooks/useSwarmAIReal.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/hooks/useSwarmAIReal.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INTERNAL_IDE_ADMIN_ID",
         "defined_in": null,
-        "files": ["landing-next/src/lib/ide-access.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/ide-access.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BASE_UR",
         "defined_in": null,
-        "files": ["landing-next/src/lib/seo.ts", "landing-next/src/lib/structured-data.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/seo.ts",
+          "landing-next/src/lib/structured-data.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_GOOGLE_VERIFICATION",
         "defined_in": null,
-        "files": ["landing-next/src/lib/seo.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/seo.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TOKEN_MIN",
@@ -19100,25 +19807,39 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_POD_VERIFIE",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/byeTokenSpec.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/byeTokenSpec.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_MULTISI",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/byeTokenSpec.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/byeTokenSpec.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_RPC_UR",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/solanaService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/solanaService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_PROGRAM_I",
@@ -19127,31 +19848,49 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET",
         "defined_in": null,
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET",
         "defined_in": null,
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BYE_TOKEN_ADDRESS_MAINNET",
         "defined_in": null,
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BYE_TOKEN_ADDRESS_TESTNET",
         "defined_in": null,
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NFT_NOTARY_PRIVATE_KEY",
@@ -19160,19 +19899,29 @@
           "landing-next/src/lib/web3/eip712Signer.test.ts",
           "landing-next/src/lib/web3/eip712Signer.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OLLAMA_HOS",
         "defined_in": null,
-        "files": ["scripts/agent-observer/distill.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/agent-observer/distill.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OBSERVER_MODE",
         "defined_in": null,
-        "files": ["scripts/agent-observer/distill.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/agent-observer/distill.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DATABASE_UR",
@@ -19185,7 +19934,9 @@
           "scripts/fix-database.js",
           "scripts/migrate-critical.js"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NODE_TLS_REJECT_UNAUTHORIZED",
@@ -19200,61 +19951,99 @@
           "scripts/migrations/checkOrgMembers.mjs",
           "scripts/migrations/createCarbonLogs.mjs"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_UR",
         "defined_in": null,
-        "files": ["scripts/collect_mp_outcomes.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/collect_mp_outcomes.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CHECK_ENV_RUNTIME",
         "defined_in": null,
-        "files": ["scripts/config/check-env.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/config/check-env.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENVMESH_SCHEMA_PAT",
         "defined_in": null,
-        "files": ["scripts/envmesh/audit-env.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/envmesh/audit-env.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_DB_URL",
         "defined_in": null,
-        "files": ["scripts/execute-retention-migration-pg.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/execute-retention-migration-pg.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DRY_RUN",
         "defined_in": null,
-        "files": ["scripts/execute-retention-scheduled.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/execute-retention-scheduled.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ADMIN_EMAIL",
         "defined_in": null,
-        "files": ["scripts/execute-retention-scheduled.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/execute-retention-scheduled.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEVICE_JW",
         "defined_in": null,
-        "files": ["scripts/load-test-devices.js"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/load-test-devices.js"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "TEST_JWT",
         "defined_in": null,
-        "files": ["scripts/load-test-devices.js"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/load-test-devices.js"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_LOCAL_ENV_PREPARED",
         "defined_in": null,
-        "files": ["scripts/setup/start-local.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/setup/start-local.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "API_BASE_UR",
@@ -19264,55 +20053,90 @@
           "scripts/testing/rls-verification.ts",
           "scripts/testing/smoke-test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "VITE_API_UR",
         "defined_in": null,
-        "files": ["scripts/utils/migrateLocalStorageToSupabase.ts"],
-        "kinds": ["vite"]
+        "files": [
+          "scripts/utils/migrateLocalStorageToSupabase.ts"
+        ],
+        "kinds": [
+          "vite"
+        ]
       },
       {
         "name": "AGENT_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/agent_interface/agent_http_client.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/agent_interface/agent_http_client.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HEADLESS_EXPRESS_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/headless.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/headless.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HEADLESS_EXPRESS_TOKEN",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/headless.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/headless.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_STAGING_BACKEND",
         "defined_in": null,
-        "files": ["rust-sidecar/src/autonomous/staging.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/autonomous/staging.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LLM_API_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "OPENAI_BASE_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BRAVE_SEARCH_ALLOW_EGRESS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs", "rust-sidecar/src/modules/web_search_client.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar/src/modules/web_search_client.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PKCS11_LIB",
@@ -19321,85 +20145,139 @@
           "rust-sidecar/src/modules/blockchain/hsm_integration.rs",
           "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_HSM_PIN",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SOLC_PATH",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/blockchain/solidity_compiler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SOLC_JS_DIR",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/blockchain/solidity_compiler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_RAG_ENHANCED",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/cohesion_bridge.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MISTRAL_MODEL_PATH",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/cohesion_bridge.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MISTRAL_ALLOW_DOWNLOAD",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/cohesion_bridge.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RIFE_NCNN_VULKAN",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/frame_interpolator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/frame_interpolator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HF_API_TOKEN",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/hf_space_adapter.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/hf_space_adapter.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "INFERENCEPORT_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SD_CPP_CLI",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/local_sd.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/local_sd.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "REALESRGAN_NCNN_VULKAN",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/upscaler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/upscaler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOCALAPPDATA",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/plugin_marketplace.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "XDG_DATA_HOME",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/plugin_marketplace.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HOME",
@@ -19408,135 +20286,221 @@
           "rust-sidecar/src/modules/plugin_marketplace.rs",
           "rust-sidecar/src/speech/speech_to_text.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "TOGETHER_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/unified_knowledge_engine.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/unified_knowledge_engine.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HF_HOME",
         "defined_in": null,
-        "files": ["rust-sidecar/src/speech/speech_to_text.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/speech/speech_to_text.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_ENCRYPTION_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/persistence.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/swarm/persistence.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOOP_GOALS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CODEGEN_TIMEOUT_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_PROVIDERS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SELF_URL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_STRATEGY_PORTFOLIO",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/strategy_gate.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FACTCHECK_API_KEYS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_REGULATOR",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MX_BANXICO_TOKEN",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CL_APIUSER",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CL_APIPASS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_REPO_ROOT",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/repo_context.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/repo_context.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GITHUB_TOKEN",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/web_research.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_MANIFEST_PATH",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/assets.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/api/assets.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_HISTORY_PATH",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/history.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/api/history.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_BATTERY",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/game_learning_engine.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/modules/game_learning_engine.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_CACHE",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/modules/llm_cache.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       }
     ],
     "with_default_only": [
       {
         "name": "RECONCILIATION_SCHEDULE",
         "defined_in": null,
-        "files": ["server/cron/paymentReconciliation.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/cron/paymentReconciliation.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_DISTRIBUTION_HOUR_UTC",
         "defined_in": null,
-        "files": ["server/cron/stakingApyCron.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/cron/stakingApyCron.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "WS_PORT",
@@ -19547,7 +20511,10 @@
           "server/services/websocketServer.ts",
           "rust-sidecar/src/bin/ws-server.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "MERCADOPAGO_PUBLIC_KEY",
@@ -19557,7 +20524,9 @@
           "server/scripts/validate-environment.ts",
           "server/services/mercadoPago/client.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RAILWAY_ENVIRONMENT",
@@ -19571,7 +20540,10 @@
           "rust-sidecar-core/src/api/imperial_intelligence.rs",
           "rust-sidecar-core/src/main.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "INTERNAL_QUEUE_TOKEN",
@@ -19581,7 +20553,9 @@
           "server/routes/platform-webhooks.ts",
           "server/routes/publish-queue.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "API_URL",
@@ -19590,7 +20564,10 @@
           "server/jobs/queue-processor.ts",
           "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_WORKSPACE_ROOT",
@@ -19602,25 +20579,42 @@
           "rust-sidecar-core/src/api/imperial_intelligence.rs",
           "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_SIDECAR_PORT",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts", "rust-sidecar/src/main.rs"],
-        "kinds": ["node", "rust"]
+        "files": [
+          "server/routes/agent_learning.ts",
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_SIDECAR_HOST",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent_learning.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEEPSEEK_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["server/routes/agent_learning.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/agent_learning.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENABLE_AUDIT",
@@ -19630,127 +20624,212 @@
           "server/services/biologicalAuditLogger.ts",
           "rust-sidecar/src/api/biological_healing.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_WS_URL",
         "defined_in": null,
-        "files": ["server/routes/broadcast.test.ts", "server/routes/broadcast.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/broadcast.test.ts",
+          "server/routes/broadcast.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SENDGRID_FROM_EMAIL",
         "defined_in": null,
-        "files": ["server/routes/consent.ts", "server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/consent.ts",
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_EXE_SHA256",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_MSI_SHA256",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_MAC_SHA256",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_APPIMAGE_SHA256",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_DEB_SHA256",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_EXE_URL",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_WIN_MSI_URL",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_MAC_DMG_URL",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_APPIMAGE_URL",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOWNLOAD_LINUX_DEB_URL",
         "defined_in": null,
-        "files": ["server/routes/downloads.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/downloads.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "GAME_DEV_SIDECAR_URL",
         "defined_in": null,
-        "files": ["server/routes/game_dev.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/game_dev.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CLOUDFLARE_ZONE_ID",
         "defined_in": null,
-        "files": ["server/routes/geoRouting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/geoRouting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CLOUDFLARE_API_KEY",
         "defined_in": null,
-        "files": ["server/routes/geoRouting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/geoRouting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TOKEN_RATE_PER_USD",
         "defined_in": null,
-        "files": ["server/routes/layer2Wallet.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/layer2Wallet.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TREASURY_ADDRESS",
         "defined_in": null,
-        "files": ["server/routes/layer2Wallet.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/layer2Wallet.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "X_WEBHOOK_SECRET",
         "defined_in": null,
-        "files": ["server/routes/platform-webhooks.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/platform-webhooks.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INSTAGRAM_APP_SECRET",
         "defined_in": null,
-        "files": ["server/routes/platform-webhooks.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/platform-webhooks.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BATTERY_URL",
         "defined_in": null,
-        "files": ["server/routes/studio.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OLLAMA_URL",
@@ -19765,31 +20844,54 @@
           "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "STUDIO_LLM_MODEL",
         "defined_in": null,
-        "files": ["server/routes/studio.ts", "server/services/promptInterpreter.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts",
+          "server/services/promptInterpreter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_MODEL",
         "defined_in": null,
-        "files": ["server/routes/studio.ts", "server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/studio.ts",
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_MIN_BALANCE",
         "defined_in": null,
-        "files": ["server/routes/tokens.ts", "server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/tokens.ts",
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_CURRENT_BALANCE",
         "defined_in": null,
-        "files": ["server/routes/tokens.ts", "server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/routes/tokens.ts",
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_DIR",
@@ -19799,7 +20901,9 @@
           "server/scripts/databaseBackup.ts",
           "server/scripts/disasterRecoveryTest.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_RETENTION_DAYS",
@@ -19809,13 +20913,19 @@
           "server/scripts/databaseBackup.ts",
           "server/scripts/disasterRecoveryTest.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKUP_SCHEDULE",
         "defined_in": null,
-        "files": ["server/scripts/backupCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/backupCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_HOST",
@@ -19830,7 +20940,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_PORT",
@@ -19845,7 +20957,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_NAME",
@@ -19860,7 +20974,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_USER",
@@ -19875,7 +20991,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_PASSWORD",
@@ -19890,7 +21008,9 @@
           "scripts/migrations/runAllMigrations.ts",
           "scripts/migrations/seedDatabase.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ACCOUNT_ID",
@@ -19902,31 +21022,50 @@
           "server/utils/r2Storage.ts",
           "scripts/validation/validateSecurityFeatures.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_BUCKET",
         "defined_in": null,
-        "files": ["server/scripts/configureDatabaseBackups.ts", "server/services/storageR2.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/configureDatabaseBackups.ts",
+          "server/services/storageR2.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DUNNING_SCHEDULE",
         "defined_in": null,
-        "files": ["server/scripts/dunningCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/dunningCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RETENTION_SCHEDULE",
         "defined_in": null,
-        "files": ["server/scripts/retentionCronJob.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/scripts/retentionCronJob.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALERT_EMAIL_FROM",
         "defined_in": null,
-        "files": ["server/services/alerting.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/alerting.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SLACK_WEBHOOK_URL",
@@ -19936,121 +21075,199 @@
           "server/services/notificationService.ts",
           "scripts/execute-retention-scheduled.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "B2B_DATA_PACKAGE_BASE_PRICE_USD",
         "defined_in": null,
-        "files": ["server/services/b2bDataMarketplaceService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/b2bDataMarketplaceService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_MAX_CONNECTIONS",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_MIN_CONNECTIONS",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_IDLE_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DB_CONNECTION_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["server/services/dbPool.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/dbPool.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PINATA_API_KEY",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PINATA_SECRET_KEY",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "IPFS_GATEWAY",
         "defined_in": null,
-        "files": ["server/services/ipfsService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/ipfsService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_REPAIR_MAX_FILES",
         "defined_in": null,
-        "files": ["server/services/llmRepairLoop.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DD_SERVICE",
         "defined_in": null,
-        "files": ["server/services/logAggregator.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logAggregator.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DD_ENV",
         "defined_in": null,
-        "files": ["server/services/logAggregator.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/logAggregator.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SES_FROM_EMAIL",
         "defined_in": null,
-        "files": ["server/services/notifications.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notifications.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SLACK_CHANNEL",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_HOST",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_PORT",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_USER",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SMTP_PASS",
         "defined_in": null,
-        "files": ["server/services/notificationService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/notificationService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STUDIO_LLM_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["server/services/promptInterpreter.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/promptInterpreter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "USERPROFILE",
@@ -20060,25 +21277,40 @@
           "rust-sidecar/src/autonomous/test_executor.rs",
           "rust-sidecar/src/speech/speech_to_text.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "STAKING_APY_DEFAULT",
         "defined_in": null,
-        "files": ["server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "STAKING_APY_MAX_DAILY_CAP",
         "defined_in": null,
-        "files": ["server/services/stakingDistributionService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/stakingDistributionService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ENDPOINT",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_ACCESS_KEY_ID",
@@ -20088,7 +21320,9 @@
           "server/utils/r2Storage.test.ts",
           "server/utils/r2Storage.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_SECRET_ACCESS_KEY",
@@ -20099,25 +21333,41 @@
           "server/utils/r2Storage.ts",
           "scripts/validation/validateSecurityFeatures.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_PUBLIC_BASE_URL",
         "defined_in": null,
-        "files": ["server/services/storageR2.ts", "server/utils/r2Storage.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageR2.ts",
+          "server/utils/r2Storage.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SYNC_INTERVAL_MS",
         "defined_in": null,
-        "files": ["server/services/storageService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/storageService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DOCUMENT_ENCRYPTION_KEY",
         "defined_in": null,
-        "files": ["server/services/validation.test.ts", "server/services/validation.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/validation.test.ts",
+          "server/services/validation.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_PARENT_USER_ID",
@@ -20127,43 +21377,70 @@
           "scripts/smoke-e2e.ts",
           "scripts/verify-rls.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "E2E_BACKEND_URL",
         "defined_in": null,
-        "files": ["server/tests/integration.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/tests/integration.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_URL",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_BATCH_SIZE",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOKI_BATCH_INTERVAL_MS",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "VERCEL_GIT_COMMIT_SHA",
         "defined_in": null,
-        "files": ["server/utils/lokiLogger.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/lokiLogger.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "R2_BUCKET_NAME",
         "defined_in": null,
-        "files": ["server/utils/r2Storage.test.ts", "server/utils/r2Storage.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/utils/r2Storage.test.ts",
+          "server/utils/r2Storage.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SITE_URL",
@@ -20173,7 +21450,9 @@
           "landing-next/src/app/api/referrals/route.ts",
           "landing-next/src/lib/metadata.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "PREDICTION_SIDECAR_URL",
@@ -20183,7 +21462,10 @@
           "landing-next/src/app/api/ide/tech-radar/route.ts",
           "rust-autonomous-sidecar/src/main.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "GO_BACKEND_URL",
@@ -20197,13 +21479,19 @@
           "landing-next/src/app/api/esg/score/[organizationId]/route.ts",
           "landing-next/src/app/api/marketplace/credits/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEVICE_AGENT_RELEASE_SIGNATURE",
         "defined_in": null,
-        "files": ["landing-next/src/app/api/download/agent/windows/version/route.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/api/download/agent/windows/version/route.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MEDIA_SIDECAR_URL",
@@ -20212,7 +21500,10 @@
           "landing-next/src/app/api/media-health/route.ts",
           "rust-autonomous-sidecar/src/main.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "SOLANA_TREASURY_ADDRESS",
@@ -20223,7 +21514,9 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_RUST_SIDECAR_WS_URL",
@@ -20232,7 +21525,9 @@
           "landing-next/src/app/dashboard/devices/[id]/page.tsx",
           "landing-next/src/hooks/useSwarmAIReal.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BACKEND_URL",
@@ -20245,37 +21540,61 @@
           "landing-next/src/components/video/NeuralStudioSovereign.tsx",
           "landing-next/src/hooks/dashboard/useDashboardData.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY",
         "defined_in": null,
-        "files": ["landing-next/src/components/payment/CardPaymentForm.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/payment/CardPaymentForm.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BACKEND_WS_URL",
         "defined_in": null,
-        "files": ["landing-next/src/hooks/useRealTimeUpdates.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/hooks/useRealTimeUpdates.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SWARM_API_URL",
         "defined_in": null,
-        "files": ["landing-next/src/hooks/useSwarmAIReal.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/hooks/useSwarmAIReal.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "INTERNAL_IDE_ADMIN_IDS",
         "defined_in": null,
-        "files": ["landing-next/src/lib/ide-access.test.ts", "landing-next/src/lib/ide-access.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/ide-access.test.ts",
+          "landing-next/src/lib/ide-access.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_BASE_URL",
         "defined_in": null,
-        "files": ["landing-next/src/lib/seo.ts", "landing-next/src/lib/structured-data.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/seo.ts",
+          "landing-next/src/lib/structured-data.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYE_TOKEN_MINT",
@@ -20285,25 +21604,39 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_POD_VERIFIER",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/byeTokenSpec.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/byeTokenSpec.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_MULTISIG",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/byeTokenSpec.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/byeTokenSpec.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_RPC_URL",
         "defined_in": null,
-        "files": ["landing-next/src/lib/solana/solanaService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/solana/solanaService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SOLANA_PROGRAM_ID",
@@ -20312,19 +21645,29 @@
           "landing-next/src/lib/solana/solanaService.ts",
           "landing-next/src/lib/web3/contracts.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OLLAMA_HOST",
         "defined_in": null,
-        "files": ["scripts/agent-observer/distill.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/agent-observer/distill.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "OBSERVER_MODEL",
         "defined_in": null,
-        "files": ["scripts/agent-observer/distill.mjs"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/agent-observer/distill.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_URL",
@@ -20335,7 +21678,10 @@
           "rust-autonomous-sidecar/src/subagents/battery_hook.rs",
           "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_SCHEMA_PATH",
@@ -20344,13 +21690,20 @@
           "scripts/envmesh/audit-env.mjs",
           "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "DEVICE_JWT",
         "defined_in": null,
-        "files": ["scripts/load-test-devices.js"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/load-test-devices.js"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "API_BASE_URL",
@@ -20360,265 +21713,439 @@
           "scripts/testing/rls-verification.ts",
           "scripts/testing/smoke-test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "VITE_API_URL",
         "defined_in": null,
-        "files": ["scripts/utils/migrateLocalStorageToSupabase.ts"],
-        "kinds": ["vite"]
+        "files": [
+          "scripts/utils/migrateLocalStorageToSupabase.ts"
+        ],
+        "kinds": [
+          "vite"
+        ]
       },
       {
         "name": "ENABLE_WEBSOCKET",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/biological_healing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_PREDICTIONS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/biological_healing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_AUTO_RECOVERY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/biological_healing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "NODE_BACKEND_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/heartbeat.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/heartbeat.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "INTERNAL_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/heartbeat.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/heartbeat.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "NOTEBOOK_DB_PATH",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/notebook.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/notebook.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_SPECULATIVE_STATE_PATH",
         "defined_in": null,
-        "files": ["rust-sidecar/src/api/quantum_swarm.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/quantum_swarm.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_TECH_RADAR_WORKER",
         "defined_in": null,
-        "files": ["rust-sidecar/src/autonomous/tech_radar.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/autonomous/tech_radar.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_HOST",
         "defined_in": null,
-        "files": ["rust-sidecar/src/bin/ws-server.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/bin/ws-server.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEFAULT_CMD_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MAX_REFINEMENT_ITERATIONS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LLM_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "OPENAI_MODEL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_MESH_PEER_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HOSTNAME",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_MESH_ROLE",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_MESH_ENDPOINT",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "FEEDBACK_ENABLED",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "CARGO_MANIFEST_DIR",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DOC_AUTOMATION_ENABLED",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BROADCASTER_ENABLED",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ECOSYSTEM_FUSION_ADMIN_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MS_GRAPH_TENANT_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MS_GRAPH_CLIENT_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MS_GRAPH_CLIENT_SECRET",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GOOGLE_WORKSPACE_PROJECT_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GOOGLE_WORKSPACE_PRIVATE_KEY_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GOOGLE_WORKSPACE_PRIVATE_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GOOGLE_WORKSPACE_CLIENT_EMAIL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GOOGLE_WORKSPACE_CLIENT_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "AGESIC_PDI_BASE_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "AGESIC_PDI_API_KEY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "AGESIC_PDI_ORG_ID",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_EXPERIMENTAL_SYSTEMS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_SUBAGENTS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SEARCH_CACHE_DB_PATH",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_DEVTOOLS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MIRROR_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/mirror/autonomy_task.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MIRROR_PRECISION_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/mirror/autonomy_task.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MIRROR_PRECISION_SAMPLE",
         "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/mirror/autonomy_task.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "MIRROR_DATA_DIR",
         "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/mod.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/mirror/mod.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PKCS11_SLOT",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "EXPRESS_URL",
@@ -20627,61 +22154,100 @@
           "rust-sidecar/src/modules/drp_orchestrator.rs",
           "rust-sidecar-core/src/modules/drp_orchestrator.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "INFERENCEPORT_BASE_URL",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENABLE_SELF_PLAY_TRAINING",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/self_play_training.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_SELFPLAY_BATTERY",
         "defined_in": null,
-        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/modules/self_play_training.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "CO2_DAILY_BUDGET_KG",
         "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/swarm/orchestrator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_REFLECT_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/swarm/orchestrator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "SWARM_DATA_DIR",
         "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/persistence.rs", "rust-sidecar/src/swarm/trace_sink.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/swarm/persistence.rs",
+          "rust-sidecar/src/swarm/trace_sink.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_MAX_CONNECTIONS",
         "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/websocket/handler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_MESSAGE_RATE_LIMIT",
         "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/websocket/handler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_ENABLED",
         "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/websocket/handler.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_EMBED_MODEL",
@@ -20691,163 +22257,269 @@
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOOP_PORT",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOOP_INTERVAL_MS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOOP_STATS_EVERY",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOOP_TARGET",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "CALIBRATION_MONITOR",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/calibration_monitor.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "CALIBRATION_MONITOR_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/calibration_monitor.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DATASET_REFRESH_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_VERIFIER",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BATTERY_VERIFIER_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_DRIFT",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_DRIFT_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_DRIFT_MODE",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEV_GATEWAY_URL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "PREDICTION_TIMEOUT_SECS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/services/prediction_bridge.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/services/prediction_bridge.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "PREDICTOR_TIMEOUT_MS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/services/predictor_service.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/services/predictor_service.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_AGENT_HOOK",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/battery_hook.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/battery_hook.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CODEGEN_MODEL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CODEGEN_FALLBACK_MODEL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ENVMESH_STRICT",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GOAL_CONTEXT",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_REPAIR_ROUNDS",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "ALERTMANAGER_URL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_OBSERVABILITY_AUTODISPATCH",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PLANNING_MODEL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/planning_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PLANNING_MODE",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/planning_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_LLM_MODEL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FAST_MODEL",
@@ -20856,55 +22528,89 @@
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
           "rust-autonomous-sidecar/src/training/gap_analysis.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_LLM_PROVIDER",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PANEL_MODE",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RAG_SEMANTIC",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_STRATEGY_GATE",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/strategy_gate.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_API_URL",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_ML_MIN_SAMPLES",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/domain_predictors.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_RESEARCH_MODE",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/domain_predictors.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FACTCHECK_RATE_PER_MIN",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_PUBLIC_URL",
@@ -20913,7 +22619,9 @@
           "rust-prediction-sidecar/src/api/factcheck.rs",
           "rust-prediction-sidecar/src/api/factcheck_billing.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FACTCHECK_API_KEY",
@@ -20922,79 +22630,149 @@
           "rust-prediction-sidecar/src/api/factcheck.rs",
           "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FACTCHECK_ADMIN_KEY",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MP_ACCESS_TOKEN",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck_billing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BILLING_CURRENCY",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck_billing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_FACTCHECK_DB",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_store.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck_store.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_SYNTHESIS_MODEL",
+        "defined_in": null,
+        "files": [
+          "rust-prediction-sidecar/src/api/ollama_inference.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_AGENT_PERF_PATH",
+        "defined_in": null,
+        "files": [
+          "rust-prediction-sidecar/src/api/predictions.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_ML_RETRAIN_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_ML_RETRAIN_MIN_NEW",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_INTERVAL_SECS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_MIN_DOMAIN",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_MAX_QUERIES",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_BATTERY_DOMAINS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MX_BANXICO_SERIES",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_CL_SERIES",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_OLLAMA_URL",
@@ -21003,13 +22781,19 @@
           "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
           "rust-game-dev-sidecar/src/modules/llm.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_OLLAMA_MODEL",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_OLLAMA_TIMEOUT",
@@ -21018,85 +22802,139 @@
           "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
           "rust-game-dev-sidecar/src/modules/llm.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_MAX_TOKENS",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_FAST_MODEL",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/modules/llm.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_CACHE_TTL_SECS",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/modules/llm_cache.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BYEBUT_GAME_DEV_CACHE_MAX",
         "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/modules/llm_cache.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_WORKSPACE_ROOT",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_HOST",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_PORT",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_MEMORY_THRESHOLD_GB",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_SENTINEL_INTERVAL",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_INSPECTOR_INTERVAL",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_DEBT_WATCHER",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_RESPONSE_CACHE",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GATEWAY_SECURITY_SCANNING",
         "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-dev-core-gateway/src/config.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       }
     ],
     "defined_and_used": [
@@ -21113,7 +22951,10 @@
           "server/routes/esgOnchain.ts",
           "server/routes/gif_explanations.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "PORT",
@@ -21124,7 +22965,9 @@
           "server/services/generatorEngine.ts",
           "scripts/verify-configuration.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "HOST",
@@ -21137,7 +22980,10 @@
           "rust-autonomous-sidecar/src/main.rs",
           "rust-prediction-sidecar/src/main.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "SUPABASE_URL",
@@ -21152,13 +22998,20 @@
           "server/scripts/applyMigrationViaSupabaseAPI.ts",
           "server/scripts/applyPgCronMigrations.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ALLOWED_ORIGINS",
         "defined_in": "server/.env.example",
-        "files": ["server/index.ts", "scripts/verify-configuration.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/index.ts",
+          "scripts/verify-configuration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NODE_ENV",
@@ -21173,7 +23026,10 @@
           "server/routes/agent.command.test.ts",
           "server/routes/agent.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "MERCADOPAGO_ACCESS_TOKEN",
@@ -21188,7 +23044,10 @@
           "server/services/mercadoPago/subscriptions.test.ts",
           "server/services/mercadoPago.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "MERCADOPAGO_WEBHOOK_SECRET",
@@ -21201,7 +23060,9 @@
           "server/services/mercadoPago.ts",
           "server/tests/mercadoPago-integration-flow.test.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "FORCE_SIMULATION_MODE",
@@ -21216,7 +23077,9 @@
           "server/services/mercadoPago/smoke-tests.js",
           "server/services/mercadoPago/smoke-tests.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "REDIS_URL",
@@ -21231,7 +23094,10 @@
           "server/services/redisCheck.ts",
           "server/utils/redis.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "JWT_SECRET",
@@ -21246,7 +23112,10 @@
           "scripts/config/check-env.ts",
           "scripts/production-setup/validate-production.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SUPABASE_URL",
@@ -21261,7 +23130,9 @@
           "server/vitest.setup.ts",
           "landing-next/src/app/api/admin/access/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_SERVICE_ROLE_KEY",
@@ -21276,7 +23147,9 @@
           "server/scripts/backupCronJob.ts",
           "server/scripts/configureDatabaseBackups.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_URL",
@@ -21291,13 +23164,22 @@
           "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_LOCAL_ENABLED",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["server/routes/agent_learning.ts", "rust-sidecar/src/main.rs"],
-        "kinds": ["node", "rust"]
+        "files": [
+          "server/routes/agent_learning.ts",
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_LOCAL_MODEL_PATH",
@@ -21307,7 +23189,10 @@
           "rust-sidecar/src/api/agent.rs",
           "rust-sidecar/src/main.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "FRONTEND_URL",
@@ -21322,7 +23207,9 @@
           "server/services/mercadoPago.ts",
           "server/services/parentalConsent.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "RUST_AUTONOMOUS_SIDECAR_URL",
@@ -21337,7 +23224,10 @@
           "rust-sidecar/src/services/service_bridge.rs",
           "rust-sidecar-core/src/services/service_bridge.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "DEVICE_JWT_SECRET",
@@ -21352,7 +23242,10 @@
           "server/tests/integration/p0-devices.test.ts",
           "server/tests/unit/heartbeat-validation.test.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "DATABASE_URL",
@@ -21367,7 +23260,10 @@
           "server/scripts/executeAuditWithPG.ts",
           "server/scripts/executeAuditWithPSQL.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_PREDICTION_SIDECAR_URL",
@@ -21382,7 +23278,10 @@
           "scripts/smoke-ensemble.mjs",
           "rust-sidecar/src/modules/self_play_training.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "RUST_SIDECAR_CORE_URL",
@@ -21395,7 +23294,10 @@
           "rust-prediction-sidecar/src/services/service_bridge.rs",
           "rust-game-dev-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "SUPABASE_ANON_KEY",
@@ -21410,7 +23312,10 @@
           "scripts/testing/device-registration-e2e.ts",
           "scripts/verify-supabase-config.ts"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "SUPABASE_PROJECT_REF",
@@ -21421,7 +23326,9 @@
           "server/scripts/executePhase4MigrationsDirectly.ts",
           "server/scripts/verifyPhase4Data.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "LOG_LEVEL",
@@ -21431,7 +23338,10 @@
           "server/utils/lokiLogger.ts",
           "rust-sidecar/src/modules/telemetry.rs"
         ],
-        "kinds": ["node", "rust"]
+        "kinds": [
+          "node",
+          "rust"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_API_URL",
@@ -21446,19 +23356,30 @@
           "landing-next/src/app/api/v1/smart-tv/init/route.ts",
           "landing-next/src/app/api/v1/smart-tv/my-tvs/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "MERCADOPAGO_WEBHOOK_URL",
         "defined_in": "server/.env.example",
-        "files": ["server/services/mercadoPago/orders.ts", "server/services/mercadoPago.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/mercadoPago/orders.ts",
+          "server/services/mercadoPago.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "ENCRYPTION_KEY",
         "defined_in": ".env.example",
-        "files": ["server/services/mfaService.ts"],
-        "kinds": ["node"]
+        "files": [
+          "server/services/mfaService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BACKEND_URL",
@@ -21473,7 +23394,9 @@
           "landing-next/src/app/api/v1/settings/profile/route.ts",
           "landing-next/src/app/api/v1/settings/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
@@ -21488,7 +23411,9 @@
           "landing-next/src/app/api/checkout/route.ts",
           "landing-next/src/app/api/referrals/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -21503,7 +23428,9 @@
           "landing-next/src/app/api/checkout/route.ts",
           "landing-next/src/app/api/download/agent/windows/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "AGENT_VERSION",
@@ -21512,7 +23439,9 @@
           "landing-next/src/app/api/download/agent/windows/route.ts",
           "landing-next/src/app/api/download/agent/windows/version/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "CDN_URL",
@@ -21521,7 +23450,9 @@
           "landing-next/src/app/api/download/agent/windows/route.ts",
           "landing-next/src/app/api/download/agent/windows/version/route.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CRM_ENABLED",
@@ -21530,7 +23461,9 @@
           "landing-next/src/app/api/leads/route.ts",
           "landing-next/src/lib/crmIntegration.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_RUST_SIDECAR_URL",
@@ -21545,13 +23478,19 @@
           "landing-next/src/hooks/useBiologicalWebSocket.ts",
           "landing-next/src/hooks/useContentGeneration.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_ENABLE_WEB3",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/app/web3-dev/page.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/app/web3-dev/page.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID",
@@ -21560,25 +23499,39 @@
           "landing-next/src/app/web3-dev/page.tsx",
           "landing-next/src/lib/web3/wagmi.config.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_SHELL_URL",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_FILE_READ_URL",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_AGENT_FILE_WRITE_URL",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_WS_URL",
@@ -21588,73 +23541,121 @@
           "landing-next/src/hooks/useWebSocket.example.tsx",
           "landing-next/src/hooks/useWebSocket.ts"
         ],
-        "kinds": ["node"]
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BICC_CACHE_URL",
         "defined_in": ".env.example",
-        "files": ["landing-next/src/lib/cache/bicc-cache-handler.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/cache/bicc-cache-handler.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BICC_CACHE_TOKEN",
         "defined_in": ".env.example",
-        "files": ["landing-next/src/lib/cache/bicc-cache-handler.test.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/cache/bicc-cache-handler.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CRM_PROVIDER",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/lib/crmIntegration.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/crmIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CRM_API_KEY",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/lib/crmIntegration.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/crmIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CRM_ENDPOINT",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/lib/crmIntegration.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/crmIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET",
         "defined_in": "landing-next/.env.example",
-        "files": ["landing-next/src/lib/web3/contracts.ts"],
-        "kinds": ["node"]
+        "files": [
+          "landing-next/src/lib/web3/contracts.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_PUBLISHABLE_KEY",
         "defined_in": "server/.env.example",
-        "files": ["scripts/production-setup/validate-production.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/production-setup/validate-production.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "BYEBUT_BACKEND_URL",
         "defined_in": "device-agent/.env.example",
-        "files": ["scripts/smoke-e2e.ts", "scripts/smoke-rls.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/smoke-e2e.ts",
+          "scripts/smoke-rls.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "SUPABASE_SECRET_KEY",
         "defined_in": "server/.env.example",
-        "files": ["scripts/validation/validateSecurityFeatures.ts"],
-        "kinds": ["node"]
+        "files": [
+          "scripts/validation/validateSecurityFeatures.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
       },
       {
         "name": "DEEPSEEK_LOCAL_MODEL_REPO",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/api/agent.rs", "rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/api/agent.rs",
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "OPENAI_API_KEY",
@@ -21666,7 +23667,9 @@
           "rust-sidecar/src/llm_integration/rag_system.rs",
           "rust-sidecar/src/main.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GROQ_API_KEY",
@@ -21676,7 +23679,9 @@
           "rust-sidecar/src/main.rs",
           "rust-sidecar/src/modules/unified_knowledge_engine.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOCAL_AI_MODEL",
@@ -21685,7 +23690,9 @@
           "rust-sidecar/src/interactive/voice_pipeline.rs",
           "rust-sidecar/src/llm_integration/local_llama.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_LOCAL_DOWNLOAD",
@@ -21694,67 +23701,111 @@
           "rust-sidecar/src/llm_integration/deepseek_provider.rs",
           "rust-sidecar/src/main.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOCAL_AI_URL",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/llm_integration/local_llama.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/llm_integration/local_llama.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LOCAL_AI_DIALECT",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/llm_integration/local_llama.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/llm_integration/local_llama.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "LLM_PROVIDER",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_API_KEY",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_API_MODEL",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "DEEPSEEK_API_BASE_URL",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "CORS_ALLOWED_ORIGINS",
         "defined_in": ".env.example",
-        "files": ["rust-sidecar/src/main.rs", "rust-sidecar-core/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar-core/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "TRAINING_ENABLED",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "AUTO_UPDATE_LEXICONS",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "BRAVE_SEARCH_API_KEY",
         "defined_in": ".env.example",
-        "files": ["rust-sidecar/src/main.rs", "rust-sidecar/src/modules/web_search_client.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar/src/modules/web_search_client.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "HF_TOKEN",
@@ -21763,7 +23814,9 @@
           "rust-sidecar/src/modules/media_generation/hf_space_adapter.rs",
           "rust-sidecar/src/modules/unified_knowledge_engine.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_BIOLOGICAL_SIDECAR_URL",
@@ -21774,7 +23827,9 @@
           "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_ENERGY_SIDECAR_URL",
@@ -21785,7 +23840,9 @@
           "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_BLOCKCHAIN_SIDECAR_URL",
@@ -21796,7 +23853,9 @@
           "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_KNOWLEDGE_SIDECAR_URL",
@@ -21807,13 +23866,19 @@
           "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_CHANNEL_CAPACITY",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/websocket/axum_server.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/websocket/axum_server.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_PING_INTERVAL_SECS",
@@ -21822,43 +23887,69 @@
           "rust-sidecar/src/websocket/axum_server.rs",
           "rust-sidecar/src/websocket/handler.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WS_PONG_TIMEOUT_SECS",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar/src/websocket/axum_server.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar/src/websocket/axum_server.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_SIDECAR_CORE_PORT",
         "defined_in": "rust-sidecar-core/.env.example",
-        "files": ["rust-sidecar-core/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar-core/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "WORKERS",
         "defined_in": "rust-sidecar/.env.example",
-        "files": ["rust-sidecar-core/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar-core/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_DEV_CORE_GATEWAY_URL",
         "defined_in": ".env.example",
-        "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-sidecar-core/src/services/service_bridge.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "TOKIO_WORKER_THREADS",
         "defined_in": ".env.example",
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "TOKIO_BLOCKING_THREADS",
         "defined_in": ".env.example",
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_AUTONOMOUS_SIDECAR_PORT",
@@ -21867,40 +23958,62 @@
           "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
         ],
-        "kinds": ["rust"]
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_HOST",
         "defined_in": "docker-compose.yml",
-        "files": ["rust-media-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-media-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_PORT",
         "defined_in": "docker-compose.yml",
-        "files": ["rust-media-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-media-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "RUST_PREDICTION_SIDECAR_PORT",
         "defined_in": "server/.env.example",
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GAME_DEV_SIDECAR_HOST",
         "defined_in": "rust-game-dev-sidecar/.env.example",
-        "files": ["rust-game-dev-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       },
       {
         "name": "GAME_DEV_SIDECAR_PORT",
         "defined_in": "rust-game-dev-sidecar/.env.example",
-        "files": ["rust-game-dev-sidecar/src/main.rs"],
-        "kinds": ["rust"]
+        "files": [
+          "rust-game-dev-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
       }
     ],
-    "total_refs": 576,
+    "total_refs": 578,
     "total_defined": 146
   }
 }

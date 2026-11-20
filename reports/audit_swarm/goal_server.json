@@ -1,0 +1,7 @@
+{
+  "goal": "AUDITORIA SERVIDOR EXPRESS — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar server/ (Express + TypeScript, ~180 archivos en routes/): (1) correr `npx tsc --noEmit -p server/tsconfig.json` o el typecheck equivalente y registrar errores; (2) mapear rutas Express que proxyean a sidecars Rust — verificar que los puertos destino coincidan con el estado real (:8080 monolito blockchain, :8083 media, :8084 autonomous, :8087 prediction, :8091 core) y detectar rutas apuntando a servicios inexistentes o mocks; (3) services/ de billing (mercadoPago/*), studio (generatorEngine, promptInterpreter, llmRepairLoop, verificationPipeline); (4) middleware auth, rate limiting, CORS; (5) tests vitest existentes y su estado. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/server.md con tabla ruta×(backend destino/estado/mock) + top brechas. JSON resultado: resumen.",
+  "domain": "web",
+  "auto_execute": true,
+  "background": true,
+  "step_parameters": {"target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true}
+}

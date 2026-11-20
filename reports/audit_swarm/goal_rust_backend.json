@@ -1,0 +1,7 @@
+{
+  "goal": "AUDITORIA TECNICA — Salud del codigo Rust del monorepo ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Sos un agente auditor senior. Alcance: TODOS los crates Rust del repo — rust-sidecar (monolito Blockchain L1, :8080), rust-sidecar-core (:8091), rust-shared-modules, rust-autonomous-sidecar (:8084, 41 subagentes), rust-prediction-sidecar (:8087), rust-media-sidecar (:8083), rust-game-dev-sidecar, rust-patent-forge, rust-dev-core-gateway, rust-intelligent-cache, rust-device-agent, SWARM_HARNESS, rust-sidecar/crates/*. Para CADA crate: (1) correr `cargo check --manifest-path <crate>/Cargo.toml` (o cargo check -p en workspace) y registrar errores/warnings count; (2) detectar modulos stub/placeholder/TODO criticos; (3) detectar archivos muertos en _attic vs referenciados; (4) divergencias entre Cargo.toml declarado y rutas API reales. NO modifiques codigo — esto es auditoria READ-ONLY. IMPORTANTE: rust-prediction-sidecar tiene trabajo EN CURSO del usuario en src/prediction_modules/combination_search.rs, autopilot.rs y strategy_registry.rs (metricas walk-forward WFE nuevas) — NO tocar esos archivos ni proponer fixes sobre ellos. Entregable: escribir reporte en reports/audit_swarm/rust_backend.md con tabla crate×(check_ok/errors/warnings/stubs/hallazgos) + lista priorizada de brechas. Devolver en el resultado JSON un resumen con los top-10 hallazgos.",
+  "domain": "rust-sidecar",
+  "auto_execute": true,
+  "background": true,
+  "step_parameters": {"target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true}
+}

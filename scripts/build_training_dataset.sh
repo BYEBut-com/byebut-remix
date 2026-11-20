@@ -19,9 +19,17 @@ fi
 
 # Merge all canonical JSONL files. ai_predictor datasets are intentionally
 # excluded - they are predictor-local (referenced by relative path in code).
+# Repo namespacing (2026-11-19): el merge es POR REPO — solo entran records
+# cuyo `repo` efectivo == BYEBUT_REPO (default "byebut-remix"). Records de
+# otros repos (p.ej. ssgrok-workspace) quedan fuera del training set.
+if ! command -v node >/dev/null 2>&1; then
+  echo "ERROR: node no está en PATH (requerido para canonical_repo_filter.mjs)" >&2
+  exit 1
+fi
+
 find "$SRC" -name '*.jsonl' -type f | sort | while read -r f; do
   cat "$f"
-done > "$OUT"
+done | node scripts/canonical_repo_filter.mjs > "$OUT"
 
 LINES=$(wc -l < "$OUT")
 echo "[OK] Merged dataset -> $OUT ($LINES examples)"

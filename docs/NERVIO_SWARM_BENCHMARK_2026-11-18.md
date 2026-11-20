@@ -5,19 +5,19 @@ provienen de responses HTTP reales y de `.nervio/*.jsonl` — nada estimado.
 
 ## Salud
 
-| servicio | http |
-|---|---|
-| monolith:8080 | 200 |
-| autonomous:8084 | 200 |
+| servicio        | http |
+| --------------- | ---- |
+| monolith:8080   | 200  |
+| autonomous:8084 | 200  |
 
 ## Ejecución del enjambre
 
-| # | agente | task_type | http | wall_s | exec_ms | success |
-|---|---|---|---|---|---|---|
-| 1 | ContextAgent | context | 200 | 13.492 | 1413 | True |
-| 2 | RepoInspectorAgent | repo_inspect | 200 | 4.787 | 21 | True |
-| 3 | PlanningAgent | plan | 200 | 29.412 | 24857 | True |
-| 4 | DebtTrackerAgent | debt_scan | 200 | 4.654 | 0 | True |
+| #   | agente             | task_type    | http | wall_s | exec_ms | success |
+| --- | ------------------ | ------------ | ---- | ------ | ------- | ------- |
+| 1   | ContextAgent       | context      | 200  | 13.492 | 1413    | True    |
+| 2   | RepoInspectorAgent | repo_inspect | 200  | 4.787  | 21      | True    |
+| 3   | PlanningAgent      | plan         | 200  | 29.412 | 24857   | True    |
+| 4   | DebtTrackerAgent   | debt_scan    | 200  | 4.654  | 0       | True    |
 
 ## Métricas
 

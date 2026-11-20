@@ -53,5 +53,10 @@ Usa `authenticatedFetch` → Express directo (misma convención que el resto del
   El grueso del pipeline (estructura, backend, tests, docker) es determinista e instantáneo.
 - `byebut-coder` (fine-tune propio sobre qwen2.5-coder) es el siguiente paso del loop:
   los registros `studio` en la battery alimentan el corpus SFT.
+- **Battery (fix 2026-11-19)**: `recordBattery` ahora envía el schema real del
+  endpoint (`query` + `output` + `file: studio_generations.jsonl` + `dedup_key`).
+  Antes mandaba `{prompt, blueprint, ...}` sin `query`/`output` → el sidecar
+  respondía 400 y el `catch` lo tragaba en silencio: **0 records de dominio
+  `studio` existían**. Verificado en vivo post-fix (probe `audit_probe_001`).
 - Preview en vivo (`/api/v1/generator/preview/:id`) requiere fila en `generated_apps`
   (DB); Studio hoy persiste en memoria como `create-app` en modo testing.

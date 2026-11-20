@@ -5,36 +5,36 @@
 
 ## Métricas clave
 
-| Métrica | Valor | Δ vs anterior |
-|---|---|---|
-| Records en dataset canónico | 6365 | +34.000 (+0.5%) |
-| Records nuevos (24h) | 4846 | +34.000 (+0.7%) |
-| Verified ratio (ground truth) | 0.340 | +0.000 (+0.0%) |
-| Records elegibles fine-tune | 3956 | +25.000 (+0.6%) |
-| % progreso a masa crítica (2000) | 1.978 | +0.013 (+0.6%) |
-| % módulos wired (AST syn) | 93.420 | — |
-| Módulos huérfanos candidatos | 36 | +36.000 |
-| unwrap/expect en .rs | 2876 | — |
-| TODO/FIXME markers | 450 | — |
-| Funciones #[test] | 287 | — |
-| Archivos con rutas API | 201 | — |
-| Ejecuciones de agente registradas | 10 | +10.000 |
-| Repos GitHub harvestados | 35 | +0.000 (+0.0%) |
-| Total self_generated records | 6117 | +39.000 (+0.6%) |
-| Sidecars arriba (de 6) | 6 | +0.000 (+0.0%) |
-| Commits últimas 24h | 27 | +0.000 (+0.0%) |
-| Factcheck benchmark accuracy % | 100.000 | +0.000 (+0.0%) |
+| Métrica                           | Valor   | Δ vs anterior   |
+| --------------------------------- | ------- | --------------- |
+| Records en dataset canónico       | 6365    | +34.000 (+0.5%) |
+| Records nuevos (24h)              | 4846    | +34.000 (+0.7%) |
+| Verified ratio (ground truth)     | 0.340   | +0.000 (+0.0%)  |
+| Records elegibles fine-tune       | 3956    | +25.000 (+0.6%) |
+| % progreso a masa crítica (2000)  | 1.978   | +0.013 (+0.6%)  |
+| % módulos wired (AST syn)         | 93.420  | —               |
+| Módulos huérfanos candidatos      | 36      | +36.000         |
+| unwrap/expect en .rs              | 2876    | —               |
+| TODO/FIXME markers                | 450     | —               |
+| Funciones #[test]                 | 287     | —               |
+| Archivos con rutas API            | 201     | —               |
+| Ejecuciones de agente registradas | 10      | +10.000         |
+| Repos GitHub harvestados          | 35      | +0.000 (+0.0%)  |
+| Total self_generated records      | 6117    | +39.000 (+0.6%) |
+| Sidecars arriba (de 6)            | 6       | +0.000 (+0.0%)  |
+| Commits últimas 24h               | 27      | +0.000 (+0.0%)  |
+| Factcheck benchmark accuracy %    | 100.000 | +0.000 (+0.0%)  |
 
 ## Sidecars
 
-| Puerto | Servicio | Estado | Latencia |
-|---|---|---|---|
-| 8080 | rust-sidecar (monolito L1) | ✅ up | 2382ms |
-| 8083 | rust-media-sidecar (fusion) | ✅ up | 2115ms |
-| 8084 | rust-autonomous-sidecar (agentes) | ✅ up | 2110ms |
-| 8087 | rust-prediction-sidecar | ✅ up | 2049ms |
-| 8090 | rust-game-dev-sidecar | ✅ up | 2023ms |
-| 8091 | rust-sidecar-core | ✅ up | 2027ms |
+| Puerto | Servicio                          | Estado | Latencia |
+| ------ | --------------------------------- | ------ | -------- |
+| 8080   | rust-sidecar (monolito L1)        | ✅ up  | 2382ms   |
+| 8083   | rust-media-sidecar (fusion)       | ✅ up  | 2115ms   |
+| 8084   | rust-autonomous-sidecar (agentes) | ✅ up  | 2110ms   |
+| 8087   | rust-prediction-sidecar           | ✅ up  | 2049ms   |
+| 8090   | rust-game-dev-sidecar             | ✅ up  | 2023ms   |
+| 8091   | rust-sidecar-core                 | ✅ up  | 2027ms   |
 
 ## Agent performance loop (predict→execute→learn)
 
@@ -61,19 +61,19 @@
 
 ## Self-generated datasets (líneas JSONL)
 
-| Archivo | Records |
-|---|---|
-| battery_inbox.jsonl | 3883 |
-| battery_regulated.jsonl | 3 |
-| broker_contexts.jsonl | 3 |
-| game_dev_learning.jsonl | 8 |
-| github_repos.jsonl | 35 |
-| math2corpus.jsonl | 636 |
-| prediction_feedback.jsonl | 1492 |
-| research_learnings.jsonl | 24 |
-| self_training.jsonl | 31 |
-| session-summary.jsonl | 1 |
-| session-verification.jsonl | 1 |
+| Archivo                    | Records |
+| -------------------------- | ------- |
+| battery_inbox.jsonl        | 3883    |
+| battery_regulated.jsonl    | 3       |
+| broker_contexts.jsonl      | 3       |
+| game_dev_learning.jsonl    | 8       |
+| github_repos.jsonl         | 35      |
+| math2corpus.jsonl          | 636     |
+| prediction_feedback.jsonl  | 1492    |
+| research_learnings.jsonl   | 24      |
+| self_training.jsonl        | 31      |
+| session-summary.jsonl      | 1       |
+| session-verification.jsonl | 1       |
 
 ## Factcheck benchmark (último doc)
 

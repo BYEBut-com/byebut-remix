@@ -91,6 +91,18 @@ const STOPWORDS = new Set(['para','con','los','las','del','una','uno','por','com
 function tokenize(t) {
   return new Set(t.toLowerCase().split(/[^a-z0-9áéíóúñü]+/i).filter(w => w.length > 3 && !STOPWORDS.has(w)));
 }
+// Repo namespacing (2026-11-19): el retrieval mirror filtra por el repo
+// local igual que canonical_rag.rs — records de otro repo no cuentan.
+const LOCAL_REPO = sanitizeRepo(process.env.BYEBUT_REPO || 'byebut-remix') || 'byebut-remix';
+function sanitizeRepo(raw) {
+  if (typeof raw !== 'string') return null;
+  const out = raw.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+  return out || null;
+}
+function recordRepo(j) {
+  return sanitizeRepo(j.repo ?? j.metadata?.repo) || 'byebut-remix';
+}
+
 function loadDataset() {
   const dir = path.join(ROOT, '.agents/training/canonical');
   const examples = [];
@@ -103,6 +115,7 @@ function loadDataset() {
           if (!line.trim()) continue;
           try {
             const j = JSON.parse(line);
+            if (recordRepo(j) !== LOCAL_REPO) continue;
             if (j.input?.query && j.expected_output != null) {
               examples.push({ domain: j.domain || 'general', query: j.input.query, output: JSON.stringify(j.expected_output) });
             } else if (j.pain_point && j.solution) {

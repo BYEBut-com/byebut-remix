@@ -1,8 +1,144 @@
 # Subagent Registry
 
-> Registro verificado contra disco. Última actualización: 2026-11-15.
+> Registro verificado contra disco. Última actualización: 2026-11-19.
 > Orquestador: `rust-autonomous-sidecar` (`SubagentOrchestrator`, :8084).
 > Routing: `AgentRegistry` en `subagents/mod.rs` + `resolve_agent_with_prediction`.
+
+## Subagent: CasinoGameAgent (2026-11-19 — registry completo: **42 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/casino_game_agent.rs`
+- **Routing**: keywords `casino|slot|roulette|crash_game|game_creator|
+  slot_machine` en task_type; nombre directo `CasinoGameAgent`.
+- **Rol**: juegos de casino **play-money/B2B** — delega en
+  `rust-game-dev-sidecar:8090` `POST /api/v1/game-dev/casino/*`
+  (mismo patrón que WebSearchAgent → :8087). El motor es Rust
+  determinista con RNG provably-fair (commit-reveal blake3) — el agente
+  solo traduce tasks HTTP, nunca decide resultados.
+- **Params**: `action` = generate|list|get|play|verify (default:
+  generate si hay `prompt`, play si hay `game_id`, list si no).
+  `game_type` (slots|roulette|crash), `bet`, `bets` (ruleta),
+  `cashout` (crash, centi-mult), `client_seed`, `nonce`, `reveal`.
+- **Spec completa**: `docs/CASINO_GAMES.md`.
+
+## Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`
+- **Routing**: nombre directo `SemanticReviewAgent` (sin aliases todavía).
+- **Rol**: review semántica de código "muerto" — la segunda pasada que el
+  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`
+  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea
+  el header de cada archivo y clasifica por INTENCIÓN:
+  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |
+  wire_impact | wire_security | wire_studio | wire_devtools |
+  wire_observability | verify_wasm | keep_test | needs_review`.
+- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).
+- **Params**: `report` (path alternativo al orphan-analysis),
+  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).
+- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2
+  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,
+  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,
+  4 keep_test, 14 needs_review.
+
+## Learning loop cerrado (2026-11-18)
+
+- **Productor**: `subagents/learning_hook.rs` — cada ejecución del
+  `SubagentOrchestrator` (éxito Y falla, junto a `battery_hook`) postea a
+  `:8080/api/v1/learning/metrics` con `X-Sidecar-Key`. Env:
+  `BYEBUT_LEARNING_AGENT_HOOK=off` desactiva; `RUST_SIDECAR_URL` /
+  `BYEBUT_SIDECAR_URL` override (default `http://127.0.0.1:8080`).
+- **Consumidor**: `rust-sidecar/src/api/agent_learning.rs::
+  receive_learning_metrics` — antes solo logueaba y descartaba; ahora
+  construye `AgentLearningEvent` y llama
+  `global_bridge().submit_learning_event` → MultiAgentCapture +
+  CrossAgentLearning + KnowledgeGraph (+patrón si quality>0.7, +lección
+  si confidence≥0.8). Response incluye `"learned":true`.
+- **Verificado E2E**: ejecución real de RepoInspectorAgent →
+  `cohesion/status.total_events_processed` incrementó.
+- **Payload**: `{latency, confidence, domain:"performance",
+  modality:"subagent_execution", success, agent_name, agent_domain:"swarm",
+  task_type, insight?, tags[]}` — campos nuevos opcionales
+  (`agent_name`, `agent_domain`, `task_type`, `insight`, `tags`).
+
+## Subagent: GuardianBriefingAgent (2026-11-17 — registry completo: **40 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/guardian_briefing_agent.rs`
+- **Routing**: `guardian_briefing`, `briefing`, `owner_digest`, `daily_briefing`,
+  `launch_readiness`, `status_digest`, `token_launch`, `executive_summary`
+- **Rol**: agregador del estado del sistema para el operador humano —
+  briefing criollo priorizado (NO es un agente trabajador; solo lee las
+  salidas de los demás). Fuentes: `repair_policy::list`, `event_hub::
+  stats_snapshot`, `reports/{doc-freshness,envmesh,wiring-audit}-*.json`,
+  `research_learnings.jsonl`, checklist legal/token $BYE (filesystem +
+  `.env` presencia-sin-valores).
+- **Salida**: `.agents/guardian/briefing-latest.json` + JSON en el result.
+  Endpoint `GET /api/v1/subagents/guardian/briefing`; refresh via
+  `POST /api/v1/subagents/execute`. Proxy Express
+  `/api/v1/autonomous-rust/guardian/{briefing,refresh}`.
+  UI `/admin/internal/guardian`.
+- **Scheduler**: `spawn_guardian_briefing()` — `GUARDIAN_BRIEFING_INTERVAL_SECS`
+  (default 6h), `GUARDIAN_BRIEFING=off` desactiva.
+- **Regla de oro**: el launch_gate nunca declara el token "aprobado" —
+  máximo `ready_for_legal_review` (la aprobación regulatoria es humana).
+
+## Subagent: DocFreshnessAgent (2026-11-16 — registry completo: **38 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`
+- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,
+  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,
+  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).
+- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):
+  - `mode=docs`: inventaria `AGENTS.md` + `docs/*.md` (cap
+    `DOC_FRESHNESS_MAX_DOCS`, default 200), extrae la fecha YYYY-MM-DD más
+    reciente declarada **ignorando los addendums "Auditoría de frescura"
+    generados por el propio agente** (`strip_generated_addendums` — si no,
+    el marcador refrescaría la fecha y enmascararía la desactualización),
+    y calcula frescura por `declared_date` (fallback git/mtime solo si no
+    hay fecha declarada — un commit masivo no actualiza contenido).
+    `broken_refs` solo marca tokens que parecen dirs reales del workspace
+    (kebab-case con "sidecar" o en `EXTRA_KNOWN_DIRS`) y puertos `:8NNN`
+    no declarados en `start-all-sidecars.ps1` + `docker-compose.yml` +
+    `.env`.
+  - `mode=learnings`: escanea
+    `.agents/training/canonical/self_generated/*.jsonl` → records totales,
+    newest/oldest, **`dormant_high_conf`** (confidence ≥0.7 sin timestamp
+    en `DOC_FRESHNESS_DORMANT_DAYS`, default 30) — el "conocimiento en el
+    olvido" a resurfacer vía battery regulator.
+  - `mode=full` (default): ambos + `suggested_actions` (doc_addendum,
+    doc_date_missing, doc_broken_ref, resurface_learning,
+    learnings_parse_check, repo_very_active) + reporte
+    `reports/doc-freshness-<ts>.json` + battery domain `docs:freshness`.
+- **Scheduler**: `spawn_doc_freshness_drift()` en `main.rs` — cada
+  `DOC_FRESHNESS_INTERVAL_SECS` (default 24h, mín 3600s), modo
+  `DOC_FRESHNESS_MODE` (default `full`), off vía `DOC_FRESHNESS=off`.
+  Publica evento al bus (`publish_agent_event`) y WARN si hay drift.
+- **Params**: `mode`, `write_report`, `max_docs`, `stale_days` (30),
+  `dormant_days` (30), `include_git` (default true; `DOC_FRESHNESS_NO_GIT=on`
+  lo desactiva). `DOC_FRESHNESS_EXTRA_DOCS` = CSV de docs extra.
+- **Cierre del loop — `apply_addendums` (2026-11-17, opt-in)**: con
+  `parameters.apply_addendums=true` o `DOC_FRESHNESS_APPLY=on`, por cada doc
+  `stale` con fecha declarada (cap `DOC_FRESHNESS_MAX_APPLY`, default 3) se
+  AGREGA al final un bloque `## Auditoría de frescura — <fecha>
+  (DocFreshnessAgent)` con fecha declarada, último commit, commits del repo
+  y path al reporte. Append-only, marcado como generado, dedup por día
+  (no re-aplica si ya existe el marcador de hoy). Solo docs stale con
+  fecha — nunca reescribe contenido ni toca `missing_date`/`broken_refs`
+  (esas siguen siendo decisión humana o dispatch a DocumentationAgent/
+  WorkspaceWriterAgent vía `POST /api/v1/subagents/execute`).
+- **Circuit breaker (2026-11-17)**: estado en
+  `.agents/doc_freshness_apply_state.json`. Por doc: máx
+  `BREAKER_MAX_CONSECUTIVE_DAYS`=3 addendums en días consecutivos — si el
+  doc sigue stale después de 3 marcas, se frena (marcarlo a diario no
+  resuelve nada). Global: `BREAKER_MAX_TOTAL_APPLIED`=90 addendums
+  acumulados → frena todo hasta reset manual del state file. Los frenados
+  se reportan en `circuit_breaker_skipped` del resultado.
+- **Tests**: `cargo test --lib doc_freshness` (7 tests: fechas, learnings,
+  addendum append+dedup, state roundtrip, lifecycle E2E con breakers).
+  Smoke real: `cargo test --lib live_repo_audit -- --ignored --nocapture`
+  (audita el repo de verdad, escribe reporte + battery). Primera corrida
+  real 2026-11-17: 200 docs, 16 stale, 45 sin fecha, 16 broken_refs
+  (señal limpia tras calibrar falsos positivos).
+- **Convención**: los docs se corrigen con ADDENDUMS fechados, nunca
+  reescritura (disco > AGENTS.md > memoria).
 
 ## Event bus (2026-11-15)
 
@@ -44,3 +180,26 @@
 - `AgentX`: `cpu_usage`, `memory_usage`, `disk_space`
 - `AgentY`: `incoming_traffic`, `outgoing_traffic`, `port_usage`
 - `AgentZ`: `user_creation`, `user_deletion`, `user_update`
+
+## Capacidades operativas del swarm (2026-11-20 — verificadas en vivo)
+
+- **CodeGenerationAgent post-gate**: `generate_and_write` ahora llama a
+  `codegen_verifier::verify_written_files()` antes de reportar éxito —
+  `.rs`→rustfmt parse, `.ts/.tsx/.jsx`→transpileModule TS (skip si no hay
+  typescript), `.js`→node --check, `.py`→py_compile, `.json`→parse,
+  vacío→error. Código que no compila devuelve `success=false` con
+  diagnóstico. Límite: el check TS es solo sintaxis, no semántica.
+- **PatchAgent EOL-tolerant**: `search`/`replace` se normalizan al fin de
+  línea detectado en el archivo (CRLF↔LF en ambas direcciones). Antes fallaba
+  con "aparece 0 veces" en archivos CRLF. Escritura atómica temp+rename —
+  seguro para self-modification.
+- **CompilerFixAgent es advisory**: parsea errores rustc y sugiere fixes
+  (`fix_applied` = string de sugerencia), NO escribe archivos. Para aplicar
+  fixes usar PatchAgent.
+- **UnitTestAgent = gate de compilación**: `cargo test --lib` compila todo el
+  lib — errores en archivos nuevos revientan el step. Retry `--lib`
+  automático cuando el binario del sidecar bloquea el build (Windows os error 5).
+- **Goal pipeline**: `classify_goal_type` separa goals code/noncode;
+  `infer_allowed_files` exige extensión de archivo; paths se absolutizan
+  contra workspace root. Goals no-code usan RepoInspector/Documentation/
+  Insights/WebSearch — nunca boilerplate fast_step.
