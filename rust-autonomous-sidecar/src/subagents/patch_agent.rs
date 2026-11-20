@@ -6,7 +6,8 @@
 //!
 //! Contrato: `parameters.file_path` (relativo al project_root) +
 //! `parameters.edits[]` = `{search, replace}`. Cada `search` debe aparecer
-//! exactamente una vez; la escritura es atómica (temp + rename).
+//! exactamente una vez; la escritura es atómica (temp + rename). El match
+//! tolera diferencias de fin de línea (LF vs CRLF) en ambas direcciones.
 
 use async_trait::async_trait;
 use serde_json::json;
@@ -175,6 +176,27 @@ impl Subagent for PatchAgent {
                     format!("edit #{i} requiere strings 'search' y 'replace'"),
                     elapsed(),
                 );
+            };
+
+            // Normalización de fin de línea: archivos Windows usan CRLF pero
+            // los edits suelen llegar en LF (y viceversa). Si el match
+            // exacto no aplica, reintentar con el EOL detectado del archivo.
+            let crlf: String = [13u8, 10].iter().map(|&b| b as char).collect();
+            let lf_str = char::from(10u8).to_string();
+            let crlf_ref = crlf.as_str();
+            let file_is_crlf = content.contains(crlf_ref);
+            let search_alt;
+            let replace_alt;
+            let (search, replace) = if file_is_crlf && !search.contains(char::from(13u8)) {
+                search_alt = search.replace(char::from(10u8), crlf_ref);
+                replace_alt = replace.replace(char::from(10u8), crlf_ref);
+                (search_alt.as_str(), replace_alt.as_str())
+            } else if !file_is_crlf && search.contains(crlf_ref) {
+                search_alt = search.replace(crlf_ref, lf_str.as_str());
+                replace_alt = replace.replace(crlf_ref, lf_str.as_str());
+                (search_alt.as_str(), replace_alt.as_str())
+            } else {
+                (search, replace)
             };
             let occurrences = content.matches(search).count();
             if occurrences != 1 {

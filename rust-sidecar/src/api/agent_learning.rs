@@ -144,20 +144,89 @@ pub struct LearningMetricsPayload {
     pub domain: String,
     pub modality: String,
     pub success: bool,
+    /// Nombre del agente que ejecutó (opcional, default "external").
+    #[serde(default)]
+    pub agent_name: Option<String>,
+    /// Dominio del agente emisor: swarm|autonomous|biological|blockchain|meta_system.
+    #[serde(default)]
+    pub agent_domain: Option<String>,
+    /// Tipo de tarea ejecutada (para contexto del evento).
+    #[serde(default)]
+    pub task_type: Option<String>,
+    /// Insight opcional extraído por el agente.
+    #[serde(default)]
+    pub insight: Option<String>,
+    /// Tags adicionales de clasificación.
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 /// POST /api/v1/learning/metrics - Recibir métricas del Neural Learning Bridge / Express
+///
+/// Cierra el loop de aprendizaje: cada métrica recibida se convierte en
+/// un `AgentLearningEvent` y se envía al CohesionBridge global, que lo
+/// captura en MultiAgentCapture + CrossAgentLearning + KnowledgeGraph
+/// (via `submit_learning_event`). Antes este endpoint solo logueaba y
+/// descartaba — el loop quedaba abierto (2026-11-18).
 pub async fn receive_learning_metrics(
     metrics: web::Json<LearningMetricsPayload>,
 ) -> impl Responder {
+    use crate::modules::cohesion_bridge::global_bridge;
+    use crate::modules::neural_learning_types::{
+        AgentLearningDomain, AgentLearningEvent, LearningDomain,
+    };
+
     tracing::info!(
         "[AgentLearning API] Metrics received: domain={}, modality={}, latency={}ms, confidence={:.2}, success={}",
         metrics.domain, metrics.modality, metrics.latency, metrics.confidence, metrics.success
     );
 
+    let agent_name = metrics
+        .agent_name
+        .clone()
+        .unwrap_or_else(|| "external".to_string());
+    let agent_domain = metrics
+        .agent_domain
+        .as_deref()
+        .and_then(AgentLearningDomain::from_str)
+        .unwrap_or(AgentLearningDomain::Autonomous);
+    let learning_domain = LearningDomain::from_str(&metrics.domain)
+        .unwrap_or(LearningDomain::Performance);
+
+    let task_type = metrics.task_type.as_deref().unwrap_or("unknown");
+    let mut event = AgentLearningEvent::new(
+        agent_name.clone(),
+        agent_domain,
+        learning_domain,
+        format!(
+            "{} execution {} — {}ms, confidence {:.2}, success={}",
+            metrics.modality, task_type, metrics.latency, metrics.confidence, metrics.success
+        ),
+    );
+    event.confidence = metrics.confidence.clamp(0.0, 1.0);
+    if let Some(insight) = &metrics.insight {
+        event = event.with_insight(insight.clone());
+    }
+    event.tags = {
+        let mut t = vec![
+            "execution".to_string(),
+            metrics.modality.clone(),
+            if metrics.success { "success" } else { "failure" }.to_string(),
+        ];
+        t.extend(metrics.tags.iter().cloned());
+        t
+    };
+    event.metrics.insert("latency_ms".to_string(), metrics.latency);
+    event.metrics.insert("success".to_string(), if metrics.success { 1.0 } else { 0.0 });
+
+    // Alimentar el loop: capture → cross-learning → knowledge graph.
+    let bridge = global_bridge();
+    bridge.submit_learning_event(event).await;
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "recorded": true,
+        "learned": true,
         "timestamp": Utc::now().to_rfc3339()
     }))
 }

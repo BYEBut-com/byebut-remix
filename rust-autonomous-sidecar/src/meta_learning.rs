@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn test_meta_learner() {
-        let learner = MetaLearner::new();
+        let mut learner = MetaLearner::new();
         let strategy = LearningStrategy {
             strategy_id: "test-strategy".to_string(),
             name: "Test Strategy".to_string(),

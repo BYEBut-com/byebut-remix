@@ -99,6 +99,49 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
         warnings.push("No pseudocode/algorithm section — enablement risk under § 112(a).".into());
     }
 
+    // ---- Formality checks (attorney-facing, not enablement) ----
+
+    // Abstract length: USPTO 37 CFR 1.72(b) and EPO Rule 47 limit abstracts
+    // to 150 words.
+    let words = draft.abstract_text.split_whitespace().count();
+    if words > 150 {
+        warnings.push(format!(
+            "Abstract is {words} words — exceeds the 150-word USPTO/EPO limit; trim before filing."
+        ));
+    } else {
+        checks.push(format!("Abstract within 150-word limit ({words} words)."));
+    }
+
+    // Means-plus-function language triggers § 112(f) interpretation — flag
+    // it so the attorney decides whether it's intended.
+    let all_claims = draft
+        .claims
+        .iter()
+        .map(|c| format!("{} {}", c.preamble, c.body))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    if all_claims.contains("means for") || all_claims.contains("means of") {
+        warnings.push(
+            "Claims recite 'means for' — § 112(f) means-plus-function interpretation applies; confirm intent."
+                .into(),
+        );
+    }
+
+    // Multiple dependency is not permitted in US practice (35 USC 112(d))
+    // and restricted in EPO — our generator only emits single dependency,
+    // so this is a guard for future template changes.
+    for c in &draft.claims {
+        if let Some(dep) = c.depends_on {
+            if dep == 0 {
+                warnings.push(format!(
+                    "Claim {} depends on claim 0 — invalid dependency.",
+                    c.number
+                ));
+            }
+        }
+    }
+
     if public_invariants.len() >= 3 {
         checks.push(format!(
             "{} public-layer units support the claimed subject matter.",

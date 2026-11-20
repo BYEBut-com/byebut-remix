@@ -1,0 +1,311 @@
+//! Persistencia SQLite — API keys con planes, usage diario y log de
+//! requests (billing-ready, mismo patrón que factcheck_store.rs).
+//!
+//! - DB path: `BYEBUT_LLM_DB` (default `llm_sidecar.db` en cwd).
+//! - Si la DB no abre, todo degrada a modo memoria (nunca rompe el
+//!   endpoint).
+//! - Keys válidas = DB ∪ `BYEBUT_LLM_API_KEYS` env (DB gana en plan).
+
+use rusqlite::{params, Connection};
+use std::sync::{Mutex, OnceLock};
+
+pub struct LlmStore {
+    conn: Mutex<Connection>,
+}
+
+fn open(path: &str) -> rusqlite::Result<LlmStore> {
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    let conn = Connection::open(path)?;
+    conn.execute_batch(
+        "PRAGMA journal_mode=WAL;
+         CREATE TABLE IF NOT EXISTS llm_api_keys (
+             key TEXT PRIMARY KEY,
+             plan TEXT NOT NULL DEFAULT 'pro',
+             created_at TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS llm_usage_daily (
+             key TEXT NOT NULL,
+             day INTEGER NOT NULL,
+             requests INTEGER NOT NULL DEFAULT 0,
+             prompt_tokens INTEGER NOT NULL DEFAULT 0,
+             completion_tokens INTEGER NOT NULL DEFAULT 0,
+             PRIMARY KEY (key, day)
+         );
+         CREATE TABLE IF NOT EXISTS llm_requests (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             key TEXT NOT NULL,
+             model TEXT NOT NULL,
+             endpoint TEXT NOT NULL,
+             prompt_tokens INTEGER NOT NULL DEFAULT 0,
+             completion_tokens INTEGER NOT NULL DEFAULT 0,
+             latency_ms INTEGER NOT NULL DEFAULT 0,
+             status TEXT NOT NULL DEFAULT 'ok',
+             created_at TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS idx_llm_requests_key ON llm_requests(key, created_at);
+         CREATE INDEX IF NOT EXISTS idx_llm_requests_model ON llm_requests(model, created_at);
+         CREATE TABLE IF NOT EXISTS llm_subscriptions (
+             id TEXT PRIMARY KEY,
+             api_key TEXT NOT NULL,
+             plan TEXT NOT NULL,
+             status TEXT NOT NULL DEFAULT 'pending',
+             mp_preference_id TEXT,
+             mp_payment_id TEXT,
+             payer_email TEXT,
+             amount REAL,
+             currency TEXT,
+             created_at TEXT NOT NULL,
+             paid_at TEXT
+         );
+         CREATE INDEX IF NOT EXISTS idx_llm_subs_status ON llm_subscriptions(status);",
+    )?;
+    Ok(LlmStore {
+        conn: Mutex::new(conn),
+    })
+}
+
+static DB: OnceLock<Option<LlmStore>> = OnceLock::new();
+
+pub fn init(path: &str) {
+    DB.get_or_init(|| match open(path) {
+        Ok(s) => {
+            tracing::info!("[LLM] store SQLite en {}", path);
+            Some(s)
+        }
+        Err(e) => {
+            tracing::warn!("[LLM] SQLite no disponible en '{}': {} — modo memoria", path, e);
+            None
+        }
+    });
+}
+
+fn db() -> Option<&'static LlmStore> {
+    DB.get()?.as_ref()
+}
+
+fn today_epoch_day() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| (d.as_secs() / 86_400) as i64)
+        .unwrap_or(0)
+}
+
+fn now_rfc3339() -> String {
+    chrono::Utc::now().to_rfc3339()
+}
+
+// --- Keys -------------------------------------------------------------------
+
+/// Plan de una key: DB primero, si no existe devuelve None (el caller
+/// puede consultar env).
+pub fn key_plan(key: &str) -> Option<String> {
+    let s = db()?;
+    let conn = s.conn.lock().ok()?;
+    conn.query_row(
+        "SELECT plan FROM llm_api_keys WHERE key = ?1",
+        params![key],
+        |r| r.get::<_, String>(0),
+    )
+    .ok()
+}
+
+/// Todas las keys persistidas (key, plan).
+pub fn all_key_plans() -> Vec<(String, String)> {
+    let Some(s) = db() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let mut stmt = match conn.prepare("SELECT key, plan FROM llm_api_keys") {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
+    };
+    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .map(|rows| rows.flatten().collect())
+        .unwrap_or_default()
+}
+
+pub fn upsert_key(key: &str, plan: &str) -> bool {
+    let Some(s) = db() else { return false };
+    let Ok(conn) = s.conn.lock() else { return false };
+    conn.execute(
+        "INSERT INTO llm_api_keys (key, plan, created_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(key) DO UPDATE SET plan = excluded.plan",
+        params![key, plan, now_rfc3339()],
+    )
+    .is_ok()
+}
+
+pub fn delete_key(key: &str) -> bool {
+    let Some(s) = db() else { return false };
+    let Ok(conn) = s.conn.lock() else { return false };
+    conn.execute("DELETE FROM llm_api_keys WHERE key = ?1", params![key])
+        .map(|n| n > 0)
+        .unwrap_or(false)
+}
+
+// --- Usage ------------------------------------------------------------------
+
+#[derive(Debug, Default, Clone, serde::Serialize)]
+pub struct Usage {
+    pub requests: i64,
+    pub prompt_tokens: i64,
+    pub completion_tokens: i64,
+}
+
+pub fn usage_today(key: &str) -> Usage {
+    let Some(s) = db() else { return Usage::default() };
+    let Ok(conn) = s.conn.lock() else { return Usage::default() };
+    conn.query_row(
+        "SELECT requests, prompt_tokens, completion_tokens FROM llm_usage_daily
+         WHERE key = ?1 AND day = ?2",
+        params![key, today_epoch_day()],
+        |r| {
+            Ok(Usage {
+                requests: r.get(0)?,
+                prompt_tokens: r.get(1)?,
+                completion_tokens: r.get(2)?,
+            })
+        },
+    )
+    .unwrap_or_default()
+}
+
+pub fn bump_usage(key: &str, prompt_tokens: i64, completion_tokens: i64) {
+    let Some(s) = db() else { return };
+    let Ok(conn) = s.conn.lock() else { return };
+    let _ = conn.execute(
+        "INSERT INTO llm_usage_daily (key, day, requests, prompt_tokens, completion_tokens)
+         VALUES (?1, ?2, 1, ?3, ?4)
+         ON CONFLICT(key, day) DO UPDATE SET
+             requests = requests + 1,
+             prompt_tokens = prompt_tokens + excluded.prompt_tokens,
+             completion_tokens = completion_tokens + excluded.completion_tokens",
+        params![key, today_epoch_day(), prompt_tokens, completion_tokens],
+    );
+}
+
+pub fn log_request(
+    key: &str,
+    model: &str,
+    endpoint: &str,
+    prompt_tokens: i64,
+    completion_tokens: i64,
+    latency_ms: i64,
+    status: &str,
+) {
+    let Some(s) = db() else { return };
+    let Ok(conn) = s.conn.lock() else { return };
+    let _ = conn.execute(
+        "INSERT INTO llm_requests (key, model, endpoint, prompt_tokens,
+            completion_tokens, latency_ms, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            key,
+            model,
+            endpoint,
+            prompt_tokens,
+            completion_tokens,
+            latency_ms,
+            status,
+            now_rfc3339()
+        ],
+    );
+}
+
+/// Uso agregado por key en los últimos `days` días.
+pub fn usage_range(key: &str, days: i64) -> Vec<serde_json::Value> {
+    let Some(s) = db() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let since = today_epoch_day() - days.max(1) + 1;
+    let mut stmt = match conn.prepare(
+        "SELECT day, requests, prompt_tokens, completion_tokens
+         FROM llm_usage_daily WHERE key = ?1 AND day >= ?2 ORDER BY day",
+    ) {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
+    };
+    stmt.query_map(params![key, since], |r| {
+        Ok(serde_json::json!({
+            "day": r.get::<_, i64>(0)?,
+            "requests": r.get::<_, i64>(1)?,
+            "prompt_tokens": r.get::<_, i64>(2)?,
+            "completion_tokens": r.get::<_, i64>(3)?,
+        }))
+    })
+    .map(|rows| rows.flatten().collect())
+    .unwrap_or_default()
+}
+
+// --- Suscripciones (billing MP) ------------------------------------------------
+
+pub fn create_subscription(
+    id: &str,
+    api_key: &str,
+    plan: &str,
+    amount: f64,
+    currency: &str,
+    email: Option<&str>,
+) -> bool {
+    let Some(s) = db() else { return false };
+    let Ok(conn) = s.conn.lock() else { return false };
+    conn.execute(
+        "INSERT INTO llm_subscriptions (id, api_key, plan, status, payer_email, amount, currency, created_at)
+         VALUES (?1, ?2, ?3, 'pending', ?4, ?5, ?6, ?7)",
+        params![id, api_key, plan, email, amount, currency, now_rfc3339()],
+    )
+    .is_ok()
+}
+
+pub fn set_subscription_preference(sub_id: &str, pref_id: &str) -> bool {
+    let Some(s) = db() else { return false };
+    let Ok(conn) = s.conn.lock() else { return false };
+    conn.execute(
+        "UPDATE llm_subscriptions SET mp_preference_id = ?2 WHERE id = ?1",
+        params![sub_id, pref_id],
+    )
+    .is_ok()
+}
+
+/// Busca suscripción por external_reference (sub_id) o mp_payment_id.
+pub fn find_subscription(sub_ref: &str) -> Option<(String, String, String)> {
+    let s = db()?;
+    let conn = s.conn.lock().ok()?;
+    conn.query_row(
+        "SELECT id, api_key, plan FROM llm_subscriptions
+         WHERE id = ?1 OR mp_payment_id = ?1 OR mp_preference_id = ?1",
+        params![sub_ref],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .ok()
+}
+
+/// Marca pagada y devuelve (api_key, plan) para activar la key.
+pub fn mark_subscription_paid(sub_id: &str, payment_id: &str) -> Option<(String, String)> {
+    let s = db()?;
+    let conn = s.conn.lock().ok()?;
+    conn.execute(
+        "UPDATE llm_subscriptions SET status='paid', mp_payment_id=?2, paid_at=?3 WHERE id=?1",
+        params![sub_id, payment_id, now_rfc3339()],
+    )
+    .ok()?;
+    conn.query_row(
+        "SELECT api_key, plan FROM llm_subscriptions WHERE id = ?1",
+        params![sub_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .ok()
+}
+
+// --- Planes -----------------------------------------------------------------
+
+/// Límite de requests/día por plan. `internal`/`business` = sin límite.
+pub fn plan_daily_limit(plan: &str) -> Option<i64> {
+    match plan {
+        "free" => Some(200),
+        "pro" => Some(10_000),
+        "business" | "enterprise" | "internal" => None,
+        _ => Some(1_000), // plan desconocido → default pro-lite
+    }
+}

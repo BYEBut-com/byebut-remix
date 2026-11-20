@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn test_distributed_predictor() {
-        let predictor = DistributedPredictor::new();
+        let mut predictor = DistributedPredictor::new();
         let agents = vec!["agent-1".to_string(), "agent-2".to_string()];
         let prediction = predictor.predict_with_swarm("test task", &agents);
         assert!(!prediction.agent_predictions.is_empty());

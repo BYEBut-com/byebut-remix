@@ -6,6 +6,8 @@
 //! Includes an algorithmic enablement check (PHOSITA sufficiency).
 
 pub mod enablement;
+pub mod invention;
+pub mod llm;
 pub mod synthesis;
 pub mod templates;
 

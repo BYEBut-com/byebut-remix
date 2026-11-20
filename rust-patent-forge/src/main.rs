@@ -39,6 +39,30 @@ enum Commands {
         /// Optional custom prior-art corpus JSON (default: embedded seed).
         #[arg(long)]
         corpus: Option<PathBuf>,
+        /// Restrict the invention to files whose path contains this substring
+        /// (e.g. `subagents/repair` or `src/vault`).
+        #[arg(long)]
+        focus: Option<String>,
+        /// Polish abstract/summary with a local Ollama model
+        /// (PATENT_FORGE_OLLAMA_URL / PATENT_FORGE_LLM_MODEL). No egress.
+        #[arg(long)]
+        llm: bool,
+        /// Write docs/IP_REGISTRATION_<CLUSTER>_<date>.md (attorney-review draft).
+        #[arg(long)]
+        registration_doc: bool,
+        /// Record the scan into the shared learning battery (domain patent:scan).
+        #[arg(long)]
+        battery: bool,
+        /// Expand prior-art corpus via live Google Patents queries from top
+        /// repo keywords (opt-in; slow, rate-limited).
+        #[arg(long)]
+        expand_corpus: bool,
+        /// Air-gap mode: no ambient egress — hashing embedder, no Ollama
+        /// probe, no corpus expansion, no LLM polish. Same as
+        /// PATENT_FORGE_OFFLINE=1. Explicit flags (--tsa-url, --corpus)
+        /// still work and are recorded in egress-log.jsonl.
+        #[arg(long)]
+        offline: bool,
     },
     /// Compute the cryptographic seal only (merkle root + ledger [+ TSA]).
     Vault {
@@ -76,10 +100,19 @@ enum Commands {
         /// (~30 patents/query instead of ~10). Google provider only.
         #[arg(long)]
         deep: bool,
-        /// Data source: `google` (default, public XHR) or `epo` (official
-        /// OPS API — requires PATENT_FORGE_EPO_KEY/SECRET env vars).
+        /// Data source(s), comma-separated: `google` (default, public XHR),
+        /// `epo` (official OPS API — needs PATENT_FORGE_EPO_KEY/SECRET),
+        /// `s2` (Semantic Scholar, free), `arxiv` (free).
+        /// e.g. `--provider google,s2,arxiv`
         #[arg(long, default_value = "google")]
         provider: String,
+    },
+    /// Start the HTTP API server (POST /api/v1/scan, GET /api/v1/report).
+    Serve {
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        #[arg(long, default_value_t = 8095)]
+        port: u16,
     },
     /// Code IP Sentinel: compare a protected codebase against a suspect one.
     Forensic {
@@ -119,13 +152,28 @@ fn main() -> Result<()> {
             jurisdiction,
             tsa_url,
             corpus,
+            focus,
+            llm,
+            registration_doc,
+            battery,
+            expand_corpus,
+            offline,
         } => {
+            let opts = patent_forge::report::ScanOptions {
+                focus: focus.unwrap_or_default(),
+                llm,
+                registration_doc,
+                battery,
+                expand_corpus,
+                offline,
+            };
             let report = run_scan(
                 &path,
                 out.as_deref(),
                 jurisdiction.into(),
                 tsa_url.as_deref(),
                 corpus.as_deref(),
+                &opts,
             )?;
             println!(
                 "Patent Forge scan complete: {} files, {} invariants, novelty delta {:.3}",
@@ -144,6 +192,7 @@ fn main() -> Result<()> {
         Commands::Vault { path, tsa_url } => {
             let files = ingest_repo(&path)?;
             let root = path.canonicalize()?;
+            patent_forge::egress::init_log_dir(&root.join(".patent-forge"));
             let record = vault::seal_repo(&files, &root, &root, tsa_url.as_deref())?;
             println!("Sealed {} files ({} bytes)", record.file_count, record.total_bytes);
             println!("Merkle root: {}", record.merkle_root);
@@ -162,6 +211,7 @@ fn main() -> Result<()> {
                 &invariants,
                 &prior,
                 jurisdiction.into(),
+                "",
             );
             let md = draft.to_markdown();
             if let Some(out) = out {
@@ -172,10 +222,15 @@ fn main() -> Result<()> {
             }
         }
         Commands::CorpusFetch { query, out, merge, deep, provider } => {
+            // Egress ledger next to the corpus output — every provider call
+            // is recorded with destination + payload hash.
+            patent_forge::egress::init_log_dir(out.parent().unwrap_or_else(|| std::path::Path::new(".")));
             let client = patent_forge::prior_art::fetch::client()?;
             let mut entries = Vec::new();
+            let providers: Vec<&str> = provider.split(',').map(str::trim).collect();
 
-            if provider == "epo" {
+            for prov in &providers {
+            if *prov == "epo" {
                 let key = std::env::var("PATENT_FORGE_EPO_KEY").map_err(|_| {
                     anyhow::anyhow!(
                         "EPO provider needs PATENT_FORGE_EPO_KEY and \
@@ -203,6 +258,28 @@ fn main() -> Result<()> {
                     println!("EPO '{cql}' → {} patents", found.len());
                     entries.extend(found);
                     std::thread::sleep(std::time::Duration::from_millis(1200));
+                }
+            } else if *prov == "s2" || *prov == "semantic-scholar" {
+                for q in &query {
+                    match patent_forge::prior_art::fetch::search_semantic_scholar(&client, q, 10) {
+                        Ok(found) => {
+                            println!("S2 '{q}' → {} papers", found.len());
+                            entries.extend(found);
+                        }
+                        Err(e) => eprintln!("S2 '{q}' failed: {e}"),
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                }
+            } else if *prov == "arxiv" {
+                for q in &query {
+                    match patent_forge::prior_art::fetch::search_arxiv(&client, q, 10) {
+                        Ok(found) => {
+                            println!("arXiv '{q}' → {} papers", found.len());
+                            entries.extend(found);
+                        }
+                        Err(e) => eprintln!("arXiv '{q}' failed: {e}"),
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(3));
                 }
             } else {
                 // Date cursors for historical slices (newest→oldest).
@@ -234,6 +311,7 @@ fn main() -> Result<()> {
                     }
                 }
             }
+            } // end for prov
             if merge && out.exists() {
                 if let Ok(mut existing) =
                     patent_forge::prior_art::corpus::load_from_path(&out)
@@ -245,6 +323,11 @@ fn main() -> Result<()> {
             entries.dedup_by(|a, b| a.id == b.id);
             std::fs::write(&out, serde_json::to_string_pretty(&entries)?)?;
             println!("Wrote {} entries to {}", entries.len(), out.display());
+        }
+        Commands::Serve { host, port } => {
+            actix_web::rt::System::new().block_on(async move {
+                patent_forge::serve::serve(&host, port).await
+            })?;
         }
         Commands::Forensic {
             protected,

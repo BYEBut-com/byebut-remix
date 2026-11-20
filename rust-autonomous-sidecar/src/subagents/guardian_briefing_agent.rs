@@ -923,8 +923,20 @@ mod tests {
         let items = build_priority_items(&approvals, &health, None, None, &launch);
         assert!(items.len() >= 2);
         assert_eq!(items[0].get("priority").and_then(|v| v.as_str()), Some("critical"));
-        // El approval destructive y el launch blocker son ambos critical.
-        assert!(items.iter().all(|i| i.get("priority").and_then(|v|v.as_str()) == Some("critical")));
+        // Los critical (approval destructive + launch blocker) ordenan
+        // primero — desde Anti-Burns (2b3628d6) la lista incluye items
+        // medium fijos, así que el invariante es "critical primero",
+        // no "todo critical".
+        let prios: Vec<&str> = items
+            .iter()
+            .filter_map(|i| i.get("priority").and_then(|v| v.as_str()))
+            .collect();
+        let critical_count = prios.iter().filter(|p| **p == "critical").count();
+        assert!(critical_count >= 2);
+        let first_non_critical = prios.iter().position(|p| *p != "critical");
+        if let Some(pos) = first_non_critical {
+            assert!(prios[pos..].iter().all(|p| *p != "critical"));
+        }
     }
 
     #[test]
@@ -942,8 +954,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    #[test]
-    fn briefing_build_runs_on_empty_workspace() {
+    #[tokio::test]
+    async fn briefing_build_runs_on_empty_workspace() {
         let dir = std::env::temp_dir().join(format!("guardian-b-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let b = GuardianBriefingAgent::build(&dir, false, true);

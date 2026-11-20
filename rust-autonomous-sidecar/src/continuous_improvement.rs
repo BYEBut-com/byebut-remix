@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn test_continuous_improver() {
-        let improver = ContinuousImprover::new();
+        let mut improver = ContinuousImprover::new();
         let metric = ImprovementMetric {
             metric_id: "test-metric".to_string(),
             name: "Test Metric".to_string(),

@@ -123,6 +123,8 @@ async fn main() -> std::io::Result<()> {
     // History + manifest: instanciados FUERA del factory (compartidos por workers).
     let history_store = Arc::new(api::history::HistoryStore::new());
     let asset_manifest = Arc::new(api::assets::AssetManifest::new());
+    // Casino games: catálogo con seeds provably-fair (builtins + generados).
+    let casino_catalog = Arc::new(api::casino::CasinoCatalog::new());
 
     HttpServer::new(move || {
         let cors = Cors::permissive();
@@ -132,6 +134,7 @@ async fn main() -> std::io::Result<()> {
         let llm_cache = llm_cache.clone();
         let history_store = history_store.clone();
         let asset_manifest = asset_manifest.clone();
+        let casino_catalog = casino_catalog.clone();
 
         App::new()
             .wrap(cors)
@@ -143,6 +146,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(llm_cache))
             .app_data(web::Data::new(history_store))
             .app_data(web::Data::new(asset_manifest))
+            .app_data(web::Data::new(casino_catalog))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.5: Meta-Orchestrator registration
             // Intelligence endpoints — LLM-backed (Ollama byebut-mistral).
             // OJO: van ANTES de configure_routes — el scope "/api/v1/game-dev"

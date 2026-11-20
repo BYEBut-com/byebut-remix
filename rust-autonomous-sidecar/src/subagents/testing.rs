@@ -327,12 +327,37 @@ impl Subagent for UnitTestAgent {
         };
 
         let command_display = format!("{} {}", prog, args.join(" "));
-        match run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs)) {
+        let mut run_result =
+            run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs));
+        // Auto-fallback Windows: `cargo test` sin target selection
+        // recompila los bins del crate; si este mismo sidecar está
+        // corriendo, su .exe está lockeado y el build falla con
+        // "os error 5 / Acceso denegado" (visto en goal b43fc0da,
+        // 2026-11-19). Reintentar una vez con `--lib` — no compila bins.
+        let mut retried_lib = false;
+        if let Ok(ref r) = run_result {
+            let lock_signature = r.combined_tail.contains("os error 5")
+                || r.combined_tail.contains("Acceso denegado")
+                || (r.combined_tail.contains("failed to remove file")
+                    && r.combined_tail.contains(".exe"));
+            let already_scoped = args.iter().any(|a| a == "--lib" || a == "--test");
+            if lock_signature && prog == "cargo" && !already_scoped && r.exit_code != Some(0) {
+                let mut retry_args: Vec<String> = vec!["test".to_string(), "--lib".to_string()];
+                if let Some(pos) = args.iter().position(|a| a == "--") {
+                    retry_args.extend(args[pos..].iter().cloned());
+                }
+                run_result =
+                    run_test_command(&dir, &prog, &retry_args, Duration::from_secs(timeout_secs));
+                retried_lib = true;
+            }
+        }
+        match run_result {
             Ok(run) => {
                 let passed = run.exit_code == Some(0) && !run.timed_out;
                 let result = serde_json::json!({
                     "simulated": false,
                     "ecosystem_command": command_display,
+                    "retried_with_lib": retried_lib,
                     "working_dir": dir.display().to_string(),
                     "exit_code": run.exit_code,
                     "timed_out": run.timed_out,

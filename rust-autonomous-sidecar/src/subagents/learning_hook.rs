@@ -89,6 +89,7 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
         "agent_name": agent_name,
         "agent_domain": "swarm",
         "task_type": task.task_type,
+        "repo": crate::repo_scope::resolved_repo(task),
         "insight": extract_insight(result),
         "tags": ["subagent", "orchestrator", agent_name],
     });

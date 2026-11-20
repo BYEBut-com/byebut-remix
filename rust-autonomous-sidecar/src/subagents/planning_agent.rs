@@ -419,6 +419,106 @@ Goal: {goal}"
             .collect()
     }
 
+    /// Clasificación determinista del tipo de goal. Los goals de
+    /// contenido/ops/auditoría no deben heredar el template de código
+    /// (CodeGenerationAgent + UnitTestAgent) — visto en goals 5f7f4861,
+    /// d0d36f16 y e5b393c5 (2026-11-19): plan boilerplate + writes sobre
+    /// directorios + suite de tests irrelevante.
+    fn classify_goal_type(goal: &str) -> &'static str {
+        let t = goal.to_lowercase();
+        const NONCODE: &[&str] = &[
+            "markdown", "llms.txt", "llms-full", "sitemap", "seo", "aeo",
+            "documento", "document", "informe", "report", "redactar",
+            "copy", "contenido", "content", "blog", "artículo", "articulo",
+            "métrica", "metrica", "metricas", "metrics", "kpi",
+            "auditoría", "auditoria", "audit", "investig", "research",
+            "analizar sitio", "analizar el sitio", "analizar landing",
+            "propuesta", "proposal", "resumen", "summary",
+        ];
+        if NONCODE.iter().any(|k| t.contains(k)) {
+            "noncode"
+        } else {
+            "code"
+        }
+    }
+
+    /// Descomposición para goals no-code: agentes de contenido/análisis,
+    /// nunca CodeGenerationAgent ni UnitTestAgent.
+    fn decompose_goal_nocode(&self, goal: &str, _domain: &str) -> Vec<PlannedStep> {
+        let t = goal.to_lowercase();
+        let short: String = t.chars().take(80).collect();
+        let mut specs: Vec<(String, String, &'static str, f64, &'static str)> = vec![
+            (
+                format!("Analizar requerimientos y contexto: {}", short),
+                format!(
+                    "Descomponer el objetivo '{}' en unidades ejecutables y validar supuestos.",
+                    goal
+                ),
+                "RepoInspectorAgent",
+                1.0,
+                "high",
+            ),
+        ];
+        const NONCODE_INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
+            (&["markdown", "llms", "sitemap", "documento", "document", "informe", "report", "redactar", "contenido", "content", "blog", "artículo", "articulo", "propuesta", "proposal", "resumen", "summary"], "Redactar/actualizar artefactos de contenido", "DocumentationAgent", 2.0, "high"),
+            (&["métrica", "metrica", "metricas", "metrics", "kpi", "instrument", "telemetry", "tracking"], "Implementar instrumentación de métricas", "CodeGenerationAgent", 3.0, "high"),
+            (&["seo", "aeo", "posicionamiento", "visibilidad", "agentes ia", "ai agents"], "Optimizar visibilidad para agentes/motores de respuesta", "InsightsAgent", 2.0, "medium"),
+            (&["auditoría", "auditoria", "audit", "investig", "research", "analizar"], "Auditar/investigar y reportar hallazgos", "WebSearchAgent", 2.0, "high"),
+        ];
+        let mut seen_codegen = false;
+        for (keys, title, agent, hours, prio) in NONCODE_INTENTS {
+            if keys.iter().any(|k| t.contains(k)) {
+                // Un solo step de codegen — la instrumentación de métricas
+                // sí es código, pero va con allowed_files inferidos.
+                if *agent == "CodeGenerationAgent" {
+                    if seen_codegen {
+                        continue;
+                    }
+                    seen_codegen = true;
+                }
+                specs.push((
+                    format!("{}: {}", title, short),
+                    format!("{}. Objetivo: '{}'.", title, goal),
+                    agent,
+                    *hours,
+                    prio,
+                ));
+            }
+        }
+        if specs.len() == 1 {
+            specs.push((
+                format!("Ejecutar objetivo: {}", short),
+                format!("Ejecutar el objetivo '{}'.", goal),
+                "DocumentationAgent",
+                2.0,
+                "high",
+            ));
+        }
+        specs.push((
+            format!("Reporte final: {}", short),
+            format!("Consolidar outputs y reportar cumplimiento de '{}'.", goal),
+            "InsightsAgent",
+            0.5,
+            "low",
+        ));
+        specs
+            .iter()
+            .enumerate()
+            .map(|(i, (title, desc, agent, hours, prio))| PlannedStep {
+                step_id: format!("noncode_step_{}", i + 1),
+                step_number: i + 1,
+                title: title.clone(),
+                description: desc.clone(),
+                assigned_agent: agent.to_string(),
+                estimated_duration_hours: *hours,
+                estimated_cost_usd: 0.0,
+                dependencies: Vec::new(),
+                priority: prio.to_string(),
+                acceptance_criteria: Vec::new(),
+            })
+            .collect()
+    }
+
     /// Descomponer el goal en pasos
     fn decompose_goal(&self, goal: &str, domain: &str) -> Vec<PlannedStep> {
         let _lower = goal.to_ascii_lowercase();
@@ -1049,9 +1149,21 @@ Goal: {goal}"
             None => match mode.as_str() {
                 "llm" => match self.llm_decompose(&request.goal, &domain).await {
                     Some(steps) if !steps.is_empty() => steps,
-                    _ => self.decompose_goal_fast(&request.goal, &domain),
+                    _ => {
+                        if Self::classify_goal_type(&request.goal) == "noncode" {
+                            self.decompose_goal_nocode(&request.goal, &domain)
+                        } else {
+                            self.decompose_goal_fast(&request.goal, &domain)
+                        }
+                    }
                 },
-                _ => self.decompose_goal_fast(&request.goal, &domain),
+                _ => {
+                    if Self::classify_goal_type(&request.goal) == "noncode" {
+                        self.decompose_goal_nocode(&request.goal, &domain)
+                    } else {
+                        self.decompose_goal_fast(&request.goal, &domain)
+                    }
+                }
             },
         };
         // Alinear assigned_agent con el registry real del orchestrator

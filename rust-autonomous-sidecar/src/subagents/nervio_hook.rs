@@ -333,6 +333,7 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
         "error": result.error,
         "agent_name_param": task.agent_name,
         "nervio_cell": cell_for(task),
+        "repo": crate::repo_scope::resolved_repo(task),
     });
     let payload = json!({
         "from": "hook:autonomous",

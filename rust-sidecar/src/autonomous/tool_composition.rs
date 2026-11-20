@@ -155,6 +155,16 @@ impl Default for ToolCompositionConfig {
     }
 }
 
+/// Executor real de una tool: recibe los parámetros del ToolCall y
+/// devuelve el resultado. Async para poder consultar estado del sidecar.
+pub type ToolExecutor = Arc<
+    dyn Fn(
+            HashMap<String, serde_json::Value>,
+        ) -> futures::future::BoxFuture<'static, Result<serde_json::Value>>
+        + Send
+        + Sync,
+>;
+
 /// Tool composition engine
 pub struct ToolCompositionEngine {
     config: ToolCompositionConfig,
@@ -162,6 +172,7 @@ pub struct ToolCompositionEngine {
     tools: Arc<RwLock<HashMap<String, Tool>>>,
     compositions: Arc<RwLock<HashMap<String, FunctionComposition>>>,
     execution_cache: Arc<RwLock<HashMap<String, ToolExecutionResult>>>,
+    executors: Arc<RwLock<HashMap<String, ToolExecutor>>>,
 }
 
 impl ToolCompositionEngine {
@@ -172,7 +183,27 @@ impl ToolCompositionEngine {
             tools: Arc::new(RwLock::new(HashMap::new())),
             compositions: Arc::new(RwLock::new(HashMap::new())),
             execution_cache: Arc::new(RwLock::new(HashMap::new())),
+            executors: Arc::new(RwLock::new(HashMap::new())),
         }
+    }
+
+    /// Register a real executor for a tool_id. Tools without an executor
+    /// fail honestly at execution time (no simulated success).
+    pub async fn register_executor(&self, tool_id: &str, executor: ToolExecutor) {
+        self.executors
+            .write()
+            .await
+            .insert(tool_id.to_string(), executor);
+    }
+
+    /// Tool ids que tienen executor real registrado.
+    pub async fn executor_ids(&self) -> Vec<String> {
+        self.executors.read().await.keys().cloned().collect()
+    }
+
+    /// Snapshot de las tools registradas (API/discovery).
+    pub async fn tools_public(&self) -> HashMap<String, Tool> {
+        self.tools.read().await.clone()
     }
 
     /// Register a tool
@@ -259,55 +290,26 @@ impl ToolCompositionEngine {
         Ok(())
     }
 
-    /// Internal tool execution (simulated)
+    /// Internal tool execution — usa el executor real registrado para el
+    /// tool_id. Sin executor → error honesto (nada de éxito simulado).
     async fn execute_tool_internal(
         &self,
         tool: &Tool,
-        _call: &ToolCall,
+        call: &ToolCall,
     ) -> Result<serde_json::Value> {
-        // In a real implementation, this would actually execute the tool
-        // For now, we simulate execution based on tool category
-        match tool.category {
-            ToolCategory::FileSystem => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "file_system",
-                "result": "File operation completed"
-            })),
-            ToolCategory::Network => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "network",
-                "result": "Network request completed"
-            })),
-            ToolCategory::Database => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "database",
-                "result": "Database query completed"
-            })),
-            ToolCategory::CodeAnalysis => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "code_analysis",
-                "result": "Code analysis completed"
-            })),
-            ToolCategory::CodeGeneration => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "code_generation",
-                "result": "Code generated"
-            })),
-            ToolCategory::Testing => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "testing",
-                "result": "Tests executed"
-            })),
-            ToolCategory::Security => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "security",
-                "result": "Security check completed"
-            })),
-            ToolCategory::Utility => Ok(serde_json::json!({
-                "status": "success",
-                "operation": "utility",
-                "result": "Utility operation completed"
-            })),
+        let executor = self
+            .executors
+            .read()
+            .await
+            .get(&call.tool_id)
+            .cloned();
+
+        match executor {
+            Some(exec) => exec(call.parameters.clone()).await,
+            None => Err(SidecarError::validation(format!(
+                "Tool '{}' ({}) has no real executor registered — simulated execution removed",
+                tool.name, call.tool_id
+            ))),
         }
     }
 

@@ -170,14 +170,12 @@ impl WhisperEngine {
         let mut samples = samples;
         samples.truncate(m::N_SAMPLES);
         samples.resize(m::N_SAMPLES, 0.0);
-        let audio_tensor = Tensor::from_vec(samples, (1, m::N_SAMPLES), &self.device)
-            .context("Failed to create audio tensor")?;
         let mel_filters = parse_mel_filters(include_bytes!("melfilters.bytes"))?;
         anyhow::ensure!(
             mel_filters.len() == config.num_mel_bins * (m::N_FFT / 2 + 1),
             "Whisper mel filter asset does not match the model configuration"
         );
-        let mel = audio::pcm_to_mel(config, &audio_tensor.to_vec1::<f32>()?, &mel_filters);
+        let mel = audio::pcm_to_mel(config, &samples, &mel_filters);
         anyhow::ensure!(
             mel.len() % config.num_mel_bins == 0,
             "Whisper mel spectrogram has an invalid shape"
@@ -185,6 +183,14 @@ impl WhisperEngine {
         let mel_frames = mel.len() / config.num_mel_bins;
         let mel_tensor = Tensor::from_vec(mel, (1, config.num_mel_bins, mel_frames), &self.device)
             .context("Failed to create mel tensor")?;
+        // pcm_to_mel paddea a multiplo de 1500 + 1500 extra (4500 frames
+        // para 30s de audio) — el encoder espera <= N_FRAMES (3000)
+        // porque tras conv stride-2 quedan 1500 pasos posicionales.
+        let mel_tensor = if mel_frames > m::N_FRAMES {
+            mel_tensor.narrow(2, 0, m::N_FRAMES)?
+        } else {
+            mel_tensor
+        };
 
         let model = self.model.as_mut().context("Whisper model not loaded")?;
         let audio_features = model

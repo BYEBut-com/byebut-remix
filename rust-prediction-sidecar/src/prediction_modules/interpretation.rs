@@ -40,7 +40,7 @@ impl Default for OllamaConfig {
     fn default() -> Self {
         Self {
             base_url: std::env::var("BYEBUT_OLLAMA_URL")
-                .unwrap_or_else(|_| "http://localhost:11434".to_string())
+                .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string())
                 .trim_end_matches('/')
                 .to_string(),
             model: std::env::var("BYEBUT_OLLAMA_MODEL")
@@ -63,7 +63,27 @@ const CRITIQUE_PROMPT: &str = "Ahora actuá como revisor crítico. Evaluá la in
 
 /// Punto de entrada: interpreta las fuentes para una query.
 pub async fn interpret(query: &str, sources: &[DataSource]) -> InterpretationResult {
-    let config = OllamaConfig::default();
+    interpret_with_config(query, sources, OllamaConfig::default()).await
+}
+
+/// Interpretación con configuración explícita (timeout/tokens acotados
+/// para callers con presupuesto de tiempo, p.ej. strategic-query deep).
+pub(crate) async fn interpret_with_config(
+    query: &str,
+    sources: &[DataSource],
+    config: OllamaConfig,
+) -> InterpretationResult {
+    interpret_opts(query, sources, config, true).await
+}
+
+/// Variante con control de pasadas: `do_critique=false` salta la segunda
+/// pasada (autocrítica) — para fallbacks con presupuesto ajustado.
+pub(crate) async fn interpret_opts(
+    query: &str,
+    sources: &[DataSource],
+    config: OllamaConfig,
+    do_critique: bool,
+) -> InterpretationResult {
     let internal = load_internal_context(query);
 
     // Sin evidencia ni conocimiento interno no hay nada que interpretar
@@ -113,14 +133,18 @@ pub async fn interpret(query: &str, sources: &[DataSource]) -> InterpretationRes
         }
     };
 
-    // Segunda pasada: autocrítica de coherencia
-    let critique_prompt = format!(
-        "Consulta original: {}\n\nINTERPRETACIÓN GENERADA:\n{}\n\n{}",
-        query, synthesis, CRITIQUE_PROMPT
-    );
-    let self_critique = ollama_generate(&config, SYSTEM_PROMPT, &critique_prompt)
-        .await
-        .unwrap_or_else(|_| "(autocrítica no disponible)".to_string());
+    // Segunda pasada: autocrítica de coherencia (opcional)
+    let self_critique = if do_critique {
+        let critique_prompt = format!(
+            "Consulta original: {}\n\nINTERPRETACIÓN GENERADA:\n{}\n\n{}",
+            query, synthesis, CRITIQUE_PROMPT
+        );
+        ollama_generate(&config, SYSTEM_PROMPT, &critique_prompt)
+            .await
+            .unwrap_or_else(|_| "(autocrítica no disponible)".to_string())
+    } else {
+        String::new()
+    };
 
     InterpretationResult {
         synthesis,
@@ -259,6 +283,17 @@ pub fn record_learning(
     result: &InterpretationResult,
     sources_count: usize,
 ) -> Result<(), String> {
+    record_learning_scoped(query, result, sources_count, None)
+}
+
+/// Igual que `record_learning` pero con repo explícito (namespacing
+/// multi-repo: `None` → `repo_tag()` del deployment).
+pub fn record_learning_scoped(
+    query: &str,
+    result: &InterpretationResult,
+    sources_count: usize,
+    repo: Option<&str>,
+) -> Result<(), String> {
     if result.degraded.is_some() || result.synthesis.trim().is_empty() {
         return Ok(());
     }
@@ -279,6 +314,7 @@ pub fn record_learning(
     );
     entry.confidence = 0.55;
     entry.source = "automated".to_string();
+    entry.repo = repo.map(String::from);
     entry.metadata = serde_json::json!({
         "type": "research_learning",
         "sources_retrieved": sources_count,
@@ -298,7 +334,7 @@ struct InternalExample {
 
 /// Carga ejemplos del dataset canónico de ByeBut y recupera los más relevantes
 /// por keyword overlap con la query. Path: <workspace>/.agents/training/canonical
-fn load_internal_context(query: &str) -> String {
+pub(crate) fn load_internal_context(query: &str) -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join(".agents")
@@ -334,23 +370,27 @@ fn load_examples(dir: &Path) -> Vec<InternalExample> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return examples;
     };
+    // Repo namespacing: el contexto interno solo ve records del repo local
+    // (records de otro repo no deben influir la interpretación de este
+    // deployment — misma regla que CanonicalDataset::load).
+    let local_repo = rust_shared_modules::learning::repo_tag();
 
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
             if let Ok(sub) = std::fs::read_dir(&path) {
                 for sub_entry in sub.flatten() {
-                    collect_jsonl(&sub_entry.path(), &mut examples);
+                    collect_jsonl(&sub_entry.path(), &mut examples, &local_repo);
                 }
             }
         } else {
-            collect_jsonl(&path, &mut examples);
+            collect_jsonl(&path, &mut examples, &local_repo);
         }
     }
     examples
 }
 
-fn collect_jsonl(path: &Path, examples: &mut Vec<InternalExample>) {
+fn collect_jsonl(path: &Path, examples: &mut Vec<InternalExample>, local_repo: &str) {
     if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
         return;
     }
@@ -362,8 +402,16 @@ fn collect_jsonl(path: &Path, examples: &mut Vec<InternalExample>) {
         if line.is_empty() {
             continue;
         }
-        let text = serde_json::from_str::<serde_json::Value>(line)
-            .ok()
+        let parsed = serde_json::from_str::<serde_json::Value>(line).ok();
+        // Repo filter: solo records parseables de OTRO repo se excluyen;
+        // líneas no-JSON conservan el comportamiento histórico (texto crudo).
+        if let Some(v) = &parsed {
+            if rust_shared_modules::learning::record_repo(v) != local_repo {
+                continue;
+            }
+        }
+        let text = parsed
+            .as_ref()
             .and_then(|v| {
                 [
                     "query",

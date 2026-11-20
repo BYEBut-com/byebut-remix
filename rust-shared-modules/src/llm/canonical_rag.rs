@@ -100,6 +100,13 @@ struct RawRecord {
     prompt: Option<String>,
     #[serde(default)]
     response: Option<String>,
+    // Repo namespacing (2026-11-19): records de OTRO repo comparten el
+    // dataset canónico pero no deben entrar al RAG de este deployment.
+    // Ausente = DEFAULT_REPO (todo el histórico es de ByeBut).
+    #[serde(default)]
+    repo: Option<String>,
+    #[serde(default)]
+    metadata: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -136,6 +143,12 @@ impl CanonicalDataset {
         files.sort();
 
         let mut examples = Vec::new();
+        // Repo namespacing: solo se indexan records del repo local
+        // (BYEBUT_REPO o default "byebut-remix"). Records sin `repo` son
+        // legacy ByeBut → pasan; records de otro repo quedan afuera —
+        // así el aprendizaje de ssgrok-workspace no contamina el RAG
+        // de ByeBut aunque compartan el directorio canónico.
+        let local_repo = crate::learning::repo_tag();
         for file in &files {
             let content = fs::read_to_string(file)
                 .map_err(|e| format!("Error leyendo {}: {}", file.display(), e))?;
@@ -147,6 +160,20 @@ impl CanonicalDataset {
                 let Ok(record) = serde_json::from_str::<RawRecord>(line) else {
                     continue; // líneas no-JSON o schemas no soportados se omiten
                 };
+                let meta_repo = record
+                    .metadata
+                    .as_ref()
+                    .and_then(|m| m.get("repo"))
+                    .and_then(|r| r.as_str());
+                let record_repo = record
+                    .repo
+                    .as_deref()
+                    .or(meta_repo)
+                    .and_then(crate::learning::sanitize_repo)
+                    .unwrap_or_else(|| crate::learning::DEFAULT_REPO.to_string());
+                if record_repo != local_repo {
+                    continue;
+                }
                 // Schema 1: SFT {input.query, expected_output}
                 if let (Some(input), Some(output)) = (&record.input, &record.expected_output)
                 {

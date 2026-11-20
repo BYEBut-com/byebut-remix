@@ -380,6 +380,7 @@ impl Subagent for PredictionValidationAgent {
                             output,
                             domain: Some("repo:predictor_validation".to_string()),
                             source_agent: Some("PredictionValidationAgent".to_string()),
+                            repo: Some(crate::repo_scope::resolved_repo(task)),
                         };
                         if super::self_training::append_example(&req).is_ok() {
                             dataset_ingested += 1;

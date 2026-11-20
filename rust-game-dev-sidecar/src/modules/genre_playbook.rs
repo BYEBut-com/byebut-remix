@@ -44,6 +44,20 @@ pub fn recommended_ops(genre: &str) -> Vec<PostOp> {
         ];
     }
 
+    // Casino games: fondos/UI sobre chroma magenta + trim. Los symbol
+    // sheets van con slice_grid EXPLÍCITO del caller (el playbook no
+    // inventa cols/rows — mismo criterio que tiles).
+    if has(&["casino", "slot", "slots", "roulette", "crash", "gambling"]) {
+        return vec![
+            PostOp::ChromaKey {
+                color: Some("#FF00FF".to_string()),
+                tolerance: Some(60),
+                despill: Some(true),
+            },
+            PostOp::Trim,
+        ];
+    }
+
     // Platformer / Roguelike / Card / UI / Isometric: el playbook solo
     // garantiza assets limpios (trim de alpha residual). Tiles, slices y
     // resizes son decisión del engine/caller → ops explícitas.
@@ -95,6 +109,20 @@ mod tests {
         let ops = recommended_ops("platformer");
         assert_eq!(ops.len(), 1);
         assert!(matches!(ops[0], PostOp::Trim));
+    }
+
+    #[test]
+    fn casino_genre_gets_magenta_chroma_and_trim() {
+        for g in ["casino slots", "roulette table", "crash game", "gambling ui"] {
+            let ops = recommended_ops(g);
+            assert_eq!(ops.len(), 2, "{g}");
+            match &ops[0] {
+                PostOp::ChromaKey { color, .. } => {
+                    assert_eq!(color.as_deref(), Some("#FF00FF"));
+                }
+                _ => panic!("expected chroma_key for {g}"),
+            }
+        }
     }
 
     #[test]

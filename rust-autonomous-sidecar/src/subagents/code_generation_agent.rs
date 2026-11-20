@@ -138,7 +138,7 @@ impl CodeGenerationAgent {
             let permission = request
                 .allowed_files
                 .iter()
-                .find(|allowed| allowed.path == file.path)
+                .find(|allowed| normalize_llm_path(&allowed.path) == file.path)
                 .ok_or_else(|| format!("La ruta {} dejó de estar autorizada", file.path))?;
             let result = self
                 .writer
@@ -164,6 +164,9 @@ impl CodeGenerationAgent {
                 "mode": permission.mode,
             }));
         }
+
+        super::codegen_verifier::verify_written_files(&written_contents)
+            .map_err(|e| format!("Verificación post-escritura falló: {e}"))?;
 
         Ok((
             serde_json::json!({ "files": written }),
@@ -324,6 +327,26 @@ fn normalize_json_response(output: &str) -> Result<String, String> {
 /// Formato alternativo delimitado para modelos chicos:
 /// `###FILE <path>` ... `###ENDFILE`. Evita el escape JSON de strings con
 /// saltos de línea y comillas, que los modelos de ~7B manejan mal.
+/// Normaliza un path proveniente del LLM para comparación contra la
+/// allowlist: backslash→slash, trim, y strip de caracteres invisibles
+/// (zero-width spaces, BOM, soft hyphen) que el modelo escupe sin que se
+/// vean en logs.
+fn normalize_llm_path(path: &str) -> String {
+    path.replace('\\', "/")
+        .trim()
+        .chars()
+        .filter(|c| {
+            !matches!(
+                *c,
+                '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'
+                    | '\u{FEFF}'
+            )
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
 fn parse_delimited_files(output: &str) -> Result<Vec<GeneratedCodeFile>, String> {
     let mut files = Vec::new();
     let mut rest = output;
@@ -368,7 +391,7 @@ pub fn parse_generated_files(
     }
 
     validate_allowed_files(allowed_files)?;
-    let parsed_files: Vec<GeneratedCodeFile> =
+    let mut parsed_files: Vec<GeneratedCodeFile> =
         match serde_json::from_str::<GeneratedCodeResponse>(output) {
             Ok(parsed) => parsed.files,
             Err(_) => match parse_delimited_files(output) {
@@ -400,19 +423,32 @@ pub fn parse_generated_files(
         ));
     }
 
-    let allowed_paths: HashSet<&str> = allowed_files
-        .iter()
-        .map(|permission| permission.path.as_str())
-        .collect();
+    // Normalizar paths una sola vez: en Windows el LLM puede emitir
+    // `dir\\file.rs`, espacios residuales o caracteres zero-width
+    // invisibles (U+200B/FEFF — el modelo "piensa" en markdown y escupe
+    // tokens invisibles) y el HashSet exacto de allowlist falla aunque
+    // el path se vea idéntico (visto en pipeline repair-md-routes-002/003,
+    // 2026-11-19).
+    for f in &mut parsed_files {
+        f.path = normalize_llm_path(&f.path);
+    }
+
+    // Los paths de la allowlist también se normalizan (mismo criterio
+    // que parsed_files) para que `dir/file` == `dir\\file`.
+    let normalized_allowed: Vec<String> =
+        allowed_files.iter().map(|p| normalize_llm_path(&p.path)).collect();
+    let allowed_paths: HashSet<&str> = normalized_allowed.iter().map(|s| s.as_str()).collect();
     let mut returned_paths = HashSet::new();
     let mut total_bytes = 0usize;
 
     for file in &parsed_files {
         validate_relative_path(&file.path)?;
         if !allowed_paths.contains(file.path.as_str()) {
+            // {:?} expone bytes/invisibles que el path "se ve igual"
+            // pero no matchea la allowlist (diagnóstico LLM paths).
             return Err(format!(
-                "Ollama solicitó una ruta que no está en la allowlist: {}",
-                file.path
+                "Ollama solicitó una ruta que no está en la allowlist: {:?} (permitidas: {:?})",
+                file.path, normalized_allowed
             ));
         }
         if !returned_paths.insert(file.path.as_str()) {

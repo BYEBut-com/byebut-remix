@@ -326,7 +326,7 @@ Sin texto extra. Solo JSON array."#,
             // Create data source for Ollama prediction
             let data_source = DataSource {
                 name: "Ollama (byebut-mistral:latest)".to_string(),
-                url: "http://127.0.0.1:11434/api/generate".to_string(),
+                url: format!("{}/api/generate", ollama_base()),
                 retrieval_date: Utc::now(),
                 data_points: vec![
                     format!("model: byebut-mistral:latest"),
@@ -508,9 +508,7 @@ Sin texto extra. Solo JSON array."#,
                 (prediction.confidence_pct / 100.0).clamp(0.0, 1.0),
             ));
         }
-        if let Ok(mut map) = crate::prediction_modules::validation::dimension_registry().write() {
-            map.insert(prediction.id, ids);
-        }
+        crate::prediction_modules::validation::register_prediction_dimensions(prediction.id, ids);
     }
 
     fn store_predictions_batch(
@@ -1818,8 +1816,19 @@ mod orchestrator_tests {
 // OLLAMA INTEGRATION (para potenciar predicciones con modelo fine-tuneado)
 // ============================================================================
 
+/// Base URL del backend LLM — BYEBUT_OLLAMA_URL > OLLAMA_URL > Ollama local.
+/// Permite apuntar al rust-llm-sidecar (:8092) sin tocar código.
+fn ollama_base() -> String {
+    std::env::var("BYEBUT_OLLAMA_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .map(|u| u.trim().trim_end_matches('/').to_string())
+        .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())
+}
+
 async fn check_ollama() -> bool {
-    match reqwest::get("http://127.0.0.1:11434/api/tags").await {
+    match reqwest::get(format!("{}/api/tags", ollama_base())).await {
         Ok(response) => response.status().is_success(),
         Err(_) => false,
     }
@@ -1832,7 +1841,7 @@ async fn generate_with_ollama(prompt: &str) -> Result<String, String> {
         .map_err(|e| format!("Error creando cliente HTTP: {}", e))?;
 
     let response = client
-        .post("http://127.0.0.1:11434/api/generate")
+        .post(format!("{}/api/generate", ollama_base()))
         .json(&serde_json::json!({
             "model": "byebut-mistral:latest",
             "prompt": prompt,

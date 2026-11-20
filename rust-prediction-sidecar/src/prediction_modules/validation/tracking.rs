@@ -562,10 +562,92 @@ impl PredictionTrackingSystem {
 /// el `PredictionTrackingSystem` es compartido (Arc), pero el mapa de ids
 /// debe serlo también o el feedback caería en otro worker y no encontraría
 /// las dimensiones a actualizar.
+///
+/// Persistencia: `.agents/state/dimension_registry.json` — sin esto, cada
+/// restart borraba el mapa y `actualize_tracked` devolvía 0 silenciosamente
+/// (causa raíz de las ~1.300 predicciones `prediction_engine:*` sin
+/// actual_value en Postgres, diagnosticado 2026-11-19).
 pub fn dimension_registry() -> &'static RwLock<HashMap<Uuid, Vec<Uuid>>> {
     static REGISTRY: std::sync::OnceLock<RwLock<HashMap<Uuid, Vec<Uuid>>>> =
         std::sync::OnceLock::new();
     REGISTRY.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+/// Path del store JSON del registry (mismo patrón que ensemble_weights).
+fn registry_store_path() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents")
+        .join("state")
+        .join("dimension_registry.json")
+}
+
+/// Carga el registry persistido a memoria. Idempotente — llama una vez al
+/// boot. Devuelve cuántas predicciones restauró.
+pub fn load_dimension_registry() -> usize {
+    let path = registry_store_path();
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return 0;
+    };
+    let Ok(map) = serde_json::from_str::<HashMap<String, Vec<String>>>(&content) else {
+        return 0;
+    };
+    let mut registry = match dimension_registry().write() {
+        Ok(r) => r,
+        Err(_) => return 0,
+    };
+    let mut loaded = 0usize;
+    for (pid_str, tids) in map {
+        let Ok(pid) = Uuid::parse_str(&pid_str) else {
+            continue;
+        };
+        let ids: Vec<Uuid> = tids
+            .iter()
+            .filter_map(|t| Uuid::parse_str(t).ok())
+            .collect();
+        if !ids.is_empty() {
+            registry.insert(pid, ids);
+            loaded += 1;
+        }
+    }
+    loaded
+}
+
+/// Persiste el registry completo a JSON. Llamar después de cada insert —
+/// el volumen es bajo (3 UUIDs por predicción) y el write es atómico-ish
+/// (write directo; un crash a mitad de write se recupera con el archivo
+/// anterior o se ignora por parse error).
+pub fn persist_dimension_registry() {
+    let path = registry_store_path();
+    let registry = match dimension_registry().read() {
+        Ok(r) => r,
+        Err(_) => return,
+    };
+    let map: HashMap<String, Vec<String>> = registry
+        .iter()
+        .map(|(k, v)| {
+            (
+                k.to_string(),
+                v.iter().map(|u| u.to_string()).collect(),
+            )
+        })
+        .collect();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string(&map) {
+        let _ = std::fs::write(&path, json);
+    }
+}
+
+/// Registra los ids de tracking de una predicción y persiste el registry.
+/// Wrapper conveniente para los dos call-sites (predictions.rs y
+/// unified_engine.rs).
+pub fn register_prediction_dimensions(prediction_id: Uuid, tracking_ids: Vec<Uuid>) {
+    if let Ok(mut map) = dimension_registry().write() {
+        map.insert(prediction_id, tracking_ids);
+    }
+    persist_dimension_registry();
 }
 
 /// Fila persistida para sqlx::query_as (decode por nombre de columna)

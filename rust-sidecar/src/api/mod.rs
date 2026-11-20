@@ -7,6 +7,9 @@
 //! - Common middleware for auth, validation, error handling
 //! - Consistent error codes and HTTP status codes
 
+pub mod ab_testing; // A/B Testing Engine API (2026-11-18 WIRE_IT)
+pub mod tool_composition; // Tool Composition Engine API (2026-11-18 WIRE_IT: executors reales)
+pub mod studio_generators; // Studio generators API: cicd/docker/logging/git-hook (2026-11-18 WIRE_IT)
 pub mod agent;
 pub mod agent_learning;
 pub mod ai;

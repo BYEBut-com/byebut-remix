@@ -1013,6 +1013,9 @@ async fn publish_repair_event(event_name: &str, task_id: &str, payload: Value) {
     let mut ev = rust_shared_modules::events::AgentEvent::new(event_name, "service-guardian");
     ev.task_id = Some(task_id.to_string());
     ev.task_type = Some("service_guardian".to_string());
+    // Eventos de infraestructura del deployment → repo local
+    // (BYEBUT_REPO → "byebut-remix"), no "unscoped".
+    ev.repo = Some(rust_shared_modules::learning::repo_tag());
     ev.payload = payload;
     let _ = tokio::time::timeout(
         Duration::from_secs(5),

@@ -113,6 +113,15 @@ pub fn plan_to_pipeline_steps(
         return Vec::new();
     };
     let base_params = step_parameters.cloned().unwrap_or_default();
+    // Raíz del workspace: los agentes resuelven `target_path`/`repo`
+    // relativos contra el CWD del proceso (rust-autonomous-sidecar/), no
+    // contra la raíz del repo — un "rust-autonomous-sidecar" pelado
+    // buscaba en rust-autonomous-sidecar/rust-autonomous-sidecar y
+    // CodeAnalysisAgent reportaba 0 archivos (goal b43fc0da, 2026-11-19).
+    let repo_root = std::fs::canonicalize(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+    )
+    .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."));
 
     steps
         .iter()
@@ -181,6 +190,27 @@ pub fn plan_to_pipeline_steps(
                     .entry("timeout_secs".to_string())
                     .or_insert(serde_json::json!(600));
             }
+            // RepoInspectorAgent exige parameters.pattern — sin él falla
+            // en 0ms (visto en goal d2d11ca8, 2026-11-19). Se infiere del
+            // goal/step: primero strings entre comillas/backticks, después
+            // tokens con pinta de archivo (contienen '.'), que es lo que
+            // un goal de auditoría normalmente nombra ("llms.txt",
+            // "sitemap.ts").
+            if agent_name.as_deref() == Some("RepoInspectorAgent")
+                && !parameters.contains_key("pattern")
+            {
+                let goal_text = plan
+                    .get("goal")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let desc_text = step
+                    .get("description")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if let Some(pat) = infer_inspector_pattern(goal_text, desc_text) {
+                    parameters.insert("pattern".to_string(), serde_json::json!(pat));
+                }
+            }
             if agent_name.as_deref() == Some("CodeGenerationAgent") {
                 let instruction = parameters
                     .get("instruction")
@@ -235,6 +265,30 @@ pub fn plan_to_pipeline_steps(
                 }
                 parameters = codegen_params;
             }
+            // Absolutizar paths contra el workspace root: `repo` y
+            // `target_path` relativos se anclan acá para que todos los
+            // agentes resuelvan el mismo árbol sin depender del CWD del
+            // proceso (ver repo_root arriba). Corre DESPUÉS de los
+            // bloques por-agente para cubrir también valores inferidos
+            // (p.ej. infer_crate_dir en UnitTestAgent).
+            for key in ["repo", "target_path"] {
+                if let Some(rel) = parameters
+                    .get(key)
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string())
+                {
+                    let p = std::path::Path::new(&rel);
+                    if !p.is_absolute() {
+                        let abs = repo_root.join(p);
+                        // canonicalize() en Windows devuelve rutas verbatim
+                        // (\\?\C:\...) que rompen comparaciones de strings
+                        // en los agentes — recortar el prefijo.
+                        let s = abs.to_string_lossy().to_string();
+                        let s = s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string();
+                        parameters.insert(key.to_string(), serde_json::json!(s));
+                    }
+                }
+            }
             PipelineStepRequest {
                 task_id: step_id.or_else(|| Some(format!("{base_id}-step-{i}"))),
                 agent_name,
@@ -274,11 +328,18 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         {
             continue;
         }
-        let looks_like_path = token.contains('/') || {
-            token.rsplit('.').next().map(|e| EXTS.contains(&e)).unwrap_or(false)
-                && token.rsplit('.').nth(1).map(|n| !n.is_empty()).unwrap_or(false)
-        };
-        if !looks_like_path {
+        // Solo archivos con extensión conocida — un token con '/' pero sin
+        // ext es un DIRECTORIO (p.ej. "landing-next/", "crate/src") y el
+        // writer falla con os error 87 al intentar crear el path (visto en
+        // goals 5f7f4861/d0d36f16/e5b393c5, 2026-11-19).
+        let last_segment = token.rsplit('/').next().unwrap_or(token);
+        let has_known_ext = last_segment
+            .rsplit('.')
+            .next()
+            .map(|e| EXTS.contains(&e))
+            .unwrap_or(false)
+            && last_segment.rsplit('.').nth(1).map(|n| !n.is_empty()).unwrap_or(false);
+        if !has_known_ext {
             continue;
         }
         if !paths.iter().any(|p| p == token) {
@@ -295,6 +356,49 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         .iter()
         .map(|p| serde_json::json!({"path": p, "mode": "Overwrite"}))
         .collect::<Vec<_>>()))
+}
+
+/// Infiere el `pattern` de RepoInspectorAgent desde el goal/step: primero
+/// contenido entre comillas/backticks (búsqueda literal), después el
+/// primer token con pinta de archivo o identificador técnico
+/// ("llms.txt", "infer_allowed_files"). Devuelve None si no hay nada
+/// razonable — el agente falla honesto en vez de buscar "*" en todo el
+/// repo.
+fn infer_inspector_pattern(goal: &str, description: &str) -> Option<String> {
+    let text = format!("{} {}", goal, description);
+    // 1) Strings entre "…" o `…` — el caller suele citar el target.
+    for quote in ['"', '`'] {
+        let mut rest = text.as_str();
+        while let Some(start) = rest.find(quote) {
+            let after = &rest[start + 1..];
+            if let Some(end) = after.find(quote) {
+                let inner = after[..end].trim();
+                if inner.len() >= 3 && !inner.contains(char::is_whitespace) {
+                    return Some(inner.to_string());
+                }
+                rest = &after[end + 1..];
+            } else {
+                break;
+            }
+        }
+    }
+    // 2) Primer token "técnico": contiene '.' (archivo) o '_' (símbolo)
+    //    y largo suficiente para no ser ruido del NLP.
+    for token in text.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '(' | ')' | ':' | '\'')) {
+        let t = token
+            .trim_matches(|c: char| c == '"' || c == '`' || c == '.' || c == '/');
+        if t.len() < 4 {
+            continue;
+        }
+        let has_dot = t.contains('.');
+        let has_underscore = t.contains('_');
+        if (has_dot || has_underscore)
+            && t.chars().all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'))
+        {
+            return Some(t.to_string());
+        }
+    }
+    None
 }
 
 /// Primer segmento tipo-crate de un path del goal ("crate/tests/x.rs" → "crate").
@@ -935,7 +1039,15 @@ mod tests {
         assert_eq!(steps[0].task_type.as_deref(), Some("plan_step"));
         assert!(steps[0].task_id.as_deref().unwrap().starts_with("g1-step_1"));
         let params = steps[0].parameters.as_ref().unwrap();
-        assert_eq!(params["target_path"], serde_json::json!("."));
+        // target_path se absolutiza contra el workspace root (fix del
+        // bug "No files analyzed" por CWD relativo, 2026-11-19).
+        let expected_root = std::fs::canonicalize(
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+        )
+        .unwrap();
+        let expected = expected_root.to_string_lossy().to_string();
+        let expected = expected.strip_prefix("\\\\?\\").unwrap_or(&expected).to_string();
+        assert_eq!(params["target_path"], serde_json::json!(expected));
         assert_eq!(params["step_title"], serde_json::json!("Analyze requirements"));
         assert_eq!(params["priority"], serde_json::json!("high"));
     }

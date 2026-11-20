@@ -15,10 +15,12 @@ pub mod agent_instinct;
 pub mod autodiscovery;
 pub mod auto_repair_agent;
 pub mod battery_hook;
+pub mod casino_game_agent;
 pub mod learning_hook;
 pub mod nervio_hook;
 pub mod chronos_agent;
 pub mod code_generation_agent;
+pub mod codegen_verifier;
 pub mod context_agent;
 pub mod context_broker;
 pub mod compiler_fix_agent;
@@ -459,6 +461,16 @@ impl AgentRegistry {
             return Some("GuardianBriefingAgent".to_string());
         }
 
+        // CasinoGameAgent — antes de los branches genéricos ("game" podría
+        // caer en creativity/codegen; "crash"/"slot" no tienen branch propio).
+        // Play-money/B2B únicamente.
+        if normalized.contains("casino") || normalized.contains("slot")
+            || normalized.contains("roulette") || normalized.contains("crash_game")
+            || normalized.contains("game_creator") || normalized.contains("slot_machine")
+        {
+            return Some("CasinoGameAgent".to_string());
+        }
+
         // Agentes de testing especializados — antes del branch genérico
         // "test" (que rutea a TestExecutionAgent/OMNI-TEST).
         // "unit" solo con límites de palabra: "community"/"opportunity"
@@ -843,6 +855,13 @@ impl SubagentOrchestrator {
         agents.insert(
             "GuardianBriefingAgent".to_string(),
             Box::new(guardian_briefing_agent::GuardianBriefingAgent),
+        );
+        // CasinoGameAgent: juegos de casino play-money/B2B — delega en
+        // rust-game-dev-sidecar:8090 /api/v1/game-dev/casino/* (motor Rust
+        // determinista, RNG provably-fair commit-reveal). Play-money only.
+        agents.insert(
+            "CasinoGameAgent".to_string(),
+            Box::new(casino_game_agent::CasinoGameAgent),
         );
 
         Self {

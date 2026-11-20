@@ -24,7 +24,9 @@ impl SupabaseTraceSink {
     /// Initialize the required tables if they don't exist
     pub async fn init_tables(&self) -> Result<()> {
         // Create swarm_decision_traces table
-        sqlx::query(
+        // NOTE: raw_sql (simple query protocol) — sqlx::query uses the
+        // extended protocol which rejects multi-statement strings.
+        sqlx::raw_sql(
             r#"
             CREATE TABLE IF NOT EXISTS swarm_decision_traces (
                 id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -53,7 +55,7 @@ impl SupabaseTraceSink {
         .context("Failed to create swarm_decision_traces table")?;
 
         // Create swarm_deviations table
-        sqlx::query(
+        sqlx::raw_sql(
             r#"
             CREATE TABLE IF NOT EXISTS swarm_deviations (
                 id TEXT PRIMARY KEY,

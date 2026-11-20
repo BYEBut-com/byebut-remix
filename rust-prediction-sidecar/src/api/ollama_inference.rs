@@ -74,8 +74,11 @@ async fn call_ollama(
     max_tokens: u32,
 ) -> Result<String, String> {
     let client = reqwest::Client::new();
-    let ollama_url =
-        std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
+    let ollama_url = std::env::var("BYEBUT_OLLAMA_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
 
     let request_body = serde_json::json!({
         "model": model,

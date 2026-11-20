@@ -87,6 +87,11 @@ pub fn build_timestamp_req(merkle_root: &[u8; 32]) -> Vec<u8> {
 /// Network access happens only when this function is explicitly invoked.
 pub fn request_timestamp(merkle_root: &[u8; 32], tsa_url: &str) -> Result<Vec<u8>> {
     let req_der = build_timestamp_req(merkle_root);
+    crate::egress::log(
+        crate::egress::host_of(tsa_url),
+        "rfc3161-timestamp",
+        merkle_root,
+    );
 
     let client = reqwest::blocking::Client::builder()
         .timeout(std::time::Duration::from_secs(30))

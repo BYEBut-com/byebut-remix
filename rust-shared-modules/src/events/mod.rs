@@ -46,6 +46,11 @@ pub struct AgentEvent {
     /// diferencia es overhead de plataforma medido, no estimado.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wall_time_ms: Option<u64>,
+    /// Repo/workspace que originó el trabajo (namespacing multi-repo:
+    /// `byebut-remix`, `ssgrok-workspace`, ...). `None` = evento de
+    /// infraestructura no asociado a un repo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
     #[serde(default)]
     pub payload: serde_json::Value,
     /// RFC3339 UTC.
@@ -63,9 +68,18 @@ impl AgentEvent {
             success: None,
             execution_time_ms: None,
             wall_time_ms: None,
+            repo: None,
             payload: serde_json::Value::Null,
             timestamp: chrono::Utc::now().to_rfc3339(),
         }
+    }
+
+    /// Setea el repo/workspace de origen (nombre ya sanitizado por el caller).
+    pub fn with_repo(mut self, repo: &str) -> Self {
+        if let Some(r) = crate::learning::sanitize_repo(repo) {
+            self.repo = Some(r);
+        }
+        self
     }
 
     pub fn agent_completed(
@@ -145,6 +159,7 @@ pub async fn publish(redis_url: &str, event: &AgentEvent) -> anyhow::Result<Stri
                 .map(|ms| ms.to_string())
                 .unwrap_or_default(),
         ),
+        ("repo".into(), event.repo.clone().unwrap_or_default()),
         ("payload".into(), payload_str),
         ("timestamp".into(), event.timestamp.clone()),
     ];
@@ -287,6 +302,7 @@ fn event_from_fields(fields: &[String]) -> AgentEvent {
         success: opt("success").map(|s| s == "true" || s == "1"),
         execution_time_ms: opt("execution_time_ms").and_then(|s| s.parse().ok()),
         wall_time_ms: opt("wall_time_ms").and_then(|s| s.parse().ok()),
+        repo: opt("repo").and_then(|r| crate::learning::sanitize_repo(&r)),
         payload: if payload.is_empty() || payload == "null" {
             serde_json::Value::Null
         } else {
@@ -456,6 +472,31 @@ mod tests {
         assert_eq!(ev.source, "");
         assert_eq!(ev.payload, serde_json::Value::Null);
         assert_eq!(ev.success, Some(true));
+        assert_eq!(ev.repo, None);
+    }
+
+    #[test]
+    fn repo_field_roundtrips_through_flat_fields() {
+        let mut ev = AgentEvent::agent_completed("s", "t", "a", "tt", true, 1);
+        ev.repo = Some("ssgrok-workspace".to_string());
+        let fields = vec![
+            "event".to_string(),
+            ev.event.clone(),
+            "source".to_string(),
+            ev.source.clone(),
+            "repo".to_string(),
+            ev.repo.clone().unwrap(),
+            "timestamp".to_string(),
+            ev.timestamp.clone(),
+        ];
+        let parsed = event_from_fields(&fields);
+        assert_eq!(parsed.repo.as_deref(), Some("ssgrok-workspace"));
+
+        // with_repo sanitiza y rechaza vacíos.
+        let tagged = AgentEvent::new("e", "s").with_repo("SS Grok Workspace");
+        assert_eq!(tagged.repo.as_deref(), Some("ss-grok-workspace"));
+        let untagged = AgentEvent::new("e", "s").with_repo("   ");
+        assert_eq!(untagged.repo, None);
     }
 
     #[test]

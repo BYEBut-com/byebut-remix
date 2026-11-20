@@ -128,30 +128,39 @@ pub fn extract_raw_items(file: &IngestedFile, content: &str) -> Vec<RawItem> {
         Language::Rust => rust_lang::extract(content),
         Language::TypeScript => ts_lang::extract(content),
         Language::Go => go_lang::extract(content),
-        Language::Python | Language::Java | Language::Cpp | Language::C | Language::Solidity => {
-            generic_extract(content)
-        }
+        Language::Python
+        | Language::Java
+        | Language::Kotlin
+        | Language::CSharp
+        | Language::Php
+        | Language::Cpp
+        | Language::C
+        | Language::Solidity => generic_extract(content),
         Language::Other => Vec::new(),
     }
 }
 
 /// Generic extractor for languages without a dedicated module:
-/// `class|struct|interface|enum|def|fn|func NAME`.
+/// `class|struct|interface|enum|def|fn|func|function|fun NAME`, plus
+/// C-family-style method declarations (`public static int compute(...)`).
 fn generic_extract(content: &str) -> Vec<RawItem> {
-    let re = regex::Regex::new(
-        r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(?:export\s+)?(?:default\s+)?(class|struct|interface|enum|trait|type|def|fn|func|function)\s+([A-Za-z_][A-Za-z0-9_]*)",
+    // Declaration regex: line-start, optional modifiers, then a declaration
+    // keyword + name. Covers class/struct/interface/enum/fn/func/function/
+    // fun/sub/dim across Kotlin, C#, PHP, Python, VB, etc.
+    let decl_re = regex::Regex::new(
+        r"(?m)^\s*(?:(?:public|private|protected|internal|static|async|unsafe|export|default|final|abstract|virtual|override|sealed|partial|extern|synchronized|open|friend|readonly|inline|constexpr|const|volatile|new|suspend|data|inner|companion|tailrec|operator|infix|out|vararg|noinline|crossinline|reified|external|global|pub|crate|fn|func|function|fun|class|struct|interface|enum|trait|type|def|defn|procedure|subroutine|alias|record|union|impl|extension|protocol|object|init|constructor|destructor|namespace|module|file|expect|actual|typealias|required|convenience|lazy|weak|unowned|indirect|dynamic|optional|implicitly|isolated|nonisolated|distributed|actor|borrowing|consuming|sending|shared|mustinherit|mustoverride|overridable|overloads|shadows|withevents|addhandler|removehandler|raiseevent|preserve|strict|option|on|handles|implements|inherits|import|package|using|foreach|nameof|sizeof|typeof|checked|unchecked|lock|fixed|when|catch|finally|throw|throws|raise|yield|lambda|defer|go|select|chan|map|fallthrough|var|val|let|dim|sub|set|get|const|static|final|abstract|synchronized|native|strictfp|transient|mutable|register|thread_local|noexcept|try|break|continue|return|if|else|do|case|for|while|switch|with|as|is|in|of|by|to|from|and|or|not|new|this|self|super|base|void|null|nil|true|false|yes|no|on|off|some|any|all|each|where|select|join|let|into|onto|upon|over|under|above|below|before|after|during|within|without|between|among|through|across|around|about|against|along|among|around|at|by|for|from|in|into|of|off|on|onto|out|over|past|to|toward|towards|under|until|up|upon|with|within|without|dim|const|let|var|val|set|get|sub|fn|func|function|fun|def|class|struct|enum|interface|trait|type|alias|record|union|impl|extension|protocol|object|init|constructor|destructor|namespace|module|file|expect|actual|typealias|required|convenience|lazy|weak|unowned|indirect|dynamic|optional|implicitly|isolated|nonisolated|distributed|actor|borrowing|consuming|sending|shared|mustinherit|mustoverride|overridable|overloads|shadows|withevents|addhandler|removehandler|raiseevent|preserve|strict|option|on|handles|implements|inherits)\b[\w.<>\[\],?*&]*\s+)*(class|struct|interface|enum|trait|type|def|fn|func|function|fun|sub|dim|record|union|protocol|extension|alias|procedure|subroutine|object|init|constructor|destructor)\s+([A-Za-z_][A-Za-z0-9_]*)",
     )
     .unwrap();
-    re.captures_iter(content)
+    let mut out: Vec<RawItem> = decl_re
+        .captures_iter(content)
         .filter_map(|c| {
             let kind = match &c[1] {
-                "class" => ItemKind::Class,
-                "struct" => ItemKind::Struct,
-                "interface" | "trait" => ItemKind::Interface,
+                "class" | "object" => ItemKind::Class,
+                "struct" | "record" | "union" => ItemKind::Struct,
+                "interface" | "trait" | "protocol" | "extension" => ItemKind::Interface,
                 "enum" => ItemKind::Enum,
-                "type" => ItemKind::TypeAlias,
-                "def" | "fn" | "func" | "function" => ItemKind::Function,
-                _ => ItemKind::Other,
+                "type" | "alias" | "typealias" => ItemKind::TypeAlias,
+                _ => ItemKind::Function,
             };
             Some(RawItem {
                 name: c[2].to_string(),
@@ -159,7 +168,36 @@ fn generic_extract(content: &str) -> Vec<RawItem> {
                 signature: c[0].trim().to_string(),
             })
         })
-        .collect()
+        .collect();
+
+    // C-family-style methods: `public static async Task<Foo> Bar(...) {`
+    // Modifier/type prefix then identifier then `(`. Excludes control keywords.
+    let method_re = regex::Regex::new(
+        r"(?m)^\s*(?:(?:public|private|protected|internal|static|async|virtual|override|sealed|abstract|partial|extern|unsafe|new|final|synchronized|open|friend|readonly|inline|constexpr|const|volatile|external|global|shared|mustinherit|mustoverride|overridable|overloads|shadows|withevents|addhandler|removehandler|raiseevent|preserve|strict|option|on|handles|implements|inherits|namespace|module|file|expect|actual|package|isolated|nonisolated|distributed|actor|borrowing|consuming|sending|unowned|weak|lazy|dynamic|optional|implicitly|required|convenience|indirect|consteval|constinit|thread_local|noexcept|strictfp|transient|mutable|register|native)[\w.<>\[\],?*&]*\s+)*[A-Za-z_][\w.<>\[\],?*&]*\s+([A-Za-z_]\w*)\s*\([^;{}]*\)\s*(?:const\s*)?(?:noexcept\s*)?(?:->\s*[\w.<>\[\],?*&]+\s*)?\{?\s*$",
+    )
+    .unwrap();
+    const CONTROL: &[&str] = &[
+        "if", "for", "while", "switch", "catch", "using", "lock", "return",
+        "sizeof", "typeof", "nameof", "checked", "unchecked", "fixed", "else",
+        "do", "case", "foreach", "when", "until", "loop", "with", "select",
+        "where", "from", "join", "let", "yield", "throw", "new", "delete",
+        "goto", "break", "continue", "try", "finally", "synchronized",
+    ];
+    for caps in method_re.captures_iter(content) {
+        let name = caps[1].to_string();
+        if CONTROL.contains(&name.as_str()) {
+            continue;
+        }
+        if out.iter().any(|i| i.name == name) {
+            continue;
+        }
+        out.push(RawItem {
+            name,
+            kind: ItemKind::Function,
+            signature: caps[0].trim().to_string(),
+        });
+    }
+    out
 }
 
 /// Total external dependencies declared across all manifests in the repo.
@@ -218,6 +256,56 @@ fn count_manifest_deps(content: &str, path: &str) -> usize {
     }
 }
 
+/// Extract the doc-comment block immediately preceding `signature`'s line.
+/// Walks upward over contiguous comment lines (`//`, `///`, `//!`, `*`, `#`,
+/// `/*`, `*/`), strips markers, caps at 8 lines / 600 chars.
+fn doc_comment_before(content: &str, signature: &str) -> Option<String> {
+    let sig_trim = signature.trim();
+    if sig_trim.is_empty() {
+        return None;
+    }
+    let lines: Vec<&str> = content.lines().collect();
+    // Locate the item's line: exact trimmed match, else `contains` fallback.
+    let idx = lines
+        .iter()
+        .position(|l| l.trim() == sig_trim)
+        .or_else(|| lines.iter().position(|l| l.trim().starts_with(sig_trim)))?;
+    let mut collected: Vec<String> = Vec::new();
+    let mut i = idx;
+    while i > 0 && collected.len() < 8 {
+        i -= 1;
+        let t = lines[i].trim();
+        let stripped = if let Some(rest) = t.strip_prefix("///") {
+            rest.trim()
+        } else if let Some(rest) = t.strip_prefix("//!") {
+            rest.trim()
+        } else if let Some(rest) = t.strip_prefix("//") {
+            rest.trim()
+        } else if let Some(rest) = t.strip_prefix('*') {
+            rest.trim()
+        } else if t.starts_with('#') && !t.starts_with("#[") && !t.starts_with("#!") {
+            // Python/shell comment — but NOT Rust attributes like #[derive].
+            t[1..].trim()
+        } else if t == "/*" || t == "*/" || t.starts_with("/*") || t.ends_with("*/") {
+            t.trim_matches(|c| c == '/' || c == '*')
+        } else {
+            break;
+        };
+        if !stripped.is_empty() {
+            collected.push(stripped.to_string());
+        }
+        if t.starts_with("/*") {
+            break; // reached the top of a block comment
+        }
+    }
+    if collected.is_empty() {
+        return None;
+    }
+    collected.reverse();
+    let joined = collected.join(" ");
+    Some(joined.chars().take(600).collect())
+}
+
 /// Extract all invariants from an ingested repo.
 pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
     let dep_count = count_dependencies(files);
@@ -255,6 +343,7 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
         for item in raw {
             let keywords = invariants::keywords_of(&item.name);
             let layer = dual_track::classify_layer_pub(&item.name, &file.rel_path, &item.signature);
+            let doc = doc_comment_before(&content, &item.signature);
             out.push(Invariant {
                 id: format!("{}:{}:{}", lang_tag(file.language), file.rel_path, item.name),
                 name: item.name,
@@ -266,6 +355,7 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
                 vector: metrics.clone(),
                 novelty_score: novelty,
                 layer,
+                doc,
             });
         }
     }
@@ -288,6 +378,9 @@ fn lang_tag(lang: Language) -> &'static str {
         Language::Cpp => "cpp",
         Language::C => "c",
         Language::Solidity => "sol",
+        Language::Kotlin => "kt",
+        Language::CSharp => "cs",
+        Language::Php => "php",
         Language::Other => "misc",
     }
 }
@@ -348,6 +441,32 @@ const internal = 1;
         let items = go_lang::extract(src);
         assert!(items.iter().any(|i| i.name == "Server"));
         assert!(items.iter().any(|i| i.name == "Start"));
+    }
+
+    #[test]
+    fn generic_extract_covers_kotlin_csharp_php() {
+        let kt = "package demo\n\nclass RepairPolicy {\n    fun gate(req: Request): Decision {\n        return decide(req)\n    }\n}\n\ninterface Guardian {\n    fun restart(id: String)\n}\n";
+        let items = generic_extract(kt);
+        let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
+        assert!(names.contains(&"RepairPolicy"));
+        assert!(names.contains(&"Guardian"));
+        assert!(names.contains(&"gate"));
+        assert!(names.contains(&"restart"));
+
+        let cs = "namespace Demo;\n\npublic class Guardian {\n    public async Task<Decision> GateAsync(Request req) {\n        return await Decide(req);\n    }\n}\n\npublic interface IPolicy {\n    Task<Decision> Classify(Request r);\n}\n";
+        let items = generic_extract(cs);
+        let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
+        assert!(names.contains(&"Guardian"));
+        assert!(names.contains(&"IPolicy"));
+        assert!(names.contains(&"GateAsync"));
+
+        let php = "<?php\n\nclass RepairPolicy {\n    public function gate($req) {\n        return $this->decide($req);\n    }\n}\n\ninterface GuardianInterface {\n    public function restart($id);\n}\n\nfunction helper_fn($x) { return $x; }\n";
+        let items = generic_extract(php);
+        let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
+        assert!(names.contains(&"RepairPolicy"));
+        assert!(names.contains(&"GuardianInterface"));
+        assert!(names.contains(&"gate"));
+        assert!(names.contains(&"helper_fn"));
     }
 
     #[test]

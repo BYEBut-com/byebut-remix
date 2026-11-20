@@ -31,8 +31,17 @@ impl Default for OllamaConfig {
             .and_then(|v| v.parse::<u64>().ok())
             .filter(|v| *v > 0)
             .unwrap_or(120);
+        // BYEBUT_OLLAMA_URL / OLLAMA_URL permiten apuntar a cualquier backend
+        // compatible con el protocolo Ollama — incluido rust-llm-sidecar
+        // (:8092). Sin env → Ollama local :11434 (comportamiento histórico).
+        let base_url = std::env::var("BYEBUT_OLLAMA_URL")
+            .ok()
+            .filter(|u| !u.trim().is_empty())
+            .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .map(|u| u.trim().trim_end_matches('/').to_string())
+            .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
         Self {
-            base_url: "http://127.0.0.1:11434".to_string(),
+            base_url,
             model: "mistral:7b-instruct-q4_K_M".to_string(),
             timeout: Duration::from_secs(timeout_secs),
         }

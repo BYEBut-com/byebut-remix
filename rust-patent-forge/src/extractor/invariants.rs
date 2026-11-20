@@ -78,6 +78,10 @@ pub struct Invariant {
     pub novelty_score: f32,
     /// Dual-track classification.
     pub layer: DisclosureLayer,
+    /// Doc-comment text preceding the item (///, //, #, * lines), when present.
+    /// Feeds semantic prior-art matching and invention-aware claim drafting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub doc: Option<String>,
 }
 
 /// Tokens whose presence in a name/file-path marks a unit as trade-secret

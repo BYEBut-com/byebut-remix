@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn test_collaborative_learner() {
-        let learner = CollaborativeLearner::new();
+        let mut learner = CollaborativeLearner::new();
         let item = KnowledgeItem {
             item_id: "test-item".to_string(),
             agent_id: "agent-1".to_string(),

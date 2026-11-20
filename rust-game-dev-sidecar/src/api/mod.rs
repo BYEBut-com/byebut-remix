@@ -4,6 +4,7 @@ pub mod unity;
 pub mod unreal;
 pub mod godot;
 pub mod assets;
+pub mod casino;
 pub mod intelligence;
 pub mod history;
 
@@ -11,6 +12,16 @@ use actix_web::web;
 
 pub fn configure_routes(cfg: &mut web::ServiceConfig) {
     cfg
+        // Casino games — ANTES del scope /api/v1/game-dev genérico:
+        // actix entra al primer scope cuyo prefijo matchea.
+        .service(
+            web::scope("/api/v1/game-dev/casino")
+                .route("/games", web::get().to(casino::list_games))
+                .route("/games/generate", web::post().to(casino::generate_game))
+                .route("/games/{id}", web::get().to(casino::get_game))
+                .route("/games/{id}/play", web::post().to(casino::play_game))
+                .route("/games/{id}/verify", web::post().to(casino::verify_round))
+        )
         // Unity-specific endpoints
         .service(
             web::scope("/api/v1/unity")

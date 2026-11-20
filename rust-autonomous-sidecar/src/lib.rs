@@ -38,6 +38,7 @@ pub mod distributed_patterns;
 pub mod documentation_patterns;
 pub mod error;
 pub mod event_hub;
+pub mod event_reactor;
 pub mod framework_expertise;
 pub mod frontend_patterns;
 pub mod knowledge_base;
@@ -47,6 +48,7 @@ pub mod mobile_patterns;
 pub mod networking_patterns;
 pub mod performance_optimization;
 pub mod performance_patterns;
+pub mod repair_policy;
 pub mod security_patterns;
 pub mod security_practices;
 pub mod testing_patterns;
@@ -76,6 +78,9 @@ pub mod nlp_module;
 pub mod computer_vision;
 pub mod audio_processing;
 pub mod database_storage;
+pub mod realtime_intelligence; // Event streaming/CEP — wired a event_hub (2026-11-18)
+pub mod repo_scope; // Repo namespacing multi-workspace (battery/events/RAG) — 2026-11-19
+pub mod system_architecture; // ArchitecturePatternsRegistry — API /api/v1/architecture (2026-11-18)
 
 /// Library version
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

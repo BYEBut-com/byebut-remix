@@ -222,6 +222,9 @@ async fn dispatch_action(action: &RecoveryAction) -> (String, serde_json::Value)
                 );
             };
             let mut event = crate::events::AgentEvent::new("recovery.action", "meta_orchestrator");
+            // Infraestructura del deployment → repo local (BYEBUT_REPO →
+            // "byebut-remix"), namespacing multi-repo del event bus.
+            event.repo = Some(crate::learning::repo_tag());
             event.task_id = action
                 .params
                 .get("policy_id")

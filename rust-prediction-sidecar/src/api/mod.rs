@@ -1,3 +1,4 @@
+pub mod autopilot;
 pub mod crypto_health;
 pub mod domain_predictors;
 pub mod factcheck;
@@ -11,6 +12,11 @@ pub mod predictions;
 #[cfg(test)]
 mod predictions_tests;
 pub mod repo;
+pub mod oracles;
+pub mod outcome_oracles;
+pub mod prometheus_metrics;
+pub mod self_play;
+pub mod statistical_backends;
 pub mod state;
 pub mod validation;
 

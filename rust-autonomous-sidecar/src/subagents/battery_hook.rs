@@ -220,6 +220,9 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
     let dedup_key = task.task_id.clone();
     let agent = agent_name.to_string();
     let task_type = task.task_type.clone();
+    // Repo del task (declarado o default del deployment) — namespacing
+    // multi-repo: learnings de ssgrok no se mezclan con los de ByeBut.
+    let repo = crate::repo_scope::resolved_repo(task);
     let url = format!("{}/api/v1/battery/record", battery_url());
 
     // Agentes verificadores: si el output trae evidencia objetiva, el record
@@ -238,6 +241,7 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
         "confidence": confidence,
         "source": source,
         "dedup_key": dedup_key,
+        "repo": repo,
         "metadata": {
             "type": "subagent_execution",
             "agent": agent,

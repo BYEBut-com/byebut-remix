@@ -609,10 +609,14 @@ mod tests {
 
         let app = test::init_service(App::new().configure(configure_predictions)).await;
 
+        // Nombre único por corrida: agent_perf persiste en data/agent_perf.jsonl
+        // y corridas anteriores dejaban samples >0 (test no aislado).
+        let agent = format!("UnitTestAgent-{}", uuid::Uuid::new_v4());
+
         // Sin datos: prior honesto marcado.
         let req = test::TestRequest::post()
             .uri("/api/v1/predictions/agent-performance")
-            .set_json(&serde_json::json!({"agent_name": "UnitTestAgent", "task_type": "unit_test"}))
+            .set_json(&serde_json::json!({"agent_name": agent, "task_type": "unit_test"}))
             .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
@@ -625,7 +629,7 @@ mod tests {
             let req = test::TestRequest::post()
                 .uri("/api/v1/predictions/agent-performance/record")
                 .set_json(&serde_json::json!({
-                    "agent_name": "UnitTestAgent",
+                    "agent_name": agent,
                     "task_type": "unit_test",
                     "success": i < 4,
                     "execution_time_ms": 1200 + i * 100,
@@ -638,7 +642,7 @@ mod tests {
         // Predecir de nuevo: ahora source=agent_metrics y score > prior.
         let req = test::TestRequest::post()
             .uri("/api/v1/predictions/agent-performance")
-            .set_json(&serde_json::json!({"agent_name": "UnitTestAgent", "task_type": "unit_test"}))
+            .set_json(&serde_json::json!({"agent_name": agent, "task_type": "unit_test"}))
             .to_request();
         let resp = test::call_service(&app, req).await;
         let body: serde_json::Value = test::read_body_json(resp).await;

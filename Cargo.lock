@@ -6601,12 +6601,15 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 name = "patent-forge"
 version = "0.1.0"
 dependencies = [
+ "actix-cors 0.6.5",
+ "actix-web",
  "anyhow",
  "chrono",
  "clap 4.6.7",
  "hex",
  "regex",
  "reqwest 0.12.28",
+ "rust-shared-modules",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -8087,6 +8090,7 @@ dependencies = [
  "rust-shared-modules",
  "serde",
  "serde_json",
+ "sysinfo",
  "thiserror 1.0.69",
  "tokio",
  "tokio-test",
@@ -8142,11 +8146,14 @@ dependencies = [
  "anyhow",
  "async-trait",
  "base64 0.22.1",
+ "blake3",
  "byebut-game-dev-sdk",
  "chrono",
  "dotenvy",
  "image 0.24.9",
  "libc",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
  "reqwest 0.11.27",
  "rust-shared-modules",
  "serde",
@@ -8160,6 +8167,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-llm-sidecar"
+version = "0.1.0"
+dependencies = [
+ "actix-cors 0.6.5",
+ "actix-web",
+ "anyhow",
+ "async-stream",
+ "chrono",
+ "dotenvy",
+ "futures-util",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "rust-shared-modules",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "walkdir",
+]
+
+[[package]]
 name = "rust-media-sidecar"
 version = "0.1.0"
 dependencies = [
@@ -8168,6 +8198,7 @@ dependencies = [
  "anyhow",
  "base64 0.21.7",
  "chrono",
+ "dotenvy",
  "image 0.24.9",
  "rand 0.8.8",
  "reqwest 0.11.27",
@@ -8186,6 +8217,7 @@ version = "0.1.0"
 dependencies = [
  "actix-cors 0.6.5",
  "actix-web",
+ "async-trait",
  "chrono",
  "dotenvy",
  "prediction_hub",
@@ -8196,6 +8228,7 @@ dependencies = [
  "rust-shared-modules",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sqlx",
  "syn 2.0.119",
  "thiserror 1.0.69",

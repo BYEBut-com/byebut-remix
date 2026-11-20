@@ -273,6 +273,7 @@ mod tests {
             vector: SingularityVector::default(),
             novelty_score: 0.5,
             layer: crate::extractor::invariants::DisclosureLayer::PatentPublic,
+            doc: None,
         }
     }
 

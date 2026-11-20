@@ -173,6 +173,7 @@ pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport
             output,
             domain: Some("repo:predictor_calibration".to_string()),
             source_agent: Some("CalibrationMonitor".to_string()),
+            repo: None,
         };
         match crate::subagents::self_training::append_example(&req) {
             Ok((task_id, total)) => {

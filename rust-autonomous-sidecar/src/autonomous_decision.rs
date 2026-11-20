@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn test_decision_maker() {
-        let maker = DecisionMaker::new();
+        let mut maker = DecisionMaker::new();
         let options = vec![
             DecisionOption {
                 option_id: "option-a".to_string(),
@@ -240,7 +240,7 @@ mod tests {
             threshold: None,
         }];
         
-        let decision = maker.make_decision("agent-1".to_string(), options, criteria);
+        let decision = maker.make_decision("agent-1", options, criteria);
         assert!(decision.selected_option.is_some());
     }
 }

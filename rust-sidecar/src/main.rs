@@ -1015,6 +1015,113 @@ async fn main() -> std::io::Result<()> {
         ContinuousLearning::new().with_console_alert_system(console_alert_system.clone()),
     ));
 
+    // A/B Testing Engine (2026-11-18 WIRE_IT): existía declarado en
+    // modules/ pero sin consumidor. Ahora sirve /api/v1/ab-tests —
+    // tests predictivos de conversión con análisis estadístico y
+    // auto-deploy del ganador.
+    let ab_testing_engine = Arc::new(std::sync::Mutex::new(
+        byebut_sidecar::modules::ab_testing_engine::ABTestingEngine::new(
+            byebut_sidecar::modules::ab_testing_engine::ABTestingConfig::default(),
+        ),
+    ));
+    tracing::info!("[ABTestingEngine] Inicializado - API en /api/v1/ab-tests");
+
+    // Tool Composition Engine (2026-11-18 WIRE_IT): superficie de tools
+    // para agentes — plan LLM + ejecución REAL via executors registrados.
+    // Sin LLM client → Data(None) y los endpoints responden 503 honesto.
+    let tool_composition_state = match &llm_client {
+        Some(llm) => {
+            use byebut_sidecar::autonomous::tool_composition::{
+                Tool, ToolCategory, ToolCompositionConfig, ToolCompositionEngine, ToolExecutor,
+            };
+            let engine = Arc::new(ToolCompositionEngine::new(
+                ToolCompositionConfig::default(),
+                llm.clone(),
+            ));
+
+            let mk_tool = |id: &str, name: &str, desc: &str| Tool {
+                tool_id: id.to_string(),
+                name: name.to_string(),
+                description: desc.to_string(),
+                parameters: vec![],
+                return_type: "json".to_string(),
+                is_async: true,
+                category: ToolCategory::Utility,
+            };
+
+            // Tool 1: cohesion_status — estado vivo del learning bridge.
+            let _ = engine
+                .register_tool(mk_tool(
+                    "cohesion_status",
+                    "Cohesion Bridge Status",
+                    "Eventos procesados, conexiones activas y salud del learning loop",
+                ))
+                .await;
+            let cohesion_exec: ToolExecutor = Arc::new(|_params| {
+                Box::pin(async move {
+                    let bridge =
+                        byebut_sidecar::modules::cohesion_bridge::global_bridge();
+                    let status = bridge.get_status().await;
+                    serde_json::to_value(status)
+                        .map_err(|e| byebut_sidecar::error::SidecarError::internal(e.to_string()))
+                })
+            });
+            engine.register_executor("cohesion_status", cohesion_exec).await;
+
+            // Tool 2: ab_tests_status — tests A/B activos/completados.
+            let _ = engine
+                .register_tool(mk_tool(
+                    "ab_tests_status",
+                    "A/B Tests Status",
+                    "Tests A/B predictivos activos e historial de conversión",
+                ))
+                .await;
+            let ab_engine = ab_testing_engine.clone();
+            let ab_exec: ToolExecutor = Arc::new(move |_params| {
+                let ab_engine = ab_engine.clone();
+                Box::pin(async move {
+                    let engine = ab_engine.lock().unwrap_or_else(|e| e.into_inner());
+                    Ok(serde_json::json!({
+                        "active": engine.get_active_tests_status().len(),
+                        "completed": engine.get_completed_tests_history().len(),
+                    }))
+                })
+            });
+            engine.register_executor("ab_tests_status", ab_exec).await;
+
+            // Tool 3: knowledge_graph_stats — tamaño del grafo de conocimiento.
+            let _ = engine
+                .register_tool(mk_tool(
+                    "knowledge_graph_stats",
+                    "Knowledge Graph Stats",
+                    "Nodos y conexiones del UniversalKnowledgeGraph (aprendizaje persistido)",
+                ))
+                .await;
+            let kg_exec: ToolExecutor = Arc::new(|_params| {
+                Box::pin(async move {
+                    let bridge =
+                        byebut_sidecar::modules::cohesion_bridge::global_bridge();
+                    let stats = bridge.knowledge_graph.get_stats().await;
+                    serde_json::to_value(stats)
+                        .map_err(|e| byebut_sidecar::error::SidecarError::internal(e.to_string()))
+                })
+            });
+            engine.register_executor("knowledge_graph_stats", kg_exec).await;
+
+            tracing::info!(
+                "[ToolCompositionEngine] Inicializado con {} tools reales — API en /api/v1/autonomous-tools",
+                engine.executor_ids().await.len()
+            );
+            web::Data::new(Some(engine))
+        }
+        None => {
+            tracing::warn!(
+                "[ToolCompositionEngine] sin LLM client — /api/v1/autonomous-tools responde 503"
+            );
+            web::Data::new(None)
+        }
+    };
+
     tracing::info!(
         "[Automation] Self-Healing Orchestrator initialized (max retries: {}, rollback: {})",
         automation_config.auto_healing_max_retries,

@@ -401,6 +401,15 @@ async fn main() -> std::io::Result<()> {
     // ─── Database (PostgreSQL) ─────────────────────────────────────────
     let (db_pool, _database_url) = init_database().await;
 
+    // ─── SWARM_HARNESS + Supabase TraceSink (2026-11-18 WIRE_IT) ────────
+    // swarm_integration existía declarado pero nunca inicializado.
+    // Best-effort: si la DB está degradada el harness queda off y los
+    // endpoints /api/v1/swarm-gate responden initialized:false.
+    match rust_sidecar_core::swarm_integration::init_swarm_harness(db_pool.clone()).await {
+        Ok(()) => tracing::info!("[SWARM_HARNESS] inicializado con Supabase backend"),
+        Err(e) => tracing::warn!("[SWARM_HARNESS] init falló (degraded): {}", e),
+    }
+
     // ─── Auth Engine (JWT) ─────────────────────────────────────────────
     // SECURITY: JWT_SECRET must be set via environment variable.
     // Never use a hardcoded fallback in production.
@@ -515,6 +524,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(Governor::new(&governor_conf))
             .wrap(middleware::from_fn(sidecar_api_key_guard))
             .configure(rust_sidecar_core::api::co2::configure)
+            .configure(rust_sidecar_core::api::swarm_gate::configure)
             .configure(rust_sidecar_core::api::esg_drp::configure)
             .configure(rust_sidecar_core::api::imperial_intelligence::configure)
             .configure(rust_sidecar_core::api::wellness::configure)

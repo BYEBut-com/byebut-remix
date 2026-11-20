@@ -43,7 +43,7 @@ fn tree_sitter_language(lang: Language, rel_path: &str) -> Option<tree_sitter::L
         }
         Language::C => Some(tree_sitter_c::LANGUAGE.into()),
         Language::Solidity => Some(tree_sitter_solidity::LANGUAGE.into()),
-        Language::Other => None,
+        Language::Kotlin | Language::CSharp | Language::Php | Language::Other => None,
     }
 }
 
@@ -114,12 +114,24 @@ fn collect_rust(
                 });
             }
         }
-        "function_item" => {
-            if is_pub_rust(node) {
+        "function_item" | "function_signature_item" => {
+            // Methods inside `impl`/`trait` blocks aren't marked `pub` but are
+            // part of the type's technical surface — extract them as Method.
+            let in_type_block = node
+                .parent()
+                .filter(|p| p.kind() == "declaration_list")
+                .and_then(|p| p.parent())
+                .map(|g| matches!(g.kind(), "impl_item" | "trait_item"))
+                .unwrap_or(false);
+            if is_pub_rust(node) || in_type_block {
                 if let Some(name) = field_text(node, "name", src) {
                     out.push(RawItem {
                         name: name.to_string(),
-                        kind: ItemKind::Function,
+                        kind: if in_type_block {
+                            ItemKind::Method
+                        } else {
+                            ItemKind::Function
+                        },
                         signature: signature_of(node, src),
                     });
                 }
@@ -503,7 +515,9 @@ pub fn parse_items(content: &str, lang: Language, rel_path: &str) -> Option<Vec<
         Language::Java => collect_java(root, src, &mut out, 0),
         Language::Cpp | Language::C => collect_cfamily(root, src, &mut out, 0),
         Language::Solidity => collect_solidity(root, src, &mut out, 0),
-        Language::Other => return None,
+        Language::Kotlin | Language::CSharp | Language::Php | Language::Other => {
+            return None
+        }
     }
     Some(out)
 }

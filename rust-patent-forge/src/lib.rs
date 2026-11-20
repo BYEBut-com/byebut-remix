@@ -12,9 +12,12 @@
 //! Reference: `docs/IP_REGISTRATION_AUTONOMOUS_PATENT_FORGE_2026-10-27.md`
 
 pub mod claims;
+pub mod egress;
 pub mod extractor;
 pub mod forensic;
 pub mod ingest;
 pub mod prior_art;
+pub mod registration;
 pub mod report;
+pub mod serve;
 pub mod vault;

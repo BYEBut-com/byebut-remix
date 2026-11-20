@@ -41,6 +41,11 @@ dotenvy = "0.15"
 image = { version = "0.24", features = ["png", "jpeg", "webp"] }
 base64 = "0.22"
 
+# Casino games: RNG determinista + provably-fair (commit-reveal blake3)
+rand = { workspace = true }
+rand_chacha = "0.3"
+blake3 = { workspace = true }
+
 # FFI
 libc = "0.2"
 

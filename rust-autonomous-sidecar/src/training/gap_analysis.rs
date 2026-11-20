@@ -88,6 +88,8 @@ fn scan_coverage() -> (Vec<DomainCoverage>, usize, usize) {
     let mut per_file_domain: HashMap<(String, String), usize> = HashMap::new();
     let mut total_records = 0usize;
     let mut total_indexable = 0usize;
+    // Repo local del deployment (BYEBUT_REPO → "byebut-remix").
+    let local_repo = rust_shared_modules::learning::repo_tag();
 
     let mut files = Vec::new();
     collect_jsonl(&canonical_dir(), &mut files);
@@ -110,6 +112,11 @@ fn scan_coverage() -> (Vec<DomainCoverage>, usize, usize) {
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };
+            // Repo namespacing: la cobertura refleja solo el repo local —
+            // records de otro repo no alimentan el RAG de este deployment.
+            if rust_shared_modules::learning::record_repo(&v) != local_repo {
+                continue;
+            }
             let domain = v
                 .get("domain")
                 .and_then(|d| d.as_str())

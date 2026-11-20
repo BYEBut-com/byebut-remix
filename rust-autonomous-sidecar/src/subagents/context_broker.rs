@@ -193,7 +193,8 @@ impl Subagent for ContextBrokerAgent {
             .unwrap_or(true);
         let mut learning_recorded = false;
         if learn {
-            match record_broker_learning(&query, &context, &canonical_json, &web_json, total_ms) {
+            let repo = crate::repo_scope::resolved_repo(task);
+            match record_broker_learning(&query, &context, &canonical_json, &web_json, total_ms, &repo) {
                 Ok(()) => learning_recorded = true,
                 Err(e) => tracing::warn!("[ContextBrokerAgent] learning record failed: {}", e),
             }
@@ -263,6 +264,7 @@ fn record_broker_learning(
     canonical: &serde_json::Value,
     web: &serde_json::Value,
     total_ms: u64,
+    repo: &str,
 ) -> Result<(), String> {
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
@@ -274,15 +276,18 @@ fn record_broker_learning(
     let path = dir.join("broker_contexts.jsonl");
 
     // Dedup: no re-aprender una query ya destilada (append-only).
+    // Es por repo — la misma query en otro repo es un learning distinto.
     if let Ok(content) = std::fs::read_to_string(&path) {
         let q = query.trim().to_lowercase();
         let seen = content.lines().any(|line| {
             serde_json::from_str::<serde_json::Value>(line)
                 .ok()
-                .and_then(|v| {
-                    v.pointer("/input/query")
-                        .and_then(|x| x.as_str())
-                        .map(|s| s.trim().to_lowercase() == q)
+                .map(|v| {
+                    rust_shared_modules::learning::record_repo(&v) == repo
+                        && v.pointer("/input/query")
+                            .and_then(|x| x.as_str())
+                            .map(|s| s.trim().to_lowercase() == q)
+                            .unwrap_or(false)
                 })
                 .unwrap_or(false)
         });
@@ -298,6 +303,7 @@ fn record_broker_learning(
     let record = serde_json::json!({
         "task_id": format!("bc_{nanos}"),
         "domain": "research:broker_context",
+        "repo": repo,
         "input": { "query": query },
         "expected_output": context.chars().take(4000).collect::<String>(),
         "confidence": 0.5,

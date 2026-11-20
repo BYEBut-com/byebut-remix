@@ -125,8 +125,11 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
     let Ok(_guard) = tokio::runtime::Handle::try_current() else {
         return; // sin runtime (tests sync) — se omite silenciosamente
     };
-    let base = std::env::var("OLLAMA_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
+    let base = std::env::var("BYEBUT_OLLAMA_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
     let model = std::env::var("BYEBUT_EMBED_MODEL")
         .unwrap_or_else(|_| "nomic-embed-text".to_string());
     tokio::spawn(async move {

@@ -19,8 +19,9 @@
 //! - `BYEBUT_EVENTS_FROM` — "$" (solo nuevos, default) | "0" (replay) | ID.
 
 use rust_shared_modules::events::{self, AgentEvent, EventHub};
+use rust_shared_modules::learning::sanitize_repo;
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, OnceLock, RwLock};
 
 use crate::realtime_intelligence::{
@@ -93,6 +94,9 @@ struct AgentStats {
 struct EventStats {
     total: u64,
     by_event: HashMap<String, u64>,
+    /// Conteo por repo del evento (`repo` del AgentEvent; "unscoped"
+    /// para eventos de infraestructura sin repo declarado).
+    by_repo: BTreeMap<String, u64>,
     agents: HashMap<String, AgentStats>,
     recent: VecDeque<AgentEvent>,
     /// Claves de dedup recientes (FIFO). Ver DEDUP_CAP.
@@ -125,6 +129,15 @@ impl EventStats {
         }
         self.total += 1;
         *self.by_event.entry(event.event.clone()).or_insert(0) += 1;
+        *self
+            .by_repo
+            .entry(
+                event
+                    .repo
+                    .clone()
+                    .unwrap_or_else(|| "unscoped".to_string()),
+            )
+            .or_insert(0) += 1;
         if let Some(agent) = &event.agent_name {
             let stats = self.agents.entry(agent.clone()).or_default();
             stats.executions += 1;
@@ -222,6 +235,8 @@ pub fn init() -> Arc<SidecarEvents> {
 
 /// Publica `agent.completed`: dispatch local inmediato + XADD al stream
 /// (fire-and-forget, timeout 5s — Redis nunca bloquea la ejecución).
+/// `repo`: repo/workspace del task (`None` → `repo_tag()` = BYEBUT_REPO
+/// o `byebut-remix`) — namespacing multi-repo del event bus.
 pub fn publish_agent_completed(
     task_id: &str,
     agent_name: &str,
@@ -229,9 +244,10 @@ pub fn publish_agent_completed(
     success: bool,
     execution_time_ms: u64,
     wall_time_ms: Option<u64>,
+    repo: Option<String>,
 ) {
     let events = init();
-    let event = match wall_time_ms {
+    let mut event = match wall_time_ms {
         Some(wall) => AgentEvent::agent_completed_with_wall(
             "rust-autonomous-sidecar",
             task_id,
@@ -250,6 +266,10 @@ pub fn publish_agent_completed(
             execution_time_ms,
         ),
     };
+    event.repo = repo
+        .as_deref()
+        .and_then(sanitize_repo)
+        .or_else(|| Some(rust_shared_modules::learning::repo_tag()));
     // Dispatch local primero: los stats reflejan la ejecución aunque el
     // XADD falle o Redis no esté configurado.
     events.hub.dispatch(&event);
@@ -435,6 +455,7 @@ pub fn stats_snapshot() -> Value {
                 "task_type": e.task_type,
                 "success": e.success,
                 "execution_time_ms": e.execution_time_ms,
+                "repo": e.repo,
                 "timestamp": e.timestamp,
             })
         })
@@ -443,6 +464,7 @@ pub fn stats_snapshot() -> Value {
     json!({
         "total_events": stats.total,
         "by_event": stats.by_event,
+        "by_repo": stats.by_repo,
         "top_failing_agents": top_failing,
         "recent_events": recent,
         "stream": events::stream_name(),

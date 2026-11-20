@@ -80,15 +80,24 @@ pub enum Embedder {
 
 impl Embedder {
     /// Probe for a usable backend. `corpus_docs` feeds IDF for the hashing
-    /// fallback. Returns `None` only when embeddings are explicitly disabled.
-    pub fn detect(corpus_docs: &[String]) -> Option<Self> {
+    /// fallback. `offline` (or `PATENT_FORGE_OFFLINE=1`) forces the local
+    /// hashing embedder — zero network calls. Returns `None` only when
+    /// embeddings are explicitly disabled.
+    pub fn detect(corpus_docs: &[String], offline: bool) -> Option<Self> {
         if std::env::var("PATENT_FORGE_EMBED").ok().as_deref() == Some("off") {
             return None;
         }
+        let offline = offline || crate::egress::offline();
         let base = std::env::var("PATENT_FORGE_OLLAMA_URL")
             .unwrap_or_else(|_| DEFAULT_OLLAMA_URL.to_string());
         let model = std::env::var("PATENT_FORGE_EMBED_MODEL")
             .unwrap_or_else(|_| DEFAULT_EMBED_MODEL.to_string());
+
+        if offline {
+            eprintln!("[patent-forge] offline mode — hashing embedder, no Ollama probe");
+            return Some(Embedder::hashing(HASH_DIM, corpus_docs));
+        }
+        crate::egress::warn_if_remote(&base, "Ollama embeddings");
 
         // Embedding batches can be slow on CPU — generous timeout. The
         // /api/version probe fails fast on connection refused anyway.
@@ -98,6 +107,7 @@ impl Embedder {
             .ok()?;
 
         // Probe Ollama: GET /api/version with a short timeout.
+        crate::egress::log_str(&base, "ollama-probe", "/api/version");
         let reachable = client
             .get(format!("{base}/api/version"))
             .send()
@@ -149,6 +159,8 @@ impl Embedder {
                 struct EmbedResp {
                     embeddings: Vec<Vec<f32>>,
                 }
+                let payload = serde_json::json!({"model": model, "input": texts}).to_string();
+                crate::egress::log_str(base_url, "ollama-embeddings", &payload);
                 let resp: EmbedResp = client
                     .post(format!("{base_url}/api/embed"))
                     .json(&serde_json::json!({"model": model, "input": texts}))

@@ -63,7 +63,7 @@ async fn transcribe_endpoint(req_body: web::Json<TranscribeRequest>) -> impl Res
         Err(e) => HttpResponse::InternalServerError().json(TranscribeResponse {
             text: String::new(),
             success: false,
-            error: Some(e.to_string()),
+            error: Some(format!("{:#}", e)),
         }),
     }
 }

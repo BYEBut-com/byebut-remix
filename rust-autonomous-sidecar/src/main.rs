@@ -343,6 +343,11 @@ struct AgentExecutionRequest {
     /// (p.ej. "local_code_generation" para CodeGenerationAgent).
     #[serde(default)]
     required_capability: Option<String>,
+    /// Repo/workspace objetivo del task (namespacing multi-repo: el
+    /// aprendizaje queda tagged en battery/events/RAG). Alternativa a
+    /// `parameters.repo`/`context.repo` — se mergea ahí internamente.
+    #[serde(default)]
+    repo: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -437,6 +442,7 @@ async fn decide_repair_approval(
         parameters: Some(params),
         context: None,
         required_capability: None,
+        repo: None,
     };
     let execution = execute_agent_request(request).await;
     let exec_result = serde_json::json!({
@@ -543,15 +549,24 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         .task_id
         .clone()
         .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let mut parameters: std::collections::HashMap<String, serde_json::Value> = payload
+        .parameters
+        .clone()
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    // `repo` top-level del request → parameters.repo para que task_repo
+    // lo resuelva igual que cualquier otra key (parameters gana sobre
+    // context; si ya venía en parameters no se pisa).
+    if let Some(repo) = payload.repo.as_deref() {
+        parameters
+            .entry("repo".to_string())
+            .or_insert_with(|| serde_json::Value::String(repo.to_string()));
+    }
     let task = Task {
         task_id: task_id.clone(),
         task_type: task_type.clone(),
-        parameters: payload
-            .parameters
-            .clone()
-            .unwrap_or_default()
-            .into_iter()
-            .collect(),
+        parameters,
         context: payload
             .context
             .as_ref()
@@ -599,6 +614,8 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
 
     // Event backbone: publicar agent.completed al stream Redis (si REDIS_URL).
     // Cubre sync + async + engine (todos pasan por execute_agent_request).
+    // `repo` = repo declarado por el task (o default del deployment) —
+    // namespacing multi-repo del event bus.
     publish_agent_event(
         &response.task_id,
         &response.agent_name,
@@ -606,6 +623,7 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         response.success,
         response.execution_time_ms,
         Some(response.wall_time_ms),
+        Some(rust_autonomous_sidecar::repo_scope::resolved_repo(&task)),
     );
     response
 }
@@ -620,6 +638,7 @@ fn publish_agent_event(
     success: bool,
     execution_time_ms: u64,
     wall_time_ms: Option<u64>,
+    repo: Option<String>,
 ) {
     rust_autonomous_sidecar::event_hub::publish_agent_completed(
         task_id,
@@ -628,6 +647,7 @@ fn publish_agent_event(
         success,
         execution_time_ms,
         wall_time_ms,
+        repo,
     );
 }
 
@@ -867,6 +887,7 @@ async fn train_agent(payload: web::Json<TrainAgentRequest>) -> HttpResponse {
         parameters: Some(parameters),
         context: None,
         required_capability: None,
+        repo: None,
     };
 
     let pass_id = Uuid::new_v4().to_string();
@@ -1032,6 +1053,7 @@ fn spawn_battery_verifier() {
                     res.success,
                     res.execution_time_ms,
                     None,
+                    None,
                 );
                 // Respiro entre jobs — los tests compilan, no spamear CPU.
                 tokio::time::sleep(std::time::Duration::from_secs(10)).await;
@@ -1101,6 +1123,7 @@ fn spawn_envmesh_drift() {
                 "env_audit",
                 res.success,
                 res.execution_time_ms,
+                    None,
                     None,
             );
             if let Some(totals) = res.result.get("totals") {
@@ -1194,6 +1217,7 @@ fn spawn_doc_freshness_drift() {
                 res.success,
                 res.execution_time_ms,
                     None,
+                    None,
             );
             if let Some(totals) = res.result.get("totals") {
                 let stale = totals.get("docs_stale").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -1265,6 +1289,7 @@ fn spawn_guardian_briefing() {
                 "guardian_briefing",
                 res.success,
                 res.execution_time_ms,
+                    None,
                     None,
             );
             if !res.success {
@@ -1849,7 +1874,11 @@ async fn dependency_health() -> HttpResponse {
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
 
-    let ollama_url = env::var("OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
+    let ollama_url = env::var("BYEBUT_OLLAMA_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
     let ollama_ok = probe_url(&client, &format!("{}/api/tags", ollama_url)).await;
 
     let sidecars = [

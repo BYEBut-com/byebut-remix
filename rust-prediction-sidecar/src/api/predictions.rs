@@ -1,7 +1,5 @@
 //! Predictions API - Endpoints para predicciones
 
-use crate::api::repo::REPO_SYSTEM_PROMPT;
-use crate::prediction_modules::interpretation::{self, OllamaConfig};
 use crate::prediction_modules::repo_context;
 use actix_web::{web, HttpResponse, Responder};
 use chrono::Utc;
@@ -325,9 +323,7 @@ fn track_prediction(state: &PredictionState, prediction: &mut OptimizationPredic
             (prediction.confidence_pct / 100.0).clamp(0.0, 1.0),
         ));
     }
-    if let Ok(mut map) = crate::prediction_modules::validation::dimension_registry().write() {
-        map.insert(prediction.id, ids);
-    }
+    crate::prediction_modules::validation::register_prediction_dimensions(prediction.id, ids);
 }
 
 /// Actualiza las dimensiones trackeadas de una predicción con valores reales.
@@ -1650,6 +1646,10 @@ pub struct StrategicQueryRequest {
     pub domain: Option<String>,
     pub context: Option<HashMap<String, Value>>,
     pub analysis_depth: Option<String>, // "quick", "standard", "deep"
+    /// Si true y depth=deep: responde 202 con job_id y el análisis corre
+    /// en background — se consulta en GET .../strategic-query/{job_id}.
+    #[serde(default)]
+    pub background: Option<bool>,
 }
 
 /// Response para consultas estratégicas ad-hoc
@@ -1676,6 +1676,28 @@ pub struct StrategicQueryResponse {
     /// analysis_depth="deep". None si Ollama no respondió.
     #[serde(default)]
     pub llm_analysis: Option<String>,
+    /// Metadatos del pipeline de evidencia (strategic-v2+). None en
+    /// respuestas legacy — los consumidores viejos no se rompen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline: Option<StrategicPipelineMeta>,
+}
+
+/// Metadatos del pipeline strategic-v2: evidencia, confianza explicada,
+/// degradación y latencia. Todo serializable para auditoría.
+#[derive(Debug, Clone, Serialize)]
+pub struct StrategicPipelineMeta {
+    pub mode: String,
+    pub pipeline_version: String,
+    pub latency_ms: u64,
+    pub degraded: Vec<String>,
+    pub sources: Vec<crate::prediction_modules::strategic::SourceSummary>,
+    /// Fuentes descartadas por relevancia antes del análisis (strategic-v2.1+).
+    #[serde(default)]
+    pub sources_filtered: usize,
+    pub evidence_digest: String,
+    pub internal_context_used: bool,
+    pub domain_match_score: f64,
+    pub confidence_basis: crate::prediction_modules::strategic::ConfidenceBasis,
 }
 
 #[derive(Debug, Serialize)]
@@ -1802,253 +1824,253 @@ async fn suggest_modules(
     })
 }
 
-/// Handler para consultas estratégicas ad-hoc
+// ── Strategic deep jobs (análisis en background) ──────────────────────
+// Un POST con background:true devuelve 202 + job_id al instante; el
+// análisis deep (~3-4 min en CPU) corre en una task y el resultado se
+// consulta en GET /api/v1/predictions/strategic-query/{job_id}.
+// Los jobs viven en memoria (se pierden al reiniciar el sidecar) y se
+// evictan los más viejos pasados 32 jobs.
+
+struct StrategicJob {
+    status: String, // "running" | "done" | "failed"
+    response: Option<serde_json::Value>,
+    created: std::time::Instant,
+}
+
+static STRATEGIC_JOBS: std::sync::OnceLock<
+    std::sync::Mutex<HashMap<String, StrategicJob>>,
+> = std::sync::OnceLock::new();
+
+fn strategic_jobs() -> &'static std::sync::Mutex<HashMap<String, StrategicJob>> {
+    STRATEGIC_JOBS.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+fn strategic_job_insert(job_id: &str) {
+    if let Ok(mut map) = strategic_jobs().lock() {
+        if map.len() >= 32 {
+            if let Some(oldest) = map
+                .iter()
+                .min_by_key(|(_, j)| j.created)
+                .map(|(k, _)| k.clone())
+            {
+                map.remove(&oldest);
+            }
+        }
+        map.insert(
+            job_id.to_string(),
+            StrategicJob {
+                status: "running".to_string(),
+                response: None,
+                created: std::time::Instant::now(),
+            },
+        );
+    }
+}
+
+fn strategic_job_finish(job_id: &str, response: StrategicQueryResponse) {
+    if let Ok(mut map) = strategic_jobs().lock() {
+        if let Some(job) = map.get_mut(job_id) {
+            job.status = "done".to_string();
+            job.response = serde_json::to_value(response).ok();
+        }
+    }
+}
+
+/// Construye la respuesta HTTP del análisis estratégico a partir del
+/// assessment del pipeline — compartido por el path síncrono y el job
+/// background para que ambos devuelvan exactamente lo mismo.
+fn build_strategic_response(
+    query: &str,
+    depth_str: &str,
+    assessment: crate::prediction_modules::strategic::StrategicAssessment,
+) -> StrategicQueryResponse {
+    StrategicQueryResponse {
+        query_id: uuid::Uuid::new_v4().to_string(),
+        query: query.to_string(),
+        domain: assessment.domain.clone(),
+        analysis_depth: depth_str.to_string(),
+        confidence: assessment.confidence,
+        impact_assessment: ImpactAssessment {
+            user_experience_impact: assessment.impact_ux.clone(),
+            revenue_growth_impact: assessment.impact_rev.clone(),
+            customer_retention_impact: assessment.impact_ret.clone(),
+            overall_score: assessment.impact_score,
+            justification: assessment.impact_justification.clone(),
+        },
+        risk_assessment: RiskAssessmentStrategic {
+            technical_risk: assessment.tech_risk,
+            market_risk: assessment.market_risk,
+            regulatory_risk: assessment.reg_risk,
+            overall_risk: assessment.overall_risk,
+            risk_level: assessment.risk_level.clone(),
+            mitigation_strategies: assessment.mitigations.clone(),
+        },
+        recommendations: assessment.recommendations.clone(),
+        alternative_approaches: assessment
+            .alternatives
+            .iter()
+            .map(|a| AlternativeApproach {
+                name: a.name.clone(),
+                description: a.description.clone(),
+                pros: a.pros.clone(),
+                cons: a.cons.clone(),
+                estimated_effort: a.estimated_effort.clone(),
+            })
+            .collect(),
+        estimated_timeline: TimelineEstimate {
+            research_weeks: assessment.timeline.research_weeks,
+            design_weeks: assessment.timeline.design_weeks,
+            implementation_weeks: assessment.timeline.implementation_weeks,
+            testing_weeks: assessment.timeline.testing_weeks,
+            total_weeks: assessment.timeline.total_weeks,
+            confidence: assessment.timeline.confidence,
+        },
+        resource_requirements: ResourceRequirements {
+            developers_needed: assessment.resources.developers_needed,
+            estimated_hours: assessment.resources.estimated_hours,
+            skill_requirements: assessment.resources.skill_requirements.clone(),
+            infrastructure_needs: assessment.resources.infrastructure_needs.clone(),
+        },
+        success_factors: assessment.success_factors.clone(),
+        potential_pitfalls: assessment.pitfalls.clone(),
+        timestamp: Utc::now().to_rfc3339(),
+        repo_context_used: assessment.repo_context_used,
+        llm_analysis: assessment.llm_analysis.clone(),
+        pipeline: Some(StrategicPipelineMeta {
+            mode: assessment.mode.clone(),
+            pipeline_version: assessment.pipeline_version.clone(),
+            latency_ms: assessment.latency_ms,
+            degraded: assessment.degraded.clone(),
+            sources: assessment.sources.clone(),
+            sources_filtered: assessment.sources_filtered,
+            evidence_digest: assessment.evidence_digest.clone(),
+            internal_context_used: assessment.internal_context_used,
+            domain_match_score: assessment.domain_match_score,
+            confidence_basis: assessment.confidence_basis.clone(),
+        }),
+    }
+}
+
+/// Handler para consultas estratégicas ad-hoc.
+///
+/// `analysis_depth=deep` + `background=true` → 202 con `job_id`; el
+/// análisis corre en background y se consulta en
+/// `GET /api/v1/predictions/strategic-query/{job_id}`.
 async fn strategic_query(
     req: web::Json<StrategicQueryRequest>,
-    _state: web::Data<Arc<PredictionState>>,
+    state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    let query = req.query.to_ascii_lowercase();
-    let domain = req.domain.clone().unwrap_or_else(|| "general".to_string());
-    let analysis_depth = req
+    let depth = crate::prediction_modules::strategic::Depth::parse(
+        &req.analysis_depth
+            .clone()
+            .unwrap_or_else(|| "standard".to_string()),
+    );
+    let depth_str = req
         .analysis_depth
         .clone()
         .unwrap_or_else(|| "standard".to_string());
 
-    let query_id = uuid::Uuid::new_v4().to_string();
-
-    // Analyze domain based on query
-    let detected_domain = if query.contains("email")
-        || query.contains("correo")
-        || query.contains("wallet")
-        || query.contains("billetera")
-        || query.contains("identity")
-        || query.contains("identidad")
-    {
-        "identity_wallet".to_string()
-    } else if query.contains("blockchain") || query.contains("crypto") || query.contains("token") {
-        "blockchain".to_string()
-    } else if query.contains("esg") || query.contains("carbon") || query.contains("co2") {
-        "esg_sustainability".to_string()
-    } else if query.contains("media") || query.contains("video") || query.contains("image") {
-        "media_generation".to_string()
-    } else {
-        domain.clone()
+    // Calibración histórica del dominio (feedback previo si existe)
+    let calibration = {
+        let domain_hint = req.domain.clone().unwrap_or_default().to_ascii_lowercase();
+        state.learning.read().ok().and_then(|l| {
+            l.domain_metrics
+                .get(&domain_hint)
+                .map(|m| m.avg_accuracy)
+        })
     };
 
-    // Domain-specific strategic analysis
-    let (impact, risk, recommendations, alternatives, timeline, resources, success_factors, pitfalls) = match detected_domain.as_str() {
-        "identity_wallet" => {
-            (
-                ImpactAssessment {
-                    user_experience_impact: "+40% onboarding rate reduction from 5 steps to 1 step".to_string(),
-                    revenue_growth_impact: "+25% monthly revenue through premium identity features".to_string(),
-                    customer_retention_impact: "+30% 90-day retention through identity lock-in".to_string(),
-                    overall_score: 92.0,
-                    justification: "Email + wallet + unique identity integration is a proven pattern (Coinbase, Para, Openfort, ZK Email, Reown) with ByeBut differentiation via Proof-of-Impact, ESG integration, and Post-Quantum encryption".to_string(),
-                },
-                RiskAssessmentStrategic {
-                    technical_risk: 65.0,
-                    market_risk: 35.0,
-                    regulatory_risk: 55.0,
-                    overall_risk: 52.0,
-                    risk_level: "medium".to_string(),
-                    mitigation_strategies: vec![
-                        "Use proven open-source libraries for wallet deterministics (adapt Openfort approach)".to_string(),
-                        "Implement Post-Quantum Lattice encryption from existing module".to_string(),
-                        "Start with email auth (Supabase) before adding wallet features".to_string(),
-                        "Launch in beta with limited user base before full rollout".to_string(),
-                        "Consult legal counsel for regulatory compliance (KYC/AML)".to_string(),
-                    ],
-                },
-                vec![
-                    "Integrate with existing Supabase Auth for email base layer".to_string(),
-                    "Leverage Post-Quantum Lattice module for all encryption".to_string(),
-                    "Use ByeBut Chain L1 for on-chain identity and Proof-of-Impact".to_string(),
-                    "Integrate with Ecosystem Fusion for $BYE rewards on identity actions".to_string(),
-                    "Partner with email service provider (Postmark/SendGrid) for reliability".to_string(),
-                    "Implement device-agent biomimetic identity as differentiation factor".to_string(),
-                ],
-                vec![
-                    AlternativeApproach {
-                        name: "Email-First Approach".to_string(),
-                        description: "Launch email account service first, add wallet layer later".to_string(),
-                        pros: vec!["Lower initial risk".to_string(), "Faster to market".to_string(), "Proven pattern".to_string()],
-                        cons: vec!["Less differentiation initially".to_string(), "Requires second migration".to_string()],
-                        estimated_effort: "6-8 weeks".to_string(),
-                    },
-                    AlternativeApproach {
-                        name: "Wallet-First Approach".to_string(),
-                        description: "Launch deterministic wallet service first, add email later".to_string(),
-                        pros: vec!["Stronger crypto differentiation".to_string(), "Appeals to Web3 native users".to_string()],
-                        cons: vec!["Higher technical complexity".to_string(), "Smaller initial market".to_string()],
-                        estimated_effort: "8-10 weeks".to_string(),
-                    },
-                    AlternativeApproach {
-                        name: "Hybrid Approach (Recommended)".to_string(),
-                        description: "Launch email + wallet together in single integrated experience".to_string(),
-                        pros: vec!["Maximum differentiation".to_string(), "Complete user experience".to_string(), "Stronger lock-in".to_string()],
-                        cons: vec!["Higher initial effort".to_string(), "More complex coordination".to_string()],
-                        estimated_effort: "10-12 weeks".to_string(),
-                    },
-                ],
-                TimelineEstimate {
-                    research_weeks: 2.0,
-                    design_weeks: 2.0,
-                    implementation_weeks: 6.0,
-                    testing_weeks: 2.0,
-                    total_weeks: 12.0,
-                    confidence: 0.87,
-                },
-                ResourceRequirements {
-                    developers_needed: 3,
-                    estimated_hours: 960.0,
-                    skill_requirements: vec![
-                        "Rust backend development".to_string(),
-                        "PostgreSQL/Supabase expertise".to_string(),
-                        "Blockchain smart contract development".to_string(),
-                        "Security/cryptography (Post-Quantum)".to_string(),
-                        "React/Next.js frontend".to_string(),
-                    ],
-                    infrastructure_needs: vec![
-                        "Supabase project (Auth + Storage)".to_string(),
-                        "Email service provider (Postmark/SendGrid)".to_string(),
-                        "ByeBut Chain L1 testnet".to_string(),
-                        "Post-Quantum Lattice module integration".to_string(),
-                    ],
-                },
-                vec![
-                    "Start with email auth (lowest risk, highest confidence)".to_string(),
-                    "Implement wallet deterministics using proven patterns".to_string(),
-                    "Leverage existing Post-Quantum Lattice for encryption".to_string(),
-                    "Integrate with ByeBut Chain L1 for on-chain identity".to_string(),
-                    "Add ESG and Proof-of-Impact for differentiation".to_string(),
-                    "Launch in beta with limited users before full rollout".to_string(),
-                ],
-                vec![
-                    "Underestimating regulatory compliance requirements".to_string(),
-                    "Security vulnerabilities in wallet key management".to_string(),
-                    "Email service reliability issues affecting user trust".to_string(),
-                    "ByeBut Chain L1 not ready for production launch".to_string(),
-                    "Post-Quantum encryption performance overhead".to_string(),
-                    "User adoption lower than expected due to complexity".to_string(),
-                ],
+    // Deep asíncrono: responde 202 al instante y el análisis corre en
+    // background — para uso continuo sin bloquear al cliente ~4 minutos.
+    if req.background.unwrap_or(false) && depth == crate::prediction_modules::strategic::Depth::Deep {
+        let job_id = uuid::Uuid::new_v4().to_string();
+        strategic_job_insert(&job_id);
+        let job_id_task = job_id.clone();
+        let state = state.get_ref().clone();
+        let query = req.query.clone();
+        let domain = req.domain.clone();
+        tokio::spawn(async move {
+            let assessment = crate::prediction_modules::strategic::analyze(
+                &query,
+                domain.as_deref(),
+                crate::prediction_modules::strategic::Depth::Deep,
+                calibration,
             )
-        }
-        _ => {
-            // Generic strategic analysis
-            (
-                ImpactAssessment {
-                    user_experience_impact: "Moderate improvement expected".to_string(),
-                    revenue_growth_impact: "Limited direct revenue impact".to_string(),
-                    customer_retention_impact: "Potential improvement in user satisfaction".to_string(),
-                    overall_score: 65.0,
-                    justification: "General query with limited domain-specific context. More specific analysis requires domain identification.".to_string(),
-                },
-                RiskAssessmentStrategic {
-                    technical_risk: 50.0,
-                    market_risk: 50.0,
-                    regulatory_risk: 30.0,
-                    overall_risk: 43.0,
-                    risk_level: "medium".to_string(),
-                    mitigation_strategies: vec![
-                        "Conduct market research before implementation".to_string(),
-                        "Implement in phases with user feedback".to_string(),
-                        "Monitor metrics closely post-launch".to_string(),
-                    ],
-                },
-                vec![
-                    "Conduct thorough requirements analysis".to_string(),
-                    "Implement with phased approach".to_string(),
-                    "Gather user feedback throughout development".to_string(),
-                    "Monitor key metrics post-launch".to_string(),
-                ],
-                vec![],
-                TimelineEstimate {
-                    research_weeks: 1.0,
-                    design_weeks: 1.0,
-                    implementation_weeks: 4.0,
-                    testing_weeks: 1.0,
-                    total_weeks: 7.0,
-                    confidence: 0.70,
-                },
-                ResourceRequirements {
-                    developers_needed: 2,
-                    estimated_hours: 320.0,
-                    skill_requirements: vec![
-                        "General software development".to_string(),
-                        "Testing and validation".to_string(),
-                    ],
-                    infrastructure_needs: vec![
-                        "Development environment".to_string(),
-                        "Testing infrastructure".to_string(),
-                    ],
-                },
-                vec![
-                    "Start with clear requirements".to_string(),
-                    "Implement incrementally".to_string(),
-                    "Test thoroughly".to_string(),
-                ],
-                vec![
-                    "Unclear requirements leading to rework".to_string(),
-                    "Scope creep during development".to_string(),
-                    "Insufficient testing".to_string(),
-                ],
-            )
-        }
-    };
-
-    let confidence = match detected_domain.as_str() {
-        "identity_wallet" => 0.87,
-        "blockchain" => 0.75,
-        "esg_sustainability" => 0.82,
-        "media_generation" => 0.90,
-        _ => 0.70,
-    };
-
-    // Repo context real: snapshot medido (cache 10min). En depth="deep"
-    // se agrega análisis LLM del byebut-mistral sobre ese snapshot —
-    // antes strategic-query era 100% templates hardcodeados por keywords.
-    let snap = tokio::task::spawn_blocking(repo_context::snapshot)
-        .await
-        .unwrap_or_else(|_| repo_context::collect());
-
-    let mut llm_analysis: Option<String> = None;
-    if analysis_depth.eq_ignore_ascii_case("deep") {
-        let ctx = repo_context::digest(&snap);
-        let config = OllamaConfig {
-            max_tokens: 1000,
-            ..OllamaConfig::default()
-        };
-        let prompt = format!(
-            "Consulta estratégica: {}\nDominio detectado: {}\n\nContexto MEDIDO del repo:\n{}\n\nAnalizá la consulta usando solo este contexto. Separá HECHO MEDIDO de INFERENCIA.",
-            req.query, detected_domain, ctx
-        );
-        match interpretation::ollama_generate(&config, REPO_SYSTEM_PROMPT, &prompt).await {
-            Ok(answer) => llm_analysis = Some(answer),
-            Err(e) => {
-                tracing::warn!("[StrategicQuery] ollama deep analysis failed: {}", e);
-            }
-        }
+            .await;
+            crate::prediction_modules::strategic::record_learning(
+                &query,
+                &assessment,
+                &assessment.mode,
+            );
+            state.tracker.record_prediction(
+                "prediction_engine:strategic".to_string(),
+                format!("strategic:{}", assessment.domain),
+                assessment.impact_score,
+                assessment.confidence,
+            );
+            strategic_job_finish(&job_id_task, build_strategic_response(&query, "deep", assessment));
+        });
+        return HttpResponse::Accepted().json(serde_json::json!({
+            "job_id": job_id,
+            "status": "running",
+            "poll_url": format!("/api/v1/predictions/strategic-query/{}", job_id),
+        }));
     }
 
-    HttpResponse::Ok().json(StrategicQueryResponse {
-        query_id,
-        query: req.query.clone(),
-        domain: detected_domain,
-        analysis_depth,
-        confidence,
-        impact_assessment: impact,
-        risk_assessment: risk,
-        recommendations,
-        alternative_approaches: alternatives,
-        estimated_timeline: timeline,
-        resource_requirements: resources,
-        success_factors,
-        potential_pitfalls: pitfalls,
-        timestamp: Utc::now().to_rfc3339(),
-        repo_context_used: true,
-        llm_analysis,
-    })
+    // Pipeline strategic-v2: evidencia web + repo medido + conocimiento
+    // interno + LLM con autocrítica (deep) + confidence explicada.
+    let assessment = crate::prediction_modules::strategic::analyze(
+        &req.query,
+        req.domain.as_deref(),
+        depth,
+        calibration,
+    )
+    .await;
+
+    // Registrar en la batería de aprendizaje (no bloquea la respuesta)
+    crate::prediction_modules::strategic::record_learning(
+        &req.query,
+        &assessment,
+        &assessment.mode,
+    );
+
+    // Registrar predicción en el tracker para calibración futura
+    state.tracker.record_prediction(
+        "prediction_engine:strategic".to_string(),
+        format!("strategic:{}", assessment.domain),
+        assessment.impact_score,
+        assessment.confidence,
+    );
+
+    HttpResponse::Ok().json(build_strategic_response(
+        &req.query,
+        &depth_str,
+        assessment,
+    ))
+}
+
+/// Estado de un análisis estratégico en background (deep async).
+/// `done` devuelve la misma `StrategicQueryResponse` que el path síncrono.
+async fn strategic_query_status(path: web::Path<String>) -> impl Responder {
+    let id = path.into_inner();
+    let guard = strategic_jobs().lock().ok();
+    let job = guard.as_ref().and_then(|m| m.get(&id));
+    match job {
+        Some(j) if j.status == "done" => HttpResponse::Ok()
+            .json(j.response.clone().unwrap_or(serde_json::Value::Null)),
+        Some(j) if j.status == "failed" => HttpResponse::Ok().json(serde_json::json!({
+            "job_id": id,
+            "status": "failed",
+        })),
+        Some(_) => HttpResponse::Ok().json(serde_json::json!({
+            "job_id": id,
+            "status": "running",
+        })),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "unknown_or_expired_job",
+            "job_id": id,
+        })),
+    }
 }
 
 /// DIANA detecta lenguaje por extensión del file_path — un snippet sin
@@ -2195,17 +2217,21 @@ async fn register_feedback(
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     // --- Validation ---
-    if req
+    // prediction_id: si falta o viene vacío se genera `fb-{uuid}` — el
+    // feedback ligero del frontend (engine/was_helpful) no tiene una
+    // predicción tracked que cerrar, pero el outcome igual es ground
+    // truth para el learning engine y el battery. Los UUIDs reales siguen
+    // actualizando las dimensiones tracked vía dimension_registry.
+    let generated_prediction_id = if req
         .prediction_id
         .as_deref()
         .map(|s| s.trim().is_empty())
         .unwrap_or(true)
     {
-        return HttpResponse::BadRequest().json(serde_json::json!({
-            "error": "missing_field",
-            "message": "prediction_id is required and must not be empty",
-        }));
-    }
+        Some(format!("fb-{}", uuid::Uuid::new_v4()))
+    } else {
+        None
+    };
 
     // Reject non-finite numeric values
     for (name, val) in &[
@@ -2252,8 +2278,12 @@ async fn register_feedback(
     // Normalize confidence from [0,100] to [0,1] for internal computation
     let confidence_normalized = req.confidence_pct.map(|c| c / 100.0);
 
+    let effective_prediction_id = generated_prediction_id
+        .clone()
+        .or_else(|| req.prediction_id.clone());
+
     let record = FeedbackRecord {
-        prediction_id: req.prediction_id.clone(),
+        prediction_id: effective_prediction_id.clone(),
         domain: req.domain.clone(),
         predicted_impact: req.predicted_impact,
         actual_impact: req.actual_impact,
@@ -2279,8 +2309,7 @@ async fn register_feedback(
     // actualizar las dimensiones reportadas (impact/cost/time) en el
     // PredictionTrackingSystem compartido → alimenta métricas, drift y
     // auto-calibración.
-    let tracking_actualized = req
-        .prediction_id
+    let tracking_actualized = effective_prediction_id
         .as_deref()
         .and_then(|s| uuid::Uuid::parse_str(s.trim()).ok())
         .map(|pid| {
@@ -2308,7 +2337,7 @@ async fn register_feedback(
         || req.actual_time_hours.is_some()
         || req.was_successful.is_some()
     {
-        let prediction_id = req.prediction_id.clone().unwrap_or_default();
+        let prediction_id = effective_prediction_id.clone().unwrap_or_default();
         let mut entry = rust_shared_modules::learning::BatteryEntry::new(
             "prediction_feedback.jsonl",
             &format!("prediction:feedback:{}", domain),
@@ -2855,10 +2884,136 @@ async fn landing_personalize_handler(
     }))
 }
 
+/// Pool Postgres lazy para las métricas de landing. Misma fuente de datos
+/// que Express (`landingIntelligenceService.getLandingMetrics`): las tablas
+/// `landing_navigation_events` / `landing_sessions` / `landing_content`
+/// creadas por la migración 20261117000001. Sin DATABASE_URL o si la query
+/// falla → 503 honesto (nunca métricas inventadas).
+static LANDING_PG: tokio::sync::OnceCell<Option<sqlx::PgPool>> =
+    tokio::sync::OnceCell::const_new();
+
+async fn landing_pg_pool() -> Option<&'static sqlx::PgPool> {
+    let pool = LANDING_PG
+        .get_or_init(|| async {
+            let Ok(url) = std::env::var("DATABASE_URL") else {
+                return None;
+            };
+            match tokio::time::timeout(
+                std::time::Duration::from_secs(3),
+                sqlx::postgres::PgPoolOptions::new()
+                    .max_connections(2)
+                    .connect(&url),
+            )
+            .await
+            {
+                Ok(Ok(pool)) => Some(pool),
+                _ => None,
+            }
+        })
+        .await;
+    pool.as_ref()
+}
+
 async fn landing_metrics_handler() -> HttpResponse {
-    HttpResponse::ServiceUnavailable().json(serde_json::json!({
-        "error": "LANDING_ANALYTICS_UNAVAILABLE",
-        "message": "Las analíticas de visitas y conversiones no se recopilan todavía; no hay métricas verificables para mostrar."
+    use sqlx::Row;
+
+    let Some(pool) = landing_pg_pool().await else {
+        return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "error": "LANDING_ANALYTICS_UNAVAILABLE",
+            "message": "DATABASE_URL no configurada o Postgres inaccesible; no hay métricas verificables para mostrar."
+        }));
+    };
+
+    // Totales + funnel en una sola pasada (espejo de getLandingMetrics en Express).
+    let totals = sqlx::query("SELECT COUNT(DISTINCT session_id)::bigint AS visitors, COUNT(*)::bigint AS events, COALESCE(AVG(NULLIF((metadata->>'scroll_depth')::float, -1)), 0)::float8 AS avg_scroll, COUNT(DISTINCT session_id) FILTER (WHERE action = 'scroll')::bigint AS engaged, COUNT(*) FILTER (WHERE action = 'form_submit')::bigint AS submits, COALESCE(SUM(duration_ms), 0)::float8 / NULLIF(COUNT(DISTINCT session_id), 0) AS avg_ms FROM landing_navigation_events")
+    .fetch_one(pool)
+    .await;
+
+    let Ok(t) = totals else {
+        return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "error": "LANDING_ANALYTICS_UNAVAILABLE",
+            "message": "Tablas de analytics de landing no disponibles (¿migración 20261117000001 aplicada?)."
+        }));
+    };
+
+    let segments = sqlx::query("SELECT COALESCE(segment, 'unknown') AS segment, COUNT(DISTINCT session_id)::bigint AS n FROM landing_navigation_events GROUP BY segment")
+    .fetch_all(pool)
+    .await;
+
+    let sections = sqlx::query("SELECT section, COUNT(*) FILTER (WHERE action = 'view')::bigint AS views, COUNT(*) FILTER (WHERE action = 'click')::bigint AS clicks FROM landing_navigation_events GROUP BY section ORDER BY views DESC LIMIT 10")
+    .fetch_all(pool)
+    .await;
+
+    let converted = sqlx::query("SELECT COUNT(*)::bigint AS n FROM landing_sessions WHERE converted = TRUE")
+    .fetch_one(pool)
+    .await;
+
+    let first_event = sqlx::query("SELECT MIN(created_at) AS first_event FROM landing_navigation_events")
+    .fetch_one(pool)
+    .await;
+
+    let visitors = t.get::<i64, _>("visitors");
+    let events = t.get::<i64, _>("events");
+    let engaged = t.try_get::<i64, _>("engaged").unwrap_or(0);
+    let submits = t.try_get::<i64, _>("submits").unwrap_or(0);
+    let avg_ms: Option<f64> = t.try_get("avg_ms").ok().flatten();
+    let converted_n = converted
+        .as_ref()
+        .ok()
+        .and_then(|r| r.try_get::<i64, _>("n").ok())
+        .unwrap_or(0);
+    let first_event_ts: Option<chrono::DateTime<Utc>> = first_event
+        .as_ref()
+        .ok()
+        .and_then(|r| r.try_get("first_event").ok().flatten());
+
+    let segment_distribution: serde_json::Map<String, serde_json::Value> = segments
+        .map(|rows| {
+            rows.iter()
+                .map(|r| {
+                    (
+                        r.get::<String, _>("segment"),
+                        serde_json::json!(r.get::<i64, _>("n")),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let top_sections: Vec<serde_json::Value> = sections
+        .map(|rows| {
+            rows.iter()
+                .map(|r| {
+                    serde_json::json!({
+                        "section": r.get::<String, _>("section"),
+                        "views": r.get::<i64, _>("views"),
+                        "clicks": r.get::<i64, _>("clicks"),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "metrics": {
+            "total_visitors": visitors,
+            "total_sessions": visitors,
+            "total_events": events,
+            "segment_distribution": segment_distribution,
+            "avg_scroll_depth": t.get::<f64, _>("avg_scroll"),
+            "avg_time_on_page_seconds": avg_ms.unwrap_or(0.0) / 1000.0,
+            "top_sections": top_sections,
+            "conversion_funnel": {
+                "sessions": visitors,
+                "engaged_sessions": engaged,
+                "form_submits": submits,
+                "converted_sessions": converted_n,
+            },
+            "data_since": first_event_ts.map(|ts| ts.to_rfc3339()),
+        },
+        "source": "postgres_landing_analytics",
+        "timestamp": Utc::now().to_rfc3339(),
     }))
 }
 
@@ -2869,18 +3024,29 @@ mod landing_metrics_tests {
     use std::sync::Arc;
 
     #[actix_web::test]
-    async fn landing_metrics_are_unavailable_until_analytics_are_collected() {
+    async fn landing_metrics_honest_contract() {
+        // Sin DATABASE_URL/Postgres → 503 honesto; con DB → 200 con métricas
+        // agregadas reales (nunca inventadas). El test acepta ambos estados
+        // porque depende del entorno, pero verifica el shape de cada uno.
         let response = landing_metrics_handler().await;
-        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-
+        let status = response.status();
         let body = to_bytes(response.into_body()).await.expect("response body");
         let payload: serde_json::Value =
-            serde_json::from_slice(&body).expect("valid unavailable response");
-        assert_eq!(payload["error"], "LANDING_ANALYTICS_UNAVAILABLE");
-        assert!(payload["message"]
-            .as_str()
-            .expect("message")
-            .contains("no se recopilan todavía"));
+            serde_json::from_slice(&body).expect("valid json response");
+
+        match status {
+            StatusCode::SERVICE_UNAVAILABLE => {
+                assert_eq!(payload["error"], "LANDING_ANALYTICS_UNAVAILABLE");
+            }
+            StatusCode::OK => {
+                assert_eq!(payload["success"], true);
+                let metrics = &payload["metrics"];
+                assert!(metrics["total_events"].is_number());
+                assert!(metrics["top_sections"].is_array());
+                assert!(metrics["conversion_funnel"].is_object());
+            }
+            other => panic!("unexpected status {other}"),
+        }
     }
 
     #[actix_web::test]
@@ -3809,6 +3975,10 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/strategic-query",
             web::post().to(strategic_query),
+        )
+        .route(
+            "/api/v1/predictions/strategic-query/{job_id}",
+            web::get().to(strategic_query_status),
         )
         .route(
             "/api/v1/predictions/feedback",

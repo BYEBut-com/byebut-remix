@@ -389,6 +389,7 @@ impl Subagent for OutputTransformerAgent {
                             }),
                             domain: Some("repo:output_transformation".to_string()),
                             source_agent: Some("OutputTransformerAgent".to_string()),
+                            repo: Some(crate::repo_scope::resolved_repo(task)),
                         },
                     );
                 }

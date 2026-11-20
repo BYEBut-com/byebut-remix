@@ -249,6 +249,33 @@ async fn main() -> std::io::Result<()> {
 
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.4
 
+    // Self-play medido v2 (:8087): probes reales (HTTP/TCP/git/file) →
+    // TimingPredictor → execution records → ensemble/ML/battery
+    // (source selfplay:measured). Primer ciclo inmediato + intervalo
+    // configurable por BYEBUT_SELFPLAY_V2_INTERVAL_SECS (default 300s).
+    rust_prediction_sidecar::api::self_play::spawn_scheduler();
+
+    // Outcome oracles: dominios sin self-play posible pero con API
+    // ground-truth (Finance/Binance hoy). Predict → pending → resolve
+    // con precio real → execution records medidos por dominio.
+    rust_prediction_sidecar::api::outcome_oracles::spawn_scheduler();
+
+    // AUTOPILOT (Option A — SHADOW por defecto): governance automático del
+    // StrategyRegistry. Cada BYEBUT_AUTOPILOT_INTERVAL_SECS (default 6h)
+    // corre combination-search sobre todos los dominios, auto-valida
+    // candidatos con robustness ≥0.6 y — solo si BYEBUT_AUTOPILOT_PROMOTE=on —
+    // promueve de verdad. En shadow (default) loguea qué se promovería.
+    rust_prediction_sidecar::api::autopilot::spawn_scheduler();
+
+    // Restaurar dimension_registry persistido: sin esto, tras cada restart
+    // las predicciones viejas no podían actualizarse vía feedback.
+    {
+        let loaded = rust_prediction_sidecar::prediction_modules::validation::load_dimension_registry();
+        if loaded > 0 {
+            info!("[DimensionRegistry] {} predicciones restauradas", loaded);
+        }
+    }
+
     // Prediction validation API: tracking + ensemble + backtest.
     // Persiste en PostgreSQL si DATABASE_URL está configurada.
     let validation_state = std::sync::Arc::new(
@@ -345,6 +372,26 @@ async fn main() -> std::io::Result<()> {
             .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .route("/live", actix_web::web::get().to(liveness_check))
             .route("/metrics", actix_web::web::get().to(prometheus_metrics))
+            // Prometheus exposition del learning loop (execution records,
+            // strategies, oráculos) — módulo api::prometheus_metrics.
+            // NOTA: /api/v1/predictions/metrics ya existe (métricas del
+            // engine, JSON) — esta ruta usa /prometheus para no pisarla.
+            // Hereda el guard SIDECAR_API_KEY como el /metrics raíz:
+            // scraper con ?key=... o header X-Sidecar-Key.
+            .route(
+                "/api/v1/predictions/prometheus",
+                actix_web::web::get().to(
+                    rust_prediction_sidecar::api::prometheus_metrics::metrics_handler,
+                ),
+            )
+            .route(
+                "/api/v1/predictions/autopilot/status",
+                actix_web::web::get().to(rust_prediction_sidecar::api::autopilot::status),
+            )
+            .route(
+                "/api/v1/predictions/autopilot/run",
+                actix_web::web::post().to(rust_prediction_sidecar::api::autopilot::trigger),
+            )
             .configure(move |cfg| {
                 rust_prediction_sidecar::api::predictions::configure_predictions_with_state(
                     cfg,

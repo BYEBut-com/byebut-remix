@@ -43,6 +43,10 @@ pub struct NewExampleRequest {
     /// ID de agente que generó el ejemplo (trazabilidad).
     #[serde(default)]
     pub source_agent: Option<String>,
+    /// Repo/workspace del ejemplo (namespacing multi-repo). Default:
+    /// `repo_tag()` del deployment (BYEBUT_REPO → "byebut-remix").
+    #[serde(default)]
+    pub repo: Option<String>,
 }
 
 /// Valida que el output no sea un placeholder simulado.
@@ -90,9 +94,13 @@ pub fn append_example(req: &NewExampleRequest) -> Result<(String, usize), String
         .unwrap_or_else(|| "self_training".to_string());
 
     // Registro en formato SFT canónico (ver MANIFEST.md schema preferido).
+    // `repo` namespaced: records de otro repo no entran al RAG de este
+    // deployment (CanonicalDataset::load filtra por repo_tag()).
+    let repo = crate::repo_scope::resolve_optional(req.repo.as_deref());
     let mut record = serde_json::json!({
         "task_id": task_id,
         "domain": domain,
+        "repo": repo,
         "input": { "query": query },
         "expected_output": req.output,
     });

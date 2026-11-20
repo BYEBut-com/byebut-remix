@@ -145,6 +145,7 @@ pub fn search(
         "https://patents.google.com/xhr/query?url=q%3D{}&exp=",
         url_encode(&q)
     );
+    crate::egress::log_str("patents.google.com", "google-patents-search", &q);
 
     // Rotate realistic browser UAs — reduces bot-pattern detection.
     const USER_AGENTS: &[&str] = &[
@@ -287,6 +288,11 @@ pub fn epo_access_token(
     struct TokenResp {
         access_token: String,
     }
+    crate::egress::log_str(
+        crate::egress::host_of(EPO_AUTH_URL),
+        "epo-oauth-token",
+        "grant_type=client_credentials",
+    );
     let resp: TokenResp = client
         .post(EPO_AUTH_URL)
         .basic_auth(key, Some(secret))
@@ -306,7 +312,7 @@ fn xml_tag<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
     let start = xml.find(&open)?;
     let rest = &xml[start..];
     let close = rest.find(&format!("</{tag}>"))?;
-    let inner_start = rest[start + open.len()..].find('>')? + start + open.len() + 1;
+    let inner_start = rest[open.len()..].find('>')? + open.len() + 1;
     Some(&rest[inner_start..close])
 }
 
@@ -379,6 +385,11 @@ pub fn search_epo(
         url_encode(cql),
         range
     );
+    crate::egress::log_str(
+        crate::egress::host_of(EPO_SEARCH_URL),
+        "epo-ops-search",
+        cql,
+    );
     let xml = client
         .get(&url)
         .header("Authorization", format!("Bearer {token}"))
@@ -396,6 +407,167 @@ pub fn search_epo(
         if let Some(e) = exchange_doc_to_entry(&chunk[..end]) {
             out.push(e);
         }
+    }
+    Ok(out)
+}
+
+// ---------- Non-patent literature providers (free, no API key) ----------
+//
+// The real novelty killer is usually a paper, not another patent. These
+// providers pull academic prior art into the same PriorArtEntry format so
+// `--corpus` / `--expand-corpus` can compare inventions against the
+// literature too.
+//
+// - Semantic Scholar: https://api.semanticscholar.org/graph/v1/paper/search
+//   (free, ~1 req/s shared pool; 429 → caller should back off)
+// - arXiv: http://export.arxiv.org/api/query (Atom XML, free)
+
+const S2_SEARCH_URL: &str =
+    "https://api.semanticscholar.org/graph/v1/paper/search";
+const ARXIV_SEARCH_URL: &str = "https://export.arxiv.org/api/query";
+
+#[derive(Deserialize)]
+struct S2Response {
+    #[serde(default)]
+    data: Vec<S2Paper>,
+}
+
+#[derive(Deserialize)]
+struct S2Paper {
+    #[serde(default)]
+    paper_id: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    abstract_text: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    year: Option<i64>,
+    #[serde(default)]
+    external_ids: Option<S2ExternalIds>,
+}
+
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+struct S2ExternalIds {
+    #[serde(default)]
+    ArXiv: Option<String>,
+    #[serde(default)]
+    DOI: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    CorpusId: Option<i64>,
+}
+
+fn s2_to_entry(p: &S2Paper) -> Option<PriorArtEntry> {
+    if p.paper_id.is_empty() && p.title.is_empty() {
+        return None;
+    }
+    let abstract_text: String = p
+        .abstract_text
+        .as_deref()
+        .unwrap_or("")
+        .chars()
+        .take(600)
+        .collect();
+    let kw_text = format!("{} {}", p.title, abstract_text).to_lowercase();
+    let id = p
+        .external_ids
+        .as_ref()
+        .and_then(|e| e.DOI.clone().or_else(|| e.ArXiv.clone()))
+        .unwrap_or_else(|| p.paper_id.clone());
+    Some(PriorArtEntry {
+        id: format!("S2-{}", if id.is_empty() { p.paper_id.clone() } else { id }),
+        title: p.title.clone(),
+        cpc_codes: Vec::new(),
+        keywords: keywords_of_text(&kw_text, 14),
+        abstract_text,
+    })
+}
+
+/// Search Semantic Scholar for `query` (up to `limit` papers).
+pub fn search_semantic_scholar(
+    client: &reqwest::blocking::Client,
+    query: &str,
+    limit: usize,
+) -> Result<Vec<PriorArtEntry>> {
+    let url = format!(
+        "{}?query={}&limit={}&fields=title,abstract,year,externalIds,openAccessPdf",
+        S2_SEARCH_URL,
+        url_encode(query),
+        limit
+    );
+    crate::egress::log_str(
+        crate::egress::host_of(S2_SEARCH_URL),
+        "semantic-scholar-search",
+        query,
+    );
+    let resp: S2Response = client
+        .get(&url)
+        .header("User-Agent", "patent-forge/0.1 (research)")
+        .send()
+        .context("Semantic Scholar request")?
+        .error_for_status()
+        .context("Semantic Scholar status (429 = rate limited, retry later)")?
+        .json()
+        .context("Semantic Scholar JSON")?;
+    Ok(resp.data.iter().filter_map(s2_to_entry).collect())
+}
+
+/// Minimal Atom entry extraction for arXiv responses.
+fn atom_entries(xml: &str) -> Vec<(String, String, String)> {
+    // Returns (id, title, summary) per <entry>.
+    let mut out = Vec::new();
+    for chunk in xml.split("<entry>").skip(1) {
+        let end = chunk.find("</entry>").unwrap_or(chunk.len());
+        let e = &chunk[..end];
+        let id = xml_tag(e, "id").unwrap_or("").trim().to_string();
+        let title = xml_tag(e, "title").map(clean_text).unwrap_or_default();
+        let summary = xml_tag(e, "summary").map(clean_text).unwrap_or_default();
+        if !id.is_empty() {
+            out.push((id, title, summary));
+        }
+    }
+    out
+}
+
+/// Search arXiv for `query` (all fields). Returns up to `limit` papers.
+pub fn search_arxiv(
+    client: &reqwest::blocking::Client,
+    query: &str,
+    limit: usize,
+) -> Result<Vec<PriorArtEntry>> {
+    let url = format!(
+        "{}?search_query={}&start=0&max_results={}&sortBy=relevance",
+        ARXIV_SEARCH_URL,
+        url_encode(&format!("all:{}", query.replace('"', ""))),
+        limit
+    );
+    crate::egress::log_str(
+        crate::egress::host_of(ARXIV_SEARCH_URL),
+        "arxiv-search",
+        query,
+    );
+    let xml = client
+        .get(&url)
+        .header("User-Agent", "patent-forge/0.1 (mailto:research@example.com)")
+        .send()
+        .context("arXiv request")?
+        .error_for_status()
+        .context("arXiv status")?
+        .text()
+        .context("arXiv body")?;
+    let mut out = Vec::new();
+    for (id, title, summary) in atom_entries(&xml).into_iter().take(limit) {
+        let abstract_text: String = summary.chars().take(600).collect();
+        let kw_text = format!("{} {}", title, abstract_text).to_lowercase();
+        out.push(PriorArtEntry {
+            id: format!("ARXIV-{}", id.rsplit('/').next().unwrap_or(&id)),
+            title,
+            cpc_codes: Vec::new(),
+            keywords: keywords_of_text(&kw_text, 14),
+            abstract_text,
+        });
     }
     Ok(out)
 }

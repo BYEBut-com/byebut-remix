@@ -25,7 +25,10 @@ impl GameDevLlm {
             .unwrap_or(420);
         let config = OllamaConfig {
             base_url: std::env::var("BYEBUT_OLLAMA_URL")
-                .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string())
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+                .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+                .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())
                 .trim_end_matches('/')
                 .to_string(),
             model: model.trim().to_string(),

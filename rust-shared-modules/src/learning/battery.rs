@@ -33,6 +33,70 @@ pub fn canonical_root() -> PathBuf {
         .join("canonical")
 }
 
+// ─── Repo namespacing ────────────────────────────────────────────────────────
+//
+// El dataset canónico es compartido por todos los repos que usen el stack
+// ByeBut (ByeBut Remix, ssgrok-workspace, futuros). Cada record estampa
+// `"repo"` top-level para que stats/exports/RAG puedan separar el
+// aprendizaje por codebase — un repo nunca contamina el training set de otro.
+//
+// Regla de compatibilidad: records SIN `repo` (todo el histórico) se tratan
+// como `DEFAULT_REPO` — fueron producidos por la infra ByeBut, así que la
+// etiqueta es correcta, no una suposición.
+
+/// Repo por defecto del dataset canónico.
+pub const DEFAULT_REPO: &str = "byebut-remix";
+
+/// Sanitiza un repo tag: minúsculas, solo `[a-z0-9._-]` (resto → `-`),
+/// colapsa separadores repetidos, trim de `-`/`.` en bordes, cap 64 chars.
+/// Devuelve `None` si el resultado queda vacío.
+pub fn sanitize_repo(raw: &str) -> Option<String> {
+    let mut out = String::with_capacity(raw.len().min(64));
+    let mut last_dash = false;
+    for c in raw.trim().chars().flat_map(char::to_lowercase) {
+        let ok = c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-');
+        if ok {
+            out.push(c);
+            last_dash = false;
+        } else if !last_dash && !out.is_empty() {
+            out.push('-');
+            last_dash = true;
+        }
+        if out.len() >= 64 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches(['-', '.']).to_string();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
+/// Tag del repo local: `BYEBUT_REPO` (sanitizado) o `DEFAULT_REPO`.
+/// Es el default de escritura cuando el productor no declara repo y el
+/// filtro de lectura para el RAG/dataset de este deployment.
+pub fn repo_tag() -> String {
+    std::env::var("BYEBUT_REPO")
+        .ok()
+        .and_then(|v| sanitize_repo(&v))
+        .unwrap_or_else(|| DEFAULT_REPO.to_string())
+}
+
+/// Repo efectivo de un record JSONL: `repo` top-level → `/metadata/repo`
+/// → `DEFAULT_REPO`. Tolera records viejos sin el campo.
+pub fn record_repo(v: &serde_json::Value) -> String {
+    v.get("repo")
+        .and_then(|r| r.as_str())
+        .or_else(|| {
+            v.pointer("/metadata/repo")
+                .and_then(|r| r.as_str())
+        })
+        .and_then(sanitize_repo)
+        .unwrap_or_else(|| DEFAULT_REPO.to_string())
+}
+
 /// Un ejemplo de aprendizaje listo para persistir.
 #[derive(Debug, Clone)]
 pub struct BatteryEntry {
@@ -51,6 +115,9 @@ pub struct BatteryEntry {
     /// Clave de dedup alternativa (p.ej. prediction_id). Si está, también se
     /// escribe en metadata.dedup_key.
     pub dedup_key: Option<String>,
+    /// Repo del codebase que produjo el ejemplo (namespacing multi-repo).
+    /// `None` → `repo_tag()` al persistir (default `byebut-remix`).
+    pub repo: Option<String>,
     /// Metadata extra (type, model, sources_retrieved, ...).
     pub metadata: serde_json::Value,
 }
@@ -65,6 +132,7 @@ impl BatteryEntry {
             confidence: 0.5,
             source: "automated".to_string(),
             dedup_key: None,
+            repo: None,
             metadata: serde_json::json!({}),
         }
     }
@@ -148,8 +216,10 @@ impl BatteryRecorder {
 
     /// ¿Ya existe un registro equivalente en el archivo destino?
     /// Compara `input.query` (o `prompt` legacy) normalizada y
-    /// `metadata.dedup_key` si la entrada la trae.
-    fn is_duplicate(path: &Path, entry: &BatteryEntry) -> bool {
+    /// `metadata.dedup_key` si la entrada la trae. El dedup es por repo:
+    /// la misma query en otro repo NO es duplicado (son learnings
+    /// distintos); records sin `repo` cuentan como `DEFAULT_REPO`.
+    fn is_duplicate(path: &Path, entry: &BatteryEntry, repo: &str) -> bool {
         let Ok(content) = fs::read_to_string(path) else {
             return false;
         };
@@ -159,6 +229,9 @@ impl BatteryRecorder {
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 return false;
             };
+            if record_repo(&v) != repo {
+                return false;
+            }
             if let Some(dk) = &dk {
                 let existing = v
                     .pointer("/metadata/dedup_key")
@@ -177,6 +250,16 @@ impl BatteryRecorder {
         })
     }
 
+    /// Repo que se estampará en el record: `entry.repo` sanitizado o
+    /// `repo_tag()` (BYEBUT_REPO → default `byebut-remix`).
+    fn entry_repo(entry: &BatteryEntry) -> String {
+        entry
+            .repo
+            .as_deref()
+            .and_then(sanitize_repo)
+            .unwrap_or_else(repo_tag)
+    }
+
     /// Persiste un ejemplo SFT. Devuelve outcome con flag `deduplicated`.
     pub fn record(&self, entry: &BatteryEntry) -> Result<RecordOutcome, String> {
         self.validate(entry)?;
@@ -186,7 +269,8 @@ impl BatteryRecorder {
                 .map_err(|e| format!("mkdir {}: {}", parent.display(), e))?;
         }
 
-        if Self::is_duplicate(&path, entry) {
+        let repo = Self::entry_repo(entry);
+        if Self::is_duplicate(&path, entry, &repo) {
             let file_records = fs::read_to_string(&path)
                 .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
                 .unwrap_or(0);
@@ -227,6 +311,7 @@ impl BatteryRecorder {
         let record = serde_json::json!({
             "task_id": task_id,
             "domain": entry.domain,
+            "repo": repo,
             "input": { "query": entry.query.trim() },
             "expected_output": entry.output,
             "confidence": entry.confidence.clamp(0.0, 1.0),
@@ -298,6 +383,9 @@ pub struct BatteryStats {
     pub by_domain: BTreeMap<String, u64>,
     /// Conteo por productor (top-level `source`, default "unknown").
     pub by_source: BTreeMap<String, u64>,
+    /// Conteo por repo (top-level `repo`; records viejos sin el campo
+    /// cuentan como `DEFAULT_REPO` = "byebut-remix").
+    pub by_repo: BTreeMap<String, u64>,
     /// Desglose por archivo.
     pub files: Vec<FileBatteryStats>,
 }
@@ -305,6 +393,13 @@ pub struct BatteryStats {
 impl BatteryStats {
     /// Escanea `root` recursivamente (todos los *.jsonl del canónico).
     pub fn collect(root: impl AsRef<Path>) -> Self {
+        Self::collect_filtered(root, None)
+    }
+
+    /// Igual que `collect` pero opcionalmente filtra por repo: solo cuentan
+    /// records cuyo `record_repo` == `repo` (records sin `repo` = DEFAULT_REPO).
+    /// Con `None` el comportamiento es idéntico a `collect`.
+    pub fn collect_filtered(root: impl AsRef<Path>, repo: Option<&str>) -> Self {
         let root = root.as_ref();
         let mut stats = BatteryStats {
             canonical_dir: root.display().to_string(),
@@ -315,6 +410,7 @@ impl BatteryStats {
             newest_recorded_at: None,
             by_domain: BTreeMap::new(),
             by_source: BTreeMap::new(),
+            by_repo: BTreeMap::new(),
             files: Vec::new(),
         };
 
@@ -344,12 +440,30 @@ impl BatteryStats {
                 if line.is_empty() {
                     continue;
                 }
+                let parsed = serde_json::from_str::<serde_json::Value>(line);
+                if let Some(filter) = repo {
+                    // Filtrado por repo: solo records parseables del repo
+                    // pedido cuentan (los no-parseables se omiten del todo).
+                    let keep = parsed
+                        .as_ref()
+                        .ok()
+                        .map(|v| record_repo(v) == filter)
+                        .unwrap_or(false);
+                    if !keep {
+                        continue;
+                    }
+                }
                 file_records += 1;
                 stats.total_records += 1;
 
-                let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                let Ok(v) = parsed else {
                     continue;
                 };
+
+                *stats
+                    .by_repo
+                    .entry(record_repo(&v))
+                    .or_insert(0) += 1;
 
                 // SFT check: input.query no vacío + expected_output presente.
                 let is_sft = v
@@ -546,6 +660,12 @@ fn provenance_tier(line: &serde_json::Value, verified: bool) -> &'static str {
 
 /// Construye el reporte de calidad sobre `root` (directorio canónico).
 pub fn quality_report(root: &Path) -> QualityReport {
+    quality_report_repo(root, None)
+}
+
+/// Igual que `quality_report` pero filtrando por repo cuando `repo` es
+/// `Some` (records sin `repo` cuentan como `DEFAULT_REPO`).
+pub fn quality_report_repo(root: &Path, repo: Option<&str>) -> QualityReport {
     let self_gen = root.join("self_generated");
     let mut by_domain: std::collections::BTreeMap<String, DomainQuality> =
         std::collections::BTreeMap::new();
@@ -575,6 +695,11 @@ pub fn quality_report(root: &Path) -> QualityReport {
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                     continue;
                 };
+                if let Some(filter) = repo {
+                    if record_repo(&v) != filter {
+                        continue;
+                    }
+                }
                 total_records += 1;
                 let (domain, confidence, source, verified_flag) = quality_fields(&v);
                 let verified = verified_flag || is_feedback_file;
@@ -650,11 +775,26 @@ pub fn quality_report_default() -> QualityReport {
     quality_report(&canonical_root())
 }
 
+/// Reporte filtrado por repo sobre el directorio canónico por defecto.
+pub fn quality_report_repo_default(repo: Option<&str>) -> QualityReport {
+    quality_report_repo(&canonical_root(), repo)
+}
+
 /// Exporta el subset "fine-tune ready": todos los records de `self_generated/`
 /// con `confidence >= min_confidence`, en el formato JSONL canónico original.
 /// Es el filtro que separa datos con respaldo (ground truth / benchmarks) del
 /// destilado LLM de baja confianza — el insumo del training set SFT.
 pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::Value> {
+    export_finetune_set_repo(root, min_confidence, None)
+}
+
+/// Igual que `export_finetune_set` pero solo records del repo indicado
+/// (`None` = todos los repos).
+pub fn export_finetune_set_repo(
+    root: &Path,
+    min_confidence: f64,
+    repo: Option<&str>,
+) -> Vec<serde_json::Value> {
     let self_gen = root.join("self_generated");
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(&self_gen) else {
@@ -676,6 +816,11 @@ pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };
+            if let Some(filter) = repo {
+                if record_repo(&v) != filter {
+                    continue;
+                }
+            }
             let (_, confidence, _, _) = quality_fields(&v);
             if confidence.unwrap_or(0.0) >= min_confidence {
                 out.push(v);
@@ -688,7 +833,16 @@ pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::
 /// Progreso hacia masa crítica de fine-tune: records elegibles vs. target.
 /// Devuelve `(elegibles, target, pct)` donde pct = elegibles/target (>=1.0 = listo).
 pub fn finetune_progress(root: &Path, target: usize) -> (usize, usize, f64) {
-    let eligible = export_finetune_set(root, FINE_TUNE_CONFIDENCE_THRESHOLD).len();
+    finetune_progress_repo(root, target, None)
+}
+
+/// Igual que `finetune_progress` filtrando por repo (`None` = todos).
+pub fn finetune_progress_repo(
+    root: &Path,
+    target: usize,
+    repo: Option<&str>,
+) -> (usize, usize, f64) {
+    let eligible = export_finetune_set_repo(root, FINE_TUNE_CONFIDENCE_THRESHOLD, repo).len();
     let pct = if target > 0 {
         eligible as f64 / target as f64
     } else {
@@ -869,6 +1023,17 @@ pub fn format_sft_alpaca(record: &serde_json::Value) -> serde_json::Value {
 /// Y que pasan `legitimacy_check`, convertidos a `format` ("chatml"|"alpaca").
 /// Es el insumo directo de un trainer — ya filtrado y en formato correcto.
 pub fn export_sft_set(root: &Path, format: &str, min_confidence: f64) -> Vec<serde_json::Value> {
+    export_sft_set_repo(root, format, min_confidence, None)
+}
+
+/// Igual que `export_sft_set` pero solo records del repo indicado
+/// (`None` = todos los repos).
+pub fn export_sft_set_repo(
+    root: &Path,
+    format: &str,
+    min_confidence: f64,
+    repo: Option<&str>,
+) -> Vec<serde_json::Value> {
     let self_gen = root.join("self_generated");
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(&self_gen) else {
@@ -890,6 +1055,11 @@ pub fn export_sft_set(root: &Path, format: &str, min_confidence: f64) -> Vec<ser
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };
+            if let Some(filter) = repo {
+                if record_repo(&v) != filter {
+                    continue;
+                }
+            }
             let (_, confidence, _, _) = quality_fields(&v);
             if confidence.unwrap_or(0.0) < min_confidence {
                 continue;
@@ -910,6 +1080,12 @@ pub fn export_sft_set(root: &Path, format: &str, min_confidence: f64) -> Vec<ser
 /// no solo self_generated). Solo lectura — responde "¿cuánto del dataset es
 /// SFT-legítimo?" con desglose por clase de origen y razones de rechazo.
 pub fn legitimacy_report(root: &Path) -> serde_json::Value {
+    legitimacy_report_repo(root, None)
+}
+
+/// Igual que `legitimacy_report` pero solo records del repo indicado
+/// (`None` = todos). El campo `repo` del reporte refleja el filtro.
+pub fn legitimacy_report_repo(root: &Path, repo: Option<&str>) -> serde_json::Value {
     fn walk(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else { return };
         for entry in entries.flatten() {
@@ -942,6 +1118,11 @@ pub fn legitimacy_report(root: &Path) -> serde_json::Value {
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };
+            if let Some(filter) = repo {
+                if record_repo(&v) != filter {
+                    continue;
+                }
+            }
             total += 1;
             let class = legitimacy_class(&v).to_string();
             *by_class.entry(class).or_insert(0) += 1;
@@ -955,6 +1136,7 @@ pub fn legitimacy_report(root: &Path) -> serde_json::Value {
     serde_json::json!({
         "generated_at": chrono::Utc::now().to_rfc3339(),
         "root": root.display().to_string(),
+        "repo_filter": repo,
         "total_records": total,
         "legit_records": legit,
         "legit_ratio": if total > 0 { legit as f64 / total as f64 } else { 0.0 },
@@ -967,6 +1149,11 @@ pub fn legitimacy_report(root: &Path) -> serde_json::Value {
 /// Reporte sobre el directorio canónico por defecto.
 pub fn legitimacy_report_default() -> serde_json::Value {
     legitimacy_report(&canonical_root())
+}
+
+/// Reporte filtrado por repo sobre el directorio canónico por defecto.
+pub fn legitimacy_report_repo_default(repo: Option<&str>) -> serde_json::Value {
+    legitimacy_report_repo(&canonical_root(), repo)
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -1347,5 +1534,111 @@ mod tests {
         let report = legitimacy_report(&root);
         assert_eq!(report["total_records"], 3);
         assert_eq!(report["legit_records"], 1);
+    }
+
+    // ─── Repo namespacing ────────────────────────────────────────────────
+
+    #[test]
+    fn record_stamps_repo_and_dedup_is_repo_scoped() {
+        let root = tmp_root();
+        let rec = BatteryRecorder::with_root(&root);
+        let mut byebut = BatteryEntry::new(
+            "repo.jsonl",
+            "d",
+            "Query compartida entre repos para dedup",
+            serde_json::json!("out-a"),
+        );
+        byebut.repo = Some("byebut-remix".into());
+        assert!(!rec.record(&byebut).unwrap().deduplicated);
+
+        // Mismo query, OTRO repo → NO es duplicado (learnings distintos).
+        let mut other = BatteryEntry::new(
+            "repo.jsonl",
+            "d",
+            "Query compartida entre repos para dedup",
+            serde_json::json!("out-b"),
+        );
+        other.repo = Some("ssgrok-workspace".into());
+        assert!(!rec.record(&other).unwrap().deduplicated);
+
+        // Mismo repo + misma query → dedup normal.
+        let mut again = BatteryEntry::new(
+            "repo.jsonl",
+            "d",
+            "Query compartida entre repos para dedup",
+            serde_json::json!("out-c"),
+        );
+        again.repo = Some("ssgrok-workspace".into());
+        assert!(rec.record(&again).unwrap().deduplicated);
+
+        // Records sin repo (legacy) cuentan como DEFAULT_REPO: un nuevo
+        // record byebut-remix con la misma query deduplica contra ellos.
+        let path = root.join("self_generated/repo.jsonl");
+        let content = fs::read_to_string(&path).unwrap();
+        let repos: Vec<String> = content
+            .lines()
+            .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+            .map(|v| v["repo"].as_str().unwrap_or("").to_string())
+            .collect();
+        assert_eq!(repos, vec!["byebut-remix", "ssgrok-workspace"]);
+    }
+
+    #[test]
+    fn repo_helpers_sanitize_and_default() {
+        assert_eq!(sanitize_repo("SS Grok Workspace").as_deref(), Some("ss-grok-workspace"));
+        assert_eq!(sanitize_repo("  ").is_none(), true);
+        assert_eq!(sanitize_repo("a/b\\c:d").as_deref(), Some("a-b-c-d"));
+        // Sin BYEBUT_REPO en test → default.
+        std::env::remove_var("BYEBUT_REPO");
+        assert_eq!(repo_tag(), DEFAULT_REPO);
+        // Record sin repo → DEFAULT_REPO; con metadata.repo → ese.
+        let legacy = serde_json::json!({"domain": "d"});
+        assert_eq!(record_repo(&legacy), DEFAULT_REPO);
+        let tagged = serde_json::json!({"repo": "SSGrok", "metadata": {}});
+        assert_eq!(record_repo(&tagged), "ssgrok");
+        let meta = serde_json::json!({"metadata": {"repo": "other-repo"}});
+        assert_eq!(record_repo(&meta), "other-repo");
+    }
+
+    #[test]
+    fn stats_and_exports_filter_by_repo() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        fs::create_dir_all(&sg).unwrap();
+        let mut e1 = BatteryEntry::new(
+            "f.jsonl",
+            "d",
+            "Query alpha para stats de repo",
+            serde_json::json!("o1"),
+        );
+        e1.confidence = 0.9;
+        e1.repo = Some("byebut-remix".into());
+        let mut e2 = BatteryEntry::new(
+            "f.jsonl",
+            "d",
+            "Query beta para stats de repo",
+            serde_json::json!("o2"),
+        );
+        e2.confidence = 0.9;
+        e2.repo = Some("ssgrok-workspace".into());
+        let rec = BatteryRecorder::with_root(&root);
+        rec.record(&e1).unwrap();
+        rec.record(&e2).unwrap();
+
+        let all = BatteryStats::collect(&root);
+        assert_eq!(all.by_repo.get("byebut-remix"), Some(&1));
+        assert_eq!(all.by_repo.get("ssgrok-workspace"), Some(&1));
+
+        let only_ssgrok = BatteryStats::collect_filtered(&root, Some("ssgrok-workspace"));
+        assert_eq!(only_ssgrok.total_records, 1);
+        assert_eq!(only_ssgrok.by_repo.len(), 1);
+
+        let exp_all = export_finetune_set_repo(&root, 0.7, None);
+        assert_eq!(exp_all.len(), 2);
+        let exp_ssgrok = export_finetune_set_repo(&root, 0.7, Some("ssgrok-workspace"));
+        assert_eq!(exp_ssgrok.len(), 1);
+        assert_eq!(exp_ssgrok[0]["repo"], "ssgrok-workspace");
+        let exp_sft = export_sft_set_repo(&root, "chatml", 0.7, Some("byebut-remix"));
+        assert_eq!(exp_sft.len(), 1);
     }
 }

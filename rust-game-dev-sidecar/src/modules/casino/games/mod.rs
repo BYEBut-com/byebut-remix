@@ -1,0 +1,8 @@
+//! Juegos de casino — motores deterministas puros (sin LLM, sin I/O).
+//!
+//! Cada juego recibe un `ChaCha20Rng` ya sembrado por `casino::rng`
+//! (commit-reveal) y devuelve outcomes 100% reproducibles.
+
+pub mod crash;
+pub mod roulette;
+pub mod slots;

@@ -24,6 +24,7 @@ pub use core::{
 };
 pub use ensemble::{EnsemblePrediction, EnsembleValidationResult, EnsembleValidator};
 pub use tracking::{
-    dimension_registry, CalibrationAdjustment, DriftStatus, PredictionRecord,
+    dimension_registry, load_dimension_registry, persist_dimension_registry,
+    register_prediction_dimensions, CalibrationAdjustment, DriftStatus, PredictionRecord,
     PredictionTrackingSystem, PredictorMetrics,
 };

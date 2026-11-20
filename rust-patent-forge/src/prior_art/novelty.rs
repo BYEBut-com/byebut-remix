@@ -175,13 +175,14 @@ pub fn analyze_semantic(
         .iter()
         .map(|i| {
             let mut s = format!(
-                "{} {} {} {}",
+                "{} {} {} {} {}",
                 i.name,
                 format!("{:?}", i.kind).to_lowercase(),
                 i.keywords.join(" "),
-                i.signature
+                i.signature,
+                i.doc.as_deref().unwrap_or("")
             );
-            s.truncate(500);
+            s.truncate(800);
             s
         })
         .collect();
@@ -251,6 +252,7 @@ mod tests {
             vector: SingularityVector::default(),
             novelty_score: 0.8,
             layer: DisclosureLayer::PatentPublic,
+            doc: None,
         }
     }
 

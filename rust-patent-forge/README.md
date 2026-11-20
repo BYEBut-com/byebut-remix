@@ -32,6 +32,19 @@ patent-forge scan /path/to/repo
 # With a real patent corpus (file, .jsonl, or directory of both)
 patent-forge scan /path/to/repo --corpus rust-patent-forge/data
 
+# Focused invention scan: claims describe the selected modules, not the repo.
+# Comma-separated path substrings define the invention boundary.
+patent-forge scan rust-autonomous-sidecar \
+  --focus "repair_policy,service_guardian,observability_agent,event_hub"
+
+# Optional extras (all opt-in, all local-first):
+#   --llm               polish abstract/summary via local Ollama
+#                       (PATENT_FORGE_OLLAMA_URL / PATENT_FORGE_LLM_MODEL)
+#   --registration-doc  write docs/IP_REGISTRATION_<FOCUS>_<date>.md
+#   --battery           record the scan in the learning battery (patent:scan)
+#   --expand-corpus     query Google Patents with top repo keywords first
+patent-forge scan /path/to/repo --focus "src/vault" --llm --registration-doc --battery
+
 # Build/extend a real corpus from Google Patents (USPTO/EPO/WIPO indexed)
 patent-forge corpus-fetch \
   --query "source code analysis" \
@@ -85,6 +98,38 @@ cargo run -p patent-forge -- scan .
   `patent-forge corpus-fetch --provider epo --merge --out data/epo.json --query "ti=\"zero knowledge proof\""`.
   For bulk volumes prefer **Google BigQuery `patents-public-data`** (millions
   of patents, requires GCP).
+- **Non-patent prior art** (`--provider s2` / `--provider arxiv`): pulls
+  papers from Semantic Scholar and arXiv (both free, no API key) into the
+  same `PriorArtEntry` format — literature, standards-adjacent work and
+  products destroy novelty just like patents do. Providers are
+  comma-separable: `--provider google,s2,arxiv`. S2 rate-limits to ~1 req/s
+  unauthenticated; failures are logged per query and skipped.
+- **Trust layer / egress audit**: every outbound call (Ollama probe +
+  embeddings + LLM polish, Google/EPO/S2/arXiv searches, RFC 3161 TSA)
+  appends one line to `egress-log.jsonl` in the output dir — timestamp,
+  destination, purpose and the **SHA-256 of the exact payload** (never the
+  payload). An empty ledger is proof nothing left the machine. No source
+  code is ever transmitted; at most invariant signatures/doc-comments go to
+  the configured (default localhost) Ollama endpoint.
+- **Offline / air-gap mode**: `--offline` flag or `PATENT_FORGE_OFFLINE=1`
+  disables all ambient egress — hashing embedder (no Ollama probe),
+  `--expand-corpus` ignored, LLM polish skipped. Explicit requests
+  (`--tsa-url`, `corpus-fetch`) still run but are always logged. Non-localhost
+  Ollama endpoints trigger a loud warning since signatures/doc-comments
+  would leave the machine.
+- **Analysis manifest**: `patent-report.json` includes
+  `analysis_manifest` = `{repo_merkle_root, corpus_sha256, corpus_entries,
+  forge_version, offline_mode}` — a chain-of-custody binding the report to
+  the exact repo state, corpus and tool version.
+- **HTTP API** (`patent-forge serve [--host 127.0.0.1] [--port 8095]`):
+  `GET /health`, `POST /api/v1/scan` (JSON body: `path`, optional
+  `focus`/`jurisdiction`/`corpus`/`llm`/`registration_doc`/`battery`/
+  `expand_corpus`/`offline`), `GET /api/v1/report?dir=<path>` reads a previously
+  written `patent-report.json`. Scans run on the blocking pool. Rate limit:
+  10 requests/min per IP on `/api/v1/*` (shared across workers). No auth by
+  default — bind to localhost or set `PATENT_FORGE_SERVE_KEY` to require
+  the `X-Forge-Key` header on `/api/v1/*`. For exposure beyond localhost,
+  terminate TLS at a reverse proxy (the server itself speaks plain HTTP).
 - Flow shingles capture control-flow _shape_ (event-class 4-grams), not a
   full CFG graph isomorphism — good derivation signal, not a legal proof.
 - Ollama embeddings upgrade prior-art scoring automatically when the server

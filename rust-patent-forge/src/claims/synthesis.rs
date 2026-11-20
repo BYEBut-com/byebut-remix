@@ -1,6 +1,7 @@
 //! Claim synthesis engine: builds a structured patent draft from extracted
 //! public-layer invariants and the prior-art report.
 
+use super::invention;
 use super::templates;
 use super::{Claim, ClaimKind, EnablementReport, Jurisdiction, PatentDraft};
 use crate::extractor::invariants::{DisclosureLayer, Invariant};
@@ -15,12 +16,69 @@ pub fn synthesize(
     trade_secret_count: usize,
     prior: &PriorArtReport,
     jurisdiction: Jurisdiction,
+    focus: &str,
 ) -> PatentDraft {
-    let title = build_title(public_invariants);
-    let abstract_text = build_abstract(public_invariants, prior);
-    let summary = build_summary(public_invariants);
-    let detailed = build_description(public_invariants, prior);
-    let claims = build_claims(prior, public_invariants);
+    // Focus filter: restrict the invention surface to files matching `focus`.
+    let scoped: Vec<Invariant> = if focus.trim().is_empty() {
+        public_invariants.to_vec()
+    } else {
+        let f = focus.trim();
+        public_invariants
+            .iter()
+            .filter(|i| invention::focus_match(&i.file, f))
+            .cloned()
+            .collect()
+    };
+    let base: &[Invariant] = if scoped.is_empty() {
+        public_invariants
+    } else {
+        &scoped
+    };
+
+    // Invention path: any non-Forge repo (or an explicit focus) gets claims
+    // about the dominant module cluster, not about the Forge pipeline.
+    let use_invention = !invention::is_patent_forge_repo(base) || !focus.trim().is_empty();
+    if use_invention {
+        // An explicit --focus IS the invention boundary: treat all focused
+        // units as one cluster instead of re-splitting by directory.
+        let focused_members: Option<(Vec<&Invariant>, String)> = if !focus.trim().is_empty() {
+            Some((base.iter().collect(), focus.trim().to_string()))
+        } else {
+            invention::cluster_invariants(base)
+                .first()
+                .map(|c| (c.members.iter().map(|&i| &base[i]).collect(), c.key.clone()))
+        };
+        if let Some((members, cluster_key)) = focused_members {
+            let (title, abstract_text, summary) =
+                invention::invention_front_matter(&members, &cluster_key, prior);
+            let claims = invention::invention_claims(&members, prior, jurisdiction);
+            let detailed = invention::invention_description(&members, prior);
+            let mut draft = PatentDraft {
+                title,
+                abstract_text,
+                background: templates::boilerplate::BACKGROUND.to_string(),
+                summary,
+                detailed_description: detailed,
+                claims,
+                enablement: EnablementReport {
+                    sufficient: false,
+                    checks: vec![],
+                    warnings: vec![],
+                },
+                cpc_codes: prior.cpc_codes.clone(),
+                trade_secret_excluded: trade_secret_count,
+                jurisdiction,
+            };
+            draft.enablement = super::enablement::check(&draft, base);
+            return draft;
+        }
+    }
+
+    let title = build_title(base);
+    let abstract_text = build_abstract(base, prior);
+    let summary = build_summary(base);
+    let detailed = build_description(base, prior);
+    let claims = build_claims(prior, base);
 
     let mut draft = PatentDraft {
         title,
@@ -39,7 +97,7 @@ pub fn synthesize(
         jurisdiction,
     };
 
-    draft.enablement = super::enablement::check(&draft, public_invariants);
+    draft.enablement = super::enablement::check(&draft, base);
     draft
 }
 
@@ -449,11 +507,12 @@ pub fn synthesize_full(
     invariants: &[Invariant],
     prior: &PriorArtReport,
     jurisdiction: Jurisdiction,
+    focus: &str,
 ) -> (PatentDraft, usize) {
     let (public, secret): (Vec<&Invariant>, Vec<&Invariant>) = invariants
         .iter()
         .partition(|i| i.layer == DisclosureLayer::PatentPublic);
     let public_owned: Vec<Invariant> = public.into_iter().cloned().collect();
-    let draft = synthesize(&public_owned, secret.len(), prior, jurisdiction);
+    let draft = synthesize(&public_owned, secret.len(), prior, jurisdiction, focus);
     (draft, secret.len())
 }

@@ -53,5 +53,12 @@ tree-sitter-cpp = "0.23.4"
 tree-sitter-c = "0.24.2"
 tree-sitter-solidity = "1.2.13"
 
+# HTTP API server (`patent-forge serve`)
+actix-web = { workspace = true }
+actix-cors = { workspace = true }
+
+# Shared learning battery (knowledge flywheel records for scans).
+rust-shared-modules = { path = "../rust-shared-modules" }
+
 [dev-dependencies]
 tempfile = { workspace = true }

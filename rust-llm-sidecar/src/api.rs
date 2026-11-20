@@ -1,0 +1,1249 @@
+//! API HTTP — compatible con el protocolo Ollama (`/api/generate`,
+//! `/api/chat`, `/api/embed`, `/api/tags`) + superficie propia
+//! (`/api/v1/*` registry, usage, admin keys, métricas).
+//!
+//! Traducción de protocolos:
+//! - /api/generate (no raw) → runner /v1/chat/completions (template
+//!   instruct, igual que Ollama con raw=false). raw=true → /completion.
+//! - /api/chat → runner /v1/chat/completions.
+//! - /api/embed {input:[...]} → runner /v1/embeddings.
+//! - Streaming: SSE de llama-server → NDJSON estilo Ollama.
+
+use crate::models::{self, ModelEntry, ModelKind};
+use crate::store;
+use crate::AppState;
+use actix_web::{web, HttpRequest, HttpResponse};
+use futures_util::StreamExt;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::time::Instant;
+
+// --- Auth -------------------------------------------------------------------
+
+/// Contexto de autenticación resuelto por el middleware.
+#[derive(Clone)]
+pub struct AuthCtx {
+    pub key: String,
+    pub plan: String,
+}
+
+/// Resuelve key → plan. DB gana sobre env. None = key inválida.
+pub fn resolve_plan(key: &str, cfg: &crate::config::Config) -> Option<String> {
+    if let Some(p) = store::key_plan(key) {
+        return Some(p);
+    }
+    cfg.env_api_keys
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, p)| p.clone())
+}
+
+/// ¿Hay autenticación configurada? (env o DB con keys)
+pub fn auth_required(cfg: &crate::config::Config) -> bool {
+    !cfg.env_api_keys.is_empty() || !store::all_key_plans().is_empty()
+}
+
+pub fn auth_ctx(req: &HttpRequest, cfg: &crate::config::Config) -> AuthCtx {
+    if !auth_required(cfg) {
+        return AuthCtx {
+            key: "anonymous".to_string(),
+            plan: "internal".to_string(),
+        };
+    }
+    let provided = req
+        .headers()
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer ").map(str::to_string))
+        .or_else(|| {
+            req.headers()
+                .get("x-api-key")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string)
+        });
+    match provided.and_then(|k| resolve_plan(&k, cfg).map(|p| (k, p))) {
+        Some((k, p)) => AuthCtx { key: k, plan: p },
+        None => AuthCtx {
+            key: "__invalid__".to_string(),
+            plan: "none".to_string(),
+        },
+    }
+}
+
+/// Middleware: 401 si auth requerida y key inválida/ausente.
+pub async fn auth_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    let public = matches!(
+        req.path(),
+        "/health" | "/live" | "/ready" | "/metrics" | "/api/tags" | "/api/v1/models"
+    );
+    if public {
+        return next.call(req).await;
+    }
+    let state = req
+        .app_data::<web::Data<AppState>>()
+        .map(|d| d.get_ref().clone());
+    if let Some(state) = state {
+        if auth_required(&state.cfg) {
+            let ctx = auth_ctx(req.request(), &state.cfg);
+            if ctx.plan == "none" {
+                return Err(actix_web::error::ErrorUnauthorized(
+                    "invalid or missing API key (Authorization: Bearer <key> o x-api-key)",
+                ));
+            }
+        }
+    }
+    next.call(req).await
+}
+
+/// Chequeo de cuota diaria por plan. Devuelve Err(response) si excede.
+fn check_quota(auth: &AuthCtx) -> Result<(), HttpResponse> {
+    if let Some(limit) = store::plan_daily_limit(&auth.plan) {
+        let usage = store::usage_today(&auth.key);
+        if usage.requests >= limit {
+            return Err(HttpResponse::TooManyRequests().json(json!({
+                "error": format!("daily request limit reached for plan '{}' ({} req/day)", auth.plan, limit),
+                "plan": auth.plan,
+                "limit": limit,
+                "used": usage.requests,
+            })));
+        }
+    }
+    Ok(())
+}
+
+fn record(auth: &AuthCtx, model: &str, endpoint: &str, pt: i64, ct: i64, start: Instant, status: &str) {
+    store::bump_usage(&auth.key, pt, ct);
+    store::log_request(
+        &auth.key,
+        model,
+        endpoint,
+        pt,
+        ct,
+        start.elapsed().as_millis() as i64,
+        status,
+    );
+}
+
+// --- Endpoints públicos ------------------------------------------------------
+
+pub async fn health(state: web::Data<AppState>) -> HttpResponse {
+    let runners = state.pool.runner_count().await;
+    HttpResponse::Ok().json(json!({
+        "status": "ok",
+        "service": "rust-llm-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "runners_active": runners,
+        "auth_required": auth_required(&state.cfg),
+        "llama_bin": state.cfg.llama_bin,
+    }))
+}
+
+pub async fn live() -> HttpResponse {
+    HttpResponse::Ok().json(json!({"status": "alive"}))
+}
+
+pub async fn ready(state: web::Data<AppState>) -> HttpResponse {
+    let ok = state.cfg.llama_bin.exists() || state.cfg.llama_bin == std::path::PathBuf::from("llama-server");
+    if ok {
+        HttpResponse::Ok().json(json!({"status": "ready"}))
+    } else {
+        HttpResponse::ServiceUnavailable().json(json!({
+            "status": "not_ready",
+            "reason": format!("llama-server binary not found at {}", state.cfg.llama_bin.display()),
+        }))
+    }
+}
+
+pub async fn metrics(state: web::Data<AppState>) -> HttpResponse {
+    let start = state.started.elapsed().as_secs_f64();
+    let runners = state.pool.runner_count().await;
+    let body = rust_shared_modules::prometheus::render(&[
+        ("byebut_llm_sidecar_uptime_seconds", "Uptime del LLM sidecar", start),
+        ("byebut_llm_runners_active", "Runners llama-server activos", runners as f64),
+    ]);
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(body)
+}
+
+/// GET /api/tags — shape Ollama: {models:[{name,model,size,modified_at,...}]}
+pub async fn tags(state: web::Data<AppState>) -> HttpResponse {
+    let models = models::discover(&state.cfg);
+    let running = state.pool.running().await;
+    let list: Vec<Value> = models
+        .iter()
+        .map(|m| {
+            json!({
+                "name": m.name,
+                "model": m.name,
+                "modified_at": m.modified,
+                "size": m.size_bytes,
+                "digest": format!("sha256:{}", m.gguf_path.file_name().and_then(|f| f.to_str()).unwrap_or("").trim_start_matches("sha256-")),
+                "details": {"family": "byebut", "parameter_size": "", "quantization_level": "Q4_K_M"},
+                "byebut": {"kind": m.kind, "source": m.source, "runner_port": running.get(&m.gguf_path.to_string_lossy().to_string()).copied()},
+            })
+        })
+        .collect();
+    HttpResponse::Ok().json(json!({"models": list}))
+}
+
+/// GET /api/v1/models — registry detallado.
+pub async fn list_models(state: web::Data<AppState>) -> HttpResponse {
+    let models = models::discover(&state.cfg);
+    let running = state.pool.running().await;
+    HttpResponse::Ok().json(models::runner_states(&models, &running))
+}
+
+// --- Inferencia ---------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct GenerateOptions {
+    pub temperature: Option<f64>,
+    pub top_p: Option<f64>,
+    #[serde(rename = "top_k")]
+    pub top_k: Option<u32>,
+    #[serde(rename = "num_predict")]
+    pub num_predict: Option<u32>,
+    pub stop: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GenerateReq {
+    pub model: String,
+    pub prompt: String,
+    #[serde(default)]
+    pub system: Option<String>,
+    #[serde(default)]
+    pub stream: Option<bool>,
+    #[serde(default)]
+    pub raw: Option<bool>,
+    #[serde(default)]
+    pub options: Option<GenerateOptions>,
+}
+
+fn resolve_model<'a>(state: &'a AppState, name: &str) -> Result<ModelEntry, HttpResponse> {
+    let models = models::discover(&state.cfg);
+    models::resolve(&models, name)
+        .cloned()
+        .ok_or_else(|| {
+            HttpResponse::NotFound().json(json!({
+                "error": format!("model '{}' not found", name),
+                "available": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
+            }))
+        })
+}
+
+fn now_ts() -> String {
+    chrono::Utc::now().to_rfc3339()
+}
+
+// --- Params del manifest (capa image.params de Ollama) ----------------------
+
+fn dp_u64(model: &ModelEntry, key: &str) -> Option<u64> {
+    model.default_params.as_ref()?.get(key)?.as_u64()
+}
+fn dp_f64(model: &ModelEntry, key: &str) -> Option<f64> {
+    model.default_params.as_ref()?.get(key)?.as_f64()
+}
+fn dp_stop(model: &ModelEntry) -> Option<Vec<String>> {
+    model
+        .default_params
+        .as_ref()?
+        .get("stop")?
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+}
+
+/// POST /api/generate — protocolo Ollama.
+pub async fn generate(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<GenerateReq>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, &body.model) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if model.kind == ModelKind::Embed {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": format!("model '{}' is an embedding model — use /api/embed", model.name)
+        })));
+    }
+    let port = match state.pool.ensure(&model).await {
+        Ok(p) => p,
+        Err(e) => {
+            record(&auth, &model.name, "generate", 0, 0, start, "runner_error");
+            return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
+        }
+    };
+    let base = format!("http://127.0.0.1:{}", port);
+    let stream = body.stream.unwrap_or(false);
+    let raw = body.raw.unwrap_or(false);
+
+    if !raw {
+        // Path OpenAI chat (template instruct) — paridad con Ollama raw=false.
+        return generate_via_chat(state, auth, model, port, &base, &body, stream, start).await;
+    }
+
+    // raw=true → /completion con prompt tal cual.
+    let opts = body.options.as_ref();
+    let payload = json!({
+        "prompt": body.prompt,
+        "n_predict": opts.and_then(|o| o.num_predict).map(|n| n as i64).unwrap_or(-1),
+        "temperature": opts.and_then(|o| o.temperature).unwrap_or(0.7),
+        "top_p": opts.and_then(|o| o.top_p).unwrap_or(0.9),
+        "top_k": opts.and_then(|o| o.top_k).unwrap_or(40),
+        "stream": stream,
+        "stop": opts.and_then(|o| o.stop.clone()),
+    });
+
+    if stream {
+        let resp = state
+            .http
+            .post(format!("{}/completion", base))
+            .json(&payload)
+            .send()
+            .await;
+        return match resp {
+            Ok(r) if r.status().is_success() => {
+                record(&auth, &model.name, "generate", 0, 0, start, "stream");
+                Ok(stream_sse(r, StreamParse::Completion, StreamEmit::Generate, model.name.clone()))
+            }
+            Ok(r) => Ok(HttpResponse::BadGateway().json(json!({
+                "error": format!("runner error {}", r.status())
+            }))),
+            Err(e) => Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()}))),
+        };
+    }
+
+    match state
+        .http
+        .post(format!("{}/completion", base))
+        .json(&payload)
+        .send()
+        .await
+    {
+        Ok(r) if r.status().is_success() => {
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            let content = v.get("content").and_then(|c| c.as_str()).unwrap_or("");
+            let pt = v.get("tokens_evaluated").and_then(|t| t.as_i64()).unwrap_or(0);
+            let ct = v.get("tokens_predicted").and_then(|t| t.as_i64()).unwrap_or(0);
+            record(&auth, &model.name, "generate", pt, ct, start, "ok");
+            Ok(HttpResponse::Ok().json(json!({
+                "model": model.name,
+                "created_at": now_ts(),
+                "response": content,
+                "done": true,
+                "done_reason": "stop",
+                "prompt_eval_count": pt,
+                "eval_count": ct,
+                "total_duration": start.elapsed().as_nanos() as i64,
+            })))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "generate", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "generate", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
+        }
+    }
+}
+
+/// /api/generate con template instruct → OpenAI chat completions.
+async fn generate_via_chat(
+    state: web::Data<AppState>,
+    auth: AuthCtx,
+    model: ModelEntry,
+    port: u16,
+    base: &str,
+    body: &GenerateReq,
+    stream: bool,
+    start: Instant,
+) -> Result<HttpResponse, actix_web::Error> {
+    let _ = port;
+    let opts = body.options.as_ref();
+    // System prompt: el del request gana; si no hay, el del manifest
+    // (byebut-mistral trae el system prompt canónico de ByeBut).
+    let system = body
+        .system
+        .clone()
+        .or_else(|| model.system_prompt.clone());
+    let mut messages = Vec::new();
+    if let Some(sys) = &system {
+        messages.push(json!({"role": "system", "content": sys}));
+    }
+    messages.push(json!({"role": "user", "content": body.prompt}));
+
+    let max_tokens = opts
+        .and_then(|o| o.num_predict)
+        .map(|n| n as u64)
+        .or_else(|| dp_u64(&model, "num_predict"))
+        .unwrap_or(512);
+    let temperature = opts
+        .and_then(|o| o.temperature)
+        .or_else(|| dp_f64(&model, "temperature"))
+        .unwrap_or(0.7);
+    let top_p = opts
+        .and_then(|o| o.top_p)
+        .or_else(|| dp_f64(&model, "top_p"))
+        .unwrap_or(0.9);
+    let top_k = opts
+        .and_then(|o| o.top_k)
+        .map(|n| n as u64)
+        .or_else(|| dp_u64(&model, "top_k"));
+    let stop = opts
+        .and_then(|o| o.stop.clone())
+        .or_else(|| dp_stop(&model).map(|v| json!(v)));
+
+    let mut payload = json!({
+        "model": model.name,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "top_p": top_p,
+        "stream": stream,
+    });
+    if let Some(tk) = top_k {
+        payload["top_k"] = json!(tk);
+    }
+    if let Some(s) = stop {
+        payload["stop"] = s;
+    }
+
+    let resp = state
+        .http
+        .post(format!("{}/v1/chat/completions", base))
+        .json(&payload)
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if stream {
+                record(&auth, &model.name, "generate", 0, 0, start, "stream");
+                return Ok(stream_sse(r, StreamParse::Chat, StreamEmit::Generate, model.name.clone()));
+            }
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            let content = v
+                .pointer("/choices/0/message/content")
+                .and_then(|c| c.as_str())
+                .unwrap_or("");
+            let usage = v.get("usage").cloned().unwrap_or(json!({}));
+            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let ct = usage
+                .get("completion_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            record(&auth, &model.name, "generate", pt, ct, start, "ok");
+            Ok(HttpResponse::Ok().json(json!({
+                "model": model.name,
+                "created_at": now_ts(),
+                "response": content,
+                "done": true,
+                "done_reason": "stop",
+                "prompt_eval_count": pt,
+                "eval_count": ct,
+            })))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "generate", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "generate", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChatReq {
+    pub model: String,
+    pub messages: Vec<ChatMessage>,
+    #[serde(default)]
+    pub stream: Option<bool>,
+    #[serde(default)]
+    pub options: Option<GenerateOptions>,
+}
+
+/// POST /api/chat — protocolo Ollama → /v1/chat/completions del runner.
+pub async fn chat(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<ChatReq>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, &body.model) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if model.kind == ModelKind::Embed {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": format!("model '{}' is an embedding model — use /api/embed", model.name)
+        })));
+    }
+    let port = match state.pool.ensure(&model).await {
+        Ok(p) => p,
+        Err(e) => {
+            record(&auth, &model.name, "chat", 0, 0, start, "runner_error");
+            return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
+        }
+    };
+    let base = format!("http://127.0.0.1:{}", port);
+    let stream = body.stream.unwrap_or(false);
+    let opts = body.options.as_ref();
+
+    let mut messages: Vec<Value> = body
+        .messages
+        .iter()
+        .map(|m| json!({"role": m.role, "content": m.content}))
+        .collect();
+    // Si el request no trae system message, inyectar el del manifest
+    // (byebut-mistral = system prompt canónico de ByeBut).
+    if !messages.iter().any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system")) {
+        if let Some(sys) = &model.system_prompt {
+            messages.insert(0, json!({"role": "system", "content": sys}));
+        }
+    }
+    let max_tokens = opts
+        .and_then(|o| o.num_predict)
+        .map(|n| n as u64)
+        .or_else(|| dp_u64(&model, "num_predict"))
+        .unwrap_or(512);
+    let temperature = opts
+        .and_then(|o| o.temperature)
+        .or_else(|| dp_f64(&model, "temperature"))
+        .unwrap_or(0.7);
+    let top_p = opts
+        .and_then(|o| o.top_p)
+        .or_else(|| dp_f64(&model, "top_p"))
+        .unwrap_or(0.9);
+    let top_k = opts
+        .and_then(|o| o.top_k)
+        .map(|n| n as u64)
+        .or_else(|| dp_u64(&model, "top_k"));
+    let stop = opts
+        .and_then(|o| o.stop.clone())
+        .or_else(|| dp_stop(&model).map(|v| json!(v)));
+
+    let mut payload = json!({
+        "model": model.name,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "top_p": top_p,
+        "stream": stream,
+    });
+    if let Some(tk) = top_k {
+        payload["top_k"] = json!(tk);
+    }
+    if let Some(s) = stop {
+        payload["stop"] = s;
+    }
+
+    let resp = state
+        .http
+        .post(format!("{}/v1/chat/completions", base))
+        .json(&payload)
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if stream {
+                record(&auth, &model.name, "chat", 0, 0, start, "stream");
+                return Ok(stream_sse(r, StreamParse::Chat, StreamEmit::Chat, model.name.clone()));
+            }
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            let content = v
+                .pointer("/choices/0/message/content")
+                .and_then(|c| c.as_str())
+                .unwrap_or("");
+            let usage = v.get("usage").cloned().unwrap_or(json!({}));
+            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let ct = usage
+                .get("completion_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            record(&auth, &model.name, "chat", pt, ct, start, "ok");
+            Ok(HttpResponse::Ok().json(json!({
+                "model": model.name,
+                "created_at": now_ts(),
+                "message": {"role": "assistant", "content": content},
+                "done": true,
+                "done_reason": "stop",
+                "prompt_eval_count": pt,
+                "eval_count": ct,
+            })))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "chat", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "chat", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EmbedReq {
+    pub model: String,
+    /// string u array de strings (Ollama acepta ambos).
+    pub input: Value,
+}
+
+/// POST /api/embed — {model, input} → {embeddings:[[...]]}
+pub async fn embed(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<EmbedReq>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, &body.model) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if model.kind != ModelKind::Embed {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": format!("model '{}' is a chat model — use /api/generate or /api/chat", model.name)
+        })));
+    }
+    let inputs: Vec<String> = match &body.input {
+        Value::String(s) => vec![s.clone()],
+        Value::Array(a) => a
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect(),
+        _ => Vec::new(),
+    };
+    if inputs.is_empty() {
+        return Ok(HttpResponse::BadRequest().json(json!({"error": "input must be string or array"})));
+    }
+    let port = match state.pool.ensure(&model).await {
+        Ok(p) => p,
+        Err(e) => {
+            record(&auth, &model.name, "embed", 0, 0, start, "runner_error");
+            return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
+        }
+    };
+    let base = format!("http://127.0.0.1:{}", port);
+    let payload = json!({"model": model.name, "input": inputs});
+
+    let out = state
+        .http
+        .post(format!("{}/v1/embeddings", base))
+        .json(&payload)
+        .send()
+        .await;
+    match out {
+        Ok(r) if r.status().is_success() => {
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            let embeddings: Vec<Value> = v
+                .get("data")
+                .and_then(|d| d.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|item| item.get("embedding").cloned())
+                        .collect()
+                })
+                .unwrap_or_default();
+            record(&auth, &model.name, "embed", inputs.len() as i64, 0, start, "ok");
+            Ok(HttpResponse::Ok().json(json!({
+                "model": model.name,
+                "embeddings": embeddings,
+            })))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "embed", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "embed", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
+        }
+    }
+}
+
+// --- Usage / admin ------------------------------------------------------------
+
+/// GET /api/v1/usage — consumo del día (y rango) de la key autenticada.
+pub async fn usage(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return HttpResponse::Unauthorized().json(json!({"error": "invalid API key"}));
+    }
+    let today = store::usage_today(&auth.key);
+    HttpResponse::Ok().json(json!({
+        "key": auth.key,
+        "plan": auth.plan,
+        "daily_limit": store::plan_daily_limit(&auth.plan),
+        "today": today,
+        "history": store::usage_range(&auth.key, 7),
+    }))
+}
+
+fn admin_ok(req: &HttpRequest, cfg: &crate::config::Config) -> bool {
+    let Some(expected) = &cfg.admin_key else {
+        return false; // sin admin key configurada → admin deshabilitado
+    };
+    req.headers()
+        .get("x-admin-key")
+        .and_then(|v| v.to_str().ok())
+        == Some(expected.as_str())
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AdminKeyReq {
+    pub key: String,
+    #[serde(default = "default_plan")]
+    pub plan: String,
+}
+fn default_plan() -> String {
+    "pro".to_string()
+}
+
+/// POST /api/v1/admin/keys {key, plan}
+pub async fn admin_create_key(
+    req: HttpRequest,
+    state: web::Data<AppState>,
+    body: web::Json<AdminKeyReq>,
+) -> HttpResponse {
+    if !admin_ok(&req, &state.cfg) {
+        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+    }
+    if body.key.trim().is_empty() {
+        return HttpResponse::BadRequest().json(json!({"error": "key required"}));
+    }
+    store::upsert_key(body.key.trim(), &body.plan);
+    HttpResponse::Ok().json(json!({"created": true, "key": body.key, "plan": body.plan}))
+}
+
+/// GET /api/v1/admin/keys
+pub async fn admin_list_keys(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    if !admin_ok(&req, &state.cfg) {
+        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+    }
+    HttpResponse::Ok().json(json!({"keys": store::all_key_plans()}))
+}
+
+/// DELETE /api/v1/admin/keys/{key}
+pub async fn admin_delete_key(
+    req: HttpRequest,
+    state: web::Data<AppState>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    if !admin_ok(&req, &state.cfg) {
+        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+    }
+    let deleted = store::delete_key(&path);
+    HttpResponse::Ok().json(json!({"deleted": deleted, "key": path.into_inner()}))
+}
+
+// --- OpenAI-compatible /v1 ----------------------------------------------------
+// Permite que ExternalLlmClient (y cualquier tool OpenAI-compatible) use
+// el sidecar como si fuera OpenAI: EXTERNAL_LLM_URL=http://127.0.0.1:8092/v1
+
+/// GET /v1/models — shape OpenAI.
+pub async fn openai_models(state: web::Data<AppState>) -> HttpResponse {
+    let models = models::discover(&state.cfg);
+    let data: Vec<Value> = models
+        .iter()
+        .map(|m| {
+            json!({
+                "id": m.name,
+                "object": "model",
+                "created": 0,
+                "owned_by": "byebut",
+            })
+        })
+        .collect();
+    HttpResponse::Ok().json(json!({"object": "list", "data": data}))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OpenAiChatReq {
+    pub model: String,
+    pub messages: Vec<ChatMessage>,
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+    #[serde(default)]
+    pub temperature: Option<f64>,
+    #[serde(default)]
+    pub top_p: Option<f64>,
+    #[serde(default)]
+    pub stream: Option<bool>,
+    #[serde(default)]
+    pub stop: Option<Value>,
+}
+
+/// POST /v1/chat/completions — OpenAI shape in/out.
+pub async fn openai_chat_completions(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<OpenAiChatReq>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, &body.model) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if model.kind == ModelKind::Embed {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": {"message": format!("model '{}' is an embedding model", model.name), "type": "invalid_request_error"}
+        })));
+    }
+    let port = match state.pool.ensure(&model).await {
+        Ok(p) => p,
+        Err(e) => {
+            record(&auth, &model.name, "openai_chat", 0, 0, start, "runner_error");
+            return Ok(HttpResponse::ServiceUnavailable().json(json!({
+                "error": {"message": e, "type": "server_error"}
+            })));
+        }
+    };
+    let base = format!("http://127.0.0.1:{}", port);
+    let stream = body.stream.unwrap_or(false);
+
+    let mut messages: Vec<Value> = body
+        .messages
+        .iter()
+        .map(|m| json!({"role": m.role, "content": m.content}))
+        .collect();
+    if !messages.iter().any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system")) {
+        if let Some(sys) = &model.system_prompt {
+            messages.insert(0, json!({"role": "system", "content": sys}));
+        }
+    }
+
+    let mut payload = json!({
+        "model": model.name,
+        "messages": messages,
+        "max_tokens": body.max_tokens.map(|n| n as u64)
+            .or_else(|| dp_u64(&model, "num_predict")).unwrap_or(512),
+        "temperature": body.temperature
+            .or_else(|| dp_f64(&model, "temperature")).unwrap_or(0.7),
+        "top_p": body.top_p
+            .or_else(|| dp_f64(&model, "top_p")).unwrap_or(0.9),
+        "stream": stream,
+    });
+    if let Some(tk) = body.stop.clone().or_else(|| dp_stop(&model).map(|v| json!(v))) {
+        payload["stop"] = tk;
+    }
+    if let Some(tk) = dp_u64(&model, "top_k") {
+        payload["top_k"] = json!(tk);
+    }
+
+    let resp = state
+        .http
+        .post(format!("{}/v1/chat/completions", base))
+        .json(&payload)
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if stream {
+                record(&auth, &model.name, "openai_chat", 0, 0, start, "stream");
+                return Ok(stream_openai_sse(r, model.name.clone()));
+            }
+            let mut v: Value = r.json().await.unwrap_or(json!({}));
+            // llama-server devuelve el path del blob en `model`; normalizamos
+            // al nombre público del modelo para que el shape OpenAI sea limpio.
+            if let Some(obj) = v.as_object_mut() {
+                obj.insert("model".to_string(), json!(model.name));
+            }
+            let usage = v.get("usage").cloned().unwrap_or(json!({}));
+            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let ct = usage.get("completion_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            record(&auth, &model.name, "openai_chat", pt, ct, start, "ok");
+            Ok(HttpResponse::Ok().json(v))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "openai_chat", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("runner {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "openai_chat", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": e.to_string(), "type": "server_error"}
+            })))
+        }
+    }
+}
+
+/// POST /v1/embeddings — OpenAI shape (pasa directo al runner).
+pub async fn openai_embeddings(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<EmbedReq>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, &body.model) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    let port = match state.pool.ensure(&model).await {
+        Ok(p) => p,
+        Err(e) => {
+            record(&auth, &model.name, "openai_embed", 0, 0, start, "runner_error");
+            return Ok(HttpResponse::ServiceUnavailable().json(json!({
+                "error": {"message": e, "type": "server_error"}
+            })));
+        }
+    };
+    let inputs: Vec<String> = match &body.input {
+        Value::String(s) => vec![s.clone()],
+        Value::Array(a) => a.iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+        _ => Vec::new(),
+    };
+    let payload = json!({"model": model.name, "input": inputs});
+    let out = state
+        .http
+        .post(format!("http://127.0.0.1:{}/v1/embeddings", port))
+        .json(&payload)
+        .send()
+        .await;
+    match out {
+        Ok(r) if r.status().is_success() => {
+            let mut v: Value = r.json().await.unwrap_or(json!({}));
+            if let Some(obj) = v.as_object_mut() {
+                obj.insert("model".to_string(), json!(model.name));
+            }
+            record(&auth, &model.name, "openai_embed", inputs.len() as i64, 0, start, "ok");
+            Ok(HttpResponse::Ok().json(v))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record(&auth, &model.name, "openai_embed", 0, 0, start, "runner_error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("runner {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })))
+        }
+        Err(e) => {
+            record(&auth, &model.name, "openai_embed", 0, 0, start, "error");
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": e.to_string(), "type": "server_error"}
+            })))
+        }
+    }
+}
+
+// --- Routing por agente --------------------------------------------------------
+
+/// Tabla de routing: task_type/dominio → modelo preferido.
+/// Se puede override por env BYEBUT_LLM_ROUTE_<KEY> o por request.
+fn route_table() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("code_generation", "qwen2.5-coder:7b"),
+        ("code_analysis", "qwen2.5-coder:7b"),
+        ("compiler_fix", "qwen2.5-coder:7b"),
+        ("repair", "qwen2.5-coder:7b"),
+        ("embed", "nomic-embed-text"),
+        ("embeddings", "nomic-embed-text"),
+        ("rag", "nomic-embed-text"),
+        ("document", "qwen2.5:1.5b-instruct"),
+        ("summary", "qwen2.5:1.5b-instruct"),
+        ("classification", "qwen2.5:1.5b-instruct"),
+        ("marketing", "byebut-mistral"),
+        ("chat", "byebut-mistral"),
+        ("general", "byebut-mistral"),
+    ]
+}
+
+/// POST /api/v1/route {task_type|domain|agent, hint?} → modelo sugerido.
+/// Registra la decisión para learning (qué modelo rindió por tipo).
+pub async fn route_model(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<Value>,
+) -> HttpResponse {
+    let auth = auth_ctx(&req, &state.cfg);
+    let key = body
+        .get("task_type")
+        .or_else(|| body.get("domain"))
+        .or_else(|| body.get("agent"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("general");
+    let key_lower = key.to_lowercase();
+
+    // 1) Env override explícito: BYEBUT_LLM_ROUTE_<TASK_TYPE>
+    let env_key = format!("BYEBUT_LLM_ROUTE_{}", key.to_uppercase().replace('-', "_"));
+    let mut model_name = std::env::var(&env_key).ok();
+
+    // 2) Request explícito
+    if model_name.is_none() {
+        model_name = body
+            .get("model")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+    }
+
+    // 3) Tabla por task_type → substring match
+    if model_name.is_none() {
+        for (pat, model) in route_table() {
+            if key_lower.contains(pat) {
+                model_name = Some(model.to_string());
+                break;
+            }
+        }
+    }
+
+    // 4) Default: byebut-mistral si existe, si no el primero chat
+    let models = models::discover(&state.cfg);
+    let default_chat = models
+        .iter()
+        .find(|m| m.name == "byebut-mistral:latest")
+        .or_else(|| models.iter().find(|m| m.kind == ModelKind::Chat && !m.name.contains("coder")))
+        .map(|m| m.name.clone());
+    let chosen = model_name
+        .and_then(|n| models::resolve(&models, &n).map(|m| m.name.clone()))
+        .or(default_chat.clone());
+
+    let Some(chosen) = chosen else {
+        return HttpResponse::ServiceUnavailable().json(json!({
+            "error": "no chat models available"
+        }));
+    };
+
+    // Log de decisión para learning (qué modelo se eligió por qué task).
+    store::log_request(
+        &auth.key,
+        &chosen,
+        "route",
+        0,
+        0,
+        0,
+        &format!("task_type={}", key),
+    );
+
+    HttpResponse::Ok().json(json!({
+        "task_type": key,
+        "model": chosen,
+        "reason": if std::env::var(&env_key).is_ok() { "env_override" }
+            else if body.get("model").is_some() { "request" }
+            else { "route_table" },
+        "available_models": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
+    }))
+}
+
+/// Stream SSE del runner → OpenAI SSE chunks + `data: [DONE]`.
+fn stream_openai_sse(resp: reqwest::Response, model: String) -> HttpResponse {
+    let byte_stream = resp.bytes_stream();
+    let s = async_stream::stream! {
+        let mut pending = String::new();
+        let mut byte_stream = byte_stream;
+        let mut chunk_id = 0u64;
+        while let Some(chunk) = byte_stream.next().await {
+            match chunk {
+                Ok(bytes) => {
+                    pending.push_str(&String::from_utf8_lossy(&bytes));
+                    while let Some(pos) = pending.find("\n\n") {
+                        let event: String = pending.drain(..pos + 2).collect();
+                        for line in event.lines() {
+                            let Some(data) = line.strip_prefix("data:") else { continue };
+                            let data = data.trim();
+                            if data.is_empty() { continue }
+                            if data == "[DONE]" {
+                                yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from_static(b"data: [DONE]\n\n"));
+                                return;
+                            }
+                            let Ok(v) = serde_json::from_str::<Value>(data) else { continue };
+                            let content = v.pointer("/choices/0/delta/content").and_then(|c| c.as_str()).unwrap_or("");
+                            let finish = v.pointer("/choices/0/finish_reason").and_then(|f| f.as_str()).map(str::to_string);
+                            chunk_id += 1;
+                            let out = json!({
+                                "id": format!("chatcmpl-{}", chunk_id),
+                                "object": "chat.completion.chunk",
+                                "created": chrono::Utc::now().timestamp(),
+                                "model": model,
+                                "choices": [{
+                                    "index": 0,
+                                    "delta": if content.is_empty() { json!({}) } else { json!({"content": content}) },
+                                    "finish_reason": finish,
+                                }],
+                            });
+                            yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from(format!("data: {}\n\n", out)));
+                        }
+                    }
+                }
+                Err(e) => {
+                    yield Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    return;
+                }
+            }
+        }
+        yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from_static(b"data: [DONE]\n\n"));
+    };
+    HttpResponse::Ok()
+        .content_type("text/event-stream")
+        .insert_header(("Cache-Control", "no-cache"))
+        .streaming(s)
+}
+
+// --- Streaming SSE → NDJSON ---------------------------------------------------
+
+#[derive(Clone, Copy)]
+enum StreamParse {
+    /// /completion: {"content": "...", ...}
+    Completion,
+    /// /v1/chat/completions: {"choices":[{"delta":{"content":"..."}}]}
+    Chat,
+}
+
+#[derive(Clone, Copy)]
+enum StreamEmit {
+    /// Shape Ollama /api/generate: {"response": "...", "done": ...}
+    Generate,
+    /// Shape Ollama /api/chat: {"message":{"content":"..."}, "done": ...}
+    Chat,
+}
+
+/// Convierte el stream SSE del runner a NDJSON estilo Ollama.
+/// `parse` define cómo extraer el delta del evento SSE; `emit` define
+/// la shape Ollama de salida (generate ≠ chat aunque ambos parseen
+/// chat completions).
+fn stream_sse(
+    resp: reqwest::Response,
+    parse: StreamParse,
+    emit: StreamEmit,
+    model: String,
+) -> HttpResponse {
+    let byte_stream = resp.bytes_stream();
+    let s = async_stream::stream! {
+        let mut pending = String::new();
+        let mut byte_stream = byte_stream;
+        let mut finished = false;
+        while let Some(chunk) = byte_stream.next().await {
+            match chunk {
+                Ok(bytes) => {
+                    pending.push_str(&String::from_utf8_lossy(&bytes));
+                    // Eventos SSE separados por línea en blanco.
+                    while let Some(pos) = pending.find("\n\n") {
+                        let event: String = pending.drain(..pos + 2).collect();
+                        for line in event.lines() {
+                            let Some(data) = line.strip_prefix("data:") else { continue };
+                            let data = data.trim();
+                            if data.is_empty() || data == "[DONE]" {
+                                if data == "[DONE]" { finished = true; }
+                                continue;
+                            }
+                            let Ok(v) = serde_json::from_str::<Value>(data) else { continue };
+                            let content = match parse {
+                                StreamParse::Completion => v.get("content").and_then(|c| c.as_str()).unwrap_or("").to_string(),
+                                StreamParse::Chat => v.pointer("/choices/0/delta/content").and_then(|c| c.as_str()).unwrap_or("").to_string(),
+                            };
+                            let is_done = v.get("stop").and_then(|s| s.as_bool()).unwrap_or(false)
+                                || v.pointer("/choices/0/finish_reason").map(|f| !f.is_null()).unwrap_or(false);
+                            let line_out = match emit {
+                                StreamEmit::Generate => json!({
+                                    "model": model,
+                                    "created_at": now_ts(),
+                                    "response": content,
+                                    "done": is_done,
+                                }),
+                                StreamEmit::Chat => json!({
+                                    "model": model,
+                                    "created_at": now_ts(),
+                                    "message": {"role": "assistant", "content": content},
+                                    "done": is_done,
+                                }),
+                            };
+                            yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from(format!("{}\n", line_out)));
+                        }
+                    }
+                }
+                Err(e) => {
+                    yield Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    return;
+                }
+            }
+        }
+        if !finished {
+            let done_line = match emit {
+                StreamEmit::Generate => json!({"model": model, "created_at": now_ts(), "response": "", "done": true, "done_reason": "stop"}),
+                StreamEmit::Chat => json!({"model": model, "created_at": now_ts(), "message": {"role": "assistant", "content": ""}, "done": true, "done_reason": "stop"}),
+            };
+            yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from(format!("{}\n", done_line)));
+        }
+    };
+    actix_web::HttpResponse::Ok()
+        .content_type("application/x-ndjson")
+        .streaming(s)
+}

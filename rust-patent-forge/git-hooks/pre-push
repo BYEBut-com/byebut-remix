@@ -2,8 +2,9 @@
 # Patent Forge pre-push hook — cryptographic priority anchor.
 #
 # Seals the exact repository state (SHA-256 Merkle root) into the append-only
-# ledger at .patent-forge/ledger.jsonl on every push. Optionally add TSA
-# anchoring by exporting PATENT_FORGE_TSA_URL before pushing.
+# ledger at .patent-forge/ledger.jsonl on every push. RFC 3161 timestamping is
+# ON by default via the public FreeTSA authority; override with
+# PATENT_FORGE_TSA_URL or disable with PATENT_FORGE_TSA=off.
 #
 # Install (from repo root):
 #   cp rust-patent-forge/git-hooks/pre-push .git/hooks/pre-push
@@ -25,8 +26,9 @@ if ! command -v "$PF_BIN" >/dev/null 2>&1; then
 fi
 
 TSA_ARG=()
-if [ -n "${PATENT_FORGE_TSA_URL:-}" ]; then
-    TSA_ARG=(--tsa-url "$PATENT_FORGE_TSA_URL")
+if [ "${PATENT_FORGE_TSA:-on}" != "off" ]; then
+    TSA_URL="${PATENT_FORGE_TSA_URL:-https://freetsa.org/tsr}"
+    TSA_ARG=(--tsa-url "$TSA_URL")
 fi
 
 # Shellcheck disable=SC2086 — PF_BIN may be a multi-word cargo invocation.

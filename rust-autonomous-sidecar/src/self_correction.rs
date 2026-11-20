@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn test_self_corrector() {
-        let corrector = SelfCorrector::new();
+        let mut corrector = SelfCorrector::new();
         let mut context = HashMap::new();
         context.insert("error".to_string(), "true".to_string());
         

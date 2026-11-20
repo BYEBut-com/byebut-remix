@@ -65,13 +65,46 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
     > = OnceLock::new();
     INSTANCE
         .get_or_init(|| {
-            Arc::new(
-                crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
-                    ensemble_weights_path(),
-                ),
-            )
+            let forecaster = crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
+                ensemble_weights_path(),
+            );
+            // Overrides de estrategias `promoted` persistidas — al boot el
+            // ensemble arranca ya gobernado por la mejor estrategia
+            // validada de cada dominio (Fase 3 StrategyRegistry).
+            for (domain_key, methods, weights) in
+                crate::prediction_modules::strategy_registry::promoted_overrides()
+            {
+                forecaster.set_strategy_override(&domain_key, methods, weights);
+            }
+            // Backends estadísticos: domain_stats / recent_ema /
+            // global_stats — votan desde el historial y le dan al
+            // CombinationSearcher métodos reales que combinar.
+            crate::api::statistical_backends::register_statistical_backends(&forecaster);
+            Arc::new(forecaster)
         })
         .clone()
+}
+
+/// Sincroniza los overrides del forecaster con el StrategyRegistry:
+/// aplica las `promoted` y limpia las que ya no lo están (retire).
+fn sync_strategy_overrides() {
+    let promoted: std::collections::HashMap<
+        String,
+        (Vec<String>, std::collections::HashMap<String, f64>),
+    > = crate::prediction_modules::strategy_registry::promoted_overrides()
+        .into_iter()
+        .map(|(d, m, w)| (d, (m, w)))
+        .collect();
+
+    let fc = ensemble();
+    for key in fc.strategy_override_keys() {
+        if !promoted.contains_key(&key) {
+            fc.clear_strategy_override(&key);
+        }
+    }
+    for (domain_key, (methods, weights)) in promoted {
+        fc.set_strategy_override(&domain_key, methods, weights);
+    }
 }
 
 /// Directorio de modelos ML persistidos.
@@ -127,6 +160,22 @@ fn learning_engine() -> Arc<crate::prediction_modules::learning_engine::Predicti
             Arc::new(engine)
         })
         .clone()
+}
+
+/// Accessors compartidos para módulos internos del sidecar (self-play v2,
+/// schedulers) — exponen las instancias globales sin duplicar estado.
+pub(crate) fn timing_shared() -> &'static TimingPredictor {
+    timing()
+}
+
+pub(crate) fn learning_engine_shared(
+) -> Arc<crate::prediction_modules::learning_engine::PredictionLearningEngine> {
+    learning_engine()
+}
+
+pub(crate) fn ensemble_shared(
+) -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleForecaster> {
+    ensemble()
 }
 
 // ─── Request types ────────────────────────────────────────────────────────────
@@ -806,6 +855,260 @@ async fn ensemble_predict(body: web::Json<EnsemblePredictRequest>) -> impl Respo
     }))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CombinationSearchRequest {
+    /// Dominio específico; si falta, corre sobre TODOS los dominios con datos.
+    #[serde(default)]
+    pub domain: Option<crate::prediction_modules::domain_type::DomainType>,
+    /// Mínimo de records para que un dominio sea evaluable (default 30).
+    #[serde(default)]
+    pub min_samples: Option<usize>,
+    /// Folds walk-forward (default 5).
+    #[serde(default)]
+    pub folds: Option<usize>,
+    /// Cuántos StrategyCandidate devolver por dominio (default 3).
+    #[serde(default)]
+    pub top_k: Option<usize>,
+    /// Rounds de robustness bootstrap por candidato (default 25; 0 = off).
+    #[serde(default)]
+    pub robustness_rounds: Option<usize>,
+    /// Si false, no persiste el reporte en .agents/state/models/strategy_reports/.
+    #[serde(default = "default_true")]
+    pub persist: bool,
+}
+
+/// POST /api/v1/predictions/combination-search — "MCTS-lite" offline:
+/// busca qué SUBSET de métodos del ensemble + qué pesos (aprendidos por
+/// replay Hedge walk-forward, mismo algoritmo que producción) minimiza el
+/// error real sobre el historial de execution records.
+///
+/// READ-ONLY: nunca adopta estrategias — devuelve StrategyCandidate con
+/// evidencia (folds ganados, delta vs baselines, eligible_for_promotion).
+/// La promoción es decisión de una capa superior (Fase 3 del plan).
+async fn combination_search(body: web::Json<CombinationSearchRequest>) -> impl Responder {
+    use crate::prediction_modules::combination_search as cs;
+
+    let b = body.into_inner();
+    let mut cfg = cs::SearchConfig::default();
+    if let Some(v) = b.min_samples {
+        cfg.min_samples = v.max(2);
+    }
+    if let Some(v) = b.folds {
+        cfg.folds = v.clamp(2, 20);
+    }
+    if let Some(v) = b.top_k {
+        cfg.top_k = v.clamp(1, 10);
+    }
+    if let Some(v) = b.robustness_rounds {
+        cfg.robustness_rounds = v.min(200);
+    }
+
+    let records = learning_engine().get_execution_history();
+    let domain_weights = ensemble().all_domain_weights();
+
+    let reports = match b.domain {
+        Some(d) => {
+            let key = format!("{:?}", d);
+            let current = domain_weights.get(&key).cloned().unwrap_or_default();
+            vec![cs::search_domain(d, &records, &current, &cfg)]
+        }
+        None => cs::search_all(&records, &domain_weights, &cfg),
+    };
+
+    // Registrar candidatos en el StrategyRegistry (Fase 3): el searcher
+    // reporta, el registry lleva el lifecycle candidate→…→promoted.
+    // upsert_candidate nunca degrada estados superiores.
+    for report in &reports {
+        for cand in &report.candidates {
+            let evidence = serde_json::json!({
+                "eligible_for_promotion": cand.eligible_for_promotion,
+                "walkforward_score": cand.walkforward_score,
+                "delta_pct_vs_uniform": cand.delta_pct_vs_uniform,
+                "delta_pct_vs_current": cand.delta_pct_vs_current,
+                "folds_won_vs_uniform": cand.folds_won_vs_uniform,
+                "folds_won_vs_current": cand.folds_won_vs_current,
+                "records_used": cand.records_used,
+                "robustness": cand.robustness,
+                "report_status": report.status,
+            });
+            crate::prediction_modules::strategy_registry::upsert_candidate(
+                &cand.strategy_id,
+                &report.domain,
+                cand.methods.clone(),
+                cand.weights.clone(),
+                evidence,
+                "history_replay",
+            );
+        }
+    }
+
+    let persisted_path = if b.persist {
+        cs::persist_report(&cs::default_reports_dir(), &reports)
+    } else {
+        None
+    };
+
+    let summary: Vec<serde_json::Value> = reports
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "domain": r.domain,
+                "status": r.status,
+                "records_total": r.records_total,
+                "methods": r.methods_available.len(),
+                "top_candidate": r.candidates.first().map(|c| serde_json::json!({
+                    "strategy_id": c.strategy_id,
+                    "methods": c.methods,
+                    "walkforward_score": c.walkforward_score,
+                    "delta_pct_vs_uniform": c.delta_pct_vs_uniform,
+                    "delta_pct_vs_current": c.delta_pct_vs_current,
+                    "folds_won_vs_uniform": c.folds_won_vs_uniform,
+                    "folds_won_vs_current": c.folds_won_vs_current,
+                    "eligible_for_promotion": c.eligible_for_promotion,
+                })),
+            })
+        })
+        .collect();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "reports": reports,
+        "summary": summary,
+        "persisted_report": persisted_path,
+    }))
+}
+
+// ─── Strategy Registry (Fase 3 — lifecycle candidate→validated→promoted→retired) ──
+
+#[derive(Debug, Deserialize)]
+pub struct StrategyActionRequest {
+    pub strategy_id: String,
+    /// Obligatorio para retire; informativo para promote/validate.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// GET /api/v1/predictions/strategies — todas las estrategias registradas.
+async fn strategies_list() -> impl Responder {
+    let entries = crate::prediction_modules::strategy_registry::list();
+    let promoted = entries
+        .iter()
+        .filter(|e| e.state == crate::prediction_modules::strategy_registry::StrategyState::Promoted)
+        .count();
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "count": entries.len(),
+        "promoted_count": promoted,
+        "strategies": entries,
+    }))
+}
+
+/// POST /api/v1/predictions/strategies/validate {strategy_id} —
+/// candidate → validated. Gate: robustness win_rate ≥ 0.6 (la estrategia
+/// aguanta mundos perturbados con residuos reales).
+async fn strategies_validate(body: web::Json<StrategyActionRequest>) -> impl Responder {
+    let sid = body.strategy_id.trim();
+    let Some(entry) = crate::prediction_modules::strategy_registry::get(sid) else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "status": "error", "message": format!("strategy '{}' not found", sid),
+        }));
+    };
+    let win_rate = entry
+        .evidence
+        .pointer("/robustness/win_rate")
+        .and_then(|v| v.as_f64());
+    match win_rate {
+        Some(wr) if wr >= 0.6 => {}
+        Some(wr) => {
+            return HttpResponse::Ok().json(serde_json::json!({
+                "status": "rejected",
+                "reason": format!("robustness win_rate {:.2} < 0.60", wr),
+            }));
+        }
+        None => {
+            return HttpResponse::Ok().json(serde_json::json!({
+                "status": "rejected",
+                "reason": "no robustness evidence — correr combination-search con robustness_rounds>0",
+            }));
+        }
+    }
+    match crate::prediction_modules::strategy_registry::transition(
+        sid,
+        crate::prediction_modules::strategy_registry::StrategyState::Validated,
+        body.reason.as_deref().unwrap_or("robustness_passed"),
+    ) {
+        Ok(e) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok", "strategy": e,
+        })),
+        Err(msg) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error", "message": msg,
+        })),
+    }
+}
+
+/// POST /api/v1/predictions/strategies/promote {strategy_id} —
+/// candidate|validated → promoted. Aplica TODOS los gates del registry
+/// (folds ≥60%, mejora ≥5%, robustness ≥60%) y luego inyecta el override
+/// en el EnsembleForecaster — a partir de acá la estrategia GOBIERNA
+/// las predicciones de su dominio.
+async fn strategies_promote(body: web::Json<StrategyActionRequest>) -> impl Responder {
+    let sid = body.strategy_id.trim();
+    let Some(entry) = crate::prediction_modules::strategy_registry::get(sid) else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "status": "error", "message": format!("strategy '{}' not found", sid),
+        }));
+    };
+    if let Err(gate) = crate::prediction_modules::strategy_registry::promotion_gates(&entry) {
+        return HttpResponse::Ok().json(serde_json::json!({
+            "status": "rejected", "strategy_id": sid, "gate": gate,
+        }));
+    }
+    match crate::prediction_modules::strategy_registry::transition(
+        sid,
+        crate::prediction_modules::strategy_registry::StrategyState::Promoted,
+        body.reason.as_deref().unwrap_or("promotion_gates_passed"),
+    ) {
+        Ok(e) => {
+            sync_strategy_overrides();
+            HttpResponse::Ok().json(serde_json::json!({
+                "status": "promoted",
+                "strategy": e,
+                "note": "override applied to EnsembleForecaster for domain",
+            }))
+        }
+        Err(msg) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error", "message": msg,
+        })),
+    }
+}
+
+/// POST /api/v1/predictions/strategies/retire {strategy_id, reason} —
+/// cualquier estado → retired. Quita el override del forecaster.
+async fn strategies_retire(body: web::Json<StrategyActionRequest>) -> impl Responder {
+    let sid = body.strategy_id.trim();
+    let reason = body.reason.clone().unwrap_or_default();
+    if reason.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error", "message": "reason is required for retire",
+        }));
+    }
+    match crate::prediction_modules::strategy_registry::transition(
+        sid,
+        crate::prediction_modules::strategy_registry::StrategyState::Retired,
+        &reason,
+    ) {
+        Ok(e) => {
+            sync_strategy_overrides();
+            HttpResponse::Ok().json(serde_json::json!({
+                "status": "retired", "strategy": e,
+            }))
+        }
+        Err(msg) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error", "message": msg,
+        })),
+    }
+}
+
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 /// Registra los endpoints de los predictores de dominio migrados.
@@ -912,6 +1215,44 @@ pub fn configure_domain_predictors(
         web::post().to(ensemble_predict),
     )
     .route(
+        "/api/v1/predictions/combination-search",
+        web::post().to(combination_search),
+    )
+    .route(
+        "/api/v1/predictions/selfplay/run",
+        web::post().to(crate::api::self_play::trigger),
+    )
+    .route(
+        "/api/v1/predictions/selfplay/status",
+        web::get().to(crate::api::self_play::status),
+    )
+    .route(
+        "/api/v1/predictions/oracles/run",
+        web::post().to(crate::api::outcome_oracles::trigger),
+    )
+    .route(
+        "/api/v1/predictions/oracles/status",
+        web::get().to(crate::api::outcome_oracles::status),
+    )
+    // OJO: GET /api/v1/predictions/{id} (configure_predictions) capturaría
+    // "/strategies" como UUID — el listado vive en /strategies/list.
+    .route(
+        "/api/v1/predictions/strategies/list",
+        web::get().to(strategies_list),
+    )
+    .route(
+        "/api/v1/predictions/strategies/validate",
+        web::post().to(strategies_validate),
+    )
+    .route(
+        "/api/v1/predictions/strategies/promote",
+        web::post().to(strategies_promote),
+    )
+    .route(
+        "/api/v1/predictions/strategies/retire",
+        web::post().to(strategies_retire),
+    )
+    .route(
         "/api/v1/predictions/research/query",
         web::post().to(research_query),
     )
@@ -947,6 +1288,10 @@ pub struct ResearchQueryRequest {
     /// También configurable con BYEBUT_RESEARCH_MODE=llm.
     #[serde(default)]
     pub mode: Option<String>,
+    /// Repo/workspace del aprendizaje (namespacing multi-repo). Default:
+    /// `repo_tag()` del deployment (BYEBUT_REPO → "byebut-remix").
+    #[serde(default)]
+    pub repo: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -1014,10 +1359,11 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
                 .unwrap_or_else(|_| serde_json::json!({"degraded": "serialization failed"}));
 
             if body.learn {
-                match crate::prediction_modules::interpretation::record_learning(
+                match crate::prediction_modules::interpretation::record_learning_scoped(
                     &body.query,
                     &interpretation,
                     sources.len(),
+                    body.repo.as_deref(),
                 ) {
                     Ok(()) => response["learning_recorded"] = serde_json::json!(true),
                     Err(e) => {
@@ -1039,6 +1385,7 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
                 );
                 entry.confidence = 0.4;
                 entry.source = "automated".to_string();
+                entry.repo = body.repo.clone();
                 entry.metadata = serde_json::json!({
                     "type": "research_fastpath",
                     "mode": "fast_deterministic",
@@ -1100,36 +1447,82 @@ fn fast_interpretation(
 
 // ─── Knowledge battery: stats + ingesta genérica ─────────────────────────────
 
+/// Query param `repo` compartido por los endpoints de battery: namespacing
+/// multi-repo del dataset canónico. `"local"` = repo_tag() del deployment;
+/// ausente = todos los repos (comportamiento histórico).
+#[derive(Debug, Deserialize)]
+pub struct RepoQuery {
+    pub repo: Option<String>,
+}
+
+/// Resuelve el filtro `?repo=`: None → todos; "local" → repo_tag();
+/// otro string → sanitizado (inválido → error 400).
+fn resolve_repo_filter(raw: Option<&str>) -> Result<Option<String>, String> {
+    match raw.map(str::trim).filter(|s| !s.is_empty()) {
+        None => Ok(None),
+        Some("local") => Ok(Some(rust_shared_modules::learning::repo_tag())),
+        Some(r) => rust_shared_modules::learning::sanitize_repo(r)
+            .map(Some)
+            .ok_or_else(|| format!("repo inválido: '{}'", r)),
+    }
+}
+
+fn repo_filter_or_400(raw: Option<&str>) -> Result<Option<String>, actix_web::Error> {
+    resolve_repo_filter(raw).map_err(actix_web::error::ErrorBadRequest)
+}
+
 /// GET /api/v1/battery/stats — el medidor de la batería: registros totales,
-/// formato SFT, por dominio/productor/archivo, growth últimas 24h.
-async fn battery_stats() -> impl Responder {
-    HttpResponse::Ok().json(rust_shared_modules::learning::BatteryStats::collect_default())
+/// formato SFT, por dominio/productor/archivo/repo, growth últimas 24h.
+/// `?repo=` filtra los records contados a un solo repo.
+async fn battery_stats(query: web::Query<RepoQuery>) -> impl Responder {
+    match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(repo) => HttpResponse::Ok().json(
+            rust_shared_modules::learning::BatteryStats::collect_filtered(
+                &rust_shared_modules::learning::canonical_root(),
+                repo.as_deref(),
+            ),
+        ),
+        Err(e) => e.error_response(),
+    }
 }
 
 /// GET /api/v1/battery/quality — quality gate: cruza records de la batería
 /// contra ground truth verificado (feedback real). Reporta por dominio cuántos
 /// records tienen respaldo de outcome, confidence promedio, sources y cuántos
 /// son elegibles para fine-tune (confidence >= 0.7). Solo lectura.
-async fn battery_quality() -> impl Responder {
-    HttpResponse::Ok().json(rust_shared_modules::learning::quality_report_default())
+/// `?repo=` limita el reporte a un repo.
+async fn battery_quality(query: web::Query<RepoQuery>) -> impl Responder {
+    match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(repo) => HttpResponse::Ok()
+            .json(rust_shared_modules::learning::quality_report_repo_default(repo.as_deref())),
+        Err(e) => e.error_response(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
 pub struct BatteryExportQuery {
     /// Confidence mínima (default 0.7 = `FINE_TUNE_CONFIDENCE_THRESHOLD`).
     pub min_confidence: Option<f64>,
+    /// Repo a exportar (namespacing). "local" = repo del deployment;
+    /// ausente = todos los repos.
+    pub repo: Option<String>,
 }
 
-/// GET /api/v1/battery/export?min_confidence=0.7 — exporta el subset
-/// fine-tune-ready como NDJSON (una línea JSON por record canónico).
+/// GET /api/v1/battery/export?min_confidence=0.7&repo=byebut-remix — exporta
+/// el subset fine-tune-ready como NDJSON (una línea JSON por record canónico).
 /// Insumo directo para `scripts/build_training_dataset.sh` / fine-tune.
 async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder {
+    let repo = match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(r) => r,
+        Err(e) => return e.error_response(),
+    };
     let min_conf = query
         .min_confidence
         .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
-    let records = rust_shared_modules::learning::export_finetune_set(
+    let records = rust_shared_modules::learning::export_finetune_set_repo(
         &rust_shared_modules::learning::canonical_root(),
         min_conf,
+        repo.as_deref(),
     );
     let mut body = String::with_capacity(records.len() * 256);
     for r in &records {
@@ -1148,17 +1541,30 @@ async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder
 pub struct BatteryProgressQuery {
     /// Target de records elegibles para considerar masa crítica (default 2000).
     pub target: Option<usize>,
+    /// Repo a medir (namespacing). "local" = repo del deployment;
+    /// ausente = todos los repos.
+    pub repo: Option<String>,
 }
 
-/// GET /api/v1/battery/finetune-progress?target=2000 — progreso hacia masa
-/// crítica de fine-tune: {eligible, target, pct}. pct >= 1.0 = listo.
+/// GET /api/v1/battery/finetune-progress?target=2000&repo=byebut-remix —
+/// progreso hacia masa crítica de fine-tune: {eligible, target, pct}.
+/// pct >= 1.0 = listo.
 async fn battery_finetune_progress(query: web::Query<BatteryProgressQuery>) -> impl Responder {
+    let repo = match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(r) => r,
+        Err(e) => return e.error_response(),
+    };
     let target = query.target.unwrap_or(2000);
-    let (eligible, target, pct) = rust_shared_modules::learning::finetune_progress_default(target);
+    let (eligible, target, pct) = rust_shared_modules::learning::finetune_progress_repo(
+        &rust_shared_modules::learning::canonical_root(),
+        target,
+        repo.as_deref(),
+    );
     HttpResponse::Ok().json(serde_json::json!({
         "eligible": eligible,
         "target": target,
         "pct": pct,
+        "repo": repo,
         "threshold": rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD,
     }))
 }
@@ -1169,22 +1575,30 @@ pub struct BatterySftExportQuery {
     pub format: Option<String>,
     /// Confidence mínima (default 0.7 = FINE_TUNE_CONFIDENCE_THRESHOLD).
     pub min_confidence: Option<f64>,
+    /// Repo a exportar (namespacing). "local" = repo del deployment;
+    /// ausente = todos los repos.
+    pub repo: Option<String>,
 }
 
-/// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7 — exporta
-/// el subset fine-tune-ready YA filtrado por legitimacy_check y convertido a
-/// formato de trainer (chatml = messages system/user/assistant; alpaca =
-/// instruction/input/output). NDJSON, una línea por record. Insumo directo
-/// para fine-tuning.
+/// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7&repo=local —
+/// exporta el subset fine-tune-ready YA filtrado por legitimacy_check y
+/// convertido a formato de trainer (chatml = messages system/user/assistant;
+/// alpaca = instruction/input/output). NDJSON, una línea por record. Insumo
+/// directo para fine-tuning.
 async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Responder {
+    let repo = match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(r) => r,
+        Err(e) => return e.error_response(),
+    };
     let min_conf = query
         .min_confidence
         .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
     let format = query.format.as_deref().unwrap_or("chatml");
-    let records = rust_shared_modules::learning::export_sft_set(
+    let records = rust_shared_modules::learning::export_sft_set_repo(
         &rust_shared_modules::learning::canonical_root(),
         format,
         min_conf,
+        repo.as_deref(),
     );
     let mut body = String::with_capacity(records.len() * 512);
     for r in &records {
@@ -1200,12 +1614,17 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
         .body(body)
 }
 
-/// GET /api/v1/battery/legitimacy — reporte de legitimidad SFT sobre TODO el
-/// árbol canónico: cuántos records pasan las reglas duras, desglose por clase
-/// de origen (verified/synthetic/self_reported) y razones de rechazo.
-/// Solo lectura.
-async fn battery_legitimacy() -> impl Responder {
-    HttpResponse::Ok().json(rust_shared_modules::learning::legitimacy_report_default())
+/// GET /api/v1/battery/legitimacy?repo=local — reporte de legitimidad SFT
+/// sobre TODO el árbol canónico: cuántos records pasan las reglas duras,
+/// desglose por clase de origen (verified/synthetic/self_reported) y razones
+/// de rechazo. Solo lectura. `?repo=` limita a un repo.
+async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
+    match repo_filter_or_400(query.repo.as_deref()) {
+        Ok(repo) => HttpResponse::Ok().json(
+            rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref()),
+        ),
+        Err(e) => e.error_response(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -1229,6 +1648,10 @@ pub struct BatteryRecordRequest {
     /// Clave de dedup alternativa (p.ej. prediction_id, task_id).
     #[serde(default)]
     pub dedup_key: Option<String>,
+    /// Repo/workspace del aprendizaje (namespacing multi-repo). Default:
+    /// `repo_tag()` del deployment. También se acepta `metadata.repo`.
+    #[serde(default)]
+    pub repo: Option<String>,
     #[serde(default)]
     pub metadata: Option<serde_json::Value>,
 }
@@ -1249,6 +1672,14 @@ async fn battery_record(body: web::Json<BatteryRecordRequest>) -> impl Responder
         .clone()
         .unwrap_or_else(|| "agent:http".to_string());
     entry.dedup_key = body.dedup_key.clone();
+    // Repo: campo top-level `repo` o `metadata.repo` (namespacing).
+    entry.repo = body.repo.clone().or_else(|| {
+        body.metadata
+            .as_ref()
+            .and_then(|m| m.get("repo"))
+            .and_then(|r| r.as_str())
+            .map(String::from)
+    });
     if let Some(meta) = &body.metadata {
         entry.metadata = meta.clone();
     }

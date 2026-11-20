@@ -12,6 +12,7 @@ members = [
     "rust-dev-core-gateway",
     "rust-sidecar",
     "rust-patent-forge",
+    "rust-llm-sidecar",
     "byebut-lab",
 ]
 # Legacy monoliths and uncompilable crates are excluded

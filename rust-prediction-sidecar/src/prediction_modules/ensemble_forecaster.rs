@@ -131,6 +131,18 @@ pub struct EnsembleForecaster {
     max_divergence: f64,
     /// Umbral de coeficiente de variación por dimensión.
     max_cv: f64,
+    /// Overrides de estrategias `promoted` por dominio (key: `{:?}` de
+    /// DomainType). methods = subset permitido; weights = pesos explícitos
+    /// (vacío = seguir usando Hedge). Los aplica `fuse`/`predict`.
+    strategy_overrides: RwLock<HashMap<String, StrategyOverride>>,
+}
+
+/// Override de una estrategia promovida: restringe qué métodos votan y
+/// opcionalmente fija pesos explícitos (normalizados a suma 1 en fuse).
+#[derive(Debug, Clone)]
+pub struct StrategyOverride {
+    pub methods: Vec<String>,
+    pub weights: HashMap<String, f64>,
 }
 
 impl EnsembleForecaster {
@@ -143,7 +155,54 @@ impl EnsembleForecaster {
             eta: 0.5,
             max_divergence: 0.20,
             max_cv: 0.30,
+            strategy_overrides: RwLock::new(HashMap::new()),
         }
+    }
+
+    /// Inyecta (o reemplaza) el override de una estrategia `promoted` para
+    /// un dominio. methods vacío = todos los métodos siguen votando;
+    /// weights vacío = se siguen usando los pesos Hedge aprendidos.
+    pub fn set_strategy_override(
+        &self,
+        domain_key: &str,
+        methods: Vec<String>,
+        weights: HashMap<String, f64>,
+    ) {
+        self.strategy_overrides
+            .write()
+            .expect("invariant")
+            .insert(
+                domain_key.to_string(),
+                StrategyOverride { methods, weights },
+            );
+    }
+
+    /// Quita el override de un dominio (retire de la estrategia).
+    pub fn clear_strategy_override(&self, domain_key: &str) {
+        self.strategy_overrides
+            .write()
+            .expect("invariant")
+            .remove(domain_key);
+    }
+
+    /// Dominios con override activo (para sincronizar contra el registry).
+    pub fn strategy_override_keys(&self) -> Vec<String> {
+        self.strategy_overrides
+            .read()
+            .expect("invariant")
+            .keys()
+            .cloned()
+            .collect()
+    }
+
+    /// Override vigente para un dominio (None = Hedge puro).
+    fn strategy_override_for(&self, domain: Option<DomainType>) -> Option<StrategyOverride> {
+        let d = domain?;
+        self.strategy_overrides
+            .read()
+            .expect("invariant")
+            .get(&format!("{:?}", d))
+            .cloned()
     }
 
     /// Con persistencia JSON de pesos (sobrevive restarts).
@@ -202,6 +261,29 @@ impl EnsembleForecaster {
         if members.is_empty() {
             return None;
         }
+
+        // Override de estrategia promovida: restringe el subset de métodos
+        // que votan. Si el filtro dejara el conjunto vacío se cae al
+        // ensemble completo (degradación graceful — una estrategia nunca
+        // debe apagar la predicción entera).
+        let strategy_override = self.strategy_override_for(domain);
+        let filtered: Vec<EnsembleMember> = match &strategy_override {
+            Some(o) if !o.methods.is_empty() => {
+                let f: Vec<EnsembleMember> = members
+                    .iter()
+                    .filter(|m| o.methods.iter().any(|s| s == &m.method_id))
+                    .cloned()
+                    .collect();
+                if f.is_empty() {
+                    members.to_vec()
+                } else {
+                    f
+                }
+            }
+            _ => members.to_vec(),
+        };
+        let members = filtered.as_slice();
+
         if members.len() == 1 {
             let m = &members[0];
             let (intervals, drifted) = self.calibration_for(domain, &m.method_id);
@@ -218,7 +300,22 @@ impl EnsembleForecaster {
             });
         }
 
-        let weights = self.normalized_weights(domain, members);
+        // Pesos: si la estrategia promovida trae pesos explícitos se
+        // normalizan a suma 1 y reemplazan a Hedge; si no, Hedge aprendió.
+        let weights = match &strategy_override {
+            Some(o) if !o.weights.is_empty() => {
+                let sum: f64 = o.weights.values().sum();
+                if sum > f64::EPSILON {
+                    o.weights
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v / sum))
+                        .collect()
+                } else {
+                    self.normalized_weights(domain, members)
+                }
+            }
+            _ => self.normalized_weights(domain, members),
+        };
 
         // Voting por dimensión: un miembro "vota" en una dimensión sii su
         // valor predicho > 0. Convención: 0 = "no predije esto" (miembros
