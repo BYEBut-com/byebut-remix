@@ -6,29 +6,29 @@
 
 ## Repo — `.agents/skills/` (canónicas ByeBut)
 
-| Skill | Propósito |
-|---|---|
-| `byebut-asset-forge` | Generación/postproceso de assets de juego (chroma-key, trim, playbooks por género, rust-media :8083) |
-| `byebut-domain` | Dominio canónico `byebut.com` — toda URL pública |
-| `byebut-excellence` | Routing de tareas a agentes especializados del swarm (:8084) |
-| `byebut-nervio` | Coordinación multi-agente: intents, commitments, CLI nervio, gate del enjambre |
-| `byebut-skill-forge` | **Meta-skill**: crear/auditar/deduplicar skills en todas las raíces |
-| `supabase`, `supabase-postgres-best-practices` | Supabase (auth, RLS, schema, skills oficiales) |
+| Skill                                          | Propósito                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `byebut-asset-forge`                           | Generación/postproceso de assets de juego (chroma-key, trim, playbooks por género, rust-media :8083) |
+| `byebut-domain`                                | Dominio canónico `byebut.com` — toda URL pública                                                     |
+| `byebut-excellence`                            | Routing de tareas a agentes especializados del swarm (:8084)                                         |
+| `byebut-nervio`                                | Coordinación multi-agente: intents, commitments, CLI nervio, gate del enjambre                       |
+| `byebut-skill-forge`                           | **Meta-skill**: crear/auditar/deduplicar skills en todas las raíces                                  |
+| `supabase`, `supabase-postgres-best-practices` | Supabase (auth, RLS, schema, skills oficiales)                                                       |
 
 ## Repo — `.devin/skills/`
 
-| Skill | Propósito |
-|---|---|
+| Skill                                          | Propósito                                         |
+| ---------------------------------------------- | ------------------------------------------------- |
 | `supabase`, `supabase-postgres-best-practices` | (espejo de las de `.agents/skills/` — duplicadas) |
-| `declarative-repo-setup` | Generar `environment.yaml` para Devin snapshots |
-| `upload-secrets` | Subir secrets a Devin Cloud sin exponerlos |
+| `declarative-repo-setup`                       | Generar `environment.yaml` para Devin snapshots   |
+| `upload-secrets`                               | Subir secrets a Devin Cloud sin exponerlos        |
 
 ## Usuario — `~/.agents/skills/` y `~/.claude/skills/`
 
-| Skill | Propósito |
-|---|---|
-| `use-railway` | Operar Railway (deploys, domains, variables, troubleshooting) |
-| `microsoft-foundry` | Azure AI Foundry: agents, evals, fine-tuning, RAG |
+| Skill               | Propósito                                                     |
+| ------------------- | ------------------------------------------------------------- |
+| `use-railway`       | Operar Railway (deploys, domains, variables, troubleshooting) |
+| `microsoft-foundry` | Azure AI Foundry: agents, evals, fine-tuning, RAG             |
 
 ## Usuario — `~/.cursor|copilot|codeium` (espejo Unity, ~34 skills)
 
