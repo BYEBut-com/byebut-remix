@@ -133,9 +133,27 @@ router.get('/list', async (req: Request, res: Response) => {
 /**
  * GET /api/v1/autonomous-rust/capacity
  * Métricas observadas del event bus por agente, incluyendo agentes sin muestras.
+ * `?repo=<tag>` scopea a un workspace (namespacing multi-repo).
  */
 router.get('/capacity', async (req: Request, res: Response) => {
-  await proxyToSidecar('/api/v1/subagents/capacity', req, res);
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  await proxyToSidecar(`/api/v1/subagents/capacity${qs}`, req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/capacity/export
+ * Snapshot JSON del EventStats completo — restaurable tras restart.
+ */
+router.get('/capacity/export', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/capacity/export', req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/capacity/restore
+ * Restaura el EventStats desde un snapshot de /capacity/export.
+ */
+router.post('/capacity/restore', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/capacity/restore', req, res, 'POST');
 });
 
 // ============ AGENT EXECUTION ============

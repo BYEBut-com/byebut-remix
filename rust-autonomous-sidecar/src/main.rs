@@ -624,8 +624,43 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         response.execution_time_ms,
         Some(response.wall_time_ms),
         Some(rust_autonomous_sidecar::repo_scope::resolved_repo(&task)),
+        agent_prediction_payload(&response.result),
     );
     response
+}
+
+/// Extrae el contexto predictivo del resultado enriquecido
+/// (`agent_performance_prediction`, `timing_prediction`,
+/// `agent_selection_mode`, `agent_instinct`) y lo empaqueta como
+/// `payload.prediction` del evento `agent.completed`. El event hub lo
+/// usa para calibración predicho-vs-real en /capacity — sin esto el
+/// score del predictor quedaba solo en la respuesta HTTP y se perdía.
+fn agent_prediction_payload(result: &serde_json::Value) -> Option<serde_json::Value> {
+    let perf = result.get("agent_performance_prediction");
+    let timing = result.get("timing_prediction");
+    let mode = result
+        .get("agent_selection_mode")
+        .and_then(|v| v.as_str());
+    let instinct = result.get("agent_instinct");
+    if perf.is_none() && timing.is_none() && mode.is_none() && instinct.is_none() {
+        return None;
+    }
+    Some(serde_json::json!({
+        "prediction": {
+            "score": perf.and_then(|p| p.get("score")).and_then(|v| v.as_f64()),
+            "confidence": perf.and_then(|p| p.get("confidence")).and_then(|v| v.as_f64()),
+            "samples": perf.and_then(|p| p.get("samples")).and_then(|v| v.as_u64()),
+            "source": perf.and_then(|p| p.get("source")).and_then(|v| v.as_str()),
+            "selection_mode": mode,
+            "instinct": instinct.map(|i| serde_json::json!({
+                "winner": i.get("winner"),
+                "chosen": i.get("chosen"),
+                "overridden": i.get("overridden"),
+            })),
+            "timing_predicted_ms": timing.and_then(|t| t.get("predicted_ms")).and_then(|v| v.as_f64()),
+            "timing_confidence": timing.and_then(|t| t.get("confidence")).and_then(|v| v.as_f64()),
+        }
+    }))
 }
 
 /// XADD fire-and-forget a `byebut:agent_events` + dispatch al EventHub
@@ -639,6 +674,7 @@ fn publish_agent_event(
     execution_time_ms: u64,
     wall_time_ms: Option<u64>,
     repo: Option<String>,
+    payload: Option<serde_json::Value>,
 ) {
     rust_autonomous_sidecar::event_hub::publish_agent_completed(
         task_id,
@@ -648,6 +684,7 @@ fn publish_agent_event(
         execution_time_ms,
         wall_time_ms,
         repo,
+        payload,
     );
 }
 
@@ -681,11 +718,48 @@ async fn event_bus_stats() -> HttpResponse {
     HttpResponse::Ok().json(rust_autonomous_sidecar::event_hub::stats_snapshot())
 }
 
+/// Contrato declarativo de un agente (agent_contracts.rs): propósito,
+/// keywords de routing, inputs/outputs, límites operativos, write_scope,
+/// fallback y referencias. `null` si el agente no tiene contrato.
+fn contract_fields_for(agent_name: &str) -> serde_json::Value {
+    rust_autonomous_sidecar::agent_contracts::contract_for(agent_name)
+        .map(|c| serde_json::json!({
+            "purpose": c.purpose,
+            "task_types": c.task_types,
+            "inputs": c.inputs,
+            "outputs": c.outputs,
+            "limits": c.limits,
+            "write_scope": c.write_scope,
+            "fallback": c.fallback,
+            "references": c.references,
+        }))
+        .unwrap_or(serde_json::Value::Null)
+}
+
+/// Query params de /capacity: `?repo=<tag>` scopea las métricas a un
+/// workspace (namespacing multi-repo); sin repo = vista global.
+#[derive(serde::Deserialize)]
+struct CapacityQuery {
+    repo: Option<String>,
+}
+
 /// GET /capacity — capacidad real por agente medida del event bus.
 /// `capacity_pct` = éxito% sobre ejecuciones con resultado conocido;
 /// `null` para agentes registrados que nunca corrieron.
-async fn agent_capacity() -> HttpResponse {
-    let mut snapshot = rust_autonomous_sidecar::event_hub::capacity_snapshot();
+/// Cada fila incluye `contract` (propósito/límites/inputs del agente) —
+/// el dashboard puede mostrar qué hace cada agente sin otra llamada.
+/// Con `?repo=` las filas solo cuentan eventos de ese repo y cada una
+/// trae `prediction` (calibración predicho-vs-real) scoped.
+async fn agent_capacity(query: web::Query<CapacityQuery>) -> HttpResponse {
+    let repo = query
+        .repo
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty());
+    let mut snapshot = match repo {
+        Some(r) => rust_autonomous_sidecar::event_hub::capacity_snapshot_for_repo(r),
+        None => rust_autonomous_sidecar::event_hub::capacity_snapshot(),
+    };
     let registered = SubagentOrchestrator::new().list_agents();
     let registered_total = registered.len();
     let seen: std::collections::HashSet<String> = snapshot["agents"]
@@ -697,7 +771,7 @@ async fn agent_capacity() -> HttpResponse {
         })
         .unwrap_or_default();
     let mut no_data: Vec<serde_json::Value> = registered
-        .into_iter()
+        .iter()
         .filter(|name| !seen.contains(name.as_str()))
         .map(|name| {
             serde_json::json!({
@@ -710,16 +784,99 @@ async fn agent_capacity() -> HttpResponse {
                 "avg_ms": null,
                 "last_event_at": null,
                 "status": "registered_no_data",
+                "contract": contract_fields_for(name),
             })
         })
         .collect();
     if let Some(arr) = snapshot["agents"].as_array_mut() {
+        for row in arr.iter_mut() {
+            if let Some(name) = row["agent"].as_str() {
+                row["contract"] = contract_fields_for(name);
+            }
+        }
         arr.append(&mut no_data);
     }
     if let Some(obj) = snapshot.as_object_mut() {
         obj.insert("agents_registered".to_string(), serde_json::json!(registered_total));
     }
     HttpResponse::Ok().json(snapshot)
+}
+
+/// GET /contracts — contrato declarativo de cada agente registrado
+/// (agent_contracts.rs), enriquecido con las métricas vivas del event bus
+/// (mismo join que /capacity pero keyed por contrato). Sirve para que
+/// tooling/agentes externos sepan qué esperar de cada agente sin leer
+/// el código Rust.
+async fn agent_contracts() -> HttpResponse {
+    let capacity = rust_autonomous_sidecar::event_hub::capacity_snapshot();
+    let stats_by_agent: std::collections::HashMap<String, serde_json::Value> = capacity["agents"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| {
+                    v["agent"]
+                        .as_str()
+                        .map(|name| (name.to_string(), v.clone()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let registered: std::collections::HashSet<String> =
+        SubagentOrchestrator::new().list_agents().into_iter().collect();
+
+    let mut contracts: Vec<serde_json::Value> = rust_autonomous_sidecar::agent_contracts::all()
+        .iter()
+        .filter(|c| registered.contains(c.agent))
+        .map(|c| {
+            let mut obj = serde_json::json!(c);
+            if let Some(stats) = stats_by_agent.get(c.agent) {
+                obj["stats"] = serde_json::json!({
+                    "executions": stats["executions"],
+                    "success_rate": stats["success_rate"],
+                    "capacity_pct": stats["capacity_pct"],
+                    "p95_ms": stats["p95_ms"],
+                    "last_event_at": stats["last_event_at"],
+                });
+            } else {
+                obj["stats"] = serde_json::Value::Null;
+            }
+            obj
+        })
+        .collect();
+    contracts.sort_by(|a, b| a["agent"].as_str().cmp(&b["agent"].as_str()));
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": contracts.len(),
+        "contracts": contracts,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// GET /capacity/export — snapshot JSON completo del EventStats
+/// (agentes, slices por repo, samples de latencia, calibración
+/// predictiva, últimos 100 eventos). Es el camino corto para restaurar
+/// el acumulado in-process tras un restart sin replay masivo del stream
+/// (`BYEBUT_EVENTS_FROM=0` sigue disponible para rebuild exacto).
+async fn capacity_export() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::event_hub::export_stats_snapshot())
+}
+
+/// POST /capacity/restore — body = snapshot de /capacity/export.
+/// Reemplaza el estado del bus (conteos, percentiles, calibración).
+/// Mismo guard que el resto de rutas: sidecar_api_key_guard exige
+/// X-Sidecar-Key cuando SIDECAR_API_KEY está configurada.
+async fn capacity_restore(body: web::Json<serde_json::Value>) -> HttpResponse {
+    match rust_autonomous_sidecar::event_hub::restore_stats_snapshot(&body) {
+        Ok(()) => HttpResponse::Ok().json(serde_json::json!({
+            "restored": true,
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "restored": false,
+            "error": e,
+        })),
+    }
 }
 
 async fn event_reactor_snapshot() -> HttpResponse {
@@ -1054,6 +1211,7 @@ fn spawn_battery_verifier() {
                     res.execution_time_ms,
                     None,
                     None,
+                    agent_prediction_payload(&res.result),
                 );
                 // Respiro entre jobs — los tests compilan, no spamear CPU.
                 tokio::time::sleep(std::time::Duration::from_secs(10)).await;
@@ -1123,8 +1281,9 @@ fn spawn_envmesh_drift() {
                 "env_audit",
                 res.success,
                 res.execution_time_ms,
-                    None,
-                    None,
+                None,
+                None,
+                agent_prediction_payload(&res.result),
             );
             if let Some(totals) = res.result.get("totals") {
                 let missing_required = totals
@@ -1216,8 +1375,9 @@ fn spawn_doc_freshness_drift() {
                 "doc_freshness",
                 res.success,
                 res.execution_time_ms,
-                    None,
-                    None,
+                None,
+                None,
+                agent_prediction_payload(&res.result),
             );
             if let Some(totals) = res.result.get("totals") {
                 let stale = totals.get("docs_stale").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -1289,8 +1449,9 @@ fn spawn_guardian_briefing() {
                 "guardian_briefing",
                 res.success,
                 res.execution_time_ms,
-                    None,
-                    None,
+                None,
+                None,
+                agent_prediction_payload(&res.result),
             );
             if !res.success {
                 tracing::warn!(
@@ -2086,6 +2247,15 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
             .route("/api/v1/subagents/events", web::get().to(event_bus_stats))
             .route("/api/v1/subagents/capacity", web::get().to(agent_capacity))
+            .route(
+                "/api/v1/subagents/capacity/export",
+                web::get().to(capacity_export),
+            )
+            .route(
+                "/api/v1/subagents/capacity/restore",
+                web::post().to(capacity_restore),
+            )
+            .route("/api/v1/subagents/contracts", web::get().to(agent_contracts))
             // Architecture Patterns API (system_architecture, wired 2026-11-18)
             .route(
                 "/api/v1/architecture/patterns",

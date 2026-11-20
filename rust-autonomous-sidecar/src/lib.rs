@@ -11,6 +11,7 @@
 //! - Learning Loop & Feedback System
 
 pub mod agent_capabilities;
+pub mod agent_contracts; // Contratos declarativos por subagente (2026-11-20)
 pub mod agents;
 pub mod advanced_patterns;
 pub mod advanced_techniques;

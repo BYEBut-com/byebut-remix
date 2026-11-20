@@ -1,0 +1,66 @@
+# Agent Contracts — contratos declarativos por subagente
+
+> Estado: **implementado 2026-11-20** en `rust-autonomous-sidecar`.
+> Fuente de verdad en código: `src/agent_contracts.rs` (`CONTRACTS`).
+
+## Qué es
+
+Cada agente registrado en `SubagentOrchestrator` tiene UN contrato
+estático que declara, en una sola tabla legible:
+
+| Campo         | Significado                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `purpose`     | Qué hace en una línea (el "núcleo").                                                                                                   |
+| `task_types`  | Keywords de routing que lo seleccionan (espejo de `AgentRegistry`).                                                                    |
+| `inputs`      | Claves de `task.parameters`/`task.context` que consume.                                                                                |
+| `outputs`     | Claves del JSON de `result` que produce.                                                                                               |
+| `limits`      | Límites operativos REALES: timeouts, caps, kill-switches, opt-ins, dependencias de servicios. Si no está acá, probablemente no existe. |
+| `write_scope` | `read_only` \| `workspace_write` \| `service_control` \| `delegates_http` \| `llm_generate` — qué tan peligroso es invocarlo.          |
+| `fallback`    | Qué usar si el agente/servicio no está disponible (`null` = no hay).                                                                   |
+| `references`  | Docs/skills del repo que detallan el comportamiento.                                                                                   |
+
+## Por qué existe (patrón adaptado)
+
+Se adaptó el patrón de "skills" (núcleo corto + referencias específicas +
+límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
+
+- **Descubribilidad**: antes había que leer ~40 archivos `.rs` para saber
+  qué parámetros acepta cada agente y qué devuelve.
+- **Routing ciego**: sin contrato, un caller no sabe si `task_type` va a
+  matchear o si el agente depende de un servicio externo caído.
+- **Deriva doc↔código**: el contrato vive junto al registry; el test de
+  cobertura obliga a actualizarlo cuando se agrega un agente.
+
+## Superficie HTTP (:8084)
+
+- `GET /api/v1/subagents/contracts` — los 42 contratos + `stats` vivas del
+  event bus (executions, success_rate, capacity_pct, p95_ms) por agente.
+- `GET /api/v1/subagents/capacity` — cada fila ahora incluye `contract`
+  (mismo objeto) junto a las métricas. El dashboard consume esto sin
+  cambios de frontend.
+
+## Cobertura forzada
+
+`cargo test --lib agent_contracts` incluye
+`every_registered_agent_has_contract`: falla si un agente registrado no
+tiene contrato, o si un contrato apunta a un agente no registrado.
+**Agregar un agente al orchestrator ⇒ agregar su contrato en el mismo
+commit.**
+
+## Cómo agregar un agente nuevo
+
+1. Implementar el struct + `impl Subagent` en `subagents/`.
+2. Registrarlo en `SubagentOrchestrator::with_prediction_bridge` y sus
+   keywords en `AgentRegistry::new()` + `resolve_agent_with_prediction`.
+3. Agregar su `AgentContract` en `CONTRACTS` (orden alfabético).
+4. `cargo test --lib agent_contracts` debe pasar.
+5. Documentar en `docs/SUBAGENT_REGISTRY.md` si tiene comportamiento
+   no obvio (scheduler, circuit breakers, deps externas).
+
+## Relación con otros módulos
+
+- `agent_capabilities.rs` (`AgentCapabilitiesRegistry`) es un registry
+  LEGACY de capacidades abstractas (code_generation, testing...) — no
+  está cableado al orchestrator. Los contracts son la fuente operativa.
+- Métricas vivas: `event_hub.rs` (`capacity_snapshot`, `stats_snapshot`).
+- Registry humano: `docs/SUBAGENT_REGISTRY.md`.

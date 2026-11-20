@@ -1,8 +1,12 @@
 # Subagent Registry
 
-> Registro verificado contra disco. Última actualización: 2026-11-19.
+> Registro verificado contra disco. Última actualización: 2026-11-20.
 > Orquestador: `rust-autonomous-sidecar` (`SubagentOrchestrator`, :8084).
 > Routing: `AgentRegistry` en `subagents/mod.rs` + `resolve_agent_with_prediction`.
+> **Contratos por agente**: `src/agent_contracts.rs` →
+> `GET /api/v1/subagents/contracts` (propósito, inputs/outputs, límites,
+> write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
+> forzada por `cargo test --lib agent_contracts`.
 
 ## Subagent: CasinoGameAgent (2026-11-19 — registry completo: **42 agentes**)
 
@@ -23,7 +27,8 @@ slot_machine` en task_type; nombre directo `CasinoGameAgent`.
 ## Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`
-- **Routing**: nombre directo `SemanticReviewAgent` (sin aliases todavía).
+- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`
+  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).
 - **Rol**: review semántica de código "muerto" — la segunda pasada que el
   wiring audit no hace. Lee `reports/orphan-analysis-latest.json`
   (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea

@@ -57,6 +57,44 @@ const FAMILIES: &[(&str, &[&str])] = &[
         "SecurityAgent",
         &["SecurityAgent", "SecurityTestAgent"],
     ),
+    // Contexto: canónico determinista (~ms) vs broker multi-fuente
+    // (canónico + web :8087). Sustituibles para tasks de contexto —
+    // el broker es superset pero más caro; el bandit decide con datos.
+    (
+        "ContextAgent",
+        &["ContextAgent", "ContextBrokerAgent"],
+    ),
+    // Higiene de build: errores de compilación vs warnings — solapamiento
+    // real (un fix de warnings puede romper compilación y viceversa).
+    (
+        "CompilerFixAgent",
+        &["CompilerFixAgent", "WarningCleanerAgent"],
+    ),
+    // Inspección/análisis de código: grep determinista vs panel-RAG vs
+    // review semántica de código muerto. Para tasks "verify/inspect"
+    // el ganador default es RepoInspectorAgent.
+    (
+        "RepoInspectorAgent",
+        &["RepoInspectorAgent", "CodeAnalysisAgent", "SemanticReviewAgent"],
+    ),
+    (
+        "CodeAnalysisAgent",
+        &["CodeAnalysisAgent", "RepoInspectorAgent", "SemanticReviewAgent"],
+    ),
+    // Búsqueda/docs: web research (:8087, 7 APIs) vs docs de APIs/crates.
+    // Para tasks "market/trend/benchmark" y "doc_search" hay solapamiento.
+    (
+        "MarketAgent",
+        &["MarketAgent", "WebSearchAgent"],
+    ),
+    (
+        "DocumentationAgent",
+        &["DocumentationAgent", "WebSearchAgent"],
+    ),
+    (
+        "WebSearchAgent",
+        &["WebSearchAgent", "MarketAgent", "DocumentationAgent"],
+    ),
 ];
 
 fn family_for(agent: &str) -> Option<&'static [&'static str]> {

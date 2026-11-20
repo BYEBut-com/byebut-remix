@@ -522,6 +522,21 @@ impl AgentRegistry {
             return Some("CodeGenerationAgent".to_string());
         }
 
+        // WiringAuditAgent / SemanticReviewAgent — ANTES del branch
+        // genérico "audit"→SecurityAgent: "wiring_audit" contiene "audit"
+        // y antes caía en SecurityAgent (bug detectado por agent_contracts
+        // 2026-11-20). SemanticReviewAgent no tenía aliases de routing.
+        if normalized.contains("wiring_audit") || normalized.contains("wiring")
+            || normalized == "audit_wiring"
+        {
+            return Some("WiringAuditAgent".to_string());
+        }
+        if normalized.contains("semantic_review") || normalized.contains("dead_code_review")
+            || normalized.contains("code_dead_review")
+        {
+            return Some("SemanticReviewAgent".to_string());
+        }
+
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
             return Some("SecurityAgent".to_string());
         }

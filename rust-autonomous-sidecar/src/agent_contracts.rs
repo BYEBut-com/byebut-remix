@@ -1,0 +1,639 @@
+//! Agent Contracts — contrato declarativo por subagente del swarm.
+//!
+//! Adaptación del patrón "skill" (núcleo corto + referencias + límites
+//! operativos) a los agentes Rust del `SubagentOrchestrator`. Cada agente
+//! registrado tiene UN contrato estático que describe:
+//!
+//! - `purpose`    — qué hace en una línea (el "núcleo").
+//! - `task_types` — keywords de routing que lo seleccionan (espejo de
+//!   `AgentRegistry` en `subagents/mod.rs`).
+//! - `inputs`     — claves de `task.parameters`/`task.context` que consume.
+//! - `outputs`    — claves del JSON de `result` que produce.
+//! - `limits`     — límites operativos reales (timeouts, caps, kill-switches,
+//!   opt-ins). Si no está acá, probablemente no existe.
+//! - `write_scope`— `read_only` | `workspace_write` | `service_control` |
+//!   `delegates_http` | `llm_generate`. Qué tan peligroso es invocarlo.
+//! - `fallback`   — qué usar si el agente/servicio no está disponible.
+//! - `references` — docs/skills del repo que detalan el comportamiento.
+//!
+//! Regla del repo: si el disco contradice un contrato, gana el disco —
+//! actualizar el contrato en el mismo commit que cambia el agente.
+//!
+//! Cobertura forzada por test: `cargo test --lib agent_contracts` falla si
+//! un agente registrado no tiene contrato (o viceversa).
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AgentContract {
+    pub agent: &'static str,
+    pub purpose: &'static str,
+    pub task_types: &'static [&'static str],
+    pub inputs: &'static [&'static str],
+    pub outputs: &'static [&'static str],
+    pub limits: &'static [&'static str],
+    pub write_scope: &'static str,
+    pub fallback: Option<&'static str>,
+    pub references: &'static [&'static str],
+}
+
+const REGISTRY_DOC: &str = "docs/SUBAGENT_REGISTRY.md";
+const EXCELLENCE_SKILL: &str = ".agents/skills/byebut-excellence/SKILL.md";
+
+/// Tabla canónica de contratos — una fila por agente registrado en
+/// `SubagentOrchestrator::with_prediction_bridge`. Mantener ordenada por
+/// nombre de agente para diff legible.
+pub const CONTRACTS: &[AgentContract] = &[
+    AgentContract {
+        agent: "AccessibilityTestAgent",
+        purpose: "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
+        task_types: &["a11y", "accessibility", "wcag", "axe"],
+        inputs: &["target_path", "parameters (runner options)"],
+        outputs: &["passed", "output", "violations"],
+        limits: &[
+            "Ejecuta runners reales (axe/lighthouse) con timeout",
+            "No corrige código: solo reporta",
+        ],
+        write_scope: "read_only",
+        fallback: Some("Lighthouse manual / revisión manual WCAG"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "AutoDiscoveryAgent",
+        purpose: "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
+        task_types: &["discover", "discovery", "scan"],
+        inputs: &["target_path"],
+        outputs: &["findings", "coverage", "gaps"],
+        limits: &["Solo lectura del filesystem", "Sin LLM: análisis determinista"],
+        write_scope: "read_only",
+        fallback: Some("WiringAuditAgent para wiring, RepoInspectorAgent para grep puntual"),
+        references: &[REGISTRY_DOC, "docs/DEPENDENCY_ANALYSIS_42_SUBAGENTS_2026-10-24.md"],
+    },
+    AgentContract {
+        agent: "AutoRepairAgent",
+        purpose: "SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).",
+        task_types: &["repair", "fix", "auto", "correction"],
+        inputs: &["task.parameters (error/context)", "task.context"],
+        outputs: &["findings", "suggested_fixes"],
+        limits: &["Advisory: propone, no aplica fixes", "Aplicar con PatchAgent/CompilerFixAgent"],
+        write_scope: "read_only",
+        fallback: Some("CompilerFixAgent para errores rustc puntuales"),
+        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
+    },
+    AgentContract {
+        agent: "CasinoGameAgent",
+        purpose: "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
+        task_types: &["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
+        inputs: &["action (generate|list|get|play|verify)", "game_type", "bet", "bets", "cashout", "client_seed", "nonce", "reveal"],
+        outputs: &["game", "result", "commit", "reveal"],
+        limits: &[
+            "Play-money únicamente — nunca dinero real",
+            "Depende de :8090 vivo; fail si el sidecar no responde",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("rust-game-dev-sidecar caído → ninguna (fail explícito)"),
+        references: &[REGISTRY_DOC, "docs/CASINO_GAMES.md", "docs/CASINO_B2B_PLAYBOOK.md"],
+    },
+    AgentContract {
+        agent: "ChronosAgent",
+        purpose: "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.",
+        task_types: &["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
+        inputs: &["task.parameters (workspace/target)", "auto_workspace"],
+        outputs: &["dag", "conflicts", "build_plan", "bicc_manifest"],
+        limits: &["Análisis de workspace, no ejecuta el build final"],
+        write_scope: "read_only",
+        fallback: Some("cargo check manual / CompilerFixAgent"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "CodeAnalysisAgent",
+        purpose: "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
+        task_types: &["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
+        inputs: &["task.parameters (target/scope)"],
+        outputs: &["metrics", "complexity", "debt_signals"],
+        limits: &["Determinista/regex+AST, sin LLM", "Complementa a DebtTrackerAgent (DIANA)"],
+        write_scope: "read_only",
+        fallback: Some("DebtTrackerAgent para deuda profunda"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "CodeGenerationAgent",
+        purpose: "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
+        task_types: &["code_generation", "generate_code", "local_code_generation"],
+        inputs: &["task.parameters (prompt/spec)", "allowed_files", "parameters.paths"],
+        outputs: &["files_written", "fixed_files", "verification"],
+        limits: &[
+            "Solo paths relativos no sensibles dentro del workspace root",
+            "Requiere capability `local_code_generation`",
+            "Post-gate: codegen_verifier compila/parsea lo escrito antes de reportar éxito",
+            "Registro condicional: si falla new() no se registra",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("Si no está registrado: WorkspaceWriterAgent para docs, PatchAgent para ediciones"),
+        references: &[REGISTRY_DOC, "docs/STUDIO.md"],
+    },
+    AgentContract {
+        agent: "CompilerFixAgent",
+        purpose: "Parsea errores de rustc/cargo y sugiere fixes concretos (cargo check real).",
+        task_types: &["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
+        inputs: &["run_cargo_check", "target_path"],
+        outputs: &["errors", "suggested_fixes", "fix_applied"],
+        limits: &[
+            "ADVISORY: devuelve sugerencias, NO escribe archivos — aplicar con PatchAgent",
+            "Requiere toolchain Rust en el host",
+        ],
+        write_scope: "read_only",
+        fallback: Some("PatchAgent para aplicar el fix sugerido"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "ContextAgent",
+        purpose: "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
+        task_types: &["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
+        inputs: &["query", "focus", "k (default 8, max 25)", "semantic"],
+        outputs: &["context", "examples", "count"],
+        limits: &[
+            "Determinista, sin generación LLM",
+            "Si :8087 está caído sigue funcionando (canónico local)",
+        ],
+        write_scope: "read_only",
+        fallback: Some("ContextBrokerAgent si se necesita también evidencia web"),
+        references: &[REGISTRY_DOC, EXCELLENCE_SKILL],
+    },
+    AgentContract {
+        agent: "ContextBrokerAgent",
+        purpose: "Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.",
+        task_types: &["broker", "deep_context", "research_context", "context_broker", "full_context"],
+        inputs: &["query", "k", "semantic", "web", "learn"],
+        outputs: &["assembled_context", "canonical_examples", "web_findings", "web_sources", "web_degraded"],
+        limits: &[
+            "Degrada a solo-canónico si :8087 no responde (web_degraded)",
+            "Más lento que ContextAgent (fan-out HTTP)",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("ContextAgent (solo canónico, ~22ms)"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "CreativityAgent",
+        purpose: "Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).",
+        task_types: &["creativity", "creative", "refactor_suggest", "innovation"],
+        inputs: &["task.parameters (context/query)"],
+        outputs: &["creative_suggestions_markdown"],
+        limits: &["RAG + Ollama local (byebut-mistral): latencia de LLM", "Sugiere, no implementa"],
+        write_scope: "llm_generate",
+        fallback: Some("PlanningAgent para planear la implementación"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "DebtTrackerAgent",
+        purpose: "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
+        task_types: &["debt", "technical_debt", "debt_tracking", "debt_scan"],
+        inputs: &["target_path", "llm_summary"],
+        outputs: &["debt_items", "priorities", "summary"],
+        limits: &["Read-only sobre el workspace", "llm_summary opcional enriquece vía Ollama"],
+        write_scope: "read_only",
+        fallback: Some("CodeAnalysisAgent para métricas rápidas"),
+        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
+    },
+    AgentContract {
+        agent: "DocFreshnessAgent",
+        purpose: "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
+        task_types: &["doc_freshness", "docs_audit", "stale_docs", "doc_drift", "docs_outdated", "documentation_freshness", "learnings_dormant", "forgotten_learnings", "knowledge_resurface", "agents_md"],
+        inputs: &["mode (docs|learnings|full)", "write_report", "max_docs", "stale_days", "dormant_days", "include_git", "apply_addendums"],
+        outputs: &["docs_stale", "docs_missing_date", "broken_refs", "dormant_high_conf", "suggested_actions", "circuit_breaker_skipped"],
+        limits: &[
+            "Determinista (git/fs/disco), sin LLM",
+            "apply_addendums opt-in: append-only, máx 3/doc-consecutivos y 90 total (breaker)",
+            "Scheduler propio cada DOC_FRESHNESS_INTERVAL_SECS (default 24h)",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("Edición manual con convención addendum fechado"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "DocumentationAgent",
+        purpose: "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
+        task_types: &["doc_search", "documentation_search", "api_docs", "crate_docs"],
+        inputs: &["query", "doc_source (rust|js|ms|python)"],
+        outputs: &["findings", "sources", "docs"],
+        limits: &["Depende de :8087 research/query", "Mejor esfuerzo: nunca inventa fuentes"],
+        write_scope: "delegates_http",
+        fallback: Some("WebSearchAgent para búsqueda general"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "E2ETestAgent",
+        purpose: "Tests end-to-end con runners reales (playwright/cypress) y timeout.",
+        task_types: &["e2e", "end_to_end", "playwright", "cypress"],
+        inputs: &["target_path", "parameters (runner options)"],
+        outputs: &["passed", "output"],
+        limits: &["Requiere browsers/herramientas instaladas", "Timeout por runner"],
+        write_scope: "read_only",
+        fallback: Some("IntegrationTestAgent para APIs/DB"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "EnvMeshAgent",
+        purpose: "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
+        task_types: &["env_mesh", "env_audit", "env_drift", "env_sync", "secrets_inventory", "envvar", "environment_variables", "dotenv", "vercel_envs", "railway_vars"],
+        inputs: &["task.parameters (scope/targets)"],
+        outputs: &["drift", "missing", "secrets_inventory", "sync_plan"],
+        limits: &[
+            "Tokens solo vía env vars del proceso — nunca loguea valores",
+            "Requiere tokens Vercel/Railway para comparar remotos",
+        ],
+        write_scope: "read_only",
+        fallback: Some("Revisión manual de .env + envs/envs.json"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "GuardianBriefingAgent",
+        purpose: "Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).",
+        task_types: &["guardian_briefing", "briefing", "owner_digest", "daily_briefing", "launch_readiness", "status_digest", "token_launch", "executive_summary"],
+        inputs: &[],
+        outputs: &["briefing", "priorities", "launch_gate"],
+        limits: &[
+            "Solo lectura de salidas de otros agentes — no duplica trabajo",
+            "launch_gate nunca declara el token 'aprobado' (máx ready_for_legal_review)",
+            "Scheduler propio cada GUARDIAN_BRIEFING_INTERVAL_SECS (default 6h)",
+        ],
+        write_scope: "read_only",
+        fallback: Some("GET /api/v1/subagents/guardian/briefing (último persistido)"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "InsightsAgent",
+        purpose: "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
+        task_types: &["insight", "architecture", "pattern", "design"],
+        inputs: &["task.parameters (context/query)"],
+        outputs: &["insights_markdown"],
+        limits: &["RAG + Ollama local: latencia de LLM en CPU", "Cita solo del corpus canónico"],
+        write_scope: "llm_generate",
+        fallback: Some("CodeAnalysisAgent para métricas deterministas"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "IntegrationTestAgent",
+        purpose: "Tests de integración con runners reales (APIs, DB, servicios).",
+        task_types: &["integration", "api_tests", "db_tests", "integration_tests"],
+        inputs: &["target_path", "parameters (runner options)"],
+        outputs: &["passed", "output"],
+        limits: &["Requiere servicios/DB levantados según el test", "Timeout por runner"],
+        write_scope: "read_only",
+        fallback: Some("UnitTestAgent para tests unitarios"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "MarketAgent",
+        purpose: "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
+        task_types: &["market", "market_analysis", "trend", "benchmark", "tam"],
+        inputs: &["task.parameters (context/query)"],
+        outputs: &["market_analysis_markdown"],
+        limits: &["RAG + Ollama local", "Sin datos frescos de mercado: solo corpus canónico"],
+        write_scope: "llm_generate",
+        fallback: Some("WebSearchAgent para datos web actuales"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "MigrationValidatorAgent",
+        purpose: "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
+        task_types: &["migration", "migration_validation"],
+        inputs: &["target_path / migration files"],
+        outputs: &["valid", "syntax_errors", "warnings"],
+        limits: &["Validación estática — no ejecuta la migración contra la DB"],
+        write_scope: "read_only",
+        fallback: Some("Revisión manual del SQL"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "NexusAgent",
+        purpose: "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
+        task_types: &["route", "routing", "mesh", "load_balance", "microservice"],
+        inputs: &["task.parameters (service/target)"],
+        outputs: &["route_decision", "suggested_agent"],
+        limits: &["Decide ruteo; la ejecución la hace el agente destino"],
+        write_scope: "read_only",
+        fallback: Some("AgentRegistry rule-based routing (default del orchestrator)"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "ObservabilityAgent",
+        purpose: "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
+        task_types: &["observability", "sre", "alert", "alerts", "alertmanager", "prometheus", "oncall", "incident", "triage", "alert_triage", "alert_check"],
+        inputs: &["auto_dispatch", "max_dispatch"],
+        outputs: &["alerts", "suggested_tasks", "agent_events", "dispatched"],
+        limits: &[
+            "auto_dispatch OFF por defecto (BYEBUT_OBSERVABILITY_AUTODISPATCH=on lo activa)",
+            "Solo dispara remediación en alertas critical, máx max_dispatch (default 3, cap 10)",
+            "Fail-open si Alertmanager está caído",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("GET :9093/api/v2/alerts directo + GET /api/v1/subagents/events"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "OutputTransformerAgent",
+        purpose: "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
+        task_types: &["transform_output", "auto_route", "output_transform", "shit_to_cake"],
+        inputs: &["task.parameters (raw output)"],
+        outputs: &["transformed_output", "route"],
+        limits: &["Prioridad 95 — corre antes que el resto en routing"],
+        write_scope: "llm_generate",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md"],
+    },
+    AgentContract {
+        agent: "PatchAgent",
+        purpose: "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
+        task_types: &["code_patch", "surgical_edit", "apply_patch", "patch"],
+        inputs: &["file_path", "edits[{search, replace}]"],
+        outputs: &["patched", "matches", "error"],
+        limits: &[
+            "EOL-tolerant (CRLF↔LF), escritura atómica temp+rename",
+            "Acotado al workspace root; rechaza paths sensibles",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("WorkspaceWriterAgent para reescritura completa de docs"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "PerformanceTestAgent",
+        purpose: "Tests de performance/load con runners reales (k6, artillery).",
+        task_types: &["performance", "perf", "load_test", "k6", "artillery"],
+        inputs: &["target_path", "parameters (runner options)"],
+        outputs: &["passed", "output", "metrics"],
+        limits: &["Requiere k6/artillery instalados", "Load tests pueden ser lentos — timeout por runner"],
+        write_scope: "read_only",
+        fallback: Some("UnitTestAgent para verificar correctness primero"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "PlanningAgent",
+        purpose: "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
+        task_types: &["plan", "planning", "strategy", "roadmap"],
+        inputs: &["goal|mission|task", "domain", "context.goal", "evidence_files"],
+        outputs: &["steps", "plan", "assigned_agent", "risk"],
+        limits: &[
+            "Genera plan (JSON de steps); la ejecución es vía execute_pipeline",
+            "Consulta predictor :8087 — degrada sin él",
+        ],
+        write_scope: "llm_generate",
+        fallback: Some("Chain manual vía parameters.chain en /subagents/execute"),
+        references: &[REGISTRY_DOC, "docs/PLANNING_AGENT_STRATEGIC_PREDICTIONS_IMPLEMENTATION_2026-10-28.md"],
+    },
+    AgentContract {
+        agent: "PredictionValidationAgent",
+        purpose: "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
+        task_types: &["validate_predictors", "prediction_validation", "no_speculation"],
+        inputs: &["task.parameters (predictor scope)"],
+        outputs: &["changes_made", "violations", "policy_compliance"],
+        limits: &["Política crítica — prioridad 90", "Puede compilar rust-sidecar para verificar"],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "PredictionsAgent",
+        purpose: "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
+        task_types: &["predict", "prediction", "bug_prediction", "regression"],
+        inputs: &["task.parameters (domain/context)", "mode (llm opcional)"],
+        outputs: &["predictions", "scores", "confidence"],
+        limits: &["Depende de :8087 para datos reales", "mode=llm agrega pasada Ollama (lento en CPU)"],
+        write_scope: "delegates_http",
+        fallback: Some("ContextAgent para evidencia canónica sin predicción"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "RepoInspectorAgent",
+        purpose: "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
+        task_types: &["repo_inspect", "grep", "code_verification", "inspect"],
+        inputs: &["pattern", "regex_mode", "case_sensitive", "file_glob", "max_results", "paths"],
+        outputs: &["matches", "files", "count"],
+        limits: &["Solo lectura", "Resultados acotados por max_results"],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "SecurityAgent",
+        purpose: "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine.",
+        task_types: &["security", "vulnerability", "audit", "security_scan"],
+        inputs: &["code_content / target", "task.parameters"],
+        outputs: &["assessment", "vulnerabilities", "findings"],
+        limits: &["Análisis estático — no explota ni ejecuta código hostil"],
+        write_scope: "read_only",
+        fallback: Some("SecurityTestAgent para scans de dependencias"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "SecurityTestAgent",
+        purpose: "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
+        task_types: &["security_scan", "vulnerability_scan", "audit"],
+        inputs: &["target_path", "parameters (runner options)"],
+        outputs: &["passed", "output", "vulnerabilities"],
+        limits: &["Requiere cargo audit / npm audit disponibles", "No corrige: reporta"],
+        write_scope: "read_only",
+        fallback: Some("SecurityAgent para assessment semántico"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "SemanticReviewAgent",
+        purpose: "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
+        task_types: &["semantic_review", "dead_code_review", "code_dead_review"],
+        inputs: &["report (path alternativo)", "max_files (default 400)"],
+        outputs: &["classification", "reports/semantic-review-latest.json"],
+        limits: &[
+            "Determinista, sin LLM",
+        ],
+        write_scope: "read_only",
+        fallback: Some("WiringAuditAgent para orphan detection base"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "ServiceGuardianAgent",
+        purpose: "Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.",
+        task_types: &["service_guardian", "guardian", "restart_service", "self_healing", "health_sweep", "clear_stale_locks"],
+        inputs: &["service", "action (restart|health_sweep|clear_stale_locks|disk_report|disk_cleanup)"],
+        outputs: &["action_result", "health", "breaker_state"],
+        limits: &[
+            "Circuit breaker persistido: máx 3 restarts/hora, 8/día por servicio",
+            "Kill-switch BYEBUT_GUARDIAN_REPAIR=off",
+            "Solo sidecars allowlisteados",
+        ],
+        write_scope: "service_control",
+        fallback: Some("ObservabilityAgent para triage antes de actuar"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "TechnologyAgent",
+        purpose: "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
+        task_types: &["technology", "stack", "tech", "dependency"],
+        inputs: &["task.parameters (context/query)"],
+        outputs: &["recommendations_markdown"],
+        limits: &["RAG + Ollama local", "Ojo: 'debt'/'technical_debt' rutean a DebtTrackerAgent antes"],
+        write_scope: "llm_generate",
+        fallback: Some("PlanningAgent para plan de migración"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "TestExecutionAgent",
+        purpose: "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
+        task_types: &["test", "verify", "validation"],
+        inputs: &["task.parameters (suite/target)"],
+        outputs: &["passed", "results", "flaky_report"],
+        limits: &["Runner genérico — para suites específicas usar los agentes *TestAgent dedicados"],
+        write_scope: "read_only",
+        fallback: Some("UnitTestAgent/IntegrationTestAgent según el tipo de test"),
+        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
+    },
+    AgentContract {
+        agent: "UnitTestAgent",
+        purpose: "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
+        task_types: &["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
+        inputs: &["target_path"],
+        outputs: &["passed", "output"],
+        limits: &[
+            "`cargo test --lib` compila todo el lib — errores en archivos nuevos lo revientan",
+            "Retry --lib automático si el binario bloquea el build (Windows os error 5)",
+            "Timeout por runner",
+        ],
+        write_scope: "read_only",
+        fallback: Some("IntegrationTestAgent para tests que requieren servicios"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "WarningCleanerAgent",
+        purpose: "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
+        task_types: &["warning_clean", "clippy_fix", "clean_warnings"],
+        inputs: &["target_path"],
+        outputs: &["warnings_before", "warnings_after", "fixed"],
+        limits: &["Solo toolchain Rust", "clippy --fix puede tocar archivos — verificar diff después"],
+        write_scope: "workspace_write",
+        fallback: Some("CompilerFixAgent para errores (no warnings)"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "WebSearchAgent",
+        purpose: "Búsqueda web multi-fuente real vía :8087 research/query → 7 APIs públicas (HN, Wikipedia, arXiv, DDG, GitHub, Reddit, StackExchange).",
+        task_types: &["web_search", "search_web", "research_web"],
+        inputs: &["query", "interpret", "timeout_secs"],
+        outputs: &["findings", "sources", "sources_retrieved"],
+        limits: &[
+            "Depende de :8087 research/query; mejor esfuerzo, nunca inventa",
+            "interpret=true agrega síntesis LLM local",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("DocumentationAgent para docs técnicas específicas"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "WiringAuditAgent",
+        purpose: "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
+        task_types: &["wiring_audit", "wiring", "orphan_detection", "proxy_integrity", "env_var_audit", "frontend_backend_diff"],
+        inputs: &["section", "fresh"],
+        outputs: &["report", "orphans", "diffs"],
+        limits: &["Depende de Express :3002 vivo", "Audit completo puede tardar — usar section/fresh para acotar"],
+        write_scope: "delegates_http",
+        fallback: Some("RepoInspectorAgent para verificaciones puntuales"),
+        references: &[REGISTRY_DOC, "reports/WIRING_AUDIT_2026-11-20.md"],
+    },
+    AgentContract {
+        agent: "WorkflowAgent",
+        purpose: "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
+        task_types: &["workflow", "workflow_analysis", "bottleneck"],
+        inputs: &["task.parameters (context/query)"],
+        outputs: &["workflow_optimizations_markdown"],
+        limits: &["RAG + Ollama local: latencia de LLM"],
+        write_scope: "llm_generate",
+        fallback: Some("PlanningAgent para plan de optimización"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "WorkspaceWriterAgent",
+        purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).",
+        task_types: &["document", "docs", "writeup", "write_docs", "document_write", "write_document", "documentation_write"],
+        inputs: &["content/path del documento a escribir"],
+        outputs: &["written", "path"],
+        limits: &[
+            "Solo workspace; exclusión de archivos sensibles",
+            "Dos entradas de routing en AgentRegistry (document* y write*)",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("PatchAgent para ediciones quirúrgicas"),
+        references: &[REGISTRY_DOC],
+    },
+];
+
+/// Contrato estático de un agente, si existe.
+pub fn contract_for(agent: &str) -> Option<&'static AgentContract> {
+    CONTRACTS.iter().find(|c| c.agent == agent)
+}
+
+/// Todos los contratos registrados.
+pub fn all() -> &'static [AgentContract] {
+    CONTRACTS
+}
+
+/// JSON serializable de un contrato (para endpoints).
+pub fn contract_json(agent: &str) -> Option<serde_json::Value> {
+    contract_for(agent).map(|c| serde_json::json!(c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::subagents::SubagentOrchestrator;
+    use std::collections::HashSet;
+
+    /// Cobertura bidireccional: todo agente registrado tiene contrato y
+    /// todo contrato corresponde a un agente registrado. Si alguien agrega
+    /// un agente al orchestrator sin contrato, este test falla — esa es la
+    /// fricción que el contrato elimina.
+    #[test]
+    fn every_registered_agent_has_contract() {
+        let registered = SubagentOrchestrator::new().list_agents();
+        let registered_set: HashSet<&str> = registered.iter().map(String::as_str).collect();
+        let contracted: HashSet<&str> = CONTRACTS.iter().map(|c| c.agent).collect();
+
+        let missing: Vec<_> = registered
+            .iter()
+            .filter(|a| contract_for(a).is_none())
+            .cloned()
+            .collect();
+        assert!(missing.is_empty(), "agentes sin contrato: {:?}", missing);
+
+        let unknown: Vec<_> = contracted
+            .difference(&registered_set)
+            .copied()
+            .collect();
+        assert!(unknown.is_empty(), "contratos de agentes no registrados: {:?}", unknown);
+    }
+
+    #[test]
+    fn contracts_are_unique() {
+        let mut seen = HashSet::new();
+        for c in CONTRACTS {
+            assert!(seen.insert(c.agent), "contrato duplicado: {}", c.agent);
+        }
+    }
+
+    #[test]
+    fn task_types_match_registry_keywords() {
+        // Spot-check de las keywords más propensas a colisión: las del
+        // registry deben aparecer en task_types del contrato correspondiente.
+        let registry = crate::subagents::AgentRegistry::new();
+        let task = crate::subagents::Task {
+            task_id: "t".into(),
+            task_type: "wiring_audit".into(),
+            parameters: Default::default(),
+            context: None,
+            required_capability: None,
+            agent_name: None,
+        };
+        let resolved = registry.resolve_agent(&task);
+        assert_eq!(resolved.as_deref(), Some("WiringAuditAgent"));
+        let c = contract_for("WiringAuditAgent").expect("contract");
+        assert!(c.task_types.contains(&"wiring_audit"));
+    }
+}

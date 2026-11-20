@@ -17,6 +17,16 @@
 //! - `BYEBUT_EVENTS_STREAM` — nombre del stream (default `byebut:agent_events`).
 //! - `BYEBUT_EVENTS_CONSUMER` — "off" desactiva el consumer XREAD.
 //! - `BYEBUT_EVENTS_FROM` — "$" (solo nuevos, default) | "0" (replay) | ID.
+//!
+//! Persistencia del acumulado (2026-11-20): las stats son in-process; el
+//! stream Redis es la fuente durable. Dos caminos de recuperación:
+//! - `BYEBUT_EVENTS_FROM=0` al boot → replay completo del stream (reconstruye
+//!   conteos, percentiles y filtros por repo de forma exacta).
+//! - `GET /api/v1/subagents/capacity/export` + `POST .../capacity/restore` →
+//!   snapshot JSON de todo `EventStats` (agentes, repos, latencias,
+//!   calibración, últimos 100 eventos) para restaurar sin replay masivo.
+//!   `seen`/dedup no se exporta: tras restore los eventos nuevos siguen
+//!   deduplicando normal (local dispatch + relectura del stream).
 
 use rust_shared_modules::events::{self, AgentEvent, EventHub};
 use rust_shared_modules::learning::sanitize_repo;
@@ -75,6 +85,26 @@ const DEDUP_CAP: usize = 1_000;
 /// Ring buffer acotado — con ~41 agentes y cap 200 el costo es trivial.
 const LATENCY_SAMPLES_CAP: usize = 200;
 
+/// Calibración predictiva por agente: pares (score predicho por
+/// PredictionBridge, impacto real observado). Misma fórmula de impacto
+/// que el feedback a :8087 (`0.75·success + 0.25·speed_score`) — si esa
+/// fórmula cambia en `subagents/mod.rs`, actualizar acá también.
+#[derive(Default)]
+struct PredictionStats {
+    samples: u64,
+    score_sum: f64,
+    actual_sum: f64,
+    abs_err_sum: f64,
+}
+
+/// Score de impacto real — espejo de la fórmula usada en el feedback
+/// `record_feedback` de `subagents/mod.rs` (agent_perf).
+fn actual_impact_score(success: bool, exec_ms: u64) -> f64 {
+    let success_component = if success { 1.0 } else { 0.0 };
+    let speed_score = (1.0 - (exec_ms as f64 / 30_000.0)).clamp(0.0, 1.0);
+    (0.75 * success_component + 0.25 * speed_score).clamp(0.0, 1.0)
+}
+
 #[derive(Default)]
 struct AgentStats {
     executions: u64,
@@ -88,6 +118,8 @@ struct AgentStats {
     /// Wall clock total por ejecución (cuando el caller lo midió).
     total_wall_ms: u64,
     wall_latencies_ms: VecDeque<u64>,
+    /// Pares predicción→outcome observados en el bus (payload.prediction).
+    prediction: PredictionStats,
 }
 
 #[derive(Default)]
@@ -98,10 +130,63 @@ struct EventStats {
     /// para eventos de infraestructura sin repo declarado).
     by_repo: BTreeMap<String, u64>,
     agents: HashMap<String, AgentStats>,
+    /// Stats por (repo, agente) — mismo shape que `agents` pero scoped.
+    /// Clave (repo, agent_name); solo eventos con repo declarado. Es lo
+    /// que alimenta `GET /capacity?repo=` — sin esto un workspace veía el
+    /// historial mezclado de todos los repos.
+    repo_agents: HashMap<(String, String), AgentStats>,
     recent: VecDeque<AgentEvent>,
     /// Claves de dedup recientes (FIFO). Ver DEDUP_CAP.
     seen: HashSet<String>,
     seen_order: VecDeque<String>,
+}
+
+/// Acumula un evento en un AgentStats (global o slice por repo).
+/// Extraído de `EventStats::record` para reutilizar en ambas vistas.
+fn accumulate_agent(stats: &mut AgentStats, event: &AgentEvent) {
+    stats.executions += 1;
+    let exec_ms = event.execution_time_ms.unwrap_or(0);
+    stats.total_ms += exec_ms;
+    stats.last_ts = event.timestamp.clone();
+    if exec_ms > 0 {
+        stats.latencies_ms.push_back(exec_ms);
+        while stats.latencies_ms.len() > LATENCY_SAMPLES_CAP {
+            stats.latencies_ms.pop_front();
+        }
+    }
+    if let Some(wall) = event.wall_time_ms {
+        if wall > 0 {
+            stats.total_wall_ms += wall;
+            stats.wall_latencies_ms.push_back(wall);
+            while stats.wall_latencies_ms.len() > LATENCY_SAMPLES_CAP {
+                stats.wall_latencies_ms.pop_front();
+            }
+        }
+    }
+    match event.success {
+        Some(true) => stats.successes += 1,
+        Some(false) => stats.failures += 1,
+        None => {}
+    }
+    // Calibración predictiva: si el evento trae payload.prediction.score
+    // (lo estampa el orquestador tras consultar PredictionBridge) y hay
+    // outcome real (success + latencia), se acumula el par predicho-real.
+    // Es la evidencia durable para medir si el predictor acierta — el
+    // score heurístico deja de ser una caja negra.
+    if let (Some(success), Some(exec_ms)) = (event.success, event.execution_time_ms) {
+        if let Some(score) = event
+            .payload
+            .pointer("/prediction/score")
+            .and_then(|v| v.as_f64())
+        {
+            let actual = actual_impact_score(success, exec_ms);
+            let p = &mut stats.prediction;
+            p.samples += 1;
+            p.score_sum += score;
+            p.actual_sum += actual;
+            p.abs_err_sum += (score - actual).abs();
+        }
+    }
 }
 
 impl EventStats {
@@ -139,30 +224,16 @@ impl EventStats {
             )
             .or_insert(0) += 1;
         if let Some(agent) = &event.agent_name {
-            let stats = self.agents.entry(agent.clone()).or_default();
-            stats.executions += 1;
-            let exec_ms = event.execution_time_ms.unwrap_or(0);
-            stats.total_ms += exec_ms;
-            stats.last_ts = event.timestamp.clone();
-            if exec_ms > 0 {
-                stats.latencies_ms.push_back(exec_ms);
-                while stats.latencies_ms.len() > LATENCY_SAMPLES_CAP {
-                    stats.latencies_ms.pop_front();
-                }
-            }
-            if let Some(wall) = event.wall_time_ms {
-                if wall > 0 {
-                    stats.total_wall_ms += wall;
-                    stats.wall_latencies_ms.push_back(wall);
-                    while stats.wall_latencies_ms.len() > LATENCY_SAMPLES_CAP {
-                        stats.wall_latencies_ms.pop_front();
-                    }
-                }
-            }
-            match event.success {
-                Some(true) => stats.successes += 1,
-                Some(false) => stats.failures += 1,
-                None => {}
+            accumulate_agent(self.agents.entry(agent.clone()).or_default(), event);
+            // Slice por repo: misma acumulación scoped. Eventos sin repo
+            // declarado solo cuentan en la vista global.
+            if let Some(repo) = event.repo.as_deref() {
+                accumulate_agent(
+                    self.repo_agents
+                        .entry((repo.to_string(), agent.clone()))
+                        .or_default(),
+                    event,
+                );
             }
         }
         self.recent.push_back(event.clone());
@@ -245,6 +316,7 @@ pub fn publish_agent_completed(
     execution_time_ms: u64,
     wall_time_ms: Option<u64>,
     repo: Option<String>,
+    payload: Option<serde_json::Value>,
 ) {
     let events = init();
     let mut event = match wall_time_ms {
@@ -270,6 +342,11 @@ pub fn publish_agent_completed(
         .as_deref()
         .and_then(sanitize_repo)
         .or_else(|| Some(rust_shared_modules::learning::repo_tag()));
+    // Payload extra del caller (p.ej. contexto predictivo del orquestador).
+    // Null = sin payload, igual que antes.
+    if let Some(p) = payload {
+        event.payload = p;
+    }
     // Dispatch local primero: los stats reflejan la ejecución aunque el
     // XADD falle o Redis no esté configurado.
     events.hub.dispatch(&event);
@@ -347,66 +424,161 @@ fn latency_percentiles(samples: &VecDeque<u64>) -> (Option<u64>, Option<u64>, Op
     (Some(pick(50.0)), Some(pick(95.0)), Some(pick(99.0)))
 }
 
-/// Snapshot de capacidad por agente — una fila por agente con métricas
-/// reales acumuladas del bus: ejecuciones, éxitos, fallos, tasa de éxito,
-/// latencia promedio y `capacity_pct` (éxito% sobre ejecuciones con
-/// resultado conocido; `null` si el agente nunca corrió — no inventamos
-/// capacidad para agentes sin datos).
-pub fn capacity_snapshot() -> Value {
-    let events = init();
-    let stats = events.stats.read().unwrap_or_else(|e| e.into_inner());
+/// Bloque de calibración predictiva de una fila. `null` cuando el agente
+/// nunca trajo payload.prediction — no se inventa calibración sin datos.
+fn prediction_block(p: &PredictionStats) -> Value {
+    if p.samples == 0 {
+        return Value::Null;
+    }
+    let n = p.samples as f64;
+    json!({
+        "samples": p.samples,
+        "avg_predicted": p.score_sum / n,
+        "avg_actual": p.actual_sum / n,
+        "mae": p.abs_err_sum / n,
+    })
+}
 
-    let mut agents: Vec<Value> = stats
-        .agents
-        .iter()
-        .map(|(name, s)| {
-            let decided = s.successes + s.failures;
-            let success_rate = if decided > 0 {
-                Some(s.successes as f64 / decided as f64)
-            } else {
-                None
-            };
-            let (p50, p95, p99) = latency_percentiles(&s.latencies_ms);
-            let (wp50, wp95, wp99) = latency_percentiles(&s.wall_latencies_ms);
-            json!({
-                "agent": name,
-                "executions": s.executions,
-                "successes": s.successes,
-                "failures": s.failures,
-                "undecided": s.executions.saturating_sub(decided),
-                "success_rate": success_rate,
-                "capacity_pct": success_rate.map(|r| r * 100.0),
-                "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
-                "p50_ms": p50,
-                "p95_ms": p95,
-                "p99_ms": p99,
-                "latency_samples": s.latencies_ms.len(),
-                "avg_wall_ms": if !s.wall_latencies_ms.is_empty() {
-                    Some(s.total_wall_ms as f64 / s.wall_latencies_ms.len() as f64)
-                } else {
-                    None
-                },
-                "wall_p50_ms": wp50,
-                "wall_p95_ms": wp95,
-                "wall_p99_ms": wp99,
-                "wall_samples": s.wall_latencies_ms.len(),
-                "last_event_at": s.last_ts,
-            })
-        })
-        .collect();
+/// Fila de capacidad para un agente (global o slice de repo).
+fn capacity_row(name: &str, s: &AgentStats, repo: Option<&str>) -> Value {
+    let decided = s.successes + s.failures;
+    let success_rate = if decided > 0 {
+        Some(s.successes as f64 / decided as f64)
+    } else {
+        None
+    };
+    let (p50, p95, p99) = latency_percentiles(&s.latencies_ms);
+    let (wp50, wp95, wp99) = latency_percentiles(&s.wall_latencies_ms);
+    let mut row = json!({
+        "agent": name,
+        "executions": s.executions,
+        "successes": s.successes,
+        "failures": s.failures,
+        "undecided": s.executions.saturating_sub(decided),
+        "success_rate": success_rate,
+        "capacity_pct": success_rate.map(|r| r * 100.0),
+        "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
+        "p50_ms": p50,
+        "p95_ms": p95,
+        "p99_ms": p99,
+        "latency_samples": s.latencies_ms.len(),
+        "avg_wall_ms": if !s.wall_latencies_ms.is_empty() {
+            Some(s.total_wall_ms as f64 / s.wall_latencies_ms.len() as f64)
+        } else {
+            None
+        },
+        "wall_p50_ms": wp50,
+        "wall_p95_ms": wp95,
+        "wall_p99_ms": wp99,
+        "wall_samples": s.wall_latencies_ms.len(),
+        "last_event_at": s.last_ts,
+        "prediction": prediction_block(&s.prediction),
+    });
+    if let Some(r) = repo {
+        row["repo"] = json!(r);
+    }
+    row
+}
+
+fn sort_agents(agents: &mut Vec<Value>) {
     agents.sort_by(|a, b| {
         b["executions"]
             .as_u64()
             .unwrap_or(0)
             .cmp(&a["executions"].as_u64().unwrap_or(0))
     });
+}
 
-    json!({
+/// Snapshot de capacidad global — una fila por agente con métricas
+/// reales acumuladas del bus (todos los repos mezclados, como antes).
+/// Cada fila incluye `repos` (desglose por repo) y `prediction`
+/// (calibración predicho-vs-real cuando hay datos).
+pub fn capacity_snapshot() -> Value {
+    capacity_snapshot_scoped(None)
+}
+
+/// Snapshot de capacidad scoped a un repo: solo eventos con ese `repo`.
+/// `repo` se compara contra el tag sanitizado — pasar el nombre del
+/// workspace (p.ej. "byebut-remix", "ssgrok-workspace").
+pub fn capacity_snapshot_for_repo(repo: &str) -> Value {
+    capacity_snapshot_scoped(Some(repo))
+}
+
+fn capacity_snapshot_scoped(repo: Option<&str>) -> Value {
+    let events = init();
+    let stats = events.stats.read().unwrap_or_else(|e| e.into_inner());
+
+    let mut agents: Vec<Value> = if let Some(repo) = repo {
+        // Mismo sanitize que los tags guardados — "ByeBut Remix" matchea
+        // "byebut-remix". Si no sanitiza, se usa el trim crudo (puede no
+        // matchear nada: resultado honesto, no error).
+        let repo = sanitize_repo(repo)
+            .unwrap_or_else(|| repo.trim().to_string());
+        let repo = repo.as_str();
+        stats
+            .repo_agents
+            .iter()
+            .filter(|((r, _), _)| r == repo)
+            .map(|((_, name), s)| capacity_row(name, s, Some(repo)))
+            .collect()
+    } else {
+        stats
+            .agents
+            .iter()
+            .map(|(name, s)| {
+                let mut row = capacity_row(name, s, None);
+                // Desglose por repo: {repo: {executions, success_rate, avg_ms, p95_ms}}
+                let mut repos: Vec<(&String, &AgentStats)> = stats
+                    .repo_agents
+                    .iter()
+                    .filter(|((_, a), _)| a == name)
+                    .map(|((r, _), s)| (r, s))
+                    .collect();
+                repos.sort_by(|a, b| a.0.cmp(b.0));
+                let repos_json: serde_json::Map<String, Value> = repos
+                    .into_iter()
+                    .map(|(r, s)| {
+                        let decided = s.successes + s.failures;
+                        let success_rate = if decided > 0 {
+                            Some(s.successes as f64 / decided as f64)
+                        } else {
+                            None
+                        };
+                        (
+                            r.clone(),
+                            json!({
+                                "executions": s.executions,
+                                "success_rate": success_rate,
+                                "capacity_pct": success_rate.map(|x| x * 100.0),
+                                "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
+                                "p95_ms": latency_percentiles(&s.latencies_ms).1,
+                                "prediction": prediction_block(&s.prediction),
+                            }),
+                        )
+                    })
+                    .collect();
+                if !repos_json.is_empty() {
+                    row["repos"] = Value::Object(repos_json);
+                }
+                row
+            })
+            .collect()
+    };
+    sort_agents(&mut agents);
+
+    let mut out = json!({
         "agents_with_data": agents.len(),
         "agents": agents,
         "total_events": stats.total,
         "timestamp": chrono::Utc::now().to_rfc3339(),
-    })
+    });
+    if let Some(repo) = repo {
+        out["repo"] = json!(repo);
+        out["scope"] = json!("repo");
+    } else {
+        out["scope"] = json!("global");
+    }
+    out
 }
 
 /// Snapshot JSON de las stats del bus — consumido por el endpoint
@@ -470,4 +642,185 @@ pub fn stats_snapshot() -> Value {
         "stream": events::stream_name(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
     })
+}
+
+// ─── Snapshot export/restore (persistencia del acumulado) ─────────────
+//
+// El acumulado es in-process; el stream Redis es la fuente durable pero
+// replay completo (BYEBUT_EVENTS_FROM=0) puede ser costoso en streams
+// grandes. Estos dos endpoints dan el camino corto: exportar el estado
+// agregado (conteos, percentiles via samples, calibración, últimos 100
+// eventos) y restaurarlo tras un restart sin replay.
+//
+// `seen`/`seen_order` (dedup) NO se exportan: tras restore los eventos
+// nuevos siguen deduplicando bien — el primer registro (dispatch local o
+// lectura del stream) vuelve a poblar `seen`.
+
+fn agent_stats_to_json(s: &AgentStats) -> Value {
+    json!({
+        "executions": s.executions,
+        "successes": s.successes,
+        "failures": s.failures,
+        "total_ms": s.total_ms,
+        "last_ts": s.last_ts,
+        "latencies_ms": s.latencies_ms.iter().copied().collect::<Vec<u64>>(),
+        "total_wall_ms": s.total_wall_ms,
+        "wall_latencies_ms": s.wall_latencies_ms.iter().copied().collect::<Vec<u64>>(),
+        "prediction": {
+            "samples": s.prediction.samples,
+            "score_sum": s.prediction.score_sum,
+            "actual_sum": s.prediction.actual_sum,
+            "abs_err_sum": s.prediction.abs_err_sum,
+        },
+    })
+}
+
+fn latencies_from_json(v: Option<&Value>) -> VecDeque<u64> {
+    let mut out: VecDeque<u64> = v
+        .and_then(|a| a.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|x| x.as_u64())
+                .collect::<Vec<u64>>()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    while out.len() > LATENCY_SAMPLES_CAP {
+        out.pop_front();
+    }
+    out
+}
+
+fn agent_stats_from_json(v: &Value) -> Result<AgentStats, String> {
+    let u64f = |k: &str| v.get(k).and_then(|x| x.as_u64()).unwrap_or(0);
+    let prediction = v.get("prediction").cloned().unwrap_or(Value::Null);
+    let p_u64 = |k: &str| prediction.get(k).and_then(|x| x.as_u64()).unwrap_or(0);
+    let p_f64 = |k: &str| prediction.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
+    Ok(AgentStats {
+        executions: u64f("executions"),
+        successes: u64f("successes"),
+        failures: u64f("failures"),
+        total_ms: u64f("total_ms"),
+        last_ts: v
+            .get("last_ts")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string(),
+        latencies_ms: latencies_from_json(v.get("latencies_ms")),
+        total_wall_ms: u64f("total_wall_ms"),
+        wall_latencies_ms: latencies_from_json(v.get("wall_latencies_ms")),
+        prediction: PredictionStats {
+            samples: p_u64("samples"),
+            score_sum: p_f64("score_sum"),
+            actual_sum: p_f64("actual_sum"),
+            abs_err_sum: p_f64("abs_err_sum"),
+        },
+    })
+}
+
+/// Exporta TODO el `EventStats` como JSON restaurable. Incluye los
+/// últimos 100 eventos (`recent`) y los contadores globales — el restore
+/// deja el bus como estaba antes del restart (salvo `seen`, ver arriba).
+pub fn export_stats_snapshot() -> Value {
+    let events = init();
+    let stats = events.stats.read().unwrap_or_else(|e| e.into_inner());
+
+    let agents: serde_json::Map<String, Value> = stats
+        .agents
+        .iter()
+        .map(|(name, s)| (name.clone(), agent_stats_to_json(s)))
+        .collect();
+    // Clave compuesta "repo\u{1f}agent" — \u{1f} no puede aparecer en
+    // tags sanitizados ni en nombres de agente.
+    let repo_agents: serde_json::Map<String, Value> = stats
+        .repo_agents
+        .iter()
+        .map(|((repo, agent), s)| {
+            (format!("{}\u{1f}{}", repo, agent), agent_stats_to_json(s))
+        })
+        .collect();
+
+    json!({
+        "version": 1,
+        "exported_at": chrono::Utc::now().to_rfc3339(),
+        "stream": events::stream_name(),
+        "total": stats.total,
+        "by_event": stats.by_event,
+        "by_repo": stats.by_repo,
+        "agents": Value::Object(agents),
+        "repo_agents": Value::Object(repo_agents),
+        "recent": stats.recent.iter().collect::<Vec<&AgentEvent>>(),
+    })
+}
+
+/// Restaura `EventStats` desde un snapshot de `export_stats_snapshot`.
+/// Reemplaza el estado completo (agentes, repo_agents, contadores,
+/// recientes). `Err` si el JSON no tiene la forma esperada — el caller
+/// decide si abortar o seguir con stats vacías.
+pub fn restore_stats_snapshot(v: &Value) -> Result<(), String> {
+    let events = init();
+    let mut stats = events.stats.write().unwrap_or_else(|e| e.into_inner());
+
+    let agents_v = v
+        .get("agents")
+        .and_then(|a| a.as_object())
+        .ok_or_else(|| "snapshot sin campo 'agents'".to_string())?;
+    let mut agents = HashMap::with_capacity(agents_v.len());
+    for (name, sv) in agents_v {
+        agents.insert(name.clone(), agent_stats_from_json(sv)?);
+    }
+
+    let mut repo_agents = HashMap::new();
+    if let Some(map) = v.get("repo_agents").and_then(|a| a.as_object()) {
+        for (key, sv) in map {
+            let Some((repo, agent)) = key.split_once('\u{1f}') else {
+                return Err(format!("repo_agents key malformada: {:?}", key));
+            };
+            repo_agents.insert(
+                (repo.to_string(), agent.to_string()),
+                agent_stats_from_json(sv)?,
+            );
+        }
+    }
+
+    let by_event: HashMap<String, u64> = v
+        .get("by_event")
+        .and_then(|m| m.as_object())
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, x)| x.as_u64().map(|n| (k.clone(), n)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let by_repo: BTreeMap<String, u64> = v
+        .get("by_repo")
+        .and_then(|m| m.as_object())
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, x)| x.as_u64().map(|n| (k.clone(), n)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let recent: VecDeque<AgentEvent> = v
+        .get("recent")
+        .and_then(|r| serde_json::from_value::<Vec<AgentEvent>>(r.clone()).ok())
+        .map(|vec| {
+            let mut dq: VecDeque<AgentEvent> = vec.into_iter().collect();
+            while dq.len() > RECENT_EVENTS_CAP {
+                dq.pop_front();
+            }
+            dq
+        })
+        .unwrap_or_default();
+
+    stats.agents = agents;
+    stats.repo_agents = repo_agents;
+    stats.total = v.get("total").and_then(|x| x.as_u64()).unwrap_or(0);
+    stats.by_event = by_event;
+    stats.by_repo = by_repo;
+    stats.recent = recent;
+    // `seen`/`seen_order` se preservan: eventos nuevos deduplican igual.
+
+    Ok(())
 }

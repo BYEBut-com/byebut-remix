@@ -159,6 +159,13 @@ pub async fn publish(redis_url: &str, event: &AgentEvent) -> anyhow::Result<Stri
                 .map(|ms| ms.to_string())
                 .unwrap_or_default(),
         ),
+        (
+            "wall_time_ms".into(),
+            event
+                .wall_time_ms
+                .map(|ms| ms.to_string())
+                .unwrap_or_default(),
+        ),
         ("repo".into(), event.repo.clone().unwrap_or_default()),
         ("payload".into(), payload_str),
         ("timestamp".into(), event.timestamp.clone()),
