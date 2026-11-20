@@ -55,9 +55,7 @@ export function ConciergeLayer() {
       <div className="rounded-2xl border border-emerald-500/20 bg-[#0B1120]/90 backdrop-blur-xl shadow-[0_8px_40px_rgba(16,185,129,0.15)] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white leading-snug">
-              {action.headline}
-            </p>
+            <p className="text-sm font-semibold text-white leading-snug">{action.headline}</p>
             <p className="mt-1 text-xs text-slate-400 leading-relaxed">{action.body}</p>
           </div>
           <button
@@ -66,13 +64,7 @@ export function ConciergeLayer() {
             aria-label="Descartar sugerencia"
             className="shrink-0 rounded-full p-1 text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 14 14"
-              fill="none"
-              aria-hidden="true"
-            >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path
                 d="M1 1l12 12M13 1L1 13"
                 stroke="currentColor"

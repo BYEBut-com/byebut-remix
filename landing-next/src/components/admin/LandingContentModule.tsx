@@ -126,7 +126,9 @@ export function LandingContentModule() {
       if (!res.ok || !data?.success) {
         setNotice(`Error: ${data?.error || res.status}`);
       } else {
-        setNotice(decision === 'approve' ? 'Aprobado y publicado (live).' : 'Rechazado (archivado).');
+        setNotice(
+          decision === 'approve' ? 'Aprobado y publicado (live).' : 'Rechazado (archivado).'
+        );
         void load(tab);
       }
     } catch (e) {
@@ -205,8 +207,8 @@ export function LandingContentModule() {
       {/* Header actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-400">
-          Contenido de la landing: borrador → aprobación → publicación. El frontend público solo
-          lee items <span className="text-emerald-400">live</span>.
+          Contenido de la landing: borrador → aprobación → publicación. El frontend público solo lee
+          items <span className="text-emerald-400">live</span>.
         </p>
         <div className="flex gap-2">
           <button

@@ -212,12 +212,17 @@ export default function GuardianPage() {
                       : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                 }`}
               >
-                {briefing.status === 'critical' ? 'Crítico' : briefing.status === 'attention' ? 'Atención' : 'Todo en orden'}
+                {briefing.status === 'critical'
+                  ? 'Crítico'
+                  : briefing.status === 'attention'
+                    ? 'Atención'
+                    : 'Todo en orden'}
               </span>
             )}
           </div>
           <p className="mt-1 text-sm text-slate-400">
-            Resumen priorizado de todo el sistema — agentes, aprobaciones, documentación y lanzamiento del token.
+            Resumen priorizado de todo el sistema — agentes, aprobaciones, documentación y
+            lanzamiento del token.
           </p>
           {briefing?.generated_at && (
             <p className="mt-1 text-xs text-slate-500">
@@ -244,8 +249,8 @@ export default function GuardianPage() {
       {notFound && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-6 text-center">
           <p className="text-amber-200">
-            Todavía no hay briefing generado. El agente corre solo cada 6 horas —
-            o podés generar uno ahora con el botón &quot;Actualizar ahora&quot;.
+            Todavía no hay briefing generado. El agente corre solo cada 6 horas — o podés generar
+            uno ahora con el botón &quot;Actualizar ahora&quot;.
           </p>
           <button
             onClick={refresh}
@@ -329,10 +334,7 @@ export default function GuardianPage() {
                 Lo que tenés que saber
               </h2>
               {briefing.priority_items!.map((item, i) => (
-                <article
-                  key={i}
-                  className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
-                >
+                <article key={i} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${PRIORITY_STYLE[item.priority] ?? PRIORITY_STYLE.low}`}
@@ -390,7 +392,9 @@ export default function GuardianPage() {
                     {c.status === 'done' ? (
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                     ) : (
-                      <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${CHECKLIST_STYLE[c.status] ?? 'text-slate-500'}`} />
+                      <AlertTriangle
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${CHECKLIST_STYLE[c.status] ?? 'text-slate-500'}`}
+                      />
                     )}
                     <div>
                       <span className={CHECKLIST_STYLE[c.status] ?? 'text-slate-300'}>
@@ -414,7 +418,11 @@ export default function GuardianPage() {
                 <Activity className="h-4 w-4 text-sky-400" />
                 Estado de las operaciones (agentes, docs, variables, conexiones)
               </h2>
-              {showOps ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
+              {showOps ? (
+                <ChevronUp className="h-4 w-4 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-500" />
+              )}
             </button>
             {showOps && briefing.operations && (
               <div className="grid gap-3 border-t border-white/10 p-4 text-sm sm:grid-cols-2">
@@ -437,9 +445,11 @@ export default function GuardianPage() {
                   <p className="font-medium text-slate-300">Documentación</p>
                   {briefing.operations.docs_freshness?.totals ? (
                     <p className="mt-1 text-xs text-slate-400">
-                      {briefing.operations.docs_freshness.totals.docs_stale ?? 0} docs desactualizados
+                      {briefing.operations.docs_freshness.totals.docs_stale ?? 0} docs
+                      desactualizados
                       {' · '}
-                      {briefing.operations.docs_freshness.totals.docs_broken_refs ?? 0} referencias rotas
+                      {briefing.operations.docs_freshness.totals.docs_broken_refs ?? 0} referencias
+                      rotas
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-slate-500">sin reporte todavía</p>
@@ -461,7 +471,8 @@ export default function GuardianPage() {
                   <p className="font-medium text-slate-300">Cableado frontend↔backend</p>
                   {briefing.operations.wiring_audit?.summary ? (
                     <p className="mt-1 text-xs text-slate-400">
-                      {briefing.operations.wiring_audit.summary.frontend_calls_missing_backend ?? 0} llamadas sin backend
+                      {briefing.operations.wiring_audit.summary.frontend_calls_missing_backend ?? 0}{' '}
+                      llamadas sin backend
                       {' · '}
                       generado {briefing.operations.wiring_audit.generated_at?.slice(0, 10)}
                     </p>
@@ -481,7 +492,8 @@ export default function GuardianPage() {
                 Señales de mercado
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Hallazgos de investigación web ya recolectados por los agentes — validar antes de actuar.
+                Hallazgos de investigación web ya recolectados por los agentes — validar antes de
+                actuar.
               </p>
               <ul className="mt-3 space-y-2">
                 {briefing.opportunities!.map((o, i) => (
@@ -507,9 +519,7 @@ export default function GuardianPage() {
                   <li key={i} className="text-sm text-slate-300">
                     <span className="font-medium text-emerald-300">{i + 1}.</span> {n.action}
                     {n.why && <span className="text-slate-500"> — {n.why}</span>}
-                    {n.via && (
-                      <span className="ml-1 text-xs text-sky-300/80">({n.via})</span>
-                    )}
+                    {n.via && <span className="ml-1 text-xs text-sky-300/80">({n.via})</span>}
                   </li>
                 ))}
               </ol>
@@ -526,7 +536,11 @@ export default function GuardianPage() {
                 <BookOpen className="h-4 w-4 text-slate-400" />
                 Glosario — términos explicados
               </h2>
-              {showGlossary ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
+              {showGlossary ? (
+                <ChevronUp className="h-4 w-4 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-500" />
+              )}
             </button>
             {showGlossary && briefing.glossary && (
               <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">

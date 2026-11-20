@@ -14,7 +14,10 @@ export function postToMarkdown(post: BlogPost): string {
       parts.push('');
     }
     if (section.callout) {
-      parts.push(`> **${section.callout.title ?? section.callout.type}**: ${section.callout.text}`, '');
+      parts.push(
+        `> **${section.callout.title ?? section.callout.type}**: ${section.callout.text}`,
+        ''
+      );
     }
   }
   parts.push('## Conclusion', '', post.content.conclusion, '');

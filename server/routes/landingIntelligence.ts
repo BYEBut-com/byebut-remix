@@ -31,13 +31,13 @@ const NavigationEventSchema = z.object({
 
 /**
  * POST /api/v1/landing/intelligence/track
- * 
+ *
  * Registrar evento de navegación para learning
  */
 router.post('/track', async (req, res) => {
   try {
     const validated = NavigationEventSchema.parse(req.body);
-    
+
     const event = {
       id: crypto.randomUUID(),
       sessionId: validated.sessionId,
@@ -66,15 +66,15 @@ router.post('/track', async (req, res) => {
 
 /**
  * GET /api/v1/landing/intelligence/segment/:sessionId
- * 
+ *
  * Obtener predicción de segmento para sesión
  */
 router.get('/segment/:sessionId', async (req, res) => {
   try {
     const { sessionId } = req.params;
-    
+
     const profile = await landingIntelligenceService.predictSegment(sessionId);
-    
+
     if (!profile) {
       return res.status(404).json({
         success: false,
@@ -97,15 +97,15 @@ router.get('/segment/:sessionId', async (req, res) => {
 
 /**
  * GET /api/v1/landing/intelligence/conversion/:sessionId
- * 
+ *
  * Obtener predicción de conversión para sesión
  */
 router.get('/conversion/:sessionId', async (req, res) => {
   try {
     const { sessionId } = req.params;
-    
+
     const prediction = await landingIntelligenceService.predictConversion(sessionId);
-    
+
     if (!prediction) {
       return res.status(404).json({
         success: false,
@@ -128,7 +128,7 @@ router.get('/conversion/:sessionId', async (req, res) => {
 
 /**
  * GET /api/v1/landing/intelligence/insights/:segment
- * 
+ *
  * Obtener insights de segmentación
  */
 router.get('/insights/:segment', async (req, res) => {
@@ -187,7 +187,8 @@ router.get('/metrics', async (_req, res) => {
 router.get('/recommendations', async (req, res) => {
   try {
     const segment = typeof req.query.segment === 'string' ? req.query.segment : undefined;
-    const { recommendations, ab_summary } = await landingIntelligenceService.getSectionRecommendations(segment);
+    const { recommendations, ab_summary } =
+      await landingIntelligenceService.getSectionRecommendations(segment);
     return res.json({ success: true, recommendations, ab_summary });
   } catch (error) {
     console.error('[Landing Intelligence] Recommendations error:', error);

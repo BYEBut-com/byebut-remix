@@ -150,7 +150,13 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
               // Broadcast del backend: { decision } — puede ser una decisión
               // nueva/actualizada o un cambio de autonomy_level.
               const d = message.decision ?? message.data;
-              if (d && typeof d === 'object' && 'autonomy_level' in d && !('decision_id' in d) && !('id' in d)) {
+              if (
+                d &&
+                typeof d === 'object' &&
+                'autonomy_level' in d &&
+                !('decision_id' in d) &&
+                !('id' in d)
+              ) {
                 setAutonomyLevelState((d as { autonomy_level: SwarmAutonomyLevel }).autonomy_level);
               } else if (d) {
                 handleNewDecision(d as SwarmDecision);

@@ -13,7 +13,8 @@ import { extractJWT, authenticateUser } from '../middleware/auth.js';
 //   /api/v1/game-dev/godot/*    → /api/v1/godot/*
 //   /api/v1/game-dev/assets/*   → /api/v1/assets/*
 //   /api/v1/game-dev/<other>    → /api/v1/game-dev/<other>
-//                                 (learning/*, design, translate, consistency)
+//                                 (learning/*, design, translate, consistency,
+//                                  casino/* — juegos play-money provably-fair)
 // ============================================================================
 
 const PROXY_METHODS = new Set(['GET', 'POST', 'PUT', 'DELETE']);

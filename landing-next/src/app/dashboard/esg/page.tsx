@@ -132,8 +132,8 @@ export default function EsgDashboardPage() {
                 </span>
               </div>
               <p className="text-emerald-200/80 text-sm mt-2 max-w-lg">
-                Reporte de impacto ambiental de ejemplo. Los datos mostrados son ilustrativos —
-                no representan mediciones reales de tu organización.
+                Reporte de impacto ambiental de ejemplo. Los datos mostrados son ilustrativos — no
+                representan mediciones reales de tu organización.
               </p>
               <div className="flex flex-wrap gap-3 mt-4">
                 {[

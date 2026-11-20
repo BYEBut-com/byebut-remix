@@ -40,13 +40,7 @@ import { authenticatedFetch } from '@/lib/api';
 import { signOut } from '@/lib/supabase';
 
 type AdminModule =
-  | 'overview'
-  | 'finance'
-  | 'payments'
-  | 'reports'
-  | 'operations'
-  | 'landing'
-  | 'settings';
+  'overview' | 'finance' | 'payments' | 'reports' | 'operations' | 'landing' | 'settings';
 
 export default function AdminDashboard() {
   const [activeModule, setActiveModule] = useState<AdminModule>('overview');

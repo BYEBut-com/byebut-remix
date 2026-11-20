@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     '',
     ...BLOG_POSTS.map(
       (post) =>
-        `### ${post.title}\n\n- URL Markdown: /api/md/blog/${post.slug}\n- Categoría: ${post.category}\n- Fecha: ${post.date}\n- Lectura: ${post.readTime}\n\n${post.content.introduction}\n`,
+        `### ${post.title}\n\n- URL Markdown: /api/md/blog/${post.slug}\n- Categoría: ${post.category}\n- Fecha: ${post.date}\n- Lectura: ${post.readTime}\n\n${post.content.introduction}\n`
     ),
   ];
 
@@ -26,4 +26,3 @@ export async function GET(request: NextRequest) {
     headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
   });
 }
-

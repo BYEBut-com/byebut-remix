@@ -20,11 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const currentDate = new Date().toISOString().split('T')[0];
 
   type ChangeFreq = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
-  const entry = (
-    path: string,
-    priority: number,
-    changeFrequency: ChangeFreq = 'monthly'
-  ) => ({
+  const entry = (path: string, priority: number, changeFrequency: ChangeFreq = 'monthly') => ({
     url: `${baseUrl}${path}`,
     lastModified: currentDate,
     changeFrequency,
@@ -103,9 +99,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   // ── Blog posts (dinámico desde el dataset estructurado) ───────────────
-  const blogPostPages = BLOG_POSTS.map((post) =>
-    entry(`/blog/${post.slug}`, 0.6, 'monthly')
-  );
+  const blogPostPages = BLOG_POSTS.map((post) => entry(`/blog/${post.slug}`, 0.6, 'monthly'));
 
-  return [...corePages, ...verticalPages, ...productPages, ...contentPages, ...legalPages, ...blogPostPages];
+  return [
+    ...corePages,
+    ...verticalPages,
+    ...productPages,
+    ...contentPages,
+    ...legalPages,
+    ...blogPostPages,
+  ];
 }

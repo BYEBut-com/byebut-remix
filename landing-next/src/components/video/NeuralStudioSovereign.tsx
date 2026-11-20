@@ -268,16 +268,10 @@ export default function NeuralStudioSovereign() {
         />
         <MetricCard
           title="Estado Sidecar"
-          value={
-            sidecarOnline === null ? 'Verificando…' : sidecarOnline ? 'Online' : 'Offline'
-          }
+          value={sidecarOnline === null ? 'Verificando…' : sidecarOnline ? 'Online' : 'Offline'}
           icon={CheckCircle2}
-          status={
-            sidecarOnline === null ? 'neutral' : sidecarOnline ? 'healthy' : 'critical'
-          }
-          subtitle={
-            sidecarOnline === false ? 'Sin respuesta del motor Rust' : 'Rust Media Sidecar'
-          }
+          status={sidecarOnline === null ? 'neutral' : sidecarOnline ? 'healthy' : 'critical'}
+          subtitle={sidecarOnline === false ? 'Sin respuesta del motor Rust' : 'Rust Media Sidecar'}
         />
       </div>
 

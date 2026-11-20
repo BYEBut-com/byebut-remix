@@ -17,11 +17,7 @@ import { buildApiUrl } from '@/lib/api';
 import { getLandingSessionId } from './useLandingAnalytics';
 
 export type ConciergeActionType =
-  | 'none'
-  | 'highlight_cta'
-  | 'suggest_section'
-  | 'offer_help'
-  | 'preempt_exit';
+  'none' | 'highlight_cta' | 'suggest_section' | 'offer_help' | 'preempt_exit';
 
 export interface ConciergeAction {
   type: ConciergeActionType;

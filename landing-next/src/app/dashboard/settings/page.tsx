@@ -58,7 +58,11 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     if (!supabase) {
-      toast({ title: 'Error', description: 'Supabase no está configurado', variant: 'destructive' });
+      toast({
+        title: 'Error',
+        description: 'Supabase no está configurado',
+        variant: 'destructive',
+      });
       return;
     }
     setLoading(true);
@@ -72,7 +76,10 @@ export default function SettingsPage() {
       });
       if (error) throw error;
       setSaved(true);
-      toast({ title: 'Ajustes guardados', description: 'Tu perfil y preferencias fueron actualizados.' });
+      toast({
+        title: 'Ajustes guardados',
+        description: 'Tu perfil y preferencias fueron actualizados.',
+      });
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       toast({
@@ -109,7 +116,10 @@ export default function SettingsPage() {
       if (error) throw error;
       setNewPassword('');
       setConfirmPassword('');
-      toast({ title: 'Contraseña actualizada', description: 'Tu contraseña fue cambiada correctamente.' });
+      toast({
+        title: 'Contraseña actualizada',
+        description: 'Tu contraseña fue cambiada correctamente.',
+      });
     } catch (err) {
       toast({
         title: 'No se pudo cambiar la contraseña',
@@ -152,12 +162,7 @@ export default function SettingsPage() {
 
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                value={user?.email || ''}
-                disabled
-                className="bg-[#0B0F19]"
-              />
+              <Input id="email" value={user?.email || ''} disabled className="bg-[#0B0F19]" />
             </div>
           </div>
         </div>

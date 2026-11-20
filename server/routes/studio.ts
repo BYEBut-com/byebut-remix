@@ -195,7 +195,9 @@ studioRouter.get('/gallery', requireAuth, async (req: AuthenticatedRequest, res:
 
     const entries = result.rows.map((row: Record<string, unknown>) => {
       const manifest =
-        typeof row.manifest === 'string' ? JSON.parse(row.manifest) : (row.manifest as Record<string, unknown> | null);
+        typeof row.manifest === 'string'
+          ? JSON.parse(row.manifest)
+          : (row.manifest as Record<string, unknown> | null);
       const cached = generatedAppsCache.get(String(row.id));
       const m = (cached?.manifest ?? manifest ?? {}) as Record<string, unknown>;
       const verification = (m.verification ?? null) as Record<string, unknown> | null;
@@ -204,9 +206,7 @@ studioRouter.get('/gallery', requireAuth, async (req: AuthenticatedRequest, res:
         app_name: row.app_name,
         description: row.gallery_description ?? null,
         domain: row.domain ?? (typeof m.domain === 'string' ? m.domain : null),
-        file_count:
-          cached?.files.size ??
-          (typeof m.file_count === 'number' ? m.file_count : null),
+        file_count: cached?.files.size ?? (typeof m.file_count === 'number' ? m.file_count : null),
         published_at: row.published_at,
         generated_at: row.generated_at ?? row.created_at,
         generated_by: typeof m.generated_by === 'string' ? m.generated_by : null,
@@ -445,253 +445,258 @@ studioRouter.post('/interpret', requireAuth, async (req: Request, res: Response)
 // ---------------------------------------------------------------------------
 // POST /generate — full pipeline: prompt → blueprint → app → verify/repair
 // ---------------------------------------------------------------------------
-studioRouter.post('/generate', requireAuth, studioQuota, async (req: AuthenticatedRequest, res: Response) => {
-  const startedAt = Date.now();
-  try {
-    const {
-      prompt,
-      region,
-      style,
-      blueprint: providedBlueprint,
-      run_predictions = true,
-      advanced_generation = true,
-      advanced_config = {},
-    } = req.body || {};
+studioRouter.post(
+  '/generate',
+  requireAuth,
+  studioQuota,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const startedAt = Date.now();
+    try {
+      const {
+        prompt,
+        region,
+        style,
+        blueprint: providedBlueprint,
+        run_predictions = true,
+        advanced_generation = true,
+        advanced_config = {},
+      } = req.body || {};
 
-    let blueprint: AppBlueprint;
-    let interpretSource = 'provided';
-    let interpretWarnings: string[] = [];
+      let blueprint: AppBlueprint;
+      let interpretSource = 'provided';
+      let interpretWarnings: string[] = [];
 
-    if (providedBlueprint && typeof providedBlueprint === 'object') {
-      // Caller already has a blueprint (e.g. edited in UI after /interpret)
-      blueprint = providedBlueprint as AppBlueprint;
-    } else {
-      if (typeof prompt !== 'string' || prompt.trim().length < 5) {
-        return res
-          .status(400)
-          .json({ error: 'Provide either "prompt" (string) or "blueprint" (object)' });
-      }
-      const interpreted = await interpretPrompt(prompt, {
-        region: typeof region === 'string' ? region : undefined,
-        style: typeof style === 'string' ? style : undefined,
-      });
-      blueprint = interpreted.blueprint;
-      interpretSource = interpreted.source;
-      interpretWarnings = interpreted.warnings;
-    }
-
-    const app_id = uuidv4();
-    logger.info(
-      `[Studio] Generating "${blueprint.name}" via ${interpretSource} (domain: ${blueprint.domain})`
-    );
-
-    // 1. Deterministic full-stack generation
-    let files = await GeneratorEngine.generateFromBlueprint(blueprint);
-
-    // 2. Predictions analysis (best-effort)
-    let predictions: unknown = null;
-    if (run_predictions) {
-      try {
-        const filesJson = Object.fromEntries(files.entries());
-        const manager = getPredictionsIntegrationManager();
-        predictions = await manager.analyzeApp({
-          app_id,
-          blueprint: {
-            name: blueprint.name,
-            description: blueprint.description,
-            domain: blueprint.domain,
-            region: blueprint.region,
-          },
-          generated_files: filesJson,
+      if (providedBlueprint && typeof providedBlueprint === 'object') {
+        // Caller already has a blueprint (e.g. edited in UI after /interpret)
+        blueprint = providedBlueprint as AppBlueprint;
+      } else {
+        if (typeof prompt !== 'string' || prompt.trim().length < 5) {
+          return res
+            .status(400)
+            .json({ error: 'Provide either "prompt" (string) or "blueprint" (object)' });
+        }
+        const interpreted = await interpretPrompt(prompt, {
+          region: typeof region === 'string' ? region : undefined,
+          style: typeof style === 'string' ? style : undefined,
         });
-      } catch (predError) {
-        logger.warn('[Studio] predictions failed (non-blocking)', {
-          error: predError instanceof Error ? predError.message : String(predError),
-        });
+        blueprint = interpreted.blueprint;
+        interpretSource = interpreted.source;
+        interpretWarnings = interpreted.warnings;
       }
-    }
 
-    // 3. Advanced generation: quality/security/docker/cicd/tests/docs/verify+repair
-    let advancedResult: Awaited<
-      ReturnType<ReturnType<typeof getAdvancedGeneratorIntegration>['runAdvancedGeneration']>
-    > | null = null;
-    if (advanced_generation) {
-      try {
-        const config: AdvancedGenerationConfig = {
-          enable_code_quality: advanced_config.enable_code_quality ?? true,
-          enable_security_scan: advanced_config.enable_security_scan ?? true,
-          enable_docker: advanced_config.enable_docker ?? true,
-          enable_cicd: advanced_config.enable_cicd ?? true,
-          enable_tests: advanced_config.enable_tests ?? true,
-          enable_documentation: advanced_config.enable_documentation ?? true,
-          enable_logging: advanced_config.enable_logging ?? true,
-          enable_verification: advanced_config.enable_verification ?? true,
-          cicd_platform: advanced_config.cicd_platform ?? 'github',
-          coverage_target: advanced_config.coverage_target ?? 80,
-        };
+      const app_id = uuidv4();
+      logger.info(
+        `[Studio] Generating "${blueprint.name}" via ${interpretSource} (domain: ${blueprint.domain})`
+      );
 
-        const filesJson = Object.fromEntries(files.entries());
-        advancedResult = await getAdvancedGeneratorIntegration().runAdvancedGeneration(
-          filesJson,
-          blueprint,
-          config
-        );
+      // 1. Deterministic full-stack generation
+      let files = await GeneratorEngine.generateFromBlueprint(blueprint);
 
-        // Apply repaired files if the verification loop fixed anything
-        if (advancedResult.fixed_files) {
-          for (const [fp, content] of Object.entries(advancedResult.fixed_files)) {
-            files.set(fp, content);
+      // 2. Predictions analysis (best-effort)
+      let predictions: unknown = null;
+      if (run_predictions) {
+        try {
+          const filesJson = Object.fromEntries(files.entries());
+          const manager = getPredictionsIntegrationManager();
+          predictions = await manager.analyzeApp({
+            app_id,
+            blueprint: {
+              name: blueprint.name,
+              description: blueprint.description,
+              domain: blueprint.domain,
+              region: blueprint.region,
+            },
+            generated_files: filesJson,
+          });
+        } catch (predError) {
+          logger.warn('[Studio] predictions failed (non-blocking)', {
+            error: predError instanceof Error ? predError.message : String(predError),
+          });
+        }
+      }
+
+      // 3. Advanced generation: quality/security/docker/cicd/tests/docs/verify+repair
+      let advancedResult: Awaited<
+        ReturnType<ReturnType<typeof getAdvancedGeneratorIntegration>['runAdvancedGeneration']>
+      > | null = null;
+      if (advanced_generation) {
+        try {
+          const config: AdvancedGenerationConfig = {
+            enable_code_quality: advanced_config.enable_code_quality ?? true,
+            enable_security_scan: advanced_config.enable_security_scan ?? true,
+            enable_docker: advanced_config.enable_docker ?? true,
+            enable_cicd: advanced_config.enable_cicd ?? true,
+            enable_tests: advanced_config.enable_tests ?? true,
+            enable_documentation: advanced_config.enable_documentation ?? true,
+            enable_logging: advanced_config.enable_logging ?? true,
+            enable_verification: advanced_config.enable_verification ?? true,
+            cicd_platform: advanced_config.cicd_platform ?? 'github',
+            coverage_target: advanced_config.coverage_target ?? 80,
+          };
+
+          const filesJson = Object.fromEntries(files.entries());
+          advancedResult = await getAdvancedGeneratorIntegration().runAdvancedGeneration(
+            filesJson,
+            blueprint,
+            config
+          );
+
+          // Apply repaired files if the verification loop fixed anything
+          if (advancedResult.fixed_files) {
+            for (const [fp, content] of Object.entries(advancedResult.fixed_files)) {
+              files.set(fp, content);
+            }
           }
+          for (const group of [
+            advancedResult.docker_files,
+            advancedResult.cicd_files,
+            advancedResult.test_files,
+            advancedResult.documentation_files,
+          ]) {
+            for (const [fp, content] of Object.entries(group)) files.set(fp, content);
+          }
+          if (advancedResult.logging_config)
+            files.set('src/logger.ts', advancedResult.logging_config);
+        } catch (advError) {
+          logger.error('[Studio] advanced generation failed (non-blocking)', {
+            error: advError instanceof Error ? advError.message : String(advError),
+          });
         }
-        for (const group of [
-          advancedResult.docker_files,
-          advancedResult.cicd_files,
-          advancedResult.test_files,
-          advancedResult.documentation_files,
-        ]) {
-          for (const [fp, content] of Object.entries(group)) files.set(fp, content);
-        }
-        if (advancedResult.logging_config)
-          files.set('src/logger.ts', advancedResult.logging_config);
-      } catch (advError) {
-        logger.error('[Studio] advanced generation failed (non-blocking)', {
-          error: advError instanceof Error ? advError.message : String(advError),
-        });
       }
-    }
 
-    // 4. Manifest + cache (shared with /generator download path)
-    const manifest = {
-      name: blueprint.name,
-      domain: blueprint.domain,
-      version: '0.1.0',
-      region: blueprint.region,
-      generated_by: 'studio-v1',
-      generated_at: new Date().toISOString(),
-      file_count: files.size,
-      interpret_source: interpretSource,
-      interpret_warnings: interpretWarnings,
-      ...(advancedResult && {
-        verification: {
-          passed: advancedResult.verification?.passed ?? null,
-          failed_at: advancedResult.verification?.failedAt ?? null,
-          summary: advancedResult.verification?.summary ?? null,
-        },
-        advanced_generation_summary: {
-          passed_checks: advancedResult.passed_checks,
-          failed_checks: advancedResult.failed_checks,
-          total_issues: advancedResult.total_issues,
-        },
-      }),
-    };
+      // 4. Manifest + cache (shared with /generator download path)
+      const manifest = {
+        name: blueprint.name,
+        domain: blueprint.domain,
+        version: '0.1.0',
+        region: blueprint.region,
+        generated_by: 'studio-v1',
+        generated_at: new Date().toISOString(),
+        file_count: files.size,
+        interpret_source: interpretSource,
+        interpret_warnings: interpretWarnings,
+        ...(advancedResult && {
+          verification: {
+            passed: advancedResult.verification?.passed ?? null,
+            failed_at: advancedResult.verification?.failedAt ?? null,
+            summary: advancedResult.verification?.summary ?? null,
+          },
+          advanced_generation_summary: {
+            passed_checks: advancedResult.passed_checks,
+            failed_checks: advancedResult.failed_checks,
+            total_issues: advancedResult.total_issues,
+          },
+        }),
+      };
 
-    // 4b. Persistencia en generated_apps (opt-in público vía publish_to_gallery).
-    // Non-blocking: si la DB falla, la generación igual devuelve el zip.
-    const publishToGallery = req.body?.publish_to_gallery === true;
-    const galleryDescription =
-      typeof req.body?.gallery_description === 'string'
-        ? req.body.gallery_description.slice(0, 500)
-        : null;
-    const filesObj: Record<string, string> = {};
-    files.forEach((content, fp) => {
-      filesObj[fp] = content;
-    });
+      // 4b. Persistencia en generated_apps (opt-in público vía publish_to_gallery).
+      // Non-blocking: si la DB falla, la generación igual devuelve el zip.
+      const publishToGallery = req.body?.publish_to_gallery === true;
+      const galleryDescription =
+        typeof req.body?.gallery_description === 'string'
+          ? req.body.gallery_description.slice(0, 500)
+          : null;
+      const filesObj: Record<string, string> = {};
+      files.forEach((content, fp) => {
+        filesObj[fp] = content;
+      });
 
-    generatedAppsCache.set(app_id, {
-      app_name: blueprint.name,
-      files,
-      manifest,
-      generated_at: manifest.generated_at,
-      owner_id: req.user?.id ?? null,
-      is_public: publishToGallery,
-    });
+      generatedAppsCache.set(app_id, {
+        app_name: blueprint.name,
+        files,
+        manifest,
+        generated_at: manifest.generated_at,
+        owner_id: req.user?.id ?? null,
+        is_public: publishToGallery,
+      });
 
-    void (async () => {
-      try {
-        await pool.query(
-          `INSERT INTO generated_apps
+      void (async () => {
+        try {
+          await pool.query(
+            `INSERT INTO generated_apps
              (id, user_id, app_name, template, description, status,
               generated_files, manifest, is_public, gallery_description,
               domain, published_at, generated_at, created_at)
            VALUES ($1,$2,$3,'studio',$4,'generated',$5,$6,$7,$8,$9,$10,now(),now())
            ON CONFLICT (id) DO NOTHING`,
-          [
-            app_id,
-            req.user?.id ?? null,
-            blueprint.name,
-            typeof prompt === 'string' ? prompt.slice(0, 500) : null,
-            JSON.stringify(filesObj),
-            JSON.stringify(manifest),
-            publishToGallery,
-            publishToGallery ? galleryDescription : null,
-            typeof blueprint.domain === 'string' ? blueprint.domain : null,
-            publishToGallery ? new Date().toISOString() : null,
-          ]
-        );
-      } catch (dbErr) {
-        logger.warn('[Studio] generated_apps persist failed (non-blocking)', {
-          error: dbErr instanceof Error ? dbErr.message : String(dbErr),
-        });
+            [
+              app_id,
+              req.user?.id ?? null,
+              blueprint.name,
+              typeof prompt === 'string' ? prompt.slice(0, 500) : null,
+              JSON.stringify(filesObj),
+              JSON.stringify(manifest),
+              publishToGallery,
+              publishToGallery ? galleryDescription : null,
+              typeof blueprint.domain === 'string' ? blueprint.domain : null,
+              publishToGallery ? new Date().toISOString() : null,
+            ]
+          );
+        } catch (dbErr) {
+          logger.warn('[Studio] generated_apps persist failed (non-blocking)', {
+            error: dbErr instanceof Error ? dbErr.message : String(dbErr),
+          });
+        }
+      })();
+
+      // 5. Knowledge battery — every generation becomes training signal
+      const verificationPassed = advancedResult?.verification?.passed ?? null;
+      const failedChecks = advancedResult?.failed_checks ?? [];
+      void recordBattery({
+        query:
+          (typeof prompt === 'string' && prompt.trim().slice(0, 1000)) ||
+          `Generar app "${blueprint.name}" (${blueprint.domain || 'general'})`,
+        output: {
+          blueprint,
+          app_id,
+          file_count: files.size,
+          verification_passed: verificationPassed,
+          failed_checks: failedChecks,
+          interpret_source: interpretSource,
+        },
+        dedup_key: app_id,
+        metadata: {
+          app_id,
+          file_count: files.size,
+          verification_passed: verificationPassed,
+          failed_checks: failedChecks,
+          interpret_source: interpretSource,
+        },
+      });
+
+      const elapsed = Date.now() - startedAt;
+      logger.info(`[Studio] Generated "${blueprint.name}" (${files.size} files) in ${elapsed}ms`);
+
+      const userId = req.user?.id;
+      if (userId && !STUDIO_QUOTA_DISABLED && !isStudioAdmin(req as AuthenticatedRequest)) {
+        bumpStudioUsage(userId);
       }
-    })();
+      const quota = userId ? getStudioUsage(userId, studioQuotaLimit(req)) : null;
 
-    // 5. Knowledge battery — every generation becomes training signal
-    const verificationPassed = advancedResult?.verification?.passed ?? null;
-    const failedChecks = advancedResult?.failed_checks ?? [];
-    void recordBattery({
-      query:
-        (typeof prompt === 'string' && prompt.trim().slice(0, 1000)) ||
-        `Generar app "${blueprint.name}" (${blueprint.domain || 'general'})`,
-      output: {
+      return res.json({
+        id: app_id,
+        app_name: blueprint.name,
+        status: 'generated',
+        manifest,
         blueprint,
-        app_id,
-        file_count: files.size,
-        verification_passed: verificationPassed,
-        failed_checks: failedChecks,
-        interpret_source: interpretSource,
-      },
-      dedup_key: app_id,
-      metadata: {
-        app_id,
-        file_count: files.size,
-        verification_passed: verificationPassed,
-        failed_checks: failedChecks,
-        interpret_source: interpretSource,
-      },
-    });
-
-    const elapsed = Date.now() - startedAt;
-    logger.info(`[Studio] Generated "${blueprint.name}" (${files.size} files) in ${elapsed}ms`);
-
-    const userId = req.user?.id;
-    if (userId && !STUDIO_QUOTA_DISABLED && !isStudioAdmin(req as AuthenticatedRequest)) {
-      bumpStudioUsage(userId);
+        download_url: `/api/v1/generator/apps/${app_id}/download`,
+        elapsed_ms: elapsed,
+        quota: quota
+          ? {
+              used: quota.used,
+              limit: quota.limit,
+              remaining: quota.limit > 0 ? Math.max(0, quota.limit - quota.used) : null,
+            }
+          : null,
+      });
+    } catch (error: any) {
+      logger.error('[Studio] generate error:', error);
+      return res.status(500).json({
+        error: 'Generation failed',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      });
     }
-    const quota = userId ? getStudioUsage(userId, studioQuotaLimit(req)) : null;
-
-    return res.json({
-      id: app_id,
-      app_name: blueprint.name,
-      status: 'generated',
-      manifest,
-      blueprint,
-      download_url: `/api/v1/generator/apps/${app_id}/download`,
-      elapsed_ms: elapsed,
-      quota: quota
-        ? {
-            used: quota.used,
-            limit: quota.limit,
-            remaining: quota.limit > 0 ? Math.max(0, quota.limit - quota.used) : null,
-          }
-        : null,
-    });
-  } catch (error: any) {
-    logger.error('[Studio] generate error:', error);
-    return res.status(500).json({
-      error: 'Generation failed',
-      details: error instanceof Error ? error.message : 'Unknown error',
-    });
   }
-});
+);
 
 export default studioRouter;

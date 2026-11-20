@@ -253,10 +253,10 @@ router.post(
 
     // Staking atómico en Postgres: advisory lock + validación de saldo + insert
     // en una sola transacción (mismo RPC que /api/v1/layer2/stake)
-    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
-      'wallet_stake_atomic',
-      { p_user_id: userId, p_amount: body.amount_bye }
-    );
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('wallet_stake_atomic', {
+      p_user_id: userId,
+      p_amount: body.amount_bye,
+    });
 
     if (rpcError) {
       logger.error('[TokensRouter] Stake RPC failed', {

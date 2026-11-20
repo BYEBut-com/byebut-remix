@@ -486,7 +486,8 @@ function FamilyChallengesPageContent() {
               <DialogHeader>
                 <DialogTitle>Crear nuevo desafío</DialogTitle>
                 <DialogDescription>
-                  Creá un desafío familiar para fomentar hábitos digitales saludables. Solo padres y administradores pueden crear desafíos.
+                  Creá un desafío familiar para fomentar hábitos digitales saludables. Solo padres y
+                  administradores pueden crear desafíos.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateChallenge} className="grid gap-4 py-4">
@@ -563,7 +564,9 @@ function FamilyChallengesPageContent() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="screen_time_reduction">Reducción de tiempo de pantalla</SelectItem>
+                        <SelectItem value="screen_time_reduction">
+                          Reducción de tiempo de pantalla
+                        </SelectItem>
                         <SelectItem value="co2_saved">CO₂ ahorrado</SelectItem>
                         <SelectItem value="device_usage">Uso de dispositivos</SelectItem>
                         <SelectItem value="app_blocking">Bloqueo de aplicaciones</SelectItem>
@@ -730,9 +733,7 @@ function FamilyChallengesPageContent() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Desafíos completados</CardTitle>
-                    <CardDescription>
-                      Desafíos completados exitosamente
-                    </CardDescription>
+                    <CardDescription>Desafíos completados exitosamente</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {completedChallenges.map((challenge) => (

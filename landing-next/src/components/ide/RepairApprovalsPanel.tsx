@@ -58,7 +58,10 @@ const POLL_MS = 15_000;
 const RISK_STYLE: Record<RiskLevel, { label: string; cls: string }> = {
   read_only: { label: 'read_only', cls: 'bg-slate-500/15 text-slate-300 border-slate-500/30' },
   safe_write: { label: 'safe_write', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-  process_control: { label: 'process_control', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  process_control: {
+    label: 'process_control',
+    cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  },
   destructive: { label: 'destructive', cls: 'bg-red-500/15 text-red-300 border-red-500/30' },
 };
 
@@ -108,9 +111,7 @@ export default function RepairApprovalsPanel() {
       const res = await authenticatedFetch('/api/v1/autonomous-rust/repair-approvals');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(
-          body.error || `Error ${res.status} al consultar approvals`
-        );
+        throw new Error(body.error || `Error ${res.status} al consultar approvals`);
       }
       const data = (await res.json()) as ListResponse;
       setApprovals(data.approvals ?? []);
@@ -181,8 +182,8 @@ export default function RepairApprovalsPanel() {
             Cola de aprobaciones de reparación
           </h1>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            Acciones de riesgo que el sistema detectó y necesita tu OK para ejecutar.
-            Polling cada 15s
+            Acciones de riesgo que el sistema detectó y necesita tu OK para ejecutar. Polling cada
+            15s
             {lastSync ? ` · última sync ${lastSync.toLocaleTimeString()}` : ''}
           </p>
         </div>
@@ -220,10 +221,7 @@ export default function RepairApprovalsPanel() {
           const isOpen = expanded === a.id;
           const busy = busyId === a.id;
           return (
-            <article
-              key={a.id}
-              className="rounded-lg border border-slate-800 bg-slate-900/60 p-3"
-            >
+            <article key={a.id} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Bot className="h-4 w-4 text-sky-400" />
                 <span className="text-[12px] font-semibold text-white">{a.agent}</span>
@@ -246,9 +244,7 @@ export default function RepairApprovalsPanel() {
                 onClick={() => setExpanded(isOpen ? null : a.id)}
                 className="mt-2 flex w-full items-center justify-between rounded bg-slate-950/60 px-2 py-1.5 text-left text-[11px] text-slate-400 hover:text-slate-200"
               >
-                <span className="truncate font-mono">
-                  {JSON.stringify(a.params)}
-                </span>
+                <span className="truncate font-mono">{JSON.stringify(a.params)}</span>
                 {isOpen ? (
                   <ChevronUp className="ml-2 h-3.5 w-3.5 shrink-0" />
                 ) : (
@@ -302,14 +298,10 @@ export default function RepairApprovalsPanel() {
                     key={a.id}
                     className="flex flex-wrap items-center gap-2 border-b border-slate-800/60 bg-slate-900/40 px-3 py-2 text-[11px] last:border-0"
                   >
-                    <span className={`font-medium ${STATUS_STYLE[a.status]}`}>
-                      {a.status}
-                    </span>
+                    <span className={`font-medium ${STATUS_STYLE[a.status]}`}>{a.status}</span>
                     <span className="text-slate-300">{a.agent}</span>
                     <code className="text-sky-300/80">{a.action}</code>
-                    {a.decided_by && (
-                      <span className="text-slate-500">por {a.decided_by}</span>
-                    )}
+                    {a.decided_by && <span className="text-slate-500">por {a.decided_by}</span>}
                     {a.decided_at && (
                       <span className="text-slate-600">{ageLabel(a.decided_at)}</span>
                     )}

@@ -23,13 +23,7 @@
  */
 
 export type PlanId =
-  | 'free'
-  | 'basic'
-  | 'premium'
-  | 'family'
-  | 'enterprise'
-  | 'government'
-  | 'hospital';
+  'free' | 'basic' | 'premium' | 'family' | 'enterprise' | 'government' | 'hospital';
 
 export interface PlanDefinition {
   id: PlanId;
@@ -136,9 +130,9 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
 };
 
 /** Planes ordenados de menor a mayor rank (para upgrade hints). */
-export const PLAN_ORDER: PlanId[] = (
-  Object.keys(PLAN_CATALOG) as PlanId[]
-).sort((a, b) => PLAN_CATALOG[a].rank - PLAN_CATALOG[b].rank);
+export const PLAN_ORDER: PlanId[] = (Object.keys(PLAN_CATALOG) as PlanId[]).sort(
+  (a, b) => PLAN_CATALOG[a].rank - PLAN_CATALOG[b].rank
+);
 
 export function getPlan(id: string | null | undefined): PlanDefinition {
   return (id && PLAN_CATALOG[id as PlanId]) || PLAN_CATALOG.free;

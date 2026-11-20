@@ -535,9 +535,7 @@ router.post(
     const { context } = req.body || {};
 
     if (!context) {
-      return res
-        .status(400)
-        .json({ error: 'Bad Request', message: 'context is required' });
+      return res.status(400).json({ error: 'Bad Request', message: 'context is required' });
     }
 
     try {

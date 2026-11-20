@@ -58,7 +58,9 @@ async function getStakedAmount(userId: string): Promise<number> {
 }
 
 /** Devuelve la billetera del usuario, creándola si no existe (idempotente). */
-async function ensureWallet(userId: string): Promise<{ wallet_address: string; created_at: string }> {
+async function ensureWallet(
+  userId: string
+): Promise<{ wallet_address: string; created_at: string }> {
   const { data: existing } = await supabaseAdmin
     .from('bye_wallets')
     .select('wallet_address, created_at')
@@ -420,15 +422,12 @@ router.post(
 
     // Transfer atómica en Postgres: advisory lock por usuario + validación de
     // saldo + insert en una sola transacción (sin doble gasto concurrente)
-    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
-      'wallet_transfer_atomic',
-      {
-        p_from_user: userId,
-        p_to_address: body.to_address,
-        p_to_user: recipient?.user_id ?? null,
-        p_amount: body.amount,
-      }
-    );
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('wallet_transfer_atomic', {
+      p_from_user: userId,
+      p_to_address: body.to_address,
+      p_to_user: recipient?.user_id ?? null,
+      p_amount: body.amount,
+    });
 
     if (rpcError) {
       logger.error('[Layer2WalletRouter] Transfer RPC failed', {
@@ -528,10 +527,10 @@ router.post(
 
     // Staking atómico en Postgres: lock + validación de saldo + insert en una tx
     await ensureWallet(userId);
-    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc(
-      'wallet_stake_atomic',
-      { p_user_id: userId, p_amount: body.amount }
-    );
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('wallet_stake_atomic', {
+      p_user_id: userId,
+      p_amount: body.amount,
+    });
 
     if (rpcError) {
       logger.error('[Layer2WalletRouter] Stake RPC failed', {
@@ -945,7 +944,9 @@ router.get(
 
     const { data, error } = await supabaseAdmin
       .from('wallet_transfers')
-      .select('id, user_id, to_user_id, from_address, to_address, amount_bye, tx_id, status, created_at')
+      .select(
+        'id, user_id, to_user_id, from_address, to_address, amount_bye, tx_id, status, created_at'
+      )
       .or(`user_id.eq.${userId},to_user_id.eq.${userId}`)
       .order('created_at', { ascending: false })
       .limit(limit);

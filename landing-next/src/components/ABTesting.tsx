@@ -61,8 +61,7 @@ export function ABTest({ testName, variants, children }: ABTestProps) {
     if (variantKeys.length === 0) return;
 
     const cacheKey = `ab_test_${testName}`;
-    const cached =
-      typeof window !== 'undefined' ? localStorage.getItem(cacheKey) : null;
+    const cached = typeof window !== 'undefined' ? localStorage.getItem(cacheKey) : null;
 
     (async () => {
       let resolved: string | null = null;

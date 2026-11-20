@@ -111,7 +111,8 @@ export function FinanceModule() {
           <div>
             <p className="text-amber-200 text-sm font-medium">Métricas no disponibles todavía</p>
             <p className="text-amber-200/70 text-xs mt-1">
-              {REASON_LABELS[report?.reason_code ?? ''] ?? report?.reason_code ??
+              {REASON_LABELS[report?.reason_code ?? ''] ??
+                report?.reason_code ??
                 'No hay datos de billing verificados'}
               . Los valores se muestran como — hasta que el ledger tenga datos confiables.
             </p>

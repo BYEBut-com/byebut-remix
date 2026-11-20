@@ -285,8 +285,16 @@ describe('Landing Intelligence Routes', () => {
       const profile = svc.sessionProfiles.get(testSessionId);
       // 10 secciones + 10min de tiempo → score >0.7 → predictedAction 'signup'
       profile.sectionsVisited = [
-        'hero', 'benefits', 'pricing', 'faq', 'segmentos',
-        'empezar', 'blog', 'factcheck', 'resources', 'footer',
+        'hero',
+        'benefits',
+        'pricing',
+        'faq',
+        'segmentos',
+        'empezar',
+        'blog',
+        'factcheck',
+        'resources',
+        'footer',
       ];
       profile.timePerSection = Object.fromEntries(
         profile.sectionsVisited.map((s: string) => [s, 60000])

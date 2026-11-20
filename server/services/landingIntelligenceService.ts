@@ -88,11 +88,7 @@ export interface AbVariantStat {
 // ═════════════════════════════════════════════════════════════════════════════
 
 export type ConciergeActionType =
-  | 'none'
-  | 'highlight_cta'
-  | 'suggest_section'
-  | 'offer_help'
-  | 'preempt_exit';
+  'none' | 'highlight_cta' | 'suggest_section' | 'offer_help' | 'preempt_exit';
 
 export interface ConciergeAction {
   type: ConciergeActionType;
@@ -613,8 +609,7 @@ class LandingIntelligenceService {
     ctaLabel?: string;
     reason: string;
   } | null {
-    const canServe = (key: string) =>
-      !state.dismissed.has(key) && !state.served.has(key);
+    const canServe = (key: string) => !state.dismissed.has(key) && !state.served.has(key);
 
     // 1) Alta intención de conversión → destacar el CTA primario.
     if (

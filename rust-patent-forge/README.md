@@ -119,7 +119,7 @@ cargo run -p patent-forge -- scan .
   would leave the machine.
 - **Analysis manifest**: `patent-report.json` includes
   `analysis_manifest` = `{repo_merkle_root, corpus_sha256, corpus_entries,
-  forge_version, offline_mode}` — a chain-of-custody binding the report to
+forge_version, offline_mode}` — a chain-of-custody binding the report to
   the exact repo state, corpus and tool version.
 - **HTTP API** (`patent-forge serve [--host 127.0.0.1] [--port 8095]`):
   `GET /health`, `POST /api/v1/scan` (JSON body: `path`, optional

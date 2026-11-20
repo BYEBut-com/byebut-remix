@@ -25,8 +25,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth);
 
-const SIDECAR_URL =
-  process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+const SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 const ADMIN_KEY = process.env.BYEBUT_FACTCHECK_ADMIN_KEY || '';
 const PAID_SELF_SERVE = process.env.FACTCHECK_SELF_SERVE_PAID === 'on';
 const VALID_PLANS = new Set(['free', 'pro', 'business', 'enterprise']);

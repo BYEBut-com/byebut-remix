@@ -56,13 +56,7 @@ export function getLandingSessionId(): string {
   return getSessionId();
 }
 
-export type LandingEventAction =
-  | 'view'
-  | 'scroll'
-  | 'click'
-  | 'hover'
-  | 'form_submit'
-  | 'abandon';
+export type LandingEventAction = 'view' | 'scroll' | 'click' | 'hover' | 'form_submit' | 'abandon';
 
 export interface LandingMetrics {
   total_visitors: number;
@@ -161,21 +155,16 @@ export function useLandingAnalytics(segment?: string | null) {
   );
 
   /** Vista de sección (al hacer scroll a una nueva). */
-  const trackSectionView = useCallback(
-    (section: string) => track(section, 'view'),
-    [track]
-  );
+  const trackSectionView = useCallback((section: string) => track(section, 'view'), [track]);
 
   /** Click en CTA/botón — siempre se envía (conversiones importan). */
   const trackClick = useCallback(
-    (section: string, target?: string) =>
-      track(section, 'click', { metadata: { target } }),
+    (section: string, target?: string) => track(section, 'click', { metadata: { target } }),
     [track]
   );
 
   const trackFormSubmit = useCallback(
-    (section: string, form?: string) =>
-      track(section, 'form_submit', { metadata: { form } }),
+    (section: string, form?: string) => track(section, 'form_submit', { metadata: { form } }),
     [track]
   );
 
@@ -203,10 +192,9 @@ export function useLandingAnalytics(segment?: string | null) {
   const fetchRecommendations = useCallback(async (seg?: string | null) => {
     try {
       const qs = seg ? `?segment=${encodeURIComponent(seg)}` : '';
-      const res = await fetch(
-        buildApiUrl(`/api/v1/landing/intelligence/recommendations${qs}`),
-        { credentials: 'include' }
-      );
+      const res = await fetch(buildApiUrl(`/api/v1/landing/intelligence/recommendations${qs}`), {
+        credentials: 'include',
+      });
       if (!res.ok) return [];
       const data = await res.json();
       if (data?.success && Array.isArray(data.recommendations)) {
@@ -239,19 +227,16 @@ export function useLandingAnalytics(segment?: string | null) {
   );
 
   /** Conversión A/B (ej: click en CTA del hero). */
-  const trackAbConversion = useCallback(
-    async (testName: string) => {
-      try {
-        await anonPost('/api/v1/landing/intelligence/ab/convert', {
-          test_name: testName,
-          subject_id: getSubjectId(),
-        });
-      } catch {
-        // silencioso
-      }
-    },
-    []
-  );
+  const trackAbConversion = useCallback(async (testName: string) => {
+    try {
+      await anonPost('/api/v1/landing/intelligence/ab/convert', {
+        test_name: testName,
+        subject_id: getSubjectId(),
+      });
+    } catch {
+      // silencioso
+    }
+  }, []);
 
   return {
     track,

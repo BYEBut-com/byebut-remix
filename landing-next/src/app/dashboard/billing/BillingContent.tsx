@@ -433,9 +433,12 @@ export default function BillingContent() {
             <div className="flex items-center gap-3 border border-white/[0.08] rounded-lg p-4">
               <CreditCard className="w-8 h-8 text-emerald-500" />
               <div>
-                <p className="text-sm font-medium text-slate-200">Tarjeta administrada por Mercado Pago</p>
+                <p className="text-sm font-medium text-slate-200">
+                  Tarjeta administrada por Mercado Pago
+                </p>
                 <p className="text-xs text-slate-500">
-                  Tu suscripción se cobra con la tarjeta registrada en Mercado Pago. Para cambiarla, contactá a soporte.
+                  Tu suscripción se cobra con la tarjeta registrada en Mercado Pago. Para cambiarla,
+                  contactá a soporte.
                 </p>
               </div>
             </div>

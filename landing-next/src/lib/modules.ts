@@ -36,7 +36,9 @@ export function resolveModules({
 /** Versión client-safe de isInternalIDEUser: solo mira app_metadata.role.
  *  Los admins por INTERNAL_IDE_ADMIN_IDS no están en esa lista env client-side;
  *  siguen teniendo acceso por URL (el gate server-side los deja pasar). */
-export function isInternalAdminRole(user: { app_metadata?: Record<string, unknown> } | null): boolean {
+export function isInternalAdminRole(
+  user: { app_metadata?: Record<string, unknown> } | null
+): boolean {
   const role = user?.app_metadata?.role;
   return role === 'admin' || role === 'super_admin';
 }

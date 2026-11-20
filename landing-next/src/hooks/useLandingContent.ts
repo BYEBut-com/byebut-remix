@@ -75,8 +75,12 @@ export function useLandingContent(segment?: string | null, locale = 'es') {
   }, [seg, locale]);
 
   /** Campos de una sección concreta ({} si no existe). */
-  const get = (sectionId: string): Record<string, unknown> =>
-    content?.sections?.[sectionId] ?? {};
+  const get = (sectionId: string): Record<string, unknown> => content?.sections?.[sectionId] ?? {};
 
-  return { content, get, loaded, hasContent: !!content && Object.keys(content.sections).length > 0 };
+  return {
+    content,
+    get,
+    loaded,
+    hasContent: !!content && Object.keys(content.sections).length > 0,
+  };
 }

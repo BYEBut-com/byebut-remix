@@ -505,7 +505,8 @@ export default function WalletDashboardPage() {
           </div>
         ) : (
           <div className="text-center py-8 text-slate-500 text-sm">
-            Todavía no tenés movimientos. Cuando ganes recompensas o hagas staking van a aparecer acá.
+            Todavía no tenés movimientos. Cuando ganes recompensas o hagas staking van a aparecer
+            acá.
           </div>
         )}
       </div>

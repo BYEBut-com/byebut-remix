@@ -97,7 +97,8 @@ export function ReportsModule() {
         <div>
           <h3 className="font-semibold text-white">Reportes — Landing Intelligence</h3>
           <p className="text-xs text-slate-500">
-            Datos reales de navegación{metrics?.data_since
+            Datos reales de navegación
+            {metrics?.data_since
               ? ` desde ${new Date(metrics.data_since).toLocaleDateString()}`
               : ''}
           </p>
@@ -198,7 +199,10 @@ export function ReportsModule() {
               </thead>
               <tbody>
                 {abResults.map((r, i) => (
-                  <tr key={`${r.test_name}-${r.variant}-${i}`} className="border-b border-slate-800">
+                  <tr
+                    key={`${r.test_name}-${r.variant}-${i}`}
+                    className="border-b border-slate-800"
+                  >
                     <td className="py-2 pr-4 text-slate-300">{r.test_name}</td>
                     <td className="py-2 pr-4 text-slate-300">{r.variant}</td>
                     <td className="py-2 pr-4 text-slate-400">{r.assignments}</td>

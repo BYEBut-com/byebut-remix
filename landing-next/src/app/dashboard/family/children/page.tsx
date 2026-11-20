@@ -264,9 +264,7 @@ export default function ChildrenPage() {
 
   const handleDeleteDevice = async (device: ChildDevice) => {
     if (
-      !window.confirm(
-        `¿Eliminar "${device.device_name}"? Dejará de estar bajo control parental.`
-      )
+      !window.confirm(`¿Eliminar "${device.device_name}"? Dejará de estar bajo control parental.`)
     ) {
       return;
     }
@@ -331,8 +329,8 @@ export default function ChildrenPage() {
               <DialogHeader>
                 <DialogTitle>Vincular dispositivo de menor</DialogTitle>
                 <DialogDescription>
-                  En el dispositivo del menor, abrí la app ByeBut y generá el código de
-                  vinculación. Tiene validez de 15 minutos y se usa una sola vez.
+                  En el dispositivo del menor, abrí la app ByeBut y generá el código de vinculación.
+                  Tiene validez de 15 minutos y se usa una sola vez.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -572,7 +570,10 @@ export default function ChildrenPage() {
       </Card>
 
       {/* ── Controles parentales ─────────────────────────────────────────── */}
-      <Dialog open={controlsDevice !== null} onOpenChange={(open) => !open && setControlsDevice(null)}>
+      <Dialog
+        open={controlsDevice !== null}
+        onOpenChange={(open) => !open && setControlsDevice(null)}
+      >
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Controles parentales</DialogTitle>
@@ -586,9 +587,7 @@ export default function ChildrenPage() {
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-md border p-3">
                   <p className="text-xs text-muted-foreground">Estado</p>
-                  <p className="font-medium">
-                    {isPaused(controlsDevice) ? 'Pausado' : 'Activo'}
-                  </p>
+                  <p className="font-medium">{isPaused(controlsDevice) ? 'Pausado' : 'Activo'}</p>
                 </div>
                 <div className="rounded-md border p-3">
                   <p className="text-xs text-muted-foreground">Conectividad</p>

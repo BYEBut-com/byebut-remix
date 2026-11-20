@@ -190,7 +190,8 @@ describe('POST /api/v1/layer2/subscription/pay', () => {
 describe('POST /api/v1/layer2/bridge/settle-l1', () => {
   let app: Express;
   const testUserId = '11111111-1111-1111-1111-111111111111';
-  const testReceiptHash = 'BRIDGE_RECEIPT_11111111-1111-1111-1111-111111111111_1727700000_abcdef1234567890';
+  const testReceiptHash =
+    'BRIDGE_RECEIPT_11111111-1111-1111-1111-111111111111_1727700000_abcdef1234567890';
   const validEvmAddress = '0x1234567890123456789012345678901234567890';
 
   beforeEach(() => {
@@ -203,13 +204,11 @@ describe('POST /api/v1/layer2/bridge/settle-l1', () => {
   });
 
   it('rejects unauthenticated requests with 401', async () => {
-    const res = await request(app)
-      .post('/api/v1/layer2/bridge/settle-l1')
-      .send({
-        receipt_hash: testReceiptHash,
-        target_chain: 'base',
-        l1_recipient_address: validEvmAddress,
-      });
+    const res = await request(app).post('/api/v1/layer2/bridge/settle-l1').send({
+      receipt_hash: testReceiptHash,
+      target_chain: 'base',
+      l1_recipient_address: validEvmAddress,
+    });
 
     expect(res.status).toBe(401);
   });

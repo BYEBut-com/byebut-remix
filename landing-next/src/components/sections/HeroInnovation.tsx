@@ -217,15 +217,16 @@ export function HeroInnovation({
             : pill;
         })
       : baseCopy.proofPills,
-    impactBullets: Array.isArray(c.impactBullets) && (c.impactBullets as any[]).length > 0
-      ? (c.impactBullets as any[])
-          .filter((b) => b && typeof b === 'object')
-          .map((b, i) => ({
-            title: str(b.title) ?? baseCopy.impactBullets[i]?.title ?? '',
-            desc: str(b.desc) ?? str(b.description) ?? baseCopy.impactBullets[i]?.desc ?? '',
-          }))
-          .filter((b) => b.title)
-      : baseCopy.impactBullets,
+    impactBullets:
+      Array.isArray(c.impactBullets) && (c.impactBullets as any[]).length > 0
+        ? (c.impactBullets as any[])
+            .filter((b) => b && typeof b === 'object')
+            .map((b, i) => ({
+              title: str(b.title) ?? baseCopy.impactBullets[i]?.title ?? '',
+              desc: str(b.desc) ?? str(b.description) ?? baseCopy.impactBullets[i]?.desc ?? '',
+            }))
+            .filter((b) => b.title)
+        : baseCopy.impactBullets,
   };
 
   return (

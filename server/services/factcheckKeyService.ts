@@ -10,8 +10,7 @@
 import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
 
-const SIDECAR_URL =
-  process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+const SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 const ADMIN_KEY = process.env.BYEBUT_FACTCHECK_ADMIN_KEY || '';
 
 export const FC_SUB_PREFIX = 'fcsub_';

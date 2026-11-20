@@ -53,12 +53,7 @@ router.post('/feedback', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const data = await requestPredictionSidecar(
-      'post',
-      '/api/v1/predictions/feedback',
-      body,
-      1500
-    );
+    const data = await requestPredictionSidecar('post', '/api/v1/predictions/feedback', body, 1500);
 
     return res.json(data);
   } catch (error) {

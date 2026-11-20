@@ -73,7 +73,9 @@ describe('Layer 2 Wallet (off-chain atomic ledger)', () => {
     return null;
   };
 
-  const mockBaseTables = (opts: { walletExists?: boolean; recipientUserId?: string | null } = {}) => {
+  const mockBaseTables = (
+    opts: { walletExists?: boolean; recipientUserId?: string | null } = {}
+  ) => {
     (supabaseAdmin.from as any).mockImplementation((table: string) => {
       const base = walletTableMock(table, opts);
       if (base) return base;
@@ -222,10 +224,7 @@ describe('Layer 2 Wallet (off-chain atomic ledger)', () => {
       ]);
 
       expect(supabaseAdmin.rpc).toHaveBeenCalledTimes(2);
-      expect(supabaseAdmin.rpc).toHaveBeenCalledWith(
-        'wallet_transfer_atomic',
-        expect.anything()
-      );
+      expect(supabaseAdmin.rpc).toHaveBeenCalledWith('wallet_transfer_atomic', expect.anything());
       // En este mock ambas fallan por saldo; en producción el lock garantiza
       // que a lo sumo UNA de dos transfers que juntas exceden el saldo pase.
       expect([r1.status, r2.status]).toEqual([400, 400]);

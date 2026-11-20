@@ -2004,7 +2004,9 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
           });
           console.log(
             `[MercadoPago] ✅ FactCheck ${fcRef.plan} key ${
-              'alreadyProvisioned' in prov && prov.alreadyProvisioned ? 'already active' : 'provisioned'
+              'alreadyProvisioned' in prov && prov.alreadyProvisioned
+                ? 'already active'
+                : 'provisioned'
             } for user ${fcRef.userId}`
           );
         } else if (record.status === 'refunded' || record.status === 'cancelled') {

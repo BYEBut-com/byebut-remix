@@ -135,7 +135,6 @@ function CarbonDashboardContent() {
         <Card className="border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
           <CardContent className="pt-6">
             <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
-
           </CardContent>
         </Card>
       )}
@@ -180,7 +179,6 @@ function CarbonDashboardContent() {
     </div>
   );
 }
-
 
 export default function CarbonPage() {
   return (

@@ -12,11 +12,24 @@
         "ctaHref": "/signup",
         "cardTitle": "Tu Mejor Versión",
         "cardTagline": "Explora opciones para una vida digital equilibrada",
-        "proofPills": ["Enfoque y Claridad Mental", "Tiempo para tus prioridades", "Privacidad como prioridad"],
+        "proofPills": [
+          "Enfoque y Claridad Mental",
+          "Tiempo para tus prioridades",
+          "Privacidad como prioridad"
+        ],
         "impactBullets": [
-          { "title": "Tiempo para lo que Amás", "desc": "Dedicate a tus pasiones con total presencia y satisfacción." },
-          { "title": "Energía y Enfoque Constante", "desc": "Lográ tus objetivos diarios con serenidad y entusiasmo." },
-          { "title": "Acceso Instantáneo", "desc": "Comenzá en un minuto y descubrí los beneficios hoy mismo." }
+          {
+            "title": "Tiempo para lo que Amás",
+            "desc": "Dedicate a tus pasiones con total presencia y satisfacción."
+          },
+          {
+            "title": "Energía y Enfoque Constante",
+            "desc": "Lográ tus objetivos diarios con serenidad y entusiasmo."
+          },
+          {
+            "title": "Acceso Instantáneo",
+            "desc": "Comenzá en un minuto y descubrí los beneficios hoy mismo."
+          }
         ]
       }
     },
@@ -31,11 +44,24 @@
         "ctaHref": "/signup?plan=trial-7&segment=families",
         "cardTitle": "Bienestar en Cada Momento",
         "cardTagline": "Herramientas para el bienestar digital cotidiano",
-        "proofPills": ["Rutinas digitales más conscientes", "Hábitos saludables para el hogar", "Privacidad como prioridad"],
+        "proofPills": [
+          "Rutinas digitales más conscientes",
+          "Hábitos saludables para el hogar",
+          "Privacidad como prioridad"
+        ],
         "impactBullets": [
-          { "title": "Más tiempo para compartir", "desc": "Explora opciones para priorizar cenas, proyectos y pasatiempos." },
-          { "title": "Armonía y Equilibrio Natural", "desc": "Acuerdos fluidos que cuidan la energía de toda la familia." },
-          { "title": "Privacidad desde el diseño", "desc": "Conoce cómo ByeBut aborda la seguridad y el control de datos." }
+          {
+            "title": "Más tiempo para compartir",
+            "desc": "Explora opciones para priorizar cenas, proyectos y pasatiempos."
+          },
+          {
+            "title": "Armonía y Equilibrio Natural",
+            "desc": "Acuerdos fluidos que cuidan la energía de toda la familia."
+          },
+          {
+            "title": "Privacidad desde el diseño",
+            "desc": "Conoce cómo ByeBut aborda la seguridad y el control de datos."
+          }
         ]
       }
     },
@@ -50,11 +76,24 @@
         "ctaHref": "/contact?type=enterprise",
         "cardTitle": "Ventaja Competitiva",
         "cardTagline": "Opciones para equipos y organizaciones",
-        "proofPills": ["Herramientas para el foco", "Bienestar en el trabajo", "Controles de privacidad"],
+        "proofPills": [
+          "Herramientas para el foco",
+          "Bienestar en el trabajo",
+          "Controles de privacidad"
+        ],
         "impactBullets": [
-          { "title": "Foco Profundo Continuo", "desc": "Proyectos completados con mayor velocidad y máxima precisión." },
-          { "title": "Bienestar que Multiplica", "desc": "Equipos energizados que impulsan el crecimiento del negocio." },
-          { "title": "Indicadores de Éxito", "desc": "Claridad total en el retorno de inversión y satisfacción laboral." }
+          {
+            "title": "Foco Profundo Continuo",
+            "desc": "Proyectos completados con mayor velocidad y máxima precisión."
+          },
+          {
+            "title": "Bienestar que Multiplica",
+            "desc": "Equipos energizados que impulsan el crecimiento del negocio."
+          },
+          {
+            "title": "Indicadores de Éxito",
+            "desc": "Claridad total en el retorno de inversión y satisfacción laboral."
+          }
         ]
       }
     },
@@ -69,11 +108,24 @@
         "ctaHref": "/contact?type=schools&plan=schools-pilot",
         "cardTitle": "Innovación en el Aula",
         "cardTagline": "Recursos para comunidades educativas",
-        "proofPills": ["Participación en el aula", "Hábitos digitales saludables", "Entornos con controles"],
+        "proofPills": [
+          "Participación en el aula",
+          "Hábitos digitales saludables",
+          "Entornos con controles"
+        ],
         "impactBullets": [
-          { "title": "Concentración Inspirada", "desc": "Estudiantes enfocados en explorar, crear y aprender." },
-          { "title": "Facilidad Docente", "desc": "Clases dinámicas que potencian el talento de cada educador." },
-          { "title": "Adopción Inmediata", "desc": "Implementación simple y elegante en toda la comunidad educativa." }
+          {
+            "title": "Concentración Inspirada",
+            "desc": "Estudiantes enfocados en explorar, crear y aprender."
+          },
+          {
+            "title": "Facilidad Docente",
+            "desc": "Clases dinámicas que potencian el talento de cada educador."
+          },
+          {
+            "title": "Adopción Inmediata",
+            "desc": "Implementación simple y elegante en toda la comunidad educativa."
+          }
         ]
       }
     },
@@ -91,12 +143,30 @@
       "segment": "*",
       "fields": {
         "faqs": [
-          { "q": "¿ByeBut es gratis?", "a": "Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas según el segmento (familia, escuela, empresa). Los precios vigentes están en la sección de planes de esta página." },
-          { "q": "¿Mis datos quedan en servidores de ByeBut?", "a": "No para lo esencial. ByeBut está pensado para correr en tu propio dispositivo: las reglas, los hábitos y la información básica no se suben a servidores centralizados. Si usás funciones de cuenta o nube, te mostramos exactamente qué se almacena antes de activarlas." },
-          { "q": "¿Sirve para más que familias?", "a": "Sí. La misma lógica de bienestar digital aplica a escuelas, empresas, organismos públicos y otros contextos. Cada segmento tiene su propia landing con casos de uso específicos." },
-          { "q": "¿Cómo funciona el programa de referidos?", "a": "Al crear tu cuenta recibís un link único. Cada persona que se registre con tu link queda asociada a tu cuenta y los beneficios se acreditan en tu panel de referidos. Los detalles de tiers y recompensas están siempre visibles en tu dashboard." },
-          { "q": "¿Puedo cancelar cuando quiera?", "a": "Sí. No hay permanencia forzada ni contratos anuales obligatorios en los planes estándar. Las condiciones específicas de cada plan están en la página de precios y en los términos de servicio." },
-          { "q": "¿Qué pasa con los dispositivos de chicos o empleados?", "a": "ByeBut trabaja con acuerdos explícitos: cada persona ve las reglas, puede proponer cambios y el progreso es visible para todos los involucrados. No es una herramienta de vigilancia oculta." }
+          {
+            "q": "¿ByeBut es gratis?",
+            "a": "Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas según el segmento (familia, escuela, empresa). Los precios vigentes están en la sección de planes de esta página."
+          },
+          {
+            "q": "¿Mis datos quedan en servidores de ByeBut?",
+            "a": "No para lo esencial. ByeBut está pensado para correr en tu propio dispositivo: las reglas, los hábitos y la información básica no se suben a servidores centralizados. Si usás funciones de cuenta o nube, te mostramos exactamente qué se almacena antes de activarlas."
+          },
+          {
+            "q": "¿Sirve para más que familias?",
+            "a": "Sí. La misma lógica de bienestar digital aplica a escuelas, empresas, organismos públicos y otros contextos. Cada segmento tiene su propia landing con casos de uso específicos."
+          },
+          {
+            "q": "¿Cómo funciona el programa de referidos?",
+            "a": "Al crear tu cuenta recibís un link único. Cada persona que se registre con tu link queda asociada a tu cuenta y los beneficios se acreditan en tu panel de referidos. Los detalles de tiers y recompensas están siempre visibles en tu dashboard."
+          },
+          {
+            "q": "¿Puedo cancelar cuando quiera?",
+            "a": "Sí. No hay permanencia forzada ni contratos anuales obligatorios en los planes estándar. Las condiciones específicas de cada plan están en la página de precios y en los términos de servicio."
+          },
+          {
+            "q": "¿Qué pasa con los dispositivos de chicos o empleados?",
+            "a": "ByeBut trabaja con acuerdos explícitos: cada persona ve las reglas, puede proponer cambios y el progreso es visible para todos los involucrados. No es una herramienta de vigilancia oculta."
+          }
         ]
       }
     },
