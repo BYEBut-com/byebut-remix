@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-20T12:18:56.980Z",
+  "generated_at": "2026-11-20T13:01:18.650Z",
   "summary": {
-    "express_routes": 2267,
+    "express_routes": 2275,
     "next_api_routes": 83,
     "frontend_api_calls": 153,
     "frontend_calls_missing_backend": 1,
-    "express_routes_uncalled_by_frontend": 1982,
+    "express_routes_uncalled_by_frontend": 1990,
     "env_vars_missing": 293,
-    "env_vars_default_only": 294,
-    "rust_orphan_items_total": 7543
+    "env_vars_default_only": 295,
+    "rust_orphan_items_total": 7546
   },
   "express_routes": [
     {
@@ -9913,6 +9913,26 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/autonomous-rust/smoke",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/autonomous-rust/smoke/last",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/autonomous-rust/missions",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/autonomous-rust/mission/:name",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/autonomous-rust/execute",
       "file": "server/routes/autonomous-rust.ts"
     },
@@ -10074,6 +10094,26 @@
     {
       "method": "GET",
       "path": "/api/autonomous-rust/contracts",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/smoke",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/smoke/last",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/missions",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/mission/:name",
       "file": "server/routes/autonomous-rust.ts"
     },
     {
@@ -13377,11 +13417,14 @@
       "/api/v1/subagents/execute",
       "/api/v1/subagents/goal",
       "/api/v1/subagents/guardian/briefing",
+      "/api/v1/subagents/mission/{name}",
+      "/api/v1/subagents/missions",
       "/api/v1/subagents/pipeline",
       "/api/v1/subagents/reload-dataset",
       "/api/v1/subagents/repair-approvals",
       "/api/v1/subagents/repair-approvals/{id}/decision",
       "/api/v1/subagents/smoke",
+      "/api/v1/subagents/smoke/last",
       "/api/v1/subagents/strategy",
       "/api/v1/subagents/tasks",
       "/api/v1/subagents/tasks/{task_id}",
@@ -13795,8 +13838,8 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 56,
-      "proxied_paths": 25,
+      "rust_routes": 59,
+      "proxied_paths": 29,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/capabilities",
@@ -13819,10 +13862,10 @@
         "/api/v1/subagents/event-reactor",
         "/api/v1/subagents/events",
         "/api/v1/subagents/goal",
+        "/api/v1/subagents/mission/{name}",
         "/api/v1/subagents/pipeline",
         "/api/v1/subagents/repair-approvals",
         "/api/v1/subagents/repair-approvals/{id}/decision",
-        "/api/v1/subagents/smoke",
         "/api/v1/subagents/strategy",
         "/api/v1/subagents/tasks/{task_id}",
         "/api/v1/subagents/tasks/{task_id}/stream",
@@ -15657,8 +15700,8 @@
       "orphan_count": 544
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1021,
-      "wired_in_main_or_lib": 125,
+      "total_public_items": 1028,
+      "wired_in_main_or_lib": 129,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -16461,7 +16504,7 @@
           "file": "rust-autonomous-sidecar/src/database_patterns.rs"
         }
       ],
-      "orphan_count": 617
+      "orphan_count": 620
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -23867,6 +23910,16 @@
         ]
       },
       {
+        "name": "BYEBUT_SMOKE_INTERVAL_SECS",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "DATASET_REFRESH_SECS",
         "defined_in": null,
         "files": [
@@ -25941,7 +25994,7 @@
         ]
       }
     ],
-    "total_refs": 673,
+    "total_refs": 674,
     "total_defined": 146
   }
 }

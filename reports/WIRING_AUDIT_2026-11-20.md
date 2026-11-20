@@ -4,13 +4,13 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 2267 |
+| Rutas Express relevadas | 2275 |
 | Llamadas API desde frontend | 153 |
 | **Frontend → backend FALTANTE** | **1** |
-| Rutas Express sin caller frontend | 1982 |
+| Rutas Express sin caller frontend | 1990 |
 | **Env vars referenciadas sin definir** | **293** |
-| Env vars solo con default | 294 |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7543 |
+| Env vars solo con default | 295 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7546 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -57,7 +57,7 @@
   - `/api/v1/co2/calculate-savings`
 
 ### rust-autonomous-sidecar (:8084)
-- Rutas Rust: 56 | Proxied paths: 25
+- Rutas Rust: 59 | Proxied paths: 29
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/v1/architecture/patterns`
@@ -148,7 +148,7 @@
 ### rust-sidecar-core: 544/648 items no referenciados en main.rs/lib.rs
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 617/1021 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 620/1028 items no referenciados en main.rs/lib.rs
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
 ### rust-media-sidecar: 46/109 items no referenciados en main.rs/lib.rs
@@ -248,7 +248,7 @@
 - `DB_HOS` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
 - `DB_POR` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
 
-### Con default (informativo, 294)
+### Con default (informativo, 295)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts

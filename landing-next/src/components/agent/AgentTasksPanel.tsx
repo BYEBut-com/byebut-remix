@@ -54,6 +54,25 @@ export function AgentTasksPanel() {
   const [agentsError, setAgentsError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [fast, setFast] = useState(false);
+  const [smoke, setSmoke] = useState<{
+    passed: number;
+    failed: number;
+    results: { agent: string; ok: boolean; wall_ms?: number; error?: string | null }[];
+  } | null>(null);
+  const [smokeLoading, setSmokeLoading] = useState(false);
+
+  const runSmoke = async () => {
+    setSmokeLoading(true);
+    try {
+      const res = await authenticatedFetch('/api/v1/autonomous-rust/smoke', { method: 'POST' });
+      const data = await res.json();
+      setSmoke(data);
+    } catch {
+      setSmoke({ passed: 0, failed: -1, results: [] });
+    } finally {
+      setSmokeLoading(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -228,6 +247,49 @@ export function AgentTasksPanel() {
               {isSubmitting ? 'Enviando…' : isRunning ? 'Ejecutando…' : 'Delegar agente'}
             </button>
           </div>
+        </div>
+
+        {/* Smoke de wiring: sondas mínimas por agente delegates_http */}
+        <div className="flex items-center gap-3 border-t border-white/5 pt-3">
+          <button
+            onClick={runSmoke}
+            disabled={smokeLoading}
+            className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+            title="Ejecuta una sonda mínima por cada agente que delega HTTP — detecta wiring roto (sidecar caído, params no forwardeados)"
+          >
+            {smokeLoading ? 'Testeando wiring…' : '🔌 Test wiring'}
+          </button>
+          {smoke && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              {smoke.failed === -1 ? (
+                <span className="text-red-300">No se pudo correr el smoke</span>
+              ) : (
+                <>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 font-medium ${
+                      smoke.failed === 0
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : 'border-red-500/30 bg-red-500/10 text-red-300'
+                    }`}
+                  >
+                    {smoke.failed === 0 ? '✅' : '❌'} {smoke.passed}/{smoke.passed + smoke.failed}{' '}
+                    wiring OK
+                  </span>
+                  {smoke.results
+                    .filter((r) => !r.ok)
+                    .map((r) => (
+                      <span
+                        key={r.agent}
+                        className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-red-300"
+                        title={r.error ?? ''}
+                      >
+                        {r.agent}
+                      </span>
+                    ))}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {error && (

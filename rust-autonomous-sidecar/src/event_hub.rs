@@ -417,6 +417,37 @@ pub fn publish_agent_completed(
     }
 }
 
+/// Publica un `AgentEvent` arbitrario (no `agent.completed`): dispatch
+/// local al hub + XADD al stream si REDIS_URL está definido. Mismo
+/// contrato fire-and-forget que `publish_agent_completed` — nunca
+/// bloquea al caller. Usado por el smoke scheduler (`smoke.completed`)
+/// y cualquier publicador de eventos de infraestructura.
+pub fn publish_custom(event: AgentEvent) {
+    let events = init();
+    events.hub.dispatch(&event);
+    if let Ok(redis_url) = std::env::var("REDIS_URL") {
+        if !redis_url.trim().is_empty() {
+            let url = redis_url;
+            tokio::spawn(async move {
+                match tokio::time::timeout(
+                    std::time::Duration::from_secs(5),
+                    events::publish(&url, &event),
+                )
+                .await
+                {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => {
+                        tracing::debug!("event bus: XADD custom failed (non-blocking): {}", e)
+                    }
+                    Err(_) => {
+                        tracing::debug!("event bus: XADD custom timeout 5s (non-blocking)")
+                    }
+                }
+            });
+        }
+    }
+}
+
 /// Percentiles reales sobre las muestras observadas (nearest-rank).
 /// Devuelve (p50, p95, p99) en ms; `None` si no hay muestras — nunca
 /// se inventa un número para agentes sin datos.
