@@ -184,6 +184,11 @@ const nextConfig = {
       process.env.RUST_SIDECAR_CORE_URL ||
       'http://127.0.0.1:8091'
     ).replace(/\/$/, '');
+    const llmSidecarUrl = (
+      process.env.LLM_SIDECAR_URL ||
+      process.env.NEXT_PUBLIC_LLM_SIDECAR_URL ||
+      'http://127.0.0.1:8092'
+    ).replace(/\/$/, '');
 
     return [
       // ── AEO: Markdown para agentes ──────────────────────────────────────
@@ -272,6 +277,12 @@ const nextConfig = {
       {
         source: '/api/speech/:path*',
         destination: `${backendUrl}/api/speech/:path*`,
+      },
+      // rust-llm-sidecar (:8092) — guía conversacional del concierge.
+      // /api/llm/chat → sidecar /api/chat (protocolo Ollama).
+      {
+        source: '/api/llm/:path*',
+        destination: `${llmSidecarUrl}/api/:path*`,
       },
       {
         source: '/api/media/:path*',

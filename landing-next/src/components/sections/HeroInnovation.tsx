@@ -9,6 +9,7 @@
  */
 
 import Link from 'next/link';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { HeroQuantumCanvas } from './HeroQuantumCanvas';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import { ArrowRight, ShieldCheck, Sparkles, Star, Trophy, Clock } from 'lucide-react';
@@ -131,8 +132,8 @@ const ASPIRATIONAL_COPY: Record<
     headline: 'TU TIEMPO VALE ORO. DISFRUTALO AL MÁXIMO.',
     subtitle:
       'Elegí una relación positiva y consciente con tus dispositivos. Más energía para tus metas, serenidad diaria y el poder de decidir dónde enfocas tu vida.',
-    cta: 'Acceder Ahora sin Costo',
-    ctaHref: '/signup',
+    cta: 'Acceder',
+    ctaHref: '/auth?mode=login',
     proofPills: [
       { icon: Star, text: 'Enfoque y Claridad Mental' },
       { icon: Clock, text: 'Tiempo para tus prioridades' },
@@ -157,14 +158,7 @@ const ASPIRATIONAL_COPY: Record<
   },
 };
 
-export function HeroInnovation({
-  segment,
-  predictorSuggestion,
-  predictorBasis,
-  predictorLoading,
-  predictorFallback,
-  content,
-}: HeroInnovationProps) {
+export function HeroInnovation({ segment, content }: HeroInnovationProps) {
   const baseCopy =
     segment && !['families', 'enterprise', 'schools'].includes(segment)
       ? {
@@ -229,6 +223,15 @@ export function HeroInnovation({
         : baseCopy.impactBullets,
   };
 
+  // Visitante sin segmento: hero limpio y centrado, sin card lateral.
+  // La card de "soluciones para explorar" solo aparece cuando el usuario
+  // ya eligió un contexto (segment) — contenido personalizado, no genérico.
+  const hasSegment = !!segment;
+
+  const openAuthModal = (mode: 'login' | 'register') => {
+    window.dispatchEvent(new CustomEvent('byebut:open-auth', { detail: { mode } }));
+  };
+
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#070A12] text-white pt-24 pb-16 lg:pt-32 lg:pb-24">
       {/* Background Quantum Particle simulation */}
@@ -250,7 +253,9 @@ export function HeroInnovation({
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Column: Aspiración y Monetización */}
-          <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
+          <div
+            className={`${hasSegment ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-8 text-center ${hasSegment ? 'lg:text-left' : 'lg:text-center'}`}
+          >
             {/* Pill Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.05] border border-white/10 backdrop-blur-xl shadow-lg">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -265,14 +270,26 @@ export function HeroInnovation({
             </h1>
 
             {/* Subtitle */}
-            <p className="text-lg sm:text-xl text-slate-300 font-light leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            <p
+              className={`text-lg sm:text-xl text-slate-300 font-light leading-relaxed max-w-2xl ${hasSegment ? 'mx-auto lg:mx-0' : 'mx-auto'}`}
+            >
               {copy.subtitle}
             </p>
 
             {/* CTA & Trust */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <div
+              className={`pt-2 flex flex-col sm:flex-row items-center ${hasSegment ? 'justify-center lg:justify-start' : 'justify-center'} gap-4`}
+            >
               <VolumetricCTAButton
                 href={copy.ctaHref}
+                onClick={
+                  !hasSegment
+                    ? (e: ReactMouseEvent<HTMLAnchorElement>) => {
+                        e.preventDefault();
+                        openAuthModal('login');
+                      }
+                    : undefined
+                }
                 variant={
                   segment === 'enterprise' ? 'purple' : segment === 'schools' ? 'cyan' : 'emerald'
                 }
@@ -303,77 +320,53 @@ export function HeroInnovation({
                 );
               })}
             </div>
-
-            <div className="min-h-12" aria-live="polite">
-              {predictorLoading ? (
-                <p className="text-xs text-slate-400">
-                  Consultando sugerencias para este contexto…
-                </p>
-              ) : predictorSuggestion ? (
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
-                    Sugerencia contextual
-                  </p>
-                  <p className="mt-1 text-sm text-slate-200">{predictorSuggestion}</p>
-                  {predictorFallback && (
-                    <p className="mt-1 text-xs text-slate-400">
-                      Orientación local por segmento; la sugerencia automática no respondió.
-                    </p>
-                  )}
-                  {!predictorFallback && predictorBasis && (
-                    <p className="mt-1 text-xs text-slate-400">
-                      {predictorBasis === 'segment_rules_unvalidated'
-                        ? 'Regla cualitativa por segmento; aún no validada con datos de uso.'
-                        : predictorBasis === 'real_engagement_data'
-                          ? 'Basado en eventos reales de navegación de visitantes.'
-                          : 'Guía general sin analíticas de visitas o conversiones.'}
-                    </p>
-                  )}
-                </div>
-              ) : null}
-            </div>
           </div>
 
-          {/* Right Column: Visual Transformation Showcase */}
-          <div className="lg:col-span-5">
-            <div className="relative p-1 rounded-3xl bg-gradient-to-b from-white/15 via-white/5 to-transparent backdrop-blur-2xl shadow-[0_0_60px_rgba(0,0,0,0.8)] border border-white/10">
-              <div className="p-8 sm:p-10 rounded-[22px] bg-[#0A0E1A]/90 space-y-6">
-                <div className="border-b border-white/10 pb-5">
-                  <div className="text-xs font-mono uppercase tracking-widest text-emerald-400 mb-1">
-                    SOLUCIONES PARA EXPLORAR
-                  </div>
-                  <h3 className="text-2xl font-bold text-white tracking-tight">{copy.cardTitle}</h3>
-                  <p className="text-xs text-slate-400">{copy.cardTagline}</p>
-                </div>
-
-                <div className="space-y-4">
-                  {copy.impactBullets.map((bullet, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/15 transition-all duration-300 group"
-                    >
-                      <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
-                        {bullet.title}
-                      </div>
-                      <div className="text-xs text-slate-400 mt-1 leading-relaxed">
-                        {bullet.desc}
-                      </div>
+          {/* Right Column: solo cuando hay segmento elegido — contenido
+              personalizado, no tarjeta genérica para el visitante nuevo. */}
+          {hasSegment && (
+            <div className="lg:col-span-5">
+              <div className="relative p-1 rounded-3xl bg-gradient-to-b from-white/15 via-white/5 to-transparent backdrop-blur-2xl shadow-[0_0_60px_rgba(0,0,0,0.8)] border border-white/10">
+                <div className="p-8 sm:p-10 rounded-[22px] bg-[#0A0E1A]/90 space-y-6">
+                  <div className="border-b border-white/10 pb-5">
+                    <div className="text-xs font-mono uppercase tracking-widest text-emerald-400 mb-1">
+                      SOLUCIONES PARA EXPLORAR
                     </div>
-                  ))}
-                </div>
+                    <h3 className="text-2xl font-bold text-white tracking-tight">
+                      {copy.cardTitle}
+                    </h3>
+                    <p className="text-xs text-slate-400">{copy.cardTagline}</p>
+                  </div>
 
-                <div className="pt-2 text-center">
-                  <Link
-                    href={copy.ctaHref}
-                    className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 tracking-wide uppercase inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <span>Descubrir todos los beneficios</span>
-                    <span>→</span>
-                  </Link>
+                  <div className="space-y-4">
+                    {copy.impactBullets.map((bullet, idx) => (
+                      <div
+                        key={idx}
+                        className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/15 transition-all duration-300 group"
+                      >
+                        <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                          {bullet.title}
+                        </div>
+                        <div className="text-xs text-slate-400 mt-1 leading-relaxed">
+                          {bullet.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 text-center">
+                    <Link
+                      href={copy.ctaHref}
+                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 tracking-wide uppercase inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>Descubrir todos los beneficios</span>
+                      <span>→</span>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

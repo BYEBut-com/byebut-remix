@@ -194,11 +194,11 @@ function SignupContent() {
   return (
     <div className="min-h-screen bg-[#050811] text-slate-100 flex flex-col justify-between relative overflow-hidden font-sans">
       <div
-        className="absolute -top-40 -right-40 w-96 h-96 rounded-full blur-3xl pointer-events-none animate-pulse"
+        className="absolute -top-40 -right-40 w-96 h-96 rounded-full blur-3xl pointer-events-none"
         style={{ backgroundColor: COLORS.primary, opacity: 0.16 }}
       />
       <div
-        className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full blur-3xl pointer-events-none animate-pulse delay-1000"
+        className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full blur-3xl pointer-events-none"
         style={{ backgroundColor: COLORS.accent, opacity: 0.16 }}
       />
       <div
@@ -475,7 +475,7 @@ function SignupContent() {
             <button
               type="submit"
               disabled={actionLoading || rustLoading}
-              className="w-full mt-2 py-3 bg-orange-500 hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1322] text-white text-sm font-bold rounded-xl shadow-lg shadow-orange-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+              className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1322] text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading || rustLoading ? (
                 <>

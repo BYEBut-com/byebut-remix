@@ -32,7 +32,7 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
     {
       tag: 'Privacidad Absoluta',
       headline: 'Tus datos son sagrados.',
-      body: 'ByeBut procesa hábitos y tiempos de forma local e inviolable. Cero lectura de mensajes, cero cámaras, cero invasión.',
+      body: 'ByeBut procesa hábitos y tiempos en el dispositivo. No lee mensajes, no usa cámaras, no sube tu historial a ningún servidor.',
       stat: { value: '100%', label: 'Protección local' },
       accent: '#10B981',
     },
@@ -139,7 +139,7 @@ export function BenefitsPremium({ segment, content }: BenefitsPremiumProps) {
     title: str(content?.title) ?? 'INGENIERÍA PARA TU TRANQUILIDAD',
     subtitle:
       str(content?.subtitle) ??
-      'Beneficios concretos diseñados para integrarse sin esfuerzo en tu rutina diaria.',
+      'Beneficios concretos, verificables y diseñados para integrarse sin fricción en tu rutina.',
   };
 
   useEffect(() => {

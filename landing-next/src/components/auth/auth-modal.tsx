@@ -191,10 +191,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#1A5F1A]/40 bg-[#161B22] p-6 text-slate-100 shadow-2xl animate-in zoom-in-95 duration-200 sm:p-8">
+      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#059669]/40 bg-[#0E1424] p-6 text-slate-100 shadow-2xl animate-in zoom-in-95 duration-200 sm:p-8">
         {/* Glow corner */}
-        <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#238636]/20 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#C9A227]/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#10B981]/20 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#2DD4BF]/10 rounded-full blur-2xl pointer-events-none" />
 
         {/* Close Button */}
         <button
@@ -209,8 +209,8 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           <div className="flex justify-center mb-2">
             <Logo variant="icon" size={36} theme="dark" />
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#059669]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#2DD4BF]" />
             {authMode === 'login'
               ? 'Bienvenido de nuevo'
               : authMode === 'register'
@@ -249,8 +249,8 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                     onClick={() => setUserType(type)}
                     className={`min-h-[88px] rounded-2xl border p-3 text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-[#173C2A] border-[#10B981] text-white shadow-[0_0_0_1px_rgba(16,185,129,.15)]'
-                        : 'bg-[#0D1117] border-slate-800 text-slate-400 hover:border-slate-600 hover:bg-[#111820]'
+                        ? 'bg-[#0B3527] border-[#10B981] text-white shadow-[0_0_0_1px_rgba(16,185,129,.15)]'
+                        : 'bg-[#0A0F1E] border-slate-800 text-slate-400 hover:border-slate-600 hover:bg-[#131B2E]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -258,7 +258,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                         className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-[#10B981]/15' : 'bg-white/5'}`}
                       >
                         <Icon
-                          className={`h-4 w-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`}
+                          className={`h-4 w-4 ${isSelected ? 'text-[#2DD4BF]' : 'text-slate-500'}`}
                         />
                       </span>
                       {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
@@ -289,7 +289,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 <div className="w-full border-t border-slate-800"></div>
               </div>
               <div className="relative flex justify-center text-[11px]">
-                <span className="px-2 bg-[#161B22] text-slate-500 font-medium">
+                <span className="px-2 bg-[#0E1424] text-slate-500 font-medium">
                   o con tu correo
                 </span>
               </div>
@@ -328,7 +328,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...loginForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -360,7 +360,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full pl-9 pr-9 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-9 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...loginForm.register('password')}
                   disabled={actionLoading}
                 />
@@ -386,7 +386,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Iniciando...' : 'Iniciar Sesión'}
             </button>
@@ -406,7 +406,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type="text"
                   placeholder="Ej. Juan Pérez"
                   autoComplete="name"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...registerForm.register('fullName')}
                   disabled={actionLoading}
                 />
@@ -426,7 +426,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...registerForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -446,7 +446,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Mínimo 8 caracteres"
                   autoComplete="new-password"
-                  className="w-full pl-9 pr-9 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-9 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...registerForm.register('password')}
                   disabled={actionLoading}
                 />
@@ -487,7 +487,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Creando cuenta...' : 'Crear Cuenta Gratis'}
             </button>
@@ -505,7 +505,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                   {...forgotForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -520,7 +520,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Enviando...' : 'Enviar Enlace'}
             </button>
