@@ -8,9 +8,9 @@
  * (/factcheck) llama este endpoint vía NEXT_PUBLIC_API_URL; la verificación
  * en sí sigue yendo al sidecar :8087.
  *
- * Post-pago: el webhook de Mercado Pago debe activar la key del plan
- * (external_reference `fcsub_<plan>_<userId>`). Pendiente: auto-provisión
- * en el webhook — hoy la activación es manual vía admin keys del sidecar.
+ * Post-pago: los handlers de webhook de Mercado Pago provisionan o revocan
+ * la key de FactCheck según el estado de la suscripción. El checkout inicia
+ * el alta de preapproval; no confirma por sí mismo un pago aprobado.
  */
 
 import { Router, Response } from 'express';

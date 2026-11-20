@@ -46,8 +46,7 @@ const FACTCHECK_BASE_URL = (
 ).replace(/\/+$/, '');
 const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
 // El checkout de planes pagos vive en Express (Mercado Pago), no en el sidecar.
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? FACTCHECK_BASE_URL).replace(/\/+$/, '');
-const CHECKOUT_URL = `${API_BASE_URL}/api/v1/factcheck/billing/checkout`;
+const CHECKOUT_URL = '/api/v1/factcheck/billing/checkout';
 
 // ============================================================
 // Tipos de la respuesta de la API (docs/FACTCHECK_API.md)
@@ -313,6 +312,7 @@ export default function FactCheckLanding() {
     try {
       const res = await fetch(CHECKOUT_URL, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan }),
       });
@@ -322,7 +322,7 @@ export default function FactCheckLanding() {
         return;
       }
       setCheckoutError(
-        'El endpoint de billing no devolvió checkout_url. Escribinos y lo activamos manual.'
+        'El servidor no pudo iniciar el checkout. Intentá nuevamente o contactá a soporte.'
       );
     } catch {
       setCheckoutError('No se pudo iniciar el checkout. Escribinos a support@byebut.com.');
