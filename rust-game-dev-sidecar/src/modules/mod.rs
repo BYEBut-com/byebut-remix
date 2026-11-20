@@ -10,6 +10,7 @@ pub mod genre_playbook;
 pub mod llm;
 pub mod llm_cache;
 pub mod palette_scorer;
+pub mod referrals;
 
 /// Asset-aware prompting: arma la sección "Available project assets" para
 /// inyectar en prompts LLM. Devuelve string vacío si no hay contexto.

@@ -1,0 +1,12 @@
+{
+  "game_id": "byebut-roulette-eu",
+  "name": "European Roulette",
+  "type": "roulette",
+  "version": "1.0.0",
+  "license": "byebut-games-playmoney-v1",
+  "provably_fair": true,
+  "server_seed_commit": "35d38acd452814025d347b907300eeb75bd6e67ede2314c57957eaebeafdc4f0",
+  "next_nonce": 0,
+  "exported_at": "2026-11-20T04:20:52.244Z",
+  "exporter": "byebut-games"
+}

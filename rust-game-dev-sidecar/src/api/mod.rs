@@ -5,8 +5,10 @@ pub mod unreal;
 pub mod godot;
 pub mod assets;
 pub mod casino;
+pub mod casino_store;
 pub mod intelligence;
 pub mod history;
+pub mod referrals;
 
 use actix_web::web;
 
@@ -21,6 +23,14 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route("/games/{id}", web::get().to(casino::get_game))
                 .route("/games/{id}/play", web::post().to(casino::play_game))
                 .route("/games/{id}/verify", web::post().to(casino::verify_round))
+                .route("/stats", web::get().to(casino::casino_stats))
+        )
+        // Kinship — red de referidos multi-marca (links cruzados entre
+        // identidades ByeBut). `/r/{code}` es redirect público (exento
+        // del guard en main.rs); el resto requiere x-sidecar-key.
+        .service(
+            web::scope("/api/v1/referrals")
+                .configure(referrals::configure_referral_routes)
         )
         // Unity-specific endpoints
         .service(

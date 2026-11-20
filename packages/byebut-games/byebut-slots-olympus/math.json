@@ -1,0 +1,101 @@
+{
+  "fairness": {
+    "algorithm": "blake3 commit-reveal + ChaCha20Rng",
+    "server_seed_commit": "3a88d8de4bae83c781dc634fcc070e184dab257dff2ab49b7dd0d62c4b79c1b8",
+    "derivation": "blake3(server_seed | client_seed | nonce)"
+  },
+  "config": {
+    "crash_config": null,
+    "slots_config": {
+      "max_bet": 1000,
+      "min_bet": 5,
+      "paylines": [
+        [1, 1, 1, 1, 1],
+        [0, 0, 0, 0, 0],
+        [2, 2, 2, 2, 2],
+        [0, 1, 2, 1, 0],
+        [2, 1, 0, 1, 2]
+      ],
+      "paytable": [
+        {
+          "pays": [90, 440, 1750],
+          "symbol": "wild_trident"
+        },
+        {
+          "pays": [50, 260, 875],
+          "symbol": "zeus"
+        },
+        {
+          "pays": [35, 175, 525],
+          "symbol": "poseidon"
+        },
+        {
+          "pays": [25, 130, 350],
+          "symbol": "hades"
+        },
+        {
+          "pays": [18, 90, 260],
+          "symbol": "athena"
+        },
+        {
+          "pays": [14, 55, 175],
+          "symbol": "aphrodite"
+        },
+        {
+          "pays": [10, 35, 130],
+          "symbol": "ares"
+        },
+        {
+          "pays": [7, 25, 90],
+          "symbol": "hermes"
+        },
+        {
+          "pays": [5, 18, 70],
+          "symbol": "pegasus"
+        }
+      ],
+      "rtp_target": 0.96,
+      "scatter": "scatter_bolt",
+      "scatter_pays": [
+        [3, 3],
+        [4, 12],
+        [5, 60]
+      ],
+      "symbols": [
+        {
+          "id": "zeus",
+          "weight": 2
+        },
+        {
+          "id": "poseidon",
+          "weight": 3
+        },
+        {
+          "id": "hades",
+          "weight": 4
+        },
+        {
+          "id": "athena",
+          "weight": 6
+        },
+        {
+          "id": "aphrodite",
+          "weight": 8
+        },
+        {
+          "id": "ares",
+          "weight": 10
+        },
+        {
+          "id": "hermes",
+          "weight": 14
+        },
+        {
+          "id": "pegasus",
+          "weight": 18
+        }
+      ],
+      "wild": "wild_trident"
+    }
+  }
+}

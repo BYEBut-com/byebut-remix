@@ -4,5 +4,6 @@
 //! (commit-reveal) y devuelve outcomes 100% reproducibles.
 
 pub mod crash;
+pub mod dice;
 pub mod roulette;
 pub mod slots;

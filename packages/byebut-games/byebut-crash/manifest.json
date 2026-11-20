@@ -1,0 +1,22 @@
+{
+  "assets": [],
+  "game_id": "byebut-crash",
+  "license": "byebut-games-playmoney-v1",
+  "math": {
+    "max_bet": 10000,
+    "max_win_x": 1000,
+    "min_bet": 1,
+    "rtp_target": 0.99,
+    "volatility": "high"
+  },
+  "name": "Byebut Crash",
+  "provably_fair": true,
+  "source": "builtin",
+  "theme": {
+    "background_asset_id": null,
+    "palette": ["#0B1020", "#FFD700", "#7B2FBE", "#FFFFFF"],
+    "symbol_set": null
+  },
+  "type": "crash",
+  "version": "1.0.0"
+}

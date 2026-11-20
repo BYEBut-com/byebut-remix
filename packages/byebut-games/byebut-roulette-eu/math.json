@@ -1,0 +1,11 @@
+{
+  "fairness": {
+    "algorithm": "blake3 commit-reveal + ChaCha20Rng",
+    "server_seed_commit": "35d38acd452814025d347b907300eeb75bd6e67ede2314c57957eaebeafdc4f0",
+    "derivation": "blake3(server_seed | client_seed | nonce)"
+  },
+  "config": {
+    "crash_config": null,
+    "slots_config": null
+  }
+}

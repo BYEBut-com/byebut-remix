@@ -1,0 +1,164 @@
+'use client';
+
+/**
+ * DiceGame — visualización del dado Under/Over (estilo Stake/Dice).
+ *
+ * El resultado ya viene decidido del engine determinista — acá solo se
+ * anima el número que "cae" y se celebra el win. Roll 0-9999.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import { casinoAudio } from '@/lib/casinoAudio';
+import { ParticleBurst } from './ParticleBurst';
+
+export interface DiceSpinResult {
+  roll: number;
+  target: number;
+  kind: 'under' | 'over';
+  valid: boolean;
+  win: number;
+  bet: number;
+}
+
+interface Props {
+  result: DiceSpinResult | null;
+  animKey: number;
+}
+
+const ROLL_MS = 1400;
+
+export function DiceGame({ result, animKey }: Props) {
+  const [display, setDisplay] = useState<number | null>(null);
+  const [phase, setPhase] = useState<'idle' | 'rolling' | 'done'>('idle');
+  const [burst, setBurst] = useState(0);
+  const rafRef = useRef(0);
+  const tokenRef = useRef(0);
+
+  useEffect(() => {
+    if (!result || animKey === 0) return;
+    const token = ++tokenRef.current;
+    const alive = () => token === tokenRef.current;
+    const t0 = performance.now();
+    setPhase('rolling');
+    casinoAudio.spin();
+
+    const tick = (now: number) => {
+      if (!alive()) return;
+      const t = Math.min(1, (now - t0) / ROLL_MS);
+      // números pseudo-aleatorios que desaceleran hacia el final
+      if (t < 0.85) {
+        setDisplay(Math.floor(Math.random() * 10000));
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        const ease = 1 - Math.pow(1 - (t - 0.85) / 0.15, 2);
+        setDisplay(
+          Math.round(
+            result.roll * ease +
+              (result.roll - result.roll * ease) * 0 +
+              (Math.random() * 40 - 20) * (1 - ease)
+          )
+        );
+        if (t < 1) {
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          setDisplay(result.roll);
+          setPhase('done');
+          const won = result.valid && result.win > result.bet;
+          if (won) {
+            casinoAudio.winSmall();
+            if (result.win >= result.bet * 5) casinoAudio.winBig();
+            setBurst((b) => b + 1);
+          }
+        }
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [result, animKey]);
+
+  if (!result) {
+    return (
+      <div className="flex h-[220px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-600">
+        Elegí under/over y lanzá el dado
+      </div>
+    );
+  }
+
+  const threshold = result.kind === 'under' ? result.target * 100 : (100 - result.target) * 100;
+  const won = phase === 'done' && result.valid && result.win > result.bet;
+  const lost = phase === 'done' && (!result.valid || result.win <= result.bet);
+
+  return (
+    <div className="relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-4">
+      {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.7} originY={0.4} />}
+
+      {/* Número gigante */}
+      <div className="flex flex-col items-center gap-2 py-4">
+        <div
+          className={`font-mono text-6xl font-black tabular-nums transition-colors duration-300 ${
+            phase === 'done'
+              ? won
+                ? 'text-emerald-300'
+                : lost
+                  ? 'text-red-400'
+                  : 'text-amber-300'
+              : 'text-amber-200'
+          }`}
+        >
+          {display ?? '····'}
+        </div>
+        <div className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+          {phase === 'rolling'
+            ? 'girando…'
+            : result.kind === 'under'
+              ? `under ${result.target}`
+              : `over ${result.target}`}
+        </div>
+      </div>
+
+      {/* Barra 0-9999 con marcador del target */}
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-zinc-800">
+        <div
+          className={`absolute inset-y-0 ${result.kind === 'under' ? 'left-0 bg-emerald-500/40' : 'right-0 bg-red-500/40'}`}
+          style={{
+            width: `${result.kind === 'under' ? result.target : 100 - result.target}%`,
+          }}
+        />
+        <div
+          className="absolute top-0 h-full w-0.5 bg-amber-300"
+          style={{ left: `${result.kind === 'under' ? result.target : 100 - result.target}%` }}
+        />
+        {phase === 'done' && (
+          <div
+            className={`absolute top-0 h-full w-1 ${won ? 'bg-emerald-300' : 'bg-red-400'}`}
+            style={{ left: `calc(${(result.roll / 10000) * 100}% - 2px)` }}
+          />
+        )}
+      </div>
+      <div className="mt-1 flex justify-between text-[9px] font-mono text-zinc-600">
+        <span>0</span>
+        <span className="text-amber-400/80">target {threshold}</span>
+        <span>9999</span>
+      </div>
+
+      {phase === 'done' && (
+        <p
+          className={`mt-3 text-center font-mono text-lg font-black tabular ${
+            won ? 'text-emerald-300' : lost ? 'text-zinc-500' : 'text-amber-300'
+          }`}
+        >
+          {won
+            ? `GANASTE ${result.win - result.bet} (total ${result.win})`
+            : lost
+              ? 'SIN PREMIO — ¡OTRA!'
+              : `devuelve ${result.win}`}
+        </p>
+      )}
+      {!result.valid && phase === 'done' && (
+        <p className="mt-2 text-center text-xs text-red-400">
+          Pick inválido (target fuera de 2-98)
+        </p>
+      )}
+    </div>
+  );
+}

@@ -34,7 +34,9 @@ async fn sidecar_api_key_guard(
     actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
     actix_web::Error,
 > {
-    if matches!(req.path(), "/live" | "/ready" | "/health") {
+    if matches!(req.path(), "/live" | "/ready" | "/health")
+        || req.path().starts_with("/api/v1/referrals/r/")
+    {
         return next.call(req).await;
     }
 
@@ -125,6 +127,10 @@ async fn main() -> std::io::Result<()> {
     let asset_manifest = Arc::new(api::assets::AssetManifest::new());
     // Casino games: catálogo con seeds provably-fair (builtins + generados).
     let casino_catalog = Arc::new(api::casino::CasinoCatalog::new());
+    // Kinship — store de referidos multi-marca (JSONL en reports/referrals/).
+    let referral_store = Arc::new(modules::referrals::ReferralStore::open(
+        modules::referrals::ReferralStore::default_dir(),
+    ));
 
     HttpServer::new(move || {
         let cors = Cors::permissive();
@@ -135,6 +141,7 @@ async fn main() -> std::io::Result<()> {
         let history_store = history_store.clone();
         let asset_manifest = asset_manifest.clone();
         let casino_catalog = casino_catalog.clone();
+        let referral_store = referral_store.clone();
 
         App::new()
             .wrap(cors)
@@ -147,6 +154,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(history_store))
             .app_data(web::Data::new(asset_manifest))
             .app_data(web::Data::new(casino_catalog))
+            .app_data(web::Data::new(referral_store))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.5: Meta-Orchestrator registration
             // Intelligence endpoints — LLM-backed (Ollama byebut-mistral).
             // OJO: van ANTES de configure_routes — el scope "/api/v1/game-dev"

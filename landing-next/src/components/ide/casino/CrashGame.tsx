@@ -1,0 +1,239 @@
+'use client';
+
+/**
+ * CrashGame — visualización animada del crash (estilo Bustabit/Aviator).
+ *
+ * La curva es visual: el resultado (crash_point + outcome) ya viene
+ * decidido del engine determinista — acá solo se "replica" la subida.
+ * Multiplicador en centi-x del engine (200 = 2.00x).
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import { casinoAudio } from '@/lib/casinoAudio';
+import { ParticleBurst } from './ParticleBurst';
+
+export interface CrashOutcome {
+  result: 'cashed_out' | 'busted';
+  cashout?: number;
+  win?: number;
+  crash_point?: number;
+}
+
+export interface CrashSpinResult {
+  crash_point: number; // centi-multiplicador (ej. 740 = 7.40x)
+  outcome: CrashOutcome;
+  bet: number;
+}
+
+interface Props {
+  result: CrashSpinResult | null;
+  animKey: number;
+  onAnimatingChange?: (b: boolean) => void;
+}
+
+const W = 600;
+const H = 220;
+const PAD = 24;
+const ANIM_MS = 2600;
+const DISPLAY_CAP = 25; // la curva se dibuja hasta 25x aunque el crash sea mayor
+
+const fmtMult = (centis: number) => (centis / 100).toFixed(2) + 'x';
+
+function multAt(t: number, peak: number): number {
+  // Curva tipo crash real: crecimiento cada vez más empinado.
+  return 1 + (peak - 1) * Math.pow(t, 2.4);
+}
+
+function pointAt(t: number, peak: number) {
+  const m = multAt(t, peak);
+  const x = PAD + t * (W - 2 * PAD);
+  const y = H - PAD - ((m - 1) / (DISPLAY_CAP - 1)) * (H - 2 * PAD);
+  return { x, y, m };
+}
+
+export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
+  const [progress, setProgress] = useState(0); // 0..1
+  const [head, setHead] = useState({ x: PAD, y: H - PAD });
+  const [liveMult, setLiveMult] = useState(1);
+  const [phase, setPhase] = useState<'idle' | 'flying' | 'done'>('idle');
+  const [burst, setBurst] = useState(0);
+  const rafRef = useRef<number>(0);
+  const tokenRef = useRef(0);
+
+  useEffect(() => {
+    if (!result || animKey === 0) return;
+    const token = ++tokenRef.current;
+    const alive = () => token === tokenRef.current;
+    const peak = Math.min(result.crash_point / 100, DISPLAY_CAP);
+    const t0 = performance.now();
+    setPhase('flying');
+    onAnimatingChange?.(true);
+
+    const tick = (now: number) => {
+      if (!alive()) return;
+      const t = Math.min(1, (now - t0) / ANIM_MS);
+      // ease-out suave para que no se sienta lineal
+      const te = 1 - Math.pow(1 - t, 1.6);
+      setProgress(te);
+      const p = pointAt(te, peak);
+      setHead({ x: p.x, y: p.y });
+      setLiveMult(p.m);
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        // Desenlace al final de la animación: sonido + celebración.
+        casinoAudio.crashRiserStop();
+        if (result.outcome.result === 'cashed_out') {
+          casinoAudio.cashout();
+          setBurst((b) => b + 1);
+        } else {
+          casinoAudio.crashBust();
+        }
+        setPhase('done');
+        onAnimatingChange?.(false);
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, animKey]);
+
+  if (!result) {
+    return (
+      <div className="flex h-[240px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-600">
+        Hacé una apuesta y lanzá el cohete
+      </div>
+    );
+  }
+
+  const peakDisplay = Math.min(result.crash_point / 100, DISPLAY_CAP);
+  const cashoutMult =
+    result.outcome.result === 'cashed_out' ? (result.outcome.cashout ?? 0) / 100 : null;
+  const cashoutY =
+    cashoutMult != null && cashoutMult <= DISPLAY_CAP
+      ? H - PAD - ((cashoutMult - 1) / (DISPLAY_CAP - 1)) * (H - 2 * PAD)
+      : null;
+
+  // Path de la curva completa (se revela con strokeDashoffset).
+  const pathD = (() => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const p = pointAt(t, peakDisplay);
+      pts.push(`${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+    }
+    return pts.join(' ');
+  })();
+
+  const busted = result.outcome.result === 'busted';
+
+  return (
+    <div className="relative rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-900 to-zinc-950 p-3 shadow-[inset_0_1px_0_rgba(245,197,66,0.15)]">
+      {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.8} originY={0.4} />}
+      {/* Multiplicador gigante */}
+      <div className="mb-1 flex items-end justify-between px-2">
+        <div
+          className={`font-mono text-4xl font-black tabular-nums transition-colors ${
+            phase === 'done' ? (busted ? 'text-red-400' : 'text-emerald-400') : 'text-amber-300'
+          }`}
+        >
+          {phase === 'done' ? fmtMult(result.crash_point) : liveMult.toFixed(2) + 'x'}
+        </div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+          {phase === 'done' ? (busted ? 'Busted' : 'Retirado') : 'volando…'}
+        </div>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
+        {/* grid de fondo */}
+        {[0.5, 1, 2, 5, 10, 20].map((m) => {
+          const y = H - PAD - ((m - 1) / (DISPLAY_CAP - 1)) * (H - 2 * PAD);
+          if (y < PAD) return null;
+          return (
+            <g key={m}>
+              <line x1={PAD} x2={W - PAD} y1={y} y2={y} stroke="#27272a" strokeWidth="1" />
+              <text x={PAD - 6} y={y + 4} textAnchor="end" fontSize="10" fill="#52525b">
+                {m}x
+              </text>
+            </g>
+          );
+        })}
+
+        {/* marcador de cashout */}
+        {cashoutY != null && (
+          <g>
+            <line
+              x1={PAD}
+              x2={W - PAD}
+              y1={cashoutY}
+              y2={cashoutY}
+              stroke="#34D399"
+              strokeWidth="1.5"
+              strokeDasharray="6 5"
+            />
+            <text
+              x={W - PAD - 4}
+              y={cashoutY - 5}
+              textAnchor="end"
+              fontSize="11"
+              fill="#34D399"
+              fontWeight="700"
+            >
+              cashout {fmtMult(cashoutMult! * 100)}
+            </text>
+          </g>
+        )}
+
+        {/* curva */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke={busted ? '#F87171' : '#34D399'}
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray="100"
+          strokeDashoffset={phase === 'idle' ? 100 : 100 - progress * 100}
+          style={{ transition: 'stroke-dashoffset 60ms linear' }}
+        />
+
+        {/* cabeza del cohete */}
+        {phase !== 'idle' && (
+          <g>
+            <circle
+              cx={head.x}
+              cy={head.y}
+              r="10"
+              fill={busted ? '#F87171' : '#F5C542'}
+              opacity="0.25"
+            >
+              <animate attributeName="r" values="8;14;8" dur="0.9s" repeatCount="indefinite" />
+            </circle>
+            <circle cx={head.x} cy={head.y} r="4.5" fill={busted ? '#F87171' : '#F5C542'} />
+          </g>
+        )}
+      </svg>
+
+      {/* Resultado final */}
+      {phase === 'done' && (
+        <div className="mt-2 flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-sm">
+          {result.outcome.result === 'cashed_out' ? (
+            <>
+              <span className="text-emerald-400 font-semibold">
+                ✓ Retirado a {fmtMult(result.outcome.cashout ?? 0)}
+              </span>
+              <span className="font-bold text-emerald-300">+{result.outcome.win}</span>
+            </>
+          ) : (
+            <>
+              <span className="text-red-400 font-semibold">
+                ✗ Crash en {fmtMult(result.crash_point)}
+              </span>
+              <span className="text-zinc-500">perdiste {result.bet}</span>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

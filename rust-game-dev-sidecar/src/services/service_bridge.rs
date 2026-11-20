@@ -100,17 +100,27 @@ impl ServiceBridge {
             .ok_or_else(|| ServiceBridgeError::ServiceNotFound(service_name.to_string()))?;
         let url = format!("{}{}", service_url.trim_end_matches('/'), endpoint);
 
+        // Sidecars del stack exigen x-sidecar-key cuando SIDECAR_API_KEY
+        // está seteada — propagarla para llamadas service-to-service.
+        let api_key = std::env::var("SIDECAR_API_KEY")
+            .ok()
+            .filter(|k| !k.is_empty());
+
         let response = if let Some(payload) = payload {
-            self.client
-                .post(&url)
-                .json(payload)
+            let mut rb = self.client.post(&url);
+            if let Some(k) = api_key.as_deref() {
+                rb = rb.header("x-sidecar-key", k);
+            }
+            rb.json(payload)
                 .send()
                 .await
                 .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
         } else {
-            self.client
-                .get(&url)
-                .send()
+            let mut rb = self.client.get(&url);
+            if let Some(k) = api_key.as_deref() {
+                rb = rb.header("x-sidecar-key", k);
+            }
+            rb.send()
                 .await
                 .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
         };
