@@ -199,7 +199,7 @@ pub async fn balance_once(
             .domains_deficient
             .push((domain.clone(), count, cfg.min_domain_records));
 
-        // Research web real (7 APIs públicas, mejor esfuerzo).
+        // Research web real (19 proveedores públicos, mejor esfuerzo).
         let sources = client.research(&keywords).await;
         report.queries_run += 1;
         if sources.is_empty() {

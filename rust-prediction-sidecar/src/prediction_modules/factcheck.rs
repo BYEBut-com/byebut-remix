@@ -8,8 +8,8 @@
 //!    a. Google Fact Check Tools API (si `BYEBUT_FACTCHECK_API_KEY` está
 //!       seteada) — devuelve fact-checks ya publicados por otras
 //!       organizaciones (schema ClaimReview).
-//!    b. `WebResearchClient` — 7 APIs públicas (HN, Wikipedia, arXiv,
-//!       DuckDuckGo, GitHub, Reddit, StackExchange) como corroboración.
+//!    b. `WebResearchClient` — hasta 19 proveedores públicos (académico,
+//!       noticias, dev, datos, comunidad) como corroboración.
 //! 3. Veredicto conservador: `Contradicted` solo sale de ratings de Fact
 //!    Check Tools o evidencia explícita; sin evidencia suficiente el
 //!    veredicto es `InsufficientEvidence`, nunca un falso "true".

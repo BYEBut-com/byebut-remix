@@ -4,7 +4,7 @@
 //! `/api/v1/predictions/strategic-query`. El pipeline:
 //!
 //!   1. Domain packs curados (keywords → pack de dominio del repo real)
-//!   2. Investigación web real (WebResearchClient, 10 APIs públicas)
+//!   2. Investigación web real (WebResearchClient, 19 proveedores públicos)
 //!   3. Snapshot medido del repo (repo_context, cache 10min)
 //!   4. Conocimiento interno canónico (interpretation::load_internal_context)
 //!   5. Síntesis determinista (siempre disponible, sin LLM)
@@ -41,7 +41,7 @@ const LLM_TIMEOUT_SECS: u64 = 100;
 const LLM_MAX_TOKENS: usize = 700;
 
 // Caché de investigación web: las queries repetidas no vuelven a pegarle
-// a 10 APIs públicas. TTL 10min (alineado con el cache de repo_context),
+// a 19 proveedores públicos. TTL 10min (alineado con el cache de repo_context),
 // máx 64 entradas — las fuentes envejecen rápido.
 const RESEARCH_CACHE_TTL: Duration = Duration::from_secs(600);
 const RESEARCH_CACHE_MAX: usize = 64;

@@ -18,7 +18,13 @@ const RUST_PREDICTION_SIDECAR_URL =
 /**
  * Helper: Proxy request to Rust sidecar using axios for reliable IPv4 local loopback
  */
-async function proxyToSidecar(path: string, req: Request, res: Response, method: string = 'GET') {
+async function proxyToSidecar(
+  path: string,
+  req: Request,
+  res: Response,
+  method: string = 'GET',
+  timeoutMs: number = 10000
+) {
   try {
     const url = `${RUST_PREDICTION_SIDECAR_URL}${path}`;
     const response = await axios({
@@ -27,6 +33,8 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
       headers: {
         'Content-Type': 'application/json',
         ...(req.headers.authorization && { Authorization: req.headers.authorization }),
+        // API keys de producto (research/factcheck B2B) viajan por x-api-key.
+        ...(req.headers['x-api-key'] && { 'x-api-key': req.headers['x-api-key'] as string }),
         // :8087 exige x-sidecar-key en rutas no-health; el secret vive
         // server-side en Express, nunca en el browser.
         ...(process.env.SIDECAR_API_KEY && {
@@ -34,7 +42,7 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
         }),
       },
       data: method !== 'GET' ? req.body : undefined,
-      timeout: 10000,
+      timeout: timeoutMs,
     });
 
     res.status(response.status).json(response.data);
@@ -407,6 +415,25 @@ router.post('/strategic-query', async (req: Request, res: Response) => {
  */
 router.post('/synthesize', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/synthesize', req, res, 'POST');
+});
+
+// ============ RESEARCH SERVICE (multi-fuente, :8087 web_research) ============
+// POST /api/v1/predictions/research/query — investigación web multi-fuente.
+// Body: {query, interpret?, learn?, mode?, repo?, sources?, depth?}
+// Auth de producto: BYEBUT_RESEARCH_API_KEYS en el sidecar (Bearer/x-api-key).
+// Timeout amplio: depth=deep puede consultar ~19 proveedores en paralelo.
+router.post('/research/query', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/research/query', req, res, 'POST', 45000);
+});
+
+// GET /api/v1/predictions/research/sources — catálogo de proveedores + stats.
+router.get('/research/sources', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/research/sources', req, res);
+});
+
+// GET /api/v1/predictions/research/usage — consumo por API key.
+router.get('/research/usage', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/research/usage', req, res);
 });
 
 export default router;

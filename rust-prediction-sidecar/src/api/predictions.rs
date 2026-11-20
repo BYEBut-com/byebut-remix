@@ -1176,7 +1176,7 @@ async fn market_engine_handler(
         confidence: 0.25,
         insights: vec![
             "Métricas de mercado (TAM, CAGR, moat) no son computables desde generated_files".to_string(),
-            "Usar MarketAgent en rust-autonomous-sidecar:8084 o /api/v1/predictions/research/query para evidencia web real (7 fuentes)".to_string(),
+            "Usar MarketAgent en rust-autonomous-sidecar:8084 o /api/v1/predictions/research/query para evidencia web real (multi-fuente)".to_string(),
         ],
         suggestions: vec![
             "Highlight carbon-negative and ethical safety credentials in enterprise offerings".to_string(),

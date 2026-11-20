@@ -14,9 +14,9 @@
 //! - POST /fatigue/actualize    — reportar minutos reales hasta el umbral
 //! - GET  /domain/metrics       — métricas de ambos predictores
 
-use actix_web::{web, HttpResponse, Responder};
+use actix_web::{web, HttpResponse, HttpRequest, Responder};
 use serde::Deserialize;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use crate::prediction_modules::fatigue::{FatiguePredictor, UsageSample};
 use crate::prediction_modules::timing::TimingPredictor;
@@ -1256,6 +1256,14 @@ pub fn configure_domain_predictors(
         "/api/v1/predictions/research/query",
         web::post().to(research_query),
     )
+    .route(
+        "/api/v1/predictions/research/sources",
+        web::get().to(research_sources_catalog),
+    )
+    .route(
+        "/api/v1/predictions/research/usage",
+        web::get().to(research_usage),
+    )
     .route("/api/v1/battery/stats", web::get().to(battery_stats))
     .route("/api/v1/battery/quality", web::get().to(battery_quality))
     .route("/api/v1/battery/export", web::get().to(battery_export))
@@ -1292,6 +1300,15 @@ pub struct ResearchQueryRequest {
     /// `repo_tag()` del deployment (BYEBUT_REPO → "byebut-remix").
     #[serde(default)]
     pub repo: Option<String>,
+    /// Filtro de proveedores: lista de ids separados por coma
+    /// ("arxiv,gdelt,github_repos") o "all" para el catálogo completo.
+    /// "auto"/ausente → query planner por categorías detectadas.
+    #[serde(default)]
+    pub sources: Option<String>,
+    /// "fast" (default) o "deep": deep sube per_page, dispara todos los
+    /// proveedores y corre el post-pass Unpaywall sobre DOIs encontrados.
+    #[serde(default)]
+    pub depth: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -1305,7 +1322,44 @@ fn default_true() -> bool {
 /// 2. Si `interpret` (default true), el LLM local interpreta los hallazgos
 ///    junto con el conocimiento interno canónico de ByeBut, y luego se
 ///    auto-evalúa la coherencia de su interpretación (segunda pasada).
-async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder {
+async fn research_query(
+    req: actix_web::HttpRequest,
+    body: web::Json<ResearchQueryRequest>,
+) -> impl Responder {
+    // Auth de producto (BYEBUT_RESEARCH_API_KEYS): si hay keys configuradas
+    // se exige Bearer/x-api-key con plan y límite diario; sin keys = abierto
+    // (mismo criterio que el factcheck B2B).
+    let provided_key = research_provided_key(&req);
+    let mut plan = "open".to_string();
+    if let Some(plans) = research_key_plans() {
+        match provided_key.as_deref().and_then(|k| plans.get(k)) {
+            Some(p) => plan = p.clone(),
+            None => {
+                return HttpResponse::Unauthorized().json(serde_json::json!({
+                    "status": "error",
+                    "error": "invalid_api_key",
+                    "message": "BYEBUT_RESEARCH_API_KEYS configurado: se requiere Authorization: Bearer <key> o x-api-key"
+                }));
+            }
+        }
+        if let Some(limit_msg) = research_daily_limit_check(&plan) {
+            return HttpResponse::TooManyRequests().json(serde_json::json!({
+                "status": "error",
+                "error": "plan_limit_exceeded",
+                "plan": plan,
+                "message": limit_msg,
+            }));
+        }
+    }
+    if research_rate_limited(provided_key.as_deref()) {
+        return HttpResponse::TooManyRequests().json(serde_json::json!({
+            "status": "error",
+            "error": "rate_limited",
+            "message": format!("Rate limit excedido ({} req/min)", research_rate_per_min()),
+        }));
+    }
+    research_record_usage(provided_key.as_deref(), &plan);
+
     // Fast path por defecto: sin llamadas LLM. La traducción de keywords
     // (~90s en CPU) y la interpretación de dos pasadas (~14min worst-case)
     // son opt-in vía mode="llm" o BYEBUT_RESEARCH_MODE=llm. En fast mode
@@ -1327,8 +1381,51 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
         body.query.clone()
     };
 
+    let deep = body
+        .depth
+        .as_deref()
+        .map(|d| d.eq_ignore_ascii_case("deep"))
+        .unwrap_or(false);
+
+    // sources: "a,b,c" | "all" | "auto" → filtro de providers.
+    let source_filter: Option<Vec<String>> = body.sources.as_ref().map(|s| {
+        s.split(',')
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+    });
+
     let client = crate::prediction_modules::web_research::WebResearchClient::new();
-    let sources = client.research(&search_query).await;
+    let detailed = client
+        .research_detailed(&search_query, source_filter.as_deref(), deep)
+        .await;
+    let sources = detailed.sources;
+    let source_providers = detailed.source_providers;
+    let provider_matrix = detailed.provider_matrix;
+    let corroboration = detailed.corroboration;
+    let plan_ids = detailed.plan;
+    let cache_hit = detailed.cache_hit;
+
+    // Enriquecer cada fuente con provenance (provider/category/tier) sin
+    // romper el shape DataSource que consumen los agentes.
+    let health_by_provider: std::collections::HashMap<&str, &crate::prediction_modules::web_research::ProviderHealth> =
+        provider_matrix.iter().map(|h| (h.provider, h)).collect();
+    let enriched_sources: Vec<serde_json::Value> = sources
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let mut v = serde_json::to_value(s).unwrap_or_else(|_| serde_json::json!({}));
+            if let Some(pid) = source_providers.get(i) {
+                if let Some(h) = health_by_provider.get(pid.as_str()) {
+                    v["provider"] = serde_json::json!(pid);
+                    v["category"] = serde_json::json!(h.category);
+                    v["tier"] = serde_json::json!(h.tier);
+                    v["latency_ms"] = serde_json::json!(h.latency_ms);
+                }
+            }
+            v
+        })
+        .collect();
 
     let findings: Vec<String> = sources
         .iter()
@@ -1346,8 +1443,14 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
         "status": "ok",
         "query": body.query,
         "sources_retrieved": sources.len(),
-        "sources": sources,
+        "sources": enriched_sources,
         "findings": findings,
+        "provider_matrix": provider_matrix,
+        "corroboration": corroboration,
+        "plan": plan_ids,
+        "cache_hit": cache_hit,
+        "depth": if deep { "deep" } else { "fast" },
+        "plan_tier": plan,
         "timestamp": chrono::Utc::now().to_rfc3339(),
     });
 
@@ -1443,6 +1546,219 @@ fn fast_interpretation(
         "internal_examples_count": 0,
         "degraded": serde_json::Value::Null,
     })
+}
+
+// ─── Research API: catálogo, auth por keys y usage ──────────────────────────
+//
+// Capa de producto sobre el research service (mismo patrón que el factcheck
+// B2B pero sin SQLite — los contadores son in-memory por worker; para billing
+// real se puede persistir luego igual que factcheck_store).
+//
+// Env:
+//   BYEBUT_RESEARCH_API_KEYS   — comma-sep `key` o `key:plan`.
+//                                Planes: free=30 req/día, pro=500/día,
+//                                enterprise=ilimitado. Sin env = abierto.
+//   BYEBUT_RESEARCH_RATE_PER_MIN — req/min global por key/IP (default 30).
+
+/// Parsea `BYEBUT_RESEARCH_API_KEYS` → mapa key → plan.
+/// None si no hay keys configuradas (API abierta, dev).
+fn research_key_plans() -> Option<std::collections::HashMap<String, String>> {
+    let raw = std::env::var("BYEBUT_RESEARCH_API_KEYS").ok()?;
+    let mut plans = std::collections::HashMap::new();
+    for entry in raw.split(',') {
+        let entry = entry.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let (key, plan) = match entry.rsplit_once(':') {
+            Some((k, p)) if matches!(p, "free" | "pro" | "business" | "enterprise") => {
+                (k.trim(), p.to_string())
+            }
+            _ => (entry, "pro".to_string()),
+        };
+        if !key.is_empty() {
+            plans.insert(key.to_string(), plan);
+        }
+    }
+    if plans.is_empty() {
+        None
+    } else {
+        Some(plans)
+    }
+}
+
+/// Extrae la API key del request: `Authorization: Bearer <k>` o `x-api-key`.
+fn research_provided_key(req: &HttpRequest) -> Option<String> {
+    if let Some(auth) = req
+        .headers()
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+    {
+        if let Some(k) = auth.strip_prefix("Bearer ") {
+            let k = k.trim();
+            if !k.is_empty() {
+                return Some(k.to_string());
+            }
+        }
+    }
+    req.headers()
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn research_rate_per_min() -> u64 {
+    std::env::var("BYEBUT_RESEARCH_RATE_PER_MIN")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(30)
+}
+
+fn research_plan_daily_limit(plan: &str) -> Option<u64> {
+    match plan {
+        "free" => Some(30),
+        "pro" | "business" => Some(500),
+        "enterprise" => None,
+        _ => Some(500), // "open"/desconocido → default pro
+    }
+}
+
+// Contadores in-memory: (key_id, bucket) → count.
+// bucket_min = epoch_minuto; bucket_day = "YYYY-MM-DD" UTC.
+fn research_counters() -> &'static Mutex<std::collections::HashMap<(String, String), u64>> {
+    static C: OnceLock<Mutex<std::collections::HashMap<(String, String), u64>>> = OnceLock::new();
+    C.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+fn research_day_bucket() -> String {
+    chrono::Utc::now().format("%Y-%m-%d").to_string()
+}
+
+fn research_min_bucket() -> String {
+    (chrono::Utc::now().timestamp() / 60).to_string()
+}
+
+/// Rate limit por minuto por key (o IP anónimo "open"). Devuelve true si
+/// excedió. Lazy cleanup: purga buckets de minutos viejos cada ~512 inserts.
+fn research_rate_limited(key: Option<&str>) -> bool {
+    let limit = research_rate_per_min();
+    if limit == 0 {
+        return false;
+    }
+    let id = key.unwrap_or("open").to_string();
+    let bucket = format!("min:{}", research_min_bucket());
+    let over = {
+        let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+        if map.len() > 4096 {
+            let current_min = research_min_bucket();
+            let keep_min = format!("min:{}", current_min);
+            map.retain(|(_, b), _| {
+                b.starts_with("day:") || *b == keep_min
+            });
+        }
+        let count = map.entry((id, bucket)).or_insert(0);
+        *count += 1;
+        *count > limit
+    };
+    over
+}
+
+/// Chequeo de límite diario por plan. Devuelve Some(mensaje) si excedió.
+fn research_daily_limit_check(plan: &str) -> Option<String> {
+    if plan == "open" || plan == "enterprise" {
+        return None;
+    }
+    let Some(limit) = research_plan_daily_limit(plan) else {
+        return None;
+    };
+    let id = format!("__plan__:{}", plan);
+    let bucket = format!("day:{}", research_day_bucket());
+    let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    let count = map.entry((id, bucket)).or_insert(0);
+    // No incrementamos acá — el incremento real ocurre en record_usage.
+    if *count >= limit {
+        Some(format!(
+            "Límite diario del plan '{}' excedido ({} req/día)",
+            plan, limit
+        ))
+    } else {
+        None
+    }
+}
+
+/// Registra uso: día por key + día por plan. El contador por minuto ya lo
+/// hizo `research_rate_limited` (no duplicar).
+fn research_record_usage(key: Option<&str>, plan: &str) {
+    let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(k) = key {
+        *map
+            .entry((k.to_string(), format!("day:{}", research_day_bucket())))
+            .or_insert(0) += 1;
+    }
+    if plan != "open" {
+        *map
+            .entry((format!("__plan__:{}", plan), format!("day:{}", research_day_bucket())))
+            .or_insert(0) += 1;
+    }
+}
+
+/// GET /api/v1/predictions/research/sources — catálogo público de
+/// proveedores + métricas agregadas del servicio.
+async fn research_sources_catalog() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "auth_required": research_key_plans().is_some(),
+        "rate_limit_per_min": research_rate_per_min(),
+        "plans": {
+            "free": {"requests_per_day": 30},
+            "pro": {"requests_per_day": 500},
+            "enterprise": {"requests_per_day": "unlimited"},
+        },
+        "providers": crate::prediction_modules::web_research::provider_catalog(),
+        "stats": crate::prediction_modules::web_research::research_stats(),
+    }))
+}
+
+/// GET /api/v1/predictions/research/usage — consumo por key (solo visible
+/// con API key válida o cuando no hay keys configuradas → open).
+async fn research_usage(req: HttpRequest) -> impl Responder {
+    let provided = research_provided_key(&req);
+    let plans = research_key_plans();
+    if let Some(map) = &plans {
+        let valid = provided
+            .as_deref()
+            .map(|k| map.contains_key(k))
+            .unwrap_or(false);
+        if !valid {
+            return HttpResponse::Unauthorized().json(serde_json::json!({
+                "status": "error",
+                "error": "invalid_api_key"
+            }));
+        }
+    }
+    let day = format!("day:{}", research_day_bucket());
+    let counters = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    let mut usage: Vec<serde_json::Value> = Vec::new();
+    for ((id, bucket), count) in counters.iter() {
+        if bucket == &day && !id.starts_with("__plan__:") {
+            // Solo mostrar la key del requester si hay keys configuradas.
+            if plans.is_some() {
+                if provided.as_deref() != Some(id.as_str()) {
+                    continue;
+                }
+            }
+            usage.push(serde_json::json!({
+                "key_prefix": id.chars().take(10).collect::<String>(),
+                "requests_today": count,
+            }));
+        }
+    }
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "day_utc": research_day_bucket(),
+        "usage": usage,
+    }))
 }
 
 // ─── Knowledge battery: stats + ingesta genérica ─────────────────────────────

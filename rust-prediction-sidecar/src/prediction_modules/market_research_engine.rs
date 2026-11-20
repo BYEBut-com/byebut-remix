@@ -281,7 +281,7 @@ impl MarketResearchEngine {
     ///
     /// Los nichos conocidos (parental_control, digital_wellness, carbon_esg,
     /// game_dev) usan datos curados. Cualquier otro nicho se investiga en vivo
-    /// vía `WebResearchClient` (HackerNews, Wikipedia, arXiv, DuckDuckGo) —
+    /// vía `WebResearchClient` (multi-fuente: académico, noticias, dev, datos) —
     /// las fuentes reales alimentan `data_sources` y el validation layer.
     pub async fn research_niche(&self, niche: String) -> Result<MarketResearchResult, String> {
         let research_id = Uuid::new_v4();
