@@ -3,7 +3,7 @@
 //! El eslabón que faltaba entre "buscar" y "generar": un agente pide
 //! contexto → el broker delega EN PARALELO a las dos fuentes reales
 //! (dataset canónico vía `assemble_context` + investigación web vía
-//! `search_agents::run_research` → :8087 research/query → 7 APIs públicas),
+//! `search_agents::run_research` → :8087 research/query → 19 proveedores públicos),
 //! mergea con provenance, deduplica y devuelve UN paquete de contexto
 //! ordenado que cualquier agente consumidor puede usar.
 //!
@@ -124,7 +124,7 @@ impl Subagent for ContextBrokerAgent {
                     .cloned()
                     .unwrap_or_default();
                 // Dedup honesto: findings idénticos (normalizados) se
-                // colapsan — las 7 APIs a veces devuelven el mismo hit.
+                // colapsan — las fuentes a veces devuelven el mismo hit.
                 let mut seen = std::collections::HashSet::new();
                 let deduped: Vec<serde_json::Value> = findings
                     .into_iter()
@@ -160,7 +160,7 @@ impl Subagent for ContextBrokerAgent {
         }
         if let Some(findings) = web_json.get("findings").and_then(|f| f.as_array()) {
             if !findings.is_empty() {
-                context.push_str("=== EVIDENCIA WEB (7 fuentes públicas) ===\n");
+                context.push_str("=== EVIDENCIA WEB (multi-fuente) ===\n");
                 for f in findings.iter().take(30) {
                     let s = f.as_str().unwrap_or("");
                     context.push_str(&format!("- {}\n", s.chars().take(220).collect::<String>()));

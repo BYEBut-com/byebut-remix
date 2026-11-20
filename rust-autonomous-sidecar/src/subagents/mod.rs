@@ -738,7 +738,7 @@ impl SubagentOrchestrator {
         agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
         agents.insert("SecurityTestAgent".to_string(), Box::new(testing::SecurityTestAgent));
         agents.insert("AccessibilityTestAgent".to_string(), Box::new(testing::AccessibilityTestAgent));
-        // Agentes de búsqueda reales (:8087 research/query → 7 APIs públicas).
+        // Agentes de búsqueda reales (:8087 research/query → 19 proveedores públicos).
         // Reemplazan los stubs hardcodeados de investigation.rs (_attic/).
         agents.insert("WebSearchAgent".to_string(), Box::new(search_agents::WebSearchAgent));
         agents.insert("DocumentationAgent".to_string(), Box::new(search_agents::DocumentationAgent));

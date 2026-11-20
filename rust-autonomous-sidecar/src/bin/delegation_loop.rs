@@ -69,7 +69,7 @@ fn missions(target: &str) -> Vec<Mission> {
         agent("panel-market", "MarketAgent", json!({"query": "mercado wellness digital", "mode": "fast"})),
         agent("panel-workflow", "WorkflowAgent", json!({"query": "cuellos de botella del pipeline", "mode": "fast"})),
         agent("panel-creativity", "CreativityAgent", json!({"query": "refactor del orchestrator", "mode": "fast"})),
-        // ── Agentes de investigación reales (:8087 → 7 APIs) ────────
+        // ── Agentes de investigación reales (:8087 → 19 proveedores) ────────
         agent("web-search", "WebSearchAgent", json!({"query": "rust async runtime performance 2026"})),
         agent("doc-search", "DocumentationAgent", json!({"query": "tokio select join", "doc_source": "rust"})),
         // ── Análisis estático / deuda / routing ─────────────────────

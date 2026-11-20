@@ -2,9 +2,13 @@
 //! hardcodeados de `investigation.rs` (movido a `_attic/`).
 //!
 //! Ambos delegan en `rust-prediction-sidecar:8087`
-//! `POST /api/v1/predictions/research/query`, que consulta 7 fuentes
-//! públicas reales en paralelo: HackerNews (Algolia), Wikipedia (es/en),
-//! arXiv, DuckDuckGo, GitHub Search, Reddit y StackExchange.
+//! `POST /api/v1/predictions/research/query`, que consulta hasta 19
+//! proveedores públicos en paralelo con query planner, circuit breaker,
+//! caché y corroboración: académico (arXiv, Semantic Scholar, OpenAlex,
+//! Europe PMC, Crossref, Unpaywall), noticias (GDELT, Google News RSS),
+//! dev (GitHub, crates.io, npm, Hugging Face, StackExchange), datos
+//! (Wikidata) y comunidad (HackerNews, Reddit, Wikipedia, DuckDuckGo,
+//! Brave opcional).
 //!
 //! - `WebSearchAgent`: búsqueda web general (interpret=false — rápido,
 //!   solo evidencia; la interpretación LLM queda opt-in vía parámetro).
@@ -25,8 +29,8 @@ fn sidecar_url() -> String {
         .to_string()
 }
 
-/// Timeout generoso: la investigación toca 7 APIs externas en paralelo;
-/// en la práctica responde en ~30-120s.
+/// Timeout generoso: la investigación toca decenas de APIs externas en
+/// paralelo; en la práctica responde en ~30-120s (más con depth=deep).
 pub(crate) fn timeout_secs(task: &Task) -> u64 {
     task.parameters
         .get("timeout_secs")
@@ -48,6 +52,33 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
     // destila al dataset cuando hay interpretación LLM (interpret=true).
     let learn = interpret;
 
+    // Passthrough opcional del research service: filtro de providers y
+    // profundidad ("fast"|"deep").
+    let mut payload = json!({
+        "query": query,
+        "interpret": interpret,
+        "learn": learn,
+    });
+    if let Some(sources) = task.parameters.get("sources").and_then(|v| v.as_str()) {
+        payload["sources"] = json!(sources);
+    }
+    if let Some(depth) = task.parameters.get("depth").and_then(|v| v.as_str()) {
+        payload["depth"] = json!(depth);
+    }
+    if let Some(repo) = task
+        .parameters
+        .get("repo")
+        .and_then(|v| v.as_str())
+        .or_else(|| {
+            task.context
+                .as_ref()
+                .and_then(|c| c.get("repo"))
+                .and_then(|v| v.as_str())
+        })
+    {
+        payload["repo"] = json!(repo);
+    }
+
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs(task)))
         .build()
@@ -55,11 +86,7 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
 
     let mut req = client
         .post(format!("{}/api/v1/predictions/research/query", sidecar_url()))
-        .json(&json!({
-            "query": query,
-            "interpret": interpret,
-            "learn": learn,
-        }));
+        .json(&payload);
     // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
     if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
         req = req.header("X-Sidecar-Key", key);

@@ -81,7 +81,7 @@ const FAMILIES: &[(&str, &[&str])] = &[
         "CodeAnalysisAgent",
         &["CodeAnalysisAgent", "RepoInspectorAgent", "SemanticReviewAgent"],
     ),
-    // Búsqueda/docs: web research (:8087, 7 APIs) vs docs de APIs/crates.
+    // Búsqueda/docs: web research (:8087, 19 proveedores) vs docs de APIs/crates.
     // Para tasks "market/trend/benchmark" y "doc_search" hay solapamiento.
     (
         "MarketAgent",
