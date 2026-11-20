@@ -12,7 +12,7 @@ pub struct GameManifest {
     pub game_id: String,
     pub name: String,
     pub version: String,
-    /// "slots" | "roulette" | "crash"
+    /// "slots" | "roulette" | "crash" | "dice" | "baccarat"
     #[serde(rename = "type")]
     pub game_type: String,
     pub theme: Theme,

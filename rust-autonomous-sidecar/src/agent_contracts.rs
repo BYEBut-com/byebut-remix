@@ -84,7 +84,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "CasinoGameAgent",
         purpose: "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
         task_types: &["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
-        inputs: &["action (generate|list|get|play|verify)", "game_type", "bet", "bets", "cashout", "client_seed", "nonce", "reveal"],
+        inputs: &["action (generate|list|get|play|verify)", "game_type (slots|roulette|crash|dice|baccarat)", "bet", "bets", "cashout", "pick", "baccarat_bets", "client_seed", "nonce", "reveal"],
         outputs: &["game", "result", "commit", "reveal"],
         limits: &[
             "Play-money únicamente — nunca dinero real",
@@ -603,11 +603,12 @@ mod tests {
             .collect();
         assert!(missing.is_empty(), "agentes sin contrato: {:?}", missing);
 
-        let unknown: Vec<_> = contracted
-            .difference(&registered_set)
-            .copied()
-            .collect();
-        assert!(unknown.is_empty(), "contratos de agentes no registrados: {:?}", unknown);
+        let unknown: Vec<_> = contracted.difference(&registered_set).copied().collect();
+        assert!(
+            unknown.is_empty(),
+            "contratos de agentes no registrados: {:?}",
+            unknown
+        );
     }
 
     #[test]

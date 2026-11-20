@@ -223,6 +223,8 @@ impl Subagent for CasinoGameAgent {
             "slots".to_string(),
             "roulette".to_string(),
             "crash".to_string(),
+            "dice".to_string(),
+            "baccarat".to_string(),
         ]
     }
 

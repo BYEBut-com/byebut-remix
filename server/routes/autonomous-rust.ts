@@ -156,6 +156,16 @@ router.post('/capacity/restore', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/subagents/capacity/restore', req, res, 'POST');
 });
 
+/**
+ * GET /api/v1/autonomous-rust/contracts
+ * Contrato declarativo por agente (agent_contracts.rs): propósito,
+ * inputs/outputs, límites, write_scope, fallback + stats vivas del bus.
+ * Cada fila de /capacity también embebe `contract`.
+ */
+router.get('/contracts', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/contracts', req, res);
+});
+
 // ============ AGENT EXECUTION ============
 
 /**

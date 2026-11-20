@@ -824,3 +824,108 @@ pub fn restore_stats_snapshot(v: &Value) -> Result<(), String> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn export_restore_roundtrip_preserves_stats() {
+        // Snapshot sintético con agente global + slice por repo +
+        // calibración predictiva.
+        let snapshot = json!({
+            "version": 1,
+            "total": 7,
+            "by_event": {"agent.completed": 7},
+            "by_repo": {"byebut-remix": 7},
+            "agents": {
+                "UnitTestAgent": {
+                    "executions": 5,
+                    "successes": 4,
+                    "failures": 1,
+                    "total_ms": 5000,
+                    "last_ts": "2026-11-20T00:00:00Z",
+                    "latencies_ms": [100, 200, 300],
+                    "total_wall_ms": 9000,
+                    "wall_latencies_ms": [1500, 1600],
+                    "prediction": {
+                        "samples": 2,
+                        "score_sum": 1.6,
+                        "actual_sum": 1.4,
+                        "abs_err_sum": 0.4,
+                    },
+                },
+            },
+            "repo_agents": {
+                "byebut-remix\u{1f}UnitTestAgent": {
+                    "executions": 3,
+                    "successes": 3,
+                    "failures": 0,
+                    "total_ms": 3000,
+                    "last_ts": "2026-11-20T00:00:00Z",
+                    "latencies_ms": [900, 1100],
+                    "total_wall_ms": 0,
+                    "wall_latencies_ms": [],
+                    "prediction": {
+                        "samples": 0,
+                        "score_sum": 0.0,
+                        "actual_sum": 0.0,
+                        "abs_err_sum": 0.0,
+                    },
+                },
+            },
+            "recent": [],
+        });
+
+        restore_stats_snapshot(&snapshot).expect("restore ok");
+        let out = export_stats_snapshot();
+
+        assert_eq!(out["total"], json!(7));
+        assert_eq!(out["agents"]["UnitTestAgent"]["executions"], json!(5));
+        assert_eq!(
+            out["agents"]["UnitTestAgent"]["latencies_ms"],
+            json!([100, 200, 300])
+        );
+        assert_eq!(
+            out["agents"]["UnitTestAgent"]["prediction"]["samples"],
+            json!(2)
+        );
+        let repo_key = "byebut-remix\u{1f}UnitTestAgent";
+        assert_eq!(
+            out["repo_agents"][repo_key]["executions"],
+            json!(3)
+        );
+
+        // La capacidad global y la scoped reflejan el restore.
+        let global = capacity_snapshot();
+        let row = global["agents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["agent"] == "UnitTestAgent")
+            .expect("agent row");
+        assert_eq!(row["executions"], json!(5));
+        assert_eq!(row["success_rate"], json!(0.8));
+        assert_eq!(row["prediction"]["samples"], json!(2));
+
+        let scoped = capacity_snapshot_for_repo("byebut-remix");
+        assert_eq!(scoped["repo"], json!("byebut-remix"));
+        let srow = scoped["agents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["agent"] == "UnitTestAgent")
+            .expect("scoped row");
+        assert_eq!(srow["executions"], json!(3));
+        assert_eq!(srow["repo"], json!("byebut-remix"));
+
+        // Repo sin datos → lista vacía, no error.
+        let empty = capacity_snapshot_for_repo("repo-inexistente");
+        assert_eq!(empty["agents"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn restore_rejects_malformed_snapshot() {
+        assert!(restore_stats_snapshot(&json!({"version": 1})).is_err());
+    }
+}
