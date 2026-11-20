@@ -13,6 +13,7 @@ import { DecisionHistory } from '@/components/swarm-intelligence/DecisionHistory
 import { ApprovalQueuePanel } from '@/components/swarm-intelligence/ApprovalQueuePanel';
 import { SwarmMetricsOverview } from '@/components/swarm-intelligence/SwarmMetricsOverview';
 import { RecentAgentRuns } from '@/components/swarm-intelligence/RecentAgentRuns';
+import { SmokeStatusCard } from '@/components/swarm-intelligence/SmokeStatusCard';
 import { SwarmArchitectureDiagram } from '@/components/swarm-intelligence/SwarmArchitectureDiagram';
 
 export default function SwarmIntelligenceDashboard() {
@@ -84,6 +85,9 @@ export default function SwarmIntelligenceDashboard() {
         )}
 
         <SwarmMetricsOverview agentMetrics={agentMetrics} loading={loading} />
+        <div className="mb-6">
+          <SmokeStatusCard />
+        </div>
         <SwarmArchitectureDiagram />
         <RecentAgentRuns />
 

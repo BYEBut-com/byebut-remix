@@ -38,7 +38,7 @@ struct HealthResponse {
 
 // ─── Performance Metrics Handler (Fase 3) ─────────────────────────────
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
 static TOTAL_REQUESTS: AtomicU64 = AtomicU64::new(0);
 static TOTAL_EXECUTION_TIME_MS: AtomicU64 = AtomicU64::new(0);
@@ -110,6 +110,9 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
             ("byebut_sidecar_cache_hit_rate", "Ratio de cache hits", cache_hit_rate),
             ("byebut_sidecar_worker_threads", "Tokio worker threads", worker_threads as f64),
             ("byebut_sidecar_blocking_threads", "Tokio blocking threads", blocking_threads as f64),
+            ("byebut_smoke_probes_failed", "Sondas delegates_http fallidas en el último smoke (-1 = nunca corrió)", SMOKE_LAST_FAILED.load(Ordering::Relaxed) as f64),
+            ("byebut_smoke_probes_passed", "Sondas delegates_http OK en el último smoke", SMOKE_LAST_PASSED.load(Ordering::Relaxed) as f64),
+            ("byebut_smoke_last_run_timestamp_seconds", "Unix ts de la última corrida de smoke", SMOKE_LAST_RUN_TS.load(Ordering::Relaxed) as f64),
         ]);
         return HttpResponse::Ok()
             .content_type("text/plain; version=0.0.4; charset=utf-8")
@@ -348,6 +351,11 @@ struct AgentExecutionRequest {
     /// `parameters.repo`/`context.repo` — se mergea ahí internamente.
     #[serde(default)]
     repo: Option<String>,
+    /// `true` → 202 + poll en `/tasks/{id}` (mismo contrato que
+    /// /pipeline y /goal). Sin este campo el flag se ignoraba en
+    /// silencio y el request corría síncrono colgando al cliente.
+    #[serde(default)]
+    background: bool,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -443,6 +451,7 @@ async fn decide_repair_approval(
         context: None,
         required_capability: None,
         repo: None,
+        background: false,
     };
     let execution = execute_agent_request(request).await;
     let exec_result = serde_json::json!({
@@ -488,7 +497,12 @@ async fn get_guardian_briefing() -> HttpResponse {
 }
 
 async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
-    let response = execute_agent_request(payload.into_inner()).await;
+    let req = payload.into_inner();
+    if req.background {
+        let (task_id, agent_name) = submit_async_task(req);
+        return accepted_response(&task_id, agent_name.as_deref().unwrap_or("Agent"));
+    }
+    let response = execute_agent_request(req).await;
 
     let agent_not_registered = response
         .error
@@ -864,6 +878,14 @@ fn last_smoke_store() -> &'static std::sync::RwLock<Option<serde_json::Value>> {
     LAST_SMOKE_REPORT.get_or_init(|| std::sync::RwLock::new(None))
 }
 
+/// Gauges Prometheus del último smoke: `byebut_smoke_probes_failed`
+/// (-1 = nunca corrió), `byebut_smoke_probes_passed` y
+/// `byebut_smoke_last_run_timestamp_seconds`. Los actualiza
+/// `publish_smoke_report`; la alerta vive en monitoring/sidecar-alerts.yml.
+static SMOKE_LAST_FAILED: AtomicI64 = AtomicI64::new(-1);
+static SMOKE_LAST_PASSED: AtomicI64 = AtomicI64::new(0);
+static SMOKE_LAST_RUN_TS: AtomicI64 = AtomicI64::new(0);
+
 /// Corre todas las SMOKE_PROBES en paralelo y devuelve el reporte JSON
 /// ({total, passed, failed, results[], wall_ms}). Lo usan el endpoint
 /// POST /smoke y el scheduler periódico.
@@ -897,6 +919,7 @@ async fn run_smoke_report() -> serde_json::Value {
                         context: None,
                         required_capability: None,
                         repo: None,
+                        background: false,
                     };
                     match tokio::time::timeout(
                         SMOKE_TIMEOUT,
@@ -987,6 +1010,18 @@ fn publish_smoke_report(report: &serde_json::Value) {
     if let Ok(mut guard) = last_smoke_store().write() {
         *guard = Some(report.clone());
     }
+    SMOKE_LAST_FAILED.store(
+        report["failed"].as_i64().unwrap_or(-1),
+        Ordering::Relaxed,
+    );
+    SMOKE_LAST_PASSED.store(
+        report["passed"].as_i64().unwrap_or(0),
+        Ordering::Relaxed,
+    );
+    SMOKE_LAST_RUN_TS.store(
+        chrono::Utc::now().timestamp(),
+        Ordering::Relaxed,
+    );
     let failed_agents: Vec<String> = report["results"]
         .as_array()
         .map(|arr| {
@@ -1247,6 +1282,7 @@ async fn train_agent(payload: web::Json<TrainAgentRequest>) -> HttpResponse {
         context: None,
         required_capability: None,
         repo: None,
+        background: false,
     };
 
     let pass_id = Uuid::new_v4().to_string();
@@ -1946,6 +1982,8 @@ struct MissionHttpRequest {
     #[serde(default)]
     deduce: Option<bool>,
     #[serde(default)]
+    parallel: Option<bool>,
+    #[serde(default)]
     step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
@@ -2002,6 +2040,7 @@ async fn execute_mission_endpoint(
         plan_only: false,
         auto_execute: None,
         deduce: None,
+        parallel: None,
         step_parameters: None,
     });
 
@@ -2012,6 +2051,7 @@ async fn execute_mission_endpoint(
         auto_execute: http_req.auto_execute,
         deduce: http_req.deduce,
         step_parameters: http_req.step_parameters.clone(),
+        parallel: http_req.parallel,
     };
 
     if http_req.background && !http_req.plan_only {

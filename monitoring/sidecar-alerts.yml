@@ -40,3 +40,25 @@ groups:
         annotations:
           summary: 'fine_tune_eligible en {{ $value }} records'
           description: 'El dataset tiene menos de 500 records elegibles para fine-tune (confidence >= 0.7) hace >2h.'
+
+      # ── Smoke de wiring delegates_http (gauges de :8084 /metrics) ──
+      # El scheduler corre las SMOKE_PROBES cada BYEBUT_SMOKE_INTERVAL_SECS
+      # (default 15min) y actualiza estos gauges. >0 sostenido = un sidecar
+      # HTTP downstream está caído o un agente no forwardea params.
+      - alert: SmokeProbesFailing
+        expr: byebut_smoke_probes_failed > 0
+        for: 20m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $value }} sondas delegates_http fallando en :8084'
+          description: 'El smoke runner detecta wiring roto sostenido hace >20m. Revisar GET /api/v1/subagents/smoke/last para la lista de agentes y errores.'
+
+      - alert: SmokeRunnerStale
+        expr: (time() - byebut_smoke_last_run_timestamp_seconds) > 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Smoke runner sin correr hace >1h'
+          description: 'byebut_smoke_last_run_timestamp_seconds tiene más de 1h de antigüedad — el scheduler puede estar muerto o BYEBUT_SMOKE_INTERVAL_SECS=0.'
