@@ -95,17 +95,21 @@ export class AutoRouterService {
       const meshStatus = await this.getMeshStatus();
       if (!meshStatus) return [];
 
-      // For now, we'll extract metrics from mesh status
-      // In the full implementation, this would be a dedicated endpoint
-      return meshStatus.active_nodes.map((node) => ({
-        agent_id: node.agent_id,
-        total_tasks: 0, // Would come from feedback loop
-        successful_tasks: 0,
-        failed_tasks: 0,
-        avg_execution_time_ms: node.avg_latency_ms,
-        success_rate: 1.0, // Would come from feedback loop
-        last_updated_ms: node.last_heartbeat_epoch_ms,
-      }));
+      // Mesh heartbeat latency is not agent execution latency. Until this
+      // legacy service reads the event-bus capacity endpoint, report the
+      // registered nodes without fabricating task counts or success rates.
+      return meshStatus.active_nodes
+        .filter((node) => !agentId || node.agent_id === agentId)
+        .map((node) => ({
+          agent_id: node.agent_id,
+          total_tasks: 0,
+          successful_tasks: 0,
+          failed_tasks: 0,
+          avg_execution_time_ms: null,
+          success_rate: null,
+          last_updated_ms: node.last_heartbeat_epoch_ms,
+          metrics_status: 'registered_no_data' as const,
+        }));
     } catch (error) {
       console.error('AutoRouter: Failed to get agent metrics', error);
       return [];

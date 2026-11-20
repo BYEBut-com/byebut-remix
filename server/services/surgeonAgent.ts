@@ -28,7 +28,8 @@ const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
 const MODEL = process.env.SURGEON_MODEL || 'qwen2.5-coder:7b';
 const REPO_ROOT = process.env.SURGEON_REPO_ROOT || process.cwd();
 const MAX_ATTEMPTS = Math.max(1, Number(process.env.SURGEON_MAX_ATTEMPTS || 3));
-const BATTERY_URL = process.env.BATTERY_URL || process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
+const BATTERY_URL =
+  process.env.BATTERY_URL || process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
 const LLM_TIMEOUT_MS = Number(process.env.SURGEON_LLM_TIMEOUT_MS || 300_000);
 const VERIFY_TIMEOUT_MS = Number(process.env.SURGEON_VERIFY_TIMEOUT_MS || 240_000);
 
@@ -99,7 +100,9 @@ async function ollama(prompt: string, timeoutMs = LLM_TIMEOUT_MS): Promise<strin
 // ---------------------------------------------------------------------------
 
 const STOPWORDS = new Set(
-  'the a an and or of to in for on with is are be this that it el la los las un una y o de del en con para por que se su sus al lo como mas mas'.split(' ')
+  'the a an and or of to in for on with is are be this that it el la los las un una y o de del en con para por que se su sus al lo como mas mas'.split(
+    ' '
+  )
 );
 
 function extractKeywords(goal: string): string[] {
@@ -119,7 +122,22 @@ async function findCandidateFiles(keywords: string[]): Promise<string[]> {
     try {
       const { stdout } = await execFileAsync(
         'rg',
-        ['-l', '-i', '--max-count', '1', '-g', '!node_modules', '-g', '!.git', '-g', '!target', '-g', '!dist', kw, '.'],
+        [
+          '-l',
+          '-i',
+          '--max-count',
+          '1',
+          '-g',
+          '!node_modules',
+          '-g',
+          '!.git',
+          '-g',
+          '!target',
+          '-g',
+          '!dist',
+          kw,
+          '.',
+        ],
         { cwd: REPO_ROOT, timeout: 15_000, maxBuffer: 4 * 1024 * 1024 }
       );
       for (const f of stdout.split('\n').filter(Boolean).slice(0, 25)) {
@@ -202,7 +220,11 @@ function parseEdits(raw: string): ParsedBlock[] | null {
       currentFile = t.value;
       sawFileMarker = true;
     } else {
-      blocks.push({ path: sawFileMarker ? currentFile : null, search: t.value.search, replace: t.value.replace });
+      blocks.push({
+        path: sawFileMarker ? currentFile : null,
+        search: t.value.search,
+        replace: t.value.replace,
+      });
     }
   }
   return blocks.length > 0 ? blocks : null;
@@ -254,7 +276,10 @@ async function applyEdits(
         return { ok: false, error: `search block not found in ${file}: ${e.search.slice(0, 80)}…` };
       }
       if (occurrences > 1) {
-        return { ok: false, error: `search block ambiguous (${occurrences}x) in ${file} — add more context` };
+        return {
+          ok: false,
+          error: `search block ambiguous (${occurrences}x) in ${file} — add more context`,
+        };
       }
       content = content.replace(e.search, e.replace);
     }

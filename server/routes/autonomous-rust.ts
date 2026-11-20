@@ -130,6 +130,14 @@ router.get('/list', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/autonomous/agents', req, res);
 });
 
+/**
+ * GET /api/v1/autonomous-rust/capacity
+ * Métricas observadas del event bus por agente, incluyendo agentes sin muestras.
+ */
+router.get('/capacity', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/capacity', req, res);
+});
+
 // ============ AGENT EXECUTION ============
 
 /**

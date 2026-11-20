@@ -5,119 +5,69 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 import type {
   NexusMeshReport,
   AutoRouterStatus,
-  AutoRouterMetrics,
-  CoordinatorStats,
   AgentPerformanceMetrics,
   ExecutionFeedback,
 } from '../../../server/types/swarmIntelligence';
+import { mapAgentCapacity } from './swarmCapacity';
 
 export function useSwarmIntelligence() {
   const [meshStatus, setMeshStatus] = useState<NexusMeshReport | null>(null);
   const [routerStatus, setRouterStatus] = useState<AutoRouterStatus | null>(null);
-  const [routerMetrics, setRouterMetrics] = useState<AutoRouterMetrics | null>(null);
-  const [coordinatorStats, setCoordinatorStats] = useState<CoordinatorStats | null>(null);
   const [agentMetrics, setAgentMetrics] = useState<AgentPerformanceMetrics[]>([]);
-  const [recentFeedback, setRecentFeedback] = useState<ExecutionFeedback[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchMeshStatus = useCallback(async () => {
     try {
       const response = await fetch('/api/v1/autorouter/decisions');
-      if (!response.ok) throw new Error('Failed to fetch mesh status');
+      if (!response.ok) throw new Error('No se pudo consultar el estado de Nexus.');
       const data = await response.json();
       setMeshStatus(data.decisions);
     } catch (err) {
       console.error('Error fetching mesh status:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido al consultar Nexus.');
     }
   }, []);
 
   const fetchRouterStatus = useCallback(async () => {
     try {
       const response = await fetch('/api/v1/autorouter/status');
-      if (!response.ok) throw new Error('Failed to fetch router status');
+      if (!response.ok) throw new Error('No se pudo consultar la conexión con Nexus.');
       const data = await response.json();
       setRouterStatus(data.status);
     } catch (err) {
       console.error('Error fetching router status:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-    }
-  }, []);
-
-  const fetchRouterMetrics = useCallback(async () => {
-    try {
-      const response = await fetch('/api/v1/autorouter/metrics');
-      if (!response.ok) throw new Error('Failed to fetch router metrics');
-      const data = await response.json();
-      setRouterMetrics(data.metrics);
-    } catch (err) {
-      console.error('Error fetching router metrics:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-    }
-  }, []);
-
-  const fetchCoordinatorStats = useCallback(async () => {
-    try {
-      const response = await fetch('/api/v1/ai/coordinator/status');
-      if (!response.ok) throw new Error('Failed to fetch coordinator stats');
-      const data = await response.json();
-      setCoordinatorStats(data.stats);
-    } catch (err) {
-      console.error('Error fetching coordinator stats:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido al consultar la conexión.');
     }
   }, []);
 
   const fetchAgentMetrics = useCallback(async () => {
     try {
-      // For now, extract from mesh status
-      if (meshStatus) {
-        const metrics = meshStatus.active_nodes.map((node) => ({
-          agent_id: node.agent_id,
-          total_tasks: 0,
-          successful_tasks: 0,
-          failed_tasks: 0,
-          avg_execution_time_ms: node.avg_latency_ms,
-          success_rate: 1.0,
-          last_updated_ms: node.last_heartbeat_epoch_ms,
-        }));
-        setAgentMetrics(metrics);
-      }
+      const response = await authenticatedFetch('/api/v1/autonomous-rust/capacity');
+      if (!response.ok) throw new Error('No se pudo consultar la actividad de los agentes.');
+      setAgentMetrics(mapAgentCapacity(await response.json()));
     } catch (err) {
       console.error('Error fetching agent metrics:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido al consultar la actividad.');
     }
-  }, [meshStatus]);
+  }, []);
 
   const fetchAllData = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      await Promise.all([
-        fetchMeshStatus(),
-        fetchRouterStatus(),
-        fetchRouterMetrics(),
-        fetchCoordinatorStats(),
-      ]);
-
-      await fetchAgentMetrics();
+      await Promise.all([fetchMeshStatus(), fetchRouterStatus(), fetchAgentMetrics()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido al actualizar el panel.');
     } finally {
       setLoading(false);
     }
-  }, [
-    fetchMeshStatus,
-    fetchRouterStatus,
-    fetchRouterMetrics,
-    fetchCoordinatorStats,
-    fetchAgentMetrics,
-  ]);
+  }, [fetchMeshStatus, fetchRouterStatus, fetchAgentMetrics]);
 
   useEffect(() => {
     fetchAllData();
@@ -170,10 +120,7 @@ export function useSwarmIntelligence() {
   return {
     meshStatus,
     routerStatus,
-    routerMetrics,
-    coordinatorStats,
     agentMetrics,
-    recentFeedback,
     loading,
     error,
     refresh: fetchAllData,

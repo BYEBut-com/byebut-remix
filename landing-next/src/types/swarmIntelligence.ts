@@ -37,9 +37,13 @@ export interface AgentPerformanceMetrics {
   total_tasks: number;
   successful_tasks: number;
   failed_tasks: number;
-  avg_execution_time_ms: number;
-  success_rate: number;
-  last_updated_ms: number;
+  undecided_tasks?: number;
+  avg_execution_time_ms: number | null;
+  p95_execution_time_ms?: number | null;
+  success_rate: number | null;
+  last_updated_ms: number | null;
+  last_event_at?: string | null;
+  metrics_status?: 'measured' | 'awaiting_outcome' | 'registered_no_data';
 }
 
 export interface FeedbackLoopStats {

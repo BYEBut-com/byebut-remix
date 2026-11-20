@@ -1287,6 +1287,10 @@ impl SubagentOrchestrator {
         } else {
             None
         };
+        // La predicción también forma parte de la salida auditable. El valor
+        // original se conserva aparte porque el clon se mueve al feedback
+        // asíncrono que alimenta el predictor después de ejecutar.
+        let agent_perf_prediction_output = agent_perf_prediction.clone();
 
         // 2b. Costo estimado del task_type → TimingPredictor de :8087.
         // Se usa para enriquecer el resultado y cerrar el loop con
@@ -1546,6 +1550,41 @@ impl SubagentOrchestrator {
         let mut enriched_result = result;
         let steps = next_steps_for(&agent_name, enriched_result.success, &enriched_result.result);
         if let Some(result_value) = enriched_result.result.as_object_mut() {
+            result_value.insert(
+                "agent_selection_mode".to_string(),
+                serde_json::json!(if requested_agent.is_some() {
+                    "explicit"
+                } else if instinct_decision.is_some() {
+                    "prediction_based"
+                } else {
+                    "rule_based"
+                }),
+            );
+            if let Some(prediction) = agent_perf_prediction_output {
+                result_value.insert(
+                    "agent_performance_prediction".to_string(),
+                    serde_json::json!({
+                        "agent_name": agent_name.clone(),
+                        "task_type": task.task_type.clone(),
+                        "score": prediction.score,
+                        "confidence": prediction.confidence,
+                        "samples": prediction.samples,
+                        "source": prediction.source,
+                    }),
+                );
+            }
+            if let Some((predicted_ms, confidence)) = timing_prediction {
+                let actual_ms = enriched_result.execution_time_ms as f64;
+                result_value.insert(
+                    "timing_prediction".to_string(),
+                    serde_json::json!({
+                        "predicted_ms": predicted_ms,
+                        "actual_ms": actual_ms,
+                        "confidence": confidence,
+                        "absolute_error_ms": (actual_ms - predicted_ms).abs(),
+                    }),
+                );
+            }
             if let Some(meta) = prediction_metadata {
                 result_value.insert(
                     "prediction_metadata".to_string(),

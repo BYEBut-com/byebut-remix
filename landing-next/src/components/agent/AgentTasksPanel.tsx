@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 import { useAgentTasks, type AgentTaskRecord, type EngineName } from '@/hooks/useAgentTasks';
 
 const ENGINES: { id: EngineName; label: string; icon: string; hint: string }[] = [
@@ -10,21 +11,6 @@ const ENGINES: { id: EngineName; label: string; icon: string; hint: string }[] =
   { id: 'omni-test', label: 'Omni-Test', icon: '🧪', hint: 'Tests + impacto' },
   { id: 'nexus', label: 'Nexus', icon: '🕸️', hint: 'Mesh/routing' },
   { id: 'chronos', label: 'Chronos', icon: '⏱️', hint: 'Build/DAG/deps' },
-];
-
-const REGISTERED_AGENTS = [
-  'InsightsAgent',
-  'TechnologyAgent',
-  'PredictionsAgent',
-  'WorkflowAgent',
-  'CreativityAgent',
-  'MarketAgent',
-  'SecurityAgent',
-  'DebtTrackerAgent',
-  'AutoRepairAgent',
-  'TestExecutionAgent',
-  'NexusAgent',
-  'ChronosAgent',
 ];
 
 function statusBadge(task: AgentTaskRecord | null) {
@@ -62,11 +48,66 @@ export function AgentTasksPanel() {
   } = useAgentTasks();
   const [mode, setMode] = useState<'engine' | 'agent'>('engine');
   const [engine, setEngine] = useState<EngineName>('guardian');
-  const [agentName, setAgentName] = useState('InsightsAgent');
+  const [agentName, setAgentName] = useState('');
+  const [registeredAgents, setRegisteredAgents] = useState<string[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(true);
+  const [agentsError, setAgentsError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [fast, setFast] = useState(false);
 
-  const canSubmit = !isSubmitting && !isRunning && query.trim().length > 0;
+  useEffect(() => {
+    let mounted = true;
+
+    const loadAgents = async () => {
+      try {
+        const response = await authenticatedFetch('/api/v1/autonomous-rust/list');
+        if (!response.ok) throw new Error(`No se pudo cargar el registro (${response.status})`);
+        const payload: unknown = await response.json();
+        const entries =
+          payload && typeof payload === 'object' && 'agents' in payload
+            ? (payload as { agents?: unknown }).agents
+            : null;
+        const names = Array.isArray(entries)
+          ? entries
+              .map((entry) => {
+                if (typeof entry === 'string') return entry;
+                if (!entry || typeof entry !== 'object') return null;
+                const item = entry as { name?: unknown; agent?: unknown };
+                return typeof item.name === 'string'
+                  ? item.name
+                  : typeof item.agent === 'string'
+                    ? item.agent
+                    : null;
+              })
+              .filter((name): name is string => Boolean(name && name.trim()))
+          : [];
+        if (names.length === 0) throw new Error('El registro no devolvió agentes disponibles');
+
+        if (mounted) {
+          setRegisteredAgents(names);
+          setAgentName((current) => (names.includes(current) ? current : names[0]));
+          setAgentsError(null);
+        }
+      } catch (err) {
+        if (mounted) {
+          setAgentsError(err instanceof Error ? err.message : 'No se pudo cargar el registro');
+        }
+      } finally {
+        if (mounted) setAgentsLoading(false);
+      }
+    };
+
+    void loadAgents();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const canSubmit =
+    !isSubmitting &&
+    !isRunning &&
+    query.trim().length > 0 &&
+    (mode !== 'agent' || (!agentsLoading && registeredAgents.length > 0 && Boolean(agentName)));
 
   const handleSubmit = async () => {
     const parameters: Record<string, unknown> = { query: query.trim() };
@@ -131,14 +172,26 @@ export function AgentTasksPanel() {
           <select
             value={agentName}
             onChange={(e) => setAgentName(e.target.value)}
+            disabled={agentsLoading || registeredAgents.length === 0}
             className="w-full rounded-lg border border-white/10 bg-[#0b0f14] px-3 py-2 text-sm text-slate-200"
           >
-            {REGISTERED_AGENTS.map((a) => (
+            {registeredAgents.length === 0 ? (
+              <option value="">
+                {agentsLoading ? 'Cargando agentes…' : 'Sin agentes disponibles'}
+              </option>
+            ) : null}
+            {registeredAgents.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>
             ))}
           </select>
+        )}
+
+        {mode === 'agent' && agentsError && (
+          <p role="status" className="text-xs text-amber-300">
+            Registro de agentes no disponible: {agentsError}
+          </p>
         )}
 
         <textarea

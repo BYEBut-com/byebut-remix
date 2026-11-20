@@ -14,11 +14,6 @@ interface AgentMeshVisualizerProps {
   loading: boolean;
 }
 
-interface AgentMeshVisualizerProps {
-  meshStatus: NexusMeshReport | null;
-  loading: boolean;
-}
-
 export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizerProps) {
   if (loading) {
     return (
@@ -34,7 +29,7 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
   if (!meshStatus) {
     return (
       <div className="p-6 bg-white rounded-lg shadow">
-        <p className="text-gray-500">No mesh data available</p>
+        <p className="text-gray-500">No hay datos de la malla Nexus</p>
       </div>
     );
   }
@@ -47,25 +42,25 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
 
   return (
     <div className="p-6 bg-white rounded-lg shadow">
-      <h3 className="text-lg font-semibold mb-4">Agent Mesh Network</h3>
+      <h3 className="text-lg font-semibold mb-4">Malla de agentes Nexus</h3>
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="p-4 bg-green-50 rounded-lg">
-          <p className="text-sm text-gray-600">Healthy</p>
+          <p className="text-sm text-gray-600">Operativos u ocupados</p>
           <p className="text-2xl font-bold text-green-600">{healthyNodes.length}</p>
         </div>
         <div className="p-4 bg-yellow-50 rounded-lg">
-          <p className="text-sm text-gray-600">Degraded</p>
+          <p className="text-sm text-gray-600">Degradados</p>
           <p className="text-2xl font-bold text-yellow-600">{degradedNodes.length}</p>
         </div>
         <div className="p-4 bg-red-50 rounded-lg">
-          <p className="text-sm text-gray-600">Offline</p>
+          <p className="text-sm text-gray-600">Sin conexión</p>
           <p className="text-2xl font-bold text-red-600">{offlineNodes.length}</p>
         </div>
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-sm font-medium text-gray-700">Active Nodes</h4>
+        <h4 className="text-sm font-medium text-gray-700">Nodos informados por Nexus</h4>
         {meshStatus.active_nodes.map((node) => (
           <div
             key={node.agent_id}
@@ -74,7 +69,7 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
             <div className="flex items-center space-x-3">
               <div
                 className={`w-3 h-3 rounded-full ${
-                  node.status === 'Healthy'
+                  node.status === 'Healthy' || node.status === 'Busy'
                     ? 'bg-green-500'
                     : node.status === 'Degraded'
                       ? 'bg-yellow-500'
@@ -87,8 +82,9 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
               </div>
             </div>
             <div className="text-right">
-              <p className="text-sm font-medium">{node.current_load_pct.toFixed(1)}% load</p>
-              <p className="text-xs text-gray-500">{node.avg_latency_ms}ms latency</p>
+              <p className="text-xs text-gray-500">{meshNodeStatus(node.status)}</p>
+              <p className="text-sm font-medium">{node.current_load_pct.toFixed(1)}% de carga</p>
+              <p className="text-xs text-gray-500">{node.avg_latency_ms} ms de latencia del nodo</p>
             </div>
           </div>
         ))}
@@ -96,24 +92,43 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
 
       <div className="mt-6 pt-4 border-t">
         <div className="flex justify-between text-sm">
-          <span className="text-gray-600">Engine Version:</span>
+          <span className="text-gray-600">Versión del motor:</span>
           <span className="font-medium">{meshStatus.engine_version}</span>
         </div>
         <div className="flex justify-between text-sm mt-2">
-          <span className="text-gray-600">Total Agents:</span>
+          <span className="text-gray-600">Total de nodos:</span>
           <span className="font-medium">{meshStatus.total_agents}</span>
         </div>
         <div className="flex justify-between text-sm mt-2">
-          <span className="text-gray-600">Rebalance Recommended:</span>
+          <span className="text-gray-600">Rebalanceo recomendado:</span>
           <span
             className={`font-medium ${
               meshStatus.load_summary.is_rebalance_recommended ? 'text-red-600' : 'text-green-600'
             }`}
           >
-            {meshStatus.load_summary.is_rebalance_recommended ? 'Yes' : 'No'}
+            {meshStatus.load_summary.is_rebalance_recommended ? 'Sí' : 'No'}
           </span>
         </div>
       </div>
+      <p className="mt-3 text-xs leading-5 text-gray-500">
+        La latencia de Nexus describe al nodo; no equivale al tiempo de ejecución de una tarea. Ese
+        tiempo se muestra arriba por agente.
+      </p>
     </div>
   );
+}
+
+function meshNodeStatus(status: string): string {
+  switch (status) {
+    case 'Healthy':
+      return 'Saludable';
+    case 'Busy':
+      return 'Ocupado';
+    case 'Degraded':
+      return 'Degradado';
+    case 'Offline':
+      return 'Desconectado';
+    default:
+      return 'Estado sin traducir';
+  }
 }
