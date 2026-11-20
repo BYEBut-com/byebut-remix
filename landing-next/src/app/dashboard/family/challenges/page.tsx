@@ -74,14 +74,14 @@ function ChallengeCard({
   const daysLeft = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   const durationText =
     challenge.status === 'completed'
-      ? 'Completed'
+      ? 'Completado'
       : challenge.status === 'expired'
-        ? 'Expired'
+        ? 'Expirado'
         : daysLeft > 1
-          ? `${daysLeft} days left`
+          ? `${daysLeft} días restantes`
           : daysLeft === 1
-            ? '1 day left'
-            : 'Ending today';
+            ? '1 día restante'
+            : 'Termina hoy';
 
   return (
     <div className="rounded-lg border p-6 hover:bg-accent/50 transition-colors">
@@ -101,7 +101,7 @@ function ChallengeCard({
       <div className="mt-4 space-y-3">
         <div className="space-y-1">
           <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Progress</span>
+            <span className="text-muted-foreground">Progreso</span>
             <span className="font-medium">{Math.round(progress)}%</span>
           </div>
           <div
@@ -118,11 +118,11 @@ function ChallengeCard({
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Users className="h-3 w-3" aria-hidden="true" />
-            <span>{challenge.participants.length} participants</span>
+            <span>{challenge.participants.length} participantes</span>
           </div>
           <div className="flex items-center gap-1">
             <Trophy className="h-3 w-3" aria-hidden="true" />
-            <span>{challenge.reward_eco_points} eco points</span>
+            <span>{challenge.reward_eco_points} puntos eco</span>
           </div>
           <div className="flex items-center gap-1">
             <Calendar className="h-3 w-3" aria-hidden="true" />
@@ -133,17 +133,17 @@ function ChallengeCard({
         {/* Participant contributions */}
         {challenge.participants.length > 0 && (
           <div className="mt-3 pt-3 border-t">
-            <p className="text-xs font-medium mb-2 text-muted-foreground">Contributions:</p>
+            <p className="text-xs font-medium mb-2 text-muted-foreground">Contribuciones:</p>
             <div className="space-y-1">
               {challenge.participants.slice(0, 3).map((p) => (
                 <div key={p.member_id} className="text-xs flex justify-between">
-                  <span className="text-muted-foreground">Member {p.member_id.slice(0, 8)}</span>
+                  <span className="text-muted-foreground">Miembro {p.member_id.slice(0, 8)}</span>
                   <span className="font-medium">{(p.contribution as number).toFixed(2)}</span>
                 </div>
               ))}
               {challenge.participants.length > 3 && (
                 <p className="text-xs text-muted-foreground">
-                  +{challenge.participants.length - 3} more
+                  +{challenge.participants.length - 3} más
                 </p>
               )}
             </div>
@@ -158,7 +158,7 @@ function ChallengeCard({
             onClick={() => onJoin(challenge.id)}
             className="w-full mt-3"
           >
-            Join Challenge
+            Unirse al desafío
           </Button>
         )}
       </div>
@@ -188,7 +188,7 @@ function FamilyChallengesPageContent() {
     challenge_name: '',
     challenge_description: '',
     challenge_type: 'weekly' as const,
-    goal_type: 'screen_time_reduction' as const,
+    goal_type: 'screen_time_reduction' as string,
     goal_hours: '2',
     reward_eco_points: '250',
     duration_days: '7',
@@ -281,7 +281,7 @@ function FamilyChallengesPageContent() {
       console.error('Error fetching challenges:', error);
       toast({
         title: 'Error',
-        description: 'Failed to load challenges',
+        description: 'No se pudieron cargar los desafíos',
         variant: 'destructive',
       });
     } finally {
@@ -321,15 +321,6 @@ function FamilyChallengesPageContent() {
 
     if (!accountId) {
       toast({
-        title: 'Error',
-        description: 'Account ID not found',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    if (!accountId) {
-      toast({
         title: 'Sin cuenta familiar',
         description: 'Necesitás una cuenta familiar para crear desafíos.',
         variant: 'destructive',
@@ -340,8 +331,8 @@ function FamilyChallengesPageContent() {
     // Validate form
     if (!formData.challenge_name.trim()) {
       toast({
-        title: 'Validation Error',
-        description: 'Challenge title is required',
+        title: 'Error de validación',
+        description: 'El título del desafío es obligatorio',
         variant: 'destructive',
       });
       return;
@@ -354,6 +345,13 @@ function FamilyChallengesPageContent() {
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + parseInt(formData.duration_days));
 
+      const goalTargetKey =
+        formData.goal_type === 'co2_saved'
+          ? 'target_kg_co2'
+          : formData.goal_type === 'app_blocking'
+            ? 'target_blocks'
+            : 'target_hours';
+
       const payload = {
         account_id: accountId,
         challenge_type: formData.challenge_type,
@@ -361,7 +359,7 @@ function FamilyChallengesPageContent() {
         challenge_description: formData.challenge_description.trim() || null,
         goal_type: formData.goal_type,
         goal_target: {
-          target_hours: parseInt(formData.goal_hours),
+          [goalTargetKey]: parseInt(formData.goal_hours) || 0,
         },
         reward_eco_points: parseInt(formData.reward_eco_points),
         start_date: startDate.toISOString(),
@@ -381,8 +379,8 @@ function FamilyChallengesPageContent() {
       }
 
       toast({
-        title: 'Success',
-        description: 'Challenge created successfully',
+        title: 'Éxito',
+        description: 'Desafío creado correctamente',
       });
 
       // Reset form
@@ -402,7 +400,7 @@ function FamilyChallengesPageContent() {
       console.error('Error creating challenge:', error);
       toast({
         title: 'Error',
-        description: 'Failed to create challenge',
+        description: 'No se pudo crear el desafío',
         variant: 'destructive',
       });
     } finally {
@@ -427,8 +425,8 @@ function FamilyChallengesPageContent() {
       }
 
       toast({
-        title: 'Success',
-        description: 'You joined the challenge',
+        title: 'Éxito',
+        description: 'Te uniste al desafío',
       });
 
       await fetchChallenges();
@@ -436,7 +434,7 @@ function FamilyChallengesPageContent() {
       console.error('Error joining challenge:', error);
       toast({
         title: 'Error',
-        description: 'Failed to join challenge',
+        description: 'No se pudo unir al desafío',
         variant: 'destructive',
       });
     }
@@ -454,6 +452,14 @@ function FamilyChallengesPageContent() {
   const completionRate =
     challenges.length > 0 ? Math.round((completedChallenges.length / challenges.length) * 100) : 0;
 
+  const GOAL_FIELD_LABELS: Record<string, string> = {
+    screen_time_reduction: 'Horas de pantalla a reducir',
+    co2_saved: 'kg de CO₂ a ahorrar',
+    device_usage: 'Horas de uso a reducir',
+    app_blocking: 'Bloqueos de apps objetivo',
+  };
+  const goalFieldLabel = GOAL_FIELD_LABELS[formData.goal_type] ?? 'Valor objetivo';
+
   const canCreateChallenge = ['owner', 'admin', 'parent', 'manager', 'teacher'].includes(
     currentUserRole || ''
   );
@@ -463,9 +469,9 @@ function FamilyChallengesPageContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Family Challenges</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Desafíos familiares</h1>
           <p className="text-muted-foreground">
-            Track your family&rsquo;s progress toward digital wellness goals
+            Seguí el progreso de tu familia hacia objetivos de bienestar digital
           </p>
         </div>
         {canCreateChallenge && (
@@ -473,23 +479,22 @@ function FamilyChallengesPageContent() {
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                Create Challenge
+                Crear desafío
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>Create New Challenge</DialogTitle>
+                <DialogTitle>Crear nuevo desafío</DialogTitle>
                 <DialogDescription>
-                  Create a family challenge to encourage positive digital habits. Only parents and
-                  admins can create challenges.
+                  Creá un desafío familiar para fomentar hábitos digitales saludables. Solo padres y administradores pueden crear desafíos.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateChallenge} className="grid gap-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="ch-title">Challenge Title *</Label>
+                  <Label htmlFor="ch-title">Título del desafío *</Label>
                   <Input
                     id="ch-title"
-                    placeholder="e.g., Screen Time Reduction"
+                    placeholder="Ej: Reducir tiempo de pantalla"
                     value={formData.challenge_name}
                     onChange={(e) =>
                       setFormData({
@@ -503,10 +508,10 @@ function FamilyChallengesPageContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="ch-desc">Description</Label>
+                  <Label htmlFor="ch-desc">Descripción</Label>
                   <Textarea
                     id="ch-desc"
-                    placeholder="Describe the challenge goals"
+                    placeholder="Describí los objetivos del desafío"
                     value={formData.challenge_description}
                     onChange={(e) =>
                       setFormData({
@@ -521,7 +526,7 @@ function FamilyChallengesPageContent() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="ch-type">Challenge Type *</Label>
+                    <Label htmlFor="ch-type">Tipo de desafío *</Label>
                     <Select
                       value={formData.challenge_type}
                       onValueChange={(value: any) =>
@@ -535,16 +540,16 @@ function FamilyChallengesPageContent() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="daily">Daily</SelectItem>
-                        <SelectItem value="weekly">Weekly</SelectItem>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="special_event">Special Event</SelectItem>
+                        <SelectItem value="daily">Diario</SelectItem>
+                        <SelectItem value="weekly">Semanal</SelectItem>
+                        <SelectItem value="monthly">Mensual</SelectItem>
+                        <SelectItem value="special_event">Evento especial</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ch-goal">Goal Type *</Label>
+                    <Label htmlFor="ch-goal">Tipo de objetivo *</Label>
                     <Select
                       value={formData.goal_type}
                       onValueChange={(value: any) =>
@@ -558,10 +563,10 @@ function FamilyChallengesPageContent() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="screen_time_reduction">Screen Time Reduction</SelectItem>
-                        <SelectItem value="co2_saved">CO₂ Saved</SelectItem>
-                        <SelectItem value="device_usage">Device Usage</SelectItem>
-                        <SelectItem value="app_blocking">App Blocking</SelectItem>
+                        <SelectItem value="screen_time_reduction">Reducción de tiempo de pantalla</SelectItem>
+                        <SelectItem value="co2_saved">CO₂ ahorrado</SelectItem>
+                        <SelectItem value="device_usage">Uso de dispositivos</SelectItem>
+                        <SelectItem value="app_blocking">Bloqueo de aplicaciones</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -569,7 +574,7 @@ function FamilyChallengesPageContent() {
 
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="ch-goal-hours">Goal Hours</Label>
+                    <Label htmlFor="ch-goal-hours">{goalFieldLabel}</Label>
                     <Input
                       id="ch-goal-hours"
                       type="number"
@@ -587,7 +592,7 @@ function FamilyChallengesPageContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ch-reward">Reward (Eco Points)</Label>
+                    <Label htmlFor="ch-reward">Recompensa (puntos eco)</Label>
                     <Input
                       id="ch-reward"
                       type="number"
@@ -605,7 +610,7 @@ function FamilyChallengesPageContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ch-duration">Duration (days)</Label>
+                    <Label htmlFor="ch-duration">Duración (días)</Label>
                     <Input
                       id="ch-duration"
                       type="number"
@@ -626,7 +631,7 @@ function FamilyChallengesPageContent() {
                 <DialogFooter>
                   <Button type="submit" disabled={creating}>
                     {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {creating ? 'Creating...' : 'Create Challenge'}
+                    {creating ? 'Creando...' : 'Crear desafío'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -639,33 +644,33 @@ function FamilyChallengesPageContent() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Challenges</CardTitle>
+            <CardTitle className="text-sm font-medium">Desafíos activos</CardTitle>
             <Trophy className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{activeChallenges.length}</div>
-            <p className="text-xs text-muted-foreground">With {allParticipants} participants</p>
+            <p className="text-xs text-muted-foreground">Con {allParticipants} participantes</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Rewards</CardTitle>
+            <CardTitle className="text-sm font-medium">Recompensas totales</CardTitle>
             <Award className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalRewards}</div>
-            <p className="text-xs text-muted-foreground">Eco points distributed</p>
+            <p className="text-xs text-muted-foreground">Puntos eco distribuidos</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
+            <CardTitle className="text-sm font-medium">Tasa de completado</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{completionRate}%</div>
             <p className="text-xs text-muted-foreground">
-              {completedChallenges.length} of {challenges.length} completed
+              {completedChallenges.length} de {challenges.length} completados
             </p>
           </CardContent>
         </Card>
@@ -674,9 +679,9 @@ function FamilyChallengesPageContent() {
       {/* Tabs */}
       <Tabs defaultValue="active" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="active">Active ({activeChallenges.length})</TabsTrigger>
-          <TabsTrigger value="completed">Completed ({completedChallenges.length})</TabsTrigger>
-          <TabsTrigger value="expired">Expired ({expiredChallenges.length})</TabsTrigger>
+          <TabsTrigger value="active">Activos ({activeChallenges.length})</TabsTrigger>
+          <TabsTrigger value="completed">Completados ({completedChallenges.length})</TabsTrigger>
+          <TabsTrigger value="expired">Expirados ({expiredChallenges.length})</TabsTrigger>
         </TabsList>
 
         {loading ? (
@@ -691,14 +696,14 @@ function FamilyChallengesPageContent() {
               {activeChallenges.length === 0 ? (
                 <Card>
                   <CardContent className="flex items-center justify-center py-12">
-                    <p className="text-muted-foreground">No active challenges</p>
+                    <p className="text-muted-foreground">No hay desafíos activos</p>
                   </CardContent>
                 </Card>
               ) : (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Current Challenges</CardTitle>
-                    <CardDescription>Active challenges with ongoing participation</CardDescription>
+                    <CardTitle>Desafíos actuales</CardTitle>
+                    <CardDescription>Desafíos activos con participación en curso</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {activeChallenges.map((challenge) => (
@@ -718,15 +723,15 @@ function FamilyChallengesPageContent() {
               {completedChallenges.length === 0 ? (
                 <Card>
                   <CardContent className="flex items-center justify-center py-12">
-                    <p className="text-muted-foreground">No completed challenges yet</p>
+                    <p className="text-muted-foreground">Todavía no hay desafíos completados</p>
                   </CardContent>
                 </Card>
               ) : (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Completed Challenges</CardTitle>
+                    <CardTitle>Desafíos completados</CardTitle>
                     <CardDescription>
-                      Challenges that have been successfully completed
+                      Desafíos completados exitosamente
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -746,14 +751,14 @@ function FamilyChallengesPageContent() {
               {expiredChallenges.length === 0 ? (
                 <Card>
                   <CardContent className="flex items-center justify-center py-12">
-                    <p className="text-muted-foreground">No expired challenges</p>
+                    <p className="text-muted-foreground">No hay desafíos expirados</p>
                   </CardContent>
                 </Card>
               ) : (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Expired Challenges</CardTitle>
-                    <CardDescription>Challenges that have ended without completion</CardDescription>
+                    <CardTitle>Desafíos expirados</CardTitle>
+                    <CardDescription>Desafíos que terminaron sin completarse</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {expiredChallenges.map((challenge) => (

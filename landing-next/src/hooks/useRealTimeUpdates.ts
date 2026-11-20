@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { supabase } from '@/lib/supabase-client';
 
 interface UseRealTimeUpdatesProps {
   tenantId?: string;
@@ -42,24 +43,81 @@ export function useRealTimeUpdates({
     }
 
     try {
+      // WS unificado de Express (:8082, FamilyChatWebSocket): autentica con
+      // JWT de Supabase como primer mensaje y recibe sendToUser del backend
+      // (device_policy_update, swarm_decision, etc.). El path es ignorado
+      // por el servidor; se mantiene /ws/updates por claridad semántica.
       const wsUrl =
         process.env.NEXT_PUBLIC_BACKEND_WS_URL ||
         process.env.NEXT_PUBLIC_WS_URL ||
-        'ws://localhost:3002';
+        'ws://localhost:8082';
       const ws = new WebSocket(`${wsUrl}/ws/updates?tenantId=${tenantId}`);
 
       wsRef.current = ws;
 
       ws.onopen = () => {
-        setIsConnected(true);
-        setConnectionError(null);
-        reconnectAttemptsRef.current = 0;
-        console.log('WebSocket connected');
+        // Handshake de auth: el servidor exige { token } como primer mensaje.
+        supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            const token = data.session?.access_token;
+            if (token && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ token }));
+            } else if (ws.readyState === WebSocket.OPEN) {
+              ws.close(1008, 'No session token');
+            }
+          })
+          .catch(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.close(1008, 'Auth failed');
+          });
       };
 
       ws.onmessage = (event) => {
         try {
-          const update: RealTimeUpdate = JSON.parse(event.data);
+          const raw = JSON.parse(event.data);
+
+          // Control messages del handshake — no son updates de datos.
+          if (raw.type === 'auth_ok') {
+            setIsConnected(true);
+            setConnectionError(null);
+            reconnectAttemptsRef.current = 0;
+            return;
+          }
+          if (raw.type === 'auth_error') {
+            setConnectionError(raw.message || 'Error de autenticación WebSocket');
+            return;
+          }
+
+          // Traducción de eventos del backend (sendToUser) al formato
+          // RealTimeUpdate que consume la UI.
+          let update: RealTimeUpdate;
+          if (raw.type === 'device_policy_update' || raw.type === 'device_status_update') {
+            update = {
+              type: 'device_status',
+              data: raw.data ?? raw.payload ?? raw,
+              timestamp: raw.data?.timestamp ?? new Date().toISOString(),
+            };
+          } else if (raw.type === 'swarm_decision') {
+            update = {
+              type: 'swarm_decision',
+              data: raw.data ?? raw.payload ?? raw,
+              timestamp: raw.timestamp ?? new Date().toISOString(),
+            };
+          } else if (
+            raw.type === 'screen_time' ||
+            raw.type === 'swarm_decision' ||
+            raw.type === 'connectivity' ||
+            raw.type === 'alert'
+          ) {
+            update = raw as RealTimeUpdate;
+          } else {
+            // Cualquier otro evento tipado del backend se expone tal cual.
+            update = {
+              type: 'device_status',
+              data: raw,
+              timestamp: new Date().toISOString(),
+            };
+          }
           setLastUpdate(update);
 
           // Handle different update types

@@ -57,7 +57,7 @@ export default function CarbonEnterpriseDashboard() {
   const { data, loading, error, refetch, source } = useDashboardData<CarbonDashboardPayload | null>(
     {
       expressEndpoint: `/api/v1/carbon/organization/default?period=${selectedPeriod}`,
-      sidecarFallbackUrl: `http://localhost:8080/api/v1/esg/demo`,
+      sidecarFallbackUrl: `${process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/esg/demo`,
       revalidateIntervalMs: 60000,
     }
   );
@@ -90,6 +90,46 @@ export default function CarbonEnterpriseDashboard() {
     esg_compliance: true,
   };
 
+  // Sin datos del backend: las métricas de abajo son fallback estático — mostrar como simulado
+  const isSimulated = !data;
+
+  const handleExportReport = () => {
+    const rows: string[][] = [
+      ['Reporte', 'Carbon Enterprise Dashboard'],
+      ['Periodo', selectedPeriod],
+      ['Generado', new Date().toISOString()],
+      ['Modo datos', isSimulated ? 'simulado (fallback)' : 'backend'],
+      [],
+      ['Metrica', 'Valor'],
+      ['Energia ahorrada (kWh)', String(metrics.total_energy_saved_kwh)],
+      ['CO2 reducido (t)', metrics.total_co2_saved_tonnes.toFixed(2)],
+      ['Creditos emitidos', String(metrics.total_credits_issued)],
+      ['Creditos activos', String(metrics.active_credits)],
+      ['Dispositivos', String(metrics.device_count)],
+      ['Empleados', String(metrics.employee_count)],
+      ['Valor total (USD)', String(metrics.total_value_usd)],
+      ['Valor mercado creditos (USD)', String(metrics.carbon_credit_market_value)],
+      ['Intensidad carbono (g/kWh)', String(metrics.carbon_intensity_avg)],
+      ['Eficiencia energetica (%)', String(metrics.energy_efficiency_score)],
+      ['Wellness score', String(metrics.wellness_score)],
+      ['ESG score', esgScore.score.toFixed(1)],
+      ['ESG ambiental', String(esgScore.environmental)],
+      ['ESG social', String(esgScore.social)],
+      ['ESG gobernanza', String(esgScore.governance)],
+      ['Nivel certificacion', esgScore.certification_level],
+    ];
+    const csv = rows
+      .map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','))
+      .join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `carbon-report-${selectedPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading && !data) {
     return (
       <div className="max-w-7xl mx-auto p-6 space-y-6">
@@ -114,6 +154,11 @@ export default function CarbonEnterpriseDashboard() {
               {source && (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded uppercase bg-slate-800 text-cyan-400 border border-cyan-800/40">
                   {source}
+                </span>
+              )}
+              {isSimulated && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded uppercase bg-amber-500/15 text-amber-300 border border-amber-500/40">
+                  SIMULADO
                 </span>
               )}
             </div>
@@ -143,7 +188,10 @@ export default function CarbonEnterpriseDashboard() {
             <RefreshCw className="w-4 h-4" />
           </button>
 
-          <button className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-sm transition-all">
+          <button
+            onClick={handleExportReport}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
+          >
             <Download className="w-3.5 h-3.5" />
             Exportar Reporte
           </button>
@@ -219,7 +267,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={Zap}
           status="healthy"
           change={{ value: 12.5, period: 'periodo previo' }}
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -229,7 +276,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={Leaf}
           status="healthy"
           change={{ value: 8.3, period: 'periodo previo' }}
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -239,7 +285,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={FileCheck2}
           status="healthy"
           subtitle={`${metrics.total_credits_issued} emitidos históricamente`}
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -249,7 +294,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={DollarSign}
           status="healthy"
           change={{ value: 15.2, period: 'mes anterior' }}
-          sidecarSource="core"
         />
       </div>
 
@@ -262,7 +306,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={Users}
           status="neutral"
           subtitle="Agentes ByeBut activos"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -272,7 +315,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={TrendingUp}
           status="healthy"
           subtitle="Optimización en red activa"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -281,7 +323,6 @@ export default function CarbonEnterpriseDashboard() {
           icon={Zap}
           status="healthy"
           subtitle="Puntaje de retención energética"
-          sidecarSource="core"
         />
       </div>
     </div>

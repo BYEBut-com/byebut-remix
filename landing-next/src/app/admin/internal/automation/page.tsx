@@ -6,7 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, AlertCircle, CheckCircle, TrendingUp, TrendingDown, Activity, Brain, Shield, FileText } from 'lucide-react';
+import {
+  Loader2,
+  AlertCircle,
+  CheckCircle,
+  TrendingUp,
+  TrendingDown,
+  Activity,
+  Brain,
+  Shield,
+  FileText,
+} from 'lucide-react';
 
 interface AutomationMetrics {
   prediction_accuracy: number;
@@ -45,7 +55,9 @@ export default function AutomationDashboard() {
   const [alerts, setAlerts] = useState<ConsoleAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [optimizing, setOptimizing] = useState(false);
-  const [optimizationResult, setOptimizationResult] = useState<ThresholdOptimizationResult | null>(null);
+  const [optimizationResult, setOptimizationResult] = useState<ThresholdOptimizationResult | null>(
+    null
+  );
 
   const fetchMetrics = async () => {
     try {
@@ -115,12 +127,18 @@ export default function AutomationDashboard() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity.toLowerCase()) {
-      case 'critical': return 'destructive';
-      case 'high': return 'destructive';
-      case 'medium': return 'default';
-      case 'low': return 'secondary';
-      case 'info': return 'secondary';
-      default: return 'default';
+      case 'critical':
+        return 'destructive';
+      case 'high':
+        return 'destructive';
+      case 'medium':
+        return 'default';
+      case 'low':
+        return 'secondary';
+      case 'info':
+        return 'secondary';
+      default:
+        return 'default';
     }
   };
 
@@ -152,15 +170,9 @@ export default function AutomationDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Automation Dashboard</h1>
-          <p className="text-muted-foreground">
-            Zero-Touch Autonomous Development Loop Metrics
-          </p>
+          <p className="text-muted-foreground">Zero-Touch Autonomous Development Loop Metrics</p>
         </div>
-        <Button
-          onClick={optimizeThresholds}
-          disabled={optimizing}
-          className="gap-2"
-        >
+        <Button onClick={optimizeThresholds} disabled={optimizing} className="gap-2">
           {optimizing ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -192,7 +204,9 @@ export default function AutomationDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {metrics?.prediction_accuracy ? `${(metrics.prediction_accuracy * 100).toFixed(1)}%` : 'N/A'}
+              {metrics?.prediction_accuracy
+                ? `${(metrics.prediction_accuracy * 100).toFixed(1)}%`
+                : 'N/A'}
             </div>
             <p className="text-xs text-muted-foreground">
               {metrics?.total_predictions || 0} predictions total
@@ -207,7 +221,9 @@ export default function AutomationDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {metrics?.healing_success_rate ? `${(metrics.healing_success_rate * 100).toFixed(1)}%` : 'N/A'}
+              {metrics?.healing_success_rate
+                ? `${(metrics.healing_success_rate * 100).toFixed(1)}%`
+                : 'N/A'}
             </div>
             <p className="text-xs text-muted-foreground">
               {metrics?.total_healings || 0} healings total
@@ -222,11 +238,11 @@ export default function AutomationDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {thresholds?.failure_threshold ? `${(thresholds.failure_threshold * 100).toFixed(0)}%` : 'N/A'}
+              {thresholds?.failure_threshold
+                ? `${(thresholds.failure_threshold * 100).toFixed(0)}%`
+                : 'N/A'}
             </div>
-            <p className="text-xs text-muted-foreground">
-              CI/CD prediction threshold
-            </p>
+            <p className="text-xs text-muted-foreground">CI/CD prediction threshold</p>
           </CardContent>
         </Card>
 
@@ -239,9 +255,7 @@ export default function AutomationDashboard() {
             <div className="text-2xl font-bold">
               {thresholds?.quality_threshold ? `${thresholds.quality_threshold.toFixed(0)}` : 'N/A'}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Code quality minimum score
-            </p>
+            <p className="text-xs text-muted-foreground">Code quality minimum score</p>
           </CardContent>
         </Card>
       </div>
@@ -258,9 +272,7 @@ export default function AutomationDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Console Alerts</CardTitle>
-              <CardDescription>
-                Real-time alerts from the automation system
-              </CardDescription>
+              <CardDescription>Real-time alerts from the automation system</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -301,16 +313,16 @@ export default function AutomationDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Current Thresholds</CardTitle>
-              <CardDescription>
-                Learning thresholds for autonomous optimization
-              </CardDescription>
+              <CardDescription>Learning thresholds for autonomous optimization</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Failure Threshold</span>
                   <span className="text-sm text-muted-foreground">
-                    {thresholds?.failure_threshold ? `${(thresholds.failure_threshold * 100).toFixed(1)}%` : 'N/A'}
+                    {thresholds?.failure_threshold
+                      ? `${(thresholds.failure_threshold * 100).toFixed(1)}%`
+                      : 'N/A'}
                   </span>
                 </div>
                 <div className="w-full bg-secondary rounded-full h-2">
@@ -330,7 +342,9 @@ export default function AutomationDashboard() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Quality Threshold</span>
                   <span className="text-sm text-muted-foreground">
-                    {thresholds?.quality_threshold ? `${thresholds.quality_threshold.toFixed(1)}` : 'N/A'}
+                    {thresholds?.quality_threshold
+                      ? `${thresholds.quality_threshold.toFixed(1)}`
+                      : 'N/A'}
                   </span>
                 </div>
                 <div className="w-full bg-secondary rounded-full h-2">
@@ -353,9 +367,7 @@ export default function AutomationDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Detailed Metrics</CardTitle>
-              <CardDescription>
-                Comprehensive automation system statistics
-              </CardDescription>
+              <CardDescription>Comprehensive automation system statistics</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -366,7 +378,9 @@ export default function AutomationDashboard() {
                       <span className="text-sm font-medium">Prediction System</span>
                     </div>
                     <div className="text-2xl font-bold">
-                      {metrics?.prediction_accuracy ? `${(metrics.prediction_accuracy * 100).toFixed(1)}%` : 'N/A'}
+                      {metrics?.prediction_accuracy
+                        ? `${(metrics.prediction_accuracy * 100).toFixed(1)}%`
+                        : 'N/A'}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {metrics?.total_predictions || 0} predictions made
@@ -379,7 +393,9 @@ export default function AutomationDashboard() {
                       <span className="text-sm font-medium">Self-Healing System</span>
                     </div>
                     <div className="text-2xl font-bold">
-                      {metrics?.healing_success_rate ? `${(metrics.healing_success_rate * 100).toFixed(1)}%` : 'N/A'}
+                      {metrics?.healing_success_rate
+                        ? `${(metrics.healing_success_rate * 100).toFixed(1)}%`
+                        : 'N/A'}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {metrics?.total_healings || 0} healing attempts
@@ -391,12 +407,8 @@ export default function AutomationDashboard() {
                       <FileText className="h-4 w-4" />
                       <span className="text-sm font-medium">Lessons Learned</span>
                     </div>
-                    <div className="text-2xl font-bold">
-                      {metrics?.lessons_learned_count || 0}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Insights recorded from failures
-                    </p>
+                    <div className="text-2xl font-bold">{metrics?.lessons_learned_count || 0}</div>
+                    <p className="text-xs text-muted-foreground">Insights recorded from failures</p>
                   </div>
 
                   <div className="space-y-2">
@@ -406,12 +418,10 @@ export default function AutomationDashboard() {
                     </div>
                     <div className="text-2xl font-bold">
                       {metrics?.prediction_accuracy && metrics?.healing_success_rate
-                        ? `${((metrics.prediction_accuracy + metrics.healing_success_rate) / 2 * 100).toFixed(1)}%`
+                        ? `${(((metrics.prediction_accuracy + metrics.healing_success_rate) / 2) * 100).toFixed(1)}%`
                         : 'N/A'}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Overall system performance
-                    </p>
+                    <p className="text-xs text-muted-foreground">Overall system performance</p>
                   </div>
                 </div>
               </div>

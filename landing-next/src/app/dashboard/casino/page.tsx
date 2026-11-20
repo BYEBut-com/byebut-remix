@@ -19,7 +19,10 @@ interface CasinoMetrics {
 type DataSource = 'rust-sidecar' | 'express' | 'local';
 
 const CASINO_ID = 'casino-demo-01';
-const RUST_URL = `http://localhost:8080/api/dashboard/casino/${CASINO_ID}`;
+const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
+const RUST_URL = RUST_SIDECAR_BASE
+  ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${CASINO_ID}`
+  : '';
 const EXPRESS_URL = `/api/v1/dashboard/casino/${CASINO_ID}`;
 const REFRESH_MS = 30_000;
 
@@ -90,30 +93,32 @@ export default function CasinoDashboard() {
 
   const fetch_ = useCallback(async () => {
     setErr(null);
-    try {
-      const r = await fetch(RUST_URL, { signal: AbortSignal.timeout(3000) });
-      if (r.ok) { setData(await r.json()); setSrc('rust-sidecar'); setUpdated(new Date()); return; }
-    } catch {}
+    if (RUST_URL) {
+      try {
+        const r = await fetch(RUST_URL, { signal: AbortSignal.timeout(3000) });
+        if (r.ok) { setData(await r.json()); setSrc('rust-sidecar'); setUpdated(new Date()); return; }
+      } catch {}
+    }
     try {
       const r = await fetch(EXPRESS_URL, { signal: AbortSignal.timeout(3000) });
       if (r.ok) { setData(await r.json()); setSrc('express'); setUpdated(new Date()); return; }
     } catch {}
     setData(DEMO); setSrc('local'); setUpdated(new Date());
-    setErr('Sidecar y Express offline — datos demo');
+    setErr('Sin conexión con el servidor — mostrando datos de ejemplo');
   }, []);
 
   useEffect(() => { fetch_().finally(() => setLoading(false)); const t = setInterval(fetch_, REFRESH_MS); return () => clearInterval(t); }, [fetch_]);
 
   const refresh = async () => { setSpinning(true); await fetch_(); setSpinning(false); };
 
-  const srcLabel = src === 'rust-sidecar' ? '⚡ Rust Live' : src === 'express' ? '🟡 Express' : '🔵 Demo';
-  const srcColor = src === 'rust-sidecar' ? '#22d3a0' : src === 'express' ? '#f59e0b' : '#818cf8';
+  const srcLabel = src === 'local' ? '◌ Datos de ejemplo' : '● En vivo';
+  const srcColor = src === 'local' ? '#818cf8' : '#22d3a0';
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: '#0a0e1a' }}>
       <div className="flex flex-col items-center gap-4">
         <div className="w-12 h-12 rounded-full border-2 animate-spin" style={{ borderColor: '#a855f7', borderTopColor: 'transparent' }} />
-        <p className="text-white/40 text-sm">Conectando al Rust Sidecar...</p>
+        <p className="text-white/40 text-sm">Cargando datos...</p>
       </div>
     </div>
   );

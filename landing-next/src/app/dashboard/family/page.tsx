@@ -193,7 +193,6 @@ export default function FamilyDashboard() {
           icon={Monitor}
           status={totalDevices === 0 ? 'neutral' : onlineDevices > 0 ? 'healthy' : 'warning'}
           subtitle="Dispositivos familiares conectados"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -204,7 +203,6 @@ export default function FamilyDashboard() {
             activeChallenges === null ? 'neutral' : activeChallenges > 0 ? 'healthy' : 'neutral'
           }
           subtitle="Metas familiares en curso"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -213,7 +211,6 @@ export default function FamilyDashboard() {
           icon={Shield}
           status={isHealthy ? 'healthy' : 'warning'}
           subtitle={drpStatus ? `Fase: ${drpStatus.current_phase}` : 'DRP sin respuesta'}
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -222,7 +219,6 @@ export default function FamilyDashboard() {
           icon={Clock}
           status="neutral"
           subtitle="Disponible al vincular dispositivos"
-          sidecarSource="core"
         />
       </div>
 

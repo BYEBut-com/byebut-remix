@@ -1,15 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { User, Bell, Shield, Globe, Palette, Save, Loader2 } from 'lucide-react';
+import { useI18nStore } from '@/contexts/i18n-store';
+import { supabase } from '@/lib/supabase';
+import { User, Bell, Shield, Globe, Save, Loader2, KeyRound } from 'lucide-react';
 import { Button, Input, Label } from '@/components/ui';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+
+interface NotificationPrefs {
+  email_notifications: boolean;
+  connectivity_alerts: boolean;
+  screen_time_alerts: boolean;
+}
+
+const DEFAULT_PREFS: NotificationPrefs = {
+  email_notifications: true,
+  connectivity_alerts: true,
+  screen_time_alerts: true,
+};
 
 export default function SettingsPage() {
   const { user, isAuthenticated } = useAuthStore();
+  const { currentLang, setCurrentLang } = useI18nStore();
+  const { toast } = useToast();
+
+  const [displayName, setDisplayName] = useState('');
+  const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_PREFS);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName((user.user_metadata?.displayName as string) || '');
+      const meta = user.user_metadata?.notification_prefs as Partial<NotificationPrefs> | undefined;
+      setPrefs({ ...DEFAULT_PREFS, ...(meta || {}) });
+    }
+  }, [user]);
 
   if (!isAuthenticated) {
     return (
@@ -26,14 +57,72 @@ export default function SettingsPage() {
   }
 
   const handleSave = async () => {
+    if (!supabase) {
+      toast({ title: 'Error', description: 'Supabase no está configurado', variant: 'destructive' });
+      return;
+    }
     setLoading(true);
     setSaved(false);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setLoading(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          displayName: displayName.trim(),
+          notification_prefs: prefs,
+        },
+      });
+      if (error) throw error;
+      setSaved(true);
+      toast({ title: 'Ajustes guardados', description: 'Tu perfil y preferencias fueron actualizados.' });
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      toast({
+        title: 'No se pudo guardar',
+        description: err instanceof Error ? err.message : 'Error desconocido',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handlePasswordChange = async () => {
+    if (!supabase) return;
+    if (newPassword.length < 6) {
+      toast({
+        title: 'Contraseña muy corta',
+        description: 'Debe tener al menos 6 caracteres.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: 'Las contraseñas no coinciden',
+        description: 'Verificá que ambas sean iguales.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setPasswordLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword('');
+      setConfirmPassword('');
+      toast({ title: 'Contraseña actualizada', description: 'Tu contraseña fue cambiada correctamente.' });
+    } catch (err) {
+      toast({
+        title: 'No se pudo cambiar la contraseña',
+        description: err instanceof Error ? err.message : 'Error desconocido',
+        variant: 'destructive',
+      });
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  const togglePref = (key: keyof NotificationPrefs) =>
+    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
     <div className="min-h-screen bg-[#0B0F19] py-8">
@@ -55,7 +144,8 @@ export default function SettingsPage() {
               <Label htmlFor="displayName">Nombre</Label>
               <Input
                 id="displayName"
-                defaultValue={user?.user_metadata?.displayName || ''}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Tu nombre"
               />
             </div>
@@ -64,7 +154,7 @@ export default function SettingsPage() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
-                defaultValue={user?.email || ''}
+                value={user?.email || ''}
                 disabled
                 className="bg-[#0B0F19]"
               />
@@ -80,57 +170,41 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="emailNotifications" className="font-medium text-slate-100">
-                  Notificaciones por email
-                </Label>
-                <p className="text-sm text-slate-500">
-                  Recibe actualizaciones sobre tus dispositivos
-                </p>
+            {(
+              [
+                {
+                  key: 'email_notifications' as const,
+                  label: 'Notificaciones por email',
+                  desc: 'Recibe actualizaciones sobre tus dispositivos',
+                },
+                {
+                  key: 'connectivity_alerts' as const,
+                  label: 'Alertas de conectividad',
+                  desc: 'Notificaciones cuando un dispositivo se desconecta',
+                },
+                {
+                  key: 'screen_time_alerts' as const,
+                  label: 'Alertas de tiempo de pantalla',
+                  desc: 'Notificaciones cuando se alcanza el límite',
+                },
+              ] as const
+            ).map((item) => (
+              <div key={item.key} className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor={item.key} className="font-medium text-slate-100">
+                    {item.label}
+                  </Label>
+                  <p className="text-sm text-slate-500">{item.desc}</p>
+                </div>
+                <input
+                  type="checkbox"
+                  id={item.key}
+                  checked={prefs[item.key]}
+                  onChange={() => togglePref(item.key)}
+                  className="w-5 h-5 rounded"
+                />
               </div>
-              <input
-                type="checkbox"
-                id="emailNotifications"
-                name="emailNotifications"
-                defaultChecked
-                className="w-5 h-5 rounded"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-100">
-                  Alertas de conectividad
-                </Label>
-                <p className="text-sm text-slate-500">
-                  Notificaciones cuando un dispositivo se desconecta
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                id="connectivityAlerts"
-                name="connectivityAlerts"
-                defaultChecked
-                className="w-5 h-5 rounded"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-100">
-                  Alertas de tiempo de pantalla
-                </Label>
-                <p className="text-sm text-slate-500">Notificaciones cuando se alcanza el límite</p>
-              </div>
-              <input
-                type="checkbox"
-                id="screenTimeAlerts"
-                name="screenTimeAlerts"
-                defaultChecked
-                className="w-5 h-5 rounded"
-              />
-            </div>
+            ))}
           </div>
         </div>
 
@@ -143,18 +217,45 @@ export default function SettingsPage() {
 
           <div className="space-y-4">
             <div>
-              <Label htmlFor="currentPassword">Contraseña actual</Label>
-              <Input id="currentPassword" type="password" placeholder="••••••••" />
-            </div>
-
-            <div>
               <Label htmlFor="newPassword">Nueva contraseña</Label>
-              <Input id="newPassword" type="password" placeholder="••••••••" />
+              <Input
+                id="newPassword"
+                type="password"
+                placeholder="Mínimo 6 caracteres"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
             </div>
 
             <div>
               <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
-              <Input id="confirmPassword" type="password" placeholder="••••••••" />
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Repetí la contraseña"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                onClick={handlePasswordChange}
+                disabled={passwordLoading || !newPassword || !confirmPassword}
+              >
+                {passwordLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Actualizando...
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="w-4 h-4 mr-2" />
+                    Cambiar contraseña
+                  </>
+                )}
+              </Button>
             </div>
           </div>
         </div>
@@ -170,13 +271,17 @@ export default function SettingsPage() {
             <Label htmlFor="language">Idioma de la interfaz</Label>
             <select
               id="language"
-              className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              defaultValue="es"
+              className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0B0F19] text-slate-100"
+              value={currentLang}
+              onChange={(e) => setCurrentLang(e.target.value as 'es' | 'en' | 'pt')}
             >
               <option value="es">Español</option>
               <option value="en">English</option>
               <option value="pt">Português</option>
             </select>
+            <p className="text-xs text-slate-500 mt-1">
+              Se guarda en este dispositivo y se aplica al instante.
+            </p>
           </div>
         </div>
 

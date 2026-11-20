@@ -110,7 +110,7 @@ describe('family profile integration', () => {
     });
 
     expect(screen.getByText('Dashboard Familiar')).toBeTruthy();
-    expect(screen.getByText('Digital Wellbeing Score')).toBeTruthy();
+    expect(screen.getByText('Estado del sistema')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: /Administrar dispositivos/i }).getAttribute('href')
     ).toBe('/dashboard/devices');

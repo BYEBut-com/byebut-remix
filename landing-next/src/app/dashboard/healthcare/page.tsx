@@ -110,7 +110,6 @@ export default function HealthcareDashboard() {
           status="healthy"
           change={{ value: 4.8, period: 'mes anterior' }}
           subtitle="Descanso sin polución de luz azul"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -120,7 +119,6 @@ export default function HealthcareDashboard() {
           icon={Stethoscope}
           status={data.staffBurnout.staffWellbeingScore > 70 ? 'healthy' : 'warning'}
           subtitle="Monitoreo de fatiga de guardia"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -130,7 +128,6 @@ export default function HealthcareDashboard() {
           icon={ShieldAlert}
           status={data.staffBurnout.burnoutRiskAlerts === 0 ? 'healthy' : 'warning'}
           subtitle="Intervención temprana sugerida"
-          sidecarSource="core"
         />
 
         <MetricCard
@@ -140,7 +137,6 @@ export default function HealthcareDashboard() {
           icon={Zap}
           status="healthy"
           subtitle={`${data.energy.kwhSaved} kWh ahorrados`}
-          sidecarSource="core"
         />
       </div>
     </div>

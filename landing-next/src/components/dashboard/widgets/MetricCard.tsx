@@ -17,7 +17,6 @@ export interface MetricCardProps {
   status?: 'healthy' | 'warning' | 'critical' | 'neutral';
   subtitle?: string;
   isLoading?: boolean;
-  sidecarSource?: 'core' | 'media' | 'prediction' | 'gateway';
   onClick?: () => void;
 }
 
@@ -30,7 +29,6 @@ export function MetricCard({
   status = 'neutral',
   subtitle,
   isLoading,
-  sidecarSource,
   onClick,
 }: MetricCardProps) {
   if (isLoading) {
@@ -55,11 +53,6 @@ export function MetricCard({
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-medium text-slate-400">{title}</span>
         <div className="flex items-center gap-2">
-          {sidecarSource && (
-            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800/80 text-cyan-400 border border-cyan-800/40">
-              {sidecarSource}
-            </span>
-          )}
           {Icon && (
             <div className={`p-2 rounded-xl ${statusStyle.bg}`}>
               <Icon className={`w-5 h-5 ${statusStyle.text}`} />

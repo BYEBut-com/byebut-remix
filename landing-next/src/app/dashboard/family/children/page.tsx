@@ -2,8 +2,9 @@
 
 /**
  * /dashboard/family/children
- * Client Component — carga dispositivos reales desde /api/child-devices (proxy → Express :3002)
- * Fallback graceful a mock data cuando el backend no está disponible.
+ * Client Component — carga dispositivos reales desde /api/child-devices/*
+ * (catch-all proxy → Express :3002 /api/child-devices/*).
+ * Soporta: listar, vincular por código, pausar/reanudar, eliminar.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -12,7 +13,6 @@ import {
   Clock,
   Shield,
   Plus,
-  Edit,
   Trash2,
   RefreshCw,
   Loader2,
@@ -24,6 +24,8 @@ import {
   Monitor,
   Tv2,
   Gamepad2,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
@@ -39,6 +41,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -50,6 +53,7 @@ interface ChildDevice {
   device_type?: string;
   status?: string;
   is_paused?: boolean;
+  enforcement_status?: string;
   screen_time_limit_minutes?: number;
   screen_time_used_today_minutes?: number;
   curfew_enabled?: boolean;
@@ -96,6 +100,10 @@ function activeControls(device: ChildDevice): string[] {
   return controls;
 }
 
+function isPaused(device: ChildDevice): boolean {
+  return device.enforcement_status === 'paused' || device.is_paused === true;
+}
+
 function Avatar({ initials, alt }: { initials: string; alt: string }) {
   return (
     <span
@@ -135,10 +143,23 @@ function SkeletonRow() {
 
 export default function ChildrenPage() {
   const { session } = useAuth();
+  const { toast } = useToast();
   const [devices, setDevices] = useState<ChildDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [linkCode, setLinkCode] = useState('');
+  const [linking, setLinking] = useState(false);
+  const [controlsDevice, setControlsDevice] = useState<ChildDevice | null>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  const authHeaders = useCallback(() => {
+    const token = session?.access_token;
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, [session?.access_token]);
 
   const fetchDevices = useCallback(async () => {
     setLoading(true);
@@ -171,6 +192,103 @@ export default function ChildrenPage() {
   useEffect(() => {
     void fetchDevices();
   }, [fetchDevices]);
+
+  const handleLinkDevice = async () => {
+    const code = linkCode.trim().toUpperCase();
+    if (code.length !== 6) {
+      toast({
+        title: 'Código inválido',
+        description: 'El código de vinculación tiene exactamente 6 caracteres.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLinking(true);
+    try {
+      const res = await fetch('/api/child-devices/link-by-code', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ registration_code: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `Error ${res.status}`);
+      }
+      toast({
+        title: 'Dispositivo vinculado',
+        description: data?.message || 'El dispositivo quedó bajo control parental.',
+      });
+      setLinkCode('');
+      setDialogOpen(false);
+      await fetchDevices();
+    } catch (e) {
+      toast({
+        title: 'No se pudo vincular',
+        description: e instanceof Error ? e.message : 'Error desconocido',
+        variant: 'destructive',
+      });
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const handlePauseResume = async (device: ChildDevice) => {
+    const paused = isPaused(device);
+    setActionLoading(device.id);
+    try {
+      const res = await fetch(`/api/child-devices/${device.id}/${paused ? 'resume' : 'pause'}`, {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `Error ${res.status}`);
+      }
+      toast({
+        title: paused ? 'Dispositivo reanudado' : 'Dispositivo pausado',
+        description: device.device_name,
+      });
+      setControlsDevice(null);
+      await fetchDevices();
+    } catch (e) {
+      toast({
+        title: 'Error',
+        description: e instanceof Error ? e.message : 'No se pudo actualizar el dispositivo',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDeleteDevice = async (device: ChildDevice) => {
+    if (
+      !window.confirm(
+        `¿Eliminar "${device.device_name}"? Dejará de estar bajo control parental.`
+      )
+    ) {
+      return;
+    }
+    setActionLoading(device.id);
+    try {
+      const res = await fetch(`/api/child-devices/${device.id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+      toast({ title: 'Dispositivo eliminado', description: device.device_name });
+      await fetchDevices();
+    } catch (e) {
+      toast({
+        title: 'Error',
+        description: e instanceof Error ? e.message : 'No se pudo eliminar el dispositivo',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const totalScreenTimeLimit = devices.reduce(
     (acc, d) => acc + (d.screen_time_limit_minutes ?? 0),
@@ -213,8 +331,8 @@ export default function ChildrenPage() {
               <DialogHeader>
                 <DialogTitle>Vincular dispositivo de menor</DialogTitle>
                 <DialogDescription>
-                  Instalá el agente ByeBut en el dispositivo del menor para obtener el código de
-                  vinculación.
+                  En el dispositivo del menor, abrí la app ByeBut y generá el código de
+                  vinculación. Tiene validez de 15 minutos y se usa una sola vez.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -226,37 +344,20 @@ export default function ChildrenPage() {
                     id="link-code"
                     placeholder="Ej: ABC123"
                     maxLength={6}
+                    value={linkCode}
+                    onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
                     className="uppercase font-mono tracking-widest"
                   />
                 </div>
-                <div className="space-y-2">
-                  <p className="text-sm font-medium leading-none">Límite por edad sugerido</p>
-                  <div className="grid gap-2">
-                    {[
-                      { range: '0–5', label: 'Pequeños', limit: '1h/día', curfew: '20:00' },
-                      { range: '6–12', label: 'Niños', limit: '2h/día', curfew: '21:00' },
-                      { range: '13–17', label: 'Adolescentes', limit: '4h/día', curfew: '22:00' },
-                    ].map((preset) => (
-                      <div
-                        key={preset.range}
-                        className="flex items-center justify-between rounded-md border p-3 hover:bg-accent cursor-pointer"
-                      >
-                        <div>
-                          <p className="text-sm font-medium">{preset.label}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Pantalla: {preset.limit} · Toque de queda: {preset.curfew}
-                          </p>
-                        </div>
-                        <Button variant="outline" size="sm">
-                          Usar
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
               <DialogFooter>
-                <Button type="submit" id="save-child-btn" onClick={() => setDialogOpen(false)}>
+                <Button
+                  type="button"
+                  id="save-child-btn"
+                  onClick={handleLinkDevice}
+                  disabled={linking || linkCode.trim().length !== 6}
+                >
+                  {linking && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
                   Vincular dispositivo
                 </Button>
               </DialogFooter>
@@ -341,6 +442,7 @@ export default function ChildrenPage() {
                 ) : (
                   devices.map((device) => {
                     const controls = activeControls(device);
+                    const paused = isPaused(device);
                     const usedPct =
                       device.screen_time_limit_minutes && device.screen_time_used_today_minutes
                         ? Math.min(
@@ -396,7 +498,7 @@ export default function ChildrenPage() {
                                 <span className="text-xs text-muted-foreground">Offline</span>
                               </>
                             )}
-                            {device.is_paused && (
+                            {paused && (
                               <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
                                 Pausado
                               </Badge>
@@ -437,22 +539,23 @@ export default function ChildrenPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              aria-label={`Editar ${device.child_name ?? device.device_name}`}
-                            >
-                              <Edit className="h-4 w-4" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
                               aria-label={`Controles para ${device.child_name ?? device.device_name}`}
+                              onClick={() => setControlsDevice(device)}
+                              disabled={actionLoading === device.id}
                             >
-                              <Shield className="h-4 w-4" aria-hidden />
+                              {actionLoading === device.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                              ) : (
+                                <Shield className="h-4 w-4" aria-hidden />
+                              )}
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               aria-label={`Eliminar ${device.child_name ?? device.device_name}`}
                               className="text-destructive hover:text-destructive"
+                              onClick={() => void handleDeleteDevice(device)}
+                              disabled={actionLoading === device.id}
                             >
                               <Trash2 className="h-4 w-4" aria-hidden />
                             </Button>
@@ -467,6 +570,78 @@ export default function ChildrenPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ── Controles parentales ─────────────────────────────────────────── */}
+      <Dialog open={controlsDevice !== null} onOpenChange={(open) => !open && setControlsDevice(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Controles parentales</DialogTitle>
+            <DialogDescription>
+              {controlsDevice?.child_name ?? controlsDevice?.device_name} ·{' '}
+              {controlsDevice?.device_name}
+            </DialogDescription>
+          </DialogHeader>
+          {controlsDevice && (
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-md border p-3">
+                  <p className="text-xs text-muted-foreground">Estado</p>
+                  <p className="font-medium">
+                    {isPaused(controlsDevice) ? 'Pausado' : 'Activo'}
+                  </p>
+                </div>
+                <div className="rounded-md border p-3">
+                  <p className="text-xs text-muted-foreground">Conectividad</p>
+                  <p className="font-medium">
+                    {controlsDevice.status === 'online' ? 'En línea' : 'Offline'}
+                  </p>
+                </div>
+                <div className="rounded-md border p-3">
+                  <p className="text-xs text-muted-foreground">Pantalla hoy</p>
+                  <p className="font-medium">
+                    {minutesToLabel(controlsDevice.screen_time_used_today_minutes)} /{' '}
+                    {minutesToLabel(controlsDevice.screen_time_limit_minutes)}
+                  </p>
+                </div>
+                <div className="rounded-md border p-3">
+                  <p className="text-xs text-muted-foreground">Controles</p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {activeControls(controlsDevice).length > 0 ? (
+                      activeControls(controlsDevice).map((c) => (
+                        <Badge key={c} variant="outline" className="text-[10px]">
+                          {c}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Sin controles</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                className="w-full"
+                variant={isPaused(controlsDevice) ? 'default' : 'outline'}
+                onClick={() => void handlePauseResume(controlsDevice)}
+                disabled={actionLoading === controlsDevice.id}
+              >
+                {actionLoading === controlsDevice.id ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                ) : isPaused(controlsDevice) ? (
+                  <Play className="mr-2 h-4 w-4" aria-hidden />
+                ) : (
+                  <Pause className="mr-2 h-4 w-4" aria-hidden />
+                )}
+                {isPaused(controlsDevice) ? 'Reanudar dispositivo' : 'Pausar dispositivo'}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Pausar bloquea el enforcement en el próximo heartbeat del agente. Los límites de
+                pantalla y el toque de queda se configuran desde la app del dispositivo.
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

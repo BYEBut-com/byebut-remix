@@ -8,6 +8,10 @@ import { CursorGlow } from '@/components/interactive/CursorReactive';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
+import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
+import { useLandingContent } from '@/hooks/useLandingContent';
+import { ConciergeLayer } from '@/components/concierge/ConciergeLayer';
+import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import {
   OrganizationSchema,
@@ -210,12 +214,70 @@ export default function LandingPageClient() {
     isLoading: predictorLoading,
   } = useLandingPredictor();
 
+  // Telemetría real: comportamiento + content store + recomendaciones
+  // data-driven. Todo fire-and-forget — la landing funciona igual si el
+  // backend está caído (fallbacks locales en cada hook).
+  const {
+    trackBehavior,
+    trackSectionView,
+    trackClick,
+    recommendations: publicRecommendations,
+    fetchRecommendations: fetchPublicRecommendations,
+  } = useLandingAnalytics(selectedSegment);
+  const { get: getLandingSection } = useLandingContent(selectedSegment);
+
+  // Activa el tracking de comportamiento (estaba importado pero nunca
+  // invocado — cero telemetría salía de la landing).
+  useBehaviorTracking({
+    onBehaviorChange: trackBehavior,
+    personalizeThreshold: 30,
+    scrollThreshold: 0.5,
+  });
+
+  // Vista de sección por IntersectionObserver (sections clave de la home)
+  useEffect(() => {
+    const SECTION_IDS = ['segmentos', 'beneficios', 'pricing', 'faq-home', 'empezar'];
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && !seen.has(entry.target.id)) {
+            seen.add(entry.target.id);
+            trackSectionView(entry.target.id);
+          }
+        }
+      },
+      { threshold: 0.3 }
+    );
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [trackSectionView]);
+
+  // Recomendaciones data-driven por engagement real (complementa al
+  // predictor Rust basado en reglas; gana la fuente con datos reales).
+  useEffect(() => {
+    void fetchPublicRecommendations(selectedSegment);
+  }, [fetchPublicRecommendations, selectedSegment]);
+
+  const topPublicRec = publicRecommendations[0] || null;
+  const heroSuggestion = topPublicRec
+    ? `${topPublicRec.section}: ${topPublicRec.views} vistas, ${topPublicRec.clicks} clicks observados`
+    : landingRecommendations[0]?.action;
+  const heroBasis = topPublicRec ? 'real_engagement_data' : recommendationBasis;
+
   // Memoized segment selection handler
-  const handleSegmentSelect = useCallback((segment: LandingSegment) => {
-    setSelectedSegment(segment);
-    // Scroll to top smoothly
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleSegmentSelect = useCallback(
+    (segment: LandingSegment) => {
+      setSelectedSegment(segment);
+      trackClick('segment-selector', segment);
+      // Scroll to top smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [trackClick]
+  );
 
   // Paint the canvas color on <body> while the landing is mounted so overscroll
   // and pre-paint flashes never expose the global white background.
@@ -241,14 +303,17 @@ export default function LandingPageClient() {
       <BreadcrumbSchema />
 
       <UnfoldingHeader />
+      {/* Publicidad propia no intrusiva — solo si NEXT_PUBLIC_ANNOUNCEMENTS=on */}
+      <AnnouncementSlot segment={selectedSegment} />
       <CursorGlow>
         <ScrollReveal>
           <HeroInnovation
             segment={selectedSegment}
-            predictorSuggestion={landingRecommendations[0]?.action}
-            predictorBasis={recommendationBasis}
+            predictorSuggestion={heroSuggestion}
+            predictorBasis={heroBasis}
             predictorLoading={predictorLoading}
-            predictorFallback={predictorFallback}
+            predictorFallback={topPublicRec ? false : predictorFallback}
+            content={getLandingSection('hero')}
           />
         </ScrollReveal>
       </CursorGlow>
@@ -259,17 +324,21 @@ export default function LandingPageClient() {
         <ProblemDark />
       </ScrollReveal>
       <ScrollReveal>
-        <BenefitsPremium segment={selectedSegment} />
+        <BenefitsPremium segment={selectedSegment} content={getLandingSection('benefits')} />
       </ScrollReveal>
       <ScrollReveal>
         <PricingReal segment={selectedSegment} />
       </ScrollReveal>
       <ScrollReveal>
-        <LandingFAQ />
+        <LandingFAQ content={getLandingSection('faq')} />
       </ScrollReveal>
       <ScrollReveal>
-        <FinalCTA />
+        <FinalCTA content={getLandingSection('final_cta')} />
       </ScrollReveal>
+
+      {/* Landing Concierge: el "mozo" que observa la sesión y sirve la
+          acción correcta en el momento indicado (no intrusivo). */}
+      <ConciergeLayer />
 
       <FooterPremium segment={selectedSegment ?? undefined} />
     </main>

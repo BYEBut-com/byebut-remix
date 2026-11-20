@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface PredictionAccuracyMetrics {
   prediction_accuracy_pct: number;
@@ -44,12 +45,10 @@ export function usePredictionData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1';
-
   const fetchGlobalMetrics = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/predictions/metrics`, {
-        credentials: 'include',
+      const response = await authenticatedFetch('/api/v1/predictions/metrics', {
+        method: 'GET',
       });
       if (!response.ok) throw new Error('Failed to fetch global metrics');
       const data = await response.json();
@@ -58,12 +57,12 @@ export function usePredictionData() {
       console.error('Error fetching global metrics:', err);
       setError('Error al cargar métricas globales');
     }
-  }, [API_BASE]);
+  }, []);
 
   const fetchDomainMetrics = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/predictions/metrics/all-domains`, {
-        credentials: 'include',
+      const response = await authenticatedFetch('/api/v1/predictions/metrics/all-domains', {
+        method: 'GET',
       });
       if (!response.ok) throw new Error('Failed to fetch domain metrics');
       const data = await response.json();
@@ -72,12 +71,12 @@ export function usePredictionData() {
       console.error('Error fetching domain metrics:', err);
       // No set error for optional data
     }
-  }, [API_BASE]);
+  }, []);
 
   const fetchThresholds = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/predictions/thresholds`, {
-        credentials: 'include',
+      const response = await authenticatedFetch('/api/v1/predictions/thresholds', {
+        method: 'GET',
       });
       if (!response.ok) throw new Error('Failed to fetch thresholds');
       const data = await response.json();
@@ -86,7 +85,7 @@ export function usePredictionData() {
       console.error('Error fetching thresholds:', err);
       // No set error for optional data
     }
-  }, [API_BASE]);
+  }, []);
 
   const refetch = useCallback(async () => {
     setLoading(true);
@@ -96,9 +95,9 @@ export function usePredictionData() {
   }, [fetchGlobalMetrics, fetchDomainMetrics, fetchThresholds]);
 
   const autoTune = useCallback(async () => {
-    const response = await fetch(`${API_BASE}/predictions/tune`, {
+    const response = await authenticatedFetch('/api/v1/predictions/tune', {
       method: 'POST',
-      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
     });
     if (!response.ok) {
       const data = await response.json();
@@ -107,7 +106,7 @@ export function usePredictionData() {
     const data = await response.json();
     setThresholds(data);
     return data;
-  }, [API_BASE]);
+  }, []);
 
   // Initial fetch
   const initialFetch = useCallback(async () => {

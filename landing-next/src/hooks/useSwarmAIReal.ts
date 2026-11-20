@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { supabase } from '@/lib/supabase-client';
 import type { SwarmDecision, SwarmAutonomyLevel } from '../types/swarm';
 
 interface SwarmAIRealResult {
@@ -50,8 +51,20 @@ interface DecisionContext {
   availableOptions?: string[];
 }
 
-const RUST_SIDECAR_WS_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL || 'ws://localhost:8080';
-const SWARM_API_URL = process.env.NEXT_PUBLIC_SWARM_API_URL || 'http://localhost:8080/api/swarm';
+// REST: Express /api/v1/swarm (server/routes/swarm.ts) — tiene auth Bearer.
+const SWARM_API_URL = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'}/api/v1/swarm`;
+// WS: servidor unificado de Express (:8082). Acepta cualquier path; el
+// handshake exige { token } como primer mensaje (ver websocketServer.ts).
+const SWARM_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082';
+
+async function swarmAuthHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   const [decisions, setDecisions] = useState<SwarmDecision[]>([]);
@@ -65,7 +78,28 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const mountedRef = useRef(true);
 
-  // Conectar a WebSocket del Rust sidecar
+  // Refresh manual (declarado antes de connectWebSocket para poder
+  // llamarlo tras el handshake WS).
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch(`${SWARM_API_URL}/state?tenant_id=${tenantId}`, {
+        headers: await swarmAuthHeaders(),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setDecisions(data.decisions || []);
+        setAutonomyLevelState(data.autonomy_level || 'manual');
+        setAiInsights(data.insights || []);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al refrescar');
+    }
+  }, [tenantId]);
+
+  // Conectar al WS unificado de Express (:8082). El path /swarm/stream es
+  // ignorado por el servidor (acepta cualquier upgrade); la autenticación
+  // es el primer mensaje { token } y el backend pushea `swarm_decision`
+  // vía sendToUser en approve/reject/dispatch.
   const connectWebSocket = useCallback(() => {
     if (connecting || connected) return;
 
@@ -73,21 +107,23 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
     setError(null);
 
     try {
-      const ws = new WebSocket(`${RUST_SIDECAR_WS_URL}/swarm/stream`);
+      const ws = new WebSocket(`${SWARM_WS_URL}/swarm/stream`);
 
       ws.onopen = () => {
         if (!mountedRef.current) return;
-        console.log('[SwarmAI] WebSocket connected');
-        setConnected(true);
-        setConnecting(false);
-
-        // Solicitar estado inicial
-        ws.send(
-          JSON.stringify({
-            type: 'get_state',
-            tenant_id: tenantId,
+        supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            const token = data.session?.access_token;
+            if (token && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ token }));
+            } else if (ws.readyState === WebSocket.OPEN) {
+              ws.close(1008, 'No session token');
+            }
           })
-        );
+          .catch(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.close(1008, 'Auth failed');
+          });
       };
 
       ws.onmessage = (event) => {
@@ -97,9 +133,30 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
           const message = JSON.parse(event.data);
 
           switch (message.type) {
+            case 'auth_ok':
+              setConnected(true);
+              setConnecting(false);
+              console.log('[SwarmAI] WebSocket authenticated');
+              refresh();
+              break;
+            case 'auth_error':
+              setError(message.message || 'Error de autenticación WS');
+              setConnecting(false);
+              break;
             case 'decision':
               handleNewDecision(message.data);
               break;
+            case 'swarm_decision': {
+              // Broadcast del backend: { decision } — puede ser una decisión
+              // nueva/actualizada o un cambio de autonomy_level.
+              const d = message.decision ?? message.data;
+              if (d && typeof d === 'object' && 'autonomy_level' in d && !('decision_id' in d) && !('id' in d)) {
+                setAutonomyLevelState((d as { autonomy_level: SwarmAutonomyLevel }).autonomy_level);
+              } else if (d) {
+                handleNewDecision(d as SwarmDecision);
+              }
+              break;
+            }
             case 'insight':
               handleNewInsight(message.data);
               break;
@@ -149,7 +206,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
       setError(err instanceof Error ? err.message : 'Error al conectar WebSocket');
       setConnecting(false);
     }
-  }, [connecting, connected, tenantId]);
+  }, [connecting, connected, tenantId, refresh]);
 
   // Manejar nueva decisión del swarm
   const handleNewDecision = useCallback((decision: SwarmDecision) => {
@@ -179,7 +236,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
       try {
         const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/approve`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await swarmAuthHeaders(),
           body: JSON.stringify({ tenant_id: tenantId }),
         });
 
@@ -208,7 +265,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
       try {
         const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/reject`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await swarmAuthHeaders(),
           body: JSON.stringify({ tenant_id: tenantId }),
         });
 
@@ -237,7 +294,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
       try {
         const response = await fetch(`${SWARM_API_URL}/decisions/request`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await swarmAuthHeaders(),
           body: JSON.stringify({
             tenant_id: tenantId,
             context,
@@ -260,7 +317,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
       try {
         const response = await fetch(`${SWARM_API_URL}/autonomy`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await swarmAuthHeaders(),
           body: JSON.stringify({
             tenant_id: tenantId,
             level,
@@ -276,21 +333,6 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
     },
     [tenantId]
   );
-
-  // Refresh manual
-  const refresh = useCallback(async () => {
-    try {
-      const response = await fetch(`${SWARM_API_URL}/state?tenant_id=${tenantId}`);
-      if (response.ok) {
-        const data = await response.json();
-        setDecisions(data.decisions || []);
-        setAutonomyLevelState(data.autonomy_level || 'manual');
-        setAiInsights(data.insights || []);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al refrescar');
-    }
-  }, [tenantId]);
 
   // Conectar al montar
   useEffect(() => {

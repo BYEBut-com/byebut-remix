@@ -9,38 +9,23 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3002';
  */
 export async function GET(request: NextRequest) {
   try {
-    // Development mode - no auth required, return mock data
-    const mockDevices = [
-      {
-        id: 'device-1',
-        name: 'Smart TV',
-        type: 'tv',
-        status: 'online',
-        lastSeen: new Date().toISOString(),
-      },
-      {
-        id: 'device-2',
-        name: 'Tablet',
-        type: 'tablet',
-        status: 'offline',
-        lastSeen: new Date(Date.now() - 3600000).toISOString(),
-      },
-      {
-        id: 'device-3',
-        name: 'Laptop',
-        type: 'laptop',
-        status: 'online',
-        lastSeen: new Date().toISOString(),
-      },
-    ];
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const auth = request.headers.get('authorization');
+    if (auth) headers['Authorization'] = auth;
 
-    return NextResponse.json({
-      devices: mockDevices,
-      total: mockDevices.length,
+    const res = await fetch(`${BACKEND_URL}/api/child-devices/list${request.nextUrl.search}`, {
+      headers,
+      cache: 'no-store',
+    });
+
+    const body = await res.text();
+    return new NextResponse(body, {
+      status: res.status,
+      headers: { 'Content-Type': res.headers.get('content-type') || 'application/json' },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('[child-devices] error:', message);
-    return NextResponse.json({ error: 'Failed to fetch child devices' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch child devices' }, { status: 502 });
   }
 }

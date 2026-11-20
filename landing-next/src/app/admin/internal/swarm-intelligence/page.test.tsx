@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSwarmIntelligence } from '../../../hooks/useSwarmIntelligence';
+import { useSwarmIntelligence } from '@/hooks/useSwarmIntelligence';
 
 // Mock fetch
 global.fetch = vi.fn();

@@ -33,6 +33,7 @@ import {
   type NavIconName,
   type Role,
 } from '@/lib/navigation-config';
+import { isInternalAdminRole, resolveModules } from '@/lib/modules';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { OrgSelector } from '@/components/OrgSelector';
@@ -126,7 +127,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const role: Role = rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
 
-  const navItems = getNavigationItems(accountType, role, hasSubscription);
+  // ── Módulos comerciales contratados (ver src/lib/modules.ts) ────────────
+  const modules = resolveModules({
+    hasActiveSubscription: hasSubscription,
+    isInternalAdmin: isInternalAdminRole(user),
+  });
+
+  const navItems = getNavigationItems(accountType, role, hasSubscription, modules);
 
   // ── Sign-out handler ────────────────────────────────────────────────────
   const handleSignOut = async () => {

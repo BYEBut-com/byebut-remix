@@ -160,6 +160,7 @@ const nextConfig = {
   // Experimental features
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    agentUpgrade: 'security',
   },
 
   // Server external packages (moved from experimental)
@@ -179,8 +180,25 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
       'http://127.0.0.1:8080'
     ).replace(/\/$/, '');
+    const rustSidecarCoreUrl = (
+      process.env.RUST_SIDECAR_CORE_URL ||
+      'http://127.0.0.1:8091'
+    ).replace(/\/$/, '');
 
     return [
+      // ── AEO: Markdown para agentes ──────────────────────────────────────
+      // /blog/{slug}.md → API route determinista (blogPosts.ts → Markdown).
+      // Además, content-negotiation: Accept: text/markdown en /blog/{slug}
+      // sirve la misma versión sin cambiar la URL.
+      {
+        source: '/blog/:slug*.md',
+        destination: '/api/md/blog/:slug*',
+      },
+      {
+        source: '/blog/:slug',
+        has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
+        destination: '/api/md/blog/:slug',
+      },
       // Carbon & ESG endpoints (Express backend)
       {
         source: '/api/v1/carbon/:path*',
@@ -210,25 +228,26 @@ const nextConfig = {
         source: '/api/v1/subagents/:path*',
         destination: `${backendUrl}/api/v1/subagents/:path*`,
       },
-      // Explicit Rust Sidecar-Core routes (CO2, ESG, BlindRelay, ZKP, Auth)
+      // Rust Sidecar-Core routes (CO2 v1, BlindRelay v1, ZKP) — viven en
+      // rust-sidecar-core :8091 (scopes /api/v1/*), NO en el monolito :8080.
       {
         source: '/api/v1/co2/:path*',
-        destination: `${rustSidecarUrl}/api/v1/co2/:path*`,
+        destination: `${rustSidecarCoreUrl}/api/v1/co2/:path*`,
       },
       {
         source: '/api/v1/blind-relay/:path*',
-        destination: `${rustSidecarUrl}/api/v1/blind-relay/:path*`,
+        destination: `${rustSidecarCoreUrl}/api/v1/blind-relay/:path*`,
       },
       {
         source: '/api/v1/zkp/:path*',
-        destination: `${rustSidecarUrl}/api/v1/zkp/:path*`,
+        destination: `${rustSidecarCoreUrl}/api/v1/zkp/:path*`,
       },
       {
         source: '/api/v1/auth/:path*',
         destination: `${rustSidecarUrl}/api/v1/auth/:path*`,
       },
-      // Rust-only /api/v1 surfaces with no Express equivalent (2026-11-11):
-      // file/image analysis and the 5-apps container live only in rust-sidecar.
+      // Rust-only /api/v1 surfaces with no Express equivalent (2026-11-11, 2026-11-16):
+      // file/image analysis, 5-apps container, UDLP and Presentation Agent live only in rust-sidecar.
       {
         source: '/api/v1/analyze/:path*',
         destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
@@ -236,6 +255,14 @@ const nextConfig = {
       {
         source: '/api/v1/apps/:path*',
         destination: `${rustSidecarUrl}/api/v1/apps/:path*`,
+      },
+      {
+        source: '/api/v1/udlp/:path*',
+        destination: `${rustSidecarUrl}/api/v1/udlp/:path*`,
+      },
+      {
+        source: '/api/v1/presentation/:path*',
+        destination: `${rustSidecarUrl}/api/v1/presentation/:path*`,
       },
       // All other /api/v1/* routes → Express backend (media, video, nft, speech, screen, etc)
       {
@@ -266,10 +293,19 @@ const nextConfig = {
   },
 
   // Legacy/dead links → canonical pages (2026-11-11)
+  // Consolas internas movidas de /dashboard/* a /admin/internal/* (2026-11-17)
   async redirects() {
     return [
       { source: '/docs', destination: '/resources', permanent: false },
       { source: '/legal/privacy-policy', destination: '/privacy', permanent: false },
+      { source: '/dashboard/agent', destination: '/admin/internal/agent', permanent: false },
+      { source: '/dashboard/agent-tasks', destination: '/admin/internal/agent-tasks', permanent: false },
+      { source: '/dashboard/ai', destination: '/admin/internal/ai', permanent: false },
+      { source: '/dashboard/automation', destination: '/admin/internal/automation', permanent: false },
+      { source: '/dashboard/debt-technical', destination: '/admin/internal/debt-technical', permanent: false },
+      { source: '/dashboard/subagent-executor', destination: '/admin/internal/subagent-executor', permanent: false },
+      { source: '/dashboard/swarm-intelligence', destination: '/admin/internal/swarm-intelligence', permanent: false },
+      { source: '/dashboard/ui-optimization', destination: '/admin/internal/ui-optimization', permanent: false },
     ];
   },
 

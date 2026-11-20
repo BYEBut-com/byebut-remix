@@ -239,7 +239,6 @@ export default function MarketplacePage() {
           icon={ShoppingBag}
           status="healthy"
           subtitle="100% verificados en sandbox"
-          sidecarSource="gateway"
         />
         <MetricCard
           title="Descargas Totales"
@@ -248,7 +247,6 @@ export default function MarketplacePage() {
           status="healthy"
           change={{ value: 18.4, period: 'mes anterior' }}
           subtitle="En todos los sectores"
-          sidecarSource="gateway"
         />
         <MetricCard
           title="Calificación Media"
@@ -257,7 +255,6 @@ export default function MarketplacePage() {
           icon={Star}
           status="healthy"
           subtitle="Auditoría comunitaria"
-          sidecarSource="gateway"
         />
         <MetricCard
           title="Soberanía de Código"
@@ -265,7 +262,6 @@ export default function MarketplacePage() {
           icon={Sparkles}
           status="healthy"
           subtitle="Zero-Telemetry Externa"
-          sidecarSource="gateway"
         />
       </div>
 

@@ -40,7 +40,6 @@ export default function PredictionMetricsGrid({
             : 'warning'
         }
         subtitle={hasSufficientData ? 'Predicciones validadas' : 'Muestras insuficientes (<5)'}
-        sidecarSource="prediction"
       />
       <MetricCard
         title="Accuracy Costos"
@@ -48,7 +47,6 @@ export default function PredictionMetricsGrid({
         icon={DollarSign}
         status="healthy"
         subtitle={hasSufficientData ? 'Estimación presupuestaria' : 'Muestras insuficientes (<5)'}
-        sidecarSource="prediction"
       />
       <MetricCard
         title="Accuracy Tiempo"
@@ -58,7 +56,6 @@ export default function PredictionMetricsGrid({
         subtitle={
           hasSufficientData ? 'Estimación de latencia/plazos' : 'Muestras insuficientes (<5)'
         }
-        sidecarSource="prediction"
       />
       <MetricCard
         title="Accuracy Impacto"
@@ -66,7 +63,6 @@ export default function PredictionMetricsGrid({
         icon={TrendingUp}
         status="healthy"
         subtitle={hasSufficientData ? 'Retorno y eficacia de valor' : 'Muestras insuficientes (<5)'}
-        sidecarSource="prediction"
       />
     </div>
   );

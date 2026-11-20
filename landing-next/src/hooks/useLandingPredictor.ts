@@ -94,6 +94,16 @@ export interface LandingFeedbackRequest {
   was_helpful: boolean;
   actual_impact?: number;
   context?: Record<string, any>;
+  // Loop completo opcional: si el caller tiene el id de la predicción
+  // que está evaluando, puede cerrar el ciclo tracked (actualize_tracked).
+  prediction_id?: string;
+  predicted_impact?: number;
+  predicted_cost?: number;
+  predicted_time_hours?: number;
+  actual_cost?: number;
+  actual_time_hours?: number;
+  was_successful?: boolean;
+  confidence_pct?: number;
 }
 
 export interface LandingFeedbackResponse {

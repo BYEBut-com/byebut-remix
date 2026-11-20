@@ -172,7 +172,6 @@ export default function SchoolDashboard() {
               icon={BookOpen}
               status={dashboard.weeklyReport.totalSessions > 0 ? 'healthy' : 'neutral'}
               subtitle="Clases registradas en 7 días"
-              sidecarSource="core"
             />
 
             <MetricCard
@@ -182,7 +181,6 @@ export default function SchoolDashboard() {
               icon={Clock}
               status="neutral"
               subtitle={`${dashboard.weeklyReport.totalMinutes} min totales`}
-              sidecarSource="core"
             />
 
             <MetricCard
@@ -191,7 +189,6 @@ export default function SchoolDashboard() {
               icon={Monitor}
               status={dashboard.weeklyReport.totalDevices > 0 ? 'healthy' : 'neutral'}
               subtitle="Registrados en aulas"
-              sidecarSource="core"
             />
 
             <MetricCard
@@ -201,7 +198,6 @@ export default function SchoolDashboard() {
               icon={GraduationCap}
               status={activeClassrooms > 0 ? 'healthy' : 'neutral'}
               subtitle="Con sesión en curso"
-              sidecarSource="core"
             />
           </div>
 

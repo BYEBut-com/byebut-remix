@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 
 interface Device {
   // DTO core — Ticket 1.3
@@ -40,18 +42,9 @@ export default function DevicesListClient({ userId }: { userId: string }) {
           return;
         }
 
-        // Llamar API Express
-        const apiUrl =
-          process.env.NODE_ENV === 'production'
-            ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/devices/list`
-            : 'http://localhost:3002/api/v1/devices/list';
-
-        const response = await fetch(apiUrl, {
+        // Llamar API Express (authenticatedFetch resuelve base URL + auth)
+        const response = await authenticatedFetch('/api/v1/devices/list', {
           method: 'GET',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
         });
 
         if (!response.ok) {
@@ -157,7 +150,12 @@ export default function DevicesListClient({ userId }: { userId: string }) {
           {devices.map((device) => (
             <tr key={device.key || device.device_id} className="hover:bg-gray-50">
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                {device.name || device.device_id.substring(0, 8)}
+                <Link
+                  href={`/dashboard/devices/${device.device_id}`}
+                  className="text-emerald-700 hover:text-emerald-800 hover:underline"
+                >
+                  {device.name || device.device_id.substring(0, 8)}
+                </Link>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                 {device.device_type || device.platform || 'Desconocido'}

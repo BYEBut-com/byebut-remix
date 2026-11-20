@@ -302,7 +302,11 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
 
   const fetchRecommendations = useCallback(async () => {
     try {
-      const res = await authenticatedFetch('/api/v1/predictions/recommendations');
+      const res = await authenticatedFetch('/api/v1/predictions/recommendations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: {}, domain: 'innovation_hub' }),
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setRecommendations(data.recommendations || []);

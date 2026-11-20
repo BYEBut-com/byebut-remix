@@ -1,6 +1,6 @@
 /**
  * WebSocket client para streaming de video en tiempo real
- * Conecta con Rust sidecar en ws://localhost:8080
+ * Conecta con Rust ws-server en ws://localhost:8085 (NEXT_PUBLIC_RUST_SIDECAR_WS_URL)
  *
  * Propiedades:
  * - Reconexión automática con backoff exponencial
@@ -23,7 +23,7 @@ export class VideoStreamingClient {
   private reconnectDelay = 2000;
   private messageHandlers: Map<string, (data: StreamMessage) => void> = new Map();
 
-  constructor(baseUrl: string = 'ws://localhost:8080') {
+  constructor(baseUrl: string = 'ws://localhost:8085') {
     this.url = baseUrl;
   }
 

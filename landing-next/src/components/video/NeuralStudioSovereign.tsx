@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import {
   Wand2,
   Film,
@@ -61,6 +61,25 @@ export default function NeuralStudioSovereign() {
   const [currentResult, setCurrentResult] = useState<GenerationResult | null>(null);
   const [history, setHistory] = useState<GenerationResult[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [sidecarOnline, setSidecarOnline] = useState<boolean | null>(null);
+
+  // Health check real contra el Rust Media Sidecar a través del backend Express
+  useEffect(() => {
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+    let cancelled = false;
+    fetch(`${backendUrl}/api/v1/media/cache-status`, {
+      signal: AbortSignal.timeout(6000),
+    })
+      .then((r) => {
+        if (!cancelled) setSidecarOnline(r.ok);
+      })
+      .catch(() => {
+        if (!cancelled) setSidecarOnline(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -131,6 +150,28 @@ export default function NeuralStudioSovereign() {
       setError(err instanceof Error ? err.message : 'Error desconocido de render adaptativo');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    const data = currentResult?.image_base64 || currentResult?.video_base64;
+    if (!data || !currentResult) return;
+    const isImage = activeTab === 'image';
+    const ext = isImage ? 'png' : 'mp4';
+    const filename = `byebut_sovereign_${currentResult.id}.${ext}`;
+    try {
+      const blob = await (await fetch(data)).blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      const a = document.createElement('a');
+      a.href = data;
+      a.download = filename;
+      a.click();
     }
   };
 
@@ -205,12 +246,11 @@ export default function NeuralStudioSovereign() {
       {/* ── Status Metrics ────────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <MetricCard
-          title="Latencia Media"
-          value={currentResult ? `${currentResult.execution_time_ms} ms` : '< 50 ms'}
+          title="Última latencia"
+          value={currentResult ? `${currentResult.execution_time_ms} ms` : '—'}
           icon={Clock}
-          status="healthy"
+          status={currentResult ? 'healthy' : 'neutral'}
           subtitle="Procesamiento nativo Rust"
-          sidecarSource="media"
         />
         <MetricCard
           title="Costo por Render"
@@ -218,7 +258,6 @@ export default function NeuralStudioSovereign() {
           icon={Sparkles}
           status="healthy"
           subtitle="Infraestructura Soberana"
-          sidecarSource="media"
         />
         <MetricCard
           title="Técnicas Sintéticas"
@@ -226,15 +265,19 @@ export default function NeuralStudioSovereign() {
           icon={Layers}
           status="healthy"
           subtitle="Voronoi + FBM + SDF + HSL"
-          sidecarSource="media"
         />
         <MetricCard
           title="Estado Sidecar"
-          value="Puerto 8083"
+          value={
+            sidecarOnline === null ? 'Verificando…' : sidecarOnline ? 'Online' : 'Offline'
+          }
           icon={CheckCircle2}
-          status="healthy"
-          subtitle="Online & compilado"
-          sidecarSource="media"
+          status={
+            sidecarOnline === null ? 'neutral' : sidecarOnline ? 'healthy' : 'critical'
+          }
+          subtitle={
+            sidecarOnline === false ? 'Sin respuesta del motor Rust' : 'Rust Media Sidecar'
+          }
         />
       </div>
 
@@ -494,14 +537,13 @@ export default function NeuralStudioSovereign() {
                 <div className="text-xs text-slate-400 truncate max-w-md font-mono">
                   ID: {currentResult.id}
                 </div>
-                <a
-                  href={currentResult.image_base64 || currentResult.video_base64}
-                  download={`byebut_sovereign_${currentResult.id}.${activeTab === 'image' ? 'png' : 'mp4'}`}
+                <button
+                  onClick={handleDownload}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Descargar
-                </a>
+                </button>
               </div>
             )}
           </div>

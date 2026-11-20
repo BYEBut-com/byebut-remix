@@ -15,6 +15,8 @@ type SegmentType = Segment | null;
 
 interface BenefitsPremiumProps {
   segment?: SegmentType;
+  /** Override desde el content store (landing_content live). */
+  content?: Record<string, unknown>;
 }
 
 interface Benefit {
@@ -103,14 +105,42 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
   return families;
 }
 
-export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
+export function BenefitsPremium({ segment, content }: BenefitsPremiumProps) {
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
   const [sectionVisible, setSectionVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set());
 
-  const benefits = getBenefitsBySegment(segment);
+  const defaultBenefits = getBenefitsBySegment(segment);
+
+  // Content store override: benefits[] live gana sobre defaults por segmento.
+  const str = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v : undefined;
+  const contentBenefits = Array.isArray(content?.benefits)
+    ? (content!.benefits as any[])
+        .filter((b) => b && typeof b === 'object')
+        .map((b, i) => ({
+          tag: str(b.tag) ?? defaultBenefits[i]?.tag ?? '',
+          headline: str(b.headline) ?? defaultBenefits[i]?.headline ?? '',
+          body: str(b.body) ?? str(b.description) ?? defaultBenefits[i]?.body ?? '',
+          stat: {
+            value: str(b.stat?.value) ?? defaultBenefits[i]?.stat.value ?? '',
+            label: str(b.stat?.label) ?? defaultBenefits[i]?.stat.label ?? '',
+          },
+          accent: str(b.accent) ?? defaultBenefits[i]?.accent ?? '#10B981',
+        }))
+        .filter((b) => b.headline)
+    : null;
+  const benefits: Benefit[] = contentBenefits?.length ? contentBenefits : defaultBenefits;
+
+  const header = {
+    eyebrow: str(content?.eyebrow) ?? 'VENTAJA REAL & VERIFICADA',
+    title: str(content?.title) ?? 'INGENIERÍA PARA TU TRANQUILIDAD',
+    subtitle:
+      str(content?.subtitle) ??
+      'Beneficios concretos diseñados para integrarse sin esfuerzo en tu rutina diaria.',
+  };
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -165,13 +195,13 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
         {/* Section Header */}
         <div className="mb-16 sm:mb-20 max-w-3xl">
           <span className="inline-block text-xs font-semibold uppercase tracking-widest text-emerald-400 mb-3 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-            VENTAJA REAL & VERIFICADA
+            {header.eyebrow}
           </span>
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight uppercase leading-[1.1]">
-            INGENIERÍA PARA TU TRANQUILIDAD
+            {header.title}
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
-            Beneficios concretos diseñados para integrarse sin esfuerzo en tu rutina diaria.
+            {header.subtitle}
           </p>
         </div>
 

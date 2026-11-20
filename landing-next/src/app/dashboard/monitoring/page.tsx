@@ -21,8 +21,13 @@ export default function MonitoringPage() {
     );
   }
 
-  // Verificar permisos de admin/owner
-  const hasMonitoringAccess = user?.role === 'owner' || user?.role === 'admin';
+  // Verificar permisos: owner/admin de cuentas B2B (igual que el nav).
+  // El rol vive en user_metadata (Supabase User no tiene .role top-level).
+  const metaRole = user?.user_metadata?.role as string | undefined;
+  const metaAccountType = user?.user_metadata?.account_type as string | undefined;
+  const hasMonitoringAccess =
+    (metaRole === 'owner' || metaRole === 'admin') &&
+    ['enterprise', 'government', 'healthcare'].includes(metaAccountType ?? '');
 
   if (!hasMonitoringAccess) {
     return (

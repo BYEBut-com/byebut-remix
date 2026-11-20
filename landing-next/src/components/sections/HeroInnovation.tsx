@@ -21,6 +21,8 @@ interface HeroInnovationProps {
   predictorBasis?: string | null;
   predictorLoading?: boolean;
   predictorFallback?: boolean;
+  /** Override desde el content store (landing_content live). Gana sobre el copy hardcodeado. */
+  content?: Record<string, unknown>;
 }
 
 const ASPIRATIONAL_COPY: Record<
@@ -161,8 +163,9 @@ export function HeroInnovation({
   predictorBasis,
   predictorLoading,
   predictorFallback,
+  content,
 }: HeroInnovationProps) {
-  const copy =
+  const baseCopy =
     segment && !['families', 'enterprise', 'schools'].includes(segment)
       ? {
           ...ASPIRATIONAL_COPY.null,
@@ -190,6 +193,40 @@ export function HeroInnovation({
           ],
         }
       : ASPIRATIONAL_COPY[segment ?? 'null'];
+
+  // Content store override: campos live de landing_content ganan sobre el
+  // copy hardcodeado. Validación mínima de tipos — un field malformado se
+  // ignora y queda el fallback.
+  const c = content || {};
+  const str = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v : undefined;
+  const copy = {
+    ...baseCopy,
+    badge: str(c.badge) ?? baseCopy.badge,
+    headline: str(c.headline) ?? baseCopy.headline,
+    subtitle: str(c.subtitle) ?? baseCopy.subtitle,
+    cta: str(c.cta) ?? baseCopy.cta,
+    ctaHref: str(c.ctaHref) ?? str(c.cta_href) ?? baseCopy.ctaHref,
+    cardTitle: str(c.cardTitle) ?? str(c.card_title) ?? baseCopy.cardTitle,
+    cardTagline: str(c.cardTagline) ?? str(c.card_tagline) ?? baseCopy.cardTagline,
+    proofPills: Array.isArray(c.proofPills)
+      ? baseCopy.proofPills.map((pill, i) => {
+          const override = (c.proofPills as any[])[i];
+          return typeof override === 'string' && override.trim()
+            ? { ...pill, text: override }
+            : pill;
+        })
+      : baseCopy.proofPills,
+    impactBullets: Array.isArray(c.impactBullets) && (c.impactBullets as any[]).length > 0
+      ? (c.impactBullets as any[])
+          .filter((b) => b && typeof b === 'object')
+          .map((b, i) => ({
+            title: str(b.title) ?? baseCopy.impactBullets[i]?.title ?? '',
+            desc: str(b.desc) ?? str(b.description) ?? baseCopy.impactBullets[i]?.desc ?? '',
+          }))
+          .filter((b) => b.title)
+      : baseCopy.impactBullets,
+  };
 
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#070A12] text-white pt-24 pb-16 lg:pt-32 lg:pb-24">
@@ -286,7 +323,9 @@ export function HeroInnovation({
                     <p className="mt-1 text-xs text-slate-400">
                       {predictorBasis === 'segment_rules_unvalidated'
                         ? 'Regla cualitativa por segmento; aún no validada con datos de uso.'
-                        : 'Guía general sin analíticas de visitas o conversiones.'}
+                        : predictorBasis === 'real_engagement_data'
+                          ? 'Basado en eventos reales de navegación de visitantes.'
+                          : 'Guía general sin analíticas de visitas o conversiones.'}
                     </p>
                   )}
                 </div>

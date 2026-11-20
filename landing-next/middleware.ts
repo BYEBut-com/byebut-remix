@@ -82,8 +82,6 @@ export async function middleware(request: NextRequest) {
   const isInternalTool =
     pathname === '/ide' ||
     pathname.startsWith('/ide/') ||
-    pathname === '/dashboard/agent' ||
-    pathname.startsWith('/dashboard/agent/') ||
     pathname === '/agent-test' ||
     pathname.startsWith('/agent-test/');
 

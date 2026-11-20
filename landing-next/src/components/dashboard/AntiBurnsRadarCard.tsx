@@ -32,12 +32,8 @@ export const AntiBurnsRadarCard: React.FC = () => {
     async function loadData() {
       try {
         const [healthRes, vaiRes] = await Promise.all([
-          fetch('/api/v1/predictions/crypto/health-score').then((r) =>
-            r.ok ? r.json() : null
-          ),
-          fetch('/api/v1/blockchain-l1/vai').then((r) =>
-            r.ok ? r.json() : null
-          ),
+          fetch('/api/v1/predictions/crypto/health-score').then((r) => (r.ok ? r.json() : null)),
+          fetch('/api/v1/blockchain-l1/vai').then((r) => (r.ok ? r.json() : null)),
         ]);
         if (healthRes) setHealthScore(healthRes);
         if (vaiRes) setVai(vaiRes);

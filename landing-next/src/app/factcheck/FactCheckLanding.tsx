@@ -46,9 +46,7 @@ const FACTCHECK_BASE_URL = (
 ).replace(/\/+$/, '');
 const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
 // El checkout de planes pagos vive en Express (Mercado Pago), no en el sidecar.
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? FACTCHECK_BASE_URL
-).replace(/\/+$/, '');
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? FACTCHECK_BASE_URL).replace(/\/+$/, '');
 const CHECKOUT_URL = `${API_BASE_URL}/api/v1/factcheck/billing/checkout`;
 
 // ============================================================

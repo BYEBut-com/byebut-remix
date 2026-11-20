@@ -44,11 +44,42 @@ function CarbonDashboardContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Mock account ID - in production, this would come from auth context
-  // For now, we'll show a message if it's not available
-  const accountId = '12345678-1234-1234-1234-123456789abc'; // Placeholder
+  // account_id real: primera cuenta del usuario (misma fuente que /dashboard/family)
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountResolved, setAccountResolved] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let resolvedId: string | null = null;
+      try {
+        const { authenticatedFetch } = await import('@/lib/api');
+        const res = await authenticatedFetch('/api/v1/dashboard/accounts', { method: 'GET' });
+        if (res.ok) {
+          const json = await res.json();
+          const first = json?.accounts?.[0];
+          resolvedId = first?.account?.id ?? first?.id ?? null;
+          if (!cancelled) setAccountId(resolvedId);
+        }
+      } catch {
+        // sin cuenta → estado vacío honesto
+      } finally {
+        if (!cancelled) {
+          setAccountResolved(true);
+          if (!resolvedId) {
+            setIsLoading(false);
+            setError('No encontramos una cuenta familiar asociada a tu usuario.');
+          }
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!accountResolved || !accountId) return;
     const loadStats = async () => {
       setIsLoading(true);
       setError(null);
@@ -58,21 +89,18 @@ function CarbonDashboardContent() {
         if (data) {
           setStats(data);
         } else {
-          // Fallback: generate demo data if API unavailable
-          setStats(generateDemoData(period));
+          setError('No hay datos de carbono para este período todavía.');
         }
       } catch (err) {
         console.error('Failed to load carbon stats:', err);
-        setError('Failed to load carbon statistics');
-        // Still show demo data for development
-        setStats(generateDemoData(period));
+        setError('No se pudieron cargar las estadísticas de carbono.');
       } finally {
         setIsLoading(false);
       }
     };
 
     loadStats();
-  }, [period, accountId]);
+  }, [period, accountId, accountResolved]);
 
   return (
     <div className="space-y-6">
@@ -107,9 +135,7 @@ function CarbonDashboardContent() {
         <Card className="border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
           <CardContent className="pt-6">
             <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
-            <p className="text-xs text-red-600 dark:text-red-400 mt-2">
-              Note: Showing demo data for development purposes
-            </p>
+
           </CardContent>
         </Card>
       )}
@@ -155,84 +181,7 @@ function CarbonDashboardContent() {
   );
 }
 
-/**
- * Generate demo data for development/fallback purposes
- */
-function generateDemoData(period: CarbonPeriod): CarbonStatsResult {
-  const now = new Date();
-  let numDays = 7;
 
-  switch (period) {
-    case 'daily':
-      numDays = 24; // 24 hours
-      break;
-    case 'weekly':
-      numDays = 7;
-      break;
-    case 'monthly':
-      numDays = 30;
-      break;
-    case 'yearly':
-      numDays = 365;
-      break;
-  }
-
-  // Generate daily data with some randomness
-  const dailyData = [];
-  for (let i = 0; i < numDays; i++) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - (numDays - i));
-
-    dailyData.push({
-      date: date.toISOString().split('T')[0],
-      co2_saved_kg: Math.random() * 0.5 + 0.1,
-    });
-  }
-
-  const totalCo2 = dailyData.reduce((sum, d) => sum + d.co2_saved_kg, 0);
-
-  return {
-    account_id: '12345678-1234-1234-1234-123456789abc',
-    period_type: period,
-    total_co2_saved_kg: Math.round(totalCo2 * 1000) / 1000,
-    total_duration_seconds: Math.floor(Math.random() * 1000000 + 100000),
-    activity_breakdown: {
-      screen_off: Math.random() * 2 + 0.5,
-      low_brightness: Math.random() * 1.5 + 0.3,
-      sleep_mode: Math.random() * 1.2 + 0.2,
-      wifi_off: Math.random() * 0.8 + 0.1,
-      efficient_usage: Math.random() * 0.6 + 0.1,
-    },
-    efficiency_score: Math.floor(Math.random() * 40 + 60),
-    daily_data: dailyData,
-    device_breakdown: [
-      {
-        device_id: 'laptop-001',
-        device_name: 'MacBook Pro',
-        co2_saved_kg: 2.5,
-      },
-      {
-        device_id: 'phone-001',
-        device_name: 'iPhone 14',
-        co2_saved_kg: 1.8,
-      },
-      {
-        device_id: 'tablet-001',
-        device_name: 'iPad Air',
-        co2_saved_kg: 1.2,
-      },
-      {
-        device_id: 'tv-001',
-        device_name: 'Smart TV',
-        co2_saved_kg: 0.8,
-      },
-    ],
-  };
-}
-
-/**
- * Main page component
- */
 export default function CarbonPage() {
   return (
     <Suspense fallback={<LoadingState />}>

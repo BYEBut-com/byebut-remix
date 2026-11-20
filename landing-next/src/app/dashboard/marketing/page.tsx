@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useMarketingMetrics } from '@/hooks/useMarketingMetrics';
+import { authenticatedFetch } from '@/lib/api';
 import { useRealtime } from '@/hooks/useRealtime';
 import type { PlatformMetrics } from '@/types/marketing';
 
@@ -16,13 +17,32 @@ export default function MarketingDashboard() {
   const { metrics, loading, error, refresh } = useMarketingMetrics(campaignId);
 
   useEffect(() => {
-    // Fetch campaigns (mock data for now)
-    // In production, fetch from /api/v1/marketing/campaigns
-    setCampaigns([
-      { id: 'camp-001', name: 'Q4 Product Launch' },
-      { id: 'camp-002', name: 'Referral Program Boost' },
-      { id: 'camp-003', name: 'Enterprise Outreach' },
-    ]);
+    let active = true;
+    const loadCampaigns = async () => {
+      try {
+        const res = await authenticatedFetch('/api/v1/marketing/campaigns', {
+          method: 'GET',
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = Array.isArray(json?.data) ? json.data : [];
+        if (!active) return;
+        setCampaigns(
+          list
+            .map((c: Record<string, unknown>) => ({
+              id: String(c.id ?? ''),
+              name: String(c.name ?? c.title ?? c.id ?? 'Campaña'),
+            }))
+            .filter((c: Campaign) => c.id)
+        );
+      } catch {
+        // Campañas opcionales: si falla, el selector queda vacío
+      }
+    };
+    loadCampaigns();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const getAverageEngagement = () => {

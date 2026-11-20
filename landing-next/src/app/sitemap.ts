@@ -1,154 +1,111 @@
 import type { MetadataRoute } from 'next';
+import { BLOG_POSTS } from '@/data/blogPosts';
 
 /**
  * Sitemap dinámico para ByeBut Landing
- * Genera automáticamente URLs para todas las páginas importantes
+ * Genera automáticamente URLs para todas las páginas públicas.
+ *
+ * Criterio de inclusión (auditado contra las page.tsx de src/app el 2026-11-19):
+ * - INCLUYE: landings por vertical, páginas de producto, contenido, blog,
+ *   legal, herramientas públicas.
+ * - EXCLUYE: auth (/login, /register, /auth/*, /signup), dashboards y admin
+ *   autenticados (/dashboard/*, /admin/*), flujos transaccionales
+ *   (checkout, success/failure/pending, onboarding interno), páginas de
+ *   desarrollo bloqueadas en producción (/web3-dev, /identity-dev),
+ *   previews dinámicos (/ide/preview/*, /ide/landing-preview/*, /qr/*)
+ *   y utilidades sin valor SEO (/offline, /components-showcase).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://byebut.com';
   const currentDate = new Date().toISOString().split('T')[0];
 
-  // Páginas principales
-  const mainPages = [
-    {
-      url: baseUrl,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/families`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/enterprise`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/factcheck`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/schools`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/government`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/healthcare`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/retail`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/office`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    },
+  type ChangeFreq = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  const entry = (
+    path: string,
+    priority: number,
+    changeFrequency: ChangeFreq = 'monthly'
+  ) => ({
+    url: `${baseUrl}${path}`,
+    lastModified: currentDate,
+    changeFrequency,
+    priority,
+  });
+
+  // ── Core ──────────────────────────────────────────────────────────────
+  const corePages = [
+    entry('/', 1.0, 'weekly'),
+    entry('/about', 0.6),
+    entry('/brand', 0.4),
+    entry('/contact', 0.5),
+    entry('/community', 0.5),
+    entry('/press', 0.4),
+    entry('/partners', 0.5),
+    entry('/roadmap', 0.5),
+    entry('/security', 0.5),
   ];
 
-  // Páginas de producto
+  // ── Verticais (landings públicas) ─────────────────────────────────────
+  const verticalPages = [
+    entry('/families', 0.9, 'weekly'),
+    entry('/family', 0.8),
+    entry('/schools', 0.9, 'weekly'),
+    entry('/school', 0.8),
+    entry('/enterprise', 0.9, 'weekly'),
+    entry('/government', 0.8),
+    entry('/healthcare', 0.8),
+    entry('/retail', 0.7),
+    entry('/office', 0.7),
+    entry('/casino', 0.7),
+    entry('/tv', 0.6),
+    entry('/mobile', 0.6),
+    entry('/tech-startups', 0.6),
+  ];
+
+  // ── Producto ──────────────────────────────────────────────────────────
   const productPages = [
-    {
-      url: `${baseUrl}/code-clone-army`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.8,
-    },
+    entry('/factcheck', 0.9, 'weekly'),
+    entry('/predictions', 0.8, 'weekly'),
+    entry('/video-studio', 0.8, 'weekly'),
+    entry('/code-clone-army', 0.8, 'weekly'),
+    entry('/energy-discovery', 0.7),
+    entry('/resonance', 0.6),
+    entry('/ide', 0.7, 'weekly'),
+    entry('/ide/app-generator', 0.7),
+    entry('/ide/studio', 0.7),
+    entry('/ide/full-stack', 0.6),
+    entry('/ide/component-library', 0.6),
+    entry('/ide/auto-discovery', 0.6),
+    entry('/ide/repairs', 0.6),
+    entry('/roi-calculator', 0.7),
   ];
 
-  // Páginas de contenido
+  // ── Contenido ─────────────────────────────────────────────────────────
   const contentPages = [
-    {
-      url: `${baseUrl}/about`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/community`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/faq`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/pricing`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9,
-    },
+    entry('/blog', 0.7, 'weekly'),
+    entry('/faq', 0.6),
+    entry('/faq/families', 0.6),
+    entry('/resources', 0.6),
+    entry('/resources/parenting-guide', 0.6),
+    entry('/resources/reports', 0.6),
   ];
 
-  // Páginas legales
+  // ── Legal ─────────────────────────────────────────────────────────────
   const legalPages = [
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: currentDate,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: currentDate,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/cookies`,
-      lastModified: currentDate,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/gdpr`,
-      lastModified: currentDate,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/coppa`,
-      lastModified: currentDate,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
+    entry('/privacy', 0.3, 'yearly'),
+    entry('/privacy-center', 0.3, 'yearly'),
+    entry('/privacy-updated', 0.2, 'yearly'),
+    entry('/terms', 0.3, 'yearly'),
+    entry('/terms-updated', 0.2, 'yearly'),
+    entry('/cookies', 0.3, 'yearly'),
+    entry('/gdpr', 0.3, 'yearly'),
+    entry('/coppa', 0.3, 'yearly'),
+    entry('/refund-policy', 0.3, 'yearly'),
   ];
 
-  return [...mainPages, ...productPages, ...contentPages, ...legalPages];
+  // ── Blog posts (dinámico desde el dataset estructurado) ───────────────
+  const blogPostPages = BLOG_POSTS.map((post) =>
+    entry(`/blog/${post.slug}`, 0.6, 'monthly')
+  );
+
+  return [...corePages, ...verticalPages, ...productPages, ...contentPages, ...legalPages, ...blogPostPages];
 }

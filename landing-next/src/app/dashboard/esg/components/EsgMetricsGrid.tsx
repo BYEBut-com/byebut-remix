@@ -56,7 +56,6 @@ export default function EsgMetricsGrid({
         status="healthy"
         subtitle="Estimación con factor medio"
         isLoading={loading}
-        sidecarSource="core"
       />
       <MetricCard
         title="Energía Ahorrada"
@@ -66,7 +65,6 @@ export default function EsgMetricsGrid({
         status="healthy"
         subtitle="Consumo evitado en standby"
         isLoading={loading}
-        sidecarSource="core"
       />
       <MetricCard
         title="Score ESG Global"
@@ -76,7 +74,6 @@ export default function EsgMetricsGrid({
         status="healthy"
         subtitle="Rating A (GRI/SASB/TCFD)"
         isLoading={loading}
-        sidecarSource="core"
       />
       <MetricCard
         title="Árboles Equivalentes"
@@ -86,7 +83,6 @@ export default function EsgMetricsGrid({
         status="healthy"
         subtitle="Capacidad de absorción"
         isLoading={loading}
-        sidecarSource="core"
       />
     </div>
   );

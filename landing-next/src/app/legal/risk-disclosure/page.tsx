@@ -170,7 +170,12 @@ export default function RiskDisclosurePage() {
       <Header />
       <div className="min-h-screen bg-white py-20">
         <div className="max-w-4xl mx-auto px-5">
-          <p className="text-sm text-slate-500 mb-8">Este documento describe los riesgos del token $BYE (utility token / cryptocurrency): volatilidad, regulación de staking y criptomonedas, riesgo tecnológico, slashing, liquidez y riesgo de proyecto. Leer antes de comprar, vender, stakear o usar $BYE.</p><div className="prose prose-slate max-w-none">{content}</div>
+          <p className="text-sm text-slate-500 mb-8">
+            Este documento describe los riesgos del token $BYE (utility token / cryptocurrency):
+            volatilidad, regulación de staking y criptomonedas, riesgo tecnológico, slashing,
+            liquidez y riesgo de proyecto. Leer antes de comprar, vender, stakear o usar $BYE.
+          </p>
+          <div className="prose prose-slate max-w-none">{content}</div>
         </div>
       </div>
       <FooterPremium />

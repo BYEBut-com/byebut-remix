@@ -62,4 +62,4 @@ Antes de interactuar con $BYE:
 
 Este documento puede actualizarse. La versión vigente es la publicada en https://byebut.com/legal/risk-disclosure. Si tenés dudas legales, consultá a un profesional matriculado en tu jurisdicción.
 
-*Este disclosure es informativo y no constituye asesoramiento jurídico ni financiero.*
+_Este disclosure es informativo y no constituye asesoramiento jurídico ni financiero._

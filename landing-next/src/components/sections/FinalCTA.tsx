@@ -12,9 +12,34 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
-export function FinalCTA() {
+export function FinalCTA({ content }: { content?: Record<string, unknown> }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
+
+  // Content store override (landing_content live → sección final_cta).
+  const str = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v : undefined;
+  const obj = (v: unknown): Record<string, unknown> =>
+    v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  const primaryCta = obj(content?.primaryCta);
+  const secondaryCta = obj(content?.secondaryCta);
+  const cta = {
+    badge: str(content?.badge) ?? 'Sin tarjeta de crédito para empezar',
+    headline: str(content?.headline) ?? 'Tu tiempo vale',
+    headlineAccent: str(content?.headlineAccent) ?? 'oro.',
+    headlineSuffix: str(content?.headlineSuffix) ?? 'Disfrutalo al máximo.',
+    subheadline:
+      str(content?.subheadline) ??
+      'Creá tu cuenta en menos de un minuto. Sin instalaciones complicadas, sin contratos, sin letra chica.',
+    primaryCta: {
+      label: str(primaryCta.label) ?? 'Empezar gratis',
+      href: str(primaryCta.href) ?? '/signup',
+    },
+    secondaryCta: {
+      label: str(secondaryCta.label) ?? 'Hablar con nosotros',
+      href: str(secondaryCta.href) ?? '/contact',
+    },
+  };
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -46,7 +71,7 @@ export function FinalCTA() {
           className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-6"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          Sin tarjeta de crédito para empezar
+          {cta.badge}
         </motion.div>
 
         <motion.h2
@@ -55,12 +80,12 @@ export function FinalCTA() {
           transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight uppercase leading-[1.05]"
         >
-          Tu tiempo vale{' '}
+          {cta.headline}{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
-            oro.
+            {cta.headlineAccent}
           </span>
           <br />
-          Disfrutalo al máximo.
+          {cta.headlineSuffix}
         </motion.h2>
 
         <motion.p
@@ -69,8 +94,7 @@ export function FinalCTA() {
           transition={{ duration: 0.6, delay: 0.25 }}
           className="mt-6 text-base sm:text-lg text-slate-300 font-light leading-relaxed max-w-2xl mx-auto"
         >
-          Creá tu cuenta en menos de un minuto. Sin instalaciones complicadas, sin contratos, sin
-          letra chica.
+          {cta.subheadline}
         </motion.p>
 
         <motion.div
@@ -80,17 +104,17 @@ export function FinalCTA() {
           className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
         >
           <Link
-            href="/signup"
+            href={cta.primaryCta.href}
             className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-base tracking-wide uppercase transition-all duration-300 shadow-[0_0_35px_rgba(16,185,129,0.4)] hover:scale-[1.03]"
           >
-            Empezar gratis
+            {cta.primaryCta.label}
             <ArrowRight className="w-5 h-5" />
           </Link>
           <Link
-            href="/contact"
+            href={cta.secondaryCta.href}
             className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl border border-white/15 text-slate-200 hover:bg-white/[0.05] font-semibold text-base transition-all duration-300"
           >
-            Hablar con nosotros
+            {cta.secondaryCta.label}
           </Link>
         </motion.div>
 

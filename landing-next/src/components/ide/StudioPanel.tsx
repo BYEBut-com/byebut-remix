@@ -324,8 +324,8 @@ export default function StudioPanel() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() =>
-                  authenticatedDownload(result.download_url, `${result.app_name}.zip`).catch(
-                    (e) => setError(e instanceof Error ? e.message : 'Error al descargar')
+                  authenticatedDownload(result.download_url, `${result.app_name}.zip`).catch((e) =>
+                    setError(e instanceof Error ? e.message : 'Error al descargar')
                   )
                 }
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold transition-colors"
@@ -350,7 +350,11 @@ export default function StudioPanel() {
                     disabled={publishing}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm font-semibold transition-colors"
                   >
-                    {publishing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                    {publishing ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Sparkles size={14} />
+                    )}
                     Publicar en galería
                   </button>
                 </>
@@ -371,7 +375,9 @@ export default function StudioPanel() {
             <div className="flex items-center gap-2">
               <Container size={16} className="text-cyan-400" />
               <h2 className="text-base font-semibold">Activos DevOps</h2>
-              <span className="text-xs text-slate-500">generadores deterministas del sidecar Rust</span>
+              <span className="text-xs text-slate-500">
+                generadores deterministas del sidecar Rust
+              </span>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -379,7 +385,11 @@ export default function StudioPanel() {
                 disabled={assetLoading !== null}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
               >
-                {assetLoading === 'docker' ? <Loader2 size={12} className="animate-spin" /> : <Container size={12} />}
+                {assetLoading === 'docker' ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Container size={12} />
+                )}
                 Dockerfile + compose
               </button>
               <button
@@ -387,7 +397,11 @@ export default function StudioPanel() {
                 disabled={assetLoading !== null}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
               >
-                {assetLoading === 'cicd' ? <Loader2 size={12} className="animate-spin" /> : <GitBranch size={12} />}
+                {assetLoading === 'cicd' ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <GitBranch size={12} />
+                )}
                 Pipeline CI/CD
               </button>
               <button
@@ -395,7 +409,11 @@ export default function StudioPanel() {
                 disabled={assetLoading !== null}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold flex items-center gap-1.5"
               >
-                {assetLoading === 'logging' ? <Loader2 size={12} className="animate-spin" /> : <ScrollText size={12} />}
+                {assetLoading === 'logging' ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <ScrollText size={12} />
+                )}
                 Logging + métricas
               </button>
             </div>
@@ -424,8 +442,8 @@ export default function StudioPanel() {
               </button>
             </div>
             <p className="text-[11px] text-slate-500">
-              El git hook escribe/borra <code>.git/hooks/pre-push</code> en el servidor — requiere una ruta
-              de repo accesible por el backend.
+              El git hook escribe/borra <code>.git/hooks/pre-push</code> en el servidor — requiere
+              una ruta de repo accesible por el backend.
             </p>
 
             {assets &&

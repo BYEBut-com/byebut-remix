@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 import { CreditCard, Check, AlertCircle, ArrowRight, FileText, Calendar, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
@@ -40,16 +41,8 @@ export default function BillingContent() {
   const fetchSubscriptionStatus = async () => {
     setSubscriptionLoading(true);
     try {
-      const apiUrl =
-        process.env.NODE_ENV === 'production'
-          ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/subscriptions/status`
-          : 'http://localhost:3002/api/v1/subscriptions/status';
-
-      const response = await fetch(apiUrl, {
-        headers: session?.access_token
-          ? { Authorization: `Bearer ${session.access_token}` }
-          : undefined,
-        credentials: 'include',
+      const response = await authenticatedFetch('/api/v1/subscriptions/status', {
+        method: 'GET',
       });
 
       if (response.ok) {
@@ -432,14 +425,32 @@ export default function BillingContent() {
           ))}
         </div>
 
-        {/* Payment Methods */}
+        {/* Payment Methods — las tarjetas se tokenizan con Mercado Pago durante el checkout;
+            en suscripciones activas MP administra la tarjeta del preapproval. */}
         <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
           <h2 className="text-xl font-semibold text-slate-100 mb-4">Métodos de pago</h2>
-          <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
-            <CreditCard className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-            <p className="text-slate-400 mb-4">No tienes métodos de pago configurados</p>
-            <Button variant="outline">Agregar tarjeta</Button>
-          </div>
+          {subscriptionStatus?.plan && subscriptionStatus.plan !== 'free' ? (
+            <div className="flex items-center gap-3 border border-white/[0.08] rounded-lg p-4">
+              <CreditCard className="w-8 h-8 text-emerald-500" />
+              <div>
+                <p className="text-sm font-medium text-slate-200">Tarjeta administrada por Mercado Pago</p>
+                <p className="text-xs text-slate-500">
+                  Tu suscripción se cobra con la tarjeta registrada en Mercado Pago. Para cambiarla, contactá a soporte.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+              <CreditCard className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+              <p className="text-slate-400 mb-2">Todavía no tenés una tarjeta registrada</p>
+              <p className="text-xs text-slate-500 mb-4">
+                Al suscribirte a Premium registrás tu tarjeta de forma segura con Mercado Pago.
+              </p>
+              <Button variant="outline" onClick={() => handleUpgrade('annual')} disabled={loading}>
+                Suscribirse con Mercado Pago
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Cancel Subscription */}

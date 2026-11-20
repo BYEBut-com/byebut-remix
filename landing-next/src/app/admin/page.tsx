@@ -27,21 +27,56 @@ import {
   FileText,
   Bell,
   ChevronRight,
+  Globe,
+  Terminal,
 } from 'lucide-react';
 import { OverviewModule } from '@/components/admin/OverviewModule';
 import { PaymentsModule } from '@/components/admin/PaymentsModule';
+import { LandingContentModule } from '@/components/admin/LandingContentModule';
+import { FinanceModule } from '@/components/admin/FinanceModule';
+import { ReportsModule } from '@/components/admin/ReportsModule';
+import { OperationsModule } from '@/components/admin/OperationsModule';
+import { authenticatedFetch } from '@/lib/api';
+import { signOut } from '@/lib/supabase';
+
+type AdminModule =
+  | 'overview'
+  | 'finance'
+  | 'payments'
+  | 'reports'
+  | 'operations'
+  | 'landing'
+  | 'settings';
 
 export default function AdminDashboard() {
-  const [activeModule, setActiveModule] = useState<
-    'overview' | 'finance' | 'payments' | 'reports' | 'operations'
-  >('overview');
+  const [activeModule, setActiveModule] = useState<AdminModule>('overview');
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
     // Verificar si el usuario es admin
     checkAdminAccess();
+    // Badge real: items de contenido pendientes de aprobación
+    authenticatedFetch('/api/v1/landing/content/pending')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const items = data?.items || data?.content || data?.pending || [];
+        if (Array.isArray(items)) setPendingCount(items.length);
+      })
+      .catch(() => {});
   }, []);
+
+  const handleRefresh = () => setRefreshKey((k) => k + 1);
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } finally {
+      window.location.href = '/';
+    }
+  };
 
   const checkAdminAccess = async () => {
     try {
@@ -159,15 +194,54 @@ export default function AdminDashboard() {
                 <Activity className="w-5 h-5" />
                 <span>Operaciones</span>
               </button>
+
+              <button
+                onClick={() => setActiveModule('landing')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'landing'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <Globe className="w-5 h-5" />
+                <span>Landing</span>
+                {pendingCount > 0 && (
+                  <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => setActiveModule('settings')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'settings'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <Settings className="w-5 h-5" />
+                <span>Configuración</span>
+              </button>
+
+              <div className="pt-2 mt-2 border-t border-slate-700">
+                <button
+                  onClick={() => (window.location.href = '/admin/internal')}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors"
+                >
+                  <Terminal className="w-5 h-5" />
+                  <span>Consolas internas</span>
+                  <ChevronRight className="w-4 h-4 ml-auto" />
+                </button>
+              </div>
             </nav>
           </div>
 
           <div className="absolute bottom-0 left-0 w-64 p-6 border-t border-slate-700">
-            <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors">
-              <Settings className="w-5 h-5" />
-              <span>Configuración</span>
-            </button>
-            <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors">
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors"
+            >
               <LogOut className="w-5 h-5" />
               <span>Cerrar Sesión</span>
             </button>
@@ -186,28 +260,48 @@ export default function AdminDashboard() {
                   {activeModule === 'payments' && 'Gestión de Pagos'}
                   {activeModule === 'reports' && 'Reportes Financieros'}
                   {activeModule === 'operations' && 'Operaciones y Alertas'}
+                  {activeModule === 'landing' && 'Contenido de Landing'}
+                  {activeModule === 'settings' && 'Configuración'}
                 </h2>
                 <p className="text-sm text-slate-400">Panel administrativo premium</p>
               </div>
               <div className="flex items-center gap-4">
-                <button className="relative p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors">
+                <button
+                  onClick={() => setActiveModule('landing')}
+                  className="relative p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors"
+                  title={
+                    pendingCount > 0
+                      ? `${pendingCount} aprobaciones pendientes`
+                      : 'Sin aprobaciones pendientes'
+                  }
+                >
                   <Bell className="w-5 h-5 text-slate-300" />
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+                  {pendingCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                      {pendingCount}
+                    </span>
+                  )}
                 </button>
-                <button className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors">
+                <button
+                  onClick={handleRefresh}
+                  className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors"
+                  title="Recargar módulo"
+                >
                   <RefreshCw className="w-5 h-5 text-slate-300" />
                 </button>
               </div>
             </div>
           </header>
 
-          {/* Content */}
-          <div className="p-8">
+          {/* Content — key={refreshKey} fuerza remount y refetch al recargar */}
+          <div className="p-8" key={refreshKey}>
             {activeModule === 'overview' && <OverviewModule />}
             {activeModule === 'finance' && <FinanceModule />}
             {activeModule === 'payments' && <PaymentsModule />}
             {activeModule === 'reports' && <ReportsModule />}
             {activeModule === 'operations' && <OperationsModule />}
+            {activeModule === 'landing' && <LandingContentModule />}
+            {activeModule === 'settings' && <SettingsModule />}
           </div>
         </main>
       </div>
@@ -215,41 +309,55 @@ export default function AdminDashboard() {
   );
 }
 
-// Sub-component: Finance Module
-function FinanceModule() {
+// Sub-component: Settings Module — info real del entorno y accesos.
+function SettingsModule() {
+  const isDev = process.env.NODE_ENV === 'development';
   return (
     <div className="space-y-6">
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-        <h3 className="font-semibold mb-4 text-white">Dashboard Financiero</h3>
-        <p className="text-slate-400">
-          Módulo de finanzas completo con métricas MRR, ARR, cash flow...
-        </p>
+        <h3 className="font-semibold mb-4 text-white">Configuración</h3>
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-slate-400">Entorno</span>
+            <span
+              className={`px-2 py-0.5 rounded text-xs font-medium ${
+                isDev ? 'bg-green-500/20 text-green-300' : 'bg-blue-500/20 text-blue-300'
+              }`}
+            >
+              {isDev ? 'development' : 'production'}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-400">Acceso admin</span>
+            <span className="text-slate-300">
+              {isDev ? 'Bypass local activo (solo dev)' : 'Requiere rol admin/owner'}
+            </span>
+          </div>
+        </div>
       </div>
-    </div>
-  );
-}
 
-// Sub-component: Reports Module
-function ReportsModule() {
-  return (
-    <div className="space-y-6">
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-        <h3 className="font-semibold mb-4 text-white">Reportes Financieros</h3>
-        <p className="text-slate-400">
-          Reportes consolidados, reconciliación automática, exportación a CSV...
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// Sub-component: Operations Module
-function OperationsModule() {
-  return (
-    <div className="space-y-6">
-      <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-        <h3 className="font-semibold mb-4 text-white">Operaciones y Alertas</h3>
-        <p className="text-slate-400">Sistema, seguridad, compliance, audit logs...</p>
+        <h3 className="font-semibold mb-4 text-white">Accesos rápidos</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <a
+            href="/dashboard"
+            className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
+          >
+            Dashboard de cliente
+          </a>
+          <a
+            href="/ide"
+            className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
+          >
+            IDE / Studio
+          </a>
+          <a
+            href="/"
+            className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
+          >
+            Landing pública
+          </a>
+        </div>
       </div>
     </div>
   );

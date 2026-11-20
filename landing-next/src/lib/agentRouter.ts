@@ -300,11 +300,7 @@ export async function executeTask(
       });
       if (synth.ok) {
         const sdata = await synth.json();
-        if (
-          sdata?.synthesized &&
-          typeof sdata.response === 'string' &&
-          sdata.response.trim()
-        ) {
+        if (sdata?.synthesized && typeof sdata.response === 'string' && sdata.response.trim()) {
           finalText = sdata.response;
         }
       }

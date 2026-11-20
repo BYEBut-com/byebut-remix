@@ -7,11 +7,11 @@
 'use client';
 
 import React from 'react';
-import { useSwarmIntelligence } from '../../../hooks/useSwarmIntelligence';
-import { AgentMeshVisualizer } from '../../../components/swarm-intelligence/AgentMeshVisualizer';
-import { FeedbackLoopMonitor } from '../../../components/swarm-intelligence/FeedbackLoopMonitor';
-import { DecisionHistory } from '../../../components/swarm-intelligence/DecisionHistory';
-import { ApprovalQueuePanel } from '../../../components/swarm-intelligence/ApprovalQueuePanel';
+import { useSwarmIntelligence } from '@/hooks/useSwarmIntelligence';
+import { AgentMeshVisualizer } from '@/components/swarm-intelligence/AgentMeshVisualizer';
+import { FeedbackLoopMonitor } from '@/components/swarm-intelligence/FeedbackLoopMonitor';
+import { DecisionHistory } from '@/components/swarm-intelligence/DecisionHistory';
+import { ApprovalQueuePanel } from '@/components/swarm-intelligence/ApprovalQueuePanel';
 
 export default function SwarmIntelligenceDashboard() {
   const {

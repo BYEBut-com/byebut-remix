@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 export interface PredictorMetrics {
   predictor_name: string;
@@ -43,12 +44,13 @@ export interface CalibrationExample {
   };
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1';
+// Paths same-origin: authenticatedFetch resuelve base URL + Bearer token.
+// /api/v1/* → rewrite de Next → Express :3002 → proxy al rust-prediction-sidecar.
+const API_BASE = '/api/v1';
 const VALIDATION_BASE = `${API_BASE}/predictions/validation`;
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    credentials: 'include',
+  const response = await authenticatedFetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });

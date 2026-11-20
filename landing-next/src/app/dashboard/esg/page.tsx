@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
+import { useSubscription } from '@/hooks/useSubscription';
+import ModulePaywall from '@/components/dashboard/ModulePaywall';
 import { useToast } from '@/hooks/use-toast';
 import { useEsgData } from './hooks/useEsgData';
 import EsgMetricsGrid from './components/EsgMetricsGrid';
@@ -27,6 +29,7 @@ export default function EsgDashboardPage() {
   const { isAuthenticated } = useAuthStore();
   const { toast } = useToast();
   const { data, certificates, loading, error, refetch } = useEsgData();
+  const { subscription: subStatus, isLoading: subLoading } = useSubscription();
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -44,6 +47,8 @@ export default function EsgDashboardPage() {
 
   if (!isMounted || loading) return <EsgSkeletonLoader />;
 
+  if (subLoading) return <EsgSkeletonLoader />;
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -56,6 +61,10 @@ export default function EsgDashboardPage() {
         </div>
       </div>
     );
+  }
+
+  if (!subStatus.hasActiveSubscription) {
+    return <ModulePaywall moduleName="ESG Dashboard" />;
   }
 
   if (error) {
@@ -123,8 +132,8 @@ export default function EsgDashboardPage() {
                 </span>
               </div>
               <p className="text-emerald-200/80 text-sm mt-2 max-w-lg">
-                Reporte de impacto ambiental generado por el Rust Sidecar. Datos sintéticos — no
-                representan telemetría operativa real.
+                Reporte de impacto ambiental de ejemplo. Los datos mostrados son ilustrativos —
+                no representan mediciones reales de tu organización.
               </p>
               <div className="flex flex-wrap gap-3 mt-4">
                 {[

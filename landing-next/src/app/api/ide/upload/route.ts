@@ -19,8 +19,24 @@ const MAX_BYTES = 50 * 1024 * 1024; // 50 MB
 
 // Extensiones bloqueadas: ejecutables y scripts que podrían ser payloads
 const BLOCKED_EXTENSIONS = new Set([
-  'exe', 'dll', 'so', 'dylib', 'bat', 'cmd', 'ps1', 'psm1', 'sh',
-  'msi', 'com', 'scr', 'vbs', 'js', 'mjs', 'cjs', 'jar', 'apk',
+  'exe',
+  'dll',
+  'so',
+  'dylib',
+  'bat',
+  'cmd',
+  'ps1',
+  'psm1',
+  'sh',
+  'msi',
+  'com',
+  'scr',
+  'vbs',
+  'js',
+  'mjs',
+  'cjs',
+  'jar',
+  'apk',
 ]);
 
 export async function POST(request: NextRequest) {
@@ -56,10 +72,7 @@ export async function POST(request: NextRequest) {
     const originalName = file.name || 'upload.bin';
     const ext = path.extname(originalName).slice(1).toLowerCase();
     if (BLOCKED_EXTENSIONS.has(ext)) {
-      return NextResponse.json(
-        { error: `Tipo de archivo no permitido: .${ext}` },
-        { status: 415 }
-      );
+      return NextResponse.json({ error: `Tipo de archivo no permitido: .${ext}` }, { status: 415 });
     }
 
     const repoRoot = getRepoRoot();
@@ -68,10 +81,11 @@ export async function POST(request: NextRequest) {
 
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const rand = crypto.randomBytes(3).toString('hex');
-    const safeBase = path
-      .basename(originalName, path.extname(originalName))
-      .replace(/[^\w.\-]/g, '_')
-      .slice(0, 80) || 'file';
+    const safeBase =
+      path
+        .basename(originalName, path.extname(originalName))
+        .replace(/[^\w.\-]/g, '_')
+        .slice(0, 80) || 'file';
     const finalName = `${stamp}-${rand}-${safeBase}${ext ? `.${ext}` : ''}`;
     const dest = path.join(uploadsDir, finalName);
     fs.writeFileSync(dest, Buffer.from(await file.arrayBuffer()));

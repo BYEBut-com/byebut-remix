@@ -97,7 +97,6 @@ export default function AIOrchestratorDashboard() {
           icon={Clock}
           status="healthy"
           subtitle="Procesamiento en memoria Tokio"
-          sidecarSource="core"
         />
         <MetricCard
           title="Autonomía de Ejecución"
@@ -105,7 +104,6 @@ export default function AIOrchestratorDashboard() {
           icon={Cpu}
           status="healthy"
           subtitle="Sin intervención manual"
-          sidecarSource="core"
         />
         <MetricCard
           title="Confianza de Predicción"
@@ -113,7 +111,6 @@ export default function AIOrchestratorDashboard() {
           icon={TrendingUp}
           status="healthy"
           subtitle="Calibración bayesiana activa"
-          sidecarSource="prediction"
         />
         <MetricCard
           title="Auditoría de Seguridad"
@@ -121,7 +118,6 @@ export default function AIOrchestratorDashboard() {
           icon={ShieldCheck}
           status="healthy"
           subtitle="Guardian Zero-Vulnerabilities"
-          sidecarSource="gateway"
         />
       </div>
 

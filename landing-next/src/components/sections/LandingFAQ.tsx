@@ -39,10 +39,20 @@ const FAQS = [
   },
 ];
 
-export function LandingFAQ() {
+export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  // Content store override: faqs[] live gana sobre el FAQ hardcodeado.
+  const str = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v : undefined;
+  const contentFaqs = Array.isArray(content?.faqs)
+    ? (content!.faqs as any[])
+        .filter((f) => f && typeof f === 'object' && str(f.q) && str(f.a))
+        .map((f) => ({ q: str(f.q)!, a: str(f.a)! }))
+    : null;
+  const faqs = contentFaqs?.length ? contentFaqs : FAQS;
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -73,7 +83,7 @@ export function LandingFAQ() {
         </div>
 
         <div className="space-y-3">
-          {FAQS.map((item, idx) => {
+          {faqs.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
               <motion.div

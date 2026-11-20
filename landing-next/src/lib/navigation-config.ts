@@ -6,6 +6,8 @@
  * The rendering component (DashboardShell) maps icon names to Lucide components.
  */
 
+import type { ModuleId } from './modules';
+
 export type AccountType = 'family' | 'enterprise' | 'school' | 'government' | 'healthcare';
 export type Role =
   'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee' | 'professional';
@@ -33,6 +35,9 @@ export interface NavItem {
   accountTypes: AccountType[];
   roles?: Role[];
   requiresSubscription?: boolean;
+  /** Módulo comercial requerido (ver src/lib/modules.ts). Si está presente,
+   *  el item solo se muestra cuando resolveModules() lo incluye. */
+  requiredModule?: ModuleId;
 }
 
 // All navigation items across account types, de-duplicated by href.
@@ -59,6 +64,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'Leaf',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiredModule: 'carbon_esg',
   },
   {
     href: '/dashboard/esg',
@@ -66,6 +72,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'BarChart3',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiredModule: 'carbon_esg',
   },
   {
     href: '/dashboard/video-studio',
@@ -73,6 +80,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'Film',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiredModule: 'video_studio',
   },
   {
     href: '/dashboard/predictions',
@@ -198,7 +206,8 @@ export const NAV_ITEMS: NavItem[] = [
 export function getNavigationItems(
   accountType: AccountType,
   role: Role,
-  hasSubscription: boolean = false
+  hasSubscription: boolean = false,
+  modules: ReadonlySet<ModuleId> = new Set()
 ): NavItem[] {
   return NAV_ITEMS.filter((item) => {
     if (!item.accountTypes.includes(accountType)) return false;
@@ -207,6 +216,8 @@ export function getNavigationItems(
     }
     // Hide paid-tier features from users without an active subscription
     if (item.requiresSubscription && !hasSubscription) return false;
+    // Hide module-gated features the account didn't purchase
+    if (item.requiredModule && !modules.has(item.requiredModule)) return false;
     return true;
   });
 }

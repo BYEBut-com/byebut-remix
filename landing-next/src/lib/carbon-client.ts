@@ -6,6 +6,7 @@
  */
 
 import { useCallback } from 'react';
+import { authenticatedFetch } from './api';
 
 export interface CarbonStatsResult {
   account_id: string;
@@ -42,12 +43,6 @@ export async function fetchCarbonStats(
     endDate?: string;
   }
 ): Promise<CarbonStatsResult | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_API_URL not configured');
-    return null;
-  }
-
   try {
     const params = new URLSearchParams({
       account_id: accountId,
@@ -58,11 +53,8 @@ export async function fetchCarbonStats(
       ...(options?.endDate && { end_date: options.endDate }),
     });
 
-    const res = await fetch(`${apiUrl}/api/dashboard/carbon/stats?${params}`, {
-      next: { revalidate: 300 }, // 5 minute cache
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    const res = await authenticatedFetch(`/api/v1/dashboard/carbon/stats?${params}`, {
+      method: 'GET',
     });
 
     if (!res.ok) {
