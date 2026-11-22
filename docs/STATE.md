@@ -9,17 +9,19 @@
 
 ## Sidecars y puertos
 
-| Servicio                  | Puerto | Rol                                              | Env override                   |
-| ------------------------- | ------ | ------------------------------------------------ | ------------------------------ |
-| `server/` (Express)       | 3002   | API pública, proxies a sidecars                  | —                              |
-| `rust-sidecar` (monolito) | 8080   | Blockchain L1 RPC, UDLP module, nervio endpoint  | `RUST_SIDECAR_PORT`            |
-| Go gateway                | 8081   | Gateway                                          | —                              |
-| `rust-media-sidecar`      | 8083   | Fusion engines, asset postprocess                | —                              |
-| `rust-autonomous-sidecar` | 8084   | Subagents orchestrator, event hub                | —                              |
-| `rust-prediction-sidecar` | 8087   | Prediction engines, factcheck, research, battery | `RUST_PREDICTION_SIDECAR_PORT` |
-| `rust-game-dev-sidecar`   | 8090   | Casino games, genre playbooks, asset gen         | —                              |
-| `rust-sidecar-core`       | 8091   | Core modules (Nuclear ×6, wellness, etc.)        | `RUST_SIDECAR_CORE_PORT`       |
-| dev-core-gateway          | 4040   | Gateway dev                                      | —                              |
+| Servicio                  | Puerto | Rol                                                                          | Env override                   |
+| ------------------------- | ------ | ---------------------------------------------------------------------------- | ------------------------------ |
+| `server/` (Express)       | 3002   | API pública, proxies a sidecars                                              | —                              |
+| `rust-sidecar` (monolito) | 8080   | Blockchain L1 RPC, UDLP module, nervio endpoint                              | `RUST_SIDECAR_PORT`            |
+| Go gateway                | 8081   | Gateway                                                                      | —                              |
+| `rust-media-sidecar`      | 8083   | Fusion engines, asset postprocess                                            | —                              |
+| `rust-autonomous-sidecar` | 8084   | Subagents orchestrator, event hub                                            | —                              |
+| `rust-prediction-sidecar` | 8087   | Prediction engines, factcheck, research, battery                             | `RUST_PREDICTION_SIDECAR_PORT` |
+| `rust-game-dev-sidecar`   | 8090   | Casino games, genre playbooks, asset gen                                     | —                              |
+| `rust-sidecar-core`       | 8091   | Core modules (Nuclear ×6, wellness, etc.)                                    | `RUST_SIDECAR_CORE_PORT`       |
+| `rust-llm-sidecar`        | 8092   | "ByeBut Engine": inferencia llama.cpp, Ollama+OpenAI compat, billing, Fusion | `BYEBUT_LLM_SIDECAR_PORT`      |
+| `ws-server` (bin :8080)   | 8085   | WebSocket `/ws`, `/landing/ws` (101), `/broadcast`, `/landing/metrics`       | `WS_PORT`/`WS_HOST`            |
+| dev-core-gateway          | 4040   | Gateway dev                                                                  | —                              |
 
 ## Capacidades verificadas (2026-11-20)
 
@@ -35,10 +37,31 @@
 - **Repo namespacing**: campo `repo` en records/eventos (default `byebut-remix`), filtros por repo en dataset/battery, `BYEBUT_REPO`. Detalle: `.agents/training/canonical/MANIFEST.md` §17.
 - **Dominio canónico**: `byebut.com` — resolver `BYEBUT_PUBLIC_URL`→`https://{BYEBUT_DOMAIN}`→`https://byebut.com`, nunca hardcodear. `docs/DOMAIN.md`.
 - **Wiring audit** (`scripts/wiring-audit/audit-wiring.mjs`, `npm run audit:wiring`): auditoría estática rutas Express/Next↔sidecars↔env. Último reporte 2026-11-13: 17 gaps reales de endpoints. Endpoint `GET /api/v1/wiring-audit` en Express.
+- **ByeBut Fusion** (`rust-llm-sidecar/src/fusion.rs`, 2026-11-20): sesiones multi-modelo main+sidekick (default coder:7b + 1.5b-instruct), delegación `[DELEGATE]`, compactación con rotación de modelo, costo proxy, routing aprendido en `/api/v1/route` (columna `llm_requests.task_type`). Puente `FusionDelegateAgent` en :8084. Doc: `docs/FUSION.md`.
+
+## Verificación E2E Fase 0 (2026-11-20, stack local completo)
+
+Stack verificado en vivo: 12/12 puertos (Express :3002 con `FORCE_SIMULATION_MODE=true` + `READINESS_SIDECARS=media,factcheck`, Next :3000, sidecars :8080-:8092 + ws-server :8085, Supabase remoto para auth/PostgREST, Redis :6379 en WSL, pg pool → Supabase local :54322).
+
+**Auth E2E (remoto)**: login/refresh con rotación/logout(204)/401 sin credenciales — OK. Wallet L2 persiste post-restart (mismo address+created_at).
+
+**Readiness**: `/ready` 200→503→200 al tirar/levantar media-sidecar; eventos `sidecar.unhealthy`/`sidecar.recovered` publicados en `byebut:agent_events` (throttle por transición). OJO: `READINESS_SIDECARS` espera URLs base sin `/health` (el checker lo agrega).
+
+**Falla/carga**: media-sidecar caído → proxy 503 honesto en ~9-28ms, readiness lo refleja. 20 heartbeats concurrentes OK. Rate limit Redis-backend verificado: exactamente 100×200 luego 429 (ventana 60s/IP).
+
+**Pago sandbox E2E (Mercado Pago simulation)**: checkout `fcsub_*` → webhook firmado HMAC-SHA256 (`/api/payments/webhook`) → key FactCheck provisionada en :8087 + `factcheck_key_owners` → fact-check real con key (veredicto+ClaimReview+fuentes) → webhook `refunded` → key revocada en DB y sidecar (admin list vacío). Revocación degrada a tier `open` (free), no bloqueo total — decisión de producto. Helper: `.local-runtime/mp-webhook-sim.mjs`.
+
+**Schema drift CERRADO (2026-11-20)**: `public.users` nunca existió en remoto — ~13 archivos server usaban `from('users')`; refactorizado a `from('profiles')` (canónica). Migración `supabase/migrations/20261120000002_schema_drift_core.sql` aplicada en LOCAL y REMOTO: columnas extra en profiles (age_verified, last_active, company_*, onboarding_completed...), tablas nuevas `family_state`, `child_profiles` (schema unión: childProfiles.ts + metaverse.ts), `screen_time_logs`, `device_rules`, `videos`. Endpoints revividos: `/settings`, `/user/profile`, `/leaderboard`, `/child-profiles`, `/video` (este último además tenía verifyAuth que no seteaba req.user → ahora `optionalAuth` + fallback dev).
+
+**Fixes de runtime**: `REDIS_URL` sin username → node-redis HELLO fallaba (Redis 7 exige AUTH en HELLO) → agregado `default:` en `.env`; rate limiting distribuido ACTIVO. Job interno `/marketing/queue/process` recibía 401 (JWT middleware antes que x-internal-token) → bypass por path en loader; ahora 200 con token / 403 sin él.
+
+**Auditoría de tablas CERRADA (2026-11-22)**: inventario `.from('tabla')` en `server/` → 196 tablas referenciadas, 119 faltantes en remoto. Clasificación: 82 con deps en routes/services, ~34 dead/test-only (`abcdef`, `foo`, `bar`, `mytable`, `yolo`...), resto interno de servicios (MercadoPago OAuth/dunning/MFA/insurance — solo se tocan si el feature corre). Migración `supabase/migrations/20261122000001_missing_tables_runtime_audit.sql` aplicada LOCAL+REMOTO: ~45 tablas nuevas + columnas/FKs/vistas (`categories`/`tags` reales con `content_*` como vistas, `blog_post_tags`, cluster Carbon NFT, cluster simulator/familia, community con FKs a profiles). Endpoints revividos y verificados 200: content/blog+guides+categories+tags, community/groups, consent/status, webhooks/logs, family-calendar, permission-requests, reports, carbon/transactions, special-modes, family-agreements, nft/marketplace+stats, curfew/rules, simulator/{challenges,habits,rewards,messages,quests,medals}. Sweep final 26/26 OK (`.local-runtime/final-sweep.mjs`). OJO: schemas inferidos del código — revisar tipos antes de prod; `eco-points/balance` devuelve 500 con UUIDs inválidos (debería ser 400, robustez menor).
+
+**Gaps conocidos**: `video-streaming-client.ts` es código muerto (apunta a ruta inexistente en ws-server); factcheck landing promete "~110 países/fuentes oficiales" — verificar evidencia antes de lanzar; `children` table existe pero vacía (child-profiles POST requiere child previo); INTERNAL_QUEUE_TOKEN default `change-me` (definir en prod); tablas de servicios internos aún faltantes y solo se crearán cuando esos features se activen (MFA, dunning, retention campaigns, MercadoPago OAuth real, insurance).
 
 ## Subagentes
 
-- `rust-autonomous-sidecar/src/subagents/`: registry en `mod.rs` (conteo vigente: verificar `GET :8084/health` o `docs/SUBAGENT_REGISTRY.md` — el archivo histórico decía 41 al 2026-11-18). PanelRagAgent ×5, WebSearchAgent/DocumentationAgent (delegan en :8087 research), WiringAuditAgent, RepoInspectorAgent, ObservabilityAgent, battery_hook, nervio_hook.
+- `rust-autonomous-sidecar/src/subagents/`: registry en `mod.rs` (conteo vigente: verificar `GET :8084/health` o `docs/SUBAGENT_REGISTRY.md` — el archivo histórico decía 41 al 2026-11-18). PanelRagAgent ×5, WebSearchAgent/DocumentationAgent (delegan en :8087 research), WiringAuditAgent, RepoInspectorAgent, ObservabilityAgent, FusionDelegateAgent (→ fusion :8092), battery_hook, nervio_hook.
 - `investigation.rs` y ~27 archivos muertos están en `_attic/` (fuera del build).
 
 ## Monolito `rust-sidecar/`

@@ -81,17 +81,17 @@ POST :8084/api/v1/subagents/execute
 
 ## Variables de entorno
 
-| Var | Default | Qué hace |
-| --- | --- | --- |
-| `BYEBUT_FUSION_MAIN_MODEL` | `qwen2.5-coder:7b` | Modelo principal de las sesiones |
-| `BYEBUT_FUSION_SIDEKICK_MODEL` | `qwen2.5:1.5b-instruct` | Sidekick barato |
-| `BYEBUT_FUSION_MAX_DELEGATIONS` | `3` | Tope de delegaciones por turno |
-| `BYEBUT_FUSION_COMPACT_TOKENS` | `6000` | Umbral de compactación (tokens estimados) |
-| `BYEBUT_FUSION_MAIN_MODELS` | — | Lista comma-sep para rotación en compactación |
-| `BYEBUT_FUSION_SIDEKICK_MODELS` | — | Ídem para sidekick |
-| `BYEBUT_FUSION_PRICE_<MODELO>` | tabla por tamaño | USD/1M tokens proxy (ej. `BYEBUT_FUSION_PRICE_QWEN2_5_CODER_7B`) |
-| `BYEBUT_FUSION_URL` | `http://127.0.0.1:8092` | Usado por FusionDelegateAgent (:8084) |
-| `BYEBUT_LLM_LEARNED` / `_MIN_SAMPLES` | on / `10` | Routing aprendido en `/api/v1/route` |
+| Var                                   | Default                 | Qué hace                                                         |
+| ------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `BYEBUT_FUSION_MAIN_MODEL`            | `qwen2.5-coder:7b`      | Modelo principal de las sesiones                                 |
+| `BYEBUT_FUSION_SIDEKICK_MODEL`        | `qwen2.5:1.5b-instruct` | Sidekick barato                                                  |
+| `BYEBUT_FUSION_MAX_DELEGATIONS`       | `3`                     | Tope de delegaciones por turno                                   |
+| `BYEBUT_FUSION_COMPACT_TOKENS`        | `6000`                  | Umbral de compactación (tokens estimados)                        |
+| `BYEBUT_FUSION_MAIN_MODELS`           | —                       | Lista comma-sep para rotación en compactación                    |
+| `BYEBUT_FUSION_SIDEKICK_MODELS`       | —                       | Ídem para sidekick                                               |
+| `BYEBUT_FUSION_PRICE_<MODELO>`        | tabla por tamaño        | USD/1M tokens proxy (ej. `BYEBUT_FUSION_PRICE_QWEN2_5_CODER_7B`) |
+| `BYEBUT_FUSION_URL`                   | `http://127.0.0.1:8092` | Usado por FusionDelegateAgent (:8084)                            |
+| `BYEBUT_LLM_LEARNED` / `_MIN_SAMPLES` | on / `10`               | Routing aprendido en `/api/v1/route`                             |
 
 ## Ejemplo
 

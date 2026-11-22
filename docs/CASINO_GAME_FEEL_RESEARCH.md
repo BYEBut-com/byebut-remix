@@ -383,6 +383,7 @@ voice del host si se agrega TTS).
 ### P1 — impacto medio, esfuerzo medio
 
 > **Estado al 2026-11-20** (implementado en `landing-next/src/components/ide/casino/`):
+>
 > - ✅ **#6 Anticipación hold/creep**: implementada como variante dentro del modelo
 >   CSS-transition — el último rodillo vuela ~2× más lento (`lastExtra` 800→1500ms
 >   pace-adjusted) con overlay de anticipación activo durante todo el creep y doble

@@ -201,9 +201,7 @@ export function SlotsMachine({
         // notablemente la sensación de fuerza del rodillo.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            setReels((prev) =>
-              prev.map((r) => ({ ...r, offset: -FILLER * CELL + 12, dur: 45 }))
-            );
+            setReels((prev) => prev.map((r) => ({ ...r, offset: -FILLER * CELL + 12, dur: 45 })));
             setTimeout(() => {
               setReels((prev) =>
                 prev.map((r, i) => ({
@@ -216,10 +214,13 @@ export function SlotsMachine({
             }, 50);
           })
         );
-        setTimeout(() => {
-          clearInterval(tickIv);
-          resolve();
-        }, dur + lastExtraMs + (reelsCount - 1) * step + 190);
+        setTimeout(
+          () => {
+            clearInterval(tickIv);
+            resolve();
+          },
+          dur + lastExtraMs + (reelsCount - 1) * step + 190
+        );
       }),
     [reelsCount, rowsCount]
   );

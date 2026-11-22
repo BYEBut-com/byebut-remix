@@ -1216,8 +1216,8 @@ export default function CasinoPanel() {
               <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
                 <span className="font-semibold text-zinc-400">RTP ~96%</span> — a largo plazo
                 recuperás ~96 de cada 100 créditos apostados. El resultado de cada ronda es
-                determinista y verificable: el commit de la semilla se publica antes de jugar
-                y cualquiera puede reproducir el round con “Verificar”.
+                determinista y verificable: el commit de la semilla se publica antes de jugar y
+                cualquiera puede reproducir el round con “Verificar”.
               </p>
             </div>
           </div>

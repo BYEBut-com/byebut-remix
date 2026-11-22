@@ -61,19 +61,19 @@ manifests-v2}` — el layer `image.model` apunta al blob `.gguf` (cero copia
 
 ### Superficie propia `/api/v1`
 
-| Endpoint                                     | Auth          | Notas                                             |
-| -------------------------------------------- | ------------- | ------------------------------------------------- |
-| `GET /health` `/live` `/ready` `/metrics`    | público       | Prometheus text en `/metrics`                     |
-| `GET /api/v1/models`                         | público       | Registry detallado + runner_port por modelo       |
-| `GET /api/v1/usage`                          | API key       | Uso hoy + history 7 días de la key                |
-| `POST/GET/DELETE /api/v1/admin/keys[/{key}]` | `x-admin-key` | Gestión de keys (requiere `BYEBUT_LLM_ADMIN_KEY`) |
+| Endpoint                                     | Auth          | Notas                                                           |
+| -------------------------------------------- | ------------- | --------------------------------------------------------------- |
+| `GET /health` `/live` `/ready` `/metrics`    | público       | Prometheus text en `/metrics`                                   |
+| `GET /api/v1/models`                         | público       | Registry detallado + runner_port por modelo                     |
+| `GET /api/v1/usage`                          | API key       | Uso hoy + history 7 días de la key                              |
+| `POST/GET/DELETE /api/v1/admin/keys[/{key}]` | `x-admin-key` | Gestión de keys (requiere `BYEBUT_LLM_ADMIN_KEY`)               |
 | `POST /api/v1/route`                         | API key       | Modelo sugerido por task_type — learned → env → request → tabla |
-| `GET /api/v1/fusion/models`                  | público       | Modelos chat + pares main/sidekick sugeridos       |
-| `POST /api/v1/fusion/session`                | API key       | Crea sesión fusion `{task, main_model?, sidekick_model?}` |
-| `POST /api/v1/fusion/session/{id}/turn`      | API key       | Turno del loop main↔sidekick (delegación `[DELEGATE]`) |
-| `POST /api/v1/fusion/session/{id}/delegate`  | API key       | Delegación directa al sidekick                    |
-| `POST /api/v1/fusion/session/{id}/switch`    | API key       | Cambio manual de modelo mid-session `{role, model}` |
-| `GET/DELETE /api/v1/fusion/session/{id}`     | API key       | Estado / liberar sesión                           |
+| `GET /api/v1/fusion/models`                  | público       | Modelos chat + pares main/sidekick sugeridos                    |
+| `POST /api/v1/fusion/session`                | API key       | Crea sesión fusion `{task, main_model?, sidekick_model?}`       |
+| `POST /api/v1/fusion/session/{id}/turn`      | API key       | Turno del loop main↔sidekick (delegación `[DELEGATE]`)          |
+| `POST /api/v1/fusion/session/{id}/delegate`  | API key       | Delegación directa al sidekick                                  |
+| `POST /api/v1/fusion/session/{id}/switch`    | API key       | Cambio manual de modelo mid-session `{role, model}`             |
+| `GET/DELETE /api/v1/fusion/session/{id}`     | API key       | Estado / liberar sesión                                         |
 
 > **ByeBut Fusion** (sesiones multi-modelo main+sidekick, compactación con
 > cambio de modelo, costo estimado): detalle completo en `docs/FUSION.md`.

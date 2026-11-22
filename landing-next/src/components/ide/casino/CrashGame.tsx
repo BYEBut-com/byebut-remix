@@ -174,24 +174,27 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
           </span>
           {/* history llega newest-first desde CasinoPanel: slice agarra
               los 14 más recientes y reverse los ordena viejo→nuevo. */}
-          {[...history].slice(0, 14).reverse().map((cp, i, arr) => {
-            const mult = cp / 100;
-            const cls =
-              mult < 2
-                ? 'bg-red-500/80 text-red-50'
-                : mult < 10
-                  ? 'bg-amber-400/80 text-amber-950'
-                  : 'bg-emerald-400/80 text-emerald-950';
-            return (
-              <span
-                key={`${cp}-${i}`}
-                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${cls} ${i === arr.length - 1 ? 'ring-1 ring-white/60' : ''}`}
-                title={`${mult.toFixed(2)}x`}
-              >
-                {mult.toFixed(1)}x
-              </span>
-            );
-          })}
+          {[...history]
+            .slice(0, 14)
+            .reverse()
+            .map((cp, i, arr) => {
+              const mult = cp / 100;
+              const cls =
+                mult < 2
+                  ? 'bg-red-500/80 text-red-50'
+                  : mult < 10
+                    ? 'bg-amber-400/80 text-amber-950'
+                    : 'bg-emerald-400/80 text-emerald-950';
+              return (
+                <span
+                  key={`${cp}-${i}`}
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${cls} ${i === arr.length - 1 ? 'ring-1 ring-white/60' : ''}`}
+                  title={`${mult.toFixed(2)}x`}
+                >
+                  {mult.toFixed(1)}x
+                </span>
+              );
+            })}
         </div>
       )}
 

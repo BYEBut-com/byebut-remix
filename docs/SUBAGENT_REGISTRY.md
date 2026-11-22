@@ -21,7 +21,7 @@
   `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca
   head+tail), `model` (override Ollama por task — usar uno liviano en CPU).
 - **Output**: `{verdict (approve|changes_requested|comment|null), issues[]
-  {severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.
+{severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.
 - **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434
   requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con
   `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en

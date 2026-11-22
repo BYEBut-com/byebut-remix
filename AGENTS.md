@@ -22,6 +22,8 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Nervio (sistema nervioso multi-agente)                              | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio`             |
 | Portfolio estratégico / selección                                   | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |
 | Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md`                                            |
+| Análisis 48h + roadmap (2026-11-20)                                 | `docs/ANALISIS_48H_ROADMAP_2026-11-20.md`                                  |
+| Template para análisis futuros                                      | `~/.devin/skills/byebut-analysis/SKILL.md`                                 |
 
 ## Reglas de mantenimiento de este archivo
 
