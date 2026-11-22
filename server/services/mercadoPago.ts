@@ -40,7 +40,11 @@ import {
 } from './codeCloneArmyLicenseService.js';
 import {
   parseFcsubRef,
+  parseFccredRef,
+  getCreditPack,
+  getOrProvisionCreditsKey,
   provisionFactCheckKey,
+  reportBillingEvent,
   revokeFactCheckKeysForPlan,
 } from './factcheckKeyService.js';
 
@@ -1750,55 +1754,76 @@ export async function createOrder(params: {
 
   try {
     const totalAmount = params.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const currency = params.items[0]?.currencyId || 'USD';
+    const description = params.items.map((i) => i.title).join(', ').slice(0, 300);
 
+    // Orders API v1 schema real (verificado contra api.mercadopago.com/v1/orders):
+    // requiere transactions.payments, config.online para redirects/webhook,
+    // X-Idempotency-Key obligatorio. NO acepta title/notification_url top-level
+    // ni currency_id/total_amount dentro de items.
     const body = {
       type: 'online',
-      prefer_network: 'all',
       external_reference: params.externalReference || `BB-ORDER-${Date.now()}`,
-      title: 'ByeBut Purchase',
-      description: 'Digital wellness platform purchase',
-      expiration_date: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+      description,
+      currency,
+      capture_mode: 'automatic',
       total_amount: totalAmount.toString(),
+      transactions: {
+        payments: [{ amount: totalAmount.toString() }],
+      },
       items: params.items.map((item) => ({
-        sku_number: item.title.substring(0, 100).replace(/\s+/g, '-').toLowerCase(),
-        title: item.title,
-        description: item.title,
+        title: item.title.substring(0, 256),
+        description: item.title.substring(0, 256),
         unit_price: item.unitPrice.toString(),
         quantity: item.quantity,
-        currency_id: item.currencyId || 'ARS',
-        total_amount: (item.unitPrice * item.quantity).toString(),
+        external_code: item.title.substring(0, 60).replace(/\s+/g, '-').toLowerCase(),
       })),
       payer: { email: params.payerEmail },
-      back_urls: params.backUrls || {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
+      config: {
+        online: {
+          callback_url:
+            process.env.MERCADOPAGO_WEBHOOK_URL ||
+            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+          success_url:
+            params.backUrls?.success ||
+            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
+          failure_url:
+            params.backUrls?.failure ||
+            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
+          pending_url:
+            params.backUrls?.pending ||
+            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
+          auto_return: params.autoReturn || 'all',
+        },
       },
-      notification_url:
-        process.env.MERCADOPAGO_WEBHOOK_URL ||
-        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
-      metadata: {
-        integration: 'byebut-platform',
-        api_version: 'v1',
-        enterprise_mode: true,
-      },
+      expiration_time: 'P1D',
     };
 
-    const result = await orderClient.create({ body });
+    const result = (await orderClient.create({
+      body,
+      requestOptions: {
+        idempotencyKey: `bb-order-${params.externalReference || Date.now()}`,
+      },
+    })) as Record<string, unknown>;
 
     console.log('[MercadoPago] Order created:', {
       id: result.id,
       status: result.status,
     });
 
-    // Orders API uses different URL structure - construct from order ID
-    const checkoutUrl = `https://www.mercadopago.com/checkout/v1/redirect?order_id=${result.id}`;
+    // La Orders API devuelve la URL de checkout en distintos campos según versión;
+    // se prioriza el explícito y se cae al redirect por order_id.
+    const checkoutUrl =
+      (result.checkout_url as string) ||
+      (result.redirect_url as string) ||
+      (result.init_point as string) ||
+      `https://www.mercadopago.com/checkout/v1/redirect?order_id=${result.id}`;
 
     return {
-      id: result.id || '',
+      id: String(result.id || ''),
       initPoint: checkoutUrl,
       sandboxInitPoint: checkoutUrl, // Same URL for sandbox
-      orderStatus: result.status || 'created',
+      orderStatus: String(result.status || 'created'),
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating order:', error);
@@ -2029,17 +2054,104 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
                 : 'provisioned'
             } for user ${fcRef.userId}`
           );
+          if ('key' in prov && prov.key) {
+            reportBillingEvent({
+              externalReference: record.externalReference,
+              event: 'paid',
+              plan: fcRef.plan,
+              apiKey: prov.key,
+              paymentId: record.id,
+            });
+          }
         } else if (record.status === 'refunded' || record.status === 'cancelled') {
           await revokeFactCheckKeysForPlan({
             userId: fcRef.userId,
             plan: fcRef.plan,
             reason: `payment_${record.status}`,
           });
+          reportBillingEvent({
+            externalReference: record.externalReference,
+            event: record.status === 'refunded' ? 'refunded' : 'cancelled',
+            plan: fcRef.plan,
+            paymentId: record.id,
+          });
         }
       } catch (fcError) {
         console.error('[MercadoPago] FactCheck provisioning error:', fcError);
       }
       return { handled: true, action: 'fcsub_payment_processed', payment: record };
+    }
+
+    // FactCheck credit packs ("fccred_<pack>_<userId>_<rand>") — pago único.
+    // Los créditos se acreditan en el wallet ledger del sidecar SOLO cuando
+    // el pago está approved y el monto coincide con el catálogo server-side.
+    const credRef = parseFccredRef(record.externalReference);
+    if (credRef) {
+      try {
+        const pack = getCreditPack(credRef.pack);
+        if (!pack) {
+          // Pack eliminado del catálogo: pago viejo no se puede mapear a
+          // créditos. No acreditar — queda logueado para revisión manual.
+          console.error(
+            `[MercadoPago] ❌ credits pack desconocido ref=${record.externalReference} ` +
+              `pack=${credRef.pack} status=${record.status} — NO acreditado`
+          );
+          return { handled: true, action: 'fccred_unknown_pack', payment: record };
+        }
+        const amountOk = Math.abs(record.transactionAmount - pack.priceUsd) < 0.02;
+        if (record.status === 'approved' && amountOk) {
+          const keyRes = await getOrProvisionCreditsKey(credRef.userId);
+          if ('key' in keyRes) {
+            reportBillingEvent({
+              externalReference: record.externalReference,
+              event: 'credits_purchase',
+              plan: 'credits',
+              apiKey: keyRes.key,
+              paymentId: record.id,
+              amount: record.transactionAmount,
+              currency: record.currency,
+              credits: pack.credits,
+            });
+            console.log(
+              `[MercadoPago] ✅ FactCheck credits: ${pack.credits}cr → key de user ${credRef.userId} (payment ${record.id})`
+            );
+          } else {
+            console.error(
+              `[MercadoPago] ❌ credits key resolution failed for ${credRef.userId}: ${keyRes.error}`
+            );
+          }
+        } else if (record.status === 'approved' && !amountOk) {
+          // Monto no coincide con el pack — NO acreditar. Queda logueado
+          // para revisión manual (posible manipulación o error de config).
+          console.error(
+            `[MercadoPago] ❌ credits amount mismatch ref=${record.externalReference} ` +
+              `expected=${pack.priceUsd} got=${record.transactionAmount} ${record.currency} — NO acreditado`
+          );
+          reportBillingEvent({
+            externalReference: record.externalReference,
+            event: 'credits_checkout',
+            plan: 'credits',
+            paymentId: record.id,
+            amount: record.transactionAmount,
+            currency: record.currency,
+            credits: pack.credits,
+            payerEmail: record.payerEmail,
+          });
+        } else if (record.status === 'refunded') {
+          // El sidecar debita exactamente lo acreditado por esta compra
+          // (idempotente por external_reference). Saldo puede quedar
+          // negativo → bloquea uso hasta regularizar.
+          reportBillingEvent({
+            externalReference: record.externalReference,
+            event: 'credits_refunded',
+            plan: 'credits',
+            paymentId: record.id,
+          });
+        }
+      } catch (credError) {
+        console.error('[MercadoPago] FactCheck credits fulfillment error:', credError);
+      }
+      return { handled: true, action: 'fccred_payment_processed', payment: record };
     }
 
     // Carbon marketplace purchases ("cbc_<orderId>") — sandbox settlement:
@@ -2255,6 +2367,15 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
           `[MercadoPago] ✅ FactCheck ${fcRef.plan} key provisioned via preapproval for ${fcRef.userId}`
         );
         void prov;
+        if (extRef && 'key' in prov && prov.key) {
+          reportBillingEvent({
+            externalReference: extRef,
+            event: 'paid',
+            plan: fcRef.plan,
+            apiKey: prov.key,
+            paymentId: preapprovalId,
+          });
+        }
       } catch (fcError) {
         console.error('[MercadoPago] FactCheck preapproval provisioning error:', fcError);
       }
@@ -2961,6 +3082,9 @@ function mapPaymentStatus(status: string): PaymentRecord['status'] {
     case 'cancelled':
       return 'cancelled';
     case 'refunded':
+    case 'charged_back':
+      // MP reporta contracargos como charged_back; para el ledger de
+      // créditos ambos significan "el dinero volvió" → refund_debit.
       return 'refunded';
     default:
       return 'pending';

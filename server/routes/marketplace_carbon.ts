@@ -4,7 +4,7 @@ import { AuthenticatedRequest, authenticateUser, extractJWT } from '../middlewar
 import { logger } from '../services/logger.js';
 import { userRateLimiter } from '../middleware/rateLimiter.js';
 import { supabaseAdmin } from '../lib/supabase-server.js';
-import { createOrder } from '../services/mercadoPago.js';
+import { createCheckoutPreference } from '../services/mercadoPago.js';
 
 const router = Router();
 const PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
@@ -143,7 +143,10 @@ router.post(
       }
 
       const externalReference = `cbc_${order.id}`;
-      const mpOrder = await createOrder({
+      // Checkout Pro (preferences API): flujo redirect real de MP.
+      // Orders API quedó descartada: exige payment_method.id/token (cargo
+      // directo con tarjeta), no sirve para checkout web sin datos de tarjeta.
+      const mpOrder = await createCheckoutPreference({
         items: [
           {
             title: `Carbon Credits ${credits} — ByeBut`,
@@ -159,6 +162,7 @@ router.post(
           failure: `${process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com'}/carbon?payment_status=rejected`,
           pending: `${process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com'}/carbon?payment_status=pending`,
         },
+        autoReturn: 'all',
       });
 
       return res.status(201).json({
