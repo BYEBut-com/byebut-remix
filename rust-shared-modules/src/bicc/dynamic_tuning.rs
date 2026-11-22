@@ -215,7 +215,7 @@ mod tests {
     #[test]
     fn test_generate_recommendation_low_hit_rate() {
         let config = TuningConfig::default();
-        let mut engine = DynamicTuningEngine::new(config);
+        let engine = DynamicTuningEngine::new(config);
 
         let metrics = PerformanceMetrics {
             cache_hit_rate: 0.5,
@@ -236,7 +236,7 @@ mod tests {
     #[test]
     fn test_generate_recommendation_high_latency() {
         let config = TuningConfig::default();
-        let mut engine = DynamicTuningEngine::new(config);
+        let engine = DynamicTuningEngine::new(config);
 
         let metrics = PerformanceMetrics {
             cache_hit_rate: 0.9,

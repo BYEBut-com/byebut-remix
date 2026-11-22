@@ -2,7 +2,6 @@
 /// Generates SQL/GraphQL queries from natural language using differentiable templates.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::time::Instant;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,80 +54,37 @@ pub struct DQGResponse {
     pub explanation: String,
 }
 
-pub struct DQGEngine {
-    templates: HashMap<String, QueryTemplate>,
-}
+pub struct DQGEngine;
 
 #[derive(Clone)]
 struct QueryTemplate {
-    pattern: String,
     sql_template: String,
     graphql_template: String,
 }
 
 impl DQGEngine {
     pub fn new() -> Self {
-        let mut templates = HashMap::new();
-
-        templates.insert(
-            "select_all".to_string(),
-            QueryTemplate {
-                pattern: r"(show|select|list|get) all (.+)".to_string(),
-                sql_template: "SELECT * FROM {table};".to_string(),
-                graphql_template: "{ {table} { id } }".to_string(),
-            },
-        );
-
-        templates.insert(
-            "select_where".to_string(),
-            QueryTemplate {
-                pattern: r"(select|find) (.+) where (.+)".to_string(),
-                sql_template: "SELECT * FROM {table} WHERE {condition};".to_string(),
-                graphql_template: "{ {table}(where: {condition}) { id } }".to_string(),
-            },
-        );
-
-        templates.insert(
-            "count".to_string(),
-            QueryTemplate {
-                pattern: r"(count|how many) (.+)".to_string(),
-                sql_template: "SELECT COUNT(*) FROM {table};".to_string(),
-                graphql_template: "{ {table} { aggregate { count } } }".to_string(),
-            },
-        );
-
-        templates.insert(
-            "join".to_string(),
-            QueryTemplate {
-                pattern: r"(.+) with (.+) (.+)".to_string(),
-                sql_template: "SELECT * FROM {table1} JOIN {table2} ON {condition};".to_string(),
-                graphql_template: "{ {table1} { {table2} { id } } }".to_string(),
-            },
-        );
-
-        Self { templates }
+        Self
     }
 
     pub async fn generate(&self, request: DQGRequest) -> Result<DQGResponse, String> {
         let start = Instant::now();
         let query_type = request.query_type.unwrap_or(QueryType::Both);
 
-        // Parse natural language
-        let parsed = self.parse_query(&request.natural_language_query);
-        let confidence = self.calculate_confidence(&parsed);
+        let confidence = self.calculate_confidence();
 
         // Match against templates
-        let matched_template = self.match_template(&parsed);
+        let matched_template = self.match_template();
 
         // Generate queries
         let sql_query = if matches!(query_type, QueryType::SQL | QueryType::Both) {
-            Some(self.generate_sql(&matched_template, &request.schema, &parsed)?)
+            Some(self.generate_sql(&matched_template, &request.schema)?)
         } else {
             None
         };
 
         let graphql_query = if matches!(query_type, QueryType::GraphQL | QueryType::Both) {
-            Some(self.generate_graphql(&matched_template, &request.schema, &parsed)?)
+            Some(self.generate_graphql(&matched_template, &request.schema)?)
         } else {
             None
         };
@@ -145,23 +101,14 @@ impl DQGEngine {
         })
     }
 
-    fn parse_query(&self, query: &str) -> ParsedQuery {
-        let lower = query.to_lowercase();
-        ParsedQuery {
-            keywords: lower.split_whitespace().map(|s| s.to_string()).collect(),
-            original: query.to_string(),
-        }
-    }
-
-    fn calculate_confidence(&self, _parsed: &ParsedQuery) -> f32 {
+    fn calculate_confidence(&self) -> f32 {
         // Simplified: return 0.8 by default
         0.8
     }
 
-    fn match_template(&self, _parsed: &ParsedQuery) -> QueryTemplate {
+    fn match_template(&self) -> QueryTemplate {
         // Simplified: return first template (select_all)
         QueryTemplate {
-            pattern: r"(show|select|list|get) all (.+)".to_string(),
             sql_template: "SELECT * FROM {table};".to_string(),
             graphql_template: "{ {table} { id } }".to_string(),
         }
@@ -171,7 +118,6 @@ impl DQGEngine {
         &self,
         template: &QueryTemplate,
         schema: &QuerySchema,
-        _parsed: &ParsedQuery,
     ) -> Result<String, String> {
         let table = schema
             .tables
@@ -187,7 +133,6 @@ impl DQGEngine {
         &self,
         template: &QueryTemplate,
         schema: &QuerySchema,
-        _parsed: &ParsedQuery,
     ) -> Result<String, String> {
         let table = schema
             .tables
@@ -198,11 +143,6 @@ impl DQGEngine {
 
         Ok(template.graphql_template.replace("{table}", &table))
     }
-}
-
-struct ParsedQuery {
-    keywords: Vec<String>,
-    original: String,
 }
 
 #[cfg(test)]

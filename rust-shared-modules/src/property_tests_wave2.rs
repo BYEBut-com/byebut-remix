@@ -203,7 +203,8 @@ mod property_17_endpoint_drift {
             let obsolete_count = doc_set.difference(&actual_set).count();
 
             // Both should be reportable
-            prop_assert!(absent_count + obsolete_count >= 0);
+            prop_assert!(absent_count <= actual_set.len());
+            prop_assert!(obsolete_count <= doc_set.len());
         }
     }
 }
@@ -378,7 +379,7 @@ mod property_23_debt_resolution {
                 0
             };
 
-            prop_assert!(resolved >= 0);
+            prop_assert!(resolved <= prev_items);
         }
     }
 }
@@ -1193,8 +1194,6 @@ mod property_36_consolidated_imports_correctness {
 
 #[cfg(test)]
 mod property_stub_tests {
-    use super::*;
-
     #[test]
     fn property_tests_compilation_check() {
         // This test ensures all property test modules compile

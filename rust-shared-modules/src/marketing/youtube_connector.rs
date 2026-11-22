@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use serde_json::json;
 use super::platform_connector::{
     PlatformConnector, PlatformContent, PublishResult, PlatformMetrics, RateLimitStatus, PlatformAuth,

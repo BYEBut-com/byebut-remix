@@ -120,15 +120,3 @@ tempfile = "3"
 [[bin]]
 name = "rust-sidecar-core"
 path = "src/main.rs"
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
-strip = true
-panic = "abort"
-
-[profile.dev]
-opt-level = 0
-incremental = true
-codegen-units = 256

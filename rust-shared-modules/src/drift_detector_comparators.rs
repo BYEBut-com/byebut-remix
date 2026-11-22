@@ -278,7 +278,6 @@ mod tests {
     #[test]
     fn test_compare_document_age() {
         let now = chrono::Utc::now();
-        let old_date = now - chrono::Duration::days(100);
         
         // This test requires actual file system, so we just verify the logic
         let drifts = compare_document_age("/nonexistent", now);

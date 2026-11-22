@@ -24,6 +24,7 @@ impl InstagramConnector {
         }
     }
 
+    #[cfg(test)]
     fn get_aspect_ratio(content_type: &str) -> &'static str {
         match content_type {
             "reel" => "9:16",      // Reels: vertical
@@ -33,6 +34,7 @@ impl InstagramConnector {
         }
     }
 
+    #[cfg(test)]
     async fn validate_media_dimensions(&self, width: u32, height: u32, aspect_ratio: &str) -> Result<(), String> {
         let (target_w, target_h) = match aspect_ratio {
             "9:16" => (1080, 1920),

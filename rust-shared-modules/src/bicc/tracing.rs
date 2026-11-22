@@ -58,8 +58,6 @@ pub fn create_storage_span(tier: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn test_init_tracing() {
         // Just verify it compiles

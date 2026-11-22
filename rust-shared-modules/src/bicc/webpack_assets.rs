@@ -33,7 +33,6 @@ use walkdir::WalkDir;
 
 const ASSET_MANIFEST_VERSION: u8 = 2;
 const MAX_ASSET_SIZE_BYTES: u64 = 64 * 1024 * 1024;
-const MAX_ASSET_COUNT: usize = 100_000;
 
 /// Metadata for a stored Webpack asset
 #[derive(Debug, Clone, Serialize, Deserialize)]

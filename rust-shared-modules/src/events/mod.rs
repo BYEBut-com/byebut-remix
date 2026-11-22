@@ -339,6 +339,12 @@ pub fn spawn_redis_consumer(redis_url: String, hub: Arc<EventHub>) {
         tracing::info!("event consumer disabled via BYEBUT_EVENTS_CONSUMER");
         return;
     }
+    // Sin runtime Tokio (tests sync, bins) tokio::spawn paniquea — el
+    // dispatch local del hub sigue; el consumer Redis simplemente no corre.
+    if tokio::runtime::Handle::try_current().is_err() {
+        tracing::warn!("event consumer: sin runtime Tokio — omitido (contexto sync)");
+        return;
+    }
     let from_id = std::env::var("BYEBUT_EVENTS_FROM").unwrap_or_else(|_| "$".to_string());
     let stream = stream_name();
 

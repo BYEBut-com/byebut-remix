@@ -33,8 +33,6 @@ use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 const PACKAGE_LOCK_VERSION: u8 = 3;
-const MAX_PACKAGE_FILES: usize = 10_000;
-const MAX_PACKAGE_SIZE_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Metadata for a deduplicated package
 #[derive(Debug, Clone, Serialize, Deserialize)]
