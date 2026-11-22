@@ -16,10 +16,7 @@ const MAX_BYTES = 512 * 1024;
 export function extractUrls(text: string): string[] {
   const matches = text.match(URL_RE) ?? [];
   // Dedup preservando orden
-  return [...new Set(matches.map((u) => u.replace(/[.,;:!?]+$/, '')))].slice(
-    0,
-    MAX_URLS
-  );
+  return [...new Set(matches.map((u) => u.replace(/[.,;:!?]+$/, '')))].slice(0, MAX_URLS);
 }
 
 function htmlToText(html: string): string {
@@ -50,8 +47,7 @@ export async function fetchUrlText(url: string): Promise<string> {
     maxRedirects: 3,
     responseType: 'text',
     headers: {
-      'User-Agent':
-        'Mozilla/5.0 (compatible; ByeButFactCheckBot/1.0; +https://byebut.com)',
+      'User-Agent': 'Mozilla/5.0 (compatible; ByeButFactCheckBot/1.0; +https://byebut.com)',
       Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
     },
     // No seguir a hosts privados (anti-SSRF básico)
@@ -65,8 +61,7 @@ export async function fetchUrlText(url: string): Promise<string> {
   if (contentType.includes('html') || /<html/i.test(raw.slice(0, 2000))) {
     // Preferir <article>/<main> si existe
     const articleMatch =
-      raw.match(/<article[\s\S]*?<\/article>/i) ||
-      raw.match(/<main[\s\S]*?<\/main>/i);
+      raw.match(/<article[\s\S]*?<\/article>/i) || raw.match(/<main[\s\S]*?<\/main>/i);
     text = htmlToText(articleMatch ? articleMatch[0] : raw);
   } else {
     text = raw.replace(/\s+/g, ' ').trim();

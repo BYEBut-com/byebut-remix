@@ -32,9 +32,7 @@ export function CasinoAvatar({ id, speaking = false, pulse = 0 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [blink, setBlink] = useState(false);
   const [track, setTrack] = useState({ x: 0, y: 0 });
-  const [drag, setDrag] = useState<{ x: number; y: number; vx: number; vy: number } | null>(
-    null
-  );
+  const [drag, setDrag] = useState<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [popping, setPopping] = useState(false);
   const dragState = useRef<{
     active: boolean;
@@ -56,13 +54,16 @@ export function CasinoAvatar({ id, speaking = false, pulse = 0 }: Props) {
     let t1: ReturnType<typeof setTimeout>;
     let t2: ReturnType<typeof setTimeout>;
     const schedule = () => {
-      t1 = setTimeout(() => {
-        setBlink(true);
-        t2 = setTimeout(() => {
-          setBlink(false);
-          schedule();
-        }, 130);
-      }, BLINK_MIN + Math.random() * (BLINK_MAX - BLINK_MIN));
+      t1 = setTimeout(
+        () => {
+          setBlink(true);
+          t2 = setTimeout(() => {
+            setBlink(false);
+            schedule();
+          }, 130);
+        },
+        BLINK_MIN + Math.random() * (BLINK_MAX - BLINK_MIN)
+      );
     };
     schedule();
     return () => {

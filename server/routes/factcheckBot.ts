@@ -15,9 +15,17 @@
 
 import { Router, Request, Response } from 'express';
 import { logger } from '../services/logger.js';
-import { BOT_ENABLED, BOT_API_KEY, PUBLIC_URL, SIDECAR_URL } from '../services/factcheckBot/config.js';
+import {
+  BOT_ENABLED,
+  BOT_API_KEY,
+  PUBLIC_URL,
+  SIDECAR_URL,
+} from '../services/factcheckBot/config.js';
 import { processMessage } from '../services/factcheckBot/bot.js';
-import { whatsappChannel, whatsappEnabled } from '../services/factcheckBot/channels/twilioWhatsApp.js';
+import {
+  whatsappChannel,
+  whatsappEnabled,
+} from '../services/factcheckBot/channels/twilioWhatsApp.js';
 import { telegramChannel, telegramEnabled } from '../services/factcheckBot/channels/telegram.js';
 import axios from 'axios';
 

@@ -17,8 +17,8 @@
 import { useEffect, useRef } from 'react';
 
 export const WHEEL_ORDER = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1,
-  20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14,
+  31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
 ];
 
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -64,7 +64,7 @@ export function RouletteWheel({ pocket, spinning, durationMs = 1900, extraTurns 
     // EXACTAMENTE arriba (-90° = bajo el marcador, sobre el pocket).
     const ballStartA = posRef.current.ballA;
     const endBase = -90;
-    const frac = ((ballStartA - endBase) % 360 + 360) % 360;
+    const frac = (((ballStartA - endBase) % 360) + 360) % 360;
     const totalDeg = 360 * (extraTurns + 1) + frac;
     const ballEndA = ballStartA - totalDeg;
     const ballStartR = R_BALL_TRACK;
@@ -106,10 +106,7 @@ export function RouletteWheel({ pocket, spinning, durationMs = 1900, extraTurns 
     const restRot = -pocketFrac * 360;
     posRef.current = { rot: restRot, ballR: R_BALL_DROP, ballA: -90 };
     wheelRef.current?.setAttribute('transform', `rotate(${restRot} ${C} ${C})`);
-    ballRef.current?.setAttribute(
-      'transform',
-      `translate(${C} ${(C - R_BALL_DROP).toFixed(1)})`
-    );
+    ballRef.current?.setAttribute('transform', `translate(${C} ${(C - R_BALL_DROP).toFixed(1)})`);
   }, [spinning, pocketFrac]);
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
@@ -130,7 +127,13 @@ export function RouletteWheel({ pocket, spinning, durationMs = 1900, extraTurns 
     const numRad = (midA * Math.PI) / 180;
     const nx = C + Math.cos(numRad) * R_NUM;
     const ny = C + Math.sin(numRad) * R_NUM;
-    return { n, d: `M ${C} ${C} L ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${R_POCKET} ${R_POCKET} 0 ${large} 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Z`, nx, ny, midA };
+    return {
+      n,
+      d: `M ${C} ${C} L ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${R_POCKET} ${R_POCKET} 0 ${large} 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Z`,
+      nx,
+      ny,
+      midA,
+    };
   });
 
   return (
@@ -142,14 +145,7 @@ export function RouletteWheel({ pocket, spinning, durationMs = 1900, extraTurns 
     >
       {/* carcasa exterior */}
       <circle cx={C} cy={C} r={R_OUT + 14} fill="#1c1917" />
-      <circle
-        cx={C}
-        cy={C}
-        r={R_OUT + 14}
-        fill="none"
-        stroke="#8a6508"
-        strokeWidth="3"
-      />
+      <circle cx={C} cy={C} r={R_OUT + 14} fill="none" stroke="#8a6508" strokeWidth="3" />
       <circle
         cx={C}
         cy={C}

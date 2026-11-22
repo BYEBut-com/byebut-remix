@@ -1755,7 +1755,10 @@ export async function createOrder(params: {
   try {
     const totalAmount = params.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     const currency = params.items[0]?.currencyId || 'USD';
-    const description = params.items.map((i) => i.title).join(', ').slice(0, 300);
+    const description = params.items
+      .map((i) => i.title)
+      .join(', ')
+      .slice(0, 300);
 
     // Orders API v1 schema real (verificado contra api.mercadopago.com/v1/orders):
     // requiere transactions.payments, config.online para redirects/webhook,

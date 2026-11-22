@@ -217,8 +217,8 @@ export const ByeButLiveFeed: React.FC = () => {
               ByeBut Live Wire: Radar Global de Impacto
             </h2>
             <p className="text-sm md:text-base text-gray-400 mt-1 max-w-2xl">
-              Vista ilustrativa de cómo se vería la telemetría de flotas educativas,
-              preservación de hardware y gobernanza offline. Los números son de ejemplo.
+              Vista ilustrativa de cómo se vería la telemetría de flotas educativas, preservación de
+              hardware y gobernanza offline. Los números son de ejemplo.
             </p>
           </div>
 

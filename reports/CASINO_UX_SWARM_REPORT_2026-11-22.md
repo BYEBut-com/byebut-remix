@@ -15,15 +15,15 @@ del motor está sano, y se detectaron dos límites serios del swarm
 
 ## 2. Línea de tiempo de ejecución
 
-| Hora (UTC) | Acción | Resultado |
-| ---------- | ------ | --------- |
-| 03:31 | Mission `casino-ux-baseline` (background) | Task perdida: sidecar se reinició ~03:39 |
-| 03:36 | Goal1 game-feel (background) | Task perdida en el mismo restart |
-| 03:40 | Mission baseline re-despachada (`-r2`) | ✅ 4/4 steps OK en 98s |
-| 03:42 | Goal1 re-despachado (`-r2`) | ✅ "success" pero plan = solo investigación |
-| 03:46 | Goal2 avatar/audio/lobby (`-r3`) | ⚠️ sidecar se reinició ~04:01; dejó escrituras destructivas |
-| 04:02 | Restore de archivos rotos por codegen | ✅ `git checkout` de casinoAudio.ts + avatars.tsx |
-| 04:03 | WorkspaceWriterAgent escribe doc de lecciones | ✅ `docs/CASINO_UX_GAPS_2026-11-22.md` (3219 bytes) |
+| Hora (UTC) | Acción                                        | Resultado                                                   |
+| ---------- | --------------------------------------------- | ----------------------------------------------------------- |
+| 03:31      | Mission `casino-ux-baseline` (background)     | Task perdida: sidecar se reinició ~03:39                    |
+| 03:36      | Goal1 game-feel (background)                  | Task perdida en el mismo restart                            |
+| 03:40      | Mission baseline re-despachada (`-r2`)        | ✅ 4/4 steps OK en 98s                                      |
+| 03:42      | Goal1 re-despachado (`-r2`)                   | ✅ "success" pero plan = solo investigación                 |
+| 03:46      | Goal2 avatar/audio/lobby (`-r3`)              | ⚠️ sidecar se reinició ~04:01; dejó escrituras destructivas |
+| 04:02      | Restore de archivos rotos por codegen         | ✅ `git checkout` de casinoAudio.ts + avatars.tsx           |
+| 04:03      | WorkspaceWriterAgent escribe doc de lecciones | ✅ `docs/CASINO_UX_GAPS_2026-11-22.md` (3219 bytes)         |
 
 ## 3. Baseline del motor (verificado por el swarm)
 
@@ -32,7 +32,7 @@ del motor está sano, y se detectaron dos límites serios del swarm
   Ollama (`byebut-roulette-roulette-vintage`). Pozos vivos: olympus 1004,
   fruity 516, megaways 2000, classic 564.
 - `get byebut-slots-olympus`: manifest + `server_seed_commit` + `next_nonce`
-  + `pot` — provably-fair operativo.
+  - `pot` — provably-fair operativo.
 - `WiringAuditAgent`: summary global sin fallos críticos nuevos.
 - `RepoInspectorAgent`: 12.832 archivos escaneados (lento: ~81s — patrón
   útil solo con target_path acotado).

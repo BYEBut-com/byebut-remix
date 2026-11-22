@@ -33,10 +33,10 @@ ByeBut no tiene "un" sistema de agentes: tiene **tres sistemas de agentes conviv
 - **Event bus**: Redis Streams `byebut:agent_events` (3.690 eventos al momento del análisis) + stats en memoria con autosave/restore atómico (`.local-runtime/event-stats.json`, cap 30 días).
 - **Schedulers activos**: smoke probes cada 15min (`BYEBUT_SMOKE_INTERVAL_SECS=900`), maintenance sweep diario (`BYEBUT_MAINTENANCE_INTERVAL_SECS=86400`), mission scheduler (`business-intelligence` cada 24h), dataset refresher cada 600s, battery verifier cada 6h, calibration monitor.
 - **Agentes por categoría real** (verificado en `subagents/`):
-  - *Delegados HTTP* (los que más ejecutan): ObservabilityAgent (→Alertmanager+stats), CasinoGameAgent (→:8090), PredictionsAgent/WebSearch/Documentation/ContextBroker (→:8087 research), WiringAuditAgent (→Express :3002), FusionDelegateAgent (→:8092 fusion), EnvMesh, DocFreshness, GuardianBriefing.
-  - *Deterministas locales*: AutoDiscovery, CodeAnalysis, RepoInspector (grep), SemanticReview, DiffReview, ContextAgent, DebtTracker (DIANA), CompilerFix, MigrationValidator, WarningCleaner, PatchAgent (auto-modificación quirúrgica), WorkspaceWriter, UptimeSentry (Proof-of-Uptime firmado Ed25519+hash-chain→Express), ServiceGuardian (restart con circuit breaker), OutputTransformer.
-  - *LLM/RAG* (PanelRagAgent ×5: Insights/Technology/Market/Workflow/Creativity), PlanningAgent, CodeGenerationAgent (Ollama local, write acotado), SecurityAgent (GUARDIAN).
-  - *Runners de testing reales*: UnitTest/IntegrationTest/E2E/Performance/Security/Accessibility — ejecutan cargo/npm/pytest/playwright reales con timeout.
+  - _Delegados HTTP_ (los que más ejecutan): ObservabilityAgent (→Alertmanager+stats), CasinoGameAgent (→:8090), PredictionsAgent/WebSearch/Documentation/ContextBroker (→:8087 research), WiringAuditAgent (→Express :3002), FusionDelegateAgent (→:8092 fusion), EnvMesh, DocFreshness, GuardianBriefing.
+  - _Deterministas locales_: AutoDiscovery, CodeAnalysis, RepoInspector (grep), SemanticReview, DiffReview, ContextAgent, DebtTracker (DIANA), CompilerFix, MigrationValidator, WarningCleaner, PatchAgent (auto-modificación quirúrgica), WorkspaceWriter, UptimeSentry (Proof-of-Uptime firmado Ed25519+hash-chain→Express), ServiceGuardian (restart con circuit breaker), OutputTransformer.
+  - _LLM/RAG_ (PanelRagAgent ×5: Insights/Technology/Market/Workflow/Creativity), PlanningAgent, CodeGenerationAgent (Ollama local, write acotado), SecurityAgent (GUARDIAN).
+  - _Runners de testing reales_: UnitTest/IntegrationTest/E2E/Performance/Security/Accessibility — ejecutan cargo/npm/pytest/playwright reales con timeout.
 
 ### 2.2 Swarm de producto (:8080/:8091) — swarm-harness + Nervio
 
@@ -62,19 +62,20 @@ ByeBut no tiene "un" sistema de agentes: tiene **tres sistemas de agentes conviv
 
 ## 3. Velocidad real (medida, no estimada)
 
-| Métrica | Valor | Fuente |
-|---|---|---|
-| Smoke probes swarm | 7/7 OK en **34.7s** | calibration report |
-| Maintenance sweep | 17/17 probes en **~168s wall** | swarm-maintenance-latest.json |
-| Agent p95 (los que corren) | Observability 3.3s · Casino 3.0s · Predictions 7.9s · Documentation 8.4s · ContextBroker 16.3s · WebSearch 13.2s · WiringAudit 26.8s · DocFreshness 44.5s · EnvMesh 74.5s | calibration |
-| Mission business-intelligence | 5 pasos, **32s** total | log vivo 09:29 |
-| Ejecución agentica típica | 20ms-3.7s (predicción ~2ms, routing ~360ms) | stage_timings en vivo |
-| LLM benchmark qwen2.5:1.5b code_patch | **17.6s** CPU | llm-benchmark-2026-11-22 |
-| API Express autenticada | p50 ~85-175ms (auth cache ya aplicado) | STATE.md iteración 0 |
-| Carga Express | 200 concurrentes, 0 errores, ~139 req/s | STATE.md |
-| Readiness probes | timeout 1.5s por sidecar, body JSON validado | STATE.md |
+| Métrica                               | Valor                                                                                                                                                                     | Fuente                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Smoke probes swarm                    | 7/7 OK en **34.7s**                                                                                                                                                       | calibration report            |
+| Maintenance sweep                     | 17/17 probes en **~168s wall**                                                                                                                                            | swarm-maintenance-latest.json |
+| Agent p95 (los que corren)            | Observability 3.3s · Casino 3.0s · Predictions 7.9s · Documentation 8.4s · ContextBroker 16.3s · WebSearch 13.2s · WiringAudit 26.8s · DocFreshness 44.5s · EnvMesh 74.5s | calibration                   |
+| Mission business-intelligence         | 5 pasos, **32s** total                                                                                                                                                    | log vivo 09:29                |
+| Ejecución agentica típica             | 20ms-3.7s (predicción ~2ms, routing ~360ms)                                                                                                                               | stage_timings en vivo         |
+| LLM benchmark qwen2.5:1.5b code_patch | **17.6s** CPU                                                                                                                                                             | llm-benchmark-2026-11-22      |
+| API Express autenticada               | p50 ~85-175ms (auth cache ya aplicado)                                                                                                                                    | STATE.md iteración 0          |
+| Carga Express                         | 200 concurrentes, 0 errores, ~139 req/s                                                                                                                                   | STATE.md                      |
+| Readiness probes                      | timeout 1.5s por sidecar, body JSON validado                                                                                                                              | STATE.md                      |
 
 **Cuellos de botella identificados**:
+
 - **Ollama en CPU**: ~0.3 tok/s efectivos en modelos grandes → generación de código por LLM local es lenta; mitigar con fast-tier (1.5b ~7s vs coder:7b ~27s-6min), caché LlmCache, y PatchAgent para ediciones.
 - **Endpoints de stats del event bus**: `/capacity` global y `/events` colgaron >15-60s en dos ventanas del análisis y después respondieron en ms — stalls intermitentes no aislados (sospecha: trabajo bloqueante síncrono en workers durante reload del dataset de 142K ejemplos o smoke sweep). `?repo=` scoped responde en ~97ms siempre. **Watch item**, no bug confirmado.
 - **DocFreshness (44.5s p95) y EnvMesh (74.5s p95)**: los agentes más lentos — ambos read-only deterministas; aceptable para tareas batch, no para path crítico.
@@ -102,18 +103,18 @@ Next.js :3000 ──proxy──> Express :3002 ──HTTP──> sidecars :8080-
 
 ## 5. Benchmark competitivo
 
-*Fuentes: web, nov-2026. Los frameworks cambian rápido — re-verificar antes de decisiones de arquitectura.*
+_Fuentes: web, nov-2026. Los frameworks cambian rápido — re-verificar antes de decisiones de arquitectura._
 
-| Dimensión | ByeBut | LangGraph / CrewAI / AutoGen→MS Agent Framework | Ollama/llama.cpp/vLLM | Google Fact Check API | ClaimBuster | Layer/Scenario/Rosebud | v0/Bolt/Lovable |
-|---|---|---|---|---|---|---|---|
-| **Orquestación multi-agente** | 45 agentes Rust + contracts + gate + prediction bridge + event sourcing | Frameworks maduros: graphs (LangGraph), crews jerárquicos (CrewAI), conversaciones (AutoGen→maintenance, sucesor MS Agent Framework) | N/A (runtime) | N/A | N/A | N/A | N/A |
-| **Gobernanza/autonomía** | **Único con**: policy envelopes, ZK proofs, sensores deterministas, autonomy levels Shadow→Full, verify-gate, ownership por paths | Guardrails manuales por framework; human-in-the-loop | N/A | N/A | N/A | SOC2/SSO en Layer | SOC2 en v0 |
-| **Inferencia** | Local llama.cpp multi-modelo + Fusion main+sidekick + routing aprendido | Depende del provider (cloud) | Referencia del runtime | N/A | N/A | Cloud GPU | Cloud |
-| **Fact-check** | Pipeline claim→stats nacionales→WB→RSS→research 19 providers→veredicto + ClaimReview + billing MP + wallet créditos + bot WhatsApp/Telegram | N/A | N/A | Solo busca ClaimReview existentes (no verifica de origen); markup removido de Search 2025 | Solo check-worthiness score 0-1, inglés | N/A | N/A |
-| **Datos/privacidad** | **100% local-first**: prompts nunca salen; sovereign por diseño | Cloud por defecto; self-host posible pero DIY | Local | Cloud Google | Cloud académico | Cloud | Cloud |
-| **Velocidad** | Determinista ms; LLM local 7-60s según modelo/tarea | Similar o mejor con APIs cloud | Referencia | API REST rápida | API rápida | Cloud GPU rápido | Cloud |
-| **Productos verticales** | 12+ verticales (familias, escuela, salud, gobierno, retail, casino, ESG, web3, video…) + blockchain L1 + device agent | N/A | N/A | N/A | N/A | Assets/juegos solamente | Apps web solamente |
-| **Madurez/ecosistema** | 1 dev, ~450 route files, 372K líneas Rust monolito — **bus factor 1** | Comunidades grandes, docs, enterprise | Enorme | Google | Academia | Startups con funding | Vercel/StackBlitz |
+| Dimensión                     | ByeBut                                                                                                                                      | LangGraph / CrewAI / AutoGen→MS Agent Framework                                                                                      | Ollama/llama.cpp/vLLM  | Google Fact Check API                                                                     | ClaimBuster                             | Layer/Scenario/Rosebud  | v0/Bolt/Lovable    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------- | ------------------ |
+| **Orquestación multi-agente** | 45 agentes Rust + contracts + gate + prediction bridge + event sourcing                                                                     | Frameworks maduros: graphs (LangGraph), crews jerárquicos (CrewAI), conversaciones (AutoGen→maintenance, sucesor MS Agent Framework) | N/A (runtime)          | N/A                                                                                       | N/A                                     | N/A                     | N/A                |
+| **Gobernanza/autonomía**      | **Único con**: policy envelopes, ZK proofs, sensores deterministas, autonomy levels Shadow→Full, verify-gate, ownership por paths           | Guardrails manuales por framework; human-in-the-loop                                                                                 | N/A                    | N/A                                                                                       | N/A                                     | SOC2/SSO en Layer       | SOC2 en v0         |
+| **Inferencia**                | Local llama.cpp multi-modelo + Fusion main+sidekick + routing aprendido                                                                     | Depende del provider (cloud)                                                                                                         | Referencia del runtime | N/A                                                                                       | N/A                                     | Cloud GPU               | Cloud              |
+| **Fact-check**                | Pipeline claim→stats nacionales→WB→RSS→research 19 providers→veredicto + ClaimReview + billing MP + wallet créditos + bot WhatsApp/Telegram | N/A                                                                                                                                  | N/A                    | Solo busca ClaimReview existentes (no verifica de origen); markup removido de Search 2025 | Solo check-worthiness score 0-1, inglés | N/A                     | N/A                |
+| **Datos/privacidad**          | **100% local-first**: prompts nunca salen; sovereign por diseño                                                                             | Cloud por defecto; self-host posible pero DIY                                                                                        | Local                  | Cloud Google                                                                              | Cloud académico                         | Cloud                   | Cloud              |
+| **Velocidad**                 | Determinista ms; LLM local 7-60s según modelo/tarea                                                                                         | Similar o mejor con APIs cloud                                                                                                       | Referencia             | API REST rápida                                                                           | API rápida                              | Cloud GPU rápido        | Cloud              |
+| **Productos verticales**      | 12+ verticales (familias, escuela, salud, gobierno, retail, casino, ESG, web3, video…) + blockchain L1 + device agent                       | N/A                                                                                                                                  | N/A                    | N/A                                                                                       | N/A                                     | Assets/juegos solamente | Apps web solamente |
+| **Madurez/ecosistema**        | 1 dev, ~450 route files, 372K líneas Rust monolito — **bus factor 1**                                                                       | Comunidades grandes, docs, enterprise                                                                                                | Enorme                 | Google                                                                                    | Academia                                | Startups con funding    | Vercel/StackBlitz  |
 
 ### Ventajas defensibles reales
 
@@ -136,6 +137,7 @@ Next.js :3000 ──proxy──> Express :3002 ──HTTP──> sidecars :8080-
 **Inventario real** (`landing-next/src`): 822 archivos de componentes, ~60 rutas App Router públicas + 18 dashboards + 10 sub-rutas `/ide`.
 
 **Fortalezas existentes**:
+
 - Sistema de landing por verticales: `VerticalLandingTemplate` + `VerticalPricingCards` + `VerticalROICalculator` + `VerticalTrustBenefits` + `SEGMENT_METADATA` (12 segmentos) — arquitectura de contenido escalable.
 - Capa interactiva propia: `interactive/` (CursorGlow, ScrollReveal, UnfoldingHeader, MorphingButton, WheelPhysics, FluidCard, HoverCardTilt, SlidingTabs, AdaptiveGrid, ThemeSwitcher) — muchas con stories.
 - Identidad 3D: `avatar3d/` (Avatar3D + rig + emotes), `OrbitaGlobe`/`OrbitaExperience`, `CasinoScene3D`, `topology-3d` en IDE.
@@ -144,31 +146,32 @@ Next.js :3000 ──proxy──> Express :3002 ──HTTP──> sidecars :8080-
 - Performance consciente: code-splitting below-the-fold con SSR, hooks de analytics/predictor en landing.
 
 **Brechas visuales**:
+
 - ~50 componentes de `components/dashboard/dashboard/*` y paneles IDE (FloatingPanel ~40 archivos, NeuralMediaStudioPanel salvo TimelineTab, AutonomousAgentPanel, etc.) **huérfanos** — existen completos, solo `.stories.tsx`, no montados en `IDEDashboard`.
 - Inconsistencia probable entre landings verticales (template ayuda pero cada config es manual).
 - No hay design system formal documentado (tokens,Spacing, tipografía) — tokens implícitos en Tailwind/CSS modules.
 - La parte "extraordinaria" visual hoy es la landing + casino + orbita; los dashboards de verticales son funcionales pero no distintivos.
 
-**Oportunidad de diferenciación**: convertir el swarm en una *visualización viva del sistema nervioso* (Nervio graph.json + event bus → UI reactiva) — nadie muestra su propia cognición. Eso es marca, no decoración.
+**Oportunidad de diferenciación**: convertir el swarm en una _visualización viva del sistema nervioso_ (Nervio graph.json + event bus → UI reactiva) — nadie muestra su propia cognición. Eso es marca, no decoración.
 
 ---
 
 ## 7. Fricción y deuda detectada (lo que resta velocidad)
 
-| # | Fricción | Impacto | Evidencia |
-|---|---|---|---|
-| F1 | **27→11 agentes con 0 ejecuciones** (post-sweep): los gated (write/service_control/runners) dependen de demanda humana; los read_only pesados (Chronos, Nexus, Market, Planning, Technology, Workflow, Insights, OutputTransformer, Security, AutoDiscovery, AutoRepair, CodeAnalysis, DebtTracker, CompilerFix, MigrationValidator, ContextAgent…) tienen contrato pero nadie los invoca | Capacidad instalada sin uso | calibration post_wiring |
-| F2 | **Routing por substring orden-dependiente**: fragile — "technical_debt" contenía "tech" y rutaba mal (ya parchado caso a caso); cualquier keyword nueva puede romper otro agente | Misrouting silencioso | `resolve_agent_with_prediction` + comentarios de fixes |
-| F3 | **Prediction-based routing es scaffold**: `use_prediction` loguea "habilitado (scaffolding)" y sigue rule-based | El predictor no decide routing | mod.rs:348-354 |
-| F4 | **92% de prediction_feedback es selfplay:timing** | Señal de aprendizaje contaminada | calibration honest_caveats |
-| F5 | **Dos planos de control no unificados**: capability gate (:8084) vs swarm-harness/nervio (producto) vs repair_policy | Cohesión parcial; onboarding mental alto | código |
-| F6 | ~~SecurityTestAgent audits vacuos~~ **CERRADO 2026-11-22**: resuelve manifiesto hacia arriba + estados honestos + npm audit parsea JSON. **Hallazgo**: 56 vulns RustSec reales en workspace (triage pendiente) | Métricas de seguridad ahora confiables | testing.rs + STATE.md |
-| F7 | **Stalls intermitentes en endpoints de stats** del event bus (>15-60s, luego ms) | Observabilidad intermitente | verificado en vivo |
-| F8 | **CodeGenerationAgent no viable en CPU** para archivos grandes (502s) | Capacidad de auto-codegen acotada a archivos chicos / PatchAgent | STATE.md bugfix |
-| F9 | **~50+ paneles/componentes huérfanos** en IDE/dashboard | Código escrito sin usar = costo de mantenimiento | STATE_ARCHIVE §0.3 |
-| F10 | **Git drift**: `origin/main` ~100+ commits atrás (dato 2026-11-11); branches con trabajo no mergeado | Riesgo de pérdida | STATE.md §Git |
-| F11 | **Docs volátiles dispersos**: 613 archivos en docs/, convención de reescritura solo aplica a STATE.md | Drift doc↔código (mitigado por DocFreshnessAgent + wiring-audit) | ls docs |
-| F12 | **Monolito rust-sidecar ~35K líneas blockchain** con muchos módulos huérfanos (engines divinos, presentation_agent, swarm/, extraordinary/…) | Superficie de ataque + confusión de ownership | STATE.md |
+| #   | Fricción                                                                                                                                                                                                                                                                                                                                                                                  | Impacto                                                          | Evidencia                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| F1  | **27→11 agentes con 0 ejecuciones** (post-sweep): los gated (write/service_control/runners) dependen de demanda humana; los read_only pesados (Chronos, Nexus, Market, Planning, Technology, Workflow, Insights, OutputTransformer, Security, AutoDiscovery, AutoRepair, CodeAnalysis, DebtTracker, CompilerFix, MigrationValidator, ContextAgent…) tienen contrato pero nadie los invoca | Capacidad instalada sin uso                                      | calibration post_wiring                                |
+| F2  | **Routing por substring orden-dependiente**: fragile — "technical_debt" contenía "tech" y rutaba mal (ya parchado caso a caso); cualquier keyword nueva puede romper otro agente                                                                                                                                                                                                          | Misrouting silencioso                                            | `resolve_agent_with_prediction` + comentarios de fixes |
+| F3  | **Prediction-based routing es scaffold**: `use_prediction` loguea "habilitado (scaffolding)" y sigue rule-based                                                                                                                                                                                                                                                                           | El predictor no decide routing                                   | mod.rs:348-354                                         |
+| F4  | **92% de prediction_feedback es selfplay:timing**                                                                                                                                                                                                                                                                                                                                         | Señal de aprendizaje contaminada                                 | calibration honest_caveats                             |
+| F5  | **Dos planos de control no unificados**: capability gate (:8084) vs swarm-harness/nervio (producto) vs repair_policy                                                                                                                                                                                                                                                                      | Cohesión parcial; onboarding mental alto                         | código                                                 |
+| F6  | ~~SecurityTestAgent audits vacuos~~ **CERRADO 2026-11-22**: resuelve manifiesto hacia arriba + estados honestos + npm audit parsea JSON. **Hallazgo**: 56 vulns RustSec reales en workspace (triage pendiente)                                                                                                                                                                            | Métricas de seguridad ahora confiables                           | testing.rs + STATE.md                                  |
+| F7  | **Stalls intermitentes en endpoints de stats** del event bus (>15-60s, luego ms)                                                                                                                                                                                                                                                                                                          | Observabilidad intermitente                                      | verificado en vivo                                     |
+| F8  | **CodeGenerationAgent no viable en CPU** para archivos grandes (502s)                                                                                                                                                                                                                                                                                                                     | Capacidad de auto-codegen acotada a archivos chicos / PatchAgent | STATE.md bugfix                                        |
+| F9  | **~50+ paneles/componentes huérfanos** en IDE/dashboard                                                                                                                                                                                                                                                                                                                                   | Código escrito sin usar = costo de mantenimiento                 | STATE_ARCHIVE §0.3                                     |
+| F10 | **Git drift**: `origin/main` ~100+ commits atrás (dato 2026-11-11); branches con trabajo no mergeado                                                                                                                                                                                                                                                                                      | Riesgo de pérdida                                                | STATE.md §Git                                          |
+| F11 | **Docs volátiles dispersos**: 613 archivos en docs/, convención de reescritura solo aplica a STATE.md                                                                                                                                                                                                                                                                                     | Drift doc↔código (mitigado por DocFreshnessAgent + wiring-audit) | ls docs                                                |
+| F12 | **Monolito rust-sidecar ~35K líneas blockchain** con muchos módulos huérfanos (engines divinos, presentation_agent, swarm/, extraordinary/…)                                                                                                                                                                                                                                              | Superficie de ataque + confusión de ownership                    | STATE.md                                               |
 
 ---
 
@@ -176,7 +179,7 @@ Next.js :3000 ──proxy──> Express :3002 ──HTTP──> sidecars :8080-
 
 Ordenadas por relación impacto/esfuerzo:
 
-1. **Prediction-based routing real** (F3): el PredictionBridge ya predice score/confidence por task_type — conectarlo a `resolve_agent` con fallback rule-based. Los datos de calibración YA existen en el bus (`payload.prediction`). *Es el cambio con más "predict" real disponible.*
+1. **Prediction-based routing real** (F3): el PredictionBridge ya predice score/confidence por task_type — conectarlo a `resolve_agent` con fallback rule-based. Los datos de calibración YA existen en el bus (`payload.prediction`). _Es el cambio con más "predict" real disponible._
 2. **Unified control plane** (F5): exponer swarm-harness GateDecision como contrato común — que `repair_policy::gate` del :8084 delegue en el mismo vocabulario (Observe/RecordOnly/NeedsApproval/Execute/Block) en vez de solo PENDING_APPROVAL. Nervio ya tiene cells por dominio; mapear subagentes :8084 a cells para que la médula pueda vetar writes también ahí.
 3. **Swarm observability as product**: Nervio graph + event bus + uptime proofs → dashboard vivo "sistema nervioso" en landing/IDE. Diferenciador visual único (ver §6).
 4. **Filtar prediction_feedback** (F4): excluir `selfplay:*` del fine-tune/SFT o ponderarlo — mejora directa de calidad de la battery.
@@ -192,29 +195,34 @@ Ordenadas por relación impacto/esfuerzo:
 ## 9. Roadmap priorizado (fases con gates medibles)
 
 **Fase A — Señal limpia (esta semana)**
-- [ ] F6 fix SecurityTestAgent (raíz de manifests + tool-missing honesto) — *hecho en esta sesión*
+
+- [ ] F6 fix SecurityTestAgent (raíz de manifests + tool-missing honesto) — _hecho en esta sesión_
 - [ ] F4 filtro `selfplay:*` en exports de battery/fine-tune
 - [ ] F7 reproducir stall de stats endpoints con timing; si persiste, mover snapshots a `spawn_blocking` o cachear
 - **Gate**: `cargo test --lib` verde + `POST /execute security_scan` devuelve audits reales en raíz
 
 **Fase B — Routing inteligente (próxima iteración)**
+
 - [ ] F3 conectar PredictionBridge a `resolve_agent` (fallback rule-based, `BYEBUT_PREDICTIVE_ROUTING=on`)
 - [ ] F2 tests de regresión de routing: tabla task_type→agente esperada en `agent_contracts.rs`
 - **Gate**: misrouting conocido = 0; prediction routing usado en ≥30% de tasks sin caída de success_rate
 
 **Fase C — Cohesión de control (siguiente)**
+
 - [ ] F5 vocabulario común de gate (:8084 repair_policy → swarm-harness GateDecision)
 - [ ] Mapear subagentes :8084 a cells de Nervio (write_scope → paths ownership)
 - [ ] F1 concierge de demanda para top-5 agentes 0-exec de mayor valor (Market, Planning, Nexus, Chronos, Insights)
 - **Gate**: un solo vocabulario de decisión documentado en AGENT_CONTRACTS.md; ≥5 agentes dormidos con execs reales/semana
 
 **Fase D — Diferenciación visible**
+
 - [ ] §6: dashboard "sistema nervioso" vivo (Nervio graph + event stream → landing o /ide)
 - [ ] Design tokens documentados + aplicar VerticalLandingTemplate a los 12 segmentos
 - [ ] Montar 3-5 paneles huérfanos de alto valor en IDedashboard (FloatingPanel subset, AutonomousAgentPanel)
 - **Gate**: demo navegable del swarm en vivo; Lighthouse de landing sin regresión
 
 **Fase E — Producto (wedge ya elegido: FactCheck B2B)**
+
 - [ ] Activar bot WhatsApp/Telegram (credenciales pendientes — ver STATE.md)
 - [ ] Web Research API con billing propio (hoy keys manuales)
 - [ ] Evals públicas de factcheck (precision/recall sobre claims etiquetados) — el gap más grande vs competencia

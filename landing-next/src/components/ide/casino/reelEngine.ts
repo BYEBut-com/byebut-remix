@@ -157,9 +157,7 @@ export class ReelEngine {
 
   constructor(clock?: () => number) {
     this.clock =
-      clock ??
-      (() =>
-        typeof performance !== 'undefined' ? performance.now() : Date.now());
+      clock ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
   }
 
   /** Lanza un nuevo set de tracks (cancela el anterior si seguía vivo). */

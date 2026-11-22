@@ -18,11 +18,7 @@ import crypto from 'crypto';
 import { requireAuth } from '../middleware/auth.js';
 import { createFactCheckSubscription } from '../services/mercadoPago.js';
 import { createCheckoutPreference } from '../services/mercadoPago.js';
-import {
-  creditPacks,
-  getCreditPack,
-  reportBillingEvent,
-} from '../services/factcheckKeyService.js';
+import { creditPacks, getCreditPack, reportBillingEvent } from '../services/factcheckKeyService.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 

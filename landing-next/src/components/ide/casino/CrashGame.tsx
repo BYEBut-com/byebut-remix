@@ -277,11 +277,7 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
         {phase !== 'idle' && (
           <g transform={`translate(${head.x} ${head.y}) rotate(-38)`}>
             {/* estela */}
-            <path
-              d="M -3 8 L 0 26 L 3 8 Z"
-              fill={busted ? '#F87171' : '#F5C542'}
-              opacity="0.55"
-            >
+            <path d="M -3 8 L 0 26 L 3 8 Z" fill={busted ? '#F87171' : '#F5C542'} opacity="0.55">
               <animate
                 attributeName="opacity"
                 values="0.3;0.7;0.3"
@@ -300,7 +296,10 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
             <circle cx="0" cy="-4" r="3" fill="#0c0c0e" />
             <circle cx="0" cy="-4" r="1.6" fill="#7dd3fc" />
             {/* aletas */}
-            <path d="M -7 4 L -13 12 L -6 10 Z M 7 4 L 13 12 L 6 10 Z" fill={busted ? '#b91c1c' : '#b45309'} />
+            <path
+              d="M -7 4 L -13 12 L -6 10 Z M 7 4 L 13 12 L 6 10 Z"
+              fill={busted ? '#b91c1c' : '#b45309'}
+            />
             {/* halo de propulsión */}
             <circle r="16" fill={busted ? '#F87171' : '#F5C542'} opacity="0.14">
               <animate attributeName="r" values="12;20;12" dur="0.7s" repeatCount="indefinite" />
@@ -323,9 +322,7 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
             </>
           ) : (
             <>
-              <span className="text-red-400 font-semibold">
-                ✗ Crash en {fmtMult(crashCp)}
-              </span>
+              <span className="text-red-400 font-semibold">✗ Crash en {fmtMult(crashCp)}</span>
               <span className="text-zinc-500">perdiste {result.bet}</span>
             </>
           )}

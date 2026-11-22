@@ -61,22 +61,32 @@
     {
       "agent_name": "InsightsAgent",
       "task_type": "insight",
-      "parameters": { "query": "Auditoría de arquitectura del ecosistema ByeBut: sidecars Rust, swarm de agentes, loops de aprendizaje, puntos de fricción y cohesión entre servicios", "mode": "llm" }
+      "parameters": {
+        "query": "Auditoría de arquitectura del ecosistema ByeBut: sidecars Rust, swarm de agentes, loops de aprendizaje, puntos de fricción y cohesión entre servicios",
+        "mode": "llm"
+      }
     },
     {
       "agent_name": "WorkflowAgent",
       "task_type": "workflow",
-      "parameters": { "query": "Cuellos de botella del pipeline de agentes: routing, prediction bridge, event bus, latencia LLM en CPU, agentes con cero ejecuciones" }
+      "parameters": {
+        "query": "Cuellos de botella del pipeline de agentes: routing, prediction bridge, event bus, latencia LLM en CPU, agentes con cero ejecuciones"
+      }
     },
     {
       "agent_name": "MarketAgent",
       "task_type": "market",
-      "parameters": { "query": "Benchmark competitivo de plataforma local-first multi-agente: LangGraph, CrewAI, AutoGen, Ollama, vLLM, fact-checkers, app builders" }
+      "parameters": {
+        "query": "Benchmark competitivo de plataforma local-first multi-agente: LangGraph, CrewAI, AutoGen, Ollama, vLLM, fact-checkers, app builders"
+      }
     },
     {
       "agent_name": "CreativityAgent",
       "task_type": "creativity",
-      "parameters": { "query": "Innovaciones de automatización viables para este ecosistema: prediction-driven routing, swarm self-healing, visual design technology, local-first sovereignty", "mode": "llm" }
+      "parameters": {
+        "query": "Innovaciones de automatización viables para este ecosistema: prediction-driven routing, swarm self-healing, visual design technology, local-first sovereignty",
+        "mode": "llm"
+      }
     },
     {
       "agent_name": "WiringAuditAgent",
@@ -96,7 +106,10 @@
     {
       "agent_name": "WebSearchAgent",
       "task_type": "web_search",
-      "parameters": { "query": "multi-agent framework local-first orchestration 2026 comparison LangGraph CrewAI AutoGen Agno", "depth": "fast" }
+      "parameters": {
+        "query": "multi-agent framework local-first orchestration 2026 comparison LangGraph CrewAI AutoGen Agno",
+        "depth": "fast"
+      }
     },
     {
       "agent_name": "AccessibilityTestAgent",

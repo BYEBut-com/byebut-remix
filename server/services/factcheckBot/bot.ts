@@ -9,12 +9,7 @@ import { verifyText } from './factcheckClient.js';
 import { resolveVerificationText } from './linkExtractor.js';
 import { checkQuota, consumeQuota, hashSender } from './quota.js';
 import { parseCommand } from './commands.js';
-import {
-  formatHelp,
-  formatReport,
-  formatUpsell,
-  formatWelcome,
-} from './formatter.js';
+import { formatHelp, formatReport, formatUpsell, formatWelcome } from './formatter.js';
 import { trackEvent } from './events.js';
 import type { ChannelAdapter, NormalizedMessage } from './types.js';
 
@@ -116,11 +111,7 @@ function summarizeVerdicts(report: { claims?: Array<{ verdict: string }> }): str
     .join(',');
 }
 
-async function safeSend(
-  channel: ChannelAdapter,
-  to: string,
-  text: string
-): Promise<void> {
+async function safeSend(channel: ChannelAdapter, to: string, text: string): Promise<void> {
   try {
     await channel.send(to, text);
   } catch (err) {

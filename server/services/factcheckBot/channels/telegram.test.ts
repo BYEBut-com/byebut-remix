@@ -31,8 +31,12 @@ describe('FactCheckBot telegram channel', () => {
   });
 
   it('verify exige el secret token exacto', () => {
-    expect(telegramChannel.verify!(req({}, { 'x-telegram-bot-api-secret-token': 's3cr3t' }))).toBe(true);
-    expect(telegramChannel.verify!(req({}, { 'x-telegram-bot-api-secret-token': 'wrong' }))).toBe(false);
+    expect(telegramChannel.verify!(req({}, { 'x-telegram-bot-api-secret-token': 's3cr3t' }))).toBe(
+      true
+    );
+    expect(telegramChannel.verify!(req({}, { 'x-telegram-bot-api-secret-token': 'wrong' }))).toBe(
+      false
+    );
     expect(telegramChannel.verify!(req({}, {}))).toBe(false);
   });
 

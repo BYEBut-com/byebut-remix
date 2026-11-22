@@ -107,7 +107,11 @@ function CrashEmblem({ skin }: { skin: CasinoSkin }) {
             opacity="0.75"
           />
           <circle cx="0" cy="-4" r="3" fill="#0c0c0e" />
-          <path d="M -8 8 L -14 18 L -6 14 Z M 8 8 L 14 18 L 6 14 Z" fill={skin.colors.primary} opacity="0.5" />
+          <path
+            d="M -8 8 L -14 18 L -6 14 Z M 8 8 L 14 18 L 6 14 Z"
+            fill={skin.colors.primary}
+            opacity="0.5"
+          />
         </g>
         {/* marcas de multiplicador */}
         {[2, 5, 10].map((m, i) => (
@@ -175,12 +179,54 @@ function BaccaratEmblem({ skin }: { skin: CasinoSkin }) {
     <svg viewBox="0 0 320 200" className="h-full w-full" aria-hidden="true">
       <g transform="translate(160 100)">
         <g transform="rotate(-12) translate(-34 0)">
-          <rect x="-30" y="-44" width="60" height="88" rx="8" fill="none" stroke={skin.colors.primary} strokeWidth="3" opacity="0.6" />
-          <text x="0" y="8" textAnchor="middle" fontSize="34" fontWeight="900" fill={skin.colors.primary} opacity="0.8" fontFamily="Georgia, serif">A</text>
+          <rect
+            x="-30"
+            y="-44"
+            width="60"
+            height="88"
+            rx="8"
+            fill="none"
+            stroke={skin.colors.primary}
+            strokeWidth="3"
+            opacity="0.6"
+          />
+          <text
+            x="0"
+            y="8"
+            textAnchor="middle"
+            fontSize="34"
+            fontWeight="900"
+            fill={skin.colors.primary}
+            opacity="0.8"
+            fontFamily="Georgia, serif"
+          >
+            A
+          </text>
         </g>
         <g transform="rotate(12) translate(34 0)">
-          <rect x="-30" y="-44" width="60" height="88" rx="8" fill="none" stroke={skin.colors.secondary} strokeWidth="3" opacity="0.6" />
-          <text x="0" y="8" textAnchor="middle" fontSize="34" fontWeight="900" fill={skin.colors.secondary} opacity="0.8" fontFamily="Georgia, serif">K</text>
+          <rect
+            x="-30"
+            y="-44"
+            width="60"
+            height="88"
+            rx="8"
+            fill="none"
+            stroke={skin.colors.secondary}
+            strokeWidth="3"
+            opacity="0.6"
+          />
+          <text
+            x="0"
+            y="8"
+            textAnchor="middle"
+            fontSize="34"
+            fontWeight="900"
+            fill={skin.colors.secondary}
+            opacity="0.8"
+            fontFamily="Georgia, serif"
+          >
+            K
+          </text>
         </g>
       </g>
     </svg>

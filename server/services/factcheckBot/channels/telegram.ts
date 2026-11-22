@@ -102,11 +102,7 @@ async function normalize(req: unknown): Promise<NormalizedMessage | null> {
   return out;
 }
 
-async function sendMessageApi(
-  chatId: string,
-  text: string,
-  parseMode?: 'Markdown'
-): Promise<void> {
+async function sendMessageApi(chatId: string, text: string, parseMode?: 'Markdown'): Promise<void> {
   const t = token();
   if (!t) throw new Error('TELEGRAM_BOT_TOKEN no configurado');
   try {
@@ -118,11 +114,7 @@ async function sendMessageApi(
   } catch (err) {
     // Markdown legacy falla con chars especiales → reintentar plano
     if (parseMode) {
-      await axios.post(
-        `${API}/bot${t}/sendMessage`,
-        { chat_id: chatId, text },
-        { timeout: 15000 }
-      );
+      await axios.post(`${API}/bot${t}/sendMessage`, { chat_id: chatId, text }, { timeout: 15000 });
       return;
     }
     throw err;

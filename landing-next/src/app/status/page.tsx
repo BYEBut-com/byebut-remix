@@ -87,9 +87,7 @@ export default function StatusPage() {
           </div>
         )}
 
-        {!data && !error && (
-          <p className="text-slate-400">Cargando estado…</p>
-        )}
+        {!data && !error && <p className="text-slate-400">Cargando estado…</p>}
 
         {data && (
           <>
@@ -155,7 +153,10 @@ export default function StatusPage() {
               </p>
             )}
 
-            <section id="verificacion" className="mt-12 rounded-xl border border-white/10 bg-white/[0.02] p-6">
+            <section
+              id="verificacion"
+              className="mt-12 rounded-xl border border-white/10 bg-white/[0.02] p-6"
+            >
               <h2 className="text-lg font-semibold">Verificación criptográfica</h2>
               <p className="mt-2 text-sm text-slate-400">{data.proof.note}</p>
               <dl className="mt-4 space-y-2 text-sm">

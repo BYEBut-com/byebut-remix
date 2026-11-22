@@ -237,9 +237,7 @@ export function PredictiveIntelligence() {
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 text-xs text-slate-400">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>
-                  Cálculo matemático determinístico en Rust — sin round-trip de red
-                </span>
+                <span>Cálculo matemático determinístico en Rust — sin round-trip de red</span>
               </div>
             </div>
 
@@ -334,9 +332,7 @@ export function PredictiveIntelligence() {
               </div>
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
-                <span>
-                  Intervenciones graduadas para reducir la frustración familiar
-                </span>
+                <span>Intervenciones graduadas para reducir la frustración familiar</span>
                 <span className="text-emerald-400 font-semibold">Enfoque pedagógico</span>
               </div>
             </div>
@@ -624,9 +620,7 @@ export function PredictiveIntelligence() {
                     <span className="text-[11px] text-slate-300 font-medium block mt-1">
                       Sin espera de red
                     </span>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Cálculo local
-                    </span>
+                    <span className="text-[10px] text-slate-500 block mt-0.5">Cálculo local</span>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center">

@@ -6,10 +6,10 @@
 
 ## 1. Qué se delegó
 
-| Misión | Archivo | Steps | Resultado |
-|---|---|---|---|
-| `ecosystem-remediation` | `.agents/missions/ecosystem-remediation.json` | 12 | **Completada en 191s** — 9 success, 3 fail honestos |
-| `ecosystem-analysis` | `.agents/missions/ecosystem-analysis.json` | 19 | **Stall en grupo paralelo read_only (>40min, 0 completions)** — ver §5 |
+| Misión                  | Archivo                                       | Steps | Resultado                                                              |
+| ----------------------- | --------------------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `ecosystem-remediation` | `.agents/missions/ecosystem-remediation.json` | 12    | **Completada en 191s** — 9 success, 3 fail honestos                    |
+| `ecosystem-analysis`    | `.agents/missions/ecosystem-analysis.json`    | 19    | **Stall en grupo paralelo read_only (>40min, 0 completions)** — ver §5 |
 
 Además se ejecutaron 5 agentes individuales vía `POST /tasks` (background):
 InsightsAgent, WorkflowAgent, MarketAgent, CreativityAgent (mode:llm) y
@@ -20,19 +20,19 @@ degradó a resultados de crates.io.
 
 ### 2.1 Remediation mission — 12 steps
 
-| Agente | Resultado | Dato |
-|---|---|---|
-| SecurityTestAgent | fail honesto | Confirma las **56 vulns RustSec** (mi fix previo funcionando) |
-| SecurityAgent | success | Auditó `server/middleware/auth.ts` (contrato: `file_path`, UN archivo) |
-| RepoInspectorAgent | success | Localizó `capacity_snapshot_scoped` en `event_hub.rs:548` — lead del stall /capacity |
-| WarningCleanerAgent | `pending_approval` | Gate de capability funcionó (workspace_write → aprobación humana) |
-| AutoRepairAgent | success | Advisory genérico (telemetría OOM/circuit breaker, no procesó el contexto dado) |
-| UnitTestAgent | fail → **bug real encontrado** | 221 pass, **2 fail**: `event_hub::snapshot_tests` paniqueaban "no reactor running" con `REDIS_URL` seteada |
-| GuardianBriefingAgent | success | **"Sistema: critical. 2 launch blockers $BYE. 5 agentes con fallos altos"** |
-| PredictionsAgent / PredictionValidationAgent | success | Loop de predicción operativo |
-| ObservabilityAgent | success | Alertas/triage |
-| DocFreshnessAgent | success | Detectó broken_refs — incluido `puerto_no_declarado:8081` en MI doc de análisis (corregido) |
-| ServiceGuardianAgent | success | health_sweep: **7/7 sidecars healthy, 44.97GB disco libre** |
+| Agente                                       | Resultado                      | Dato                                                                                                       |
+| -------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| SecurityTestAgent                            | fail honesto                   | Confirma las **56 vulns RustSec** (mi fix previo funcionando)                                              |
+| SecurityAgent                                | success                        | Auditó `server/middleware/auth.ts` (contrato: `file_path`, UN archivo)                                     |
+| RepoInspectorAgent                           | success                        | Localizó `capacity_snapshot_scoped` en `event_hub.rs:548` — lead del stall /capacity                       |
+| WarningCleanerAgent                          | `pending_approval`             | Gate de capability funcionó (workspace_write → aprobación humana)                                          |
+| AutoRepairAgent                              | success                        | Advisory genérico (telemetría OOM/circuit breaker, no procesó el contexto dado)                            |
+| UnitTestAgent                                | fail → **bug real encontrado** | 221 pass, **2 fail**: `event_hub::snapshot_tests` paniqueaban "no reactor running" con `REDIS_URL` seteada |
+| GuardianBriefingAgent                        | success                        | **"Sistema: critical. 2 launch blockers $BYE. 5 agentes con fallos altos"**                                |
+| PredictionsAgent / PredictionValidationAgent | success                        | Loop de predicción operativo                                                                               |
+| ObservabilityAgent                           | success                        | Alertas/triage                                                                                             |
+| DocFreshnessAgent                            | success                        | Detectó broken_refs — incluido `puerto_no_declarado:8081` en MI doc de análisis (corregido)                |
+| ServiceGuardianAgent                         | success                        | health_sweep: **7/7 sidecars healthy, 44.97GB disco libre**                                                |
 
 ### 2.2 Fix ejecutado por el swarm (E2E con gate)
 
@@ -56,24 +56,24 @@ degradó a resultados de crates.io.
 
 ## 4. Donde difieren (cada análisis ve lo que el otro no)
 
-| Tema | Devin (externo) | Swarm (interno) |
-|---|---|---|
-| Benchmark competitivo | Análisis amplio con fuentes web (LangGraph, CrewAI, AutoGen, Agno, Ollama, vLLM, fact-checkers, app builders) | WebSearchAgent degradó: :8087 research interpretó la query como búsqueda de crates → resultados inútiles para benchmark |
-| Análisis LLM profundo | Sí (este documento) | Los 4 PanelRagAgent con mode:llm **fallaron por timeout** (:8092 tiene `runners_active: 2`; 4 requests concurrentes + CodeGenerationAgent del usuario → saturación → 10min timeout) |
-| Auditoría visual/diseño | Sí (Fase 4 del doc principal) | AccessibilityTestAgent existe pero no alcanzó a correr (stall del grupo) |
-| Tests reales | Corrí tests yo mismo | **UnitTestAgent encontró un bug real que yo no había visto** — los tests solo fallan con REDIS_URL seteada (condición del entorno, no del código base) |
-| Frescura de docs | Actualicé STATE.md yo | DocFreshnessAgent audita MIS docs y encontró broken_refs que yo introduje |
+| Tema                    | Devin (externo)                                                                                               | Swarm (interno)                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Benchmark competitivo   | Análisis amplio con fuentes web (LangGraph, CrewAI, AutoGen, Agno, Ollama, vLLM, fact-checkers, app builders) | WebSearchAgent degradó: :8087 research interpretó la query como búsqueda de crates → resultados inútiles para benchmark                                                             |
+| Análisis LLM profundo   | Sí (este documento)                                                                                           | Los 4 PanelRagAgent con mode:llm **fallaron por timeout** (:8092 tiene `runners_active: 2`; 4 requests concurrentes + CodeGenerationAgent del usuario → saturación → 10min timeout) |
+| Auditoría visual/diseño | Sí (Fase 4 del doc principal)                                                                                 | AccessibilityTestAgent existe pero no alcanzó a correr (stall del grupo)                                                                                                            |
+| Tests reales            | Corrí tests yo mismo                                                                                          | **UnitTestAgent encontró un bug real que yo no había visto** — los tests solo fallan con REDIS_URL seteada (condición del entorno, no del código base)                              |
+| Frescura de docs        | Actualicé STATE.md yo                                                                                         | DocFreshnessAgent audita MIS docs y encontró broken_refs que yo introduje                                                                                                           |
 
 ## 5. Hallazgos NUEVOS del ejercicio (fricciones del propio swarm)
 
 - **F13 — Stall del grupo paralelo de misiones**: `ecosystem-analysis` run2 lleva
-  >40min en el primer grupo (10 agentes read_only) con **0 agent.completed**,
-  mientras llamadas individuales al mismo orchestrator responden en segundos
-  (ContextAgent: 4.3s). Hipótesis: los agentes fs-pesados sobre `target_path:"."`
-  (SemanticReviewAgent usa `fs::read_dir` recursivo sin exclusiones visibles,
-  Chronos/AutoDiscovery/CodeAnalysis/DebtTracker) saturan disco/CPU, o un hook
-  compartido (predictor :8087 por task_type) bloquea el grupo entero. **Mismo
-  patrón que el stall de /capacity (F7)** — apunta a contención compartida.
+  > 40min en el primer grupo (10 agentes read_only) con **0 agent.completed**,
+  > mientras llamadas individuales al mismo orchestrator responden en segundos
+  > (ContextAgent: 4.3s). Hipótesis: los agentes fs-pesados sobre `target_path:"."`
+  > (SemanticReviewAgent usa `fs::read_dir` recursivo sin exclusiones visibles,
+  > Chronos/AutoDiscovery/CodeAnalysis/DebtTracker) saturan disco/CPU, o un hook
+  > compartido (predictor :8087 por task_type) bloquea el grupo entero. **Mismo
+  > patrón que el stall de /capacity (F7)** — apunta a contención compartida.
 - **F14 — PanelRagAgent mode:llm sin límite de concurrencia**: 4 requests
   concurrentes a :8092 (2 runners) → los 4 timeout a los ~10min. El modo
   fast-deterministic existe pero no es default para missions. Fix candidato:

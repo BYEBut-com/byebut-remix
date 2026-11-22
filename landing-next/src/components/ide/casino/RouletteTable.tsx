@@ -237,14 +237,17 @@ export function RouletteTable({
       // de ticks decrecientes + el reveal al final.
       const ballMs = reducedMotion() ? 700 : PACING.rouletteBallMs;
       let ticks = 0;
-      ivRef.current = setInterval(() => {
-        if (!alive()) {
-          if (ivRef.current) clearInterval(ivRef.current);
-          ivRef.current = null;
-          return;
-        }
-        casinoAudio.countTick(ticks++);
-      }, Math.max(60, ballMs / 22));
+      ivRef.current = setInterval(
+        () => {
+          if (!alive()) {
+            if (ivRef.current) clearInterval(ivRef.current);
+            ivRef.current = null;
+            return;
+          }
+          casinoAudio.countTick(ticks++);
+        },
+        Math.max(60, ballMs / 22)
+      );
       timersRef.current.push(
         setTimeout(() => {
           if (ivRef.current) {
@@ -463,11 +466,7 @@ export function RouletteTable({
             size={240}
             // La rueda 3D arranca con el cierre de apuestas y la bolilla
             // cae justo cuando reveal() dispara (closed + ball ≈ total).
-            durationMs={
-              reducedMotion()
-                ? 850
-                : PACING.rouletteClosedMs + PACING.rouletteBallMs
-            }
+            durationMs={reducedMotion() ? 850 : PACING.rouletteClosedMs + PACING.rouletteBallMs}
           />
           {phase === 'reveal' && pocket != null && (
             <span

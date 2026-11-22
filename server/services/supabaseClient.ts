@@ -79,10 +79,7 @@ export const supabaseAnon = createClient(supabaseUrl, anonKey);
 // pagar ese costo en cada request. La ventana máxima de revocación residual es
 // AUTH_CACHE_TTL_MS (default 60s). AUTH_CACHE=off desactiva el cache.
 const AUTH_CACHE_ENABLED = process.env.AUTH_CACHE !== 'off';
-const AUTH_CACHE_TTL_MS = Math.max(
-  0,
-  Number(process.env.AUTH_CACHE_TTL_MS ?? 60_000) || 60_000
-);
+const AUTH_CACHE_TTL_MS = Math.max(0, Number(process.env.AUTH_CACHE_TTL_MS ?? 60_000) || 60_000);
 const AUTH_CACHE_MAX_ENTRIES = 5000;
 const authCache = new Map<string, { user: User; expiresAt: number }>();
 

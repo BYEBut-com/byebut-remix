@@ -24,7 +24,13 @@
       "url": "https://factare.com/api",
       "type": "API B2B fact-checking",
       "pricing": "No público (demo)",
-      "strengths": ["async+webhooks", "GDPR/EU residency", "score MFS 0-100", "fuentes por tiers T1-T8", "6 modos incl. prebunking/YouTube/social/imagen"],
+      "strengths": [
+        "async+webhooks",
+        "GDPR/EU residency",
+        "score MFS 0-100",
+        "fuentes por tiers T1-T8",
+        "6 modos incl. prebunking/YouTube/social/imagen"
+      ],
       "overlap": "ALTO — es el competidor más parecido: API REST, veredicto+confianza+evidencia, webhooks"
     },
     {
@@ -32,7 +38,12 @@
       "url": "https://webcite.co",
       "type": "API verificación end-to-end",
       "pricing": "Free 50cr/mo · $20/mo 500cr · enterprise custom",
-      "strengths": ["40+ idiomas", "respuestas <2s", "veredictos supported/contradicted/insufficient (idéntico a ByeBut)", "modelo por créditos"],
+      "strengths": [
+        "40+ idiomas",
+        "respuestas <2s",
+        "veredictos supported/contradicted/insufficient (idéntico a ByeBut)",
+        "modelo por créditos"
+      ],
       "overlap": "ALTO — mismo set de veredictos, pricing por créditos más flexible que suscripción"
     },
     {
@@ -60,7 +71,11 @@
       "url": "https://fullfact.org/services",
       "type": "Nonprofit tools",
       "pricing": "Custom (licencia)",
-      "strengths": ["45+ orgs en 30 países", "EN/FR/AR", "NO da veredictos AI: rutea a humanos (postura ética)"],
+      "strengths": [
+        "45+ orgs en 30 países",
+        "EN/FR/AR",
+        "NO da veredictos AI: rutea a humanos (postura ética)"
+      ],
       "overlap": "MEDIO — modelo humano-en-el-loop vs ByeBut autónomo"
     },
     {
@@ -77,14 +92,22 @@
       "name": "Lenz",
       "url": "https://lenz.io",
       "type": "Hallucination detection API para AI product teams",
-      "strengths": ["check vs fuentes públicas independientes del modelo", "veredicto+score+sources+reasoning estructurado"],
+      "strengths": [
+        "check vs fuentes públicas independientes del modelo",
+        "veredicto+score+sources+reasoning estructurado"
+      ],
       "overlap": "ALTO en el caso de uso 'verificar output de LLM'"
     },
     {
       "name": "Wauldo",
       "url": "https://wauldo.com",
       "type": "Verification layer para agentes LLM",
-      "strengths": ["support_score 0-1", "per-claim citations", "modos lexical/hybrid/semantic", "source_context grounding"],
+      "strengths": [
+        "support_score 0-1",
+        "per-claim citations",
+        "modos lexical/hybrid/semantic",
+        "source_context grounding"
+      ],
       "overlap": "ALTO — apunta a agentes/RAG, no a medios"
     },
     {
@@ -92,7 +115,11 @@
       "url": "https://factagora.com",
       "type": "Fact verification API credit-based",
       "pricing": "$0.0067-0.010/credit (fact checker=2cr, fact search=1cr, deep research=2cr)",
-      "strengths": ["pay-per-use", "claim detection+fact checker+evidence finder+deep research+causality graph", "200 welcome credits"],
+      "strengths": [
+        "pay-per-use",
+        "claim detection+fact checker+evidence finder+deep research+causality graph",
+        "200 welcome credits"
+      ],
       "overlap": "ALTO — pricing por créditos es el modelo a evaluar"
     },
     {

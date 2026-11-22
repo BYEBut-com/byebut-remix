@@ -17,7 +17,12 @@
       "parameters": {
         "pattern": "rebuild_semantic_index|retrieve_hybrid|semantic_index_ready|semantic_slot|ollama_embed|CanonicalDataset",
         "regex_mode": true,
-        "paths": ["rust-shared-modules/src", "rust-autonomous-sidecar/src", "rust-llm-sidecar/src", "rust-prediction-sidecar/src"],
+        "paths": [
+          "rust-shared-modules/src",
+          "rust-autonomous-sidecar/src",
+          "rust-llm-sidecar/src",
+          "rust-prediction-sidecar/src"
+        ],
         "file_glob": "*.rs",
         "max_results": 80
       }

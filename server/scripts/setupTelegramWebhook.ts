@@ -40,8 +40,7 @@ async function main() {
   }
 
   const secret =
-    process.env.TELEGRAM_WEBHOOK_SECRET ||
-    `fc-bot-${crypto.randomBytes(24).toString('hex')}`;
+    process.env.TELEGRAM_WEBHOOK_SECRET || `fc-bot-${crypto.randomBytes(24).toString('hex')}`;
 
   const r = await call('setWebhook', {
     url: webhookUrl,

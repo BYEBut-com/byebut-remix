@@ -85,7 +85,11 @@ router.post('/internal/uptime/checks', async (req: Request, res: Response) => {
     const { error: metaErr } = await supabaseAdmin
       .from('uptime_proof_meta')
       .upsert(
-        { key: 'signing_public_key', value: pubkey.toLowerCase(), updated_at: new Date().toISOString() },
+        {
+          key: 'signing_public_key',
+          value: pubkey.toLowerCase(),
+          updated_at: new Date().toISOString(),
+        },
         { onConflict: 'key' }
       );
     if (metaErr) logger.warn('[Uptime] pubkey meta upsert failed', { error: metaErr.message });

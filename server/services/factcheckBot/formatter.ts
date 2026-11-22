@@ -23,9 +23,7 @@ const VERDICT_LABEL: Record<string, string> = {
 function fmtClaim(c: FactCheckClaim, idx: number): string {
   const icon = VERDICT_ICON[c.verdict] ?? '❓';
   const label = VERDICT_LABEL[c.verdict] ?? c.verdict;
-  const conf = typeof c.confidence === 'number'
-    ? ` (${Math.round(c.confidence * 100)}%)`
-    : '';
+  const conf = typeof c.confidence === 'number' ? ` (${Math.round(c.confidence * 100)}%)` : '';
   const claim = c.claim.length > 140 ? `${c.claim.slice(0, 137)}...` : c.claim;
 
   let out = `${idx + 1}. ${icon} *${label}*${conf}\n   "${claim}"`;

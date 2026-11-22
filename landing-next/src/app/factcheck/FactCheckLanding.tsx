@@ -455,7 +455,9 @@ export default function FactCheckLanding() {
         data?.message ?? 'No se pudo iniciar la compra de créditos. Intentá nuevamente.'
       );
     } catch {
-      setCheckoutError('No se pudo iniciar la compra de créditos. Escribinos a support@byebut.com.');
+      setCheckoutError(
+        'No se pudo iniciar la compra de créditos. Escribinos a support@byebut.com.'
+      );
     } finally {
       setCreditsLoading(null);
     }
@@ -499,8 +501,8 @@ export default function FactCheckLanding() {
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>Pago no completado</AlertTitle>
               <AlertDescription>
-                El pago no se concretó. Podés reintentar desde la sección de Precios — no se
-                cobró nada.
+                El pago no se concretó. Podés reintentar desde la sección de Precios — no se cobró
+                nada.
               </AlertDescription>
             </Alert>
           </div>
@@ -513,8 +515,8 @@ export default function FactCheckLanding() {
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               <AlertTitle>Pago pendiente</AlertTitle>
               <AlertDescription>
-                Tu pago quedó pendiente de confirmación por Mercado Pago. Los créditos se
-                acreditan automáticamente cuando se apruebe.
+                Tu pago quedó pendiente de confirmación por Mercado Pago. Los créditos se acreditan
+                automáticamente cuando se apruebe.
               </AlertDescription>
             </Alert>
           </div>
@@ -739,12 +741,9 @@ export default function FactCheckLanding() {
           <div className="mt-14 max-w-5xl mx-auto">
             <div className="text-center mb-8">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/20 mb-4">
-                <Coins className="w-3.5 h-3.5" />
-                O pagá por uso, sin suscripción
+                <Coins className="w-3.5 h-3.5" />O pagá por uso, sin suscripción
               </span>
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
-                Packs de créditos
-              </h3>
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight">Packs de créditos</h3>
               <p className="mt-3 text-slate-300 font-light">
                 Cada claim verificado consume créditos de tu wallet — sin techo diario, sin
                 renovación. Los créditos no vencen.
@@ -763,7 +762,10 @@ export default function FactCheckLanding() {
                     Tu saldo: {creditWallet.credits_balance.toLocaleString('es-UY')} créditos
                   </span>
                   {creditWallet.negative_balance && (
-                    <span className="text-rose-300/80"> — saldo negativo, regularizá para seguir verificando</span>
+                    <span className="text-rose-300/80">
+                      {' '}
+                      — saldo negativo, regularizá para seguir verificando
+                    </span>
                   )}
                 </p>
               )}
@@ -782,9 +784,7 @@ export default function FactCheckLanding() {
                         Pago único · no vence
                       </CardDescription>
                       <div className="pt-2">
-                        <span className="text-3xl font-black text-white">
-                          USD {price}
-                        </span>
+                        <span className="text-3xl font-black text-white">USD {price}</span>
                       </div>
                       <p className="text-slate-400 text-xs">
                         ~USD {perClaim.toFixed(4)} por claim verificado
@@ -812,8 +812,8 @@ export default function FactCheckLanding() {
               })}
             </div>
             <p className="text-center text-slate-500 text-xs mt-6">
-              Los créditos se acreditan automáticamente cuando Mercado Pago confirma el pago.
-              Pago único vía Mercado Pago — no es suscripción.
+              Los créditos se acreditan automáticamente cuando Mercado Pago confirma el pago. Pago
+              único vía Mercado Pago — no es suscripción.
             </p>
           </div>
         </div>

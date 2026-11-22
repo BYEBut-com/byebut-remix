@@ -29,13 +29,11 @@ export interface RouletteWheel3DProps {
 
 // Orden europeo oficial de la rueda.
 const EUROPEAN_ORDER = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5,
-  24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14,
+  31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
 ];
 
-const REDS = new Set([
-  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-]);
+const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
 const WHEEL_RADIUS = 1;
 const POCKET_R_IN = 0.52;
@@ -357,8 +355,7 @@ export function RouletteWheel3D({
           const eb = easeOutCubic(t);
           handles.ballAngle = anim.fromAngle + (anim.toAngle - anim.fromAngle) * eb;
           const drop = smoothstep((t - 0.55) / 0.45);
-          handles.ballRadius =
-            BALL_R_OUT + (BALL_R_POCKET - BALL_R_OUT) * drop;
+          handles.ballRadius = BALL_R_OUT + (BALL_R_POCKET - BALL_R_OUT) * drop;
           const hop = Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.1;
           ball.position.set(
             Math.cos(handles.ballAngle) * handles.ballRadius,
@@ -417,9 +414,7 @@ export function RouletteWheel3D({
       // La bolilla gira en sentido contrario: elegimos el equivalente
       // módulo 2π más bajo para que complete ~BALL_EXTRA_TURNS vueltas
       // hacia atrás y termine exactamente sobre el pocket.
-      const k =
-        Math.ceil((targetWorld - h.ballAngle) / (Math.PI * 2)) +
-        BALL_EXTRA_TURNS;
+      const k = Math.ceil((targetWorld - h.ballAngle) / (Math.PI * 2)) + BALL_EXTRA_TURNS;
       const toAngle = targetWorld - Math.PI * 2 * k;
       h.anim = {
         active: true,
@@ -448,13 +443,7 @@ export function RouletteWheel3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, spinning]);
 
-  return (
-    <div
-      ref={mountRef}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    />
-  );
+  return <div ref={mountRef} style={{ width: size, height: size }} aria-hidden="true" />;
 }
 
 function stepOf(): number {

@@ -21,8 +21,7 @@ function creds() {
   const accountSid = process.env.TWILIO_ACCOUNT_SID || '';
   const authToken = process.env.TWILIO_AUTH_TOKEN || '';
   const from =
-    process.env.TWILIO_WHATSAPP_FROM ||
-    `whatsapp:${process.env.TWILIO_FROM_NUMBER || ''}`;
+    process.env.TWILIO_WHATSAPP_FROM || `whatsapp:${process.env.TWILIO_FROM_NUMBER || ''}`;
   return { accountSid, authToken, from };
 }
 
@@ -44,7 +43,12 @@ function verifySignature(req: Request): boolean {
   const signature = String(req.headers['x-twilio-signature'] || '');
   if (!authToken || !signature) return false;
   try {
-    return twilio.validateRequest(authToken, signature, webhookUrl(req), req.body as Record<string, unknown>);
+    return twilio.validateRequest(
+      authToken,
+      signature,
+      webhookUrl(req),
+      req.body as Record<string, unknown>
+    );
   } catch (err) {
     logger.warn('[FactCheckBot/WhatsApp] signature validation error', {
       error: err instanceof Error ? err.message : String(err),
@@ -66,9 +70,7 @@ function normalize(req: Request): NormalizedMessage | null {
     text,
   };
   if (numMedia > 0) {
-    msg.mediaKind = (body.MediaContentType0 || '').startsWith('image/')
-      ? 'image'
-      : 'document';
+    msg.mediaKind = (body.MediaContentType0 || '').startsWith('image/') ? 'image' : 'document';
     msg.mediaUrl = body.MediaUrl0;
   }
   return msg;

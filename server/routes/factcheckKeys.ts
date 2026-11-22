@@ -216,10 +216,7 @@ router.get('/credits/wallet', async (req: AuthenticatedRequest, res: Response) =
     const upstream = await fetch(`${SIDECAR_URL}/api/v1/factcheck/wallet`, {
       headers: { Authorization: `Bearer ${owned.api_key}` },
     });
-    const wallet = (await upstream.json().catch(() => null)) as Record<
-      string,
-      unknown
-    > | null;
+    const wallet = (await upstream.json().catch(() => null)) as Record<string, unknown> | null;
     if (!upstream.ok || !wallet) {
       return res.status(502).json({ error: 'wallet_unavailable' });
     }

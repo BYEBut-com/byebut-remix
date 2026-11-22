@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  formatReport,
-  formatUpsell,
-  formatWelcome,
-  formatHelp,
-} from './formatter.js';
+import { formatReport, formatUpsell, formatWelcome, formatHelp } from './formatter.js';
 import type { FactCheckReport } from './types.js';
 
 describe('FactCheckBot formatter', () => {

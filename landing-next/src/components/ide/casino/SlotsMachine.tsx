@@ -194,9 +194,7 @@ const ReelCellView = memo(function ReelCellView({
       style={{
         width: '100%',
         height: CELL,
-        background: isWin
-          ? `radial-gradient(circle, ${accentSoft}, transparent 75%)`
-          : undefined,
+        background: isWin ? `radial-gradient(circle, ${accentSoft}, transparent 75%)` : undefined,
         boxShadow: isWin ? `inset 0 0 0 2px ${accent}` : undefined,
       }}
     >
@@ -210,8 +208,7 @@ const ReelCellView = memo(function ReelCellView({
           className={`casino-symbol-sway ${isWin ? 'casino-symbol-sway-win' : ''}`}
           style={
             {
-              '--sym-accent':
-                sym === wild ? '#F5C542' : sym === scatter ? '#C084FC' : accent,
+              '--sym-accent': sym === wild ? '#F5C542' : sym === scatter ? '#C084FC' : accent,
             } as CSSProperties
           }
         >
@@ -247,8 +244,15 @@ export function SlotsMachine({
   deck,
 }: Props) {
   const poolSize = rowsCount + 2 * REEL_BUF;
-  const [cellSyms, setCellSyms] = useState<string[][]>(() =>
-    cellSymsFor(idleGrid(reelsCount, rowsCount, symbolPool), reelsCount, rowsCount, symbolPool, poolSize).syms
+  const [cellSyms, setCellSyms] = useState<string[][]>(
+    () =>
+      cellSymsFor(
+        idleGrid(reelsCount, rowsCount, symbolPool),
+        reelsCount,
+        rowsCount,
+        symbolPool,
+        poolSize
+      ).syms
   );
   const [visibleGrid, setVisibleGrid] = useState<string[][] | null>(null);
   const [phase, setPhase] = useState<'idle' | 'spin' | 'bonus' | 'done'>('idle');
@@ -358,13 +362,7 @@ export function SlotsMachine({
   /** Deja los rodillos en reposo mostrando `grid` (sin animación). */
   const resetReels = useCallback(
     (grid: string[][]) => {
-      const { syms, strips } = cellSymsFor(
-        grid,
-        reelsCount,
-        rowsCount,
-        poolRef.current,
-        poolSize
-      );
+      const { syms, strips } = cellSymsFor(grid, reelsCount, rowsCount, poolRef.current, poolSize);
       stripRefs.current = strips;
       // Truncar refs de celdas/bezel si cambió la geometría (rowsCount).
       cellEls.current = cellEls.current
@@ -440,9 +438,7 @@ export function SlotsMachine({
             bezelEls.current.forEach((el) => el?.classList.remove('casino-reel-blur'));
             // Squash de aterrizaje en toda la ventana al completar el giro.
             setSquash(true);
-            timersRef.current.push(
-              setTimeout(() => setSquash(false), 420)
-            );
+            timersRef.current.push(setTimeout(() => setSquash(false), 420));
             resolve();
           },
         });
@@ -767,94 +763,94 @@ export function SlotsMachine({
         <div className="casino-scanlines pointer-events-none absolute inset-0 z-10 rounded-2xl opacity-70" />
 
         <div className="relative">
-        {/* Overlay SVG: dibuja las paylines que pagaron (stroke vectorial
+          {/* Overlay SVG: dibuja las paylines que pagaron (stroke vectorial
             sobre la ventana de rodillos, solo cuando phase==='done'). */}
-        {phase === 'done' && result && visibleGrid && paylines && result.line_wins.length > 0 && (
-          <svg
-            className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {result.line_wins.map((w, wi) => {
-              const line = paylines[w.line];
-              if (!line) return null;
-              const pts = line
-                .map((row, reel) => {
-                  const x = ((reel + 0.5) / reelsCount) * 100;
-                  const y = ((row + 0.5) / rowsCount) * 100;
-                  return `${x.toFixed(2)},${y.toFixed(2)}`;
-                })
-                .join(' ');
-              return (
-                <polyline
-                  key={wi}
-                  points={pts}
-                  fill="none"
-                  stroke={skin?.colors.primary ?? '#F5C542'}
-                  strokeWidth={0.9}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  opacity={0.9}
-                  pathLength={1}
-                  strokeDasharray={1}
-                  style={{
-                    filter: `drop-shadow(0 0 3px ${skin?.colors.primary ?? '#F5C542'})`,
-                    animation: `casino-payline-draw 0.7s ${wi * 0.12}s ease-out both`,
-                  }}
-                />
-              );
-            })}
-          </svg>
-        )}
-        <div
-          className="grid gap-2"
-          style={{ gridTemplateColumns: `repeat(${reelsCount}, minmax(0, 1fr))` }}
-        >
-          {Array.from({ length: reelsCount }, (_, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                bezelEls.current[i] = el;
-              }}
-              className={`casino-bezel relative overflow-hidden rounded-lg border border-zinc-600/80 bg-gradient-to-b shadow-[inset_0_0_20px_rgba(0,0,0,0.7)] ${
-                skin?.reelClass ?? 'from-zinc-950 via-emerald-950/40 to-zinc-950'
-              } ${
-                squash ? 'casino-reel-squash' : ''
-              } ${anticipating && i >= reelsCount - 2 ? 'border-amber-300/70 shadow-[0_0_18px_rgba(245,197,66,0.35),inset_0_0_20px_rgba(0,0,0,0.7)]' : ''}`}
-              style={{
-                height: CELL * rowsCount,
-                animationDelay: `${i * 55}ms`,
-                transform: anticipating && i >= reelsCount - 2 ? 'translateZ(18px)' : undefined,
-              }}
+          {phase === 'done' && result && visibleGrid && paylines && result.line_wins.length > 0 && (
+            <svg
+              className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
             >
-              {/* máscaras superior/inferior para efecto de profundidad */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-black/70 to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-black/70 to-transparent" />
-              {Array.from({ length: poolSize }, (_, s) => {
-                const row = s - REEL_BUF;
-                const inWindow = row >= 0 && row < rowsCount;
-                const isWin =
-                  inWindow && phase === 'done' && !!result && winCells.has(`${i}:${row}`);
+              {result.line_wins.map((w, wi) => {
+                const line = paylines[w.line];
+                if (!line) return null;
+                const pts = line
+                  .map((row, reel) => {
+                    const x = ((reel + 0.5) / reelsCount) * 100;
+                    const y = ((row + 0.5) / rowsCount) * 100;
+                    return `${x.toFixed(2)},${y.toFixed(2)}`;
+                  })
+                  .join(' ');
                 return (
-                  <ReelCellView
-                    key={s}
-                    sym={cellSyms[i]?.[s] ?? '?'}
-                    reel={i}
-                    slot={s}
-                    isWin={isWin}
-                    pop={squash && inWindow}
-                    wild={wild}
-                    scatter={scatter}
-                    accent={skin?.colors.primary ?? '#64748B'}
-                    accentSoft={skin?.colors.primarySoft ?? 'rgba(245,197,66,0.35)'}
-                    cellRef={getCellRef(i, s)}
+                  <polyline
+                    key={wi}
+                    points={pts}
+                    fill="none"
+                    stroke={skin?.colors.primary ?? '#F5C542'}
+                    strokeWidth={0.9}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={0.9}
+                    pathLength={1}
+                    strokeDasharray={1}
+                    style={{
+                      filter: `drop-shadow(0 0 3px ${skin?.colors.primary ?? '#F5C542'})`,
+                      animation: `casino-payline-draw 0.7s ${wi * 0.12}s ease-out both`,
+                    }}
                   />
                 );
               })}
-            </div>
-          ))}
-        </div>
+            </svg>
+          )}
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${reelsCount}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: reelsCount }, (_, i) => (
+              <div
+                key={i}
+                ref={(el) => {
+                  bezelEls.current[i] = el;
+                }}
+                className={`casino-bezel relative overflow-hidden rounded-lg border border-zinc-600/80 bg-gradient-to-b shadow-[inset_0_0_20px_rgba(0,0,0,0.7)] ${
+                  skin?.reelClass ?? 'from-zinc-950 via-emerald-950/40 to-zinc-950'
+                } ${
+                  squash ? 'casino-reel-squash' : ''
+                } ${anticipating && i >= reelsCount - 2 ? 'border-amber-300/70 shadow-[0_0_18px_rgba(245,197,66,0.35),inset_0_0_20px_rgba(0,0,0,0.7)]' : ''}`}
+                style={{
+                  height: CELL * rowsCount,
+                  animationDelay: `${i * 55}ms`,
+                  transform: anticipating && i >= reelsCount - 2 ? 'translateZ(18px)' : undefined,
+                }}
+              >
+                {/* máscaras superior/inferior para efecto de profundidad */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-black/70 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-black/70 to-transparent" />
+                {Array.from({ length: poolSize }, (_, s) => {
+                  const row = s - REEL_BUF;
+                  const inWindow = row >= 0 && row < rowsCount;
+                  const isWin =
+                    inWindow && phase === 'done' && !!result && winCells.has(`${i}:${row}`);
+                  return (
+                    <ReelCellView
+                      key={s}
+                      sym={cellSyms[i]?.[s] ?? '?'}
+                      reel={i}
+                      slot={s}
+                      isWin={isWin}
+                      pop={squash && inWindow}
+                      wild={wild}
+                      scatter={scatter}
+                      accent={skin?.colors.primary ?? '#64748B'}
+                      accentSoft={skin?.colors.primarySoft ?? 'rgba(245,197,66,0.35)'}
+                      cellRef={getCellRef(i, s)}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Banner de bonus/jackpot */}
@@ -889,7 +885,11 @@ export function SlotsMachine({
       {showWinBanner && result && (
         <div
           className={`casino-win-banner pointer-events-none relative z-30 -mt-2 mb-1 flex justify-center ${
-            doneTier === 'mega' ? 'casino-win-banner-mega' : doneTier === 'epic' ? 'casino-win-banner-epic' : ''
+            doneTier === 'mega'
+              ? 'casino-win-banner-mega'
+              : doneTier === 'epic'
+                ? 'casino-win-banner-epic'
+                : ''
           }`}
         >
           <span

@@ -122,10 +122,7 @@ export function MinesGame({
           mines: pick,
         };
         if (useNonce && roundNonce.current != null) body.nonce = roundNonce.current;
-        const resp = await api<PlayResponse>(
-          `/api/v1/game-dev/casino/games/${gameId}/play`,
-          body
-        );
+        const resp = await api<PlayResponse>(`/api/v1/game-dev/casino/games/${gameId}/play`, body);
         roundNonce.current = resp.nonce;
         const r = resp.result;
         setLastCheck({ nonce: resp.nonce, body, result: r });
@@ -216,31 +213,25 @@ export function MinesGame({
     if (!lastCheck) return;
     setVerifyMsg(null);
     try {
-      const res = await authenticatedFetch(
-        `/api/v1/game-dev/casino/games/${gameId}/verify`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nonce: lastCheck.nonce,
-            bet: roundBet.current,
-            client_seed: clientSeed,
-            mines: lastCheck.body.mines,
-          }),
-        }
-      );
+      const res = await authenticatedFetch(`/api/v1/game-dev/casino/games/${gameId}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nonce: lastCheck.nonce,
+          bet: roundBet.current,
+          client_seed: clientSeed,
+          mines: lastCheck.body.mines,
+        }),
+      });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         recomputed?: MinesRoundResult;
       };
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
       const same =
-        data.recomputed &&
-        JSON.stringify(data.recomputed) === JSON.stringify(lastCheck.result);
+        data.recomputed && JSON.stringify(data.recomputed) === JSON.stringify(lastCheck.result);
       setVerifyMsg(
-        same
-          ? '✓ Round verificado — resultado reproducido'
-          : '✗ Discrepancia en verify'
+        same ? '✓ Round verificado — resultado reproducido' : '✗ Discrepancia en verify'
       );
     } catch (e) {
       setVerifyMsg(e instanceof Error ? e.message : String(e));
@@ -278,9 +269,7 @@ export function MinesGame({
               </button>
             ))}
           </div>
-          <span className="text-zinc-500">
-            {25 - minesCount} casillas seguras de 25
-          </span>
+          <span className="text-zinc-500">{25 - minesCount} casillas seguras de 25</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -333,31 +322,35 @@ export function MinesGame({
           className="casino-glass relative grid grid-cols-5 gap-2 rounded-2xl p-3"
           style={{ perspective: '600px' }}
         >
-        {Array.from({ length: 25 }, (_, i) => {
-          const isRevealed = revealed.includes(i);
-          const isBusted = bustedTile === i;
-          const isMineShown = phase === 'busted' && isBusted;
-          return (
-            <button
-              key={i}
-              onClick={() => reveal(i)}
-              disabled={
-                busy || disabled || isRevealed || phase === 'busted' || phase === 'cashed'
-              }
-              className={`casino-tile relative flex aspect-square items-center justify-center rounded-xl border-2 text-xl font-black transition-all duration-200 ${
-                isMineShown
-                  ? 'casino-tile-mine border-red-500 bg-red-950/80 text-red-300'
-                  : isRevealed
-                    ? 'casino-tile-flip border-emerald-500/70 bg-emerald-500/15 text-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.3)]'
-                    : 'border-zinc-700 bg-zinc-900/80 text-zinc-600 hover:border-zinc-500 hover:bg-zinc-800 hover:text-zinc-400 active:scale-95'
-              } ${busy ? 'opacity-70' : ''}`}
-              style={!isRevealed && !isMineShown ? { borderColor: `${skin.colors.primary}44` } : undefined}
-              aria-label={isRevealed ? `casilla ${i + 1} segura` : `casilla ${i + 1}`}
-            >
-              {isMineShown ? '✸' : isRevealed ? '✓' : '◆'}
-            </button>
-          );
-        })}
+          {Array.from({ length: 25 }, (_, i) => {
+            const isRevealed = revealed.includes(i);
+            const isBusted = bustedTile === i;
+            const isMineShown = phase === 'busted' && isBusted;
+            return (
+              <button
+                key={i}
+                onClick={() => reveal(i)}
+                disabled={
+                  busy || disabled || isRevealed || phase === 'busted' || phase === 'cashed'
+                }
+                className={`casino-tile relative flex aspect-square items-center justify-center rounded-xl border-2 text-xl font-black transition-all duration-200 ${
+                  isMineShown
+                    ? 'casino-tile-mine border-red-500 bg-red-950/80 text-red-300'
+                    : isRevealed
+                      ? 'casino-tile-flip border-emerald-500/70 bg-emerald-500/15 text-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.3)]'
+                      : 'border-zinc-700 bg-zinc-900/80 text-zinc-600 hover:border-zinc-500 hover:bg-zinc-800 hover:text-zinc-400 active:scale-95'
+                } ${busy ? 'opacity-70' : ''}`}
+                style={
+                  !isRevealed && !isMineShown
+                    ? { borderColor: `${skin.colors.primary}44` }
+                    : undefined
+                }
+                aria-label={isRevealed ? `casilla ${i + 1} segura` : `casilla ${i + 1}`}
+              >
+                {isMineShown ? '✸' : isRevealed ? '✓' : '◆'}
+              </button>
+            );
+          })}
         </div>
       </div>
 

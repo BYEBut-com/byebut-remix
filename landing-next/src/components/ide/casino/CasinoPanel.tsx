@@ -316,9 +316,9 @@ export default function CasinoPanel() {
       })
       .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
     // Stats del motor: plays reales por juego para el lobby.
-    api<{ games: Record<string, { plays: number; wins: number; volume: number; returned: number }> }>(
-      '/api/v1/game-dev/casino/stats'
-    )
+    api<{
+      games: Record<string, { plays: number; wins: number; volume: number; returned: number }>;
+    }>('/api/v1/game-dev/casino/stats')
       .then((d) => setStats(d.games ?? {}))
       .catch(() => setStats({}));
   }, []);
@@ -900,8 +900,7 @@ export default function CasinoPanel() {
             className="casino-glass hidden rounded-full px-3 py-1.5 font-mono text-[11px] tabular text-zinc-400 sm:inline-block"
             title="Tiempo de sesión — pausá si querés"
           >
-            ⏱ {Math.floor(sessionSecs / 60)}:
-            {String(sessionSecs % 60).padStart(2, '0')}
+            ⏱ {Math.floor(sessionSecs / 60)}:{String(sessionSecs % 60).padStart(2, '0')}
           </span>
           {/* Stats de sesión: volumen de juego + mejor round. */}
           {sessionPlays > 0 && (
@@ -956,9 +955,18 @@ export default function CasinoPanel() {
         <div className="casino-scanlines pointer-events-none absolute inset-0 opacity-50" />
         {/* Polvo de ambiente: motas doradas flotando (CSS puro). */}
         {[
-          [8, 62, 0], [18, 30, 1.2], [30, 74, 2.1], [44, 22, 0.6],
-          [58, 68, 1.7], [70, 38, 2.6], [82, 58, 0.9], [92, 26, 1.5],
-          [25, 50, 3.0], [52, 44, 1.1], [76, 78, 2.3], [12, 82, 1.9],
+          [8, 62, 0],
+          [18, 30, 1.2],
+          [30, 74, 2.1],
+          [44, 22, 0.6],
+          [58, 68, 1.7],
+          [70, 38, 2.6],
+          [82, 58, 0.9],
+          [92, 26, 1.5],
+          [25, 50, 3.0],
+          [52, 44, 1.1],
+          [76, 78, 2.3],
+          [12, 82, 1.9],
         ].map(([x, y, d], i) => (
           <span
             key={i}
@@ -1008,7 +1016,18 @@ export default function CasinoPanel() {
               className="w-36 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-600 focus:border-amber-400/60 focus:outline-none sm:w-44"
             />
             <div className="flex overflow-hidden rounded-lg border border-zinc-700">
-              {(['all', 'slots', 'roulette', 'crash', 'dice', 'baccarat', 'mines', 'plinko'] as const).map((t) => {
+              {(
+                [
+                  'all',
+                  'slots',
+                  'roulette',
+                  'crash',
+                  'dice',
+                  'baccarat',
+                  'mines',
+                  'plinko',
+                ] as const
+              ).map((t) => {
                 const count = t === 'all' ? games.length : (typeCounts.get(t) ?? 0);
                 return (
                   <button
@@ -1064,10 +1083,7 @@ export default function CasinoPanel() {
             </button>
           )}
 
-        <div
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          style={{ perspective: '900px' }}
-        >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" style={{ perspective: '900px' }}>
           {visibleGames.map((g, idx) => {
             const isFav = favs.has(g.game_id);
             const isNew = g.source.startsWith('ollama');
@@ -1140,7 +1156,11 @@ export default function CasinoPanel() {
                   }`}
                   title={isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}
                 >
-                  <span className={favBeat === g.game_id ? 'casino-fav-beat inline-block' : 'inline-block'}>
+                  <span
+                    className={
+                      favBeat === g.game_id ? 'casino-fav-beat inline-block' : 'inline-block'
+                    }
+                  >
                     {isFav ? '♥' : '♡'}
                   </span>
                 </button>
@@ -1399,13 +1419,13 @@ export default function CasinoPanel() {
                       onClick={() => {
                         casinoAudio.chipPlace();
                         setBet(
-                          preset === 'MAX'
-                            ? Math.max(1, credits)
-                            : Math.max(1, Math.floor(bet / 2))
+                          preset === 'MAX' ? Math.max(1, credits) : Math.max(1, Math.floor(bet / 2))
                         );
                       }}
                       className="casino-chip-pop rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono text-[10px] font-bold text-zinc-400 transition hover:border-amber-400/60 hover:text-amber-200"
-                      title={preset === 'MAX' ? 'Apostar todo el saldo' : 'Mitad de la apuesta actual'}
+                      title={
+                        preset === 'MAX' ? 'Apostar todo el saldo' : 'Mitad de la apuesta actual'
+                      }
                     >
                       {preset}
                     </button>
@@ -1413,20 +1433,20 @@ export default function CasinoPanel() {
                 </div>
               )}
               {SHOW_CASINO_INTERNALS && (
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
-                  Client seed
-                </span>
-                <input
-                  id="casino-client-seed"
-                  name="casino-client-seed"
-                  type="text"
-                  autoComplete="off"
-                  value={clientSeed}
-                  onChange={(e) => setClientSeed(e.target.value)}
-                  className="w-36 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-emerald-300"
-                />
-              </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+                    Client seed
+                  </span>
+                  <input
+                    id="casino-client-seed"
+                    name="casino-client-seed"
+                    type="text"
+                    autoComplete="off"
+                    value={clientSeed}
+                    onChange={(e) => setClientSeed(e.target.value)}
+                    className="w-36 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-emerald-300"
+                  />
+                </div>
               )}
               {gtype === 'crash' && (
                 <div className="flex items-center gap-2 text-sm">
@@ -1474,30 +1494,30 @@ export default function CasinoPanel() {
                   lleva sus controles DENTRO del gabinete (deck) — el
                   botón global no aplica; Plinko usa el botón normal. */}
               {gtype !== 'mines' && gtype !== 'slots' && (
-              <button
-                onClick={play}
-                disabled={!canPlay}
-                title="Girar — también con la barra espaciadora"
-                className={`casino-btn-shine rounded-xl px-8 py-3 text-base font-black uppercase tracking-widest transition-all duration-200 ${
-                  autoOn
-                    ? 'border border-zinc-600 bg-zinc-800 text-zinc-400'
-                    : 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-emerald-950 shadow-[0_4px_25px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110 active:scale-95'
-                } disabled:cursor-not-allowed disabled:opacity-40`}
-              >
-                {busy
-                  ? '…'
-                  : gtype === 'slots'
-                    ? 'Girar'
-                    : gtype === 'crash'
-                      ? 'Lanzar'
-                      : gtype === 'dice'
-                        ? 'Lanzar dado'
-                        : gtype === 'plinko'
-                          ? 'Tirar bola'
-                          : gtype === 'baccarat'
-                            ? 'Repartir'
-                            : 'Girar rueda'}
-              </button>
+                <button
+                  onClick={play}
+                  disabled={!canPlay}
+                  title="Girar — también con la barra espaciadora"
+                  className={`casino-btn-shine rounded-xl px-8 py-3 text-base font-black uppercase tracking-widest transition-all duration-200 ${
+                    autoOn
+                      ? 'border border-zinc-600 bg-zinc-800 text-zinc-400'
+                      : 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-emerald-950 shadow-[0_4px_25px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110 active:scale-95'
+                  } disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  {busy
+                    ? '…'
+                    : gtype === 'slots'
+                      ? 'Girar'
+                      : gtype === 'crash'
+                        ? 'Lanzar'
+                        : gtype === 'dice'
+                          ? 'Lanzar dado'
+                          : gtype === 'plinko'
+                            ? 'Tirar bola'
+                            : gtype === 'baccarat'
+                              ? 'Repartir'
+                              : 'Girar rueda'}
+                </button>
               )}
               {SHOW_CASINO_INTERNALS && gtype === 'slots' && (
                 <button
@@ -1692,7 +1712,11 @@ export default function CasinoPanel() {
                             );
                           }}
                           className="casino-chip-pop rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 font-mono text-[10px] font-bold text-zinc-400 transition hover:border-amber-400/60 hover:text-amber-200"
-                          title={preset === 'MAX' ? 'Apostar todo el saldo' : 'Mitad de la apuesta actual'}
+                          title={
+                            preset === 'MAX'
+                              ? 'Apostar todo el saldo'
+                              : 'Mitad de la apuesta actual'
+                          }
                         >
                           {preset}
                         </button>
@@ -1908,74 +1932,74 @@ export default function CasinoPanel() {
             {/* Fairness — herramienta INTERNA de verificación, no se
                 muestra al jugador (SHOW_CASINO_INTERNALS = false). */}
             {SHOW_CASINO_INTERNALS && (
-            <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="font-semibold text-zinc-300">Fairness verificable</span>
-                {detail && (
-                  <span className="font-mono text-zinc-500" title={detail.server_seed_commit}>
-                    commit {detail.server_seed_commit.slice(0, 24)}…
-                  </span>
-                )}
-                {lastRound && (
-                  <span
-                    className="font-mono text-zinc-500"
-                    title={`nonce ${lastRound.nonce} · client_seed ${lastRound.client_seed}`}
-                  >
-                    n{lastRound.nonce} · seed {lastRound.client_seed.slice(0, 12)}…
-                  </span>
-                )}
-                {lastRound && (
-                  <button
-                    onClick={verify}
-                    disabled={busy}
-                    className="rounded-lg border border-zinc-600 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
-                  >
-                    Verificar último round (nonce {lastRound.nonce})
-                  </button>
-                )}
-                {verifyMsg && (
-                  <span
-                    className={
-                      verifyMsg.startsWith('Round verificado')
-                        ? 'text-emerald-400'
-                        : 'text-amber-400'
-                    }
-                  >
-                    {verifyMsg}
-                  </span>
+              <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className="font-semibold text-zinc-300">Fairness verificable</span>
+                  {detail && (
+                    <span className="font-mono text-zinc-500" title={detail.server_seed_commit}>
+                      commit {detail.server_seed_commit.slice(0, 24)}…
+                    </span>
+                  )}
+                  {lastRound && (
+                    <span
+                      className="font-mono text-zinc-500"
+                      title={`nonce ${lastRound.nonce} · client_seed ${lastRound.client_seed}`}
+                    >
+                      n{lastRound.nonce} · seed {lastRound.client_seed.slice(0, 12)}…
+                    </span>
+                  )}
+                  {lastRound && (
+                    <button
+                      onClick={verify}
+                      disabled={busy}
+                      className="rounded-lg border border-zinc-600 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+                    >
+                      Verificar último round (nonce {lastRound.nonce})
+                    </button>
+                  )}
+                  {verifyMsg && (
+                    <span
+                      className={
+                        verifyMsg.startsWith('Round verificado')
+                          ? 'text-emerald-400'
+                          : 'text-amber-400'
+                      }
+                    >
+                      {verifyMsg}
+                    </span>
+                  )}
+                </div>
+                {/* RTP en lenguaje llano (P1 research §9): el número que
+                  un operador serio muestra siempre junto al dinero. */}
+                <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+                  <span className="font-semibold text-zinc-400">RTP ~96%</span> — a largo plazo
+                  recuperás ~96 de cada 100 créditos apostados. El resultado de cada ronda es
+                  determinista y verificable: el commit de la semilla se publica antes de jugar y
+                  cualquiera puede reproducir el round con “Verificar”.
+                </p>
+                {/* Tira de últimos rounds: verde/rojo por neto — el
+                  "history strip" que toda mesa de casino muestra. */}
+                {roundHistory.length > 0 && (
+                  <div className="mt-3 flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">
+                      Recientes
+                    </span>
+                    {roundHistory.map((net, i) => (
+                      <span
+                        key={i}
+                        className={`inline-block h-3.5 w-3.5 rounded-sm ${
+                          net > 0
+                            ? 'bg-emerald-400/80 shadow-[0_0_6px_rgba(52,211,153,0.5)]'
+                            : net < 0
+                              ? 'bg-red-400/80'
+                              : 'bg-zinc-600'
+                        }`}
+                        title={net === 0 ? 'Empate' : `${net > 0 ? '+' : ''}${net}`}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
-              {/* RTP en lenguaje llano (P1 research §9): el número que
-                  un operador serio muestra siempre junto al dinero. */}
-              <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
-                <span className="font-semibold text-zinc-400">RTP ~96%</span> — a largo plazo
-                recuperás ~96 de cada 100 créditos apostados. El resultado de cada ronda es
-                determinista y verificable: el commit de la semilla se publica antes de jugar y
-                cualquiera puede reproducir el round con “Verificar”.
-              </p>
-              {/* Tira de últimos rounds: verde/rojo por neto — el
-                  "history strip" que toda mesa de casino muestra. */}
-              {roundHistory.length > 0 && (
-                <div className="mt-3 flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-                    Recientes
-                  </span>
-                  {roundHistory.map((net, i) => (
-                    <span
-                      key={i}
-                      className={`inline-block h-3.5 w-3.5 rounded-sm ${
-                        net > 0
-                          ? 'bg-emerald-400/80 shadow-[0_0_6px_rgba(52,211,153,0.5)]'
-                          : net < 0
-                            ? 'bg-red-400/80'
-                            : 'bg-zinc-600'
-                      }`}
-                      title={net === 0 ? 'Empate' : `${net > 0 ? '+' : ''}${net}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
             )}
           </div>
         </section>

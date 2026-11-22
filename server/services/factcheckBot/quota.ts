@@ -27,10 +27,7 @@ export interface QuotaState {
   limit: number;
 }
 
-export async function checkQuota(
-  channel: BotChannel,
-  senderHash: string
-): Promise<QuotaState> {
+export async function checkQuota(channel: BotChannel, senderHash: string): Promise<QuotaState> {
   const limit = FREE_DAILY();
   const day = todayUTC();
   try {
@@ -53,10 +50,7 @@ export async function checkQuota(
   }
 }
 
-export async function consumeQuota(
-  channel: BotChannel,
-  senderHash: string
-): Promise<void> {
+export async function consumeQuota(channel: BotChannel, senderHash: string): Promise<void> {
   const day = todayUTC();
   try {
     const { data: existing } = await supabaseAdmin

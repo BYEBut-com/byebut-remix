@@ -26,9 +26,7 @@ export interface ChannelAdapter {
   /** true si el request es un mensaje entrante válido de este canal. */
   match(req: unknown): boolean;
   /** Extrae el mensaje normalizado; null si no hay nada que procesar. */
-  normalize(
-    req: unknown
-  ): NormalizedMessage | null | Promise<NormalizedMessage | null>;
+  normalize(req: unknown): NormalizedMessage | null | Promise<NormalizedMessage | null>;
   /** Envía una respuesta de texto al remitente. */
   send(to: string, text: string): Promise<void>;
 }
