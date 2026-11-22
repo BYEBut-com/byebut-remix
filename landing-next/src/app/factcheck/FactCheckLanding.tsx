@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -35,6 +35,8 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
+import { Coins } from 'lucide-react';
 
 // ============================================================
 // Config de la API FACtCHEC — configurable por env
@@ -45,8 +47,34 @@ const FACTCHECK_BASE_URL = (
   process.env.NEXT_PUBLIC_FACTCHECK_URL ?? 'http://localhost:8087'
 ).replace(/\/+$/, '');
 const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
-// El checkout de planes pagos vive en Express (Mercado Pago), no en el sidecar.
+// Checkout de suscripción (Express → preapproval MP).
 const CHECKOUT_URL = '/api/v1/factcheck/billing/checkout';
+// Checkout de créditos pay-per-use + wallet del usuario.
+const CREDITS_CHECKOUT_URL = '/api/v1/factcheck/billing/credits/checkout';
+const CREDITS_PACKS_URL = '/api/v1/factcheck/billing/credits/packs';
+const CREDITS_WALLET_URL = '/api/v1/factcheck-keys/credits/wallet';
+
+// Fallback si el catálogo no responde (el server-side es la fuente de verdad).
+const FALLBACK_CREDIT_PACKS = [
+  { id: 'starter', credits: 500, price_usd: 10, title: '500 créditos' },
+  { id: 'growth', credits: 2500, price_usd: 40, title: '2.500 créditos' },
+  { id: 'scale', credits: 10000, price_usd: 120, title: '10.000 créditos' },
+];
+
+interface CreditPack {
+  id: string;
+  credits: number;
+  price_usd?: number;
+  priceUsd?: number;
+  title?: string;
+}
+
+interface CreditWallet {
+  has_key: boolean;
+  credits_balance: number;
+  low_balance?: boolean;
+  negative_balance?: boolean;
+}
 
 // ============================================================
 // Tipos de la respuesta de la API (docs/FACTCHECK_API.md)
@@ -264,6 +292,82 @@ export default function FactCheckLanding() {
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
+  // ---- Credits (pay-per-use) state ----
+  const [creditPacks, setCreditPacks] = useState<CreditPack[]>(FALLBACK_CREDIT_PACKS);
+  const [creditWallet, setCreditWallet] = useState<CreditWallet | null>(null);
+  const [creditsLoading, setCreditsLoading] = useState<string | null>(null);
+  // Retorno de Mercado Pago (?payment_status=success|failure|pending).
+  const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('payment_status');
+    if (status) setPaymentStatus(status);
+  }, []);
+
+  // Tras un pago exitoso, el webhook de MP puede tardar unos segundos en
+  // acreditar el wallet — reintentamos el fetch del saldo.
+  useEffect(() => {
+    if (paymentStatus !== 'success') return;
+    const t = setTimeout(() => {
+      authenticatedFetch(buildApiUrl(CREDITS_WALLET_URL))
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.success) {
+            setCreditWallet({
+              has_key: Boolean(data.has_key),
+              credits_balance: Number(data.credits_balance ?? 0),
+              low_balance: Boolean(data.low_balance),
+              negative_balance: Boolean(data.negative_balance),
+            });
+          }
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [paymentStatus]);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Catálogo de packs (requiere sesión; si no hay, usamos fallback).
+    authenticatedFetch(buildApiUrl(CREDITS_PACKS_URL))
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        const packs = (data?.packs ?? []) as Array<Record<string, unknown>>;
+        if (!cancelled && packs.length > 0) {
+          setCreditPacks(
+            packs.map((p) => ({
+              id: String(p.id ?? ''),
+              credits: Number(p.credits ?? 0),
+              price_usd: Number(p.priceUsd ?? p.price_usd ?? 0),
+              title: typeof p.title === 'string' ? p.title : undefined,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    // Wallet del usuario (silencioso si no está logueado).
+    authenticatedFetch(buildApiUrl(CREDITS_WALLET_URL))
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.success) {
+          setCreditWallet({
+            has_key: Boolean(data.has_key),
+            credits_balance: Number(data.credits_balance ?? 0),
+            low_balance: Boolean(data.low_balance),
+            negative_balance: Boolean(data.negative_balance),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function runDemo() {
     if (!demoText.trim()) return;
     setDemoLoading(true);
@@ -329,6 +433,34 @@ export default function FactCheckLanding() {
     }
   }
 
+  async function startCreditsCheckout(packId: string) {
+    setCreditsLoading(packId);
+    setCheckoutError(null);
+    try {
+      const res = await authenticatedFetch(buildApiUrl(CREDITS_CHECKOUT_URL), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pack: packId }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = '/login?next=/factcheck';
+        return;
+      }
+      const data = await res.json();
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+        return;
+      }
+      setCheckoutError(
+        data?.message ?? 'No se pudo iniciar la compra de créditos. Intentá nuevamente.'
+      );
+    } catch {
+      setCheckoutError('No se pudo iniciar la compra de créditos. Escribinos a support@byebut.com.');
+    } finally {
+      setCreditsLoading(null);
+    }
+  }
+
   function handlePlanCta(planId: string) {
     if (planId === 'pro' || planId === 'business') {
       void startCheckout(planId);
@@ -344,6 +476,50 @@ export default function FactCheckLanding() {
   return (
     <main className="public-page antialiased bg-[#070A12] min-h-screen text-white">
       <HeaderSegmentedTheme segment="enterprise" />
+
+      {/* Retorno de Mercado Pago (checkout de créditos o suscripción) */}
+      {paymentStatus === 'success' && (
+        <div className="bg-emerald-500/10 border-b border-emerald-500/30">
+          <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
+            <Alert className="bg-emerald-500/10 border-emerald-500/30 text-emerald-100">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <AlertTitle>Pago recibido</AlertTitle>
+              <AlertDescription>
+                Mercado Pago confirmó tu pago. Los créditos se acreditan en tu wallet en unos
+                segundos — si compraste un pack, tu saldo ya debería verse abajo en Precios.
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+      )}
+      {paymentStatus === 'failure' && (
+        <div className="bg-rose-500/10 border-b border-rose-500/30">
+          <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
+            <Alert variant="destructive" className="bg-rose-500/10 border-rose-500/30">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Pago no completado</AlertTitle>
+              <AlertDescription>
+                El pago no se concretó. Podés reintentar desde la sección de Precios — no se
+                cobró nada.
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+      )}
+      {paymentStatus === 'pending' && (
+        <div className="bg-amber-500/10 border-b border-amber-500/30">
+          <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
+            <Alert className="bg-amber-500/10 border-amber-500/30 text-amber-100">
+              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              <AlertTitle>Pago pendiente</AlertTitle>
+              <AlertDescription>
+                Tu pago quedó pendiente de confirmación por Mercado Pago. Los créditos se
+                acreditan automáticamente cuando se apruebe.
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+      )}
 
       {/* ================= HERO ================= */}
       <section className={`bg-gradient-to-br ${heroGradient} ${SPACING.hero}`}>
@@ -558,6 +734,88 @@ export default function FactCheckLanding() {
             </a>
             .
           </p>
+
+          {/* ---- Créditos pay-per-use ---- */}
+          <div className="mt-14 max-w-5xl mx-auto">
+            <div className="text-center mb-8">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/20 mb-4">
+                <Coins className="w-3.5 h-3.5" />
+                O pagá por uso, sin suscripción
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+                Packs de créditos
+              </h3>
+              <p className="mt-3 text-slate-300 font-light">
+                Cada claim verificado consume créditos de tu wallet — sin techo diario, sin
+                renovación. Los créditos no vencen.
+              </p>
+              {creditWallet?.has_key && (
+                <p className="mt-3 text-sm">
+                  <span
+                    className={
+                      creditWallet.negative_balance
+                        ? 'text-rose-300 font-semibold'
+                        : creditWallet.low_balance
+                          ? 'text-amber-300 font-semibold'
+                          : 'text-emerald-300 font-semibold'
+                    }
+                  >
+                    Tu saldo: {creditWallet.credits_balance.toLocaleString('es-UY')} créditos
+                  </span>
+                  {creditWallet.negative_balance && (
+                    <span className="text-rose-300/80"> — saldo negativo, regularizá para seguir verificando</span>
+                  )}
+                </p>
+              )}
+            </div>
+            <div className="grid sm:grid-cols-3 gap-6">
+              {creditPacks.map((pack) => {
+                const price = pack.price_usd ?? pack.priceUsd ?? 0;
+                const perClaim = price / Math.max(pack.credits, 1);
+                return (
+                  <Card key={pack.id} className="bg-white/5 border-white/10">
+                    <CardHeader>
+                      <CardTitle className="text-white text-lg">
+                        {pack.title ?? `${pack.credits.toLocaleString('es-UY')} créditos`}
+                      </CardTitle>
+                      <CardDescription className="text-slate-400">
+                        Pago único · no vence
+                      </CardDescription>
+                      <div className="pt-2">
+                        <span className="text-3xl font-black text-white">
+                          USD {price}
+                        </span>
+                      </div>
+                      <p className="text-slate-400 text-xs">
+                        ~USD {perClaim.toFixed(4)} por claim verificado
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      <Button
+                        onClick={() => void startCreditsCheckout(pack.id)}
+                        disabled={creditsLoading !== null}
+                        variant="outline"
+                        className="w-full border-amber-400/40 text-amber-200 hover:bg-amber-500/10"
+                      >
+                        {creditsLoading === pack.id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirigiendo…
+                          </>
+                        ) : (
+                          'Comprar créditos'
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+            <p className="text-center text-slate-500 text-xs mt-6">
+              Los créditos se acreditan automáticamente cuando Mercado Pago confirma el pago.
+              Pago único vía Mercado Pago — no es suscripción.
+            </p>
+          </div>
         </div>
       </section>
 

@@ -238,71 +238,128 @@ fn feeds_for(country: Option<&str>) -> &'static [(&'static str, &'static str)] {
                 "El Universal MX",
             ),
             ("https://expansion.mx/rss", "Expansión MX"),
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
         ],
-        "gt" | "hn" | "sv" | "ni" | "cr" | "pa" | "cu" | "do" | "ht"
-        | "jm" | "tt" | "bz" => &[
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+        "gt" | "hn" | "sv" | "ni" | "cr" | "pa" | "cu" | "do" | "ht" | "jm" | "tt" | "bz" => &[
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         // --- Chile ---
         "cl" => &[
             ("https://www.ciperchile.cl/feed/", "Ciper CL"),
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         // --- Colombia ---
         "co" => &[
             ("https://www.lasillavacia.com/feed/", "La Silla Vacía CO"),
             ("https://www.elespectador.com/feed/", "El Espectador CO"),
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         // --- Perú ---
         "pe" => &[
             ("https://rpp.pe/rss", "RPP PE"),
             ("https://www.andina.pe/agencia/rss", "Andina PE"),
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         "py" | "bo" | "ec" | "ve" | "sr" | "gy" => &[
-            ("https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "BBC Latin America"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+            (
+                "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml",
+                "BBC Latin America",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         // --- Norteamérica ---
         "ca" => &[
-            ("https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", "BBC US & Canada"),
-            ("https://www.theguardian.com/world/americas/rss", "The Guardian Americas"),
+            (
+                "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml",
+                "BBC US & Canada",
+            ),
+            (
+                "https://www.theguardian.com/world/americas/rss",
+                "The Guardian Americas",
+            ),
         ],
         // --- Europa ---
-        "gb" | "uk" | "fr" | "it" | "es" | "pt" | "nl" | "be" | "at" | "se" | "no"
-        | "dk" | "fi" | "pl" | "cz" | "ie" | "gr" | "hu" | "ro" | "bg" | "hr" | "sk"
-        | "si" | "lt" | "lv" | "ee" | "lu" | "mt" | "cy" | "is" | "li" | "ua" | "by"
-        | "md" | "al" | "rs" | "ba" | "mk" | "me" => &[
-            ("https://feeds.bbci.co.uk/news/world/europe/rss.xml", "BBC Europe"),
-            ("https://www.theguardian.com/world/europe/rss", "The Guardian Europe"),
+        "gb" | "uk" | "fr" | "it" | "es" | "pt" | "nl" | "be" | "at" | "se" | "no" | "dk"
+        | "fi" | "pl" | "cz" | "ie" | "gr" | "hu" | "ro" | "bg" | "hr" | "sk" | "si" | "lt"
+        | "lv" | "ee" | "lu" | "mt" | "cy" | "is" | "li" | "ua" | "by" | "md" | "al" | "rs"
+        | "ba" | "mk" | "me" => &[
+            (
+                "https://feeds.bbci.co.uk/news/world/europe/rss.xml",
+                "BBC Europe",
+            ),
+            (
+                "https://www.theguardian.com/world/europe/rss",
+                "The Guardian Europe",
+            ),
         ],
         // --- Asia ---
-        "jp" | "kr" | "kp" | "in" | "id" | "my" | "sg" | "th" | "vn" | "ph" | "pk"
-        | "bd" | "lk" | "kz" | "uz" | "am" | "az" | "mn" | "np" | "mv" | "kh" | "la"
-        | "mm" => &[
-            ("https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia"),
-            ("https://www.theguardian.com/world/asia/rss", "The Guardian Asia"),
+        "jp" | "kr" | "kp" | "in" | "id" | "my" | "sg" | "th" | "vn" | "ph" | "pk" | "bd"
+        | "lk" | "kz" | "uz" | "am" | "az" | "mn" | "np" | "mv" | "kh" | "la" | "mm" => &[
+            (
+                "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+                "BBC Asia",
+            ),
+            (
+                "https://www.theguardian.com/world/asia/rss",
+                "The Guardian Asia",
+            ),
         ],
         // --- Oriente Medio ---
-        "sa" | "ae" | "qa" | "kw" | "bh" | "om" | "jo" | "il" | "lb" | "iq" | "ir"
-        | "af" | "tr" => &[
-            ("https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "BBC Middle East"),
-        ],
+        "sa" | "ae" | "qa" | "kw" | "bh" | "om" | "jo" | "il" | "lb" | "iq" | "ir" | "af"
+        | "tr" => &[(
+            "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml",
+            "BBC Middle East",
+        )],
         // --- África ---
-        "za" | "ng" | "ke" | "eg" | "et" | "ma" | "dz" | "tn" | "ao" | "mz" | "ci"
-        | "sn" | "gh" | "tz" | "ug" | "rw" | "zw" | "zm" | "bw" | "na" => &[
-            ("https://feeds.bbci.co.uk/news/world/africa/rss.xml", "BBC Africa"),
-        ],
+        "za" | "ng" | "ke" | "eg" | "et" | "ma" | "dz" | "tn" | "ao" | "mz" | "ci" | "sn"
+        | "gh" | "tz" | "ug" | "rw" | "zw" | "zm" | "bw" | "na" => &[(
+            "https://feeds.bbci.co.uk/news/world/africa/rss.xml",
+            "BBC Africa",
+        )],
         // --- Oceanía ---
         "au" | "nz" | "pg" | "fj" => &[
-            ("https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia-Pacific"),
-            ("https://www.theguardian.com/world/australasia/rss", "The Guardian Australasia"),
+            (
+                "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+                "BBC Asia-Pacific",
+            ),
+            (
+                "https://www.theguardian.com/world/australasia/rss",
+                "The Guardian Australasia",
+            ),
         ],
         _ => &[
             ("https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"),
@@ -499,45 +556,142 @@ const STAT_SPECS: &[StatSpec] = &[
 fn iso3(country: &str) -> Option<&'static str> {
     Some(match country {
         // Latinoamérica
-        "uy" => "URY", "ar" => "ARG", "br" => "BRA", "cl" => "CHL",
-        "mx" => "MEX", "co" => "COL", "pe" => "PER", "py" => "PRY",
-        "bo" => "BOL", "ec" => "ECU", "ve" => "VEN", "cr" => "CRI",
-        "pa" => "PAN", "do" => "DOM", "gt" => "GTM", "hn" => "HND",
-        "sv" => "SLV", "ni" => "NIC", "cu" => "CUB", "ht" => "HTI",
-        "jm" => "JAM", "tt" => "TTO", "bz" => "BLZ", "gy" => "GUY",
-        "sr" => "SUR", "gf" => "GUF",
+        "uy" => "URY",
+        "ar" => "ARG",
+        "br" => "BRA",
+        "cl" => "CHL",
+        "mx" => "MEX",
+        "co" => "COL",
+        "pe" => "PER",
+        "py" => "PRY",
+        "bo" => "BOL",
+        "ec" => "ECU",
+        "ve" => "VEN",
+        "cr" => "CRI",
+        "pa" => "PAN",
+        "do" => "DOM",
+        "gt" => "GTM",
+        "hn" => "HND",
+        "sv" => "SLV",
+        "ni" => "NIC",
+        "cu" => "CUB",
+        "ht" => "HTI",
+        "jm" => "JAM",
+        "tt" => "TTO",
+        "bz" => "BLZ",
+        "gy" => "GUY",
+        "sr" => "SUR",
+        "gf" => "GUF",
         // Norteamérica
-        "us" => "USA", "ca" => "CAN",
+        "us" => "USA",
+        "ca" => "CAN",
         // Europa
-        "gb" | "uk" => "GBR", "fr" => "FRA", "de" => "DEU",
-        "it" => "ITA", "es" => "ESP", "pt" => "PRT", "nl" => "NLD",
-        "be" => "BEL", "at" => "AUT", "se" => "SWE", "no" => "NOR",
-        "dk" => "DNK", "fi" => "FIN", "pl" => "POL", "cz" => "CZE",
-        "ie" => "IRL", "gr" => "GRC", "hu" => "HUN", "ro" => "ROU",
-        "bg" => "BGR", "hr" => "HRV", "sk" => "SVK", "si" => "SVN",
-        "lt" => "LTU", "lv" => "LVA", "ee" => "EST", "lu" => "LUX",
-        "mt" => "MLT", "cy" => "CYP", "is" => "ISL", "li" => "LIE",
-        "ch" => "CHE", "ua" => "UKR", "tr" => "TUR", "ru" => "RUS",
-        "al" => "ALB", "rs" => "SRB", "ba" => "BIH", "mk" => "MKD",
-        "me" => "MNE", "md" => "MDA", "by" => "BLR", "ge" => "GEO",
+        "gb" | "uk" => "GBR",
+        "fr" => "FRA",
+        "de" => "DEU",
+        "it" => "ITA",
+        "es" => "ESP",
+        "pt" => "PRT",
+        "nl" => "NLD",
+        "be" => "BEL",
+        "at" => "AUT",
+        "se" => "SWE",
+        "no" => "NOR",
+        "dk" => "DNK",
+        "fi" => "FIN",
+        "pl" => "POL",
+        "cz" => "CZE",
+        "ie" => "IRL",
+        "gr" => "GRC",
+        "hu" => "HUN",
+        "ro" => "ROU",
+        "bg" => "BGR",
+        "hr" => "HRV",
+        "sk" => "SVK",
+        "si" => "SVN",
+        "lt" => "LTU",
+        "lv" => "LVA",
+        "ee" => "EST",
+        "lu" => "LUX",
+        "mt" => "MLT",
+        "cy" => "CYP",
+        "is" => "ISL",
+        "li" => "LIE",
+        "ch" => "CHE",
+        "ua" => "UKR",
+        "tr" => "TUR",
+        "ru" => "RUS",
+        "al" => "ALB",
+        "rs" => "SRB",
+        "ba" => "BIH",
+        "mk" => "MKD",
+        "me" => "MNE",
+        "md" => "MDA",
+        "by" => "BLR",
+        "ge" => "GEO",
         // Asia
-        "cn" => "CHN", "jp" => "JPN", "kr" => "KOR", "kp" => "PRK", "in" => "IND",
-        "id" => "IDN", "my" => "MYS", "sg" => "SGP", "th" => "THA",
-        "vn" => "VNM", "ph" => "PHL", "pk" => "PAK", "bd" => "BGD",
-        "lk" => "LKA", "kz" => "KAZ", "uz" => "UZB", "am" => "ARM",
-        "az" => "AZE", "sa" => "SAU", "ae" => "ARE", "qa" => "QAT",
-        "kw" => "KWT", "bh" => "BHR", "om" => "OMN", "jo" => "JOR",
-        "il" => "ISR", "lb" => "LBN", "iq" => "IRQ", "ir" => "IRN",
-        "af" => "AFG", "mm" => "MMR", "kh" => "KHM", "la" => "LAO",
-        "mn" => "MNG", "np" => "NPL", "mv" => "MDV",
+        "cn" => "CHN",
+        "jp" => "JPN",
+        "kr" => "KOR",
+        "kp" => "PRK",
+        "in" => "IND",
+        "id" => "IDN",
+        "my" => "MYS",
+        "sg" => "SGP",
+        "th" => "THA",
+        "vn" => "VNM",
+        "ph" => "PHL",
+        "pk" => "PAK",
+        "bd" => "BGD",
+        "lk" => "LKA",
+        "kz" => "KAZ",
+        "uz" => "UZB",
+        "am" => "ARM",
+        "az" => "AZE",
+        "sa" => "SAU",
+        "ae" => "ARE",
+        "qa" => "QAT",
+        "kw" => "KWT",
+        "bh" => "BHR",
+        "om" => "OMN",
+        "jo" => "JOR",
+        "il" => "ISR",
+        "lb" => "LBN",
+        "iq" => "IRQ",
+        "ir" => "IRN",
+        "af" => "AFG",
+        "mm" => "MMR",
+        "kh" => "KHM",
+        "la" => "LAO",
+        "mn" => "MNG",
+        "np" => "NPL",
+        "mv" => "MDV",
         // África
-        "za" => "ZAF", "ng" => "NGA", "ke" => "KEN", "eg" => "EGY",
-        "et" => "ETH", "ma" => "MAR", "dz" => "DZA", "tn" => "TUN",
-        "ao" => "AGO", "mz" => "MOZ", "ci" => "CIV", "sn" => "SEN",
-        "gh" => "GHA", "tz" => "TZA", "ug" => "UGA", "rw" => "RWA",
-        "zw" => "ZWE", "zm" => "ZMB", "bw" => "BWA", "na" => "NAM",
+        "za" => "ZAF",
+        "ng" => "NGA",
+        "ke" => "KEN",
+        "eg" => "EGY",
+        "et" => "ETH",
+        "ma" => "MAR",
+        "dz" => "DZA",
+        "tn" => "TUN",
+        "ao" => "AGO",
+        "mz" => "MOZ",
+        "ci" => "CIV",
+        "sn" => "SEN",
+        "gh" => "GHA",
+        "tz" => "TZA",
+        "ug" => "UGA",
+        "rw" => "RWA",
+        "zw" => "ZWE",
+        "zm" => "ZMB",
+        "bw" => "BWA",
+        "na" => "NAM",
         // Oceanía
-        "au" => "AUS", "nz" => "NZL", "pg" => "PNG", "fj" => "FJI",
+        "au" => "AUS",
+        "nz" => "NZL",
+        "pg" => "PNG",
+        "fj" => "FJI",
         "global" | "world" => "WLD",
         _ => return None,
     })
@@ -626,9 +780,7 @@ fn pct_numbers(s: &str) -> Vec<f64> {
         if b[i].is_ascii_digit() {
             let start = i;
             let mut seen_sep = false;
-            while i < b.len()
-                && (b[i].is_ascii_digit() || b[i] == b'.' || b[i] == b',')
-            {
+            while i < b.len() && (b[i].is_ascii_digit() || b[i] == b'.' || b[i] == b',') {
                 if b[i] == b'.' || b[i] == b',' {
                     if seen_sep {
                         break;
@@ -1135,8 +1287,8 @@ async fn national_series(country: Option<&str>, spec: &StatSpec) -> Option<Natio
     // SP01 = INPC índice → se convierte a variación interanual como CPI-U.
     // Sin token configurado → None → cae a World Bank.
     if cc == "mx" && is_inflation {
-        let series_id = std::env::var("BYEBUT_MX_BANXICO_SERIES")
-            .unwrap_or_else(|_| "SP01".to_string());
+        let series_id =
+            std::env::var("BYEBUT_MX_BANXICO_SERIES").unwrap_or_else(|_| "SP01".to_string());
         let raw = banxico_sie_series(series_id.trim()).await;
         let mut points: Vec<(String, f64)> = Vec::new();
         for i in 12..raw.len() {
@@ -1162,8 +1314,8 @@ async fn national_series(country: Option<&str>, spec: &StatSpec) -> Option<Natio
     // env BYEBUT_CL_APIUSER/BYEBUT_CL_APIPASS). G073.IPC.V12.2023.M ya
     // devuelve la variación anual directamente. Sin credenciales → World Bank.
     if cc == "cl" && is_inflation {
-        let series_id = std::env::var("BYEBUT_CL_SERIES")
-            .unwrap_or_else(|_| "G073.IPC.V12.2023.M".to_string());
+        let series_id =
+            std::env::var("BYEBUT_CL_SERIES").unwrap_or_else(|_| "G073.IPC.V12.2023.M".to_string());
         let points = bcentral_chile_series(series_id.trim()).await;
         if points.is_empty() {
             return None;
@@ -1171,7 +1323,9 @@ async fn national_series(country: Option<&str>, spec: &StatSpec) -> Option<Natio
         return Some(NationalSeries {
             points,
             source: "Banco Central de Chile (API Siete)",
-            url: "https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/documentacion_en.html".into(),
+            url:
+                "https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/documentacion_en.html"
+                    .into(),
             label: "inflación IPC variación anual (BCCh)",
             unit: "% interanual",
         });
@@ -1207,14 +1361,38 @@ async fn national_series(country: Option<&str>, spec: &StatSpec) -> Option<Natio
 /// Islandia/Liechtenstein/Noruega + UK y Turquía). None → sin cobertura.
 fn eurostat_geo(country: &str) -> Option<&'static str> {
     Some(match country {
-        "at" => "AT", "be" => "BE", "bg" => "BG", "hr" => "HR", "cy" => "CY",
-        "cz" => "CZ", "dk" => "DK", "ee" => "EE", "fi" => "FI", "fr" => "FR",
-        "de" => "DE", "gr" => "EL", "hu" => "HU", "ie" => "IE", "it" => "IT",
-        "lv" => "LV", "lt" => "LT", "lu" => "LU", "mt" => "MT", "nl" => "NL",
-        "pl" => "PL", "pt" => "PT", "ro" => "RO", "sk" => "SK", "si" => "SI",
-        "es" => "ES", "se" => "SE",
-        "is" => "IS", "li" => "LI", "no" => "NO",
-        "gb" | "uk" => "UK", "tr" => "TR",
+        "at" => "AT",
+        "be" => "BE",
+        "bg" => "BG",
+        "hr" => "HR",
+        "cy" => "CY",
+        "cz" => "CZ",
+        "dk" => "DK",
+        "ee" => "EE",
+        "fi" => "FI",
+        "fr" => "FR",
+        "de" => "DE",
+        "gr" => "EL",
+        "hu" => "HU",
+        "ie" => "IE",
+        "it" => "IT",
+        "lv" => "LV",
+        "lt" => "LT",
+        "lu" => "LU",
+        "mt" => "MT",
+        "nl" => "NL",
+        "pl" => "PL",
+        "pt" => "PT",
+        "ro" => "RO",
+        "sk" => "SK",
+        "si" => "SI",
+        "es" => "ES",
+        "se" => "SE",
+        "is" => "IS",
+        "li" => "LI",
+        "no" => "NO",
+        "gb" | "uk" => "UK",
+        "tr" => "TR",
         _ => return None,
     })
 }
@@ -1324,7 +1502,8 @@ fn detect_claim_country(claim: &str) -> Option<&'static str> {
     const MAP: &[(&str, &str)] = &[
         // LatAm
         ("argentina", "ar"),
-        ("brasil", "br"), ("brazil", "br"),
+        ("brasil", "br"),
+        ("brazil", "br"),
         ("uruguay", "uy"),
         ("chile", "cl"),
         ("mexico", "mx"),
@@ -1336,7 +1515,8 @@ fn detect_claim_country(claim: &str) -> Option<&'static str> {
         ("venezuela", "ve"),
         ("costa rica", "cr"),
         ("panama", "pa"),
-        ("republica dominicana", "do"), ("dominicana", "do"),
+        ("republica dominicana", "do"),
+        ("dominicana", "do"),
         ("guatemala", "gt"),
         ("honduras", "hn"),
         ("el salvador", "sv"),
@@ -1349,43 +1529,84 @@ fn detect_claim_country(claim: &str) -> Option<&'static str> {
         ("guyana", "gy"),
         ("suriname", "sr"),
         // Norteamérica
-        ("estados unidos", "us"), ("united states", "us"), ("eeuu", "us"), ("usa", "us"), ("u.s.", "us"),
+        ("estados unidos", "us"),
+        ("united states", "us"),
+        ("eeuu", "us"),
+        ("usa", "us"),
+        ("u.s.", "us"),
         ("canada", "ca"),
         // Europa
-        ("reino unido", "gb"), ("united kingdom", "gb"), ("uk", "gb"), ("inglaterra", "gb"), ("britain", "gb"), ("britanico", "gb"),
-        ("francia", "fr"), ("france", "fr"),
-        ("alemania", "de"), ("germany", "de"),
-        ("italia", "it"), ("italy", "it"),
-        ("espana", "es"), ("spain", "es"),
+        ("reino unido", "gb"),
+        ("united kingdom", "gb"),
+        ("uk", "gb"),
+        ("inglaterra", "gb"),
+        ("britain", "gb"),
+        ("britanico", "gb"),
+        ("francia", "fr"),
+        ("france", "fr"),
+        ("alemania", "de"),
+        ("germany", "de"),
+        ("italia", "it"),
+        ("italy", "it"),
+        ("espana", "es"),
+        ("spain", "es"),
         ("portugal", "pt"),
-        ("paises bajos", "nl"), ("holanda", "nl"), ("netherlands", "nl"),
-        ("belgica", "be"), ("belgium", "be"),
+        ("paises bajos", "nl"),
+        ("holanda", "nl"),
+        ("netherlands", "nl"),
+        ("belgica", "be"),
+        ("belgium", "be"),
         ("austria", "at"),
-        ("suecia", "se"), ("sweden", "se"),
-        ("noruega", "no"), ("norway", "no"),
-        ("dinamarca", "dk"), ("denmark", "dk"),
-        ("finlandia", "fi"), ("finland", "fi"),
-        ("polonia", "pl"), ("poland", "pl"),
-        ("republica checa", "cz"), ("chequia", "cz"), ("czech", "cz"),
-        ("irlanda", "ie"), ("ireland", "ie"),
-        ("grecia", "gr"), ("greece", "gr"),
-        ("hungria", "hu"), ("hungary", "hu"),
-        ("rumania", "ro"), ("romania", "ro"),
+        ("suecia", "se"),
+        ("sweden", "se"),
+        ("noruega", "no"),
+        ("norway", "no"),
+        ("dinamarca", "dk"),
+        ("denmark", "dk"),
+        ("finlandia", "fi"),
+        ("finland", "fi"),
+        ("polonia", "pl"),
+        ("poland", "pl"),
+        ("republica checa", "cz"),
+        ("chequia", "cz"),
+        ("czech", "cz"),
+        ("irlanda", "ie"),
+        ("ireland", "ie"),
+        ("grecia", "gr"),
+        ("greece", "gr"),
+        ("hungria", "hu"),
+        ("hungary", "hu"),
+        ("rumania", "ro"),
+        ("romania", "ro"),
         ("bulgaria", "bg"),
-        ("croacia", "hr"), ("croatia", "hr"),
-        ("eslovaquia", "sk"), ("slovakia", "sk"),
-        ("eslovenia", "si"), ("slovenia", "si"),
-        ("lituania", "lt"), ("lithuania", "lt"),
-        ("letonia", "lv"), ("latvia", "lv"),
+        ("croacia", "hr"),
+        ("croatia", "hr"),
+        ("eslovaquia", "sk"),
+        ("slovakia", "sk"),
+        ("eslovenia", "si"),
+        ("slovenia", "si"),
+        ("lituania", "lt"),
+        ("lithuania", "lt"),
+        ("letonia", "lv"),
+        ("latvia", "lv"),
         ("estonia", "ee"),
-        ("luxemburgo", "lu"), ("luxembourg", "lu"),
+        ("luxemburgo", "lu"),
+        ("luxembourg", "lu"),
         ("malta", "mt"),
-        ("chipre", "cy"), ("cyprus", "cy"),
-        ("islandia", "is"), ("iceland", "is"),
-        ("suiza", "ch"), ("switzerland", "ch"), ("suisse", "ch"),
-        ("ucrania", "ua"), ("ukraine", "ua"),
-        ("turquia", "tr"), ("turkey", "tr"), ("turkiye", "tr"),
-        ("rusia", "ru"), ("russia", "ru"),
+        ("chipre", "cy"),
+        ("cyprus", "cy"),
+        ("islandia", "is"),
+        ("iceland", "is"),
+        ("suiza", "ch"),
+        ("switzerland", "ch"),
+        ("suisse", "ch"),
+        ("ucrania", "ua"),
+        ("ukraine", "ua"),
+        ("turquia", "tr"),
+        ("turkey", "tr"),
+        ("turkiye", "tr"),
+        ("rusia", "ru"),
+        ("russia", "ru"),
         ("albania", "al"),
         ("serbia", "rs"),
         ("bosnia", "ba"),
@@ -1395,67 +1616,100 @@ fn detect_claim_country(claim: &str) -> Option<&'static str> {
         ("georgia", "ge"),
         // Asia
         ("china", "cn"),
-        ("japon", "jp"), ("japan", "jp"),
-        ("corea del sur", "kr"), ("south korea", "kr"), ("corea", "kr"),
-        ("corea del norte", "kp"), ("north korea", "kp"),
-        ("india", "in"), ("hindustan", "in"),
+        ("japon", "jp"),
+        ("japan", "jp"),
+        ("corea del sur", "kr"),
+        ("south korea", "kr"),
+        ("corea", "kr"),
+        ("corea del norte", "kp"),
+        ("north korea", "kp"),
+        ("india", "in"),
+        ("hindustan", "in"),
         ("indonesia", "id"),
-        ("malasia", "my"), ("malaysia", "my"),
-        ("singapur", "sg"), ("singapore", "sg"),
-        ("tailandia", "th"), ("thailand", "th"),
+        ("malasia", "my"),
+        ("malaysia", "my"),
+        ("singapur", "sg"),
+        ("singapore", "sg"),
+        ("tailandia", "th"),
+        ("thailand", "th"),
         ("vietnam", "vn"),
-        ("filipinas", "ph"), ("philippines", "ph"),
+        ("filipinas", "ph"),
+        ("philippines", "ph"),
         ("pakistan", "pk"),
         ("bangladesh", "bd"),
         ("sri lanka", "lk"),
-        ("kazajistan", "kz"), ("kazakhstan", "kz"),
+        ("kazajistan", "kz"),
+        ("kazakhstan", "kz"),
         ("uzbekistan", "uz"),
         ("armenia", "am"),
         ("azerbaiyan", "az"),
-        ("arabia saudita", "sa"), ("saudi arabia", "sa"), ("saudi", "sa"),
-        ("emiratos arabes", "ae"), ("uae", "ae"), ("emirates", "ae"),
+        ("arabia saudita", "sa"),
+        ("saudi arabia", "sa"),
+        ("saudi", "sa"),
+        ("emiratos arabes", "ae"),
+        ("uae", "ae"),
+        ("emirates", "ae"),
         ("qatar", "qa"),
         ("kuwait", "kw"),
-        ("barein", "bh"), ("bahrain", "bh"),
-        ("omam", "om"), ("oman", "om"),
-        ("jordania", "jo"), ("jordan", "jo"),
+        ("barein", "bh"),
+        ("bahrain", "bh"),
+        ("omam", "om"),
+        ("oman", "om"),
+        ("jordania", "jo"),
+        ("jordan", "jo"),
         ("israel", "il"),
-        ("libano", "lb"), ("lebanon", "lb"),
-        ("irak", "iq"), ("iraq", "iq"),
+        ("libano", "lb"),
+        ("lebanon", "lb"),
+        ("irak", "iq"),
+        ("iraq", "iq"),
         ("iran", "ir"),
-        ("afganistan", "af"), ("afghanistan", "af"),
+        ("afganistan", "af"),
+        ("afghanistan", "af"),
         ("myanmar", "mm"),
-        ("camboya", "kh"), ("cambodia", "kh"),
+        ("camboya", "kh"),
+        ("cambodia", "kh"),
         ("laos", "la"),
         ("mongolia", "mn"),
         ("nepal", "np"),
-        ("maldivas", "mv"), ("maldives", "mv"),
+        ("maldivas", "mv"),
+        ("maldives", "mv"),
         // África
-        ("sudafrica", "za"), ("south africa", "za"),
+        ("sudafrica", "za"),
+        ("south africa", "za"),
         ("nigeria", "ng"),
-        ("kenia", "ke"), ("kenya", "ke"),
-        ("egipto", "eg"), ("egypt", "eg"),
-        ("etiopia", "et"), ("ethiopia", "et"),
-        ("marruecos", "ma"), ("morocco", "ma"),
-        ("argelia", "dz"), ("algeria", "dz"),
+        ("kenia", "ke"),
+        ("kenya", "ke"),
+        ("egipto", "eg"),
+        ("egypt", "eg"),
+        ("etiopia", "et"),
+        ("ethiopia", "et"),
+        ("marruecos", "ma"),
+        ("morocco", "ma"),
+        ("argelia", "dz"),
+        ("algeria", "dz"),
         ("tunisia", "tn"),
         ("angola", "ao"),
         ("mozambique", "mz"),
-        ("costa de marfil", "ci"), ("ivory coast", "ci"),
+        ("costa de marfil", "ci"),
+        ("ivory coast", "ci"),
         ("senegal", "sn"),
         ("ghana", "gh"),
         ("tanzania", "tz"),
         ("uganda", "ug"),
-        ("ruanda", "rw"), ("rwanda", "rw"),
-        ("zimbabue", "zw"), ("zimbabwe", "zw"),
+        ("ruanda", "rw"),
+        ("rwanda", "rw"),
+        ("zimbabue", "zw"),
+        ("zimbabwe", "zw"),
         ("zambia", "zm"),
         ("botswana", "bw"),
         ("namibia", "na"),
         // Oceanía
         ("australia", "au"),
-        ("nueva zelanda", "nz"), ("new zealand", "nz"),
+        ("nueva zelanda", "nz"),
+        ("new zealand", "nz"),
         ("papua nueva guinea", "pg"),
-        ("fiyi", "fj"), ("fiji", "fj"),
+        ("fiyi", "fj"),
+        ("fiji", "fj"),
     ];
     MAP.iter()
         .find(|(name, _)| folded.contains(name))
@@ -1798,8 +2052,7 @@ fn score_claim(
         (ClaimVerdict::InsufficientEvidence, 0.0)
     } else if !numeric_gate {
         notes.push(
-            "Claim numérico: las fuentes mencionan el tema pero no confirman el dato"
-                .to_string(),
+            "Claim numérico: las fuentes mencionan el tema pero no confirman el dato".to_string(),
         );
         (ClaimVerdict::InsufficientEvidence, 0.3)
     } else if matched_sources >= 2 && total_overlap / matched_sources as f64 >= 0.34 {
@@ -2060,8 +2313,8 @@ mod tests {
 
     #[test]
     fn detect_stat_claim_finds_inflation() {
-        let (spec, val, year) =
-            detect_stat_claim("La inflación interanual fue 9.8% en 2025").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let (spec, val, year) = detect_stat_claim("La inflación interanual fue 9.8% en 2025")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(spec.code, "FP.CPI.TOTL.ZG");
         assert_eq!(val, Some(9.8));
         assert_eq!(year, Some(2025));

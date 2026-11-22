@@ -8,8 +8,10 @@ salida **schema.org ClaimReview** lista para SEO.
 - **Endpoint**: `POST /api/v1/factcheck`
 - **Auth**: `Authorization: Bearer <key>` o header `x-api-key` (si el server
   tiene keys configuradas). Sin keys = abierto (dev).
-- **Planes**: `free` 10 req/día · `pro` 1000/día · `enterprise` ilimitado.
-- **Rate limit**: por minuto configurable (`BYEBUT_FACTCHECK_RATE_PER_MIN`).
+- **Planes**: `free` 10 req/día · `pro` 1000/día · `business` 10K/día ·
+  `enterprise` ilimitado · `credits` pay-per-use (wallet, sin límite diario).
+- **Rate limit**: por minuto configurable (`BYEBUT_FACTCHECK_RATE_PER_MIN`;
+  keys `credits` usan `BYEBUT_FACTCHECK_CREDITS_RATE_PER_MIN`, default 10).
 - **Cobertura**: ~110 países, detección automática por claim (es/en).
 
 ## Request
@@ -130,14 +132,54 @@ for c in report["claims"]:
 
 ## Otros endpoints
 
-| Método | Ruta                                 | Descripción                |
-| ------ | ------------------------------------ | -------------------------- |
-| GET    | `/api/v1/factcheck`                  | Esta documentación (JSON)  |
-| GET    | `/api/v1/factcheck/health`           | Estado del servicio        |
-| GET    | `/api/v1/factcheck/usage`            | Consumo por API key (auth) |
-| POST   | `/api/v1/factcheck/admin/keys`       | Emitir key (admin)         |
-| GET    | `/api/v1/factcheck/admin/keys`       | Listar keys (admin)        |
-| DELETE | `/api/v1/factcheck/admin/keys/{key}` | Revocar key (admin)        |
+| Método | Ruta                                          | Descripción                              |
+| ------ | --------------------------------------------- | ---------------------------------------- |
+| GET    | `/api/v1/factcheck`                           | Esta documentación (JSON)                |
+| GET    | `/api/v1/factcheck/health`                    | Estado del servicio                      |
+| GET    | `/api/v1/factcheck/usage`                     | Consumo por API key (auth)               |
+| GET    | `/api/v1/factcheck/metrics`                   | Métricas de producto (auth) — ver abajo  |
+| POST   | `/api/v1/factcheck/admin/keys`                | Emitir key (admin)                       |
+| GET    | `/api/v1/factcheck/admin/keys`                | Listar keys (admin)                      |
+| DELETE | `/api/v1/factcheck/admin/keys/{key}`          | Revocar key (admin)                      |
+| GET    | `/api/v1/factcheck/wallet`                    | Saldo + ledger de créditos (auth)        |
+| POST   | `/api/v1/factcheck/admin/wallet/grant`        | Ajuste manual de créditos (admin)        |
+| POST   | `/api/v1/factcheck/admin/billing-events`      | Eventos de billing Express→sidecar (adm) |
+
+## Métricas de producto (`GET /metrics`)
+
+Requiere una API key válida (mismo auth que `/usage`). Devuelve:
+
+- `totals` — requests, claims, sources, latencia media, `persisted`.
+- `latency_percentiles_ms` — p50/p95/p99 de `verify_claims` (nearest-rank).
+- `activated_keys` — keys con ≥1 request (activación).
+- `by_key[]` — requests, claims, latencia media, first/last seen por key+plan.
+- `billing` — embudo de conversión desde `fc_subscriptions`:
+  `checkouts_pending`, `paid`, `cancelled_or_refunded`, `conversion_rate_pct`.
+- `quality` — distribución de veredictos + `avg_confidence` +
+  `insufficient_evidence_pct`. **Honesto**: es distribución observada, NO
+  ground-truth precision (no hay dataset etiquetado aún).
+- `credits` — economía del wallet (`credits_summary`): `credits_sold`,
+  `credits_consumed`, `credits_refunded_debit`, `credits_granted_adjusted`,
+  `outstanding_credits_liability` (pasivo prepago), `low_balance_keys`,
+  `negative_balance_keys` (chargebacks pendientes), `low_balance_threshold`.
+
+Los eventos de billing los emite Express (fuente de verdad del dinero):
+checkout → `event:"checkout"`, webhook MP approved → `"paid"` (con `api_key`),
+refunded/cancelled → `"cancelled"|"refunded"`. Body:
+`{external_reference, event, plan?, api_key?, payment_id?, amount?, currency?, payer_email?, credits?}`.
+
+Eventos de créditos (packs pay-per-use): `credits_checkout` →
+`credits_purchase` (con `api_key` + `credits`) → `credits_refunded`.
+Todos idempotentes por `external_reference` en el ledger.
+
+## Battery / learning
+
+Cada claim verificado se graba fire-and-forget en
+`.agents/training/canonical/self_generated/factcheck_learning.jsonl`
+(domain `factcheck`, source `agent:factcheck-sidecar`): query = claim,
+output = veredicto + confianza + evidencia, metadata = request_id, plan,
+country, mode, latency_ms. Dedup por `fc_<request_id>_<idx>`. Nunca bloquea
+ni rompe la respuesta del fact-check.
 
 ## Persistencia y administración de keys
 
@@ -174,29 +216,100 @@ Si `BYEBUT_FACTCHECK_ADMIN_KEY` no está seteada, los endpoints admin
 responden 403 (deshabilitados). Si la DB no abre, el servicio degrada a modo
 memoria sin romperse.
 
-## Billing (Mercado Pago)
+## Billing (Mercado Pago) — arquitectura vigente
 
-| Método | Ruta                                 | Descripción                                      |
-| ------ | ------------------------------------ | ------------------------------------------------ |
-| GET    | `/api/v1/factcheck/billing/plans`    | Precios públicos (público)                       |
-| POST   | `/api/v1/factcheck/billing/checkout` | Crea preferencia MP → `checkout_url`             |
-| POST   | `/api/v1/factcheck/billing/webhook`  | Callback de MP → activa la key al confirmar pago |
+**La fuente de verdad del dinero es Express (:3002), no el sidecar.**
 
-**Flujo**: `checkout {plan:"pro"|"business", email?}` → devuelve
-`api_key` dedicada + `checkout_url` de MP → el cliente paga → MP llama al
-webhook → verificamos el pago contra la API de MP (nunca confiamos en el
-payload solo) → si `approved`, la key se activa con el plan en caliente.
+- Checkout: `POST /api/v1/factcheck/billing/checkout` (Express,
+  `server/routes/factcheckBilling.ts`) → preapproval plan mensual en MP con
+  `external_reference = fcsub_<plan>_<userId>_<rand>` → `checkout_url`.
+- Webhook: `POST /api/payments/webhook` (Express, firma MP verificada) →
+  `fcsub_*` approved → `provisionFactCheckKey` → `POST
+  /api/v1/factcheck/admin/keys` (sidecar) + `factcheck_key_owners` (Supabase);
+  refunded/cancelled → revocación. Además emite `billing-events` al sidecar
+  para el embudo de conversión.
+- El sidecar NO procesa pagos: solo emite/revoca keys (admin API) y registra
+  métricas. El módulo `factcheck_billing.rs` (checkout preference única) está
+  **desmontado** en `main.rs` — era un flujo legacy contradictorio.
 
-**Precios** (config `BYEBUT_BILLING_CURRENCY`, default USD):
-`pro` $49/mes (1.000 req/día) · `business` $299/mes (10.000 req/día).
+**Precios**: `pro` $49/mes (1.000 req/día) · `business` $299/mes
+(10.000 req/día) · `free` 10 req/día · `enterprise` a convenir.
 
-**Env necesario para cobrar**:
+## Créditos pay-per-use (plan `credits`, O2)
 
-- `BYEBUT_MP_ACCESS_TOKEN` — Access Token de Mercado Pago (prod o test).
-- `BYEBUT_PUBLIC_URL` — dominio público (para `notification_url` de MP).
+Modelo prepago por uso, coexistente con las suscripciones (que no cambian).
+Implementado y verificado E2E; **no habilitado comercialmente** hasta que se
+active el checkout en producción.
 
-Sin token, checkout/webhook responden `503 billing_not_configured`.
-Las suscripciones quedan en `fc_subscriptions` (SQLite): pending → paid.
+**Tarifa**: `BYEBUT_FACTCHECK_CREDITS_PER_CLAIM` créditos por claim
+verificado (default **1**; `BYEBUT_FACTCHECK_CREDITS_PER_CLAIM_LLM` para
+`mode:"llm"`). TODO veredicto cobra — incluido `insufficient_evidence`,
+porque el cómputo se gastó igual. La reserva es `claims × tarifa` **antes**
+de verificar; si se verifican menos claims, la diferencia se reembolsa
+(`refund_consume`). Sin saldo → `402 insufficient_credits` con
+`credits_required`/`credits_balance`.
+
+**Wallet**: ledger append-only `fc_wallet_ledger` (SQLite). Saldo =
+`SUM(delta)`; cada movimiento guarda `reason` (`purchase`, `consume`,
+`refund_consume`, `refund_debit`, `grant`, `adjust`), `ref`,
+`payment_id` y `balance_after`. Idempotencia por índice único
+`(ref, reason)` — webhooks duplicados no duplican movimientos.
+
+**Packs** (server-side, catálogo en `factcheckKeyService.ts`, override
+`BYEBUT_FC_CREDIT_PACKS` JSON): `starter` 500cr/$10 · `growth` 2500cr/$40 ·
+`scale` 10000cr/$120 USD.
+
+**Checkout**: `POST /api/v1/factcheck/billing/credits/checkout {pack}`
+(Express, auth) → preference MP de pago único →
+`external_reference = fccred_<pack>_<userId>_<rand>` → webhook `payment`
+approved **+ monto validado contra el pack** → `credits_purchase` al
+sidecar → acredita la wallet de la key `credits` del usuario
+(provisionada on-demand). `refunded`/`charged_back` → `credits_refunded`
+→ débito compensatorio; si el saldo queda negativo, el uso queda bloqueado
+hasta regularizar.
+
+**Endpoints de usuario (Express, auth de sesión)**:
+- `GET /api/v1/factcheck/billing/credits/packs` — catálogo de packs.
+- `GET /api/v1/factcheck-keys/credits/wallet` — saldo del usuario sin
+  exponer la API key (resuelve la key `credits` interna y proxea al
+  sidecar). `has_key:false` si aún no compró.
+- UI: sección "Packs de créditos" en `landing-next/src/app/factcheck/
+  FactCheckLanding.tsx` (precios) — muestra saldo si está logueado y
+  redirige a MP checkout.
+
+**Endpoints**:
+- `GET /api/v1/factcheck/wallet` — saldo, flag `low_balance`/`negative_balance`,
+  últimos 25 movimientos del ledger, tarifa vigente. La key se autentica a
+  sí misma; admin puede consultar otra con `?api_key=`.
+- `POST /api/v1/factcheck/admin/wallet/grant` — ajuste manual
+  `{api_key, credits(±), reason, ref}`; idempotente por `ref`.
+
+**Políticas**: créditos **no vencen** (no hay rollover porque no hay
+período — son packs únicos). Overage de suscripciones:
+`BYEBUT_FACTCHECK_CREDITS_OVERAGE=on` permite que una key `pro`/`business`
+que llegó a su cap diario siga consumiendo del wallet; default **off**
+(suscripción y wallet coexisten sin mezclarse).
+
+**Anti-abuso (P4)**: rate limit propio `BYEBUT_FACTCHECK_CREDITS_RATE_PER_MIN`
+(default 10 req/min — más estricto que el global), débito previo
+(reserva) que impide overspend concurrente, alerta `tracing::warn` +
+`low_balance_keys`/`negative_balance_keys` en `/metrics` cuando el saldo
+baja de `BYEBUT_FACTCHECK_CREDITS_LOW_BALANCE` (default 10).
+
+**Caveats honestos**: el pipeline webhook→wallet está verificado
+end-to-end en modo simulación (Express temporal + webhook firmado +
+Supabase real + sidecar) — pendiente solo el cobro real de MP productivo.
+`charged_back` de MP se mapea a `refunded`. La validación de monto es
+estricta en USD; si MP liquida en otra moneda hay que revisar la config
+del pack. Migración `20261123000004` extiende el CHECK de
+`factcheck_key_owners.plan` con `'credits'` (aplicada a Supabase remoto).
+
+## Bot WhatsApp/Telegram
+
+Existe un bot de mensajería que consume este API para el usuario final
+(verificar forwards virales). Webhooks en Express `:3002`
+(`POST /api/v1/bots/whatsapp`, `POST /api/v1/bots/telegram`), cuota gratis
+diaria + upsell. Doc completa: `docs/FACTCHECK_BOT.md`.
 
 ## Notas honestas
 

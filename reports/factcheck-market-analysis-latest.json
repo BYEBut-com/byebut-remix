@@ -1,0 +1,206 @@
+{
+  "generated_at": "2026-11-22",
+  "scope": "ByeBut FactCheck API — posicionamiento, competencia y opciones de mercado no cubiertas",
+  "methodology": "web_search directo (precios/páginas públicas de vendors) + research service :8087. Sin datos propietarios; cifras de mercado son estimaciones de terceros con distinta confiabilidad.",
+  "market_size": {
+    "fact_checking_ai": {
+      "value_2024_usd_b": 1.52,
+      "forecast_2033_usd_b": 13.6,
+      "cagr_pct": 24.8,
+      "source": "Growth Market Reports (estimación, confiabilidad media)",
+      "caveat": "Cifra de un solo informe de mercado; tratar como orden de magnitud, no como verdad."
+    },
+    "media_monitoring_adjacent": {
+      "value_2025_usd_b": 5.4,
+      "forecast_2031_usd_b": 10.09,
+      "cagr_pct": 11.0,
+      "source": "Mordor Intelligence"
+    },
+    "takeaway": "El fact-checking automatizado es una categoría chica pero de crecimiento rápido; el mercado adyacente grande es media monitoring / verificación de contenido AI."
+  },
+  "competitors": [
+    {
+      "name": "Factare",
+      "url": "https://factare.com/api",
+      "type": "API B2B fact-checking",
+      "pricing": "No público (demo)",
+      "strengths": ["async+webhooks", "GDPR/EU residency", "score MFS 0-100", "fuentes por tiers T1-T8", "6 modos incl. prebunking/YouTube/social/imagen"],
+      "overlap": "ALTO — es el competidor más parecido: API REST, veredicto+confianza+evidencia, webhooks"
+    },
+    {
+      "name": "Webcite",
+      "url": "https://webcite.co",
+      "type": "API verificación end-to-end",
+      "pricing": "Free 50cr/mo · $20/mo 500cr · enterprise custom",
+      "strengths": ["40+ idiomas", "respuestas <2s", "veredictos supported/contradicted/insufficient (idéntico a ByeBut)", "modelo por créditos"],
+      "overlap": "ALTO — mismo set de veredictos, pricing por créditos más flexible que suscripción"
+    },
+    {
+      "name": "Factiverse",
+      "type": "Enterprise verifying",
+      "pricing": "Custom enterprise",
+      "strengths": ["140+ idiomas", "newsrooms enterprise"],
+      "overlap": "MEDIO — enterprise/multilingüe"
+    },
+    {
+      "name": "Originality.ai",
+      "pricing": "$30 one-time o $12.95/mo",
+      "strengths": ["content+fact checker", "barato"],
+      "overlap": "MEDIO — más content detection que fact-checking puro"
+    },
+    {
+      "name": "Google Fact Check Tools API",
+      "pricing": "Gratis",
+      "strengths": ["gratis", "ClaimReview schema"],
+      "weaknesses": ["solo busca verificaciones existentes, NO verifica"],
+      "overlap": "BAJO como competidor, ALTO como dependencia potencial (ByeBut ya emite ClaimReview)"
+    },
+    {
+      "name": "Full Fact AI",
+      "url": "https://fullfact.org/services",
+      "type": "Nonprofit tools",
+      "pricing": "Custom (licencia)",
+      "strengths": ["45+ orgs en 30 países", "EN/FR/AR", "NO da veredictos AI: rutea a humanos (postura ética)"],
+      "overlap": "MEDIO — modelo humano-en-el-loop vs ByeBut autónomo"
+    },
+    {
+      "name": "Logically",
+      "status": "QUEBRÓ (administration julio 2025)",
+      "note": "Evidencia de que el mercado puramente 'fact-checking media' es difícil de monetizar; pivotaron/vendieron assets. Lección: el wedge está en infraestructura/API, no en newsroom."
+    },
+    {
+      "name": "ClaimBuster",
+      "status": "MUERTO (API 404/nginx)",
+      "note": "Herramienta académica abandonada."
+    },
+    {
+      "name": "Lenz",
+      "url": "https://lenz.io",
+      "type": "Hallucination detection API para AI product teams",
+      "strengths": ["check vs fuentes públicas independientes del modelo", "veredicto+score+sources+reasoning estructurado"],
+      "overlap": "ALTO en el caso de uso 'verificar output de LLM'"
+    },
+    {
+      "name": "Wauldo",
+      "url": "https://wauldo.com",
+      "type": "Verification layer para agentes LLM",
+      "strengths": ["support_score 0-1", "per-claim citations", "modos lexical/hybrid/semantic", "source_context grounding"],
+      "overlap": "ALTO — apunta a agentes/RAG, no a medios"
+    },
+    {
+      "name": "Factagora",
+      "url": "https://factagora.com",
+      "type": "Fact verification API credit-based",
+      "pricing": "$0.0067-0.010/credit (fact checker=2cr, fact search=1cr, deep research=2cr)",
+      "strengths": ["pay-per-use", "claim detection+fact checker+evidence finder+deep research+causality graph", "200 welcome credits"],
+      "overlap": "ALTO — pricing por créditos es el modelo a evaluar"
+    },
+    {
+      "name": "Argus (trustscale.ai)",
+      "type": "Detect/Observe API + MCP server",
+      "strengths": ["MCP para agentes", "quality report agregado por rango de fechas"],
+      "overlap": "MEDIO — el MCP es un diferencial de distribución"
+    },
+    {
+      "name": "Tensalis",
+      "type": "Enterprise hallucination detection",
+      "strengths": ["pipeline 5 capas", "auto-corrección quirúrgica", "audit ledger hash-chained"],
+      "overlap": "MEDIO — enterprise/regulated"
+    }
+  ],
+  "trends": [
+    "El caso de uso que más crece NO es verificar noticias de medios, sino verificar output de LLMs/agentes/RAG antes de publicar (hallucination checking).",
+    "Pricing migra de suscripción fija a créditos/pay-per-use para developers (Webcite, Factagora).",
+    "Veredictos honestos 'insufficient_evidence/unverifiable' se normalizan como categoría de primera clase (ByeBut ya lo tiene).",
+    "Provenance/explicabilidad: fuentes por tiers, reasoning trace, audit ledger — cada vez más exigido en enterprise.",
+    "Multimodal (imagen/video/audio) y monitoreo continuo son los frentes enterprise; texto-only queda para el segmento dev/API.",
+    "Postura ética en tensión: Full Fact rutea a humanos; APIs puramente autónomas compiten en velocidad/costo."
+  ],
+  "gaps_byebut": [
+    "Sin posicionamiento explícito como 'verification layer for AI agents/RAG' — el caso de uso más caliente del mercado.",
+    "Pricing solo suscripción mensual fija; la competencia cobra por crédito/request.",
+    "Sin score cuantificado de confiabilidad del documento completo (solo veredicto+confidence por claim).",
+    "Sin monitoreo continuo con alertas de claims recurrentes (webhook existe pero no hay dashboard ni claim-tracking).",
+    "Sin soporte multimodal (imagen/video/transcripción).",
+    "Sin MCP/tool exposure para que otros agentes consuman FactCheck.",
+    "Sin dataset de ground truth → no se puede prometer precision (honesto, pero es desventaja competitiva declarable).",
+    "ClaimReview se emite pero no hay directorio público indexable (Google FC Tools solo busca los suyos)."
+  ],
+  "opportunities": [
+    {
+      "id": "O1",
+      "title": "FactCheck como capa de verificación para agentes IA (RAG/LLM output)",
+      "why": "Es el segmento donde más capital fluye (Wauldo, Lenz, Tensalis, Argus). ByeBut ya tiene el motor; falta el packaging: endpoint /v1/fact-check con source_context grounding + score 0-1 + salida MCP.",
+      "effort": "Medio — reutiliza verify_claims; agregar grounding opcional y tool MCP.",
+      "impact": "Alto — abre el mercado 'AI safety/verification' que paga enterprise."
+    },
+    {
+      "id": "O2",
+      "title": "Modelo por créditos además de suscripción",
+      "why": "Webcite ($20/500cr) y Factagora ($0.007/cr) demuestran que developers prefieren pay-per-use. ByeBut ya mide requests/claims en fc_metrics → billing por crédito es trivial de implementar sobre la misma data.",
+      "effort": "Bajo-Medio — nueva tabla de créditos o reutilizar fc_usage_daily como wallet.",
+      "impact": "Alto — reduce fricción de adopción dev/self-serve."
+    },
+    {
+      "id": "O3",
+      "title": "Monitoreo continuo con claim-tracking y alertas",
+      "why": "webhook_url ya existe. Falta: registry de claims vigilados, re-verificación programada, alerta cuando un claim 'contradicted' resurge en nuevos textos. Full Fact cobra licencia por esto.",
+      "effort": "Medio — scheduler + tabla fc_watchlist + notificaciones.",
+      "impact": "Medio-Alto — convierte API transaccional en producto de suscripción real."
+    },
+    {
+      "id": "O4",
+      "title": "Score de confiabilidad de documento (0-100) + provenance tiers",
+      "why": "Factare (MFS) y Wauldo (support_score) muestran que un número agregado es lo que el cliente quiere mostrar. ByeBut tiene por-claim; un rollup por documento es barato de calcular.",
+      "effort": "Bajo — agregar agregación en el handler.",
+      "impact": "Medio — mejora el valor percibido del reporte."
+    },
+    {
+      "id": "O5",
+      "title": "MCP server / tool para agentes",
+      "why": "Argus ya expone fact-check como MCP tool. El swarm de ByeBut y agentes de terceros consumen tools MCP — es distribución gratis hacia el ecosistema agente.",
+      "effort": "Medio — wrapper MCP sobre /api/v1/factcheck.",
+      "impact": "Medio-Alto — encaja con la tesis 'agentes verifican antes de actuar'."
+    },
+    {
+      "id": "O6",
+      "title": "Verticales regulados/compliance (salud, finanzas, govtech)",
+      "why": "Fuentes oficiales soberanas ya son fortaleza (UY/AR/BR/US/UE/World Bank). Compliance de claims en contenido regulado es un caso B2B pago (Tensalis/Argus enterprise).",
+      "effort": "Medio — empaquetar fuentes por jurisdicción + audit trail.",
+      "impact": "Alto en valor por contrato, bajo en volumen."
+    },
+    {
+      "id": "O7",
+      "title": "Ground-truth dataset para precision medida",
+      "why": "Sin él no se puede declarar accuracy. Construirlo (claims curados con veredicto humano) habilita benchmarks públicos, fine-tuning del veredicto y claims marketing honestos.",
+      "effort": "Alto — curación humana necesaria.",
+      "impact": "Alto a mediano plazo — es el moat de datos."
+    }
+  ],
+  "recommendations_prioritized": [
+    "O4 (score documento) + O2 (créditos) — rápidos, alto impacto comercial.",
+    "O1 (verification layer para agentes) — el mercado real; requiere decisión de producto.",
+    "O3 (monitoreo continuo) — convierte en suscripción recurrente con valor diario.",
+    "O5 (MCP) — distribución hacia ecosistema de agentes.",
+    "O7 (ground truth) — moat de largo plazo, empezar a curar ya."
+  ],
+  "honest_caveats": [
+    "Precios de competidores son públicos pero cambian; verificar antes de publicar comparativas.",
+    "Tamaño de mercado de Growth Market Reports es estimación de un solo informe — no usar como cifra dura en marketing.",
+    "Logically 'quebró' según prensa especializada (speeksearch, jul 2025); verificar estado legal actual antes de citar.",
+    "Ninguna cifra de precisión/accuracy de competidores fue verificada independientemente."
+  ],
+  "sources": [
+    "https://factare.com/api",
+    "https://webcite.co/blog/best-ai-fact-checking-tools/",
+    "https://docs.factagora.com/credits-pricing",
+    "https://fullfact.org/services/",
+    "https://speeksearch.com/blog/best-ai-fact-checker",
+    "https://lenz.io/for/ai-product-teams",
+    "https://wauldo.com/",
+    "https://api.trustscale.ai/documentation",
+    "https://docs.tensalis.com/",
+    "https://growthmarketreports.com/report/fact-checking-ai-market",
+    "https://www.mordorintelligence.com/industry-reports/media-monitoring-market"
+  ]
+}

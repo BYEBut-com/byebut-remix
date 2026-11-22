@@ -182,4 +182,62 @@ router.delete('/:key', async (req: AuthenticatedRequest, res: Response) => {
   return res.json({ success: true, revoked: true });
 });
 
+/**
+ * GET /api/v1/factcheck-keys/credits/wallet — saldo de créditos del usuario.
+ *
+ * Resuelve la key 'credits' activa del usuario (factcheck_key_owners) y
+ * proxea al wallet del sidecar. El usuario nunca manipula la API key cruda.
+ * Si no tiene key de créditos todavía → balance 0 + has_key:false (el pack
+ * se compra vía /api/v1/factcheck/billing/credits/checkout).
+ */
+router.get('/credits/wallet', async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { data: owned } = await supabaseAdmin
+    .from('factcheck_key_owners')
+    .select('api_key')
+    .eq('user_id', userId)
+    .eq('plan', 'credits')
+    .eq('status', 'active')
+    .limit(1)
+    .maybeSingle();
+
+  if (!owned?.api_key) {
+    return res.json({
+      success: true,
+      has_key: false,
+      credits_balance: 0,
+      message: 'Todavía no tenés una wallet de créditos. Comprá un pack para activarla.',
+    });
+  }
+
+  try {
+    const upstream = await fetch(`${SIDECAR_URL}/api/v1/factcheck/wallet`, {
+      headers: { Authorization: `Bearer ${owned.api_key}` },
+    });
+    const wallet = (await upstream.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (!upstream.ok || !wallet) {
+      return res.status(502).json({ error: 'wallet_unavailable' });
+    }
+    // Solo exponemos campos seguros — nunca la api_key completa.
+    return res.json({
+      success: true,
+      has_key: true,
+      credits_balance: wallet.credits_balance ?? 0,
+      low_balance: wallet.low_balance ?? false,
+      negative_balance: wallet.negative_balance ?? false,
+      credits_per_claim: wallet.credits_per_claim ?? null,
+      policy: wallet.policy ?? null,
+      recent_ledger: Array.isArray(wallet.ledger) ? wallet.ledger.slice(0, 10) : [],
+    });
+  } catch (err) {
+    logger.error('[FactCheckKeys] wallet proxy error', { error: err });
+    return res.status(502).json({ error: 'wallet_unreachable' });
+  }
+});
+
 export default router;

@@ -14,7 +14,83 @@ const SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1
 const ADMIN_KEY = process.env.BYEBUT_FACTCHECK_ADMIN_KEY || '';
 
 export const FC_SUB_PREFIX = 'fcsub_';
-export const FC_PLANS = new Set(['free', 'pro', 'business', 'enterprise']);
+export const FC_PLANS = new Set(['free', 'pro', 'business', 'enterprise', 'credits']);
+
+// ─── Créditos pay-per-use (O2) ──────────────────────────────────────────────
+// Prefijo de external_reference para compras únicas de packs de créditos.
+// Distinto de fcsub_* (suscripciones recurrentes) y cca-* (licencias).
+export const FC_CRED_PREFIX = 'fccred_';
+
+export interface CreditPack {
+  id: string;
+  credits: number;
+  priceUsd: number;
+  title: string;
+}
+
+/**
+ * Catálogo server-side de packs de créditos. El cliente NUNCA elige
+ * cantidad/precio — solo el pack id. Precios en USD (misma convención que
+ * fcsub_*). Override completo vía BYEBUT_FC_CREDIT_PACKS (JSON array).
+ */
+const DEFAULT_CREDIT_PACKS: CreditPack[] = [
+  { id: 'starter', credits: 500, priceUsd: 10, title: 'FactCheck Credits — 500' },
+  { id: 'growth', credits: 2500, priceUsd: 40, title: 'FactCheck Credits — 2.500' },
+  { id: 'scale', credits: 10000, priceUsd: 120, title: 'FactCheck Credits — 10.000' },
+];
+
+export function creditPacks(): CreditPack[] {
+  const raw = process.env.BYEBUT_FC_CREDIT_PACKS;
+  if (!raw) return DEFAULT_CREDIT_PACKS;
+  try {
+    const parsed = JSON.parse(raw) as CreditPack[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CREDIT_PACKS;
+  } catch {
+    return DEFAULT_CREDIT_PACKS;
+  }
+}
+
+export function getCreditPack(packId: string): CreditPack | null {
+  return creditPacks().find((p) => p.id === packId) ?? null;
+}
+
+/** Parse `fccred_<packId>_<userId>_<rand>` → { pack, userId } o null. */
+export function parseFccredRef(
+  ref: string | null | undefined
+): { pack: string; userId: string } | null {
+  if (!ref || !ref.startsWith(FC_CRED_PREFIX)) return null;
+  const parts = ref.slice(FC_CRED_PREFIX.length).split('_');
+  if (parts.length < 3) return null;
+  const pack = parts[0]!;
+  const rand = parts[parts.length - 1]!;
+  const userId = parts.slice(1, -1).join('_');
+  if (!getCreditPack(pack) || !userId || !rand) return null;
+  return { pack, userId };
+}
+
+/**
+ * Devuelve la key 'credits' activa del usuario, provisionándola si no
+ * existe. Los packs de créditos se acreditan SIEMPRE a la wallet de esta
+ * key — separada de las keys de suscripción (pro/business) para que el
+ * cobro por uso no contamine el límite diario del plan.
+ */
+export async function getOrProvisionCreditsKey(
+  userId: string
+): Promise<{ key: string } | { error: string }> {
+  const { data: existing } = await supabaseAdmin
+    .from('factcheck_key_owners')
+    .select('api_key')
+    .eq('user_id', userId)
+    .eq('plan', 'credits')
+    .eq('status', 'active')
+    .limit(1)
+    .maybeSingle();
+  if (existing?.api_key) return { key: existing.api_key };
+
+  const prov = await provisionFactCheckKey({ userId, plan: 'credits', source: 'webhook' });
+  if ('error' in prov) return prov;
+  return { key: prov.key };
+}
 
 export function factCheckAdminConfigured(): boolean {
   return ADMIN_KEY.length > 0;
@@ -51,6 +127,66 @@ async function sidecarAdmin(
   });
   const data = await res.json().catch(() => null);
   return { ok: res.ok, status: res.status, data };
+}
+
+/**
+ * Reporta un evento de billing al sidecar (fc_subscriptions) para medir el
+ * embudo de conversión en /api/v1/factcheck/metrics. Best-effort fire-and-
+ * forget: nunca rompe el flujo de pago si el sidecar no responde.
+ * event: 'checkout' | 'paid' | 'cancelled' | 'refunded'.
+ */
+export function reportBillingEvent(event: {
+  externalReference: string;
+  event:
+    | 'checkout'
+    | 'paid'
+    | 'cancelled'
+    | 'refunded'
+    | 'credits_checkout'
+    | 'credits_purchase'
+    | 'credits_refunded';
+  plan?: string;
+  apiKey?: string;
+  paymentId?: string;
+  amount?: number;
+  currency?: string;
+  payerEmail?: string;
+  /** Créditos del pack (solo eventos credits_*). */
+  credits?: number;
+}): void {
+  if (!factCheckAdminConfigured()) return;
+  void fetch(`${SIDECAR_URL}/api/v1/factcheck/admin/billing-events`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${ADMIN_KEY}`,
+    },
+    body: JSON.stringify({
+      external_reference: event.externalReference,
+      event: event.event,
+      plan: event.plan,
+      api_key: event.apiKey,
+      payment_id: event.paymentId,
+      amount: event.amount,
+      currency: event.currency,
+      payer_email: event.payerEmail,
+      credits: event.credits,
+    }),
+  })
+    .then((res) => {
+      if (!res.ok) {
+        logger.warn('[FactCheckKeyService] billing-event rejected', {
+          status: res.status,
+          event: event.event,
+        });
+      }
+    })
+    .catch((err) => {
+      logger.warn('[FactCheckKeyService] billing-event failed', {
+        error: err instanceof Error ? err.message : String(err),
+        event: event.event,
+      });
+    });
 }
 
 export interface ProvisionResult {

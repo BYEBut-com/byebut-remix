@@ -49,7 +49,10 @@ fn public_base() -> String {
 }
 
 fn plan_price(plan: &str) -> Option<f64> {
-    PLANS.iter().find(|(p, _, _)| *p == plan).map(|(_, price, _)| *price)
+    PLANS
+        .iter()
+        .find(|(p, _, _)| *p == plan)
+        .map(|(_, price, _)| *price)
 }
 
 #[derive(Debug, Deserialize)]
@@ -189,15 +192,19 @@ async fn billing_webhook(req: HttpRequest, body: web::Bytes) -> impl Responder {
     let mut payment_id: Option<String> = None;
     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&body) {
         if v.get("type").and_then(|t| t.as_str()) == Some("payment") {
-            payment_id = v
-                .pointer("/data/id")
-                .and_then(|d| d.as_str().map(String::from).or_else(|| d.as_u64().map(|n| n.to_string())));
+            payment_id = v.pointer("/data/id").and_then(|d| {
+                d.as_str()
+                    .map(String::from)
+                    .or_else(|| d.as_u64().map(|n| n.to_string()))
+            });
         }
         // Formato alternativo: {"action":"payment.updated","data":{"id":...}}
         if payment_id.is_none() {
-            payment_id = v
-                .pointer("/data/id")
-                .and_then(|d| d.as_str().map(String::from).or_else(|| d.as_u64().map(|n| n.to_string())));
+            payment_id = v.pointer("/data/id").and_then(|d| {
+                d.as_str()
+                    .map(String::from)
+                    .or_else(|| d.as_u64().map(|n| n.to_string()))
+            });
         }
     }
     if payment_id.is_none() {
@@ -287,5 +294,8 @@ pub fn configure_factcheck_billing(cfg: &mut web::ServiceConfig) {
         "/api/v1/factcheck/billing/webhook",
         web::post().to(billing_webhook),
     )
-    .route("/api/v1/factcheck/billing/plans", web::get().to(billing_plans));
+    .route(
+        "/api/v1/factcheck/billing/plans",
+        web::get().to(billing_plans),
+    );
 }

@@ -74,12 +74,13 @@ fn env_key_plans() -> HashMap<String, String> {
                     }
                     let mut parts = entry.rsplitn(2, ':');
                     let last = parts.next()?;
-                    let plan = if matches!(last, "free" | "pro" | "business" | "enterprise") {
-                        let key = parts.next()?;
-                        (key.trim().to_string(), last.to_string())
-                    } else {
-                        (entry.to_string(), "pro".to_string())
-                    };
+                    let plan =
+                        if matches!(last, "free" | "pro" | "business" | "enterprise" | "credits") {
+                            let key = parts.next()?;
+                            (key.trim().to_string(), last.to_string())
+                        } else {
+                            (entry.to_string(), "pro".to_string())
+                        };
                     Some(plan)
                 })
                 .collect::<HashMap<_, _>>()
@@ -113,8 +114,56 @@ fn plan_daily_limit(plan: &str) -> Option<u64> {
         "pro" => Some(1000),
         "business" => Some(10_000),
         "enterprise" => None,
+        // credits: sin límite diario — el wallet ES el límite (P2).
+        "credits" => None,
         _ => Some(1000),
     }
+}
+
+// --- Créditos (modelo pay-per-use, plan "credits") -------------------------
+//
+// P1: costo = claims_verificados × credits_per_claim (todo veredicto cobra —
+// el cómputo se gastó). Modo llm puede tener tarifa propia.
+// P2: plan "credits" no tiene límite diario; el saldo del wallet limita.
+//     Suscripciones (pro/business) pueden usar wallet como OVERAGE solo si
+//     BYEBUT_FACTCHECK_CREDITS_OVERAGE=on (default off — coexisten sin
+//     mezclarse: el plan paga hasta su cap diario, el wallet es aparte).
+// P4: rate limit propio más estricto para keys de créditos (anti-drain).
+
+fn credits_per_claim(llm_mode: bool) -> i64 {
+    if llm_mode {
+        if let Ok(v) = std::env::var("BYEBUT_FACTCHECK_CREDITS_PER_CLAIM_LLM") {
+            if let Ok(n) = v.trim().parse::<i64>() {
+                return n.max(0);
+            }
+        }
+    }
+    std::env::var("BYEBUT_FACTCHECK_CREDITS_PER_CLAIM")
+        .ok()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .unwrap_or(1)
+        .max(0)
+}
+
+fn credits_overage_enabled() -> bool {
+    std::env::var("BYEBUT_FACTCHECK_CREDITS_OVERAGE")
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "on" | "1" | "true" | "yes"
+            )
+        })
+        .unwrap_or(false)
+}
+
+fn credits_rate_per_min() -> u64 {
+    static V: OnceLock<u64> = OnceLock::new();
+    *V.get_or_init(|| {
+        std::env::var("BYEBUT_FACTCHECK_CREDITS_RATE_PER_MIN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(10)
+    })
 }
 
 fn rate_per_min() -> u64 {
@@ -144,7 +193,11 @@ fn usage_store() -> &'static Mutex<HashMap<String, UsageEntry>> {
 
 /// Extrae la API key del request: `Authorization: Bearer` o `x-api-key`.
 fn request_key(req: &HttpRequest) -> Option<String> {
-    if let Some(auth) = req.headers().get("authorization").and_then(|v| v.to_str().ok()) {
+    if let Some(auth) = req
+        .headers()
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+    {
         if let Some(k) = auth.strip_prefix("Bearer ") {
             return Some(k.trim().to_string());
         }
@@ -155,18 +208,14 @@ fn request_key(req: &HttpRequest) -> Option<String> {
         .map(|k| k.trim().to_string())
 }
 
-/// Rate limit de ventana fija por minuto, keyed por API key (o IP si no hay).
-fn rate_limited(req: &HttpRequest, key: Option<&str>) -> bool {
-    let limit = rate_per_min();
+/// Variante con límite explícito — credits usa un tope anti-drain propio.
+fn rate_limited_with(req: &HttpRequest, key: Option<&str>, limit: u64) -> bool {
     if limit == 0 {
         return false;
     }
     let id = key
         .map(|k| format!("key:{}", k))
-        .or_else(|| {
-            req.peer_addr()
-                .map(|a| format!("ip:{}", a.ip()))
-        })
+        .or_else(|| req.peer_addr().map(|a| format!("ip:{}", a.ip())))
         .unwrap_or_else(|| "anon".to_string());
     static WINDOWS: OnceLock<Mutex<HashMap<String, (u64, u64)>>> = OnceLock::new();
     let windows = WINDOWS.get_or_init(|| Mutex::new(HashMap::new()));
@@ -210,7 +259,10 @@ fn daily_limited(key: &str, plan: &str) -> bool {
 fn record_usage(key: Option<&str>, report: &serde_json::Value) {
     let bucket = key.unwrap_or("anon").to_string();
     // Persistencia SQLite (billing real): usage diario + log de requests.
-    let claims_arr = report.get("claims").cloned().unwrap_or(serde_json::json!([]));
+    let claims_arr = report
+        .get("claims")
+        .cloned()
+        .unwrap_or(serde_json::json!([]));
     factcheck_store::record_request(
         &bucket,
         report
@@ -269,23 +321,28 @@ fn public_url() -> String {
     .clone()
 }
 
-fn claim_review_block(claims: &[crate::prediction_modules::factcheck::ClaimCheck]) -> Vec<serde_json::Value> {
+fn verdict_name(v: &crate::prediction_modules::factcheck::ClaimVerdict) -> &'static str {
+    match v {
+        crate::prediction_modules::factcheck::ClaimVerdict::Supported => "supported",
+        crate::prediction_modules::factcheck::ClaimVerdict::PartiallySupported => {
+            "partially_supported"
+        }
+        crate::prediction_modules::factcheck::ClaimVerdict::Contradicted => "contradicted",
+        crate::prediction_modules::factcheck::ClaimVerdict::InsufficientEvidence => {
+            "insufficient_evidence"
+        }
+    }
+}
+
+fn claim_review_block(
+    claims: &[crate::prediction_modules::factcheck::ClaimCheck],
+) -> Vec<serde_json::Value> {
     let now = chrono::Utc::now().to_rfc3339();
     let base = public_url();
     claims
         .iter()
         .map(|c| {
-            let verdict_name = match c.verdict {
-                crate::prediction_modules::factcheck::ClaimVerdict::Supported => "supported",
-                crate::prediction_modules::factcheck::ClaimVerdict::PartiallySupported => {
-                    "partially_supported"
-                }
-                crate::prediction_modules::factcheck::ClaimVerdict::Contradicted => "contradicted",
-                crate::prediction_modules::factcheck::ClaimVerdict::InsufficientEvidence => {
-                    "insufficient_evidence"
-                }
-            };
-            let (rating, textual) = rating_for(verdict_name);
+            let (rating, textual) = rating_for(verdict_name(&c.verdict));
             let url = c
                 .evidence
                 .first()
@@ -318,10 +375,7 @@ fn claim_review_block(claims: &[crate::prediction_modules::factcheck::ClaimCheck
 // Handlers
 // ---------------------------------------------------------------------------
 
-async fn factcheck_handler(
-    req: HttpRequest,
-    body: web::Json<FactCheckRequest>,
-) -> impl Responder {
+async fn factcheck_handler(req: HttpRequest, body: web::Json<FactCheckRequest>) -> impl Responder {
     // Auth + plan + límites (minuto global, día por plan).
     let provided = request_key(&req);
     let mut plan = "open".to_string();
@@ -339,23 +393,37 @@ async fn factcheck_handler(
     }
     let rate_id = provided.clone().unwrap_or_else(|| "open".to_string());
 
-    // Rate limit por minuto.
-    if rate_limited(&req, provided.as_deref()) {
+    // Rate limit por minuto (credits tiene tope anti-drain más estricto).
+    let req_rate_limit = if plan == "credits" {
+        credits_rate_per_min()
+    } else {
+        rate_per_min()
+    };
+    if rate_limited_with(&req, provided.as_deref(), req_rate_limit) {
         return HttpResponse::TooManyRequests().json(serde_json::json!({
             "status": "error",
             "error": "rate_limited",
-            "message": format!("Rate limit excedido ({} req/min)", rate_per_min())
+            "message": format!("Rate limit excedido ({} req/min)", req_rate_limit)
         }));
     }
 
-    // Rate limit diario por plan (billing).
-    if plan != "open" && daily_limited(&rate_id, &plan) {
-        return HttpResponse::TooManyRequests().json(serde_json::json!({
-            "status": "error",
-            "error": "plan_limit_exceeded",
-            "plan": plan,
-            "message": format!("Límite diario del plan '{}' excedido", plan)
-        }));
+    // Rate limit diario por plan (billing). Excepción P2: si el plan llegó
+    // a su cap y el overage por créditos está habilitado, se sigue y se
+    // cobra del wallet en vez de devolver 429.
+    let mut wallet_fallback = false;
+    if plan != "open" && plan != "credits" && daily_limited(&rate_id, &plan) {
+        if credits_overage_enabled() && provided.is_some() {
+            wallet_fallback = true;
+        } else {
+            return HttpResponse::TooManyRequests().json(serde_json::json!({
+                "status": "error",
+                "error": "plan_limit_exceeded",
+                "plan": plan,
+                "message": format!("Límite diario del plan '{}' excedido", plan),
+                "credits_overage": credits_overage_enabled(),
+                "hint": "Activá créditos (plan 'credits' o BYEBUT_FACTCHECK_CREDITS_OVERAGE=on) para seguir verificando."
+            }));
+        }
     }
 
     let claims = if !body.claims.is_empty() {
@@ -382,9 +450,90 @@ async fn factcheck_handler(
         .as_deref()
         .map(|m| m.eq_ignore_ascii_case("llm"))
         .unwrap_or(false);
+
+    // request_id se genera antes del consumo de créditos: es el `ref` de
+    // idempotencia del débito en el ledger.
+    let request_id = format!("fc_{}", uuid::Uuid::new_v4().simple());
+
+    // --- Wallet de créditos (plan "credits" o overage de suscripción) -----
+    // Reserva upfront: claims.len() × credits_per_claim. Si verify_claims
+    // devuelve menos claims verificados, se reembolsa la diferencia (P4:
+    // el cliente nunca paga por claims que no se procesaron).
+    let mut credits_charged = 0i64;
+    let mut credits_balance_after: Option<i64> = None;
+    let wallet_active = plan == "credits" || wallet_fallback;
+    if wallet_active {
+        let Some(key) = provided.as_deref() else {
+            return HttpResponse::Unauthorized().json(serde_json::json!({
+                "status": "error",
+                "error": "unauthorized",
+                "message": "API key requerida para el plan credits"
+            }));
+        };
+        if factcheck_store::db().is_none() {
+            return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "status": "error",
+                "error": "credits_unavailable",
+                "message": "Wallet de créditos no disponible (SQLite inaccesible)"
+            }));
+        }
+        let rate = credits_per_claim(llm_mode);
+        let reserved = claims.len() as i64 * rate;
+        match factcheck_store::consume_credits(key, reserved, &request_id) {
+            Some(balance_after) => {
+                credits_charged = reserved;
+                credits_balance_after = Some(balance_after);
+                // P4: alerta de drain — saldo bajo queda visible en logs,
+                // en la respuesta y en credits_summary (low_balance_keys).
+                let low = std::env::var("BYEBUT_FACTCHECK_CREDITS_LOW_BALANCE")
+                    .ok()
+                    .and_then(|v| v.parse::<i64>().ok())
+                    .unwrap_or(10);
+                if balance_after <= low {
+                    tracing::warn!(
+                        key = %key,
+                        balance_after,
+                        threshold = low,
+                        "[FactCheck] wallet balance bajo — posible churn o drain"
+                    );
+                }
+            }
+            None => {
+                let balance = factcheck_store::wallet_balance(key);
+                return HttpResponse::PaymentRequired().json(serde_json::json!({
+                    "status": "error",
+                    "error": "insufficient_credits",
+                    "plan": plan,
+                    "credits_required": reserved,
+                    "credits_balance": balance,
+                    "credits_per_claim": rate,
+                    "message": "Saldo de créditos insuficiente. Recargá en /factcheck o via POST /api/v1/factcheck/billing/credits/checkout (Express)."
+                }));
+            }
+        }
+    }
+
+    let verify_start = std::time::Instant::now();
     let checked =
         crate::prediction_modules::factcheck::verify_claims(&claims, country.as_deref(), llm_mode)
             .await;
+    let latency_ms = verify_start.elapsed().as_millis() as u64;
+
+    // Settle de créditos: se reservó claims.len()×rate; se cobraron
+    // checked.len()×rate. La diferencia se reembolsa (claims que no se
+    // verificaron no se pagan).
+    if credits_charged > 0 {
+        if let Some(key) = provided.as_deref() {
+            let rate = credits_per_claim(llm_mode);
+            let actual = checked.len() as i64 * rate;
+            let refund = credits_charged - actual;
+            if refund > 0 {
+                factcheck_store::refund_consume(key, refund, &request_id);
+            }
+            credits_charged = actual;
+            credits_balance_after = Some(factcheck_store::wallet_balance(key));
+        }
+    }
     let sources_retrieved = checked.iter().map(|c| c.evidence.len()).sum::<usize>();
     let claim_review = claim_review_block(&checked);
 
@@ -397,12 +546,50 @@ async fn factcheck_handler(
         "mode": if llm_mode { "llm" } else { "fast" },
         "sources_retrieved": sources_retrieved,
         "plan": plan,
+        "credits": if credits_charged > 0 {
+            serde_json::json!({
+                "charged": credits_charged,
+                "balance_after": credits_balance_after,
+                "per_claim": credits_per_claim(llm_mode),
+                "mode": if llm_mode { "llm" } else { "fast" },
+            })
+        } else {
+            serde_json::Value::Null
+        },
         "claims": checked,
         "claim_review": claim_review,
         "checked_at": chrono::Utc::now().to_rfc3339(),
     });
 
     record_usage(provided.as_deref(), &report);
+
+    // Métricas de producto: latencia, veredictos, fuentes, país, modo.
+    let verdicts_json = report
+        .get("claims")
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!([]));
+    factcheck_store::record_metric(
+        &request_id,
+        provided.as_deref().unwrap_or("open"),
+        &plan,
+        checked.len() as u64,
+        latency_ms,
+        &verdicts_json,
+        sources_retrieved,
+        country.as_deref(),
+        if llm_mode { "llm" } else { "fast" },
+    );
+
+    // Battery: cada claim verificado → par SFT (claim → veredicto+evidencia).
+    spawn_battery_record(
+        request_id,
+        plan.clone(),
+        country.clone(),
+        if llm_mode { "llm" } else { "fast" }.to_string(),
+        latency_ms,
+        checked.clone(),
+        sources_retrieved,
+    );
 
     // Webhook fire-and-forget: el cliente recibe el reporte completo.
     if let Some(url) = body.webhook_url.as_deref() {
@@ -492,6 +679,98 @@ async fn factcheck_usage(req: HttpRequest) -> impl Responder {
     }))
 }
 
+/// GET /api/v1/factcheck/metrics — métricas de producto (latencia, activación, uso).
+/// Requiere una key válida si el auth está activo (mismo criterio que /usage).
+async fn factcheck_metrics(req: HttpRequest) -> impl Responder {
+    if let Some(valid) = api_key_plans() {
+        let provided = request_key(&req);
+        match provided.as_deref() {
+            Some(k) if valid.contains_key(k) => {}
+            _ => {
+                return HttpResponse::Unauthorized().json(serde_json::json!({
+                    "status": "error",
+                    "error": "unauthorized"
+                }));
+            }
+        }
+    }
+    HttpResponse::Ok().json(factcheck_store::metrics_summary())
+}
+
+// ---------------------------------------------------------------------------
+// Battery: cada claim verificado alimenta el knowledge flywheel (SFT).
+// Fire-and-forget — nunca bloquea ni rompe la respuesta del fact-check.
+// ---------------------------------------------------------------------------
+
+/// Graba un BatteryEntry por claim en `self_generated/factcheck_learning.jsonl`.
+/// query = claim, output = veredicto + confianza + evidencia (pares SFT).
+fn record_battery_entries(
+    request_id: &str,
+    plan: &str,
+    country: Option<&str>,
+    mode: &str,
+    latency_ms: u64,
+    claims: &[crate::prediction_modules::factcheck::ClaimCheck],
+    sources_retrieved: usize,
+) {
+    use rust_shared_modules::learning::{BatteryEntry, BatteryRecorder};
+    let recorder = BatteryRecorder::new();
+    for (idx, c) in claims.iter().enumerate() {
+        let mut entry = BatteryEntry::new(
+            "factcheck_learning.jsonl",
+            "factcheck",
+            &format!("Verificar el claim: {}", c.claim),
+            serde_json::json!({
+                "verdict": verdict_name(&c.verdict),
+                "confidence": c.confidence,
+                "evidence_count": c.evidence.len(),
+                "sources": c.evidence.iter().map(|e| e.source.clone()).collect::<Vec<_>>(),
+                "top_evidence_url": c.evidence.first().map(|e| e.url.clone()),
+                "notes": c.notes,
+            }),
+        );
+        entry.confidence = c.confidence.clamp(0.0, 1.0);
+        entry.source = "agent:factcheck-sidecar".to_string();
+        entry.dedup_key = Some(format!("fc_{}_{}", request_id, idx));
+        entry.metadata = serde_json::json!({
+            "request_id": request_id,
+            "plan": plan,
+            "country": country,
+            "mode": mode,
+            "latency_ms": latency_ms,
+            "claim_index": idx,
+            "sources_retrieved": sources_retrieved,
+        });
+        let _ = recorder.record(&entry);
+    }
+}
+
+/// Lanza la escritura a battery en background (spawn_blocking por el I/O).
+fn spawn_battery_record(
+    request_id: String,
+    plan: String,
+    country: Option<String>,
+    mode: String,
+    latency_ms: u64,
+    claims: Vec<crate::prediction_modules::factcheck::ClaimCheck>,
+    sources_retrieved: usize,
+) {
+    tokio::spawn(async move {
+        let _ = tokio::task::spawn_blocking(move || {
+            record_battery_entries(
+                &request_id,
+                &plan,
+                country.as_deref(),
+                &mode,
+                latency_ms,
+                &claims,
+                sources_retrieved,
+            );
+        })
+        .await;
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Admin de API keys (emisión/revocación en caliente — requiere
 // BYEBUT_FACTCHECK_ADMIN_KEY; sin ella los endpoints quedan deshabilitados)
@@ -528,7 +807,12 @@ async fn admin_create_key(req: HttpRequest, body: web::Json<AdminKeyRequest>) ->
     let plan = body
         .plan
         .clone()
-        .filter(|p| matches!(p.as_str(), "free" | "pro" | "business" | "enterprise"))
+        .filter(|p| {
+            matches!(
+                p.as_str(),
+                "free" | "pro" | "business" | "enterprise" | "credits"
+            )
+        })
         .unwrap_or_else(|| "pro".to_string());
     let key = body
         .key
@@ -588,6 +872,233 @@ async fn admin_delete_key(req: HttpRequest, path: web::Path<String>) -> impl Res
     }
 }
 
+/// GET /api/v1/factcheck/wallet — saldo y ledger de créditos de la key
+/// autenticada (self-service). Admin puede consultar otra key con ?api_key=.
+async fn factcheck_wallet(req: HttpRequest) -> impl Responder {
+    let provided = request_key(&req);
+    let valid = api_key_plans();
+    let is_admin = admin_authorized(&req);
+    let target = req
+        .query_string()
+        .split('&')
+        .find_map(|p| p.strip_prefix("api_key="))
+        .map(|s| s.to_string());
+    let api_key = if is_admin {
+        target.or(provided)
+    } else {
+        match (provided.as_deref(), valid.as_ref()) {
+            (Some(k), Some(v)) if v.contains_key(k) => provided.clone(),
+            (Some(k), None) => Some(k.to_string()),
+            _ => {
+                return HttpResponse::Unauthorized().json(serde_json::json!({
+                    "status": "error",
+                    "error": "unauthorized"
+                }));
+            }
+        }
+    };
+    let Some(key) = api_key else {
+        return HttpResponse::Unauthorized().json(serde_json::json!({
+            "status": "error",
+            "error": "unauthorized"
+        }));
+    };
+    let balance = factcheck_store::wallet_balance(&key);
+    let low = std::env::var("BYEBUT_FACTCHECK_CREDITS_LOW_BALANCE")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(10);
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "api_key": key,
+        "credits_balance": balance,
+        "low_balance": balance >= 0 && balance <= low,
+        "negative_balance": balance < 0,
+        "credits_per_claim": credits_per_claim(false),
+        "ledger": factcheck_store::wallet_ledger(&key, 25),
+        "policy": "credits never expire; every verified claim costs credits_per_claim",
+    }))
+}
+
+/// POST /api/v1/factcheck/admin/wallet/grant — ajuste manual de créditos
+/// (grant promocional, corrección, compensación). Queda en el ledger.
+#[derive(Debug, Deserialize)]
+struct AdminWalletGrant {
+    api_key: String,
+    /// Delta firmado: positivo acredita, negativo debita.
+    credits: i64,
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default, rename = "ref", alias = "reference", alias = "ref_")]
+    ref_: Option<String>,
+}
+
+async fn admin_wallet_grant(req: HttpRequest, body: web::Json<AdminWalletGrant>) -> impl Responder {
+    if !admin_authorized(&req) {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "status": "error",
+            "error": "admin_disabled_or_unauthorized"
+        }));
+    }
+    if body.api_key.trim().is_empty() || body.credits == 0 {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "error": "api_key_and_nonzero_credits_required"
+        }));
+    }
+    let reason = body
+        .reason
+        .clone()
+        .filter(|r| matches!(r.as_str(), "grant" | "adjust" | "refund_consume"))
+        .unwrap_or_else(|| "grant".to_string());
+    let reference = body
+        .ref_
+        .clone()
+        .filter(|r| !r.trim().is_empty())
+        .unwrap_or_else(|| format!("admin-{}", uuid::Uuid::new_v4().simple()));
+    let ok =
+        factcheck_store::adjust_credits(body.api_key.trim(), body.credits, &reference, &reason);
+    if ok {
+        HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "api_key": body.api_key,
+            "credits_delta": body.credits,
+            "balance_after": factcheck_store::wallet_balance(body.api_key.trim()),
+        }))
+    } else {
+        HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": "db_unavailable_or_duplicate_ref"
+        }))
+    }
+}
+
+/// Eventos de billing emitidos por Express (checkout/webhook MP) para medir
+/// el embudo de conversión en fc_subscriptions. `ref` = external_reference
+/// `fcsub_<plan>_<userId>_<rand>`.
+#[derive(Debug, Deserialize)]
+struct AdminBillingEvent {
+    /// external_reference de la suscripción (fcsub_*).
+    external_reference: String,
+    /// checkout | paid | cancelled | refunded
+    event: String,
+    #[serde(default)]
+    plan: Option<String>,
+    #[serde(default)]
+    api_key: Option<String>,
+    #[serde(default)]
+    payment_id: Option<String>,
+    #[serde(default)]
+    amount: Option<f64>,
+    #[serde(default)]
+    currency: Option<String>,
+    #[serde(default)]
+    payer_email: Option<String>,
+    /// Créditos del pack (eventos credits_purchase / credits_refunded).
+    #[serde(default)]
+    credits: Option<i64>,
+}
+
+async fn admin_billing_event(
+    req: HttpRequest,
+    body: web::Json<AdminBillingEvent>,
+) -> impl Responder {
+    if !admin_authorized(&req) {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "status": "error",
+            "error": "admin_disabled_or_unauthorized"
+        }));
+    }
+    let reference = body.external_reference.trim();
+    if reference.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "error": "ref_required"
+        }));
+    }
+    let ok = match body.event.as_str() {
+        "checkout" => factcheck_store::record_checkout_event(
+            reference,
+            body.plan.as_deref().unwrap_or("pro"),
+            body.amount,
+            body.currency.as_deref(),
+            body.payer_email.as_deref(),
+        ),
+        "paid" => {
+            let Some(key) = body.api_key.as_deref().filter(|k| !k.is_empty()) else {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "status": "error",
+                    "error": "api_key_required_for_paid"
+                }));
+            };
+            factcheck_store::mark_paid_by_ref(
+                reference,
+                key,
+                body.payment_id.as_deref(),
+                body.plan.as_deref().unwrap_or("pro"),
+            )
+        }
+        "cancelled" | "refunded" => factcheck_store::mark_status_by_ref(reference, &body.event),
+        // Checkout de pack de créditos: mismo funnel que suscripciones
+        // (plan='credits' los distingue en fc_subscriptions).
+        "credits_checkout" => factcheck_store::record_checkout_event(
+            reference,
+            "credits",
+            body.amount,
+            body.currency.as_deref(),
+            body.payer_email.as_deref(),
+        ),
+        // Compra de pack de créditos (pago único MP): acredita el wallet
+        // de la api_key. Idempotente por external_reference. También cierra
+        // el funnel en fc_subscriptions (pending → paid).
+        "credits_purchase" => {
+            let (Some(key), Some(credits)) = (
+                body.api_key.as_deref().filter(|k| !k.is_empty()),
+                body.credits.filter(|c| *c > 0),
+            ) else {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "status": "error",
+                    "error": "api_key_and_positive_credits_required"
+                }));
+            };
+            // Idempotente: si la compra ya estaba acreditada (webhook
+            // reintentado) igual respondemos ok para cortar los retries.
+            factcheck_store::topup_credits(key, credits, reference, body.payment_id.as_deref());
+            // mark_paid_by_ref es idempotente y cierra el checkout pendiente.
+            factcheck_store::mark_paid_by_ref(
+                reference,
+                key,
+                body.payment_id.as_deref(),
+                "credits",
+            );
+            true
+        }
+        // Contracargo/reembolso de pack: debita lo acreditado por esa
+        // compra (saldo puede quedar negativo → bloquea uso hasta recargar)
+        // y marca la suscripción del funnel como refunded. Idempotente:
+        // si la compra no existe o ya se revirtió, igual ack.
+        "credits_refunded" => {
+            factcheck_store::refund_purchase(reference, body.payment_id.as_deref());
+            factcheck_store::mark_status_by_ref(reference, "refunded");
+            true
+        }
+        other => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "error": format!("unknown_event:{}", other)
+            }));
+        }
+    };
+    if ok {
+        HttpResponse::Ok().json(serde_json::json!({"status": "ok", "event": body.event}))
+    } else {
+        HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": "db_unavailable_or_not_found"
+        }))
+    }
+}
+
 /// GET /api/v1/factcheck — metadata de la API + quickstart (self-docs).
 async fn factcheck_info() -> impl Responder {
     HttpResponse::Ok().json(serde_json::json!({
@@ -601,12 +1112,14 @@ Auth: Authorization: Bearer <key> o header x-api-key (si el servidor tiene keys 
 Respuesta: veredicto por claim (supported|partially_supported|contradicted|insufficient_evidence) + evidencia + claim_review[] JSON-LD listo para embeber.
 
 Planes: free 10 req/día · pro 1000/día · enterprise ilimitado.
-GET /api/v1/factcheck/usage — consumo por key.",
+GET /api/v1/factcheck/usage — consumo por key.
+GET /api/v1/factcheck/metrics — métricas de producto: latencia p50/p95/p99, activación, uso por key/plan (auth requerida).",
         "endpoints": {
             "POST /api/v1/factcheck": "verificar claims",
             "GET /api/v1/factcheck": "esta documentación",
             "GET /api/v1/factcheck/health": "estado",
-            "GET /api/v1/factcheck/usage": "consumo por API key (auth requerida)"
+            "GET /api/v1/factcheck/usage": "consumo por API key (auth requerida)",
+            "GET /api/v1/factcheck/metrics": "métricas de producto: latencia, activación, uso por key/plan (auth requerida)"
         },
         "countries": "~110 (detección automática por claim en español/inglés)",
         "official_sources": ["INE Uruguay", "BCRA Argentina", "BCB Brasil", "FRED/BLS EE.UU.", "Eurostat UE", "World Bank (global)"],
@@ -619,10 +1132,29 @@ pub fn configure_factcheck(cfg: &mut web::ServiceConfig) {
         .route("/api/v1/factcheck", web::get().to(factcheck_info))
         .route("/api/v1/factcheck/health", web::get().to(factcheck_health))
         .route("/api/v1/factcheck/usage", web::get().to(factcheck_usage))
-        .route("/api/v1/factcheck/admin/keys", web::post().to(admin_create_key))
-        .route("/api/v1/factcheck/admin/keys", web::get().to(admin_list_keys))
+        .route(
+            "/api/v1/factcheck/metrics",
+            web::get().to(factcheck_metrics),
+        )
+        .route("/api/v1/factcheck/wallet", web::get().to(factcheck_wallet))
+        .route(
+            "/api/v1/factcheck/admin/wallet/grant",
+            web::post().to(admin_wallet_grant),
+        )
+        .route(
+            "/api/v1/factcheck/admin/keys",
+            web::post().to(admin_create_key),
+        )
+        .route(
+            "/api/v1/factcheck/admin/keys",
+            web::get().to(admin_list_keys),
+        )
         .route(
             "/api/v1/factcheck/admin/keys/{key}",
             web::delete().to(admin_delete_key),
+        )
+        .route(
+            "/api/v1/factcheck/admin/billing-events",
+            web::post().to(admin_billing_event),
         );
 }
