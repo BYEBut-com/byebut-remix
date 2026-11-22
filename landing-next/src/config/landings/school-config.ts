@@ -1,4 +1,5 @@
 import { GRADIENTS } from '@/lib/design-constants';
+import { SCHOOL_PRICING, formatPrice } from '@byebut/pricing';
 
 type Segment =
   | 'families'
@@ -70,10 +71,10 @@ export const schoolConfig = {
     ],
   },
   trustBenefits: [
-    { shortLabel: 'Rendim', fullLabel: 'iento +25%' },
+    { shortLabel: 'Particip', fullLabel: 'ación' },
     { shortLabel: 'Bienestar', fullLabel: 'Estudiantil' },
     { shortLabel: 'Datos', fullLabel: 'Seguros' },
-    { shortLabel: 'COPPA', fullLabel: 'Compliant' },
+    { shortLabel: 'Privaci', fullLabel: 'dad' },
   ],
   roiCalculator: {
     inputs: {
@@ -108,49 +109,59 @@ export const schoolConfig = {
   pricing: {
     tiers: [
       {
-        name: 'Plan Primary',
-        description: '50-200 estudiantes',
-        price: '$500',
-        period: '/mes',
+        name: 'Piloto',
+        description: `Prueba completa hasta ${SCHOOL_PRICING.pilot.maxStudents} estudiantes`,
+        price: formatPrice(SCHOOL_PRICING.pilot.priceUSD ?? 0, 'USD'),
+        period: '/ 60 días',
         features: [
-          'Usuarios ilimitados (profesores)',
-          'Hasta 200 estudiantes',
-          'Todas las funcionalidades',
-          'Soporte email',
-          'COPPA compliance',
+          'Panel para docentes y tutores',
+          'Gestión responsable de dispositivos',
+          'Reportes de actividad y bienestar',
+          'Sin permanencia',
         ],
-        ctaText: 'Comenzar',
-        ctaLink: '/contact?type=school&plan=primary',
+        ctaText: 'Iniciar piloto',
+        ctaLink: '/contact?type=school&plan=pilot',
       },
       {
-        name: 'Plan Secondary',
-        description: '201-1000 estudiantes',
-        price: '$1,500',
-        period: '/mes',
+        name: 'Escuela',
+        description: `Mínimo ${SCHOOL_PRICING.basic.minStudents} alumnos`,
+        price: formatPrice(SCHOOL_PRICING.basic.pricePerStudentYearUSD ?? 0, 'USD'),
+        period: '/ alumno / año',
         popular: true,
         features: [
-          'Todo en Primary',
-          'Hasta 1000 estudiantes',
-          'Analytics avanzado',
-          'Integraciones LMS',
-          'Soporte prioritario',
+          'Todo lo del piloto',
+          `Mínimo ${formatPrice(SCHOOL_PRICING.basic.annualMinUSD ?? 0, 'USD')}/año`,
+          'Gestión multi-docente',
+          'Horarios y filtros por curso',
         ],
         ctaText: 'Comenzar',
-        ctaLink: '/contact?type=school&plan=secondary',
+        ctaLink: '/contact?type=school&plan=basic',
       },
       {
-        name: 'Plan District',
-        description: '1000+ estudiantes',
-        price: 'Custom',
+        name: 'Institución / Red',
+        description: `Desde ${SCHOOL_PRICING.institutional.minStudents} alumnos`,
+        price: formatPrice(SCHOOL_PRICING.institutional.pricePerStudentYearUSD ?? 0, 'USD'),
+        period: '/ alumno / año',
         features: [
-          'Todo en Secondary',
-          'Estudiantes ilimitados',
-          'Multi-escuela deployment',
-          'Success manager dedicado',
-          'Consultoría educativa',
+          'Todo lo del plan Escuela',
+          'Visión consolidada para directivos',
+          'Reportes de cumplimiento y sostenibilidad',
+          'Acompañamiento en la implementación',
         ],
         ctaText: 'Contactar Ventas',
-        ctaLink: '/contact?type=school&plan=district',
+        ctaLink: '/contact?type=school&plan=institutional',
+      },
+      {
+        name: 'A medida',
+        description: 'Redes grandes o infraestructura propia',
+        price: 'A convenir',
+        features: [
+          'Despliegue on-premise disponible',
+          'Integraciones a medida',
+          'Condiciones y soporte negociados',
+        ],
+        ctaText: 'Contactar Ventas',
+        ctaLink: '/contact?type=school&plan=custom',
       },
     ],
   },

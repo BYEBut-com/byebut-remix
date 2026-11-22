@@ -107,10 +107,10 @@ const VERDICT_META: Record<
 };
 
 const COUNTRIES = [
-  { code: 'auto', label: 'Automático (~110 países)' },
-  { code: 'uy', label: 'Uruguay (INE)' },
-  { code: 'ar', label: 'Argentina (BCRA/INDEC)' },
-  { code: 'br', label: 'Brasil (BCB/IBGE)' },
+  { code: 'auto', label: 'Automático (~110+ países)' },
+  { code: 'uy', label: 'Uruguay (INE vía datosUruguay)' },
+  { code: 'ar', label: 'Argentina (BCRA)' },
+  { code: 'br', label: 'Brasil (BCB)' },
   { code: 'us', label: 'EE.UU. (FRED/BLS)' },
   { code: 'eu', label: 'Unión Europea (Eurostat)' },
 ];
@@ -174,7 +174,7 @@ const PLANS = [
     requests: '10 verificaciones / día',
     features: [
       'Veredictos supported / contradicted / insufficient_evidence',
-      'Fuentes oficiales nacionales en ~110 países',
+      'World Bank en ~110+ países + fuentes oficiales nacionales (UY/AR/BR/US/UE)',
       'Salida ClaimReview schema.org',
       'Detección automática de país por claim',
       'Docs JSON en GET /api/v1/factcheck',
@@ -226,9 +226,7 @@ const PLANS = [
     features: [
       'Todo lo del plan Business',
       'Despliegue soberano: Ollama local, sin dependencia de Google',
-      'Instancias dedicadas y SSO',
-      'SLA contractual',
-      'Acompañamiento técnico dedicado',
+      'Integración a medida y acompañamiento técnico',
     ],
     cta: 'Hablemos',
     planId: 'enterprise' as const,
@@ -358,10 +356,10 @@ export default function FactCheckLanding() {
             Verificá cualquier dato <span className="text-cyan-300">en 3 segundos</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            FACtCHEC cruza cada afirmación contra{' '}
-            <strong>fuentes oficiales nacionales frescas</strong> — INE Uruguay, BCRA Argentina, BCB
-            Brasil, FRED EE.UU., Eurostat UE, World Bank — en <strong>~110 países</strong>. Sin
-            Google. Con evidencia trazable y <strong>ClaimReview schema.org</strong> listo para SEO.
+            FACtCHEC cruza cada afirmación contra <strong>World Bank en ~110+ países</strong> y{' '}
+            <strong>fuentes oficiales nacionales frescas</strong> donde existen — INE Uruguay, BCRA
+            Argentina, BCB Brasil, FRED EE.UU., Eurostat UE. Sin Google. Con evidencia trazable y{' '}
+            <strong>ClaimReview schema.org</strong> listo para SEO.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <a
@@ -381,7 +379,7 @@ export default function FactCheckLanding() {
           </div>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
             <span className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-cyan-300" /> ~110 países cubiertos
+              <Database className="w-4 h-4 text-cyan-300" /> ~110+ países cubiertos
             </span>
             <span className="flex items-center gap-2">
               <Award className="w-4 h-4 text-cyan-300" /> 100% accuracy en benchmark propio (47

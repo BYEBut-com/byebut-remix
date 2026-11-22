@@ -18,8 +18,8 @@ export default function TechStartupsPage() {
               Productividad de Ingeniería y Cumplimiento de Impacto Digital
             </h1>
             <p className="text-xl text-slate-300 max-w-3xl mx-auto mb-8">
-              Recupera 35% del tiempo perdido de ingeniería mientras reduces costos energéticos en
-              25%. Diseñado para startups tecnológicas en crecimiento de Series A a C.
+              Recuperá tiempo de ingeniería perdido en distracciones digitales y medí el consumo
+              energético de tus equipos. Diseñado para startups tecnológicas en crecimiento.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
@@ -117,7 +117,7 @@ export default function TechStartupsPage() {
               <div className="text-3xl mb-3">🌱</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Optimización Energética</h3>
               <p className="text-gray-600 text-sm">
-                Reduce energía de estaciones de trabajo (hasta ~25% estimado)
+                Reducción del consumo en estaciones de trabajo (medición en desarrollo)
               </p>
             </div>
 
@@ -132,35 +132,42 @@ export default function TechStartupsPage() {
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Capabilities Section */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Resultados Comprobados para Startups Tecnológicas
-            </h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Qué podés medir con ByeBut</h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Resultados reales de equipos de ingeniería usando ByeBut
+              Señales de productividad y sostenibilidad que tu equipo puede verificar en el panel,
+              sin métricas inventadas.
             </p>
           </div>
 
           <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-2xl p-8 text-white">
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">+55%</div>
-                <div className="text-blue-100">Tiempo de Enfoque</div>
+                <div className="text-2xl font-bold mb-2">Tiempo de enfoque</div>
+                <div className="text-blue-100 text-sm">
+                  Bloques de concentración y señales de interrupción por persona
+                </div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+41%</div>
-                <div className="text-blue-100">Velocidad de Sprint</div>
+                <div className="text-2xl font-bold mb-2">Consumo por dispositivo</div>
+                <div className="text-blue-100 text-sm">
+                  Estimación de energía por estación de trabajo, con datos reales del equipo
+                </div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">-25%</div>
-                <div className="text-blue-100">Costos Energéticos</div>
+                <div className="text-2xl font-bold mb-2">Huella digital</div>
+                <div className="text-blue-100 text-sm">
+                  CO₂ estimado y reportes de impacto para stakeholders (en desarrollo)
+                </div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">18x</div>
-                <div className="text-blue-100">ROI Promedio</div>
+                <div className="text-2xl font-bold mb-2">Bienestar del equipo</div>
+                <div className="text-blue-100 text-sm">
+                  Patrones de fatiga y carga laboral con alertas tempranas
+                </div>
               </div>
             </div>
           </div>
@@ -289,7 +296,7 @@ export default function TechStartupsPage() {
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Cumplimiento normativo garantizado
+                  Control de acceso y registros de auditoría
                 </li>
                 <li className="flex items-center">
                   <svg

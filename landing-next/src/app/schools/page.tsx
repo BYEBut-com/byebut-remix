@@ -108,8 +108,8 @@ export default function SchoolsPage() {
               </h3>
               <p className="text-gray-700">
                 Cada laboratorio de 30 computadoras consume $300-500/mes en electricidad cuando se
-                dejan encendidas. ByeBut reduce el consumo energético en 30-40% con control
-                inteligente por dispositivo.
+                dejan encendidas. ByeBut busca reducir ese consumo con control inteligente por
+                dispositivo (medición en desarrollo).
               </p>
             </div>
 
@@ -153,9 +153,11 @@ export default function SchoolsPage() {
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">⚡</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Ahorro Energético 30-40%</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Ahorro Energético Medible
+              </h3>
               <p className="text-gray-600 text-sm">
-                Reducción de consumo eléctrico de laboratorios y aulas
+                Reducción del consumo eléctrico de laboratorios y aulas (estimación en desarrollo)
               </p>
             </div>
 
@@ -202,7 +204,7 @@ export default function SchoolsPage() {
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">CO₂</div>
-                <div className="text-purple-100">Medición Certificada</div>
+                <div className="text-purple-100">Medición en Desarrollo</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">Seguro</div>

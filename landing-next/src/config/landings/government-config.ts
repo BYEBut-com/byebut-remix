@@ -1,4 +1,7 @@
 import { GRADIENTS } from '@/lib/design-constants';
+import { PERFORMANCE_PRICING, formatPrice } from '@byebut/pricing';
+
+const GOV = PERFORMANCE_PRICING.government;
 
 type Segment =
   | 'families'
@@ -71,8 +74,8 @@ export const governmentConfig = {
   trustBenefits: [
     { shortLabel: 'Datos', fullLabel: 'En Tu País' },
     { shortLabel: 'Tus', fullLabel: 'Servidores, Tu Control' },
-    { shortLabel: 'Traz', fullLabel: 'abilidad Completa' },
-    { shortLabel: 'Comp', fullLabel: 'liance Garantizado' },
+    { shortLabel: 'Traz', fullLabel: 'abilidad' },
+    { shortLabel: 'Contro', fullLabel: 'les Configurables' },
   ],
   roiCalculator: {
     inputs: {
@@ -107,44 +110,39 @@ export const governmentConfig = {
   pricing: {
     tiers: [
       {
-        name: 'Plan Municipal',
-        description: 'RFP process para municipios',
-        price: 'Custom',
+        name: 'Gestión Energética',
+        description: 'Modelo pay-per-savings: pagás según CO₂ evitado y energía medida',
+        price: formatPrice(GOV.monthlyBaseUSD, 'USD'),
+        period: '/mes',
         features: [
-          'Instalación on-prem',
-          'Soberanía de datos garantizada',
-          'Compliance normativo',
-          'Soporte dedicado',
+          `Instalación única: ${formatPrice(GOV.setupFeeUSD, 'USD')}`,
+          `+ ${formatPrice(GOV.perUnitUSD, 'USD')} por ton. de CO₂ evitada`,
+          'Soberanía de datos: despliegue on-premise',
+          'Registros auditables para organismos de control',
         ],
         ctaText: 'Iniciar RFP',
-        ctaLink: '/contact?type=government&plan=municipal',
+        ctaLink: '/contact?type=government&plan=base',
       },
       {
-        name: 'Plan Estatal',
-        description: 'RFP process para gobiernos estatales',
-        price: 'Custom',
-        popular: true,
+        name: 'Certificación ESG',
+        description: 'Reporte de impacto verificable emitido por ByeBut',
+        price: formatPrice(GOV.esgCertificationUSD ?? 0, 'USD'),
+        period: 'única',
         features: [
-          'Todo en Municipal',
-          'Multi-sitio deployment',
-          'Consultoría de compliance',
-          'SLA garantizado',
+          'Certificación de reducción de emisiones',
+          'Reporte trazable para auditorías',
+          'Acompañamiento en la medición',
         ],
-        ctaText: 'Iniciar RFP',
-        ctaLink: '/contact?type=government&plan=state',
+        ctaText: 'Consultar',
+        ctaLink: '/contact?type=government&plan=esg',
       },
       {
-        name: 'Plan Federal',
-        description: 'RFP process para gobiernos federales',
-        price: 'Custom',
-        features: [
-          'Todo en Estatal',
-          'Arquitectura federal',
-          'Success manager dedicado',
-          'Desarrollo personalizado',
-        ],
-        ctaText: 'Iniciar RFP',
-        ctaLink: '/contact?type=government&plan=federal',
+        name: 'Multi-sitio / Federal',
+        description: 'Despliegues a escala nacional o condiciones a medida',
+        price: 'A convenir',
+        features: ['Despliegue multi-sitio', 'Arquitectura a medida', 'Acompañamiento dedicado'],
+        ctaText: 'Contactar Ventas',
+        ctaLink: '/contact?type=government&plan=custom',
       },
     ],
   },

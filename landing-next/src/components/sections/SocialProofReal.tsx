@@ -116,8 +116,9 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     enterprise: {
       title: 'Seguridad Corporativa',
       subtitle: 'Protección de nivel empresarial con garantías reales.',
-      heroText: 'SLA GARANTIZADO',
-      heroDescription: '99.5% uptime con compensación por downtime en planes Enterprise.',
+      heroText: 'SEGURIDAD EMPRESARIAL',
+      heroDescription:
+        'Cifrado en tránsito y en reposo, control de acceso y despliegue on-premises disponible para máxima soberanía.',
       metrics: [
         {
           text: 'Seguridad Avanzada',
@@ -155,9 +156,9 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     },
     government: {
       title: 'Seguridad Gubernamental',
-      subtitle: 'Protección de nivel gubernamental con soberanía garantizada.',
+      subtitle: 'Protección de nivel gubernamental con soberanía de datos.',
       heroText: 'SOBERANÍA DE DATOS',
-      heroDescription: 'Información gubernamental siempre en territorio nacional.',
+      heroDescription: 'Despliegue on-premises disponible para residencia de datos soberana.',
       metrics: [
         {
           text: 'Seguridad Nacional',
@@ -175,9 +176,9 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     },
     casino: {
       title: 'Eficiencia Energética Casino',
-      subtitle: 'Gestión inteligente de displays con ahorro garantizado.',
-      heroText: 'AHORRO 40%',
-      heroDescription: 'Reducción de costos energéticos sin comprometer experiencia.',
+      subtitle: 'Gestión inteligente de displays con pago según energía medida.',
+      heroText: 'ECO-DIMMING',
+      heroDescription: 'Ajuste automático de brillo y métricas energéticas por display y zona.',
       metrics: [
         {
           text: 'Eco-Dimming',
@@ -195,13 +196,13 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     },
     retail: {
       title: 'Bienestar Retail',
-      subtitle: 'Reducción de turnover y optimización de productividad.',
-      heroText: 'TURNOVER -25%',
-      heroDescription: 'Mejora en retención de talento retail.',
+      subtitle: 'Señales de bienestar y carga laboral para equipos de tienda.',
+      heroText: 'BIENESTAR EQUIPO',
+      heroDescription: 'Métricas de fatiga y productividad por empleado y por tienda.',
       metrics: [
         {
-          text: 'Tracking de Turnover',
-          description: 'Análisis predictivo',
+          text: 'Bienestar del Equipo',
+          description: 'Fatiga y carga laboral',
         },
         {
           text: 'Optimización Horarios',
@@ -216,16 +217,16 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     office: {
       title: 'Productividad Office',
       subtitle: 'Prevención de burnout y optimización de productividad.',
-      heroText: 'PRODUCTIVIDAD +30%',
-      heroDescription: 'Mejora en eficiencia de equipos office.',
+      heroText: 'MODO ENFOQUE',
+      heroDescription: 'Bloqueo de distracciones y señales de sobrecarga para equipos.',
       metrics: [
         {
           text: 'Modo Enfoque',
           description: 'Bloqueo de distracciones',
         },
         {
-          text: 'Meeting Analytics',
-          description: 'Optimización de carga',
+          text: 'Carga de Trabajo',
+          description: 'Señales de sobrecarga',
         },
         {
           text: 'Alertas Burnout',
@@ -354,18 +355,20 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
             {segment === 'families'
               ? 'La privacidad y el almacenamiento dependen del modo configurado en tu cuenta.'
               : segment === 'enterprise' || segment === 'government'
-                ? 'Cumplimiento normativo y seguridad verificada'
+                ? 'Controles de seguridad y privacidad configurables'
                 : 'Protegido por estándares de seguridad y privacidad'}
           </p>
           <div className="flex justify-center gap-4 flex-wrap">
             {(segment === 'families'
               ? ['[DEMO] Vista previa', 'Sin datos reales', 'Acceso beta pendiente']
               : [
-                  segment === 'healthcare' ? 'HIPAA-Ready' : 'GDPR Compliant',
+                  segment === 'healthcare'
+                    ? 'Diseñado para entornos de salud'
+                    : 'Privacidad por defecto',
                   segment === 'enterprise' || segment === 'government'
-                    ? 'ISO 27001'
-                    : 'COPPA Compliant',
-                  'Código Abierto',
+                    ? 'On-premises disponible'
+                    : 'Controles parentales',
+                  'API documentada',
                 ]
             ).map((signal) => (
               <span

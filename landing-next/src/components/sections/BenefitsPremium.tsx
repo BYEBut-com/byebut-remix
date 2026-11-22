@@ -32,22 +32,22 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
     {
       tag: 'Privacidad Absoluta',
       headline: 'Tus datos son sagrados.',
-      body: 'ByeBut procesa hábitos y tiempos en el dispositivo. No lee mensajes, no usa cámaras, no sube tu historial a ningún servidor.',
-      stat: { value: '100%', label: 'Protección local' },
+      body: 'ByeBut minimiza los datos que se comparten: los hábitos sensibles se procesan con criptografía local y solo se sincronizan métricas agregadas. No lee mensajes ni usa cámaras.',
+      stat: { value: 'En el dispositivo', label: 'Procesamiento local' },
       accent: '#10B981',
     },
     {
       tag: 'Consciencia Diaria',
       headline: 'Claridad en tiempo real.',
       body: 'Descubrí patrones de descanso y uso para tomar decisiones informadas que mejoren la energía de toda la familia.',
-      stat: { value: '24/7', label: 'Monitoreo silencioso' },
+      stat: { value: 'Silencioso', label: 'Sin intervención' },
       accent: '#10B981',
     },
     {
       tag: 'Impacto Tangible',
       headline: 'Hábitos que perduran.',
       body: 'Acuerdos fluidos que transforman la relación con los dispositivos desde la primera noche sin resistencia.',
-      stat: { value: '+3.5h', label: 'Calidad diaria' },
+      stat: { value: 'Sostenibles', label: 'Hábitos a largo plazo' },
       accent: '#10B981',
     },
   ];
@@ -57,21 +57,21 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
       tag: 'Foco Profundo',
       headline: 'Rendimiento sin desgaste.',
       body: 'Protegé los bloques de concentración de tu equipo eliminando la sobrecarga de interrupciones digitales.',
-      stat: { value: '+42%', label: 'Tiempo de foco' },
+      stat: { value: 'Enfoque', label: 'Bloques de concentración protegidos' },
       accent: '#3B82F6',
     },
     {
       tag: 'Sostenibilidad',
       headline: 'Cultura de excelencia.',
       body: 'Metas alcanzadas a tiempo con equipos motivados y con energía mental renovada.',
-      stat: { value: '65%', label: 'Menos fatiga' },
+      stat: { value: 'Bienestar', label: 'Menos interrupciones' },
       accent: '#3B82F6',
     },
     {
       tag: 'Retorno Directo',
       headline: 'Inversión verificable.',
       body: 'Telemetría de productividad transparente que valida el impacto en los resultados del negocio.',
-      stat: { value: '3.8x', label: 'ROI promedio' },
+      stat: { value: 'Medible', label: 'Telemetría de productividad' },
       accent: '#3B82F6',
     },
   ];
@@ -81,21 +81,21 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
       tag: 'Atención Plena',
       headline: 'Aulas conectadas con el saber.',
       body: 'La curiosidad y la participación vuelven a ser protagonistas en cada hora de clase.',
-      stat: { value: '+55%', label: 'Compromiso' },
+      stat: { value: 'Participación', label: 'Aulas más conectadas' },
       accent: '#6366F1',
     },
     {
       tag: 'Convivencia',
       headline: 'Clima escolar cuidado.',
       body: 'Espacios formativos seguros donde los estudiantes se relacionan cara a cara.',
-      stat: { value: '100%', label: 'Respeto mutuo' },
+      stat: { value: 'Convivencia', label: 'Espacios seguros' },
       accent: '#6366F1',
     },
     {
       tag: 'Simplicidad',
       headline: 'Gestión sin fricción.',
       body: 'Herramientas ágiles que potencian a los educadores sin sumarles tareas administrativas.',
-      stat: { value: '5 min', label: 'Activación' },
+      stat: { value: 'Simple', label: 'Configuración centralizada' },
       accent: '#6366F1',
     },
   ];
@@ -135,7 +135,7 @@ export function BenefitsPremium({ segment, content }: BenefitsPremiumProps) {
   const benefits: Benefit[] = contentBenefits?.length ? contentBenefits : defaultBenefits;
 
   const header = {
-    eyebrow: str(content?.eyebrow) ?? 'VENTAJA REAL & VERIFICADA',
+    eyebrow: str(content?.eyebrow) ?? 'BENEFICIOS DISEÑADOS PARA TU TRANQUILIDAD',
     title: str(content?.title) ?? 'INGENIERÍA PARA TU TRANQUILIDAD',
     subtitle:
       str(content?.subtitle) ??

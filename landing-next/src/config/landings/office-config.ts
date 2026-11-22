@@ -1,3 +1,5 @@
+import { CORPORATE_TIERS, getTiersSeatsRange, formatPrice } from '@byebut/pricing';
+
 type Segment =
   | 'families'
   | 'schools'
@@ -68,8 +70,8 @@ export const officeConfig = {
     ],
   },
   trustBenefits: [
-    { shortLabel: 'Product', fullLabel: 'ividad +30%' },
-    { shortLabel: 'Burnout', fullLabel: 'Reducido' },
+    { shortLabel: 'Enfoque', fullLabel: 'Protegido' },
+    { shortLabel: 'Burnout', fullLabel: 'Señales Tempranas' },
     { shortLabel: 'Equipos', fullLabel: 'Saludables' },
     { shortLabel: 'Work-Life', fullLabel: 'Balance' },
   ],
@@ -103,45 +105,23 @@ export const officeConfig = {
     },
   },
   pricing: {
-    tiers: [
-      {
-        name: 'Plan Startup',
-        description: '10-50 empleados',
-        price: '$600',
-        period: '/mes',
+    tiers: CORPORATE_TIERS.filter((t) => t.monthlyPerSeatUSD > 0 || t.label === 'Custom').map(
+      (t) => ({
+        name: `Plan ${t.label}`,
+        description: `${getTiersSeatsRange(t)} personas`,
+        price: t.monthlyPerSeatUSD > 0 ? formatPrice(t.monthlyPerSeatUSD, 'USD') : 'A convenir',
+        period: t.monthlyPerSeatUSD > 0 ? '/ persona / mes' : undefined,
+        popular: t.label === 'Growth',
         features: [
-          'Usuarios ilimitados',
-          'Todas las funcionalidades',
-          'Soporte email',
-          'Focus mode básico',
+          'Gestión de bienestar digital para el equipo',
+          'Modo enfoque y señales de sobrecarga',
+          'Reportes de productividad y sostenibilidad',
+          t.label === 'Custom' ? 'Condiciones a medida' : 'Descuento por volumen según tamaño',
         ],
-        ctaText: 'Comenzar',
-        ctaLink: '/contact?type=office&plan=startup',
-      },
-      {
-        name: 'Plan Scale',
-        description: '51-200 empleados',
-        price: '$1,500',
-        period: '/mes',
-        popular: true,
-        features: [
-          'Todo en Startup',
-          'Soporte prioritario',
-          'Analytics avanzado',
-          'Integraciones (Slack, Teams)',
-        ],
-        ctaText: 'Comenzar',
-        ctaLink: '/contact?type=office&plan=scale',
-      },
-      {
-        name: 'Plan Enterprise',
-        description: '201+ empleados',
-        price: 'Custom',
-        features: ['Todo en Scale', 'SSO integrado', 'API access', 'Consultoría de productividad'],
-        ctaText: 'Contactar Ventas',
-        ctaLink: '/contact?type=office&plan=enterprise',
-      },
-    ],
+        ctaText: t.label === 'Custom' ? 'Contactar Ventas' : 'Comenzar',
+        ctaLink: `/contact?type=office&plan=${t.label.toLowerCase()}`,
+      })
+    ),
   },
   architecture: {
     cloudFirst: true,

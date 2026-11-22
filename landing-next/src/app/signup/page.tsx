@@ -186,7 +186,7 @@ function SignupContent() {
 
   const planInfo: Record<string, { name: string; price: string; badge: string }> = {
     'trial-7': { name: 'Registro gratuito', price: 'Gratis', badge: 'Base' },
-    'family-premium': { name: 'Plan Familiar Premium', price: '$5.99/mes', badge: 'Popular' },
+    'family-premium': { name: 'Plan Familiar Premium', price: '$9.99/mes', badge: 'Popular' },
   };
 
   const selectedPlan = planInfo[plan] || planInfo['trial-7'];

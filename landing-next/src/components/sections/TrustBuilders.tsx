@@ -64,41 +64,41 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
     },
     enterprise: {
       title: '✓ Confianza Empresarial',
-      subtitle: 'Arquitectura verificable, procesamiento local, soporte dedicado',
+      subtitle: 'Arquitectura verificable, cifrado robusto, despliegue flexible',
       items: [
         {
-          label: 'Arquitectura Local-First',
-          description: 'Procesamiento en premises. Datos bajo control corporativo',
+          label: 'Despliegue On-Premises',
+          description: 'Disponible self-hosted para control total de datos corporativos',
         },
         {
           label: 'Criptografía Rust',
           description: 'Ed25519 + SHA-256. Validación matemática de integridad',
         },
         {
-          label: 'SLA Garantizado',
-          description: '99.5% uptime con compensación por downtime',
+          label: 'Control de Acceso',
+          description: 'Roles, permisos y auditoría de acciones por usuario',
         },
         {
-          label: 'Soporte Dedicado',
-          description: 'Success manager, technical support, monitoring 24/7',
+          label: 'Soporte Técnico',
+          description: 'Acompañamiento en integración y despliegue',
         },
       ],
     },
     healthcare: {
       title: '✓ Confianza Sanitaria',
-      subtitle: 'Protección estricta de datos clínicos y bienestar digital',
+      subtitle: 'Protección de datos sensibles y bienestar digital',
       items: [
         {
-          label: 'Zero Data Egress',
-          description: 'Los datos nunca salen de la infraestructura médica',
+          label: 'Despliegue Aislado',
+          description: 'Opción on-premises para que los datos no salgan de tu infraestructura',
         },
         {
-          label: 'Cumplimiento HIPAA',
-          description: 'Estándares estrictos de confidencialidad de datos de pacientes',
+          label: 'Privacidad por Diseño',
+          description: 'Minimización de datos y controles de acceso configurables',
         },
         {
-          label: 'Auditoría Continua',
-          description: 'Logs criptográficos inmutables para compliance',
+          label: 'Auditoría',
+          description: 'Logs de actividad para revisión y compliance interno',
         },
         {
           label: 'Soporte Especializado',
@@ -108,23 +108,23 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
     },
     government: {
       title: '✓ Confianza Institucional',
-      subtitle: 'Soberanía de datos y seguridad verificable de nivel estatal',
+      subtitle: 'Soberanía de datos y seguridad verificable',
       items: [
         {
-          label: 'Soberanía Total',
-          description: 'Alojamiento e inferencia 100% on-premises',
+          label: 'Soberanía de Datos',
+          description: 'Despliegue on-premises: hosting e inferencia dentro de tu infraestructura',
         },
         {
-          label: 'Seguridad Militar',
-          description: 'Cifrado robusto y aislamiento de entornos críticos',
+          label: 'Cifrado Robusto',
+          description: 'Criptografía verificada y aislamiento de entornos críticos',
         },
         {
-          label: 'Trazabilidad Criptográfica',
+          label: 'Trazabilidad',
           description: 'Registros auditables para organismos de control',
         },
         {
-          label: 'Garantía de Continuidad',
-          description: 'Arquitectura resiliente sin dependencias externas',
+          label: 'Arquitectura Resiliente',
+          description: 'Diseño tolerante a fallos y recuperable',
         },
       ],
     },
@@ -145,8 +145,8 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
           description: 'Cálculo automático para reportes ESG',
         },
         {
-          label: 'Ahorro Garantizado',
-          description: 'Reducción de 30-40% en costos energéticos',
+          label: 'Pago por Resultado',
+          description: 'Modelo pay-per-savings: se factura según la energía medida como ahorrada',
         },
       ],
     },
@@ -155,8 +155,8 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Reducción de turnover y optimización de productividad',
       items: [
         {
-          label: 'Tracking de Turnover',
-          description: 'Análisis predictivo basado en bienestar',
+          label: 'Bienestar del Equipo',
+          description: 'Fatiga digital y carga laboral por empleado',
         },
         {
           label: 'Optimización de Horarios',
@@ -181,8 +181,8 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
           description: 'Bloqueo de distracciones durante trabajo profundo',
         },
         {
-          label: 'Meeting Analytics',
-          description: 'Análisis de carga y optimización',
+          label: 'Carga de Trabajo',
+          description: 'Señales de sobrecarga y fatiga digital',
         },
         {
           label: 'Productividad en Tiempo Real',

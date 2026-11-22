@@ -1,5 +1,10 @@
 import { GRADIENTS } from '@/lib/design-constants';
 import { type Segment } from '@/lib/segments';
+import { HYBRID_PRICING, formatPrice } from '@byebut/pricing';
+
+const ENT = HYBRID_PRICING.enterprise;
+/** Precio mensual real del modelo híbrido: base + $/persona/mes (SSOT). */
+const entMonthly = (seats: number) => ENT.monthlyBaseUSD + seats * ENT.perUnitUSD;
 
 export const enterpriseConfig = {
   segment: 'enterprise' as Segment,
@@ -51,7 +56,7 @@ export const enterpriseConfig = {
       {
         icon: '🌱',
         title: 'Optimización Energética',
-        description: 'Reduce energía de estaciones de trabajo en 25%',
+        description: 'Medición de energía en estaciones de trabajo (estimación en desarrollo)',
       },
       {
         icon: '📊',
@@ -61,8 +66,8 @@ export const enterpriseConfig = {
     ],
   },
   trustBenefits: [
-    { shortLabel: '99.5%', fullLabel: 'SLA Garantizado' },
-    { shortLabel: '24/7', fullLabel: 'Soporte Dedicado' },
+    { shortLabel: 'Seguridad', fullLabel: 'Verificable' },
+    { shortLabel: 'Acompa', fullLabel: 'ñamiento' },
     { shortLabel: 'Tus', fullLabel: 'Datos, Tu Control' },
     { shortLabel: 'Flex', fullLabel: 'Cloud u On-Prem' },
   ],
@@ -98,38 +103,42 @@ export const enterpriseConfig = {
   pricing: {
     tiers: [
       {
-        name: 'Plan Startup',
-        description: '50-200 empleados',
-        price: '$2,500',
+        name: 'Equipo',
+        description: `Desde ${ENT.minimumUnits} personas`,
+        price: formatPrice(entMonthly(ENT.minimumUnits), 'USD'),
         period: '/mes',
-        features: ['Usuarios ilimitados', 'Todas las funcionalidades', 'Soporte dedicado'],
+        features: [
+          'Gestión de bienestar digital para el equipo',
+          `Base ${formatPrice(ENT.monthlyBaseUSD, 'USD')} + ${formatPrice(ENT.perUnitUSD, 'USD')}/persona/mes`,
+          'Participación en el ahorro energético medido',
+          'Dashboard de productividad y sostenibilidad',
+        ],
         ctaText: 'Comenzar',
         ctaLink: '/contact?type=enterprise&plan=startup',
       },
       {
-        name: 'Plan Scale-Up',
-        description: '201-500 empleados',
-        price: '$5,000',
+        name: 'Crecimiento',
+        description: '50 personas',
+        price: formatPrice(entMonthly(50), 'USD'),
         period: '/mes',
         popular: true,
         features: [
-          'Todo en Startup',
-          'Soporte prioritario',
-          'Integraciones personalizadas',
-          'Consultoría de impacto digital',
+          'Todo lo de Equipo',
+          'Reportes de impacto para dirección',
+          'Acompañamiento en la implementación',
         ],
         ctaText: 'Comenzar',
         ctaLink: '/contact?type=enterprise&plan=scaleup',
       },
       {
-        name: 'Plan Enterprise',
-        description: '500+ empleados',
-        price: 'Custom',
+        name: 'Escala',
+        description: '200 personas',
+        price: formatPrice(entMonthly(200), 'USD'),
+        period: '/mes',
         features: [
-          'Todo en Scale-Up',
-          'SLA garantizado',
-          'Success manager dedicado',
-          'Desarrollo personalizado',
+          'Todo lo de Crecimiento',
+          'Condiciones a medida para grandes equipos',
+          'Desarrollo e integraciones a medida',
         ],
         ctaText: 'Contactar Ventas',
         ctaLink: '/contact?type=enterprise&plan=enterprise',

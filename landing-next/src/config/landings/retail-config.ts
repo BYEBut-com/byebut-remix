@@ -1,3 +1,7 @@
+import { PERFORMANCE_PRICING, formatPrice } from '@byebut/pricing';
+
+const RETAIL = PERFORMANCE_PRICING.retail;
+
 type Segment =
   | 'families'
   | 'schools'
@@ -68,10 +72,10 @@ export const retailConfig = {
     ],
   },
   trustBenefits: [
-    { shortLabel: 'Turnover', fullLabel: 'Reducido' },
-    { shortLabel: 'Product', fullLabel: 'ividad Mejorada' },
+    { shortLabel: 'Bienestar', fullLabel: 'Del Equipo' },
+    { shortLabel: 'Product', fullLabel: 'ividad Medible' },
     { shortLabel: 'Equipos', fullLabel: 'Saludables' },
-    { shortLabel: 'Costos', fullLabel: 'Optimizados' },
+    { shortLabel: 'Consumo', fullLabel: 'Medido' },
   ],
   roiCalculator: {
     inputs: {
@@ -105,41 +109,31 @@ export const retailConfig = {
   pricing: {
     tiers: [
       {
-        name: 'Plan Small',
-        description: '10-50 empleados',
-        price: '$800',
+        name: 'Gestión Energética',
+        description: 'Modelo pay-per-savings: pagás según la energía medida como ahorrada',
+        price: formatPrice(RETAIL.monthlyBaseUSD, 'USD'),
         period: '/mes',
         features: [
-          'Usuarios ilimitados',
-          'Todas las funcionalidades',
-          'Soporte email',
-          'Analytics básico',
+          `Instalación única: ${formatPrice(RETAIL.setupFeeUSD, 'USD')}`,
+          `+ ${formatPrice(RETAIL.perUnitUSD, 'USD')} por kWh ahorrado`,
+          'Monitoreo energético por tienda',
+          'Reportes de impacto para ESG',
         ],
-        ctaText: 'Comenzar',
-        ctaLink: '/contact?type=retail&plan=small',
+        ctaText: 'Solicitar Cotización',
+        ctaLink: '/contact?type=retail&plan=base',
       },
       {
-        name: 'Plan Medium',
-        description: '51-200 empleados',
-        price: '$2,000',
-        period: '/mes',
-        popular: true,
+        name: 'Certificación ESG',
+        description: 'Reporte de impacto verificable emitido por ByeBut',
+        price: formatPrice(RETAIL.esgCertificationUSD ?? 0, 'USD'),
+        period: 'única',
         features: [
-          'Todo en Small',
-          'Soporte prioritario',
-          'Analytics avanzado',
-          'Integraciones POS',
+          'Certificación de ahorro energético',
+          'Reporte trazable para auditorías',
+          'Acompañamiento en la medición',
         ],
-        ctaText: 'Comenzar',
-        ctaLink: '/contact?type=retail&plan=medium',
-      },
-      {
-        name: 'Plan Chain',
-        description: '201+ empleados',
-        price: 'Custom',
-        features: ['Todo en Medium', 'Multi-tienda', 'API access', 'Consultoría retail'],
-        ctaText: 'Contactar Ventas',
-        ctaLink: '/contact?type=retail&plan=chain',
+        ctaText: 'Consultar',
+        ctaLink: '/contact?type=retail&plan=esg',
       },
     ],
   },

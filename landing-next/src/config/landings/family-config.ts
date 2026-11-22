@@ -62,7 +62,7 @@ export const familyConfig = {
     ],
   },
   trustBenefits: [
-    { shortLabel: '100%', fullLabel: 'Privacidad' },
+    { shortLabel: 'Local', fullLabel: 'First' },
     { shortLabel: 'Sin', fullLabel: 'Invasión' },
     { shortLabel: 'Recom', fullLabel: 'pensado por IA' },
     { shortLabel: 'Familia', fullLabel: 'Primero' },
