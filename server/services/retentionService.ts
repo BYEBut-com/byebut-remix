@@ -247,7 +247,7 @@ export async function calculateChurnRisk(userId: string): Promise<ChurnRiskProfi
   try {
     // Get user data and engagement metrics
     const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('*, subscriptions(*), devices(*)')
       .eq('id', userId)
       .single();
@@ -509,7 +509,7 @@ export async function getUsersForSequence(sequenceId: string): Promise<string[]>
   if (!sequence) return [];
 
   try {
-    let query = supabaseAdmin.from('users').select('id');
+    let query = supabaseAdmin.from('profiles').select('id');
 
     // Apply segment filters
     switch (sequence.targetSegment) {
@@ -553,7 +553,7 @@ export async function sendRetentionEmail(
   try {
     // Get user email
     const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('email, display_name')
       .eq('id', userId)
       .single();

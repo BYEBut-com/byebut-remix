@@ -103,7 +103,7 @@ router.get(
     const enrichedSegments = await Promise.all(
       Object.entries(segments).map(async ([segment, userIds]) => {
         const { data: users } = await supabaseAdmin
-          .from('users')
+          .from('profiles')
           .select('id, email, display_name')
           .in('id', userIds);
 
@@ -139,7 +139,7 @@ router.post(
       } else {
         // Get all active users
         const { data: users } = await supabaseAdmin
-          .from('users')
+          .from('profiles')
           .select('id')
           .in('subscriptions.status', ['active', 'trial']);
 

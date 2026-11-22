@@ -60,7 +60,7 @@ router.put(
 
       // Also update in users table if it exists
       const { error: dbError } = await supabaseAdmin
-        .from('users')
+        .from('profiles')
         .update({
           ...(company_name && { company_name }),
           ...(industry && { industry }),
@@ -136,7 +136,7 @@ router.get(
 
       // Also try to get from users table
       const { data: dbUser, error: dbError } = await supabaseAdmin
-        .from('users')
+        .from('profiles')
         .select('*')
         .eq('id', userId)
         .single();

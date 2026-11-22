@@ -47,7 +47,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 
     // Get user profile from Supabase
     const { data: user, error } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('*')
       .eq('id', userId)
       .single();
@@ -97,7 +97,7 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
 
     // Update user profile
     const { error: updateError } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .update({
         display_name: validatedData.displayName,
         email: validatedData.email,

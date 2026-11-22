@@ -171,7 +171,7 @@ class EnhancedChurnPredictor {
 
   private async fetchUserData(userId: string) {
     const { data, error } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select(
         `
         *,
@@ -428,7 +428,7 @@ class AdvancedUserSegmentation {
     // Antes asignaba ~30% al azar — membresía inventada.
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: users } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('id, last_active')
       .gte('created_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString());
 
@@ -464,7 +464,7 @@ class AdvancedUserSegmentation {
     // power-users y dormant). Antes asignaba ~20% al azar.
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: users } = await supabaseAdmin.from('users').select('id, last_active');
+    const { data: users } = await supabaseAdmin.from('profiles').select('id, last_active');
 
     if (!users) return null;
 
@@ -496,7 +496,7 @@ class AdvancedUserSegmentation {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const { data: users } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('id')
       .gte('created_at', sevenDaysAgo);
 
@@ -523,7 +523,7 @@ class AdvancedUserSegmentation {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
     const { data: users } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('id')
       .lt('last_active', thirtyDaysAgo);
 
@@ -569,7 +569,11 @@ class PersonalizationEngine {
   }
 
   private async fetchUserData(userId: string) {
-    const { data, error } = await supabaseAdmin.from('users').select('*').eq('id', userId).single();
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
 
     if (error || !data) {
       throw new Error('User not found');

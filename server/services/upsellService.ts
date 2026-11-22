@@ -200,7 +200,7 @@ export async function detectUpsellOpportunities(userId: string): Promise<UpsellO
   try {
     // Get user current plan and usage data
     const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('*, subscriptions(*)')
       .eq('id', userId)
       .single();

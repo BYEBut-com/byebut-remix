@@ -44,7 +44,7 @@ router.get(
     const enrichedSubscriptions = await Promise.all(
       atRiskSubscriptions.map(async (sub) => {
         const { data: userData, error: userError } = await supabaseAdmin
-          .from('users')
+          .from('profiles')
           .select('email, display_name')
           .eq('id', sub.userId)
           .single();
@@ -113,7 +113,7 @@ router.get(
 
     // Enrich with user and subscription data
     const { data: userData } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('email, display_name')
       .eq('id', dunningState.userId)
       .single();

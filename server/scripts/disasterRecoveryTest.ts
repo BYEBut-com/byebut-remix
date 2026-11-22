@@ -166,7 +166,7 @@ class DisasterRecoveryTest {
 
     try {
       // Test database connectivity
-      const { data, error } = await this.supabase.from('users').select('count').limit(1);
+      const { data, error } = await this.supabase.from('profiles').select('count').limit(1);
 
       if (error) {
         throw new Error(`Database connectivity failed: ${error.message}`);

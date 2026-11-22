@@ -1,4 +1,4 @@
-import { Express, Router } from 'express';
+import { Express, Router, Request, Response, NextFunction } from 'express';
 import {
   authRateLimiter,
   organizationRateLimiter,
@@ -353,8 +353,15 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/data', dataOperationsRoutes);
   apiV1Router.use('/dpa', dpaManagementRoutes);
   apiV1Router.use('/content', contentRoutes);
-  apiV1Router.use('/marketing', extractJWT(), authenticateUser(), marketingRoutes);
-  apiV1Router.use('/marketing', extractJWT(), authenticateUser(), publishQueueRoutes);
+  // /marketing/queue/process es un job interno: se autentica con
+  // x-internal-token dentro del router, no con JWT de usuario. Sin este
+  // bypass el extractor JWT lo rechaza con 401 antes de llegar al check.
+  const marketingAuth = (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'POST' && req.path === '/queue/process') return next();
+    extractJWT()(req, res, () => authenticateUser()(req, res, next));
+  };
+  apiV1Router.use('/marketing', marketingAuth, marketingRoutes);
+  apiV1Router.use('/marketing', marketingAuth, publishQueueRoutes);
   apiV1Router.use('/community', communityRoutes);
   apiV1Router.use('/child-profiles', childProfilesRoutes);
   apiV1Router.use('/family-calendar', familyCalendarRoutes);

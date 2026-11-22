@@ -76,7 +76,7 @@ async function checkUsageLimits(userId: string): Promise<UsageCheckResult> {
   try {
     // Get user's current plan
     const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('*, subscriptions(*)')
       .eq('id', userId)
       .single();

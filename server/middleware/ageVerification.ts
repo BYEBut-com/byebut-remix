@@ -74,7 +74,7 @@ export function isAdult(birthDate: Date): boolean {
 export async function getAgeVerificationStatus(userId: string): Promise<AgeVerificationResult> {
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('profiles')
       .select('birth_date, age_verified, parental_consent_status')
       .eq('id', userId)
       .single();
@@ -197,7 +197,7 @@ export function requireAdult() {
       }
 
       const { data, error } = await supabase
-        .from('users')
+        .from('profiles')
         .select('birth_date')
         .eq('id', userId)
         .single();
@@ -266,7 +266,7 @@ export async function updateUserBirthDate(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const { error } = await supabase
-      .from('users')
+      .from('profiles')
       .update({
         birth_date: birthDate.toISOString(),
         age_verified: true,

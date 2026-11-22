@@ -131,10 +131,17 @@ export async function revokeFactCheckKeysForPlan(params: {
   let revoked = 0;
   for (const row of rows ?? []) {
     if (factCheckAdminConfigured()) {
-      await sidecarAdmin(
+      const upstream = await sidecarAdmin(
         'DELETE',
         `/api/v1/factcheck/admin/keys/${encodeURIComponent(row.api_key)}`
       );
+      if (!upstream.ok) {
+        logger.warn('[FactCheckKeyService] sidecar revoke failed', {
+          status: upstream.status,
+          plan,
+          reason,
+        });
+      }
     }
     await supabaseAdmin
       .from('factcheck_key_owners')

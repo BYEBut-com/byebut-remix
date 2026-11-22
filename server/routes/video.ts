@@ -11,7 +11,8 @@
  * - POST   /api/v1/video/generate   - Generate video via Rust Sidecar AI
  */
 
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
+import { optionalAuth } from '../middleware/auth.js';
 import pool from '../services/dbPool.js';
 import { logger } from '../services/logger.js';
 import {
@@ -26,26 +27,22 @@ import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 const router = Router();
 
 /**
- * Middleware: Verify user authentication
+ * Middleware: Verify user authentication.
+ * Antes solo chequeaba que existiera el header sin validar el JWT ni setear
+ * req.user — las queries quedaban sin usuario. Ahora usa optionalAuth:
+ * JWT válido → req.user real; ausente/inválido → los handlers devuelven 401
+ * (o el fallback de desarrollo en getUserId).
  */
-const verifyAuth = (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    // Dev bypass: allow unauthenticated requests in development
-    if (process.env.NODE_ENV === 'development') {
-      (req as any).user = { id: '00000000-0000-0000-0000-000000000000' };
-      return next();
-    }
-    return res.status(401).json({ error: 'Missing authorization header' });
-  }
-  next();
-};
+const verifyAuth = optionalAuth;
 
 /**
  * Extract user_id from JWT (assumes middleware set it)
  */
 const getUserId = (req: Request): string | null => {
-  return (req as any).user?.id || null;
+  return (
+    (req as any).user?.id ||
+    (process.env.NODE_ENV === 'development' ? '00000000-0000-0000-0000-000000000000' : null)
+  );
 };
 
 /**

@@ -31,7 +31,7 @@ router.get(
         family_xp,
         kid_coins,
         updated_at,
-        users!inner (
+        profiles!inner (
           email,
           created_at
         )
@@ -75,7 +75,7 @@ router.get(
         family_xp,
         kid_coins,
         updated_at,
-        users!inner (
+        profiles!inner (
           email,
           created_at
         )

@@ -31,7 +31,7 @@ async function runRetentionProcessing() {
     logger.info('[Retention Cron] Calculating churn risk for active users');
 
     const { data: activeUsers } = await supabaseAdmin
-      .from('users')
+      .from('profiles')
       .select('id')
       .in('subscriptions.status', ['active', 'trial']);
 
