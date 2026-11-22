@@ -1,0 +1,147 @@
+{
+  "failed": 0,
+  "passed": 17,
+  "results": [
+    {
+      "agent": "AutoDiscoveryAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"AutoDiscoveryAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"discover\"},\"agent_selection_mode\":\"explicit\",\"discovered_at\":\"2026-11-22T04:16:24.830797+00:00\",\"discovery_type\":\"auto_discovery\",\"needs\":[{\"auto_fixable\":true,\"description\":\".env exists but .env.example is missing\",\"id\":\"config_missing_env_example\",\"",
+      "task_type": "discover",
+      "wall_ms": 25118
+    },
+    {
+      "agent": "AutoRepairAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"AutoRepairAgent\",\"confidence\":0.16666666666666666,\"samples\":1,\"score\":1.0,\"source\":\"agent_metrics\",\"task_type\":\"repair\"},\"agent_selection_mode\":\"explicit\",\"auto_applied_fixes\":0,\"circuit_breaker_status\":{\"can_execute\":true,\"failure_count\":0,\"last_state_change\":\"2026-11-22T04:16:07.771936300Z\",\"service_name\":\"rust-autonomous-sidecar\",\"state\":\"CLOSED\",\"",
+      "task_type": "repair",
+      "wall_ms": 26559
+    },
+    {
+      "agent": "CodeAnalysisAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"CodeAnalysisAgent\",\"confidence\":0.2857142857142857,\"samples\":2,\"score\":0.997925,\"source\":\"agent_metrics\",\"task_type\":\"analyze\"},\"agent_selection_mode\":\"explicit\",\"analysis_type\":\"static_analysis\",\"files_analyzed\":143,\"metrics\":{\"avg_function_length\":34.10850439882698,\"complexity\":0.6,\"debt\":\"medium\",\"files_with_deep_nesting\":125,\"long_functions\":289,\"",
+      "task_type": "analyze",
+      "wall_ms": 28524
+    },
+    {
+      "agent": "CompilerFixAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"CompilerFixAgent\",\"confidence\":0.16666666666666666,\"samples\":1,\"score\":0.25,\"source\":\"agent_metrics\",\"task_type\":\"compiler_fix\"},\"agent_selection_mode\":\"explicit\",\"cargo_check_output\":null,\"duration_ms\":0,\"error_parsed\":{\"column\":5,\"error_type\":\"undeclared_variable\",\"file_path\":\"src/main.rs\",\"line\":10,\"message\":\"error[E0425]: cannot find value `x` in ",
+      "task_type": "compiler_fix",
+      "wall_ms": 26629
+    },
+    {
+      "agent": "ContextAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"ContextAgent\",\"confidence\":0.4444444444444444,\"samples\":4,\"score\":0.98515,\"source\":\"agent_metrics\",\"task_type\":\"context\"},\"agent_selection_mode\":\"explicit\",\"context\":\"Ejemplos relevantes del dataset canónico ByeBut:\\n\\nP: estado actual del proyecto ByeBut\\nR (agent:ContextAgent): {\\\"_original_chars\\\":44021,\\\"_truncated\\\":true,\\\"preview\\\":\\\"{\\\\\\\"contex",
+      "task_type": "context",
+      "wall_ms": 24986
+    },
+    {
+      "agent": "CreativityAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"CreativityAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"creativity\"},\"agent_selection_mode\":\"explicit\",\"creative_suggestions_markdown\":\"[fast-path determinista — sin generación LLM] CreativityAgent — Generá sugerencias creativas de refactor y patrones alternativos para este contexto del repo ByeBut, fundament",
+      "task_type": "creativity",
+      "wall_ms": 12704
+    },
+    {
+      "agent": "DebtTrackerAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"DebtTrackerAgent\",\"confidence\":0.16666666666666666,\"samples\":1,\"score\":0.9708083333333332,\"source\":\"agent_metrics\",\"task_type\":\"debt\"},\"agent_selection_mode\":\"explicit\",\"diana_report\":{\"auto_patches\":[{\"can_auto_apply\":false,\"debt_id\":\"debt-ed1b89a1f2c591a7\",\"description\":\"Review and remediate BUG: \\\"No files analyzed\\\" por CWD relativo, 2026-11-19).\"",
+      "task_type": "debt",
+      "wall_ms": 25217
+    },
+    {
+      "agent": "InsightsAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"InsightsAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"insight\"},\"agent_selection_mode\":\"explicit\",\"insights_markdown\":\"[fast-path determinista — sin generación LLM] InsightsAgent — Generá insights de arquitectura, patrones de diseño y recomendaciones concretas para este contexto del repo ByeBut.. Evidencia ca",
+      "task_type": "insight",
+      "wall_ms": 166928
+    },
+    {
+      "agent": "MarketAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"MarketAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"market\"},\"agent_selection_mode\":\"explicit\",\"market_analysis_markdown\":\"[fast-path determinista — sin generación LLM] MarketAgent — Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus c",
+      "task_type": "market",
+      "wall_ms": 166832
+    },
+    {
+      "agent": "MigrationValidatorAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"MigrationValidatorAgent\",\"confidence\":0.2857142857142857,\"samples\":2,\"score\":0.6249125,\"source\":\"agent_metrics\",\"task_type\":\"migration\"},\"agent_selection_mode\":\"explicit\",\"can_rollback\":false,\"estimated_duration_ms\":620,\"next_steps\":[{\"action\":\"Aplicar la migración y correr tests de integración\",\"hint\":\"IntegrationTestAgent\",\"via\":\"POST /api/v1/subage",
+      "task_type": "migration",
+      "wall_ms": 13409
+    },
+    {
+      "agent": "NexusAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"NexusAgent\",\"confidence\":0.16666666666666666,\"samples\":1,\"score\":1.0,\"source\":\"agent_metrics\",\"task_type\":\"route\"},\"agent_selection_mode\":\"explicit\",\"mesh_report\":{\"active_nodes\":[{\"agent_id\":\"co2agent\",\"avg_latency_ms\":12,\"capabilities\":[\"co2_audit\",\"merkle_cert\"],\"current_load_pct\":18.0,\"last_heartbeat_epoch_ms\":1700000000000,\"name\":\"CO2 tracking & ",
+      "task_type": "route",
+      "wall_ms": 27700
+    },
+    {
+      "agent": "OutputTransformerAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"OutputTransformerAgent\",\"confidence\":0.16666666666666666,\"samples\":1,\"score\":0.9301666666666668,\"source\":\"agent_metrics\",\"task_type\":\"transform_output\"},\"agent_selection_mode\":\"explicit\",\"metrics\":{\"debt_tracked\":0,\"errors_resolved\":0,\"todos_converted\":0,\"total_shits\":0,\"total_tasks\":0,\"warnings_transformed\":0},\"next_steps\":[{\"action\":\"Encadenar con u",
+      "task_type": "transform_output",
+      "wall_ms": 12745
+    },
+    {
+      "agent": "PlanningAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"PlanningAgent\",\"confidence\":0.4444444444444444,\"samples\":4,\"score\":0.7568479166666666,\"source\":\"agent_metrics\",\"task_type\":\"plan\"},\"agent_selection_mode\":\"explicit\",\"confidence_score\":0.8,\"domain\":\"general\",\"generated_at\":\"2026-11-22T04:18:55.144255200Z\",\"goal\":\"revisar salud del swarm y proponer próximos pasos\",\"next_steps\":[{\"action\":\"Ejecutar el pl",
+      "task_type": "plan",
+      "wall_ms": 168022
+    },
+    {
+      "agent": "RepoInspectorAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"RepoInspectorAgent\",\"confidence\":0.782608695652174,\"samples\":18,\"score\":0.7586481481481481,\"source\":\"agent_metrics\",\"task_type\":\"repo_inspect\"},\"agent_selection_mode\":\"explicit\",\"files_scanned\":12859,\"inspection\":\"repo_grep\",\"match_count\":50,\"matches\":[{\"file\":\"C:/Users/byebu/Desktop/ByeBut Remix/./.agents/data/event_stream/events-2026-11-13.jsonl\",\"l",
+      "task_type": "repo_inspect",
+      "wall_ms": 166573
+    },
+    {
+      "agent": "SecurityAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"SecurityAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"security\"},\"agent_selection_mode\":\"explicit\",\"assessment_method\":\"content_heuristic_not_certification\",\"audited_at\":\"2026-11-22T04:16:34.066377200+00:00\",\"capability_assessment\":{\"audit_evidence\":[],\"encryption_evidence\":[],\"esg_evidence\":[],\"gdpr_evidence",
+      "task_type": "security",
+      "wall_ms": 25528
+    },
+    {
+      "agent": "TechnologyAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"TechnologyAgent\",\"confidence\":0.2857142857142857,\"samples\":2,\"score\":0.9470083333333332,\"source\":\"agent_metrics\",\"task_type\":\"technology\"},\"agent_selection_mode\":\"explicit\",\"mode\":\"fast_deterministic\",\"next_steps\":[{\"action\":\"Encadenar con un agente complementario\",\"hint\":\"Ver /api/v1/subagents/agents para el registry completo\",\"via\":\"POST /api/v1/sub",
+      "task_type": "technology",
+      "wall_ms": 166412
+    },
+    {
+      "agent": "WorkflowAgent",
+      "error": null,
+      "ok": true,
+      "result_preview": "{\"agent_performance_prediction\":{\"agent_name\":\"WorkflowAgent\",\"confidence\":0.1,\"samples\":0,\"score\":0.5,\"source\":\"prior_uninformed\",\"task_type\":\"workflow\"},\"agent_selection_mode\":\"explicit\",\"mode\":\"fast_deterministic\",\"next_steps\":[{\"action\":\"Encadenar con un agente complementario\",\"hint\":\"Ver /api/v1/subagents/agents para el registry completo\",\"via\":\"POST /api/v1/subagents/execute\"}],\"rag_examples",
+      "task_type": "workflow",
+      "wall_ms": 166636
+    }
+  ],
+  "timestamp": "2026-11-22T04:18:55.518960900+00:00",
+  "total": 17,
+  "wall_ms": 168026,
+  "report_kind": "swarm_maintenance_sweep",
+  "note": "MAINTENANCE_PROBES read_only/llm_generate. write_scope y runners pesados excluidos a proposito."
+}

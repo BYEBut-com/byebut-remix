@@ -24,6 +24,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md`                                            |
 | Análisis 48h + roadmap (2026-11-20)                                 | `docs/ANALISIS_48H_ROADMAP_2026-11-20.md`                                  |
 | Template para análisis futuros                                      | `~/.devin/skills/byebut-analysis/SKILL.md`                                 |
+| Destilar conocimiento de la sesión a la battery RAG canónica        | `.agents/skills/byebut-knowledge-distill/`                                 |
 
 ## Reglas de mantenimiento de este archivo
 
@@ -305,6 +306,16 @@ La raíz del repo acumula archivos temporales, dumps JSON, scripts sueltos, back
 | **Invariante Crítico** | Schema DB, firma JWT, APIs públicas con consumidores | Requiere aprobación explícita del humano      |
 | **Directriz Fuerte**   | Stack tecnológico, patrones de arquitectura          | Requiere justificación técnica documentada    |
 | **Directriz Flexible** | Organización de archivos, naming sin precedente      | Adaptar según contexto, documenta la decisión |
+
+### 4.0b Claims públicos — doctrina de veracidad
+
+Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:
+
+- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de performance sin medición, "datos que nunca salen" cuando el deployment por defecto usa servicios remotos, métricas de "clientes/usuarios" inventadas.
+- **Permitido**: capacidades reales verificadas (endpoints que existen y responden), features en desarrollo etiquetados como tales ("en desarrollo", "beta", "prueba"), precios reales del código de billing, y claims de "disponible como opción" (ej. on-premises) en vez de defaults.
+- **Si un claim no se puede verificar en <5 minutos contra el repo/runtime**: se reformula como capacidad u objetivo ("diseñado para…", "disponible…", "medición en desarrollo"), no como hecho.
+- Datos innecesarios no se comparten ni se prometen: minimización por defecto, pero siempre con control y verificabilidad.
+- Auditoría de referencia: `docs/CLAIMS_AUDIT_2026-11-22.md`.
 
 ---
 

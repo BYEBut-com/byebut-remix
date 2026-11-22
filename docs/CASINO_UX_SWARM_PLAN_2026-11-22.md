@@ -8,18 +8,18 @@
 
 ## 0. Alcance verificado en disco (análisis previo)
 
-| Capa | Archivos | Estado |
-| ---- | -------- | ------ |
-| Motor Rust | `rust-game-dev-sidecar/src/modules/casino/` (games/, rng.rs, manifest.rs) + `api/casino.rs` | Sólido: 10 builtins, provably-fair, pozos, stats |
-| Vitrina | `landing-next/src/app/ide/casino/page.tsx` → `components/ide/casino/` | 12 componentes, ~4.7K líneas, ya "por encima del promedio indie" |
-| Audio | `src/lib/casinoAudio.ts` (237 líneas, WebAudio sintetizado) | Completo; faltan `reelTick`, `winTick`, ducking |
-| Pacing | `components/ide/casino/gameFeel.ts` (PACING + useCountUp) | Base correcta (timings NetEnt/Rise) |
-| Host/3D | `CasinoHost.tsx`, `CasinoScene3D.tsx`, `AvatarFace` | Procedural; avatar mejorable (blink/eye-track/drag) |
-| Panel hub | `CasinoPanel.tsx` (1228 líneas) | Catálogo+créditos+verify+skins; faltan featured/search/fuzzy |
-| Docs | `docs/CASINO_GAME_FEEL_RESEARCH.md` (470 líneas) | **Ya contiene el gap analysis P0/P1/P2 con timings** |
-| Negocio | `docs/CASINO_B2B_PLAYBOOK.md` | ICP, pricing, diferenciador provably-fair |
-| Landing `/casino` | `src/app/casino/page.tsx` + `config/landings/casino-config.ts` | **OTRO producto** (eco-dimming B2B) — NO tocar en esta fase |
-| Dashboard `/dashboard/casino` | page.tsx | Dashboard de métricas eco-dimming — fuera de scope |
+| Capa                          | Archivos                                                                                    | Estado                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Motor Rust                    | `rust-game-dev-sidecar/src/modules/casino/` (games/, rng.rs, manifest.rs) + `api/casino.rs` | Sólido: 10 builtins, provably-fair, pozos, stats                 |
+| Vitrina                       | `landing-next/src/app/ide/casino/page.tsx` → `components/ide/casino/`                       | 12 componentes, ~4.7K líneas, ya "por encima del promedio indie" |
+| Audio                         | `src/lib/casinoAudio.ts` (237 líneas, WebAudio sintetizado)                                 | Completo; faltan `reelTick`, `winTick`, ducking                  |
+| Pacing                        | `components/ide/casino/gameFeel.ts` (PACING + useCountUp)                                   | Base correcta (timings NetEnt/Rise)                              |
+| Host/3D                       | `CasinoHost.tsx`, `CasinoScene3D.tsx`, `AvatarFace`                                         | Procedural; avatar mejorable (blink/eye-track/drag)              |
+| Panel hub                     | `CasinoPanel.tsx` (1228 líneas)                                                             | Catálogo+créditos+verify+skins; faltan featured/search/fuzzy     |
+| Docs                          | `docs/CASINO_GAME_FEEL_RESEARCH.md` (470 líneas)                                            | **Ya contiene el gap analysis P0/P1/P2 con timings**             |
+| Negocio                       | `docs/CASINO_B2B_PLAYBOOK.md`                                                               | ICP, pricing, diferenciador provably-fair                        |
+| Landing `/casino`             | `src/app/casino/page.tsx` + `config/landings/casino-config.ts`                              | **OTRO producto** (eco-dimming B2B) — NO tocar en esta fase      |
+| Dashboard `/dashboard/casino` | page.tsx                                                                                    | Dashboard de métricas eco-dimming — fuera de scope               |
 
 **Regla de scope**: esta fase trabaja SOLO el vertical de juegos
 (`/ide/casino` + `components/ide/casino/` + `lib/casinoAudio.ts` + docs
@@ -28,6 +28,7 @@ relacionados). No se toca la landing eco-dimming ni el dashboard de métricas.
 ## 1. Brechas priorizadas (de CASINO_GAME_FEEL_RESEARCH §7 — la "predicción")
 
 ### P0 — alto impacto / bajo esfuerzo
+
 1. Win count-up con audio sincronizado (Starburst effect) — hoy `total_win`
    aparece de golpe. Counter eased + `casinoAudio.winTick(step)`.
 2. Pre-bounce de rodillos (~30–50ms hacia atrás antes del spin).
@@ -36,6 +37,7 @@ relacionados). No se toca la landing eco-dimming ni el dashboard de métricas.
 5. Hitstop 80–150ms antes de reveals grandes (jackpot/big-win).
 
 ### P1 — impacto medio
+
 6. Anticipación hold/creep explícita (parcialmente hecha — documentado honesto).
 7. Avatar procedural mejorado: blink 2.5–6.5s, eye-tracking al cursor, emotes,
    drag con inercia.
@@ -47,6 +49,7 @@ relacionados). No se toca la landing eco-dimming ni el dashboard de métricas.
 11. Sound tiering por ratio win/bet + ducking.
 
 ### P2
+
 12. Avatar GLB real (Tier B research §3.3) — solo si hay asset.
 13. Lobby polish: featured rotativo, badges, búsqueda fuzzy, filtro volatilidad.
 14. Reality check opt-in de sesión.
@@ -54,12 +57,12 @@ relacionados). No se toca la landing eco-dimming ni el dashboard de métricas.
 
 ## 2. División del trabajo swarm
 
-| Fase | Mecanismo | Agentes | Output |
-| ---- | --------- | ------- | ------ |
-| A. Baseline | `POST :8084/api/v1/subagents/mission/casino-ux-baseline` (background) | RepoInspectorAgent, CasinoGameAgent ×2, WiringAuditAgent | `reports/`-style JSON en la respuesta del task |
-| B. Implementación | `POST :8084/api/v1/subagents/goal` (background, auto_execute) | PlanningAgent → CodeGenerationAgent / DocumentWriterAgent / UnitTest / Review | código + docs + verify |
-| C. Verificación | `GET /api/v1/subagents/tasks/{id}` + `git diff` (orquestador) | TestExecutionAgent / SemanticReviewAgent / DIANA | diff revisado |
-| D. Reporte | orquestador compila | — | `reports/CASINO_UX_SWARM_REPORT_2026-11-22.md` |
+| Fase              | Mecanismo                                                             | Agentes                                                                       | Output                                         |
+| ----------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------- |
+| A. Baseline       | `POST :8084/api/v1/subagents/mission/casino-ux-baseline` (background) | RepoInspectorAgent, CasinoGameAgent ×2, WiringAuditAgent                      | `reports/`-style JSON en la respuesta del task |
+| B. Implementación | `POST :8084/api/v1/subagents/goal` (background, auto_execute)         | PlanningAgent → CodeGenerationAgent / DocumentWriterAgent / UnitTest / Review | código + docs + verify                         |
+| C. Verificación   | `GET /api/v1/subagents/tasks/{id}` + `git diff` (orquestador)         | TestExecutionAgent / SemanticReviewAgent / DIANA                              | diff revisado                                  |
+| D. Reporte        | orquestador compila                                                   | —                                                                             | `reports/CASINO_UX_SWARM_REPORT_2026-11-22.md` |
 
 ## 3. Enseñanza al swarm (regla del humano)
 

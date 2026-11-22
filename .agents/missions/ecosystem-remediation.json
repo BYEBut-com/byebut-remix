@@ -1,0 +1,87 @@
+{
+  "name": "ecosystem-remediation",
+  "description": "Ejecuta lo pendiente del análisis externo: triage de vulnerabilidades, investigación del stall de /capacity, verificación de tests y guardarraíles de servicio. Steps con write_scope quedan gated (pending_approval) por diseño.",
+  "goal": "remediate security vulnerabilities investigate capacity stall verify tests service health",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "SecurityTestAgent",
+      "task_type": "security_scan",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": { "file_path": "server/middleware/auth.ts" }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "capacity",
+        "file_glob": "*.rs",
+        "paths": ["rust-autonomous-sidecar/src"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "WarningCleanerAgent",
+      "task_type": "warning_clean",
+      "parameters": { "target_path": "rust-autonomous-sidecar" }
+    },
+    {
+      "agent_name": "AutoRepairAgent",
+      "task_type": "repair",
+      "parameters": {
+        "context": "Hallazgos del análisis externo 2026-11-22: (1) cargo audit reporta 56 vulnerabilidades RustSec en el workspace — proponer triage y upgrades de deps transitivas (zstd-safe RUSTSEC-2026-0404/0406); (2) /api/v1/subagents/capacity sufre stalls intermitentes >15-60s probablemente por trabajo bloqueante del event bus durante reload del dataset; (3) PredictionBridge existe pero resolve_agent_with_prediction es scaffolding con TODO — proponer wiring async",
+        "error": "pending remediation items from ecosystem analysis"
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "rust-autonomous-sidecar", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "GuardianBriefingAgent",
+      "task_type": "guardian_briefing",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ObservabilityAgent",
+      "task_type": "observability",
+      "parameters": {}
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": { "mode": "docs" }
+    },
+    {
+      "agent_name": "ServiceGuardianAgent",
+      "task_type": "service_guardian",
+      "parameters": { "action": "health_sweep" }
+    }
+  ],
+  "acceptance": [
+    "SecurityTestAgent confirma las 56 vulnerabilidades RustSec con output real",
+    "RepoInspectorAgent localiza el handler de /capacity para el diagnóstico del stall",
+    "CompilerFixAgent reporta estado de cargo check sin errores nuevos",
+    "UnitTestAgent pasa la suite de subagents",
+    "Steps workspace_write/service_control quedan en pending_approval (guardarraíl verificado)"
+  ]
+}

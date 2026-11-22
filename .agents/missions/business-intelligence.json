@@ -1,0 +1,73 @@
+{
+  "name": "business-intelligence",
+  "description": "Escaneo periódico de monetización y mercado: research web, contexto del repo, verificación de superficie de billing/keys y predicción de ingresos. Encadena los agentes en orden determinista (no deduce por tokens) y tolera fallos parciales.",
+  "goal": "business intelligence monetization market scan revenue opportunities",
+  "domain": "business",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "estado de monetización ByeBut Remix: productos con billing funcional vs demo, oportunidades de ingreso omitidas, pricing definido vs checkout activo",
+        "web": true,
+        "semantic": true,
+        "k": 5
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "billing|checkout|preapproval|webhook|stripe|mercadopago|subscription",
+        "regex_mode": true,
+        "paths": ["server/routes", "server/services"],
+        "file_glob": "*.ts",
+        "max_results": 100
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "api[_-]?key|BYEBUT_[A-Z_]*KEYS|tier|quota|rate_limit",
+        "regex_mode": true,
+        "paths": ["rust-prediction-sidecar/src", "rust-llm-sidecar/src", "server/routes"],
+        "max_results": 100
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_search",
+      "parameters": {
+        "query": "fact-checking API pricing B2B ClaimReview SaaS competitors 2026, AI inference API pricing per token, uptime monitoring enterprise pricing, LATAM fact checking market",
+        "sources": "hackernews,reddit,google_news,gdelt,duckduckgo,wikipedia,stackexchange",
+        "depth": "deep",
+        "interpret": true,
+        "mode": "llm",
+        "timeout_secs": 1500
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "prediction",
+      "parameters": {
+        "domain": "Business",
+        "goal": "Predicciones de monetización ByeBut: qué activos tienen mayor probabilidad de generar ingresos en 6-12 meses"
+      }
+    }
+  ],
+  "acceptance": [
+    "ContextBrokerAgent devuelve contexto canónico + web sin degraded",
+    "RepoInspectorAgent reporta matches reales en superficie de billing y auth de APIs",
+    "WebSearchAgent devuelve findings de mercado con provider_matrix",
+    "PredictionsAgent devuelve predicción real de :8087 (no fallback RAG)",
+    "La ejecución completa queda en event bus + battery para calibración"
+  ]
+}

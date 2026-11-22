@@ -132,18 +132,18 @@ for c in report["claims"]:
 
 ## Otros endpoints
 
-| Método | Ruta                                          | Descripción                              |
-| ------ | --------------------------------------------- | ---------------------------------------- |
-| GET    | `/api/v1/factcheck`                           | Esta documentación (JSON)                |
-| GET    | `/api/v1/factcheck/health`                    | Estado del servicio                      |
-| GET    | `/api/v1/factcheck/usage`                     | Consumo por API key (auth)               |
-| GET    | `/api/v1/factcheck/metrics`                   | Métricas de producto (auth) — ver abajo  |
-| POST   | `/api/v1/factcheck/admin/keys`                | Emitir key (admin)                       |
-| GET    | `/api/v1/factcheck/admin/keys`                | Listar keys (admin)                      |
-| DELETE | `/api/v1/factcheck/admin/keys/{key}`          | Revocar key (admin)                      |
-| GET    | `/api/v1/factcheck/wallet`                    | Saldo + ledger de créditos (auth)        |
-| POST   | `/api/v1/factcheck/admin/wallet/grant`        | Ajuste manual de créditos (admin)        |
-| POST   | `/api/v1/factcheck/admin/billing-events`      | Eventos de billing Express→sidecar (adm) |
+| Método | Ruta                                     | Descripción                              |
+| ------ | ---------------------------------------- | ---------------------------------------- |
+| GET    | `/api/v1/factcheck`                      | Esta documentación (JSON)                |
+| GET    | `/api/v1/factcheck/health`               | Estado del servicio                      |
+| GET    | `/api/v1/factcheck/usage`                | Consumo por API key (auth)               |
+| GET    | `/api/v1/factcheck/metrics`              | Métricas de producto (auth) — ver abajo  |
+| POST   | `/api/v1/factcheck/admin/keys`           | Emitir key (admin)                       |
+| GET    | `/api/v1/factcheck/admin/keys`           | Listar keys (admin)                      |
+| DELETE | `/api/v1/factcheck/admin/keys/{key}`     | Revocar key (admin)                      |
+| GET    | `/api/v1/factcheck/wallet`               | Saldo + ledger de créditos (auth)        |
+| POST   | `/api/v1/factcheck/admin/wallet/grant`   | Ajuste manual de créditos (admin)        |
+| POST   | `/api/v1/factcheck/admin/billing-events` | Eventos de billing Express→sidecar (adm) |
 
 ## Métricas de producto (`GET /metrics`)
 
@@ -225,7 +225,7 @@ memoria sin romperse.
   `external_reference = fcsub_<plan>_<userId>_<rand>` → `checkout_url`.
 - Webhook: `POST /api/payments/webhook` (Express, firma MP verificada) →
   `fcsub_*` approved → `provisionFactCheckKey` → `POST
-  /api/v1/factcheck/admin/keys` (sidecar) + `factcheck_key_owners` (Supabase);
+/api/v1/factcheck/admin/keys` (sidecar) + `factcheck_key_owners` (Supabase);
   refunded/cancelled → revocación. Además emite `billing-events` al sidecar
   para el embudo de conversión.
 - El sidecar NO procesa pagos: solo emite/revoca keys (admin API) y registra
@@ -269,15 +269,17 @@ sidecar → acredita la wallet de la key `credits` del usuario
 hasta regularizar.
 
 **Endpoints de usuario (Express, auth de sesión)**:
+
 - `GET /api/v1/factcheck/billing/credits/packs` — catálogo de packs.
 - `GET /api/v1/factcheck-keys/credits/wallet` — saldo del usuario sin
   exponer la API key (resuelve la key `credits` interna y proxea al
   sidecar). `has_key:false` si aún no compró.
 - UI: sección "Packs de créditos" en `landing-next/src/app/factcheck/
-  FactCheckLanding.tsx` (precios) — muestra saldo si está logueado y
+FactCheckLanding.tsx` (precios) — muestra saldo si está logueado y
   redirige a MP checkout.
 
 **Endpoints**:
+
 - `GET /api/v1/factcheck/wallet` — saldo, flag `low_balance`/`negative_balance`,
   últimos 25 movimientos del ledger, tarifa vigente. La key se autentica a
   sí misma; admin puede consultar otra con `?api_key=`.

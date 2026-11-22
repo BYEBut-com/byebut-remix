@@ -2155,6 +2155,62 @@
       "targets": ["local-root", "railway-backend", "railway-sidecars"],
       "consumers": ["rust-sidecars", "server"],
       "notes": "Puerto del monolito rust-sidecar (default 8080)."
+    },
+    {
+      "key": "BYEBUT_FC_BOT_ENABLED",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Kill-switch del bot de factcheck WhatsApp/Telegram (=on habilita)."
+    },
+    {
+      "key": "BYEBUT_FC_BOT_API_KEY",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "API key dedicada del factcheck sidecar :8087 para el bot."
+    },
+    {
+      "key": "BYEBUT_FC_BOT_FREE_DAILY",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Verificaciones gratis por remitente por día (default 5)."
+    },
+    {
+      "key": "BYEBUT_FC_BOT_HASH_SALT",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Salt para hashear remitentes del bot (privacidad)."
+    },
+    {
+      "key": "TWILIO_WHATSAPP_FROM",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Número WhatsApp Business del bot (formato whatsapp:+E164)."
+    },
+    {
+      "key": "TWILIO_WEBHOOK_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL pública exacta del webhook Twilio (validación de firma)."
+    },
+    {
+      "key": "TELEGRAM_BOT_TOKEN",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Token del bot de Telegram (BotFather)."
+    },
+    {
+      "key": "TELEGRAM_WEBHOOK_SECRET",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Secret token que Telegram envía en X-Telegram-Bot-Api-Secret-Token."
     }
   ]
 }

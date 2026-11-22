@@ -8,6 +8,34 @@
 > write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
 > forzada por `cargo test --lib agent_contracts`.
 
+## Subagent: UptimeSentryAgent (2026-11-23 — registry completo: **44 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs`
+- **Routing**: nombre directo `UptimeSentryAgent`; task_types
+  `uptime`, `status`, `sentry`, `availability`.
+- **Scheduler**: cada `BYEBUT_UPTIME_INTERVAL_SECS` (default 60s, 0=off);
+  kill-switch `BYEBUT_UPTIME_SENTRY=off`.
+- **Qué hace**: sweep HTTP a `/health`/`/ready` de ~12 servicios del mesh
+  (sidecars Rust, ws-server, landing, Express) → cada check se hashea
+  SHA-256 + encadena con `prev_hash` del check anterior del mismo servicio
+  → firma Ed25519 → POST batch a `POST :3002/api/v1/uptime/ingest`
+  (header `x-internal-token` = `INTERNAL_QUEUE_TOKEN`).
+- **Proof-of-Uptime**: cada fila de `public.uptime_checks` lleva
+  `checkpoint_hash`, `prev_hash`, `signature` — cadena a prueba de
+  manipulación verificable offline contra la clave pública expuesta en
+  `GET :3002/api/v1/status` (`proof.public_key`, algoritmo
+  "Ed25519 + SHA-256 hash-chain").
+- **Output**: eventos `uptime.check` al bus `byebut:agent_events` +
+  `agent.completed` estándar del orchestrator.
+- **Estado**: verificado E2E 2026-11-23 — 10 servicios monitoreados,
+  firmas verificadas (3/3 `hash=OK firma=OK` en `.local-runtime/verify-uptime.mjs`),
+  tamper test detecta alteración de fila, ciclo down→up verificado con
+  ws-server. Clave Ed25519: `UPTIME_SIGNING_KEY` (seed hex, seteada en
+  `.env`) → clave pública estable `6ba549…e822` entre reinicios; la pubkey
+  viaja en cada ingest y se persiste en `uptime_proof_meta`, expuesta en
+  `GET :3002/api/v1/status → proof.public_key` para verificación offline.
+- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.
+
 ## Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`

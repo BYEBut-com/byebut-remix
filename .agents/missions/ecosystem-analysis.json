@@ -1,0 +1,113 @@
+{
+  "name": "ecosystem-analysis",
+  "description": "Análisis del ecosistema completo por el swarm: agentes, repo, deuda, seguridad, observabilidad, benchmark y creatividad. Espejo de la auditoría externa para comparación.",
+  "goal": "audit ecosystem agents repo debt security observability benchmark innovation analysis",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "DebtTrackerAgent",
+      "task_type": "debt",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ChronosAgent",
+      "task_type": "chronos",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "AutoDiscoveryAgent",
+      "task_type": "discover",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_mesh",
+      "parameters": {}
+    },
+    {
+      "agent_name": "SecurityTestAgent",
+      "task_type": "security_scan",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": { "file_path": "server/middleware/auth.ts" }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "GuardianBriefingAgent",
+      "task_type": "guardian_briefing",
+      "parameters": {}
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": { "query": "Auditoría de arquitectura del ecosistema ByeBut: sidecars Rust, swarm de agentes, loops de aprendizaje, puntos de fricción y cohesión entre servicios", "mode": "llm" }
+    },
+    {
+      "agent_name": "WorkflowAgent",
+      "task_type": "workflow",
+      "parameters": { "query": "Cuellos de botella del pipeline de agentes: routing, prediction bridge, event bus, latencia LLM en CPU, agentes con cero ejecuciones" }
+    },
+    {
+      "agent_name": "MarketAgent",
+      "task_type": "market",
+      "parameters": { "query": "Benchmark competitivo de plataforma local-first multi-agente: LangGraph, CrewAI, AutoGen, Ollama, vLLM, fact-checkers, app builders" }
+    },
+    {
+      "agent_name": "CreativityAgent",
+      "task_type": "creativity",
+      "parameters": { "query": "Innovaciones de automatización viables para este ecosistema: prediction-driven routing, swarm self-healing, visual design technology, local-first sovereignty", "mode": "llm" }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": { "section": "summary" }
+    },
+    {
+      "agent_name": "ObservabilityAgent",
+      "task_type": "observability",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_search",
+      "parameters": { "query": "multi-agent framework local-first orchestration 2026 comparison LangGraph CrewAI AutoGen Agno", "depth": "fast" }
+    },
+    {
+      "agent_name": "AccessibilityTestAgent",
+      "task_type": "a11y",
+      "parameters": { "target_path": "landing-next" }
+    }
+  ],
+  "acceptance": [
+    "Agentes read_only reportan métricas reales del workspace",
+    "Agentes llm_generate devuelven análisis en markdown citando corpus canónico",
+    "SecurityTestAgent reporta vulnerabilidades reales (no pass vacuo)",
+    "La misión completa queda registrada con task_ids trazables"
+  ]
+}

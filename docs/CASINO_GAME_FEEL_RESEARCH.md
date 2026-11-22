@@ -14,16 +14,16 @@ premium. Orden canónico: `NO MORE BETS → animación → win presentation`.
 
 ## 2. Timings vigentes (gameFeel.ts)
 
-| Fase | Duración | Dónde |
-| ---- | -------- | ----- |
-| Betting closed (pausa pre-reveal) | 450ms (600ms ruleta) | `PACING.bettingClosedMs` |
-| Vuelo de bolilla | 1900ms | `rouletteBallMs` |
-| Deal→result baccarat | 1500ms | `baccaratResultMs` |
-| Aim de dado | 380ms | `diceAimMs` |
-| Spin de rodillos (normal / drama) | 1700ms / 2600ms + creep 1500ms | SlotsMachine |
-| Stagger entre rodillos | 230ms / 420ms | `mainStep` |
-| Hitstop pre-celebración grande | ~130ms | SlotsMachine |
-| Win count-up | ~1.1s eased + winTick | `useCountUp` + casinoAudio |
+| Fase                              | Duración                       | Dónde                      |
+| --------------------------------- | ------------------------------ | -------------------------- |
+| Betting closed (pausa pre-reveal) | 450ms (600ms ruleta)           | `PACING.bettingClosedMs`   |
+| Vuelo de bolilla                  | 1900ms                         | `rouletteBallMs`           |
+| Deal→result baccarat              | 1500ms                         | `baccaratResultMs`         |
+| Aim de dado                       | 380ms                          | `diceAimMs`                |
+| Spin de rodillos (normal / drama) | 1700ms / 2600ms + creep 1500ms | SlotsMachine               |
+| Stagger entre rodillos            | 230ms / 420ms                  | `mainStep`                 |
+| Hitstop pre-celebración grande    | ~130ms                         | SlotsMachine               |
+| Win count-up                      | ~1.1s eased + winTick          | `useCountUp` + casinoAudio |
 
 ## 3. Checklist P0 — YA IMPLEMENTADO (verificado en disco)
 

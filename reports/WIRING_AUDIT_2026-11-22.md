@@ -2,15 +2,15 @@
 
 ## Resumen
 
-| Métrica                                               | Valor   |
-| ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2277    |
-| Llamadas API desde frontend                           | 153     |
-| **Frontend → backend FALTANTE**                       | **1**   |
-| Rutas Express sin caller frontend                     | 1992    |
-| **Env vars referenciadas sin definir**                | **294** |
-| Env vars solo con default                             | 296     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7549    |
+| Métrica | Valor |
+|---|---|
+| Rutas Express relevadas | 2288 |
+| Llamadas API desde frontend | 153 |
+| **Frontend → backend FALTANTE** | **1** |
+| Rutas Express sin caller frontend | 2003 |
+| **Env vars referenciadas sin definir** | **316** |
+| Env vars solo con default | 315 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7580 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -19,7 +19,6 @@
 ## 2. Sidecars Rust ↔ proxies Express
 
 ### rust-sidecar (:8080)
-
 - Rutas Rust: 441 | Proxied paths: 17
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/__nervio/handoff`
@@ -39,7 +38,6 @@
   - `/api/api/v1/predictions`
 
 ### rust-sidecar-core (:8091)
-
 - Rutas Rust: 42 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/chat`
@@ -59,8 +57,7 @@
   - `/api/v1/co2/calculate-savings`
 
 ### rust-autonomous-sidecar (:8084)
-
-- Rutas Rust: 59 | Proxied paths: 29
+- Rutas Rust: 63 | Proxied paths: 29
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/v1/architecture/patterns`
@@ -79,7 +76,6 @@
   - `/api/v1/subagents/capacity`
 
 ### rust-media-sidecar (:8083)
-
 - Rutas Rust: 33 | Proxied paths: 1
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/adaptive/generate`
@@ -99,8 +95,7 @@
   - `/api/v1/media/adaptive/jobs`
 
 ### rust-prediction-sidecar (:8087)
-
-- Rutas Rust: 156 | Proxied paths: 59
+- Rutas Rust: 160 | Proxied paths: 59
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/battery/balance`
   - `/api/v1/battery/export`
@@ -110,16 +105,15 @@
   - `/api/v1/battery/quality`
   - `/api/v1/battery/stats`
   - `/api/v1/factcheck`
+  - `/api/v1/factcheck/admin/billing-events`
   - `/api/v1/factcheck/admin/keys`
   - `/api/v1/factcheck/admin/keys/{key}`
+  - `/api/v1/factcheck/admin/wallet/grant`
   - `/api/v1/factcheck/billing/checkout`
   - `/api/v1/factcheck/billing/plans`
   - `/api/v1/factcheck/billing/webhook`
-  - `/api/v1/factcheck/usage`
-  - `/api/v1/marketplace`
 
 ### rust-game-dev-sidecar (:8090)
-
 - Rutas Rust: 22 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/assets`
@@ -139,7 +133,6 @@
   - `/api/v1/game-dev/learning/sync`
 
 ### rust-dev-core-gateway (:4040)
-
 - Rutas Rust: 4 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api`
@@ -150,36 +143,29 @@
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
 ### rust-sidecar: 5490/8076 items no referenciados en main.rs/lib.rs
-
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
 ### rust-sidecar-core: 544/648 items no referenciados en main.rs/lib.rs
-
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 623/1032 items no referenciados en main.rs/lib.rs
-
+### rust-autonomous-sidecar: 628/1043 items no referenciados en main.rs/lib.rs
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
 ### rust-media-sidecar: 46/109 items no referenciados en main.rs/lib.rs
-
 `FusionEngineService` (rust-media-sidecar/src/fusion_api.rs), `AdaptiveVideoConfig` (rust-media-sidecar/src/modules/adaptive_video.rs), `PostprocessRequest` (rust-media-sidecar/src/modules/asset_postprocess.rs), `PostOp` (rust-media-sidecar/src/modules/asset_postprocess.rs), `PostprocessResponse` (rust-media-sidecar/src/modules/asset_postprocess.rs), `CellMeta` (rust-media-sidecar/src/modules/asset_postprocess.rs), `BSREBridge` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_metrics` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_prediction` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_loss` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_gradient` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `ParameterOptimizer` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `OptimizationStep` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `optimize_for_biological` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `get_optimized_parameters` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs)
 
-### rust-prediction-sidecar: 579/711 items no referenciados en main.rs/lib.rs
-
+### rust-prediction-sidecar: 597/729 items no referenciados en main.rs/lib.rs
 `autopilot_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `promote_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `retire_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `run_cycle` (rust-prediction-sidecar/src/api/autopilot.rs), `CryptoHealthStatusResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `ErrorResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `get_crypto_health_score` (rust-prediction-sidecar/src/api/crypto_health.rs), `crypto_health_check` (rust-prediction-sidecar/src/api/crypto_health.rs), `TimingRecordRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `TimingActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueIngestRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatiguePredictRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `BiologicalRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `CalibrateRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs)
 
-### rust-game-dev-sidecar: 188/241 items no referenciados en main.rs/lib.rs
-
+### rust-game-dev-sidecar: 196/252 items no referenciados en main.rs/lib.rs
 `AssetGenerationRequest` (rust-game-dev-sidecar/src/api/assets.rs), `AssetGenerationResponse` (rust-game-dev-sidecar/src/api/assets.rs), `AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `insert` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `record` (rust-game-dev-sidecar/src/api/assets.rs), `list` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `configure_assets_routes` (rust-game-dev-sidecar/src/api/assets.rs), `CasinoPackage` (rust-game-dev-sidecar/src/api/casino.rs), `stored_pot` (rust-game-dev-sidecar/src/api/casino.rs)
 
 ### rust-dev-core-gateway: 79/110 items no referenciados en main.rs/lib.rs
-
 `get_dashboard_summary` (rust-dev-core-gateway/src/api/dashboard.rs), `get_upstream_status` (rust-dev-core-gateway/src/api/dashboard.rs), `GatewayHealthResponse` (rust-dev-core-gateway/src/api/health.rs), `RouteTaskRequest` (rust-dev-core-gateway/src/api/nexus.rs), `RouteTaskResponse` (rust-dev-core-gateway/src/api/nexus.rs), `MeshStatusResponse` (rust-dev-core-gateway/src/api/nexus.rs), `AgentInfo` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshRequest` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshResponse` (rust-dev-core-gateway/src/api/nexus.rs), `get_mesh_status` (rust-dev-core-gateway/src/api/nexus.rs), `route_task` (rust-dev-core-gateway/src/api/nexus.rs), `audit_mesh` (rust-dev-core-gateway/src/api/nexus.rs), `list_agents` (rust-dev-core-gateway/src/api/nexus.rs), `RegisterAgentRequest` (rust-dev-core-gateway/src/api/nexus.rs), `register_agent` (rust-dev-core-gateway/src/api/nexus.rs)
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (294)
+### Referenciadas SIN definir y SIN default (316)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RECONCILIATION_SCHEDUL` — node — server/cron/paymentReconciliation.ts
@@ -197,7 +183,7 @@
 - `ENABLE_AUXILIARY_JOBS` — node — server/index.ts
 - `WS_POR` — node — server/index.ts, server/scripts/validateConfig.ts
 - `SENDGRID_API_KEY` — node — server/integration/initializeSecurity.ts, server/routes/consent.ts, server/services/notifications.ts
-- `INTERNAL_QUEUE_TOKE` — node — server/jobs/queue-processor.ts, server/routes/publish-queue.ts
+- `INTERNAL_QUEUE_TOKE` — node — server/jobs/queue-processor.ts, server/routes/publish-queue.ts, server/routes/uptime.ts
 - `API_UR` — node — server/jobs/queue-processor.ts
 - `ENABLE_MULTI_TENANT` — node — server/middleware/extractTenantId.ts
 - `DISABLE_RATE_LIMITING` — node — server/middleware/rateLimiter.ts
@@ -225,7 +211,7 @@
 - `DOWNLOAD_LINUX_APPIMAGE_UR` — node — server/routes/downloads.ts
 - `DOWNLOAD_LINUX_DEB_UR` — node — server/routes/downloads.ts
 - `REDIS_UR` — node — server/routes/ecosystem.ts, server/services/redisCheck.ts, server/utils/redis.ts
-- `BYEBUT_PUBLIC_UR` — node — server/routes/factcheckBilling.ts, server/routes/marketplace_carbon.ts
+- `BYEBUT_PUBLIC_UR` — node — server/routes/factcheckBilling.ts, server/routes/marketplace_carbon.ts, server/scripts/setupTelegramWebhook.ts
 - `BYEBUT_FACTCHECK_ADMIN_KE` — node — server/routes/factcheckKeys.ts, server/services/factcheckKeyService.ts
 - `FACTCHECK_SELF_SERVE_PAID` — node — server/routes/factcheckKeys.ts
 - `GAME_DEV_SIDECAR_UR` — node — server/routes/game_dev.ts
@@ -253,6 +239,7 @@
 - `RUST_AUTONOMOUS_SIDECAR_URL_3` — node — server/routes/subagents.ts
 - `SOLANA_TREASURY_MIN_BALANC` — node — server/routes/tokens.ts, server/services/stakingDistributionService.ts
 - `SOLANA_TREASURY_CURRENT_BALANC` — node — server/routes/tokens.ts, server/services/stakingDistributionService.ts
+- `UPTIME_PUBLIC_KE` — node — server/routes/uptime.ts
 - `RUST_SIDECAR_CORE_UR` — node — server/routes/zkp.ts
 - `SUPABASE_SERVICE_ROLE_KE` — node — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts, server/scripts/disasterRecoveryTest.ts
 - `BACKUP_DI` — node — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts, server/scripts/disasterRecoveryTest.ts
@@ -260,9 +247,8 @@
 - `BACKUP_COMPRESSION` — node — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts, server/scripts/disasterRecoveryTest.ts
 - `ALERT_EMAIL_TO` — node — server/scripts/backupCronJob.ts, server/services/alerting.ts, server/services/emailService.ts
 - `BACKUP_SCHEDUL` — node — server/scripts/backupCronJob.ts
-- `DB_HOS` — node — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts, server/scripts/executeSecurityMigrations.ts
 
-### Con default (informativo, 296)
+### Con default (informativo, 315)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
@@ -303,4 +289,4 @@
 - `STUDIO_REPAIR_MODEL` — server/routes/studio.ts, server/services/llmRepairLoop.ts
 - `SOLANA_TREASURY_MIN_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts
 - `SOLANA_TREASURY_CURRENT_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts
-- `BACKUP_DIR` — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts
+- `UPTIME_PUBLIC_KEY` — server/routes/uptime.ts

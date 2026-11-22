@@ -6,6 +6,7 @@
 ## 1. Estado verificado (post-ejecución)
 
 ### YA implementado (commits 36087325 / 1db56de2, 2026-11-20/21)
+
 - Win count-up eased + winTick sincronizado (SlotsMachine.tsx)
 - reelTick cada ~120ms durante spin (casinoAudio.ts + SlotsMachine)
 - Pre-bounce ~12px/50ms antes del spin
@@ -15,6 +16,7 @@
 - Anticipación hold/creep en último rodillo (P1 #6, honesto: no cell-by-cell)
 
 ### Pendiente real (lo que falta de verdad)
+
 - Avatar procedural: blink 2.5-6.5s, eye-tracking al cursor, emotes, drag con inercia (P1 #7)
 - Audio: winTier(ratio) formal + ducking del master al hablar host (P1 #11)
 - Lobby: featured/recientes, badges NEW/HOT, búsqueda fuzzy, filtros por tipo (P2 #13)

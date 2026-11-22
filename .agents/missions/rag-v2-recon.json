@@ -1,0 +1,68 @@
+{
+  "name": "rag-v2-recon",
+  "description": "Recon + diseño para RAG v2: índice semántico persistente en SQLite, retrieval híbrido siempre disponible, abstención por score y eval harness. Pasos read-only/llm — la implementación va por tasks separadas con capability gate.",
+  "goal": "rag v2 semantic index persistent sqlite retrieval hybrid abstention eval",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "rebuild_semantic_index|retrieve_hybrid|semantic_index_ready|semantic_slot|ollama_embed|CanonicalDataset",
+        "regex_mode": true,
+        "paths": ["rust-shared-modules/src", "rust-autonomous-sidecar/src", "rust-llm-sidecar/src", "rust-prediction-sidecar/src"],
+        "file_glob": "*.rs",
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "rusqlite|sqlite|blake3|sha2",
+        "regex_mode": true,
+        "paths": ["rust-shared-modules/Cargo.toml", "Cargo.toml"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "canonical RAG semantic index rebuild embeddings nomic-embed-text BYEBUT_EMBED_MODEL dataset canonical training battery",
+        "web": false,
+        "semantic": true,
+        "k": 6
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Diseñar la implementación mínima de RAG v2 en rust-shared-modules/src/llm/canonical_rag.rs: (1) índice semántico persistente en SQLite con rebuild incremental por hash de ejemplo, (2) retrieve híbrido keyword+coseno ya existente, (3) score de evidencia + abstención, (4) filtro por dominio. Output: pasos concretos con archivos y funciones a tocar, sin escribir código.",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "prediction",
+      "parameters": {
+        "domain": "technical_debt",
+        "query": "predicción: implementar índice semántico persistente sqlite incremental en canonical_rag del swarm ByeBut — riesgos, esfuerzo, beneficio para Swarm-as-a-Service"
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector devuelve matches reales en canonical_rag.rs y callers del índice semántico",
+    "ContextBroker devuelve contexto canónico con semantic_rag true o degradación declarada",
+    "PlanningAgent produce plan de implementación concreto por archivo/función",
+    "PredictionsAgent devuelve veredicto con confidence y risk del predictor :8087"
+  ]
+}

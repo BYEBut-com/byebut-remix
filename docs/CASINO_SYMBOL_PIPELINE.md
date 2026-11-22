@@ -11,12 +11,12 @@ source de referencia).
 
 ### Rendering de símbolos
 
-| Técnica | Uso industrial | Costo |
-|---|---|---|
-| **Sprite atlas** (TexturePacker) | Estándar para símbolos estáticos y loops de frames. Un solo upload de textura, frame blur durante el spin | Bajo |
-| **Spine / skeletal animation** | Estándar para símbolos premium: un esqueleto por tier, skins por símbolo. Archivos chicos, animaciones reutilizables | Medio |
-| **Sprite-sheet / video** | Efectos cinematográficos puntuales | Alto |
-| **3D real (mesh)** | Raro en slots 2D; se usa en "3D slots" (ej. stakes-style) con motor dedicado | Muy alto |
+| Técnica                          | Uso industrial                                                                                                       | Costo    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- |
+| **Sprite atlas** (TexturePacker) | Estándar para símbolos estáticos y loops de frames. Un solo upload de textura, frame blur durante el spin            | Bajo     |
+| **Spine / skeletal animation**   | Estándar para símbolos premium: un esqueleto por tier, skins por símbolo. Archivos chicos, animaciones reutilizables | Medio    |
+| **Sprite-sheet / video**         | Efectos cinematográficos puntuales                                                                                   | Alto     |
+| **3D real (mesh)**               | Raro en slots 2D; se usa en "3D slots" (ej. stakes-style) con motor dedicado                                         | Muy alto |
 
 ### Los 4 estados que TODO símbolo necesita
 
@@ -40,17 +40,17 @@ easing curves — el easing importa más que el movimiento en sí.
 
 ## 2. Lo que YA tenemos (verificado en código)
 
-| Práctica industria | Estado ByeBut | Dónde |
-|---|---|---|
-| Reel engine con stagger stop | ✅ | `SlotsMachine.animateTo` (3 fases: snap→pre-bounce→spin) |
-| Near-miss + anticipation overlay | ✅ | `anticipating`, `lastReelDrama` |
-| Hitstop pre-celebración | ✅ | `sleep(130)` si ratio ≥10× |
-| Win count-up + ticks acelerados | ✅ | `useCountUp`, `winTick` interval |
-| Paylines reales del engine | ✅ | overlay SVG draw-on |
-| Free spins / jackpot / cascadas | ✅ | engine Rust + coreografía |
-| Burst de partículas por tier | ✅ | `ParticleBurst` coins/confetti/sparks |
-| Medallón de símbolo + sway 3D CSS | ✅ (nuevo) | `.casino-symbol-*` en globals.css |
-| Provably-fair | ✅ (supera industria) | seed commit + nonce + /verify |
+| Práctica industria                | Estado ByeBut         | Dónde                                                    |
+| --------------------------------- | --------------------- | -------------------------------------------------------- |
+| Reel engine con stagger stop      | ✅                    | `SlotsMachine.animateTo` (3 fases: snap→pre-bounce→spin) |
+| Near-miss + anticipation overlay  | ✅                    | `anticipating`, `lastReelDrama`                          |
+| Hitstop pre-celebración           | ✅                    | `sleep(130)` si ratio ≥10×                               |
+| Win count-up + ticks acelerados   | ✅                    | `useCountUp`, `winTick` interval                         |
+| Paylines reales del engine        | ✅                    | overlay SVG draw-on                                      |
+| Free spins / jackpot / cascadas   | ✅                    | engine Rust + coreografía                                |
+| Burst de partículas por tier      | ✅                    | `ParticleBurst` coins/confetti/sparks                    |
+| Medallón de símbolo + sway 3D CSS | ✅ (nuevo)            | `.casino-symbol-*` en globals.css                        |
+| Provably-fair                     | ✅ (supera industria) | seed commit + nonce + /verify                            |
 
 ## 3. Arquitectura objetivo — niveles de pipeline
 

@@ -27,11 +27,11 @@ funnel de conversión — dominio de Express (Twilio, Supabase, billing).
 
 ## Endpoints
 
-| Método | Ruta                        | Descripción                                  |
-| ------ | --------------------------- | -------------------------------------------- |
-| POST   | `/api/v1/bots/whatsapp`     | Webhook Twilio (form-urlencoded + firma HMAC) |
-| POST   | `/api/v1/bots/telegram`     | Webhook Telegram (JSON + secret token)        |
-| GET    | `/api/v1/bots/status`       | Health: creds, sidecar reachable, canales     |
+| Método | Ruta                    | Descripción                                   |
+| ------ | ----------------------- | --------------------------------------------- |
+| POST   | `/api/v1/bots/whatsapp` | Webhook Twilio (form-urlencoded + firma HMAC) |
+| POST   | `/api/v1/bots/telegram` | Webhook Telegram (JSON + secret token)        |
+| GET    | `/api/v1/bots/status`   | Health: creds, sidecar reachable, canales     |
 
 Auth: **no JWT** — la firma de Twilio (`X-Twilio-Signature`) y el
 `X-Telegram-Bot-Api-Secret-Token` son la autenticación. Kill-switch:
@@ -55,8 +55,8 @@ Auth: **no JWT** — la firma de Twilio (`X-Twilio-Signature`) y el
   créditos pay-per-use).
 - **Por qué no billing por chat todavía**: primero medir. Cada evento queda
   en `factcheck_bot_events` (message/verify/upsell/error/command + veredicto
-  + claim_count) y el consumo en `factcheck_bot_usage`. Con ese funnel se
-  decide si mapear teléfonos a keys de créditos (fase 2).
+  - claim_count) y el consumo en `factcheck_bot_usage`. Con ese funnel se
+    decide si mapear teléfonos a keys de créditos (fase 2).
 
 ## Setup
 

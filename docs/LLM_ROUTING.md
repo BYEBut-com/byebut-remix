@@ -13,9 +13,9 @@ BYEBUT_OLLAMA_TIMEOUT_SECS (default 120s)
 
 ## 1. Los dos backends
 
-| Backend | Qué es | Modelos | Extra |
-| ------- | ------ | ------- | ----- |
-| `:11434` **Ollama crudo** | llama.cpp server de Ollama | blobs .gguf en `~/.ollama/models` | Nada: sin cuota, sin billing, sin routing |
+| Backend                                      | Qué es                                                                                                                                                                       | Modelos                                                                                                                                          | Extra                                                                                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `:11434` **Ollama crudo**                    | llama.cpp server de Ollama                                                                                                                                                   | blobs .gguf en `~/.ollama/models`                                                                                                                | Nada: sin cuota, sin billing, sin routing                                                                                                                                      |
 | `:8092` **rust-llm-sidecar (ByeBut Fusion)** | API compatible-Ollama que sirve LOS MISMOS blobs .gguf vía `llama-server.exe` directo (cero copia) + runners LRU + auth/quota (`BYEBUT_LLM_API_KEY`) + logging por task_type | `byebut-mistral` (mistral:7b + system prompt canónico ByeBut), `mistral:7b`, `qwen2.5-coder:7b/14b`, `qwen2.5:1.5b-instruct`, `nomic-embed-text` | **Fusion**: orquestación main(frontier)+sidekick(barato), compactación de contexto, swap de modelo por rol/precio (`BYEBUT_FUSION_MAIN_MODEL`, `BYEBUT_FUSION_SIDEKICK_MODEL`) |
 
 **Verdad incómoda**: :8092 no tiene pesos "superiores" — son los mismos
@@ -26,31 +26,31 @@ siendo ~7B local en CPU.
 
 ## 2. Quién usa :11434 directo (default actual — `.env` no setea OLLAMA_URL)
 
-| Consumidor | Modelo default | Para qué | ¿Debería ir a :8092? |
-| ---------- | -------------- | -------- | -------------------- |
-| `CodeGenerationAgent` (autonomous :8084) | `BYEBUT_CODEGEN_MODEL` = `qwen2.5-coder:7b` (fallback idem, timeout 600s) | Generar archivos completos de código | **SÍ** — es el que reescribió casinoAudio.ts/avatars.tsx a ciegas el 2026-11-22. Por :8092 tendría quota + logging + Fusion |
-| `DiffReviewAgent` (:8084) | `BYEBUT_REVIEW_MODEL` = `qwen2.5-coder:7b` | Review de diffs (VERDICT approve/changes) | Sí — mismo modelo, pero con telemetría |
-| `PlanningAgent` (:8084) | `BYEBUT_PLANNING_MODEL` = `byebut-mistral:latest` | Descomponer goals en steps | Ya usa el modelo ByeBut; solo cambia el endpoint |
-| `predictions.rs` / PanelRag (:8084) | `BYEBUT_LLM_MODEL` = `byebut-mistral:latest`; embeds `BYEBUT_EMBED_MODEL` | RAG canónico + respuestas | Sí — :8092 sirve nomic-embed-text también |
-| `context_agent.rs` (:8084) | embed `BYEBUT_EMBED_MODEL` | Retrieval semántico | Sí |
-| `context_broker`, `main.rs:2590` | varios | Contexto/orquestación | Sí |
-| `rust-game-dev-sidecar` (`modules/llm.rs`) | design→`BYEBUT_GAME_DEV_DESIGN_MODEL`=`byebut-mistral`; translate→`BYEBUT_GAME_DEV_TRANSLATE_MODEL`=`qwen2.5-coder:7b`; fast→`BYEBUT_GAME_DEV_FAST_MODEL`=`qwen2.5:1.5b-instruct` | GDD/design/translate de juegos + casino agent | **SÍ, prioridad alta** — hoy bypassea Fusion/billing llamando a byebut-mistral crudo |
-| `rust-prediction-sidecar` (interpretation, strategic, unified_engine) | varios | Interpretación de predicciones | Sí |
-| `rust-patent-forge` (claims/llm, prior_art/embeddings) | coder + embed | Claims de patentes, prior art | Sí |
-| `rust-sidecar` (unified_prediction_engine, presentation_agent, ollama_client, landing_copy_generator, voice_pipeline, local_llama, bins code_trainer/ai_predictor/architecture_innovation) | varios | Motor principal :8080 | Sí, por fases |
-| `ai_predictor/`, `generated_apps/code_clone_army` | varios | Predictor + código generado | Sí |
-| **Express `server/`** (no usa el cliente Rust — fetch directo) | ver abajo | — | — |
+| Consumidor                                                                                                                                                                                 | Modelo default                                                                                                                                                                    | Para qué                                      | ¿Debería ir a :8092?                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `CodeGenerationAgent` (autonomous :8084)                                                                                                                                                   | `BYEBUT_CODEGEN_MODEL` = `qwen2.5-coder:7b` (fallback idem, timeout 600s)                                                                                                         | Generar archivos completos de código          | **SÍ** — es el que reescribió casinoAudio.ts/avatars.tsx a ciegas el 2026-11-22. Por :8092 tendría quota + logging + Fusion |
+| `DiffReviewAgent` (:8084)                                                                                                                                                                  | `BYEBUT_REVIEW_MODEL` = `qwen2.5-coder:7b`                                                                                                                                        | Review de diffs (VERDICT approve/changes)     | Sí — mismo modelo, pero con telemetría                                                                                      |
+| `PlanningAgent` (:8084)                                                                                                                                                                    | `BYEBUT_PLANNING_MODEL` = `byebut-mistral:latest`                                                                                                                                 | Descomponer goals en steps                    | Ya usa el modelo ByeBut; solo cambia el endpoint                                                                            |
+| `predictions.rs` / PanelRag (:8084)                                                                                                                                                        | `BYEBUT_LLM_MODEL` = `byebut-mistral:latest`; embeds `BYEBUT_EMBED_MODEL`                                                                                                         | RAG canónico + respuestas                     | Sí — :8092 sirve nomic-embed-text también                                                                                   |
+| `context_agent.rs` (:8084)                                                                                                                                                                 | embed `BYEBUT_EMBED_MODEL`                                                                                                                                                        | Retrieval semántico                           | Sí                                                                                                                          |
+| `context_broker`, `main.rs:2590`                                                                                                                                                           | varios                                                                                                                                                                            | Contexto/orquestación                         | Sí                                                                                                                          |
+| `rust-game-dev-sidecar` (`modules/llm.rs`)                                                                                                                                                 | design→`BYEBUT_GAME_DEV_DESIGN_MODEL`=`byebut-mistral`; translate→`BYEBUT_GAME_DEV_TRANSLATE_MODEL`=`qwen2.5-coder:7b`; fast→`BYEBUT_GAME_DEV_FAST_MODEL`=`qwen2.5:1.5b-instruct` | GDD/design/translate de juegos + casino agent | **SÍ, prioridad alta** — hoy bypassea Fusion/billing llamando a byebut-mistral crudo                                        |
+| `rust-prediction-sidecar` (interpretation, strategic, unified_engine)                                                                                                                      | varios                                                                                                                                                                            | Interpretación de predicciones                | Sí                                                                                                                          |
+| `rust-patent-forge` (claims/llm, prior_art/embeddings)                                                                                                                                     | coder + embed                                                                                                                                                                     | Claims de patentes, prior art                 | Sí                                                                                                                          |
+| `rust-sidecar` (unified_prediction_engine, presentation_agent, ollama_client, landing_copy_generator, voice_pipeline, local_llama, bins code_trainer/ai_predictor/architecture_innovation) | varios                                                                                                                                                                            | Motor principal :8080                         | Sí, por fases                                                                                                               |
+| `ai_predictor/`, `generated_apps/code_clone_army`                                                                                                                                          | varios                                                                                                                                                                            | Predictor + código generado                   | Sí                                                                                                                          |
+| **Express `server/`** (no usa el cliente Rust — fetch directo)                                                                                                                             | ver abajo                                                                                                                                                                         | —                                             | —                                                                                                                           |
 
 ## 3. Express :3002 — fetch directo a :11434 (NO pasa por el cliente Rust)
 
 Estos ignoran `BYEBUT_OLLAMA_URL` porque pegan con `fetch` propio:
 
-| Archivo | Env | Default | Uso |
-| ------- | --- | ------- | --- |
-| `server/routes/studio.ts:406` | `OLLAMA_URL`, `STUDIO_LLM_MODEL`, `STUDIO_REPAIR_MODEL` | `qwen2.5-coder:7b` | Studio app-generator (generate + repair) |
-| `server/services/promptInterpreter.ts` | `OLLAMA_URL`, `STUDIO_LLM_MODEL` | **`qwen2.5:1.5b-instruct`** ⚠️ drift: comparte el nombre de env con studio.ts pero default distinto | Blueprint JSON desde prompt |
-| `server/services/llmRepairLoop.ts` | `OLLAMA_URL`, `STUDIO_REPAIR_MODEL` | `qwen2.5-coder:7b` | Reparar archivos generados por studio |
-| `server/services/surgeonAgent.ts` | `OLLAMA_URL`, `SURGEON_MODEL` | `qwen2.5-coder:7b` | Cirugía de código |
+| Archivo                                | Env                                                     | Default                                                                                             | Uso                                      |
+| -------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `server/routes/studio.ts:406`          | `OLLAMA_URL`, `STUDIO_LLM_MODEL`, `STUDIO_REPAIR_MODEL` | `qwen2.5-coder:7b`                                                                                  | Studio app-generator (generate + repair) |
+| `server/services/promptInterpreter.ts` | `OLLAMA_URL`, `STUDIO_LLM_MODEL`                        | **`qwen2.5:1.5b-instruct`** ⚠️ drift: comparte el nombre de env con studio.ts pero default distinto | Blueprint JSON desde prompt              |
+| `server/services/llmRepairLoop.ts`     | `OLLAMA_URL`, `STUDIO_REPAIR_MODEL`                     | `qwen2.5-coder:7b`                                                                                  | Reparar archivos generados por studio    |
+| `server/services/surgeonAgent.ts`      | `OLLAMA_URL`, `SURGEON_MODEL`                           | `qwen2.5-coder:7b`                                                                                  | Cirugía de código                        |
 
 **Ojo al drift**: `STUDIO_LLM_MODEL` tiene dos defaults distintos
 (studio.ts → coder:7b, promptInterpreter.ts → 1.5b). Si se setea la env,
@@ -58,12 +58,12 @@ ambos la comparten y uno cambia de comportamiento.
 
 ## 4. Quién SÍ usa :8092 hoy
 
-| Consumidor | Cómo |
-| ---------- | ---- |
-| `FusionDelegateAgent` (:8084) | `BYEBUT_FUSION_URL` default `http://127.0.0.1:8092` — única vía a Fusion main+sidekick |
-| `content-generation.ts` | → prediction-sidecar `/api/v1/predictions/ollama-inference` con `byebut-mistral` |
-| `predictions-rust.ts` (comentario) | byebut-mistral para panel IDE post-task |
-| Cualquier cliente con `BYEBUT_OLLAMA_URL=http://127.0.0.1:8092` | :8092 es API-compatible `/api/generate`+`/api/tags` — drop-in |
+| Consumidor                                                      | Cómo                                                                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `FusionDelegateAgent` (:8084)                                   | `BYEBUT_FUSION_URL` default `http://127.0.0.1:8092` — única vía a Fusion main+sidekick |
+| `content-generation.ts`                                         | → prediction-sidecar `/api/v1/predictions/ollama-inference` con `byebut-mistral`       |
+| `predictions-rust.ts` (comentario)                              | byebut-mistral para panel IDE post-task                                                |
+| Cualquier cliente con `BYEBUT_OLLAMA_URL=http://127.0.0.1:8092` | :8092 es API-compatible `/api/generate`+`/api/tags` — drop-in                          |
 
 ## 5. Por qué qwen2.5-coder para código (y cuándo está justificado)
 
