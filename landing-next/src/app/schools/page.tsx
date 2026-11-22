@@ -119,8 +119,8 @@ export default function SchoolsPage() {
               </h3>
               <p className="text-gray-700">
                 Sin medición de CO₂ por dispositivo, la escuela no puede reportar impacto ambiental
-                ni cumplir ESG. ByeBut mide y certifica la huella de carbono digital de la
-                institución educativa.
+                ni cumplir ESG. Estamos desarrollando la medición certificada de huella de carbono
+                digital (roadmap Q4 2026).
               </p>
             </div>
           </div>
@@ -135,8 +135,8 @@ export default function SchoolsPage() {
               ByeBut: Control de Dispositivos + Bienestar Estudiantil + Sostenibilidad
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Controlamos las pantallas de cada aula, medimos el bienestar estudiantil y
-              certificamos la huella de carbono de la institución educativa con datos precisos.
+              Controlamos las pantallas de cada aula, medimos el bienestar estudiantil y estamos
+              desarrollando la certificación de huella de carbono de la institución educativa.
             </p>
           </div>
 
@@ -165,7 +165,7 @@ export default function SchoolsPage() {
                 Huella de Carbono de la Escuela
               </h3>
               <p className="text-gray-600 text-sm">
-                Medición de CO₂ por dispositivo con certificación para reportes ESG
+                Medición de CO₂ por dispositivo con certificación ESG (en desarrollo)
               </p>
             </div>
 

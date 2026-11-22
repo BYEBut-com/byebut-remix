@@ -187,6 +187,12 @@ export default function CasinoPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<GameDetail | null>(null);
   const [credits, setCredits] = useState(START_CREDITS);
+  const [creditFlash, setCreditFlash] = useState<'win' | 'loss' | null>(null);
+  /** Neto de sesión: Σ(payout − wager) de todos los rounds jugados.
+   *  Play-money, pero es el "session net position" del research P1. */
+  const [sessionNet, setSessionNet] = useState(0);
+  /** Historial de crash_points (centi-x) para la tira color-coded. */
+  const [crashHistory, setCrashHistory] = useState<number[]>([]);
   const [bet, setBet] = useState(DEFAULT_BET);
   const [clientSeed, setClientSeed] = useState('ui-player');
   const [rouletteBets, setRouletteBets] = useState<PlacedBet[]>([]);
@@ -273,6 +279,7 @@ export default function CasinoPanel() {
     setBacPhase('betting');
     setRouletteResult(null);
     setRouletteHistory([]);
+    setCrashHistory([]);
     setAutoOn(false);
     api<GameDetail>(`/api/v1/game-dev/casino/games/${selectedId}?config=1`)
       .then(setDetail)
@@ -484,6 +491,7 @@ export default function CasinoPanel() {
         const o = (r as CrashSpinResult).outcome;
         payout = o.result === 'cashed_out' ? (o.win ?? 0) : 0;
         setCrashResult(r as CrashSpinResult);
+        setCrashHistory((h) => [(r as CrashSpinResult).crash_point, ...h].slice(0, 30));
         setCrashKey((k) => k + 1);
         // Host: desenlace del crash (cashout en verde / bust en rojo).
         if (o.result === 'cashed_out') {
@@ -495,7 +503,13 @@ export default function CasinoPanel() {
         // Sonido/burst del desenlace los dispara CrashGame al terminar
         // la animación (el resultado ya está decidido, es cosmético).
       }
+      const roundNet = payout - wager;
       setCredits((c) => Math.max(0, c - wager + payout));
+      setSessionNet((n) => n + roundNet);
+      // Flash del balance: verde si el round fue rentable, rojo si no
+      // (P0 research: balance delta — nunca saltar números sin feedback).
+      setCreditFlash(roundNet > 0 ? 'win' : roundNet < 0 ? 'loss' : null);
+      setTimeout(() => setCreditFlash(null), 700);
       // Refrescar pozo/nonce post-spin (el jackpot pudo mover el pozo).
       if (selectedId) {
         api<GameDetail>(`/api/v1/game-dev/casino/games/${selectedId}?config=1`)
@@ -599,6 +613,7 @@ export default function CasinoPanel() {
 
   const resetCredits = () => {
     setCredits(START_CREDITS);
+    setSessionNet(0);
     setAutoOn(false);
     autoStopRef.current = false;
     setError(null);
@@ -665,12 +680,35 @@ export default function CasinoPanel() {
           >
             {muted ? '🔇' : '🔊'}
           </button>
-          <span className="flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-950/60 px-4 py-1.5 text-sm">
+          <span
+            className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-colors duration-300 ${
+              creditFlash === 'win'
+                ? 'border-emerald-300 bg-emerald-800/70 shadow-[0_0_16px_rgba(52,211,153,0.5)]'
+                : creditFlash === 'loss'
+                  ? 'border-red-400/70 bg-red-950/60'
+                  : 'border-emerald-400/40 bg-emerald-950/60'
+            }`}
+          >
             <span className="text-emerald-400">◉</span>
             Créditos:{' '}
             <strong className="font-mono text-amber-300 tabular">
               <RollingNumber value={credits} />
             </strong>
+          </span>
+          {/* Neto de sesión (P1 research): posición neta acumulada,
+              verde/roja según vayas ganando o perdiendo. */}
+          <span
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-mono font-bold tabular transition-colors duration-300 ${
+              sessionNet > 0
+                ? 'border-emerald-300/60 bg-emerald-900/50 text-emerald-300'
+                : sessionNet < 0
+                  ? 'border-red-400/50 bg-red-950/50 text-red-300'
+                  : 'border-zinc-700 bg-zinc-900/60 text-zinc-500'
+            }`}
+            title="Neto de sesión: lo ganado menos lo apostado en esta visita"
+          >
+            {sessionNet > 0 ? '+' : ''}
+            {fmtCredits(sessionNet)}
           </span>
           <BtcTicker onPrice={setBtcPrice} />
           <button
@@ -1127,7 +1165,12 @@ export default function CasinoPanel() {
 
             {/* ── CRASH ── */}
             {gtype === 'crash' && (
-              <CrashGame result={crashResult} animKey={crashKey} onAnimatingChange={setAnimating} />
+              <CrashGame
+                result={crashResult}
+                animKey={crashKey}
+                onAnimatingChange={setAnimating}
+                history={crashHistory}
+              />
             )}
 
             {/* Fairness */}
@@ -1137,6 +1180,14 @@ export default function CasinoPanel() {
                 {detail && (
                   <span className="font-mono text-zinc-500" title={detail.server_seed_commit}>
                     commit {detail.server_seed_commit.slice(0, 24)}…
+                  </span>
+                )}
+                {lastRound && (
+                  <span
+                    className="font-mono text-zinc-500"
+                    title={`nonce ${lastRound.nonce} · client_seed ${lastRound.client_seed}`}
+                  >
+                    n{lastRound.nonce} · seed {lastRound.client_seed.slice(0, 12)}…
                   </span>
                 )}
                 {lastRound && (
@@ -1160,6 +1211,14 @@ export default function CasinoPanel() {
                   </span>
                 )}
               </div>
+              {/* RTP en lenguaje llano (P1 research §9): el número que
+                  un operador serio muestra siempre junto al dinero. */}
+              <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+                <span className="font-semibold text-zinc-400">RTP ~96%</span> — a largo plazo
+                recuperás ~96 de cada 100 créditos apostados. El resultado de cada ronda es
+                determinista y verificable: el commit de la semilla se publica antes de jugar
+                y cualquiera puede reproducir el round con “Verificar”.
+              </p>
             </div>
           </div>
         </section>

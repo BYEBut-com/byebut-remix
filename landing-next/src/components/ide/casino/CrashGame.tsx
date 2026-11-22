@@ -30,6 +30,9 @@ interface Props {
   result: CrashSpinResult | null;
   animKey: number;
   onAnimatingChange?: (b: boolean) => void;
+  /** Historial de crash_points (centi-x) del juego — se muestra como
+   *  tira color-coded estilo Bustabit: rojo <2x, ámbar 2-10x, verde >10x. */
+  history?: number[];
 }
 
 const W = 600;
@@ -52,7 +55,7 @@ function pointAt(t: number, peak: number) {
   return { x, y, m };
 }
 
-export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
+export function CrashGame({ result, animKey, onAnimatingChange, history }: Props) {
   const [progress, setProgress] = useState(0); // 0..1
   const [head, setHead] = useState({ x: PAD, y: H - PAD });
   const [liveMult, setLiveMult] = useState(1);
@@ -77,9 +80,24 @@ export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
     setPhase('flying');
     onAnimatingChange?.(true);
 
+    // Slow-mo pre-bust (P1 research §10): si el crash es alto (>10x),
+    // los últimos ~300ms de animación corren a 0.5× — el remate se siente
+    // más peligroso. Se acumula "tiempo simulado" para estirar la cola
+    // en wall-clock sin tocar la curva.
+    const slowMo = !reducedMotion() && result.crash_point / 100 > 10;
+    const SLOWMO_WINDOW_MS = 300;
+    const SLOWMO_RATE = 0.5;
+    let simMs = 0;
+    let lastTs = t0;
+
     const tick = (now: number) => {
       if (!alive()) return;
-      const t = Math.min(1, (now - t0) / animMs);
+      const dt = now - lastTs;
+      lastTs = now;
+      const remaining = animMs - simMs;
+      const rate = slowMo && remaining <= SLOWMO_WINDOW_MS ? SLOWMO_RATE : 1;
+      simMs = Math.min(animMs, simMs + dt * rate);
+      const t = simMs / animMs;
       // ease-out suave para que no se sienta lineal
       const te = 1 - Math.pow(1 - t, 1.6);
       setProgress(te);
@@ -147,6 +165,36 @@ export function CrashGame({ result, animKey, onAnimatingChange }: Props) {
         <div className="casino-bust-flash pointer-events-none absolute inset-0 z-10 rounded-xl bg-red-500/25" />
       )}
       {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.8} originY={0.4} />}
+      {/* Historial color-coded: últimos crashes, más viejo → más nuevo.
+          Rangos estilo Bustabit: rojo <2x, ámbar 2-10x, verde >10x. */}
+      {history && history.length > 0 && (
+        <div className="mb-2 flex items-center gap-1.5 px-1">
+          <span className="text-[9px] font-bold uppercase tracking-[0.25em] text-zinc-600">
+            ultimos
+          </span>
+          {/* history llega newest-first desde CasinoPanel: slice agarra
+              los 14 más recientes y reverse los ordena viejo→nuevo. */}
+          {[...history].slice(0, 14).reverse().map((cp, i, arr) => {
+            const mult = cp / 100;
+            const cls =
+              mult < 2
+                ? 'bg-red-500/80 text-red-50'
+                : mult < 10
+                  ? 'bg-amber-400/80 text-amber-950'
+                  : 'bg-emerald-400/80 text-emerald-950';
+            return (
+              <span
+                key={`${cp}-${i}`}
+                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${cls} ${i === arr.length - 1 ? 'ring-1 ring-white/60' : ''}`}
+                title={`${mult.toFixed(2)}x`}
+              >
+                {mult.toFixed(1)}x
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* Multiplicador gigante */}
       <div className="mb-1 flex items-end justify-between px-2">
         <div

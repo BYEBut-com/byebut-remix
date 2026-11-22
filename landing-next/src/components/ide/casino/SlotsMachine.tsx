@@ -163,6 +163,20 @@ export function SlotsMachine({
     duration: 1100,
     delay: 200,
   });
+  const winTarget = phase === 'done' && result ? result.total_win : 0;
+
+  // Win count-up: tick sincronizado que acelera con el premio
+  // (efecto "Starburst" — P0 de docs/CASINO_GAME_FEEL_RESEARCH.md).
+  useEffect(() => {
+    if (winTarget <= 0) return;
+    let step = 0;
+    const iv = setInterval(() => casinoAudio.winTick(step++), 95);
+    const stop = setTimeout(() => clearInterval(iv), 1400);
+    return () => {
+      clearInterval(iv);
+      clearTimeout(stop);
+    };
+  }, [winTarget, phase]);
 
   const animateTo = useCallback(
     (grid: string[][], dur: number, step: number, lastExtraMs = 0) =>
@@ -178,14 +192,34 @@ export function SlotsMachine({
             delay: i * step,
           }))
         );
-        // Doble rAF: asegurar que el strip nuevo pintó con offset 0 antes
-        // de largar la transición (si no, salta sin animar).
+        // Tick de rodillos en movimiento (~120ms) — refuerza la velocidad
+        // percibida del spin (P0 research: reel tick durante giro).
+        let tickStep = 0;
+        const tickIv = setInterval(() => casinoAudio.reelTick(tickStep++), 120);
+        // Pre-bounce: retroceso de ~12px en ~50ms antes del spin — la
+        // literatura de game feel dice que unos ms de "carga" aumentan
+        // notablemente la sensación de fuerza del rodillo.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            setReels((prev) => prev.map((r) => ({ ...r, offset: -FILLER * CELL })));
+            setReels((prev) =>
+              prev.map((r) => ({ ...r, offset: -FILLER * CELL + 12, dur: 45 }))
+            );
+            setTimeout(() => {
+              setReels((prev) =>
+                prev.map((r, i) => ({
+                  ...r,
+                  offset: -FILLER * CELL,
+                  dur: i === reelsCount - 1 ? dur + lastExtraMs : dur,
+                  delay: i * step,
+                }))
+              );
+            }, 50);
           })
         );
-        setTimeout(resolve, dur + lastExtraMs + (reelsCount - 1) * step + 140);
+        setTimeout(() => {
+          clearInterval(tickIv);
+          resolve();
+        }, dur + lastExtraMs + (reelsCount - 1) * step + 190);
       }),
     [reelsCount, rowsCount]
   );
@@ -296,10 +330,22 @@ export function SlotsMachine({
         // puede definir bonus/scatter (near-miss / locked / decides).
         const mainDur = Math.round((lastReelDrama ? 2600 : 1700) * pace);
         const mainStep = Math.round((lastReelDrama ? 420 : 230) * pace);
-        const lastExtra = Math.round((lastReelDrama ? 800 : 0) * pace);
+        // Hold/creep (P1 research §6): el último rodillo no solo "dura
+        // más" — gira a ~mitad de velocidad durante ~1.5s extra mientras
+        // el overlay de anticipación sigue activo, y un segundo tick de
+        // tensión suena a mitad del creep. Patrón pixi-reels ADR-020.
+        const lastExtra = Math.round((lastReelDrama ? 1500 : 0) * pace);
         if (lastReelDrama) {
           setAnticipating(true);
           casinoAudio.anticipation();
+          timersRef.current.push(
+            setTimeout(
+              () => {
+                if (alive()) casinoAudio.anticipation();
+              },
+              Math.round((mainDur + lastExtra) * 0.55)
+            )
+          );
         }
         scheduleReelStops(mainDur, mainStep, 1, lastExtra);
         await animateTo(result.grid, mainDur, mainStep, lastExtra);
@@ -347,6 +393,11 @@ export function SlotsMachine({
           if (!alive()) return;
         }
 
+        // Hitstop: micro-freeze ~130ms antes de la celebración grande —
+        // el frame quieto unos ms antes del estallido aumenta el impacto
+        // (P0 research: hitstop en reveals grandes).
+        const preRatio = result.bet > 0 ? result.total_win / result.bet : 0;
+        if ((result.jackpot_win ?? 0) > 0 || preRatio >= 10) await sleep(130);
         celebrate(result.total_win, result.jackpot_win ?? 0);
         setBonusProgress(null);
         setBanner(null);

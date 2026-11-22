@@ -382,6 +382,24 @@ voice del host si se agrega TTS).
 
 ### P1 — impacto medio, esfuerzo medio
 
+> **Estado al 2026-11-20** (implementado en `landing-next/src/components/ide/casino/`):
+> - ✅ **#6 Anticipación hold/creep**: implementada como variante dentro del modelo
+>   CSS-transition — el último rodillo vuela ~2× más lento (`lastExtra` 800→1500ms
+>   pace-adjusted) con overlay de anticipación activo durante todo el creep y doble
+>   tick de `casinoAudio.anticipation()` (inicio + 55% del vuelo). No es creep
+>   cell-by-cell literal (requeriría stepping por símbolo); documentado honestamente.
+>   Sigue siendo solo sobre grids reales del server — cero near-miss fabricado.
+> - ✅ **#9 Session net + RTP**: `sessionNet` acumulado por round en `CasinoPanel`
+>   (chip verde/rojo en header, reset en Recargar) + párrafo RTP ~96% en lenguaje
+>   llano dentro del panel de fairness + nonce/client_seed visibles.
+> - ✅ **#10 Crash polish (completo)**: history strip color-coded (rojo <2x, ámbar
+>   2–10x, verde >10x, últimos 14, último resaltado) + marcador de cashout +
+>   **slow-mo 0.5× en los últimos 300ms pre-bust cuando crash >10x**
+>   (`simMs` accumulator en el RAF de `CrashGame.tsx`, respeta reduced-motion).
+> - ⏸️ **#8 PF drawer**: ya existían commit hash + client seed editable + verify;
+>   se sumó nonce/seed en la línea de fairness. Drawer colapsable completo: P2.
+> - ⏸️ **#7 Avatar mejorado / #11 Sound tiering**: sin cambios esta pasada.
+
 6. **Anticipación real hold/creep** (`SlotsMachine.tsx`): reemplazar el near-miss actual (mismo dur,
    más largo) por fase explícita: rodillos 4–5 a 30% velocidad + hold 400–600ms + creep de símbolos
    result cell-by-cell. Patrón pixi-reels ADR-020. Subir `casinoAudio.anticipation()` antes del hold.

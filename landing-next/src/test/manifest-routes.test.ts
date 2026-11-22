@@ -20,10 +20,11 @@ describe('active PWA manifest', () => {
     expect(existsSync(resolve(landingNextRoot, 'public', icon.src.slice(1)))).toBe(true);
   });
 
-  it('omits casino routes from navigation and the sitemap', () => {
+  it('keeps dashboard casino internal while /casino is public', () => {
     const sitemapPaths = sitemap().map(({ url }) => new URL(url).pathname);
 
     expect(NAV_ITEMS.map(({ href }) => href)).not.toContain('/dashboard/casino');
-    expect(sitemapPaths).not.toContain('/casino');
+    expect(sitemapPaths).not.toContain('/dashboard/casino');
+    expect(sitemapPaths).toContain('/casino');
   });
 });

@@ -117,7 +117,7 @@ export default function TechStartupsPage() {
               <div className="text-3xl mb-3">🌱</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Optimización Energética</h3>
               <p className="text-gray-600 text-sm">
-                Reduce energía de estaciones de trabajo en 25%
+                Reduce energía de estaciones de trabajo (hasta ~25% estimado)
               </p>
             </div>
 
@@ -125,7 +125,7 @@ export default function TechStartupsPage() {
               <div className="text-3xl mb-3">📊</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Reportes de Impacto</h3>
               <p className="text-gray-600 text-sm">
-                Métricas automatizadas de huella de carbono y sostenibilidad
+                Métricas de sostenibilidad (huella de carbono en desarrollo)
               </p>
             </div>
           </div>

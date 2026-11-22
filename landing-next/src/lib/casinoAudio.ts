@@ -136,6 +136,18 @@ class CasinoAudio {
     this.tone(1300 - step * 60, 0.04, 'square', 0.12);
   }
 
+  /** Tick rápido de rodillos en movimiento (~cada 120ms durante el spin). */
+  reelTick(i = 0) {
+    this.tone(1800 - (i % 4) * 120, 0.03, 'square', 0.06);
+  }
+
+  /** Tick del count-up de premio — arpegio que "acelera" (efecto Starburst). */
+  winTick(step = 0) {
+    const f = 700 + (step % 8) * 90;
+    this.tone(f, 0.05, 'triangle', 0.16);
+    this.tone(f * 1.5, 0.04, 'sine', 0.1);
+  }
+
   /** Tick metálico por rodillo al aterrizar (índice baja el tono). */
   reelStop(i = 0) {
     const f = 900 - i * 90;
