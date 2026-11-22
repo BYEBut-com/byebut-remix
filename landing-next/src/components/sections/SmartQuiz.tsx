@@ -215,12 +215,12 @@ const RECOMMENDATIONS = {
   },
   healthcare: {
     title: 'ByeBut Healthcare',
-    description: 'Burnout detection y bienestar médico con HIPAA compliance',
+    description: 'Detección de fatiga digital y bienestar del equipo de salud',
     benefits: [
       'Detección temprana de fatiga digital',
-      'Mejora en calidad de atención al paciente',
-      'HIPAA compliance garantizado',
       'Dashboard de bienestar del equipo',
+      'Despliegue on-premises disponible para datos sensibles',
+      'Controles de acceso y auditoría',
     ],
     route: '/healthcare',
     cta: 'Solicitar demo healthcare',

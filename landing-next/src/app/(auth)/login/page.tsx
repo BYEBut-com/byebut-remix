@@ -38,8 +38,11 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     await signIn(email, password);
-    // signIn throws on error — if we get here the sign-in succeeded
-    router.push('/dashboard');
+    // signIn throws on error — if we get here the sign-in succeeded.
+    // Respeta ?next=<ruta interna> (p.ej. volver a /factcheck tras login
+    // para comprar créditos). Solo paths internos para evitar open redirect.
+    const next = new URLSearchParams(window.location.search).get('next');
+    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
   };
 
   return (

@@ -103,10 +103,10 @@ const CHANNELS: Channel[] = [
         id: 'safe-2',
         time: 'HACE 12 MIN',
         badge: 'ZERO KNOWLEDGE',
-        title: 'Privacidad absoluta certificada en 320.000 hogares',
+        title: 'Privacidad por diseño en hogares conectados',
         summary:
-          'Ninguna imagen ni historial de navegación abandona el equipo del estudiante hacia servidores externos.',
-        metrics: '100% GDPR-K & COPPA Compliant',
+          'Los controles se aplican en el dispositivo para minimizar datos que salen hacia servidores externos.',
+        metrics: 'Procesamiento local-first',
         region: 'Internacional',
       },
     ],
@@ -210,15 +210,15 @@ export const ByeButLiveFeed: React.FC = () => {
               <span
                 className={`w-2 h-2 rounded-full bg-red-500 ${pulseLive ? 'opacity-100 scale-110' : 'opacity-40 scale-90'} transition-all`}
               />
-              TRANSMISIÓN RADAR EN VIVO — SOBERANÍA EDUCATIVA
+              EJEMPLO ILUSTRATIVO — DATOS DE DEMOSTRACIÓN
             </div>
             <h2 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
               <Radio className="w-7 h-7 text-cyan-400 animate-pulse" />
               ByeBut Live Wire: Radar Global de Impacto
             </h2>
             <p className="text-sm md:text-base text-gray-400 mt-1 max-w-2xl">
-              Datos verificados de flotas educativas, preservación de hardware en campo y gobernanza
-              offline en tiempo real.
+              Vista ilustrativa de cómo se vería la telemetría de flotas educativas,
+              preservación de hardware y gobernanza offline. Los números son de ejemplo.
             </p>
           </div>
 

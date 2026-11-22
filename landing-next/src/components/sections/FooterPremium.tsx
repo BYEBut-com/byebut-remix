@@ -217,6 +217,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/status" className="hover:text-emerald-400 transition-colors">
+                  Estado del Sistema
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/legal/security-policy"
                   className="hover:text-emerald-400 transition-colors"

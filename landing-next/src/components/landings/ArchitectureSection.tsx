@@ -138,7 +138,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Cumplimiento normativo garantizado
+                  Control de acceso y registros de auditoría
                 </li>
                 <li className="flex items-center">
                   <svg

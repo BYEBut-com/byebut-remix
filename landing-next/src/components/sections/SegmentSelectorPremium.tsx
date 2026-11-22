@@ -49,19 +49,19 @@ const segments = [
     borderColor: 'border-[#1E3A8A]/20',
     textColor: 'text-[#1E3A8A]',
     hoverBg: 'hover:bg-[#1E3A8A]/5',
-    stats: 'Compliance garantizado',
+    stats: 'Privacidad por diseño',
     cta: 'Contactar ventas',
   },
   {
     name: 'Salud',
-    description: 'Monitoreo remoto y bienestar digital con privacidad garantizada',
+    description: 'Monitoreo remoto y bienestar digital con controles de privacidad',
     href: '/healthcare',
 
     gradient: 'from-[#0D9488]/10 to-[#0f766e]/10',
     borderColor: 'border-[#0D9488]/20',
     textColor: 'text-[#0D9488]',
     hoverBg: 'hover:bg-[#0D9488]/5',
-    stats: 'HIPAA compliant',
+    stats: 'Privacidad por diseño',
     cta: 'Solicitar demo',
   },
   {
@@ -109,7 +109,7 @@ const segments = [
     borderColor: 'border-[#059669]/20',
     textColor: 'text-[#059669]',
     hoverBg: 'hover:bg-[#059669]/5',
-    stats: 'Scalability garantizada',
+    stats: 'Escalable por diseño',
     cta: 'Apply now',
   },
   {

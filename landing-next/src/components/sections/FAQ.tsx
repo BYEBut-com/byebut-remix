@@ -86,7 +86,7 @@ const FAQS: FAQItem[] = [
   {
     tag: 'Privacidad',
     q: '¿ByeBut cumple con las regulaciones de privacidad para menores?',
-    a: 'Sí. El diseño del producto cumple con COPPA (EE.UU.), GDPR Artículo 8 (Europa) y LGPD (Brasil). Los menores no crean cuentas propias — operan dentro de la cuenta familiar del adulto. Los Brotes no son un activo financiero, por lo que no aplican regulaciones de valores o criptomonedas.',
+    a: 'ByeBut está diseñado pensando en COPPA (EE.UU.), GDPR Artículo 8 (Europa) y LGPD (Brasil): los menores no crean cuentas propias — operan dentro de la cuenta familiar del adulto, y los datos sensibles se procesan con criptografía local. Para certificaciones formales de cumplimiento, consultá la documentación legal del producto. Los Brotes no son un activo financiero, por lo que no aplican regulaciones de valores o criptomonedas.',
   },
 ];
 

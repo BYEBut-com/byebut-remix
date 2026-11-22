@@ -128,8 +128,8 @@ export function ProblemDark() {
                 Existe otra forma de hacerlo.
               </h3>
               <p className="mt-1 text-sm text-slate-300 leading-relaxed">
-                ByeBut reemplaza la vigilancia por acuerdos, el bloqueo por hábitos y la nube por tu
-                propio dispositivo. Sin espiar, sin suscripciones que te encadenan.
+                ByeBut reemplaza la vigilancia por acuerdos y el bloqueo por hábitos. Sin espiar,
+                con planes claros y sin letra chica.
               </p>
             </div>
           </div>

@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Hand, MessageCircleQuestion, PartyPopper, Smile, X } from 'lucide-react';
 import type { Material, Mesh } from 'three';
 import { buildAvatarRig, type AvatarRig } from './avatarRig';
@@ -52,6 +53,11 @@ export function Avatar3D() {
   const apiRef = useRef<{ play: (e: Emote) => void } | null>(null);
   const posRef = useRef<Vec2>({ x: 16, y: 16 });
   const [closed, setClosed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Portal a <body>: el avatar es position:fixed y NO debe quedar atrapado
+  // por overflow/transform de las secciones de la landing que lo montan.
+  useEffect(() => setMounted(true), []);
 
   // Posición inicial: abajo a la izquierda, por encima del footer.
   useEffect(() => {
@@ -73,7 +79,7 @@ export function Avatar3D() {
     if (el) {
       el.style.transform = `translate3d(${posRef.current.x}px, ${posRef.current.y}px, 0)`;
     }
-  }, []);
+  }, [mounted]);
 
   // ---------- Escena Three.js + animación ----------
   useEffect(() => {
@@ -111,7 +117,9 @@ export function Avatar3D() {
       const scene = new THREE.Scene();
 
       // Cámara ortográfica: el avatar vive en "screen space", el drag es CSS.
-      const halfH = 2.55;
+      // Encoded sobre el modelo: la cabeza llega a y≈3.5 (emotes excitan más),
+      // así que el centro del encuadre va en ~1.35 para no cortarla arriba.
+      const halfH = 2.6;
       const aspect = W / H;
       const camera = new THREE.OrthographicCamera(
         -halfH * aspect,
@@ -121,8 +129,8 @@ export function Avatar3D() {
         0.1,
         50
       );
-      camera.position.set(0, 0.15, 8);
-      camera.lookAt(0, 0.1, 0);
+      camera.position.set(0, 1.45, 8);
+      camera.lookAt(0, 1.3, 0);
 
       // Luces: key cálida + rim esmeralda + fill dorado.
       scene.add(new THREE.AmbientLight(0x3b4a5f, 0.85));
@@ -419,7 +427,7 @@ export function Avatar3D() {
       disposed = true;
       cleanup?.();
     };
-  }, []);
+  }, [mounted]);
 
   // ---------- Drag & click ----------
   const dragState = useRef<{
@@ -488,7 +496,9 @@ export function Avatar3D() {
     if (el) el.style.display = '';
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <>
       <div
         ref={wrapRef}
@@ -568,6 +578,7 @@ export function Avatar3D() {
           <Smile size={15} strokeWidth={2.2} />
         </button>
       )}
-    </>
+    </>,
+    document.body
   );
 }

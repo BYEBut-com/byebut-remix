@@ -454,8 +454,7 @@ function ContactContent() {
                 </button>
 
                 <p className="text-[11px] text-center text-slate-500">
-                  Respuesta garantizada en &lt; 2 horas hábiles. Respetamos tu privacidad y no
-                  compartimos tus datos.
+                  Respuesta en horario hábil. Respetamos tu privacidad y no compartimos tus datos.
                 </p>
               </form>
             )}
@@ -472,8 +471,8 @@ function ContactContent() {
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>SLA 99.9% de uptime</strong> garantizado por contrato con soporte
-                    prioritario 24/7.
+                    <strong>Acuerdos de nivel de servicio (SLA)</strong> negociables por contrato
+                    para clientes Enterprise.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

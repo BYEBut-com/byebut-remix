@@ -238,7 +238,7 @@ export function PredictiveIntelligence() {
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 text-xs text-slate-400">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                 <span>
-                  Cálculo matemático determinístico en Rust &bull; Latencia &lt;5 microsegundos
+                  Cálculo matemático determinístico en Rust — sin round-trip de red
                 </span>
               </div>
             </div>
@@ -335,9 +335,9 @@ export function PredictiveIntelligence() {
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
                 <span>
-                  Resultado: <strong>-82%</strong> de frustración y berrinches parentales
+                  Intervenciones graduadas para reducir la frustración familiar
                 </span>
-                <span className="text-emerald-400 font-semibold">100% Pedagógico</span>
+                <span className="text-emerald-400 font-semibold">Enfoque pedagógico</span>
               </div>
             </div>
           </div>
@@ -595,7 +595,7 @@ export function PredictiveIntelligence() {
                   <span>Privacidad Arquitectural por Diseño</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-bold text-white mb-3">
-                  El texto de tu hijo nunca viaja a la nube. Jamás.
+                  El texto de tu hijo se procesa localmente en el dispositivo.
                 </h3>
                 <p className="text-sm text-slate-400 leading-relaxed mb-6">
                   A diferencia de las soluciones que suben capturas y chats a servidores remotos
@@ -607,37 +607,37 @@ export function PredictiveIntelligence() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
                   <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-center">
                     <span className="text-xl sm:text-2xl font-mono font-extrabold text-indigo-400 block">
-                      &gt;100.000
+                      Local
                     </span>
                     <span className="text-[11px] text-slate-300 font-medium block mt-1">
-                      Evals / seg por núcleo
+                      Inferencia en el dispositivo
                     </span>
                     <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Sin cuello de botella
+                      Sin servidor de IA externo
                     </span>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-center">
                     <span className="text-xl sm:text-2xl font-mono font-extrabold text-cyan-400 block">
-                      &lt;50 &mu;s
+                      En el momento
                     </span>
                     <span className="text-[11px] text-slate-300 font-medium block mt-1">
-                      Latencia de inferencia
+                      Sin espera de red
                     </span>
                     <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Microsegundos en RAM
+                      Cálculo local
                     </span>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center">
                     <span className="text-xl sm:text-2xl font-mono font-extrabold text-emerald-400 block">
-                      0 Bytes
+                      Privado
                     </span>
                     <span className="text-[11px] text-slate-300 font-medium block mt-1">
-                      Egress de texto a nube
+                      Texto procesado en el dispositivo
                     </span>
                     <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Zero Privacy Leak
+                      Privacidad por diseño
                     </span>
                   </div>
                 </div>
@@ -723,11 +723,11 @@ export function PredictiveIntelligence() {
                   <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                     <div className="flex items-center gap-2 text-xs font-bold text-white mb-1">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      <span>GDPR-K (Reglamento Europeo)</span>
+                      <span>Privacidad por diseño (GDPR Art. 25)</span>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Minimización de datos por defecto (Artículo 25): procesamiento exclusivo en el
-                      borde sin transferencias transfronterizas de contenido sensible.
+                      Minimización de datos por defecto: procesamiento local con criptografía y solo
+                      métricas agregadas sincronizadas.
                     </p>
                   </div>
 

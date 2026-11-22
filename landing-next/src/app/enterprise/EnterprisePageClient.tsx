@@ -155,20 +155,20 @@ export default function EnterprisePageClient({
           >
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">99.5%</div>
-                <div className="text-blue-100">SLA Garantizado</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold mb-2">24/7</div>
-                <div className="text-blue-100">Soporte Dedicado</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold mb-2">Tus</div>
-                <div className="text-blue-100">Datos, Tu Control</div>
+                <div className="text-4xl font-bold mb-2">Rust</div>
+                <div className="text-blue-100">Cifrado Ed25519 + SHA-256</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">Flex</div>
                 <div className="text-blue-100">Cloud u On-Prem</div>
+              </div>
+              <div>
+                <div className="text-4xl font-bold mb-2">SLA</div>
+                <div className="text-blue-100">Negociable en Enterprise</div>
+              </div>
+              <div>
+                <div className="text-4xl font-bold mb-2">Tus</div>
+                <div className="text-blue-100">Datos, Tu Control</div>
               </div>
             </div>
           </div>
@@ -297,7 +297,7 @@ export default function EnterprisePageClient({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Cumplimiento normativo garantizado
+                  Control de acceso y registros de auditoría
                 </li>
                 <li className="flex items-center">
                   <svg
