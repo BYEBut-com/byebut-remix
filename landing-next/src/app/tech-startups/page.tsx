@@ -47,8 +47,8 @@ export default function TechStartupsPage() {
               La Crisis de Productividad de Ingeniería
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Los equipos de ingeniería pierden 2-3 horas diarias por distracciones digitales,
-              costando millones en productividad perdida y desperdicio energético.
+              Las distracciones digitales fragmentan la atención de los equipos de ingeniería y
+              suman costos energéticos evitables.
             </p>
           </div>
 

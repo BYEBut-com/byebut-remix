@@ -91,7 +91,7 @@ export const familyConfig = {
         popular: true,
         features: [
           'Hasta 10 dispositivos',
-          'ESG certificado',
+          'Reportes de sostenibilidad (ESG)',
           'Insights de salud mental',
           'Analytics avanzado',
           'Recompensas $BYE',
@@ -106,8 +106,8 @@ export const familyConfig = {
         period: '/mes',
         features: [
           'Dispositivos ilimitados',
-          'ESG certificado premium',
-          'Soporte 24/7',
+          'Reportes ESG avanzados',
+          'Soporte prioritario',
           'Consultoría familiar',
           'Dashboard corporativo',
         ],

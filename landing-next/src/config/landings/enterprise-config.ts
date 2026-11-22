@@ -19,17 +19,17 @@ export const enterpriseConfig = {
   problem: {
     title: 'El Desafío de Productividad Digital Empresarial',
     subtitle:
-      'Los equipos pierden 2-3 horas diarias por distracciones digitales, costando millones en productividad perdida y desperdicio energético.',
+      'Las distracciones digitales fragmentan la atención de los equipos y suman costos energéticos evitables.',
     points: [
       {
         title: 'Distracciones Digitales',
         description:
-          'Los empleados pierden 2-3 horas diarias en redes sociales, noticias y navegación no laboral, destruyendo el trabajo profundo y la resolución creativa de problemas.',
+          'Los empleados pierden horas diarias en redes sociales, noticias y navegación no laboral, fragmentando el trabajo profundo y la resolución creativa de problemas.',
       },
       {
         title: 'Costos Energéticos',
         description:
-          'Los costos energéticos de estaciones de trabajo crecen 15-20% con cada empleado añadido, con PCs inactivos desperdiciando energía significativa fuera del horario laboral.',
+          'Cada estación de trabajo adicional suma consumo eléctrico, y los equipos inactivos fuera del horario laboral desperdician energía.',
       },
       {
         title: 'Cumplimiento ESG',

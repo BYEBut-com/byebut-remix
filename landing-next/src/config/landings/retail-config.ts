@@ -30,12 +30,12 @@ export const retailConfig = {
       {
         title: 'Alto Turnover',
         description:
-          'El retail tiene tasas de turnover del 60-80% anual, costando millones en reclutamiento y entrenamiento.',
+          'El retail tiene tasas de turnover históricamente elevadas, con costos relevantes de reclutamiento y entrenamiento.',
       },
       {
         title: 'Fatiga Digital',
         description:
-          'Personal de retail pasa 8-10 horas frente a pantallas (POS, inventario, sistemas), generando fatiga que afecta servicio al cliente.',
+          'El personal de retail pasa largas jornadas frente a pantallas (POS, inventario, sistemas), generando fatiga que puede afectar el servicio al cliente.',
       },
       {
         title: 'Productividad',

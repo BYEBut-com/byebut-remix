@@ -33,7 +33,7 @@ export const healthcareConfig = {
       {
         title: 'Burnout Digital',
         description:
-          'Los profesionales de salud pasan 8-10 horas diarias frente a pantallas, generando fatiga digital que afecta la toma de decisiones clínicas.',
+          'Los profesionales de salud pasan largas jornadas frente a pantallas, generando fatiga digital que puede afectar la toma de decisiones clínicas.',
       },
       {
         title: 'Datos Sensibles',

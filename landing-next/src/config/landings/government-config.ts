@@ -34,9 +34,9 @@ export const governmentConfig = {
           'Los gobiernos requieren que los datos ciudadanos permanezcan en territorio nacional. Las soluciones cloud tradicionales no cumplen estos requisitos.',
       },
       {
-        title: 'Compliance Normativo',
+        title: 'Requisitos Normativos',
         description:
-          'Regulaciones estrictas requieren trazabilidad completa de operaciones y garantías de seguridad verificables.',
+          'Regulaciones estrictas requieren trazabilidad de operaciones y controles de seguridad auditables.',
       },
       {
         title: 'Bienestar Público',
@@ -47,7 +47,8 @@ export const governmentConfig = {
   },
   solution: {
     title: 'ByeBut: Bienestar Digital para Gobierno',
-    subtitle: 'Arquitectura on-prem con garantías de soberanía de datos y compliance normativo.',
+    subtitle:
+      'Arquitectura on-prem diseñada para entornos que requieren soberanía de datos y trazabilidad.',
     features: [
       {
         icon: '🏛️',
@@ -57,12 +58,12 @@ export const governmentConfig = {
       {
         icon: '🔒',
         title: 'Soberanía de Datos',
-        description: 'Zero egress. Datos nunca salen de territorio nacional',
+        description: 'Despliegue on-prem: los datos pueden permanecer en infraestructura propia',
       },
       {
         icon: '📋',
         title: 'Audit Trail',
-        description: 'Registro inmutable de todas las operaciones para compliance',
+        description: 'Registro inmutable de todas las operaciones para auditoría',
       },
       {
         icon: '⚡',

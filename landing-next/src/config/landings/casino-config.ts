@@ -40,7 +40,7 @@ export const casinoConfig = {
       {
         title: 'Mantenimiento de Displays',
         description:
-          'Sin gestión inteligente, los displays operan al 100% de brillo innecesariamente, reduciendo su vida útil.',
+          'Sin gestión inteligente, los displays operan a brillo máximo constante, reduciendo su vida útil.',
       },
     ],
   },

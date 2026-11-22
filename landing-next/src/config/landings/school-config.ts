@@ -29,7 +29,7 @@ export const schoolConfig = {
       {
         title: 'Déficit de Atención',
         description:
-          'Los estudiantes pierden 40-60% del tiempo de clase en distracciones digitales, reduciendo significativamente el aprendizaje efectivo.',
+          'Los estudiantes pierden una parte importante del tiempo de clase en distracciones digitales, reduciendo el aprendizaje efectivo.',
       },
       {
         title: 'Ansiedad Digital',

@@ -130,7 +130,7 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
     },
     casino: {
       title: '✓ Confianza Casino',
-      subtitle: 'Gestión energética inteligente con ROI verificable',
+      subtitle: 'Gestión energética inteligente para operaciones sostenibles',
       items: [
         {
           label: 'Eco-Dimming Adaptativo',

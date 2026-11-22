@@ -118,7 +118,8 @@ Landings verticales usan `landing-next/src/config/landings/*-config.ts` con prec
 - [x] `healthcare-config`: claims HIPAA/"<1ms"/"sub-milisegundo" → privacidad por diseño y alertas tempranas.
 - [x] `trustBenefits` de todos los configs: porcentajes inventados (99.5% SLA, +30%, +25%, COPPA Compliant, Compliance Garantizado) → etiquetas cualitativas.
 - [x] `BenefitsPremium.tsx` eyebrow "VENTAJA REAL & VERIFICADA" → copy cualitativo.
-- [ ] Integraciones POS/Slack/Teams/LMS → eliminadas de los tiers de pricing (ya no aparecen); claims residuales en textos de solución de configs por revisar en próxima pasada.
+- [x] Integraciones POS/Slack/Teams/LMS → eliminadas de los tiers de pricing (ya no aparecen).
+- [x] Segunda pasada de claims residuales en textos de problema/solución: stats sin fuente suavizadas ("2-3 horas diarias"/"millones" en enterprise y tech-startups, "40-60%" en school, "60-80% turnover" en retail, "8-10 horas" en healthcare/retail, "15-20%" en enterprise, "100% brillo" en casino); "ESG certificado"/"Soporte 24/7" de family → "Reportes ESG"/"Soporte prioritario"; "garantías de soberanía/compliance" y "zero egress" de government → formulaciones de capacidad; "ROI verificable" de casino en TrustBuilders → copy cualitativo.
 - [x] `about` "miles de familias" → "Con ByeBut, las familias pueden:" (sin conteo inventado; criterio del usuario: nada de números de usuarios sin evidencia, el crecimiento se demuestra con usuarios reales).
 - [x] Idiomas alternates sin rutas `/en` → `en-US` eliminado de `page.tsx` (no existe ruta `/en`); queda solo `es-ES`.
 - [x] ROI calculators de los 8 `*-config.ts` → **eliminados por completo** (`roiCalculator` removido de family/school/healthcare/enterprise/retail/casino/government/office). Usaban constantes inventadas (30% reducción, $50/hora) y no aportaban valor verificable; el template ya no los renderiza.
