@@ -227,10 +227,89 @@ class CasinoAudio {
     this.tone(1760, 0.3, 'triangle', 0.2, 0.2);
   }
 
+  /** Casilla segura de mines: chime ascendente suave (pitch sube con seguras). */
+  tileSafe(step = 0) {
+    const f = 620 + step * 60;
+    this.tone(f, 0.09, 'triangle', 0.22);
+    this.tone(f * 1.5, 0.12, 'sine', 0.16, 0.05);
+  }
+
+  /** Mina pisada: golpe sordo + crujido (más seco que el bust del crash). */
+  tileMine() {
+    this.noise(0.3, 700, 0.4);
+    this.tone(140, 0.28, 'sawtooth', 0.22, 0, 55);
+    this.tone(90, 0.2, 'square', 0.14, 0.02);
+  }
+
+  /** Rebote de la bola de plinko contra un peg: blip corto metálico. */
+  pegTick() {
+    this.tone(2400, 0.025, 'square', 0.07);
+    this.tone(3200, 0.02, 'sine', 0.05, 0.008);
+  }
+
+  /** Aterrizaje de la bola en el slot: thock grave + rebote metálico. */
+  ballLand() {
+    this.tone(300, 0.1, 'triangle', 0.3);
+    this.noise(0.06, 3000, 0.2, 0, 'highpass');
+    this.tone(1400, 0.08, 'sine', 0.18, 0.04);
+  }
+
   /** Tick de ruleta por número nuevo en historial. */
   rouletteTick() {
     this.tone(1100, 0.06, 'square', 0.18);
     this.tone(550, 0.08, 'triangle', 0.15, 0.03);
+  }
+
+  /** Fanfarria "mega win" (ratio ≥ 25×): capas largas + brillos. */
+  winMega() {
+    const seq = [523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093];
+    seq.forEach((f, i) => {
+      this.tone(f, 0.3, 'square', 0.16, i * 0.1);
+      this.tone(f / 2, 0.3, 'triangle', 0.2, i * 0.1);
+    });
+    this.noise(1.1, 7000, 0.18, 0.2, 'highpass');
+    this.tone(261, 1.2, 'sawtooth', 0.1, 0.4, 130);
+  }
+
+  /**
+   * Sound tiering por ratio win/bet (P1 research §11): una sola llamada
+   * elige la fanfarria correcta. Devuelve el tier aplicado.
+   *  ≥25× mega · ≥10× epic · ≥5× big · ≥1× small · <1× nada.
+   */
+  winTier(ratio: number): 'mega' | 'epic' | 'big' | 'small' | 'none' {
+    if (ratio >= 25) {
+      this.winMega();
+      return 'mega';
+    }
+    if (ratio >= 10) {
+      this.jackpot();
+      return 'epic';
+    }
+    if (ratio >= 5) {
+      this.winBig();
+      return 'big';
+    }
+    if (ratio >= 1) {
+      this.winSmall();
+      return 'small';
+    }
+    return 'none';
+  }
+
+  /**
+   * Ducking del master: baja el volumen `depth` (0..1) durante `ms`
+   * y restaura. Usar para que el host "hable" sobre la música/SFX
+   * sin taparlos del todo (sidechain-lite, P1 research §11).
+   */
+  duck(depth = 0.5, ms = 2200) {
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    const base = this.muted ? 0 : 0.15;
+    const target = base * (1 - depth);
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setTargetAtTime(target, t, 0.03);
+    this.master.gain.setTargetAtTime(base, t + ms / 1000, 0.15);
   }
 }
 

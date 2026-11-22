@@ -13,7 +13,9 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AvatarFace, AVATAR_META, type AvatarId } from '@/components/concierge/avatars';
+import { AVATAR_META, type AvatarId } from '@/components/concierge/avatars';
+import { casinoAudio } from '@/lib/casinoAudio';
+import { CasinoAvatar } from './CasinoAvatar';
 import type { CasinoSkin } from './skins';
 
 export type CasinoHostEvent =
@@ -191,6 +193,8 @@ export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoH
     // Frase inmediata (fallback siempre visible, UI nunca bloqueada).
     setPhrase(pickPhrase(event));
     setSpeaking(true);
+    // Ducking sutil del master mientras el host "habla" (sidechain-lite).
+    casinoAudio.duck(0.45, 2400);
     if (talkTimerRef.current) clearTimeout(talkTimerRef.current);
     talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2200);
 
@@ -224,7 +228,7 @@ export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoH
           style={{ boxShadow: `0 0 18px ${glow}55` }}
         />
         <div className="relative h-full w-full rounded-full border border-zinc-700 bg-zinc-950/80 p-0.5">
-          <AvatarFace id={avatarId} speaking={speaking} />
+          <CasinoAvatar id={avatarId} speaking={speaking} pulse={tick} />
         </div>
       </div>
 

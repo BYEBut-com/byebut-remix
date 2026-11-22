@@ -6,5 +6,7 @@
 pub mod baccarat;
 pub mod crash;
 pub mod dice;
+pub mod mines;
+pub mod plinko;
 pub mod roulette;
 pub mod slots;

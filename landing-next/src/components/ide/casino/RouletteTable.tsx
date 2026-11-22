@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { casinoAudio } from '@/lib/casinoAudio';
 import { PACING, reducedMotion } from './gameFeel';
+import { RouletteWheel3D } from './RouletteWheel3D';
 import type { CasinoSkin } from './skins';
 
 export interface RouletteSpinResult {
@@ -156,7 +157,7 @@ function Cell({
         {sub && <span className="block text-[8px] font-normal opacity-70">{sub}</span>}
       </span>
       {amount != null && amount > 0 && (
-        <span className="absolute -top-2 -right-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white/80 bg-red-600 px-1 text-[9px] font-black text-white shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
+        <span className="absolute -top-2 -right-1 flex h-6 min-w-6 items-center justify-center rounded-full border-[3px] border-dashed border-white/80 bg-gradient-to-b from-red-500 to-red-700 px-1 text-[9px] font-black text-white shadow-[0_2px_6px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.4)]">
           {amount >= 1000 ? `${(amount / 1000).toFixed(amount % 1000 ? 1 : 0)}K` : amount}
         </span>
       )}
@@ -178,10 +179,8 @@ export function RouletteTable({
   const [phase, setPhase] = useState<'idle' | 'closed' | 'ball' | 'reveal'>('idle');
   const [shown, setShown] = useState<number | null>(null);
   const [pop, setPop] = useState(false);
-  const ballRef = useRef<HTMLDivElement | null>(null);
-  const tickerRef = useRef<HTMLSpanElement | null>(null);
-  const rafRef = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const ivRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const tokenRef = useRef(0);
   const animatingRef = useRef(false);
 
@@ -197,7 +196,10 @@ export function RouletteTable({
     const alive = () => token === tokenRef.current;
     timersRef.current.forEach(clearTimeout);
     timersRef.current = [];
-    cancelAnimationFrame(rafRef.current);
+    if (ivRef.current) {
+      clearInterval(ivRef.current);
+      ivRef.current = null;
+    }
     setShown(null);
     setPop(false);
     setPhase('closed');
@@ -230,40 +232,28 @@ export function RouletteTable({
       if (!alive()) return;
       setPhase('ball');
       casinoAudio.aim();
-      // La bolilla orbita y decae hacia el número REAL del server:
-      // giramos N vueltas extra y aterrizamos en el ángulo del pocket.
-      const ballMs = reducedMotion() ? 500 : PACING.rouletteBallMs;
-      const targetDeg = (result.pocket / 37) * 360;
-      const totalDeg = targetDeg + 360 * 3;
-      const t0 = performance.now();
-      let lastTickAt = 0;
-      const tick = (now: number) => {
-        if (!alive()) return;
-        const t = Math.min(1, (now - t0) / ballMs);
-        const e = 1 - Math.pow(1 - t, 3); // ease-out: frena como bolilla real
-        const deg = e * totalDeg;
-        const rad = (deg * Math.PI) / 180;
-        const r = 44 - e * 32; // radio decrece: la bolilla cae al paño
-        const ball = ballRef.current;
-        if (ball) {
-          ball.style.transform = `translate(${(Math.cos(rad) * r).toFixed(1)}px, ${(Math.sin(rad) * r).toFixed(1)}px)`;
+      // La RUEDA real (RouletteWheel) gira y la bolilla cae en el pocket
+      // del server — la animación vive en el SVG, acá solo hay sonido
+      // de ticks decrecientes + el reveal al final.
+      const ballMs = reducedMotion() ? 700 : PACING.rouletteBallMs;
+      let ticks = 0;
+      ivRef.current = setInterval(() => {
+        if (!alive()) {
+          if (ivRef.current) clearInterval(ivRef.current);
+          ivRef.current = null;
+          return;
         }
-        // Números simulados pasando rápido; el tick se espacia solo
-        // porque la rotación desacelera (easing), como una ruleta real.
-        const interval = Math.max(50, 150 - t * 110);
-        if (tickerRef.current && now - lastTickAt > interval) {
-          lastTickAt = now;
-          tickerRef.current.textContent = String(Math.floor(Math.random() * 37));
-          casinoAudio.countTick(Math.floor(t * 8));
-        }
-        if (t < 1) {
-          rafRef.current = requestAnimationFrame(tick);
-        } else {
-          if (tickerRef.current) tickerRef.current.textContent = String(result.pocket);
+        casinoAudio.countTick(ticks++);
+      }, Math.max(60, ballMs / 22));
+      timersRef.current.push(
+        setTimeout(() => {
+          if (ivRef.current) {
+            clearInterval(ivRef.current);
+            ivRef.current = null;
+          }
           reveal();
-        }
-      };
-      rafRef.current = requestAnimationFrame(tick);
+        }, ballMs)
+      );
     };
 
     const closedMs = reducedMotion() ? 150 : PACING.rouletteClosedMs;
@@ -275,7 +265,10 @@ export function RouletteTable({
     return () => {
       timersRef.current.forEach(clearTimeout);
       timersRef.current = [];
-      cancelAnimationFrame(rafRef.current);
+      if (ivRef.current) {
+        clearInterval(ivRef.current);
+        ivRef.current = null;
+      }
       setAnimating(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -457,75 +450,70 @@ export function RouletteTable({
         )}
       </div>
 
-      {/* Resultado: mini-rueda con bolilla + número final */}
-      <div className="flex items-center justify-center gap-4">
+      {/* Resultado: RUEDA real girando + número final bajo el marcador. */}
+      <div className="flex items-center justify-center gap-5">
         <div
-          className={`relative flex h-20 w-20 items-center justify-center rounded-full border-2 transition-transform duration-300 ${
-            pop ? 'scale-110' : 'scale-100'
-          } ${
-            phase === 'ball' || phase === 'closed'
-              ? 'border-amber-200/50'
-              : pocket === 0
-                ? 'border-emerald-400'
-                : pocket != null && RED_NUMBERS.has(pocket)
-                  ? 'border-red-400'
-                  : pocket != null
-                    ? 'border-zinc-400'
-                    : 'border-zinc-700'
+          className={`relative h-60 w-60 transition-transform duration-300 ${
+            pop ? 'scale-105' : 'scale-100'
           }`}
-          style={{
-            background: 'radial-gradient(circle at 50% 35%, #166534 0%, #052e16 70%, #031f12 100%)',
-            boxShadow:
-              pocket != null && phase === 'reveal'
-                ? '0 0 22px rgba(212,175,55,0.5), inset 0 0 18px rgba(0,0,0,0.6)'
-                : 'inset 0 0 18px rgba(0,0,0,0.6)',
-          }}
         >
-          {/* bolilla: orbita vía rAF (transform directo, sin re-render) */}
-          <div
-            ref={ballRef}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-3.5 w-3.5 rounded-full bg-gradient-to-br from-white to-zinc-300 shadow-[0_0_8px_rgba(255,255,255,0.85)]"
-            style={{
-              marginLeft: -7,
-              marginTop: -7,
-              transform: phase === 'ball' ? 'translate(0px,-44px)' : 'translate(0px,0px)',
-              opacity: phase === 'ball' ? 1 : 0.9,
-            }}
-          />
-          {/* número central: ticker simulado durante 'ball', final en reveal */}
-          <span
-            ref={tickerRef}
-            className={`font-mono text-lg font-black tabular ${
-              phase === 'ball'
-                ? 'text-amber-100/80'
-                : pocket === 0
-                  ? 'text-emerald-200'
-                  : pocket != null && RED_NUMBERS.has(pocket)
-                    ? 'text-red-200'
-                    : 'text-zinc-200'
-            }`}
+          <RouletteWheel3D
+            result={result?.pocket ?? null}
+            spinning={phase === 'ball' || phase === 'closed'}
+            size={240}
+            // La rueda 3D arranca con el cierre de apuestas y la bolilla
+            // cae justo cuando reveal() dispara (closed + ball ≈ total).
+            durationMs={
+              reducedMotion()
+                ? 850
+                : PACING.rouletteClosedMs + PACING.rouletteBallMs
+            }
           />
           {phase === 'reveal' && pocket != null && (
-            <span className="pointer-events-none absolute inset-0 rounded-full border border-white/20" />
+            <span
+              className={`casino-win-flash pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 ${
+                pocket === 0
+                  ? 'border-emerald-300'
+                  : RED_NUMBERS.has(pocket)
+                    ? 'border-red-400'
+                    : 'border-zinc-300'
+              }`}
+            />
           )}
         </div>
-        {phase === 'reveal' && result && (
-          <div className="text-left font-mono text-xs">
-            <p className="font-bold uppercase tracking-wider text-zinc-300">
-              {result.color === 'green' ? '¡CERO!' : result.color === 'red' ? 'ROJO' : 'NEGRO'} #
-              {result.pocket}
-            </p>
-            <p className="text-zinc-500 tabular">
-              retorno {result.total_return} / apostado {result.total_bet}
-            </p>
-          </div>
-        )}
-        {phase === 'ball' && (
-          <div className="text-left font-mono text-xs">
-            <p className="font-bold uppercase tracking-wider text-amber-300">girando…</p>
-            <p className="text-zinc-500">la bolilla decide</p>
-          </div>
-        )}
+        <div className="w-40 text-left font-mono text-xs">
+          {phase === 'reveal' && result && (
+            <>
+              <p
+                className={`text-lg font-black uppercase tracking-wider ${
+                  result.color === 'green'
+                    ? 'text-emerald-300'
+                    : result.color === 'red'
+                      ? 'text-red-300'
+                      : 'text-zinc-200'
+                }`}
+              >
+                {result.color === 'green' ? '¡CERO!' : result.color === 'red' ? 'ROJO' : 'NEGRO'}
+              </p>
+              <p className="text-2xl font-black text-amber-200 tabular">#{result.pocket}</p>
+              <p className="mt-1 text-zinc-500 tabular">
+                retorno {result.total_return} / apostado {result.total_bet}
+              </p>
+            </>
+          )}
+          {phase === 'ball' && (
+            <>
+              <p className="font-bold uppercase tracking-wider text-amber-300">girando…</p>
+              <p className="text-zinc-500">la bolilla decide</p>
+            </>
+          )}
+          {phase === 'closed' && (
+            <>
+              <p className="font-bold uppercase tracking-wider text-red-300">no more bets</p>
+              <p className="text-zinc-500"> prepará la suerte</p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

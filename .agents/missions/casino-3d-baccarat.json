@@ -1,0 +1,33 @@
+{
+  "name": "casino-3d-baccarat",
+  "description": "Capa 3D del vertical casino: mesa de baccarat con reparto de cartas en perspectiva 3D (CSS 3D o Three.js). Archivo nuevo autocontenido — wiring lo hace el supervisor.",
+  "goal": "Crear BaccaratScene3D.tsx: componente React client que muestra una mesa de baccarat con cartas que se reparten/enfundan en profundidad 3D según las manos player/banker/tie del resultado.",
+  "domain": "casino",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "Baccarat",
+        "paths": ["landing-next/src/components/ide/casino"],
+        "file_glob": "*.tsx",
+        "max_results": 20
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Generá UN ÚNICO archivo TypeScript React nuevo: landing-next/src/components/ide/casino/BaccaratScene3D.tsx. Requisitos estrictos: (1) 'use client'. (2) Props: { playerCards: string[]; bankerCards: string[]; result: 'player'|'banker'|'tie'|null; dealing: boolean; skin?: { colors: { primary: string } } } — las cartas son strings tipo 'AS','KH','TD','9C' (rango+suit). (3) Visual: mesa verde/fieltro con viñeta, dos zonas PLAYER y BANKER, hasta 3 cartas por mano. (4) Efecto 3D: perspective + rotateX suave en la mesa, cartas con transform-style preserve-3d que 'vuelan' desde el centro del dealer (posición shoe) hacia su slot con transición cubic-bezier con delay escalonado por carta (stagger ~180ms), y un flip suave (rotateY) al revelar cada carta. (5) Carta dibujada con divs/SVG inline: rango grande, suit (♥♦♠♣ como texto unicode está OK dentro del SVG), esquinas invertidas, dorso con patrón procedural CSS. Rojo para ♥♦, negro para ♠♣. (6) Glow sutil del skin.colors.primary en el borde de la zona ganadora cuando result está definido. (7) prefers-reduced-motion: sin stagger/flip si el usuario lo pidió (matchMedia). (8) Cero assets externos, TypeScript strict sin any, comentarios en español rioplatense.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/ide/casino/BaccaratScene3D.tsx", "mode": "Create" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    }
+  ]
+}

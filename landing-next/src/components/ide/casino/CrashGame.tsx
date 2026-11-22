@@ -74,7 +74,10 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
     if (!result || animKey === 0) return;
     const token = ++tokenRef.current;
     const alive = () => token === tokenRef.current;
-    const peak = Math.min(result.crash_point / 100, DISPLAY_CAP);
+    const peak = Math.min(
+      (Number.isFinite(result.crash_point) ? result.crash_point : 100) / 100,
+      DISPLAY_CAP
+    );
     const animMs = reducedMotion() ? 900 : ANIM_MS;
     const t0 = performance.now();
     setPhase('flying');
@@ -84,7 +87,9 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
     // los últimos ~300ms de animación corren a 0.5× — el remate se siente
     // más peligroso. Se acumula "tiempo simulado" para estirar la cola
     // en wall-clock sin tocar la curva.
-    const slowMo = !reducedMotion() && result.crash_point / 100 > 10;
+    const slowMo =
+      !reducedMotion() &&
+      (Number.isFinite(result.crash_point) ? result.crash_point : 100) / 100 > 10;
     const SLOWMO_WINDOW_MS = 300;
     const SLOWMO_RATE = 0.5;
     let simMs = 0;
@@ -132,7 +137,10 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
     );
   }
 
-  const peakDisplay = Math.min(result.crash_point / 100, DISPLAY_CAP);
+  // crash_point puede venir undefined en respuestas degradadas — sin
+  // guard, pointAt() produce NaN y el SVG escupe transform="...NaN".
+  const crashCp = Number.isFinite(result.crash_point) ? result.crash_point : 100;
+  const peakDisplay = Math.min(crashCp / 100, DISPLAY_CAP);
   const cashoutMult =
     result.outcome.result === 'cashed_out' ? (result.outcome.cashout ?? 0) / 100 : null;
   const cashoutY =
@@ -205,7 +213,7 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
             phase === 'done' ? (busted ? 'text-red-400' : 'text-emerald-400') : 'text-amber-300'
           }`}
         >
-          {phase === 'done' ? fmtMult(result.crash_point) : liveMult.toFixed(2) + 'x'}
+          {phase === 'done' ? fmtMult(crashCp) : liveMult.toFixed(2) + 'x'}
         </div>
         <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-500">
           {phase === 'done' ? (busted ? 'Busted' : 'Retirado') : 'volando…'}
@@ -265,19 +273,38 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
           style={{ transition: 'stroke-dashoffset 60ms linear' }}
         />
 
-        {/* cabeza del cohete */}
+        {/* cabeza del cohete: SVG con llama animada + estela */}
         {phase !== 'idle' && (
-          <g>
-            <circle
-              cx={head.x}
-              cy={head.y}
-              r="10"
+          <g transform={`translate(${head.x} ${head.y}) rotate(-38)`}>
+            {/* estela */}
+            <path
+              d="M -3 8 L 0 26 L 3 8 Z"
               fill={busted ? '#F87171' : '#F5C542'}
-              opacity="0.25"
+              opacity="0.55"
             >
-              <animate attributeName="r" values="8;14;8" dur="0.9s" repeatCount="indefinite" />
+              <animate
+                attributeName="opacity"
+                values="0.3;0.7;0.3"
+                dur="0.28s"
+                repeatCount="indefinite"
+              />
+            </path>
+            {/* cuerpo */}
+            <path
+              d="M 0 -14 Q 9 -5 7 7 L -7 7 Q -9 -5 0 -14 Z"
+              fill={busted ? '#F87171' : '#F5C542'}
+              stroke="#0c0c0e"
+              strokeWidth="1"
+            />
+            {/* cabina */}
+            <circle cx="0" cy="-4" r="3" fill="#0c0c0e" />
+            <circle cx="0" cy="-4" r="1.6" fill="#7dd3fc" />
+            {/* aletas */}
+            <path d="M -7 4 L -13 12 L -6 10 Z M 7 4 L 13 12 L 6 10 Z" fill={busted ? '#b91c1c' : '#b45309'} />
+            {/* halo de propulsión */}
+            <circle r="16" fill={busted ? '#F87171' : '#F5C542'} opacity="0.14">
+              <animate attributeName="r" values="12;20;12" dur="0.7s" repeatCount="indefinite" />
             </circle>
-            <circle cx={head.x} cy={head.y} r="4.5" fill={busted ? '#F87171' : '#F5C542'} />
           </g>
         )}
       </svg>
@@ -297,7 +324,7 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
           ) : (
             <>
               <span className="text-red-400 font-semibold">
-                ✗ Crash en {fmtMult(result.crash_point)}
+                ✗ Crash en {fmtMult(crashCp)}
               </span>
               <span className="text-zinc-500">perdiste {result.bet}</span>
             </>

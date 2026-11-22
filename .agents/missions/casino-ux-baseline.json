@@ -1,0 +1,48 @@
+{
+  "name": "casino-ux-baseline",
+  "description": "Baseline read-only del vertical casino UX: catálogo del engine :8090, superficie UI en landing-next y wiring. Alimenta la fase de implementación game-feel.",
+  "goal": "Auditar el dominio casino end-to-end: catálogo de juegos del sidecar, archivos UI de components/ide/casino y wiring Express",
+  "domain": "casino",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "acceptance": [
+    "CasinoGameAgent list devuelve los builtins del catálogo",
+    "RepoInspectorAgent reporta la superficie casino en landing-next",
+    "WiringAuditAgent no reporta fallos críticos nuevos en rutas casino"
+  ],
+  "steps": [
+    {
+      "agent_name": "CasinoGameAgent",
+      "task_type": "casino_game",
+      "parameters": {
+        "action": "list"
+      }
+    },
+    {
+      "agent_name": "CasinoGameAgent",
+      "task_type": "casino_game",
+      "parameters": {
+        "action": "get",
+        "game_id": "byebut-slots-olympus",
+        "reveal": false
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "casino",
+        "target_path": "landing-next/src"
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": {
+        "section": "summary"
+      }
+    }
+  ]
+}

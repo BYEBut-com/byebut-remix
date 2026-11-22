@@ -131,20 +131,29 @@ export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
     >
       {burst > 0 && <ParticleBurst burst={burst} kind="coins" intensity={0.7} originY={0.4} />}
 
-      {/* Número gigante */}
+      {/* Display LCD estilo máquina: bezel oscuro, dígitos brillantes,
+          scanlines sutiles y pop al revelar el resultado. */}
       <div className="flex flex-col items-center gap-2 py-4">
         <div
-          className={`font-mono text-6xl font-black tabular-nums transition-colors duration-300 ${
-            phase === 'done'
-              ? won
-                ? 'text-emerald-300'
-                : lost
-                  ? 'text-red-400'
-                  : 'text-amber-300'
-              : 'text-amber-200'
-          }`}
+          className="relative w-full max-w-xs overflow-hidden rounded-xl border border-zinc-700 bg-black/85 px-6 py-4 text-center shadow-[inset_0_3px_20px_rgba(0,0,0,0.95),inset_0_0_40px_rgba(16,185,129,0.06),0_0_30px_rgba(52,211,153,0.07)]"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px)',
+          }}
         >
-          {display ?? '····'}
+          <div
+            className={`font-mono text-5xl font-black tabular-nums transition-colors duration-300 sm:text-6xl ${
+              phase === 'done'
+                ? won
+                  ? 'casino-cell-pop text-emerald-300 [text-shadow:0_0_24px_rgba(52,211,153,0.6)]'
+                  : lost
+                    ? 'text-red-400'
+                    : 'casino-cell-pop text-amber-300 [text-shadow:0_0_24px_rgba(245,197,66,0.5)]'
+                : 'text-amber-200 [text-shadow:0_0_18px_rgba(245,197,66,0.35)]'
+            }`}
+          >
+            {display ?? '····'}
+          </div>
         </div>
         <div className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">
           {phase === 'aiming'

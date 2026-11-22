@@ -37,6 +37,10 @@ router.all(
     }
     try {
       const splat = (req.params as Record<string, string>)[0] ?? '';
+      // req.params no incluye el query string — hay que reenviarlo a mano
+      // o el sidecar nunca ve ?config=1 / ?reveal=true (casino fairness).
+      const qsIndex = req.originalUrl.indexOf('?');
+      const queryString = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
       const upstream =
         splat === 'health'
           ? '/health'
@@ -45,7 +49,7 @@ router.all(
             : `/api/v1/game-dev/${splat}`;
       const data = await bridge.proxyRequest<unknown>(
         req.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
-        upstream,
+        upstream + queryString,
         req.method === 'GET' || req.method === 'DELETE' ? undefined : req.body
       );
       return res.status(200).json(data);

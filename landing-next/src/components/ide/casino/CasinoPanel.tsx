@@ -25,8 +25,11 @@ import { DiceGame, type DiceSpinResult } from './DiceGame';
 import { BaccaratTable, type BaccaratRoundResult, type BaccaratSpot } from './BaccaratTable';
 import { RouletteTable, type RouletteSpinResult } from './RouletteTable';
 import { SlotsMachine, type SlotsSpinResult } from './SlotsMachine';
+import { MinesGame, type MinesRoundResult } from './MinesGame';
+import { PlinkoGame, type PlinkoSpinResult } from './PlinkoGame';
 import { resolveCasinoSkin } from './skins';
 import { CasinoHost, type CasinoHostEvent } from './CasinoHost';
+import { GameEmblem } from './GameEmblem';
 import { PACING, reducedMotion, sleep } from './gameFeel';
 
 // ─── Tipos del API casino ──────────────────────────────────────────────
@@ -124,7 +127,13 @@ interface PlayResponse {
   nonce: number;
   client_seed: string;
   result:
-    SlotsSpinResult | RouletteSpinResult | CrashSpinResult | DiceSpinResult | BaccaratSpinResult;
+    | SlotsSpinResult
+    | RouletteSpinResult
+    | CrashSpinResult
+    | DiceSpinResult
+    | BaccaratSpinResult
+    | MinesRoundResult
+    | PlinkoSpinResult;
 }
 
 interface LastRound {
@@ -135,12 +144,19 @@ interface LastRound {
   cashout?: number;
   pick?: { kind: string; target: number };
   baccarat_bets?: { kind: string; amount: number }[];
+  plinko?: { risk: string };
   result: PlayResponse['result'];
 }
 
 const START_CREDITS = 10_000;
 const DEFAULT_BET = 100;
 const AUTO_DELAY_MS = 500;
+
+// Controles "internos" del casino (client seed, fairness verificable,
+// auto externo de slots): son herramienta nuestra de verificación, NO
+// parte de la experiencia del jugador — quedan apagados en la UI.
+// Poner en true solo para depuración/QA interna.
+const SHOW_CASINO_INTERNALS = false;
 
 // Formato es-UY determinista — toLocaleString() sin locale rompe SSR.
 function fmtCredits(n: number): string {
@@ -191,6 +207,21 @@ export default function CasinoPanel() {
   /** Neto de sesión: Σ(payout − wager) de todos los rounds jugados.
    *  Play-money, pero es el "session net position" del research P1. */
   const [sessionNet, setSessionNet] = useState(0);
+  /** Stats de sesión: rounds jugados + mejor resultado neto individual. */
+  const [sessionPlays, setSessionPlays] = useState(0);
+  const [sessionBest, setSessionBest] = useState(0);
+  /** Tilt 3D del lobby: tarjeta bajo el cursor (pointer-tracked). */
+  const [tilt, setTilt] = useState<{
+    id: string;
+    rx: number;
+    ry: number;
+    gx: number;
+    gy: number;
+  } | null>(null);
+  /** Reloj de sesión: minutos jugados (responsible-play visible). */
+  const [sessionSecs, setSessionSecs] = useState(0);
+  /** Historial de rounds recientes (neto por round) para la tira. */
+  const [roundHistory, setRoundHistory] = useState<number[]>([]);
   /** Historial de crash_points (centi-x) para la tira color-coded. */
   const [crashHistory, setCrashHistory] = useState<number[]>([]);
   const [bet, setBet] = useState(DEFAULT_BET);
@@ -205,6 +236,9 @@ export default function CasinoPanel() {
   const [diceKey, setDiceKey] = useState(0);
   const [diceKind, setDiceKind] = useState<'under' | 'over'>('under');
   const [diceTarget, setDiceTarget] = useState(50);
+  const [plinkoResult, setPlinkoResult] = useState<PlinkoSpinResult | null>(null);
+  const [plinkoKey, setPlinkoKey] = useState(0);
+  const [plinkoRisk, setPlinkoRisk] = useState<'low' | 'medium' | 'high'>('medium');
   const [bacBets, setBacBets] = useState<Partial<Record<BaccaratSpot, number>>>({});
   const [bacSpot, setBacSpot] = useState<'player' | 'banker' | 'tie'>('player');
   const [bacResult, setBacResult] = useState<BaccaratRoundResult | null>(null);
@@ -242,6 +276,29 @@ export default function CasinoPanel() {
     kind: 'idle',
     n: 0,
   });
+  // ── Lobby: búsqueda, filtros, favoritos y "seguir jugando" ──
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [volFilter, setVolFilter] = useState<string>('all');
+  const [favs, setFavs] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      return new Set(JSON.parse(localStorage.getItem('byebut-casino-favs') ?? '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  const [favBeat, setFavBeat] = useState<string | null>(null);
+  const [sortMode, setSortMode] = useState<'featured' | 'popular' | 'rtp' | 'name'>('featured');
+  // Stats reales del motor (plays/wins/volume por juego) — alimentan
+  // los badges HOT y el orden "Popular" del lobby.
+  const [stats, setStats] = useState<
+    Record<string, { plays: number; wins: number; volume: number; returned: number }>
+  >({});
+  const [lastPlayedId, setLastPlayedId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('byebut-casino-last');
+  });
   const autoStopRef = useRef(false);
   const bacTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -258,6 +315,12 @@ export default function CasinoPanel() {
         if (d.games.length > 0) setSelectedId(d.games[0].game_id);
       })
       .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
+    // Stats del motor: plays reales por juego para el lobby.
+    api<{ games: Record<string, { plays: number; wins: number; volume: number; returned: number }> }>(
+      '/api/v1/game-dev/casino/stats'
+    )
+      .then((d) => setStats(d.games ?? {}))
+      .catch(() => setStats({}));
   }, []);
 
   useEffect(() => {
@@ -323,6 +386,58 @@ export default function CasinoPanel() {
   }, [slotsCfg]);
 
   const bacTotal = Object.values(bacBets).reduce((s, a) => s + (a ?? 0), 0);
+
+  // ── Lobby: lista filtrada/ordenada ──
+  // Modos: featured (favoritos → pozos → stats), popular (más jugados),
+  // rtp (mejor retorno declarado), name (alfabético).
+  const visibleGames = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const plays = (id: string) => stats[id]?.plays ?? 0;
+    return games
+      .filter((g) => {
+        if (typeFilter !== 'all' && g.type !== typeFilter) return false;
+        if (volFilter !== 'all' && !g.volatility.toLowerCase().includes(volFilter)) return false;
+        if (q && !`${g.name} ${g.game_id}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortMode === 'popular') return plays(b.game_id) - plays(a.game_id);
+        if (sortMode === 'rtp') return b.rtp_target - a.rtp_target;
+        if (sortMode === 'name') return a.name.localeCompare(b.name);
+        const fa = favs.has(a.game_id) ? 0 : 1;
+        const fb = favs.has(b.game_id) ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+        const pa = (a.pot ?? 0) > 0 ? 0 : 1;
+        const pb = (b.pot ?? 0) > 0 ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        return plays(b.game_id) - plays(a.game_id);
+      });
+  }, [games, query, typeFilter, volFilter, favs, sortMode, stats]);
+
+  // Contadores por tipo para los chips del filtro.
+  const typeCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const g of games) m.set(g.type, (m.get(g.type) ?? 0) + 1);
+    return m;
+  }, [games]);
+
+  const toggleFav = useCallback((id: string) => {
+    casinoAudio.chipPlace();
+    setFavs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('byebut-casino-favs', JSON.stringify([...next]));
+      } catch {
+        /* storage lleno/bloqueado — favoritos solo en memoria */
+      }
+      return next;
+    });
+    setFavBeat(id);
+    setTimeout(() => setFavBeat(null), 500);
+  }, []);
+
   const canPlay =
     (selected?.type === 'baccarat'
       ? bacTotal > 0 && bacTotal <= credits
@@ -332,6 +447,9 @@ export default function CasinoPanel() {
 
   const play = useCallback(async () => {
     if (!selectedId || !canPlay) return;
+    // Mines es multi-paso: MinesGame hace sus propios /play por destape
+    // (nonce persistente por ronda). El botón global no aplica.
+    if (selected?.type === 'mines') return;
     casinoAudio.resume();
     casinoAudio.click();
     setError(null);
@@ -357,6 +475,9 @@ export default function CasinoPanel() {
     }
     if (selected?.type === 'dice') {
       body.pick = { kind: diceKind, target: diceTarget };
+    }
+    if (selected?.type === 'plinko') {
+      body.plinko = { risk: plinkoRisk };
     }
     if (selected?.type === 'baccarat') {
       const entries = (Object.entries(bacBets) as [BaccaratSpot, number][])
@@ -502,10 +623,43 @@ export default function CasinoPanel() {
         }
         // Sonido/burst del desenlace los dispara CrashGame al terminar
         // la animación (el resultado ya está decidido, es cosmético).
+      } else if (selected?.type === 'plinko') {
+        const pr = r as PlinkoSpinResult;
+        payout = pr.win;
+        setPlinkoResult(pr);
+        setPlinkoKey((k) => k + 1);
+        if (pr.win > wager) {
+          setPanelBurst({
+            n: Date.now(),
+            kind: 'coins',
+            intensity: Math.min(1, (pr.win - wager) / wager / 8),
+          });
+          emitHost(
+            pr.win >= wager * 5 ? 'bigwin' : 'win',
+            `slot ${pr.slot} · ${(pr.multiplier_centimult / 100).toFixed(2)}× · +${pr.win - wager}`
+          );
+        } else {
+          emitHost('idle', `slot ${pr.slot} · ${(pr.multiplier_centimult / 100).toFixed(2)}×`);
+        }
       }
       const roundNet = payout - wager;
+      // Sound tiering para juegos sin celebración propia (slots ya
+      // dispara sus tiers adentro de SlotsMachine).
+      if (selected?.type !== 'slots' && payout > wager) {
+        casinoAudio.winTier(payout / Math.max(1, wager));
+      }
+      // "Seguir jugando": último juego jugado persiste entre visitas.
+      try {
+        localStorage.setItem('byebut-casino-last', selectedId);
+        setLastPlayedId(selectedId);
+      } catch {
+        /* storage bloqueado */
+      }
       setCredits((c) => Math.max(0, c - wager + payout));
       setSessionNet((n) => n + roundNet);
+      setSessionPlays((p) => p + 1);
+      if (roundNet > 0) setSessionBest((b) => Math.max(b, roundNet));
+      setRoundHistory((h) => [...h, roundNet].slice(-14));
       // Flash del balance: verde si el round fue rentable, rojo si no
       // (P0 research: balance delta — nunca saltar números sin feedback).
       setCreditFlash(roundNet > 0 ? 'win' : roundNet < 0 ? 'loss' : null);
@@ -524,6 +678,7 @@ export default function CasinoPanel() {
         cashout: body.cashout as number | undefined,
         pick: body.pick as { kind: string; target: number } | undefined,
         baccarat_bets: body.baccarat_bets as { kind: string; amount: number }[] | undefined,
+        plinko: body.plinko as { risk: string } | undefined,
         result: r,
       });
     } catch (e) {
@@ -550,8 +705,31 @@ export default function CasinoPanel() {
     bacBets,
     diceKind,
     diceTarget,
+    plinkoRisk,
     emitHost,
   ]);
+
+  // Spacebar = girar/lanzar (atajo clásico de casino; se ignora si el
+  // foco está en un input/textarea/select para no romper la escritura).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== 'Enter') return;
+      const el = document.activeElement as HTMLElement | null;
+      // Inputs: no romper escritura. Botones: el click nativo ya dispara.
+      if (el && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) return;
+      if (e.repeat) return;
+      e.preventDefault();
+      void play();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [play]);
+
+  // Reloj de sesión: tiempo visible de juego (responsible-play).
+  useEffect(() => {
+    const t = setInterval(() => setSessionSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   // Auto-play slots: encadena spins cuando la máquina termina de animar.
   useEffect(() => {
@@ -580,6 +758,7 @@ export default function CasinoPanel() {
       if (lastRound.cashout !== undefined) body.cashout = lastRound.cashout;
       if (lastRound.pick) body.pick = lastRound.pick;
       if (lastRound.baccarat_bets) body.baccarat_bets = lastRound.baccarat_bets;
+      if (lastRound.plinko) body.plinko = lastRound.plinko;
       // Slots con pozo: el jackpot depende de pot_before — es público,
       // viene en el resultado del play y hay que reenviarlo.
       if (selected?.type === 'slots') {
@@ -652,7 +831,13 @@ export default function CasinoPanel() {
   })();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6 text-zinc-100">
+    <div className="relative mx-auto max-w-5xl space-y-6 p-6 text-zinc-100">
+      {/* Wipe cinematográfico por cambio de vista (lobby→juego y
+          juego→lobby): banda de luz que barre todo el panel una vez. */}
+      <div
+        key={`view-${selectedId ?? 'lobby'}`}
+        className="casino-view-wipe pointer-events-none absolute inset-0 z-50"
+      />
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/20 pb-4">
         <div className="flex items-center gap-3">
           <BrandMark size={40} className="casino-float-y hidden sm:block" />
@@ -710,6 +895,26 @@ export default function CasinoPanel() {
             {sessionNet > 0 ? '+' : ''}
             {fmtCredits(sessionNet)}
           </span>
+          {/* Reloj de sesión — responsible-play visible (mm:ss). */}
+          <span
+            className="casino-glass hidden rounded-full px-3 py-1.5 font-mono text-[11px] tabular text-zinc-400 sm:inline-block"
+            title="Tiempo de sesión — pausá si querés"
+          >
+            ⏱ {Math.floor(sessionSecs / 60)}:
+            {String(sessionSecs % 60).padStart(2, '0')}
+          </span>
+          {/* Stats de sesión: volumen de juego + mejor round. */}
+          {sessionPlays > 0 && (
+            <span
+              className="casino-glass hidden items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-mono text-zinc-400 md:flex"
+              title="Rondas jugadas en esta sesión"
+            >
+              <span>{sessionPlays} jugadas</span>
+              {sessionBest > 0 && (
+                <span className="text-emerald-400/90">· mejor +{fmtCredits(sessionBest)}</span>
+              )}
+            </span>
+          )}
           <BtcTicker onPrice={setBtcPrice} />
           <button
             onClick={() => {
@@ -747,6 +952,26 @@ export default function CasinoPanel() {
       <section className="relative h-44 overflow-hidden rounded-2xl border border-amber-400/25 bg-[radial-gradient(ellipse_at_50%_120%,rgba(16,185,129,0.18),transparent_60%),linear-gradient(180deg,#101014,#0a0a0c)] sm:h-56">
         <CasinoScene3D celebrateKey={panelBurst?.n ?? 0} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-zinc-950/40" />
+        {/* Scanlines sutiles sobre la vitrina 3D */}
+        <div className="casino-scanlines pointer-events-none absolute inset-0 opacity-50" />
+        {/* Polvo de ambiente: motas doradas flotando (CSS puro). */}
+        {[
+          [8, 62, 0], [18, 30, 1.2], [30, 74, 2.1], [44, 22, 0.6],
+          [58, 68, 1.7], [70, 38, 2.6], [82, 58, 0.9], [92, 26, 1.5],
+          [25, 50, 3.0], [52, 44, 1.1], [76, 78, 2.3], [12, 82, 1.9],
+        ].map(([x, y, d], i) => (
+          <span
+            key={i}
+            className="casino-float-y absolute h-1 w-1 rounded-full bg-amber-200/50"
+            style={{
+              left: `${x}%`,
+              top: `${y}%`,
+              animationDelay: `${d}s`,
+              animationDuration: `${5 + (i % 4)}s`,
+              boxShadow: '0 0 6px rgba(245,197,66,0.6)',
+            }}
+          />
+        ))}
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center">
           <BrandMark
             size={52}
@@ -756,73 +981,257 @@ export default function CasinoPanel() {
             Provably Fair · RNG comprometido
           </p>
           <p className="text-[10px] uppercase tracking-[0.25em] text-zinc-500">
-            slots · ruleta europea · crash — motor certificado B2B
+            slots · ruleta · crash · dice · baccarat · mines · plinko — motor certificado B2B
           </p>
         </div>
       </section>
 
-      {/* Catálogo */}
+      {/* Catálogo — lobby con búsqueda, filtros por tipo/volatilidad,
+          favoritos y "seguir jugando" (patrón de los grandes lobbies). */}
       <section>
-        <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">
-          Catálogo de juegos
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" style={{ perspective: '900px' }}>
-          {games.map((g) => (
-            <button
-              key={g.game_id}
-              onClick={() => setSelectedId(g.game_id)}
-              className={`group rounded-xl border p-4 text-left transition-all duration-200 ${
-                g.game_id === selectedId
-                  ? 'border-amber-400/80 bg-gradient-to-b from-amber-400/15 to-transparent shadow-[0_0_25px_rgba(245,197,66,0.2)]'
-                  : 'border-zinc-800 bg-zinc-900/60 hover:border-emerald-400/40 hover:shadow-[0_8px_25px_rgba(16,185,129,0.12)] [transform:translateY(-4px)_rotateX(5deg)]'
-              }`}
-              style={{
-                transformStyle: 'preserve-3d',
-                ...(g.game_id === selectedId
-                  ? { borderColor: `${resolveCasinoSkin(g).colors.primary}cc` }
-                  : {}),
-              }}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+            Catálogo de juegos
+            <span className="ml-2 font-mono text-zinc-600 normal-case tracking-normal">
+              {visibleGames.length}/{games.length}
+            </span>
+          </h2>
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <input
+              id="casino-game-search"
+              name="casino-game-search"
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar juego…"
+              className="w-36 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-600 focus:border-amber-400/60 focus:outline-none sm:w-44"
+            />
+            <div className="flex overflow-hidden rounded-lg border border-zinc-700">
+              {(['all', 'slots', 'roulette', 'crash', 'dice', 'baccarat', 'mines', 'plinko'] as const).map((t) => {
+                const count = t === 'all' ? games.length : (typeCounts.get(t) ?? 0);
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setTypeFilter(t)}
+                    className={`px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                      typeFilter === t
+                        ? 'bg-amber-400/20 text-amber-200'
+                        : 'bg-zinc-900 text-zinc-500 hover:text-zinc-300'
+                    }`}
+                  >
+                    {t === 'all' ? 'Todos' : t}
+                    <span className="ml-1 opacity-60">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <select
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+              className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 focus:border-amber-400/60 focus:outline-none"
+              title="Ordenar catálogo"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">{g.name}</span>
-                <span
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                    g.type === 'slots'
-                      ? 'bg-violet-500/20 text-violet-300'
-                      : g.type === 'roulette'
-                        ? 'bg-red-500/20 text-red-300'
-                        : 'bg-sky-500/20 text-sky-300'
-                  }`}
-                  // Aro sutil del color primario del skin del juego.
-                  style={{
-                    borderColor: `${resolveCasinoSkin(g).colors.primary}55`,
-                    boxShadow: `0 0 10px ${resolveCasinoSkin(g).colors.primary}33`,
-                  }}
-                >
-                  {g.type}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
-                <span>RTP {(g.rtp_target * 100).toFixed(1)}%</span>
-                <span>{g.volatility}</span>
-                {g.pot != null && g.pot > 0 && (
-                  <span className="ml-auto rounded-full border border-amber-300/60 bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 tabular">
-                    ★ {g.pot.toLocaleString('es-UY')}
-                  </span>
-                )}
-              </div>
-              <div className="mt-2 truncate font-mono text-[10px] text-zinc-500" title={g.commit}>
-                commit {g.commit.slice(0, 16)}…
-              </div>
+              <option value="featured">Destacados</option>
+              <option value="popular">Populares</option>
+              <option value="rtp">Mejor RTP</option>
+              <option value="name">A–Z</option>
+            </select>
+            <select
+              value={volFilter}
+              onChange={(e) => setVolFilter(e.target.value)}
+              className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 focus:border-amber-400/60 focus:outline-none"
+              title="Filtrar por volatilidad"
+            >
+              <option value="all">Volatilidad</option>
+              <option value="low">Baja</option>
+              <option value="medium">Media</option>
+              <option value="high">Alta</option>
+            </select>
+          </div>
+        </div>
+
+        {/* "Seguir jugando" — retomá el último juego sin buscarlo. */}
+        {lastPlayedId &&
+          lastPlayedId !== selectedId &&
+          games.some((g) => g.game_id === lastPlayedId) && (
+            <button
+              onClick={() => setSelectedId(lastPlayedId)}
+              className="casino-chip-pop mb-3 flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              ▶ Seguir jugando:{' '}
+              {games.find((g) => g.game_id === lastPlayedId)?.name ?? lastPlayedId}
             </button>
-          ))}
+          )}
+
+        <div
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          style={{ perspective: '900px' }}
+        >
+          {visibleGames.map((g, idx) => {
+            const isFav = favs.has(g.game_id);
+            const isNew = g.source.startsWith('ollama');
+            // HOT real: pozo vivo o juego con volumen de plays del motor.
+            const plays = stats[g.game_id]?.plays ?? 0;
+            const isHot = (g.pot ?? 0) > 0 || plays >= 100;
+            const volColor =
+              g.volatility === 'high'
+                ? 'text-red-300'
+                : g.volatility === 'low'
+                  ? 'text-emerald-300'
+                  : 'text-sky-300';
+            return (
+              <div
+                key={g.game_id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedId(g.game_id)}
+                onMouseMove={(e) => {
+                  if (reducedMotion()) return;
+                  const el = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - el.left) / el.width - 0.5;
+                  const py = (e.clientY - el.top) / el.height - 0.5;
+                  setTilt({
+                    id: g.game_id,
+                    rx: -py * 7,
+                    ry: px * 9,
+                    gx: (px + 0.5) * 100,
+                    gy: (py + 0.5) * 100,
+                  });
+                }}
+                onMouseLeave={() => setTilt((t) => (t?.id === g.game_id ? null : t))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedId(g.game_id);
+                  }
+                }}
+                className={`casino-lobby-in group relative cursor-pointer rounded-xl border p-4 text-left transition-all duration-200 ${
+                  g.game_id === selectedId
+                    ? 'border-amber-400/80 bg-gradient-to-b from-amber-400/15 to-transparent shadow-[0_0_25px_rgba(245,197,66,0.2)]'
+                    : 'border-zinc-800 bg-zinc-900/60 hover:border-emerald-400/40 hover:shadow-[0_8px_25px_rgba(16,185,129,0.12)] [transform:translateY(-4px)_rotateX(5deg)]'
+                }`}
+                style={{
+                  animationDelay: `${Math.min(idx, 11) * 45}ms`,
+                  transformStyle: 'preserve-3d',
+                  // Tilt real pointer-tracked (perspective del grid padre);
+                  // pisa el hover estático de la card cuando está activa.
+                  ...(tilt?.id === g.game_id && g.game_id !== selectedId
+                    ? {
+                        transform: `perspective(900px) translateY(-4px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                        // Variables del glare especular que sigue al cursor.
+                        ['--gx' as string]: `${tilt.gx}%`,
+                        ['--gy' as string]: `${tilt.gy}%`,
+                      }
+                    : {}),
+                  ...(g.game_id === selectedId
+                    ? { borderColor: `${resolveCasinoSkin(g).colors.primary}cc` }
+                    : {}),
+                }}
+              >
+                {/* Favorito — latido al marcar, se persiste en localStorage. */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFav(g.game_id);
+                  }}
+                  className={`absolute right-2.5 top-2.5 rounded-full p-1 text-sm transition ${
+                    isFav ? 'text-rose-400' : 'text-zinc-600 hover:text-rose-300'
+                  }`}
+                  title={isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}
+                >
+                  <span className={favBeat === g.game_id ? 'casino-fav-beat inline-block' : 'inline-block'}>
+                    {isFav ? '♥' : '♡'}
+                  </span>
+                </button>
+                <div className="flex items-center justify-between pr-6">
+                  <span className="font-semibold">{g.name}</span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      g.type === 'slots'
+                        ? 'bg-violet-500/20 text-violet-300'
+                        : g.type === 'roulette'
+                          ? 'bg-red-500/20 text-red-300'
+                          : g.type === 'baccarat'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : g.type === 'dice'
+                              ? 'bg-sky-500/20 text-sky-300'
+                              : g.type === 'mines'
+                                ? 'bg-blue-500/20 text-blue-300'
+                                : g.type === 'plinko'
+                                  ? 'bg-fuchsia-500/20 text-fuchsia-300'
+                                  : 'bg-sky-500/20 text-sky-300'
+                    }`}
+                    // Aro sutil del color primario del skin del juego.
+                    style={{
+                      borderColor: `${resolveCasinoSkin(g).colors.primary}55`,
+                      boxShadow: `0 0 10px ${resolveCasinoSkin(g).colors.primary}33`,
+                    }}
+                  >
+                    {g.type}
+                  </span>
+                </div>
+                {/* Badges: HOT (pozo vivo), IA (generado por el swarm),
+                    volatilidad con color semántico. */}
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+                  {isHot && (
+                    <span className="casino-badge-new rounded-full border border-orange-300/60 bg-orange-500/15 px-2 py-0.5 text-orange-300">
+                      Hot 🔥
+                    </span>
+                  )}
+                  {isNew && (
+                    <span className="casino-badge-new rounded-full border border-cyan-300/60 bg-cyan-500/15 px-2 py-0.5 text-cyan-300">
+                      IA ✦
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
+                  <span>RTP {(g.rtp_target * 100).toFixed(1)}%</span>
+                  <span className={volColor}>{g.volatility}</span>
+                  {plays > 0 && (
+                    <span className="text-zinc-600" title="Jugadas registradas por el motor">
+                      · {plays} jugadas
+                    </span>
+                  )}
+                  {g.pot != null && g.pot > 0 && (
+                    <span className="ml-auto rounded-full border border-amber-300/60 bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 tabular">
+                      ★ {g.pot.toLocaleString('es-UY')}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 truncate font-mono text-[10px] text-zinc-500" title={g.commit}>
+                  commit {g.commit.slice(0, 16)}…
+                </div>
+                {/* Glare especular que sigue al cursor (vars --gx/--gy). */}
+                <div className="casino-card-glare pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              </div>
+            );
+          })}
+          {visibleGames.length === 0 && games.length > 0 && (
+            <p className="text-zinc-500">
+              Sin resultados para esa búsqueda/filtro.{''}
+              <button
+                className="ml-1 text-amber-300 underline"
+                onClick={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setVolFilter('all');
+                }}
+              >
+                Limpiar filtros
+              </button>
+            </p>
+          )}
           {games.length === 0 && <p className="text-zinc-500">Cargando catálogo…</p>}
         </div>
       </section>
 
-      {/* Juego seleccionado */}
+      {/* Juego seleccionado — transición de entrada al cambiar de juego. */}
       {selected && (
-        <section className={`relative overflow-hidden rounded-2xl border ${skin.sectionClass}`}>
+        <section
+          key={selectedId}
+          className={`casino-section-in relative overflow-hidden rounded-2xl border ${skin.sectionClass}`}
+        >
           {gameBg && (
             <>
               {/* Fondo generado por rust-media-sidecar (sovereign render
@@ -835,6 +1244,10 @@ export default function CasinoPanel() {
             </>
           )}
           <div className="relative p-5">
+            {/* Viñeta ambiental: profundidad sobre el fondo del juego. */}
+            <div className="casino-vignette pointer-events-none absolute inset-0 z-[5] rounded-2xl" />
+            {/* Identidad visual del juego: emblema SVG temático al fondo. */}
+            <GameEmblem type={gtype ?? 'slots'} skin={skin} />
             {/* Celebración de premios en ruleta/crash (slots celebra adentro). */}
             {panelBurst && (
               <ParticleBurst
@@ -846,6 +1259,17 @@ export default function CasinoPanel() {
               />
             )}
             <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:sticky max-sm:bottom-0 max-sm:z-30 max-sm:-mx-5 max-sm:border-t max-sm:border-amber-400/20 max-sm:bg-zinc-950/90 max-sm:px-5 max-sm:py-3 max-sm:backdrop-blur">
+              {/* Volver al catálogo — antes no había salida explícita. */}
+              <button
+                onClick={() => {
+                  casinoAudio.click();
+                  setSelectedId(null);
+                }}
+                className="casino-chip-pop rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 transition hover:border-amber-400/50 hover:text-amber-200"
+                title="Volver al catálogo de juegos"
+              >
+                ← Lobby
+              </button>
               <h2 className="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-xl font-black uppercase tracking-wider text-transparent">
                 {selected.name}
               </h2>
@@ -901,7 +1325,7 @@ export default function CasinoPanel() {
                           casinoAudio.chipPlace();
                           setBacBets((b) => ({ ...b, [bacSpot]: (b[bacSpot] ?? 0) + v }));
                         }}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-900 font-mono text-[11px] font-bold text-zinc-300 transition hover:border-amber-400/60 hover:text-amber-200"
+                        className="casino-chip-pop flex h-9 w-9 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-900 font-mono text-[11px] font-bold text-zinc-300 transition hover:border-amber-400/60 hover:text-amber-200"
                         title={`+${v} a ${bacSpot.toUpperCase()}`}
                       >
                         {v >= 1000 ? '1K' : v}
@@ -915,7 +1339,7 @@ export default function CasinoPanel() {
                     </button>
                   </div>
                 </div>
-              ) : (
+              ) : gtype === 'slots' ? null : (
                 <div className="flex items-center gap-3">
                   <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
                     Apuesta
@@ -928,7 +1352,7 @@ export default function CasinoPanel() {
                           casinoAudio.chipPlace();
                           setBet(v);
                         }}
-                        className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold transition ${
+                        className={`casino-chip-pop flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold transition ${
                           bet === v ? skin.chipActiveClass : skin.chipIdleClass
                         }`}
                         title={`Apostar ${v}`}
@@ -937,42 +1361,124 @@ export default function CasinoPanel() {
                       </button>
                     ))}
                   </div>
+                  {/* Steppers − / + y presets MAX / ½ — estándar de
+                      toda máquina de slots seria. */}
+                  <button
+                    onClick={() => {
+                      casinoAudio.click();
+                      setBet((b) => Math.max(1, b - 25));
+                    }}
+                    className="casino-chip-pop flex h-9 w-7 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 font-mono text-sm font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
+                    title="Bajar apuesta 25"
+                  >
+                    −
+                  </button>
+                  <button
+                    onClick={() => {
+                      casinoAudio.click();
+                      setBet((b) => b + 25);
+                    }}
+                    className="casino-chip-pop flex h-9 w-7 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 font-mono text-sm font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
+                    title="Subir apuesta 25"
+                  >
+                    +
+                  </button>
                   <input
+                    id="casino-bet-amount"
+                    name="casino-bet-amount"
                     type="number"
                     min={1}
+                    autoComplete="off"
                     value={bet}
                     onChange={(e) => setBet(Math.max(0, parseInt(e.target.value || '0', 10)))}
                     className="w-20 rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-center font-mono font-semibold text-amber-200"
                   />
+                  {(['½', 'MAX'] as const).map((preset) => (
+                    <button
+                      key={preset}
+                      onClick={() => {
+                        casinoAudio.chipPlace();
+                        setBet(
+                          preset === 'MAX'
+                            ? Math.max(1, credits)
+                            : Math.max(1, Math.floor(bet / 2))
+                        );
+                      }}
+                      className="casino-chip-pop rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono text-[10px] font-bold text-zinc-400 transition hover:border-amber-400/60 hover:text-amber-200"
+                      title={preset === 'MAX' ? 'Apostar todo el saldo' : 'Mitad de la apuesta actual'}
+                    >
+                      {preset}
+                    </button>
+                  ))}
                 </div>
               )}
+              {SHOW_CASINO_INTERNALS && (
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
                   Client seed
                 </span>
                 <input
+                  id="casino-client-seed"
+                  name="casino-client-seed"
                   type="text"
+                  autoComplete="off"
                   value={clientSeed}
                   onChange={(e) => setClientSeed(e.target.value)}
                   className="w-36 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-emerald-300"
                 />
               </div>
+              )}
               {gtype === 'crash' && (
-                <label className="flex items-center gap-2 text-sm">
-                  Cashout en
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-zinc-400">Cashout en</span>
                   <input
+                    id="casino-cashout-mult"
+                    name="casino-cashout-mult"
                     type="text"
+                    autoComplete="off"
                     value={cashoutMult}
                     placeholder="ej. 2.00"
                     onChange={(e) => setCashoutMult(e.target.value)}
-                    className="w-24 rounded-lg border border-zinc-600 bg-zinc-800 px-2 py-1.5 text-center"
+                    className="w-20 rounded-lg border border-zinc-600 bg-zinc-800 px-2 py-1.5 text-center"
                   />
-                </label>
+                  <span className="text-zinc-500">×</span>
+                  {[2, 5, 10].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        setCashoutMult(String(m));
+                        casinoAudio.click();
+                      }}
+                      className="casino-chip-pop rounded-lg border border-zinc-600 bg-zinc-800/70 px-2.5 py-1.5 font-mono text-xs font-bold text-zinc-300 transition hover:border-amber-400/60 hover:text-amber-300"
+                    >
+                      {m}×
+                    </button>
+                  ))}
+                  {cashoutMult.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCashoutMult('');
+                        casinoAudio.click();
+                      }}
+                      className="rounded-lg px-2 py-1.5 text-xs text-zinc-500 hover:text-zinc-300"
+                      title="Sin auto-cashout — llega hasta el crash"
+                    >
+                      ∞
+                    </button>
+                  )}
+                </div>
               )}
+              {/* Mines tiene su propio flujo (destapes + cashout) y slots
+                  lleva sus controles DENTRO del gabinete (deck) — el
+                  botón global no aplica; Plinko usa el botón normal. */}
+              {gtype !== 'mines' && gtype !== 'slots' && (
               <button
                 onClick={play}
                 disabled={!canPlay}
-                className={`rounded-xl px-8 py-3 text-base font-black uppercase tracking-widest transition-all duration-200 ${
+                title="Girar — también con la barra espaciadora"
+                className={`casino-btn-shine rounded-xl px-8 py-3 text-base font-black uppercase tracking-widest transition-all duration-200 ${
                   autoOn
                     ? 'border border-zinc-600 bg-zinc-800 text-zinc-400'
                     : 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-emerald-950 shadow-[0_4px_25px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110 active:scale-95'
@@ -986,11 +1492,14 @@ export default function CasinoPanel() {
                       ? 'Lanzar'
                       : gtype === 'dice'
                         ? 'Lanzar dado'
-                        : gtype === 'baccarat'
-                          ? 'Repartir'
-                          : 'Girar rueda'}
+                        : gtype === 'plinko'
+                          ? 'Tirar bola'
+                          : gtype === 'baccarat'
+                            ? 'Repartir'
+                            : 'Girar rueda'}
               </button>
-              {gtype === 'slots' && (
+              )}
+              {SHOW_CASINO_INTERNALS && gtype === 'slots' && (
                 <button
                   onClick={() => {
                     const next = !autoOn;
@@ -1052,6 +1561,150 @@ export default function CasinoPanel() {
                 reelsCount={slotsCfg?.reels ?? 5}
                 rowsCount={slotsCfg?.rows ?? 3}
                 onAnimatingChange={setAnimating}
+                deck={
+                  /* ── DECK DEL GABINETE ── la máquina lleva sus propios
+                     controles: displays de crédito/apuesta estilo slot
+                     físico, chips rápidos, steppers, SPIN circular grande
+                     (zona del pulgar) y AUTO. Nada de botones externos. */
+                  <div className="relative z-10 mt-3 rounded-xl border border-zinc-700/80 bg-gradient-to-b from-zinc-800/90 via-zinc-900/95 to-zinc-950 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-12px_20px_rgba(0,0,0,0.55),0_12px_32px_rgba(0,0,0,0.45)]">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      {/* Displays de gabinete */}
+                      <div className="flex items-center gap-4">
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+                            Crédito
+                          </p>
+                          <p className="font-mono text-base font-black tabular text-emerald-300">
+                            {fmtCredits(credits)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+                            Apuesta
+                          </p>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                casinoAudio.click();
+                                setBet((b) => Math.max(1, b - 25));
+                              }}
+                              className="casino-chip-pop flex h-7 w-7 items-center justify-center rounded-md border border-zinc-600 bg-zinc-950 font-mono text-sm font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
+                              title="Bajar apuesta 25"
+                            >
+                              −
+                            </button>
+                            <span className="min-w-[64px] rounded-md border border-zinc-700/70 bg-black/60 px-2 py-1 text-center font-mono text-sm font-black tabular text-amber-200 shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
+                              {fmtCredits(bet)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                casinoAudio.click();
+                                setBet((b) => b + 25);
+                              }}
+                              className="casino-chip-pop flex h-7 w-7 items-center justify-center rounded-md border border-zinc-600 bg-zinc-950 font-mono text-sm font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
+                              title="Subir apuesta 25"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* SPIN circular — el botón grande del gabinete,
+                          posición de zona del pulgar (estándar slots). */}
+                      <button
+                        type="button"
+                        onClick={play}
+                        disabled={!canPlay}
+                        title="Girar — también con la barra espaciadora"
+                        className={`casino-btn-shine group relative mx-auto flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-4 font-black uppercase tracking-widest transition-all duration-150 ${
+                          autoOn
+                            ? 'border-zinc-600 text-zinc-400'
+                            : 'border-amber-300/80 text-amber-100'
+                        } disabled:cursor-not-allowed disabled:opacity-40 ${
+                          !canPlay ? '' : 'hover:scale-105 active:scale-95'
+                        }`}
+                        style={{
+                          background:
+                            'radial-gradient(circle at 34% 28%, #4ade80 0%, #16a34a 38%, #14532d 78%, #052e16 100%)',
+                          boxShadow:
+                            '0 8px 24px rgba(0,0,0,0.6), inset 0 3px 8px rgba(255,255,255,0.35), inset 0 -6px 12px rgba(0,0,0,0.45), 0 0 22px rgba(52,211,153,0.25)',
+                        }}
+                      >
+                        <span className="flex flex-col items-center leading-none">
+                          <span className="text-[13px]">{busy ? '…' : 'Girar'}</span>
+                          <span className="mt-0.5 text-[8px] font-bold opacity-70">spin</span>
+                        </span>
+                      </button>
+
+                      {/* AUTO del gabinete */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !autoOn;
+                          setAutoOn(next);
+                          autoStopRef.current = !next;
+                        }}
+                        className={`casino-chip-pop rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest transition ${
+                          autoOn
+                            ? 'border-red-400/70 bg-red-500/15 text-red-300 shadow-[0_0_15px_rgba(248,113,113,0.3)]'
+                            : 'border-zinc-600 bg-zinc-900 text-zinc-400 hover:border-amber-400/60 hover:text-amber-200'
+                        }`}
+                      >
+                        {autoOn ? '■ Auto' : '▶ Auto'}
+                      </button>
+                    </div>
+
+                    {/* Presets de apuesta del gabinete: fichas rápidas +
+                        ½ / MAX — segunda fila del panel inferior. */}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-zinc-800/80 pt-2.5">
+                      <span className="mr-1 text-[9px] font-bold uppercase tracking-[0.25em] text-zinc-600">
+                        Fichas
+                      </span>
+                      {[5, 25, 100, 500, 1000].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => {
+                            casinoAudio.chipPlace();
+                            setBet(v);
+                          }}
+                          className={`casino-chip-pop flex h-8 w-8 items-center justify-center rounded-full border-2 font-mono text-[10px] font-bold transition ${
+                            bet === v ? skin.chipActiveClass : skin.chipIdleClass
+                          }`}
+                          title={`Apostar ${v}`}
+                        >
+                          {v >= 1000 ? '1K' : v}
+                        </button>
+                      ))}
+                      {(['½', 'MAX'] as const).map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => {
+                            casinoAudio.chipPlace();
+                            setBet(
+                              preset === 'MAX'
+                                ? Math.max(1, credits)
+                                : Math.max(1, Math.floor(bet / 2))
+                            );
+                          }}
+                          className="casino-chip-pop rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 font-mono text-[10px] font-bold text-zinc-400 transition hover:border-amber-400/60 hover:text-amber-200"
+                          title={preset === 'MAX' ? 'Apostar todo el saldo' : 'Mitad de la apuesta actual'}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                      {bet > credits && (
+                        <span className="ml-auto text-[11px] font-bold text-red-400">
+                          Sin créditos — recargá para seguir.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                }
               />
             )}
 
@@ -1122,9 +1775,12 @@ export default function CasinoPanel() {
                   <label className="flex items-center gap-2 text-zinc-400">
                     target
                     <input
+                      id="casino-dice-target"
+                      name="casino-dice-target"
                       type="number"
                       min={2}
                       max={98}
+                      autoComplete="off"
                       value={diceTarget}
                       onChange={(e) =>
                         setDiceTarget(Math.min(98, Math.max(2, parseInt(e.target.value) || 50)))
@@ -1173,7 +1829,85 @@ export default function CasinoPanel() {
               />
             )}
 
-            {/* Fairness */}
+            {/* ── MINES — multi-paso, maneja sus propios /play ── */}
+            {gtype === 'mines' && selectedId && (
+              <MinesGame
+                key={selectedId}
+                gameId={selectedId}
+                bet={bet}
+                clientSeed={clientSeed}
+                skin={skin}
+                disabled={busy}
+                onStake={(stake) => {
+                  setCredits((c) => Math.max(0, c - stake));
+                  setSessionPlays((p) => p + 1);
+                  setCreditFlash('loss');
+                  setTimeout(() => setCreditFlash(null), 700);
+                }}
+                onWin={(payout, stake) => {
+                  // payout incluye stake → neto de la ronda = payout - stake
+                  const net = payout - stake;
+                  setCredits((c) => c + net);
+                  setSessionNet((n) => n + net);
+                  if (net > 0) setSessionBest((b) => Math.max(b, net));
+                  setRoundHistory((h) => [...h, net].slice(-14));
+                  setCreditFlash('win');
+                  setTimeout(() => setCreditFlash(null), 700);
+                }}
+                onBust={(stake) => {
+                  setSessionNet((n) => n - stake);
+                  setRoundHistory((h) => [...h, -stake].slice(-14));
+                  setCreditFlash('loss');
+                  setTimeout(() => setCreditFlash(null), 700);
+                }}
+                onError={setError}
+                onAnimatingChange={setAnimating}
+              />
+            )}
+
+            {/* ── PLINKO — tiro único con path animado ── */}
+            {gtype === 'plinko' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold uppercase tracking-wider text-zinc-400">
+                    Perfil de riesgo
+                  </span>
+                  <div className="flex overflow-hidden rounded-lg border border-zinc-700">
+                    {(['low', 'medium', 'high'] as const).map((rk) => (
+                      <button
+                        key={rk}
+                        onClick={() => {
+                          setPlinkoRisk(rk);
+                          casinoAudio.click();
+                        }}
+                        className={`px-4 py-1.5 font-bold uppercase tracking-wider transition-colors ${
+                          plinkoRisk === rk
+                            ? rk === 'low'
+                              ? 'bg-emerald-500/80 text-emerald-950'
+                              : rk === 'medium'
+                                ? 'bg-amber-500/80 text-amber-950'
+                                : 'bg-red-500/80 text-red-50'
+                            : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        {rk === 'low' ? 'Suave' : rk === 'medium' ? 'Medio' : 'Alto'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <PlinkoGame
+                  result={plinkoResult}
+                  animKey={plinkoKey}
+                  risk={plinkoRisk}
+                  skin={skin}
+                  onAnimatingChange={setAnimating}
+                />
+              </div>
+            )}
+
+            {/* Fairness — herramienta INTERNA de verificación, no se
+                muestra al jugador (SHOW_CASINO_INTERNALS = false). */}
+            {SHOW_CASINO_INTERNALS && (
             <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="font-semibold text-zinc-300">Fairness verificable</span>
@@ -1219,7 +1953,30 @@ export default function CasinoPanel() {
                 determinista y verificable: el commit de la semilla se publica antes de jugar y
                 cualquiera puede reproducir el round con “Verificar”.
               </p>
+              {/* Tira de últimos rounds: verde/rojo por neto — el
+                  "history strip" que toda mesa de casino muestra. */}
+              {roundHistory.length > 0 && (
+                <div className="mt-3 flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">
+                    Recientes
+                  </span>
+                  {roundHistory.map((net, i) => (
+                    <span
+                      key={i}
+                      className={`inline-block h-3.5 w-3.5 rounded-sm ${
+                        net > 0
+                          ? 'bg-emerald-400/80 shadow-[0_0_6px_rgba(52,211,153,0.5)]'
+                          : net < 0
+                            ? 'bg-red-400/80'
+                            : 'bg-zinc-600'
+                      }`}
+                      title={net === 0 ? 'Empate' : `${net > 0 ? '+' : ''}${net}`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
+            )}
           </div>
         </section>
       )}

@@ -1,0 +1,33 @@
+{
+  "name": "casino-3d-roulette",
+  "description": "Capa 3D del vertical casino: rueda de ruleta real en Three.js (37 pockets orden europeo, materiales oro/rojo/negro, bolilla orbital). Archivo nuevo autocontenido — el wiring en RouletteTable/CasinoPanel lo hace el supervisor.",
+  "goal": "Crear RouletteWheel3D.tsx: componente React client que renderiza una rueda de ruleta europea 3D con Three.js, animación de giro ease-out y bolilla que cae en el pocket ganador.",
+  "domain": "casino",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "RouletteWheel",
+        "paths": ["landing-next/src/components/ide/casino"],
+        "file_glob": "*.tsx",
+        "max_results": 20
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Generá UN ÚNICO archivo TypeScript React nuevo: landing-next/src/components/ide/casino/RouletteWheel3D.tsx. Requisitos estrictos: (1) 'use client' + imports de react y three con import dinámico `await import('three')` dentro de useEffect (patrón de Avatar3D.tsx — leelo como referencia de estilo si está en contexto). (2) Props interface: { result: number | null; spinning: boolean; size?: number } — result es el número ganador 0-36, spinning indica animación en curso. (3) Escena Three.js: rueda horizontal (CylinderGeometry bajo o CircleGeometry con textura procedural via canvas) con 37 pockets en ORDEN EUROPEO [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]; cada pocket coloreado verde para 0, rojo para [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36], negro el resto. (4) Cono central dorado + rim metálico. (5) Bolilla pequeña (SphereGeometry blanca) que durante spinning orbita decreciendo radio y al terminar cae exactamente sobre el pocket del result. (6) Animación con requestAnimationFrame, ease-out cúbico, ~4-5 vueltas de rueda; rotación de la rueda y la bolilla en sentidos opuestos. (7) DPR cap 1.5, dispose completo de geometrías/materiales/renderer al desmontar, pausa con visibilitychange, fallback silencioso si no hay WebGL. (8) Cero assets externos, cero emojis, comentarios en español rioplatense. (9) Debe compilar con TypeScript strict: tipos correctos de three (Mesh, Material, Group), sin any implícitos.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/ide/casino/RouletteWheel3D.tsx", "mode": "Create" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    }
+  ]
+}
