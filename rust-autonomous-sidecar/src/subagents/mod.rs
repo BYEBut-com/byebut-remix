@@ -50,6 +50,7 @@ pub mod self_training;
 pub mod strategy_gate;
 pub mod test_execution_agent;
 pub mod testing;
+pub mod uptime_sentry_agent;
 pub mod warning_cleaner_agent;
 pub mod wiring_audit_agent;
 
@@ -298,6 +299,14 @@ impl AgentRegistry {
         agents.insert(
             "FusionDelegateAgent".to_string(),
             vec!["fusion".to_string(), "fusion_delegate".to_string(), "sidekick".to_string(), "multi_model".to_string(), "model_delegate".to_string()],
+        );
+        // UptimeSentryAgent: Proof-of-Uptime — sweep de /health de los
+        // servicios, firma Ed25519 + hash-chain por checkpoint, POST a
+        // Express para el status page público. Scheduler propio
+        // (BYEBUT_UPTIME_INTERVAL_SECS, default 60s).
+        agents.insert(
+            "UptimeSentryAgent".to_string(),
+            vec!["uptime".to_string(), "sentry".to_string(), "status_probe".to_string(), "health_monitor".to_string(), "proof_of_uptime".to_string()],
         );
         Self { agents }
     }
@@ -891,6 +900,13 @@ impl SubagentOrchestrator {
             "ServiceGuardianAgent".to_string(),
             Box::new(service_guardian_agent::ServiceGuardianAgent),
         );
+        // UptimeSentryAgent: medición firmada de disponibilidad —
+        // sweep read-only + record (firma Ed25519, hash-chain, POST a
+        // Express). No repara nada: solo mide y prueba.
+        agents.insert(
+            "UptimeSentryAgent".to_string(),
+            Box::new(uptime_sentry_agent::UptimeSentryAgent),
+        );
         // GuardianBriefingAgent: agregador del estado del sistema en un
         // briefing priorizado para el operador (solo lectura, sin LLM).
         // Persiste .agents/guardian/briefing-latest.json para la UI.
@@ -1296,6 +1312,78 @@ impl SubagentOrchestrator {
                 tracing::debug!(reason = %decision.reason, "[AgentInstinct] mantiene ganador");
             }
         }
+
+        // Capability gate central: agentes cuyo contrato declara
+        // write_scope `workspace_write` o `service_control` pasan por
+        // repair_policy::gate — read_only/safe_write auto-pasan, el resto
+        // crea una aprobación humana persistida (dedup por fingerprint,
+        // consumo único vía approval_id en parameters). ServiceGuardianAgent
+        // se excluye: ya se auto-gatea por acción (health_sweep read_only,
+        // disk_cleanup destructive) y un gate genérico por task_type le
+        // marcaría TODO como destructive.
+        if agent_name != "ServiceGuardianAgent" {
+            if let Some(contract) = crate::agent_contracts::contract_for(&agent_name) {
+                if matches!(contract.write_scope, "workspace_write" | "service_control") {
+                    let params_val =
+                        serde_json::to_value(&task.parameters).unwrap_or_default();
+                    match crate::repair_policy::gate(
+                        &agent_name,
+                        &task.task_type,
+                        &params_val,
+                        Some(&task.task_id),
+                    ) {
+                        crate::repair_policy::GateOutcome::Allow => {}
+                        crate::repair_policy::GateOutcome::Pending { approval_id } => {
+                            tracing::info!(
+                                agent = %agent_name,
+                                approval_id = %approval_id,
+                                "[CapabilityGate] pending_approval"
+                            );
+                            return SubagentResult {
+                                task_id: task.task_id.clone(),
+                                agent_name: agent_name.clone(),
+                                success: false,
+                                result: serde_json::json!({
+                                    "status": "pending_approval",
+                                    "approval_id": approval_id,
+                                    "agent": agent_name,
+                                    "task_type": task.task_type,
+                                    "next": format!(
+                                        "POST /api/v1/subagents/repair-approvals/{}/decision {{\"decision\":\"approve\"}}",
+                                        approval_id
+                                    ),
+                                }),
+                                execution_time_ms: start.elapsed().as_millis() as u64,
+                                error: Some(format!("pending_approval:{}", approval_id)),
+                            };
+                        }
+                        crate::repair_policy::GateOutcome::Denied { reason } => {
+                            return SubagentResult::failure(
+                                task.task_id.clone(),
+                                agent_name.clone(),
+                                format!("capability gate denied: {}", reason),
+                                start.elapsed().as_millis() as u64,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        // approval_id es metadata del capability gate, no del agente: los
+        // agentes parsean `parameters` con schemas estrictos
+        // (deny_unknown_fields) y fallarían con el campo extra en la
+        // re-ejecución post-aprobación. Se consume en gate() y se elimina
+        // acá antes de despachar.
+        let stripped_task;
+        let task = if task.parameters.contains_key("approval_id") {
+            let mut t = (*task).clone();
+            t.parameters.remove("approval_id");
+            stripped_task = t;
+            &stripped_task
+        } else {
+            task
+        };
 
         tracing::info!(task_type = %task.task_type, agent_name = %agent_name, "Executing task");
 

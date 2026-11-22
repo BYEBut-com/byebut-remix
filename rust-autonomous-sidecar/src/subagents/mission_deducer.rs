@@ -664,6 +664,70 @@ fn group_steps_for_parallel(steps: &[PipelineStepRequest]) -> Vec<Vec<usize>> {
     groups
 }
 
+/// Reparación determinista de un step fallido (capa G — mission repair
+/// loop). Devuelve `(params_corregidos, razón)` o `None` si el error no
+/// tiene fix de parámetros honesto (sidecar caído, auth, etc. — reintentar
+/// ahí solo quema tiempo). Máximo 1 retry por step, aplicado por el caller.
+fn repair_step_parameters(
+    params: Option<&serde_json::Map<String, serde_json::Value>>,
+    error: &str,
+) -> Option<(serde_json::Map<String, serde_json::Value>, &'static str)> {
+    let e = error.to_lowercase();
+    let mut p = params.cloned().unwrap_or_default();
+
+    let is_timeout = ["timeout", "timed out", "deadline exceeded", "etimedout"]
+        .iter()
+        .any(|n| e.contains(n));
+    if is_timeout {
+        // Subir el timeout explícito si el step lo declara; si no,
+        // pedir el tier rápido donde el agente lo soporte (game-dev
+        // tiene "fast":true; otros lo ignoran sin daño).
+        let mut changed = false;
+        for key in ["timeout_ms", "timeout_secs", "timeout"] {
+            if let Some(v) = p.get(key).and_then(|v| v.as_u64()) {
+                let nv = v.saturating_mul(2).min(1_800_000);
+                if nv > v {
+                    p.insert(key.to_string(), serde_json::json!(nv));
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            p.insert("fast".to_string(), serde_json::json!(true));
+        }
+        return Some((p, "timeout_retry"));
+    }
+
+    let is_empty = [
+        "empty", "no results", "insufficient", "not found", "sin resultados",
+        "no se encontr", "0 examples",
+    ]
+    .iter()
+    .any(|n| e.contains(n));
+    if is_empty {
+        // Evidencia insuficiente: ampliar top-k/limit si el step los
+        // declara; si no hay knob, probar k=8 (default chico → miss).
+        let mut changed = false;
+        for key in ["k", "top_k", "limit", "max_results", "n", "count"] {
+            if let Some(v) = p.get(key).and_then(|v| v.as_u64()) {
+                let nv = v.saturating_mul(2).min(50);
+                if nv > v {
+                    p.insert(key.to_string(), serde_json::json!(nv));
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            p.insert("k".to_string(), serde_json::json!(8));
+        }
+        return Some((p, "broaden_retry"));
+    }
+
+    // "unavailable"/"connection refused"/rate-limit/auth: no hay fix de
+    // parámetros — devuelve None y el step queda fallido (honesto).
+    None
+}
+
 impl SubagentOrchestrator {
     /// Ejecuta steps en grupos paralelos por scope rank. Dentro de cada
     /// grupo los steps corren concurrentes (`join_all`); entre grupos se
@@ -691,7 +755,19 @@ impl SubagentOrchestrator {
                 let i = group[0];
                 let step = steps[i].clone();
                 let task = step.into_task("workflow", i, base_id);
+                let task_type = task.task_type.clone();
+                let task_id = task.task_id.clone();
                 let result = self.execute(&task).await;
+                crate::event_hub::publish_agent_completed(
+                    &task_id,
+                    &result.agent_name,
+                    &task_type,
+                    result.success,
+                    result.execution_time_ms,
+                    None,
+                    None,
+                    Some(serde_json::json!({"via": "mission_step"})),
+                );
                 if !result.success {
                     failed = true;
                 }
@@ -704,10 +780,22 @@ impl SubagentOrchestrator {
                 .map(|&i| {
                     let step = steps[i].clone();
                     let task = step.into_task("workflow", i, base_id);
-                    async move { (i, self.execute(&task).await) }
+                    let task_type = task.task_type.clone();
+                    let task_id = task.task_id.clone();
+                    async move { (i, task_id, task_type, self.execute(&task).await) }
                 })
                 .collect();
-            for (i, result) in futures_util::future::join_all(futures).await {
+            for (i, task_id, task_type, result) in futures_util::future::join_all(futures).await {
+                crate::event_hub::publish_agent_completed(
+                    &task_id,
+                    &result.agent_name,
+                    &task_type,
+                    result.success,
+                    result.execution_time_ms,
+                    None,
+                    None,
+                    Some(serde_json::json!({"via": "mission_step"})),
+                );
                 if !result.success {
                     failed = true;
                 }
@@ -819,13 +907,73 @@ impl SubagentOrchestrator {
             .iter()
             .filter_map(|s| s.agent_name.clone())
             .collect();
-        let results = if parallel {
+        let steps_snapshot = steps.clone();
+        let mut results = if parallel {
             self.execute_steps_parallel(steps, &base_id, mission.stop_on_failure)
                 .await
         } else {
             self.execute_pipeline_steps(steps, &base_id, mission.stop_on_failure)
                 .await
         };
+
+        // Mission repair loop (capa G): un step fallido tiene UNA
+        // oportunidad de retry con parámetros corregidos por clase de
+        // error (timeout→fast/timeout×2, evidencia vacía→top-k×2).
+        // `BYEBUT_MISSION_REPAIR=off` desactiva. Los retries pasan por
+        // el mismo execute() → capability gate incluido.
+        let repair_enabled = std::env::var("BYEBUT_MISSION_REPAIR")
+            .map(|v| !v.eq_ignore_ascii_case("off"))
+            .unwrap_or(true);
+        let mut repair_report = serde_json::json!({
+            "attempted": 0usize, "succeeded": 0usize, "details": Vec::<serde_json::Value>::new(),
+        });
+        if repair_enabled {
+            for (i, (step, result)) in steps_snapshot
+                .iter()
+                .zip(results.iter_mut())
+                .enumerate()
+            {
+                if result.success {
+                    continue;
+                }
+                let Some(err) = result.error.clone() else {
+                    continue;
+                };
+                let Some((new_params, reason)) =
+                    repair_step_parameters(step.parameters.as_ref(), &err)
+                else {
+                    continue;
+                };
+                repair_report["attempted"] =
+                    serde_json::json!(repair_report["attempted"].as_u64().unwrap_or(0) + 1);
+                let mut retry_step = step.clone();
+                retry_step.parameters = Some(new_params);
+                retry_step.task_id = Some(format!("{base_id}-step-{i}-repair"));
+                let retry_task = retry_step.into_task("workflow", i, &base_id);
+                let mut retry = self.execute(&retry_task).await;
+                let ok = retry.success;
+                repair_report["details"]
+                    .as_array_mut()
+                    .map(|d| {
+                        d.push(serde_json::json!({
+                            "step": i,
+                            "agent": step.agent_name,
+                            "reason": reason,
+                            "original_error": err.chars().take(160).collect::<String>(),
+                            "repaired": ok,
+                        }))
+                    });
+                if ok {
+                    repair_report["succeeded"] =
+                        serde_json::json!(repair_report["succeeded"].as_u64().unwrap_or(0) + 1);
+                    if let serde_json::Value::Object(ref mut obj) = retry.result {
+                        obj.insert("repaired".into(), serde_json::json!(true));
+                        obj.insert("repair_reason".into(), serde_json::json!(reason));
+                    }
+                    *result = retry;
+                }
+            }
+        }
 
         let total = results.len();
         let succeeded = results.iter().filter(|r| r.success).count();
@@ -870,6 +1018,7 @@ impl SubagentOrchestrator {
                 "all_succeeded": all_succeeded,
             },
             "results": results,
+            "repair": repair_report,
             "acceptance": mission.acceptance,
             "duration_ms": started.elapsed().as_millis() as u64,
         })
@@ -886,6 +1035,47 @@ mod tests {
         assert!(sanitize_name("../etc/passwd").is_err());
         assert!(sanitize_name("a/b").is_err());
         assert!(sanitize_name("").is_err());
+    }
+
+    #[test]
+    fn repair_timeout_bumps_explicit_or_fast() {
+        let mut p = serde_json::Map::new();
+        p.insert("timeout_ms".into(), serde_json::json!(60_000));
+        let (np, reason) =
+            repair_step_parameters(Some(&p), "agent execution timed out after 60s")
+                .expect("timeout debe ser reparable");
+        assert_eq!(reason, "timeout_retry");
+        assert_eq!(np["timeout_ms"], serde_json::json!(120_000));
+
+        // Sin knob de timeout → fast=true.
+        let empty = serde_json::Map::new();
+        let (np2, _) =
+            repair_step_parameters(Some(&empty), "request timed out")
+                .expect("timeout sin params también repara");
+        assert_eq!(np2["fast"], serde_json::json!(true));
+    }
+
+    #[test]
+    fn repair_empty_broadens_k() {
+        let mut p = serde_json::Map::new();
+        p.insert("k".into(), serde_json::json!(3));
+        let (np, reason) =
+            repair_step_parameters(Some(&p), "insufficient evidence: no results")
+                .expect("empty debe ser reparable");
+        assert_eq!(reason, "broaden_retry");
+        assert_eq!(np["k"], serde_json::json!(6));
+
+        // Sin knobs → k=8 por defecto.
+        let (np2, _) = repair_step_parameters(None, "returned empty result")
+            .expect("empty sin params repara con k default");
+        assert_eq!(np2["k"], serde_json::json!(8));
+    }
+
+    #[test]
+    fn repair_skips_unrecoverable() {
+        assert!(repair_step_parameters(None, "connection refused: sidecar down").is_none());
+        assert!(repair_step_parameters(None, "401 unauthorized").is_none());
+        assert!(repair_step_parameters(None, "rate limit exceeded").is_none());
     }
 
     #[test]

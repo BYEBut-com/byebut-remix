@@ -498,6 +498,18 @@ impl SubagentOrchestrator {
                 task.task_type
             );
             let result = self.execute(&task).await;
+            // Visibilidad: sin este evento los steps de misión/pipeline
+            // eran invisibles en /events (parecían stall — F13).
+            crate::event_hub::publish_agent_completed(
+                &task.task_id,
+                &result.agent_name,
+                &task.task_type,
+                result.success,
+                result.execution_time_ms,
+                None,
+                None,
+                Some(serde_json::json!({"via": "pipeline_step"})),
+            );
             let failed = !result.success;
             results.push(result);
             if failed && stop_on_failure {

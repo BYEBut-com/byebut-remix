@@ -125,7 +125,9 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &[
             "Solo paths relativos no sensibles dentro del workspace root",
             "Requiere capability `local_code_generation`",
-            "Post-gate: codegen_verifier compila/parsea lo escrito antes de reportar éxito",
+            "Context injection: archivos existentes se inyectan en el prompt (el modelo edita sobre la realidad, no reescribe a ciegas)",
+            "Post-gate: codegen_verifier compila/parsea + verifica preservación de exports públicos vs baseline",
+            "Overwrite de archivo >64KB se rechaza: usar PatchAgent para edits quirúrgicos",
             "Registro condicional: si falla new() no se registra",
         ],
         write_scope: "workspace_write",
@@ -134,9 +136,9 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "CompilerFixAgent",
-        purpose: "Parsea errores de rustc/cargo y sugiere fixes concretos (cargo check real).",
+        purpose: "Parsea UN error de rustc/cargo puntual y sugiere el fix — NO es un runner genérico de cargo check.",
         task_types: &["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
-        inputs: &["run_cargo_check", "target_path"],
+        inputs: &["file_path", "error_message", "workspace_path", "run_cargo_check"],
         outputs: &["errors", "suggested_fixes", "fix_applied"],
         limits: &[
             "ADVISORY: devuelve sugerencias, NO escribe archivos — aplicar con PatchAgent",
@@ -432,9 +434,9 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "SecurityAgent",
-        purpose: "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine.",
+        purpose: "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine. Audita UN archivo (heurística de contenido), no un directorio.",
         task_types: &["security", "vulnerability", "audit", "security_scan"],
-        inputs: &["code_content / target", "task.parameters"],
+        inputs: &["file_path (relativo al workspace root) | content (inline)", "task.parameters"],
         outputs: &["assessment", "vulnerabilities", "findings"],
         limits: &["Análisis estático — no explota ni ejecuta código hostil"],
         write_scope: "read_only",
@@ -481,6 +483,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "UptimeSentryAgent",
+        purpose: "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
+        task_types: &["uptime", "status", "sentry", "availability", "proof_of_uptime"],
+        inputs: &["scheduler interno 60s (no requiere task)"],
+        outputs: &["uptime.check events", "signed checkpoints en uptime_checks", "agent.completed"],
+        limits: &[
+            "Scheduler cada BYEBUT_UPTIME_INTERVAL_SECS (default 60s, 0=off); kill-switch BYEBUT_UPTIME_SENTRY=off",
+            "Ingest requiere x-internal-token = INTERNAL_QUEUE_TOKEN",
+            "Clave Ed25519: UPTIME_SIGNING_KEY (seed hex) fija la clave entre reinicios; sin ella es efímera por proceso",
+        ],
+        write_scope: "service_control",
+        fallback: Some("ServiceGuardianAgent para health_sweep/restart manual"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
         agent: "TechnologyAgent",
         purpose: "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
         task_types: &["technology", "stack", "tech", "dependency"],
@@ -506,7 +523,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "UnitTestAgent",
         purpose: "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
         task_types: &["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
-        inputs: &["target_path"],
+        inputs: &["target_path", "test_target (target cargo/npm válido — omitir para default del runner)"],
         outputs: &["passed", "output"],
         limits: &[
             "`cargo test --lib` compila todo el lib — errores en archivos nuevos lo revientan",
@@ -578,6 +595,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         fallback: Some("PatchAgent para ediciones quirúrgicas"),
         references: &[REGISTRY_DOC],
     },
+    AgentContract {
+        agent: "FusionDelegateAgent",
+        purpose: "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
+        task_types: &["fusion", "delegate", "fusion_delegate", "agent_delegate"],
+        inputs: &["parameters.input", "parameters.session_id (multi-turno)", "parameters.timeout_secs (default 600)"],
+        outputs: &["session_id", "response", "turns"],
+        limits: &[
+            "Requiere fusion service vivo en BYEBUT_FUSION_URL (default :8092)",
+            "Timeout default 600s — LLM local en CPU tarda minutos por turno",
+            "Sesión stateful del lado de :8092, no del sidecar",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("PanelRagAgent para consultas LLM locales sin sesión"),
+        references: &[REGISTRY_DOC],
+    },
 ];
 
 /// Contrato estático de un agente, si existe.
@@ -628,6 +660,12 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         parameters: r#"{"query":"serde_json","doc_source":"rust","timeout_secs":25}"#,
     },
     SmokeProbe {
+        agent: "FusionDelegateAgent",
+        task_type: "fusion",
+        // mode=session solo crea la sesión en :8092 — no corre turno LLM.
+        parameters: r#"{"mode":"session","prompt":"smoke probe","timeout_secs":30}"#,
+    },
+    SmokeProbe {
         agent: "ObservabilityAgent",
         task_type: "observability",
         parameters: r#"{}"#,
@@ -652,6 +690,103 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
 /// Sonda de un agente, si existe.
 pub fn smoke_probe_for(agent: &str) -> Option<&'static SmokeProbe> {
     SMOKE_PROBES.iter().find(|p| p.agent == agent)
+}
+
+/// Sondas de mantenimiento — una por agente subutilizado (0 exec en el
+/// último swarm calibration). Tasks read_only/análisis: NUNCA write_scope
+/// (workspace_write/service_control) ni runners pesados de browser/load.
+/// Dan demanda real a los agentes para que ejecuten, aprendan y reporten.
+pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
+    SmokeProbe {
+        agent: "PlanningAgent",
+        task_type: "plan",
+        parameters: r#"{"goal":"revisar salud del swarm y proponer próximos pasos","source":"maintenance_sweep"}"#,
+    },
+    SmokeProbe {
+        agent: "AutoDiscoveryAgent",
+        task_type: "discover",
+        parameters: r#"{"scope":"repo"}"#,
+    },
+    SmokeProbe {
+        agent: "AutoRepairAgent",
+        task_type: "repair",
+        parameters: r#"{"mode":"scan"}"#,
+    },
+    SmokeProbe {
+        agent: "CodeAnalysisAgent",
+        task_type: "analyze",
+        parameters: r#"{"path":"src"}"#,
+    },
+    SmokeProbe {
+        agent: "CompilerFixAgent",
+        task_type: "compiler_fix",
+        parameters: r#"{"file_path":"src/main.rs","error_message":"error[E0425]: cannot find value `x` in this scope\n --> src/main.rs:10:5","workspace_path":".","run_cargo_check":false}"#,
+    },
+    SmokeProbe {
+        agent: "ContextAgent",
+        task_type: "context",
+        parameters: r#"{"query":"estado actual del proyecto ByeBut"}"#,
+    },
+    SmokeProbe {
+        agent: "DebtTrackerAgent",
+        task_type: "debt",
+        parameters: r#"{"scope":"repo"}"#,
+    },
+    SmokeProbe {
+        agent: "InsightsAgent",
+        task_type: "insight",
+        parameters: r#"{"topic":"arquitectura del monorepo"}"#,
+    },
+    SmokeProbe {
+        agent: "MarketAgent",
+        task_type: "market",
+        parameters: r#"{"query":"factcheck API competitors pricing"}"#,
+    },
+    SmokeProbe {
+        agent: "MigrationValidatorAgent",
+        task_type: "migration",
+        parameters: r#"{"migration_file":"supabase/migrations/20261123000001_uptime_checks.sql","db_type":"postgres","dry_run":true}"#,
+    },
+    SmokeProbe {
+        agent: "NexusAgent",
+        task_type: "route",
+        parameters: r#"{"task_type":"analyze"}"#,
+    },
+    SmokeProbe {
+        agent: "RepoInspectorAgent",
+        task_type: "repo_inspect",
+        parameters: r#"{"pattern":"TODO|FIXME|HACK","scope":"src"}"#,
+    },
+    SmokeProbe {
+        agent: "SecurityAgent",
+        task_type: "security",
+        parameters: r#"{"content":"fn main() { let api_key = \"sk-123\"; println!(\"{}\", api_key); }"}"#,
+    },
+    SmokeProbe {
+        agent: "TechnologyAgent",
+        task_type: "technology",
+        parameters: r#"{"stack":"rust"}"#,
+    },
+    SmokeProbe {
+        agent: "WorkflowAgent",
+        task_type: "workflow",
+        parameters: r#"{"analysis":"bottlenecks"}"#,
+    },
+    SmokeProbe {
+        agent: "CreativityAgent",
+        task_type: "creativity",
+        parameters: r#"{"prompt":"sugerir una mejora de DX para el IDE interno"}"#,
+    },
+    SmokeProbe {
+        agent: "OutputTransformerAgent",
+        task_type: "transform_output",
+        parameters: r#"{"input":"reporte de estado del swarm","target":"dashboard"}"#,
+    },
+];
+
+/// Sonda de mantenimiento de un agente, si existe.
+pub fn maintenance_probe_for(agent: &str) -> Option<&'static SmokeProbe> {
+    MAINTENANCE_PROBES.iter().find(|p| p.agent == agent)
 }
 
 /// Todos los contratos registrados.

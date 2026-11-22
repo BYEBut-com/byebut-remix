@@ -37,6 +37,7 @@ import meRoutes from './me.js';
 import leaderboardRoutes from './leaderboard.js';
 import webhookRoutes from './webhooks.js';
 import monitoringRoutes from './monitoring.js';
+import uptimeRoutes from './uptime.js';
 import complianceMetricsRoutes from './complianceMetrics.js';
 import notificationsRoutes from './notifications.js';
 import childDevicesRoutes from './childDevices.js';
@@ -118,6 +119,7 @@ import generatorRoutes from './generator.js';
 import { studioRouter } from './studio.js';
 import factcheckKeysRouter from './factcheckKeys.js';
 import factcheckBillingRouter from './factcheckBilling.js';
+import factcheckBotRouter from './factcheckBot.js';
 import { surgeonRouter } from './surgeon.js';
 import { previewRouter } from './preview.js';
 import { appSecretsRouter } from './appSecrets.js';
@@ -250,6 +252,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
   apiV1Router.use('/performance', performanceRoutes);
   apiV1Router.use('/monitoring', monitoringRoutes);
+  // Proof-of-Uptime: GET /status público (sin JWT — el router mismo
+  // protege POST /internal/uptime/checks con x-internal-token).
+  apiV1Router.use(uptimeRoutes);
   apiV1Router.use('/compliance', complianceMetricsRoutes);
   apiV1Router.use('/notifications', notificationsRoutes);
   apiV1Router.use('/reports', reportsRoutes);
@@ -325,6 +330,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
   apiV1Router.use('/factcheck-keys', extractJWT(), authenticateUser(), factcheckKeysRouter);
   apiV1Router.use('/factcheck', extractJWT(), authenticateUser(), factcheckBillingRouter);
+  // FactCheck bot (WhatsApp/Telegram) — webhooks públicos: la auth es la
+  // firma de Twilio / secret token de Telegram, no JWT. Kill-switch
+  // BYEBUT_FC_BOT_ENABLED=on dentro del router.
+  apiV1Router.use('/bots', factcheckBotRouter);
   apiV1Router.use('/surgeon', extractJWT(), authenticateUser(), surgeonRouter);
   apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);

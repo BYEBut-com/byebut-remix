@@ -81,13 +81,45 @@ fn model_for_task(task: &Task) -> String {
 /// manual + tarea periódica en main.rs) sin reiniciar el proceso.
 static DATASET: RwLock<Option<Arc<CanonicalDataset>>> = RwLock::new(None);
 
+/// Semáforo global de generación LLM local: :8092 corre `runners_active: 2`
+/// — más de 2 requests concurrentes hacen queue y timeoutean (~10min
+/// observado con 4 PanelRagAgent en paralelo). Los agentes hacen acquire
+/// antes de generar: paralelismo se convierte en espera ordenada en vez
+/// de stampede. `BYEBUT_LLM_MAX_CONCURRENT` ajusta (default 2).
+static LLM_SEMAPHORE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+fn llm_permits() -> usize {
+    std::env::var("BYEBUT_LLM_MAX_CONCURRENT")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(2)
+}
+
+/// Permiso de generación LLM. Si el env pide más permits que el default
+/// del semáforo const no se puede agrandar en runtime — se loguea y se
+/// usa el máximo disponible.
+async fn acquire_llm_permit() -> tokio::sync::SemaphorePermit<'static> {
+    let wanted = llm_permits();
+    if wanted > 2 {
+        tracing::warn!(
+            "BYEBUT_LLM_MAX_CONCURRENT={} > semaphore capacity=2 — usando 2",
+            wanted
+        );
+    }
+    LLM_SEMAPHORE
+        .acquire()
+        .await
+        .expect("llm semaphore closed")
+}
+
 fn repo_root() -> PathBuf {
     // CARGO_MANIFEST_DIR = rust-autonomous-sidecar/ → ".." = workspace root
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
 /// Devuelve el dataset cacheado; lo carga la primera vez si está vacío.
-pub(crate) fn canonical_dataset() -> Result<Arc<CanonicalDataset>, String> {
+pub fn canonical_dataset() -> Result<Arc<CanonicalDataset>, String> {
     if let Some(ds) = DATASET
         .read()
         .map_err(|e| format!("Dataset lock envenenado: {e}"))?
@@ -125,9 +157,18 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
     let Ok(_guard) = tokio::runtime::Handle::try_current() else {
         return; // sin runtime (tests sync) — se omite silenciosamente
     };
-    let base = std::env::var("BYEBUT_OLLAMA_URL")
+    // Los embeddings van a Ollama real por defecto: :8092 (llm-sidecar)
+    // comparte el runner pool con el modelo de chat — con mistral al
+    // 100% CPU los /api/embed encolan y el rebuild parece colgado
+    // (detectado 2026-11-22). BYEBUT_EMBED_OLLAMA_URL permite override.
+    let base = std::env::var("BYEBUT_EMBED_OLLAMA_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
     let model = std::env::var("BYEBUT_EMBED_MODEL")
@@ -142,6 +183,16 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
             Err(e) => tracing::warn!("Semantic index rebuild failed (keyword fallback): {}", e),
         }
     });
+}
+
+/// Estado del rebuild del índice semántico (fase, embeddings
+/// persistidos/total, último error) — observabilidad del loop de
+/// aprendizaje: distingue "construyendo" de "trabado".
+pub fn canonical_semantic_status() -> serde_json::Value {
+    serde_json::to_value(
+        rust_shared_modules::llm::canonical_rag::semantic_rebuild_status(),
+    )
+    .unwrap_or_else(|_| serde_json::json!({"phase": "unknown"}))
 }
 
 /// ¿El índice semántico (embeddings) está listo y cubre el dataset actual?
@@ -347,6 +398,9 @@ async fn execute_rag_agent(
     let semantic = std::env::var("RAG_SEMANTIC")
         .map(|v| v != "0")
         .unwrap_or(true);
+    // Generación LLM: serializada por LLM_SEMAPHORE (:8092 tiene 2
+    // runners — más requests concurrentes = queue + timeout de 10min).
+    let _llm_permit = acquire_llm_permit().await;
     let gen = if let Some(ctx) = &external_ctx {
         let prompt = format!("{}\n\nPregunta: {}", ctx, query);
         client
@@ -358,10 +412,12 @@ async fn execute_rag_agent(
             .await
     } else if semantic {
         client
-            .generate_with_rag_semantic(&dataset, &query, 3, 512)
+            .generate_with_rag_semantic_for(&dataset, &query, 3, 512, Some(agent_name))
             .await
     } else {
-        client.generate_with_rag(&dataset, &query, 3, 512).await
+        client
+            .generate_with_rag_for(&dataset, &query, 3, 512, Some(agent_name))
+            .await
     };
 
     match gen {
@@ -409,7 +465,7 @@ async fn execute_external_agent(
     };
 
     let examples = dataset.retrieve(query, 3);
-    let few_shot = dataset.format_few_shot(&examples);
+    let few_shot = dataset.format_few_shot_for(&examples, Some(agent_name));
     let prompt = format!("{}Pregunta: {}", few_shot, query);
     let model_label = client.model_name().to_string();
 

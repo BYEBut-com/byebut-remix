@@ -65,10 +65,17 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         ("ServiceGuardianAgent", "disk_cleanup") => RiskLevel::Destructive,
         // DocFreshnessAgent — append-only con snapshot+rollback.
         ("DocFreshnessAgent", _) => RiskLevel::SafeWrite,
-        // Escritores acotados al workspace (sus propios scope guards).
-        ("WorkspaceWriterAgent", _) | ("PatchAgent", _) | ("DocumentWriterAgent", _) => {
-            RiskLevel::SafeWrite
-        }
+        // Escritores del workspace y control de servicios: aprobación
+        // humana por defecto (process_control — BYEBUT_REPAIR_REQUIRE_APPROVAL
+        // =off la saltea en dev). El gate central de execute_for_agent
+        // los cubre a todos; acá se clasifica por si además se llaman
+        // gate() directo.
+        ("WorkspaceWriterAgent", _)
+        | ("PatchAgent", _)
+        | ("DocumentWriterAgent", _)
+        | ("CodeGenerationAgent", _)
+        | ("WarningCleanerAgent", _)
+        | ("UptimeSentryAgent", _) => RiskLevel::ProcessControl,
         // AutoRepairAgent hoy es solo análisis — read_only.
         ("AutoRepairAgent", _) => RiskLevel::ReadOnly,
         _ => RiskLevel::Destructive,

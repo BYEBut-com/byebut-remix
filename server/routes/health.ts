@@ -43,10 +43,20 @@ async function checkSidecar(spec: {
       signal: ctrl.signal,
     });
     clearTimeout(timer);
-    return {
-      status: res.ok ? 'healthy' : `http_${res.status}`,
-      latencyMs: Date.now() - start,
-    };
+    if (!res.ok) {
+      return { status: `http_${res.status}`, latencyMs: Date.now() - start };
+    }
+    // Un 200 con body inválido no es healthy: sidecar roto que responde
+    // HTML/errores serializados pasaría un check de solo-status.
+    try {
+      const body = await res.json();
+      if (body === null || typeof body !== 'object') {
+        return { status: 'invalid_body', latencyMs: Date.now() - start };
+      }
+    } catch {
+      return { status: 'invalid_body', latencyMs: Date.now() - start };
+    }
+    return { status: 'healthy', latencyMs: Date.now() - start };
   } catch (error: any) {
     return {
       status: 'unreachable',

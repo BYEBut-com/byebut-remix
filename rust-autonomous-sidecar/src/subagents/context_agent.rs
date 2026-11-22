@@ -39,23 +39,58 @@ pub(crate) struct ContextPack {
     pub context: String,
     pub semantic_used: bool,
     pub dataset_len: usize,
+    /// Score del mejor ejemplo híbrido (0..~1). None si no hubo retrieval.
+    pub evidence_score: Option<f32>,
+    /// true si evidence_score >= BYEBUT_RAG_MIN_SCORE (default 0.2).
+    pub sufficient_evidence: bool,
+    /// Prefijo de dominio aplicado al retrieval (None = sin filtro).
+    pub domain_filter: Option<String>,
+    /// Citas compactas (domain + source_file) de los ejemplos usados —
+    /// capa E: outputs citables y auditables.
+    pub citations: Vec<serde_json::Value>,
 }
 
 /// Retrieval + formato few-shot sobre el dataset canónico.
-/// Compartido por ContextAgent y el fast-path de los PanelRagAgent.
-/// `semantic=true` intenta un embed de la query (opt-in; degrada a keyword).
+/// Compartido por ContextAgent, ContextBrokerAgent y el fast-path de
+/// los PanelRagAgent. `semantic=true` intenta un embed de la query
+/// (opt-in; degrada a keyword). Wrapper de `assemble_context_scored`
+/// sin filtro de dominio.
 pub(crate) async fn assemble_context(
     dataset: &CanonicalDataset,
     query: &str,
     k: usize,
     semantic: bool,
 ) -> ContextPack {
+    assemble_context_scored(dataset, query, k, semantic, None).await
+}
+
+/// Igual que `assemble_context` pero con `domain_filter` (prefijo de
+/// `example.domain`, p.ej. "doc:" o "knowledge:health") y scores de
+/// evidencia para abstención honesta. `BYEBUT_RAG_MIN_SCORE`
+/// (default 0.2) define el piso de `sufficient_evidence` — en el
+/// camino keyword-only el score es kw_norm puro (escala distinta, ver
+/// `canonical_rag::retrieve_hybrid_scored`).
+pub(crate) async fn assemble_context_scored(
+    dataset: &CanonicalDataset,
+    query: &str,
+    k: usize,
+    semantic: bool,
+    domain_filter: Option<&str>,
+) -> ContextPack {
     let mut semantic_used = false;
     let mut query_vec: Option<Vec<f32>> = None;
     if semantic && dataset.semantic_index_ready() {
-        let base = std::env::var("BYEBUT_OLLAMA_URL")
+        // Misma resolución que el rebuild del índice: BYEBUT_EMBED_OLLAMA_URL
+        // → BYEBUT_OLLAMA_URL → OLLAMA_URL → Ollama default. Los embeds no
+        // deben encolarse detrás del modelo de chat en :8092.
+        let base = std::env::var("BYEBUT_EMBED_OLLAMA_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
+            .or_else(|| {
+                std::env::var("BYEBUT_OLLAMA_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
             .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
@@ -71,13 +106,43 @@ pub(crate) async fn assemble_context(
         semantic_used = query_vec.is_some();
     }
 
-    let examples: Vec<CanonicalExample> = dataset
-        .retrieve_hybrid(query, k, query_vec.as_deref())
-        .into_iter()
-        .cloned()
+    // MMR (Maximal Marginal Relevance): fetch k*3 candidatos y
+    // diversifica a k — evita que los ejemplos sean clones del mismo
+    // tema. Default on; `BYEBUT_RAG_MMR=off` desactiva,
+    // `BYEBUT_RAG_MMR_LAMBDA` (default 0.7) ajusta relevancia vs diversidad.
+    let mmr_on = std::env::var("BYEBUT_RAG_MMR")
+        .map(|v| !v.eq_ignore_ascii_case("off"))
+        .unwrap_or(true);
+    let fetch_k = if mmr_on { (k * 3).max(k + 1) } else { k };
+    let scored = dataset.retrieve_hybrid_scored(
+        query,
+        fetch_k,
+        query_vec.as_deref(),
+        domain_filter,
+    );
+    let scored: Vec<(f32, &CanonicalExample)> = if mmr_on && scored.len() > k {
+        let lambda: f32 = std::env::var("BYEBUT_RAG_MMR_LAMBDA")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.7);
+        rust_shared_modules::llm::canonical_rag::mmr_select(&scored, k, lambda)
+    } else {
+        scored.into_iter().take(k).collect()
+    };
+    let evidence_score = scored.first().map(|(s, _)| *s);
+    let min_score: f32 = std::env::var("BYEBUT_RAG_MIN_SCORE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.2);
+    let sufficient_evidence = evidence_score.map_or(false, |s| s >= min_score);
+
+    let examples: Vec<CanonicalExample> = scored
+        .iter()
+        .map(|(_, ex)| (*ex).clone())
         .collect();
-    let few_shot = dataset.format_few_shot(
+    let few_shot = dataset.format_few_shot_for(
         &examples.iter().collect::<Vec<_>>(),
+        Some("ContextAgent"),
     );
 
     let mut context = String::new();
@@ -86,6 +151,16 @@ pub(crate) async fn assemble_context(
     }
     context.push_str(&format!("Consulta: {}\n", query));
 
+    let citations: Vec<serde_json::Value> = examples
+        .iter()
+        .map(|ex| {
+            serde_json::json!({
+                "domain": ex.domain,
+                "source_file": ex.source_file,
+            })
+        })
+        .collect();
+
     ContextPack {
         query: query.to_string(),
         examples,
@@ -93,6 +168,10 @@ pub(crate) async fn assemble_context(
         context,
         semantic_used,
         dataset_len: dataset.len(),
+        evidence_score,
+        sufficient_evidence,
+        domain_filter: domain_filter.map(str::to_string),
+        citations,
     }
 }
 
@@ -140,7 +219,22 @@ impl Subagent for ContextAgent {
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
 
-        let pack = assemble_context(&dataset, &query, k, semantic).await;
+        // Filtro de dominio opcional: prefijo de example.domain
+        // ("doc:", "knowledge:health", "business", ...).
+        let domain_filter = task
+            .parameters
+            .get("domain")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+
+        let pack = assemble_context_scored(
+            &dataset,
+            &query,
+            k,
+            semantic,
+            domain_filter.as_deref(),
+        )
+        .await;
 
         let examples_json: Vec<serde_json::Value> = pack
             .examples
@@ -167,6 +261,10 @@ impl Subagent for ContextAgent {
                 "rag_examples": pack.examples.len(),
                 "dataset_size": pack.dataset_len,
                 "semantic_rag": pack.semantic_used,
+                "evidence_score": pack.evidence_score,
+                "sufficient_evidence": pack.sufficient_evidence,
+                "domain_filter": pack.domain_filter,
+                "citations": pack.citations,
                 "context": pack.context,
                 "few_shot": pack.few_shot,
                 "examples": examples_json,

@@ -15,7 +15,8 @@
  * Documentación: https://supabase.com/docs/guides/getting-started/api-keys
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
+import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 
 // Constants
@@ -72,16 +73,66 @@ console.log('[Supabase Client] Environment variables status:', {
 
 export const supabaseAnon = createClient(supabaseUrl, anonKey);
 
+// ─── Cache de verificación JWT ─────────────────────────────────────────────
+// auth.getUser() es una llamada de red a Supabase por CADA request autenticado
+// (~150-300ms). Cacheamos el user por hash del token con TTL corto para no
+// pagar ese costo en cada request. La ventana máxima de revocación residual es
+// AUTH_CACHE_TTL_MS (default 60s). AUTH_CACHE=off desactiva el cache.
+const AUTH_CACHE_ENABLED = process.env.AUTH_CACHE !== 'off';
+const AUTH_CACHE_TTL_MS = Math.max(
+  0,
+  Number(process.env.AUTH_CACHE_TTL_MS ?? 60_000) || 60_000
+);
+const AUTH_CACHE_MAX_ENTRIES = 5000;
+const authCache = new Map<string, { user: User; expiresAt: number }>();
+
+function authCacheKey(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function jwtExpMs(token: string): number | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return typeof decoded.exp === 'number' ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Verify a Supabase JWT token from the Authorization header.
  * Returns the decoded user if valid, null otherwise.
  */
 export async function verifySupabaseToken(token: string) {
+  const cacheKey = authCacheKey(token);
+  if (AUTH_CACHE_ENABLED && AUTH_CACHE_TTL_MS > 0) {
+    const hit = authCache.get(cacheKey);
+    if (hit && hit.expiresAt > Date.now()) {
+      return hit.user;
+    }
+    authCache.delete(cacheKey);
+  }
+
   try {
     const { data, error } = await supabaseAdmin.auth.getUser(token);
     if (error || !data.user) {
       return null;
     }
+
+    if (AUTH_CACHE_ENABLED && AUTH_CACHE_TTL_MS > 0) {
+      const expMs = jwtExpMs(token);
+      const expiresAt = Math.min(Date.now() + AUTH_CACHE_TTL_MS, expMs ?? Infinity);
+      if (expiresAt > Date.now()) {
+        if (authCache.size >= AUTH_CACHE_MAX_ENTRIES) {
+          const oldest = authCache.keys().next().value;
+          if (oldest !== undefined) authCache.delete(oldest);
+        }
+        authCache.set(cacheKey, { user: data.user, expiresAt });
+      }
+    }
+
     return data.user;
   } catch {
     return null;

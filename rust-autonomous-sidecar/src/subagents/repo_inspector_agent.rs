@@ -37,6 +37,18 @@ fn workspace_root() -> PathBuf {
     manifest.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| manifest.to_path_buf())
 }
 
+/// `file_glob` se documenta como substring, pero los callers naturalmente
+/// mandan globs ("*.ts", "*.test.ts"). Soportar ambos: si empieza con `*`,
+/// se compara como sufijo sobre la extensión; si no, substring como antes.
+fn glob_matches(path_slash: &str, glob: &str) -> bool {
+    if let Some(suffix) = glob.strip_prefix('*') {
+        if !suffix.is_empty() {
+            return path_slash.ends_with(suffix);
+        }
+    }
+    path_slash.contains(glob)
+}
+
 fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for root in roots {
@@ -62,7 +74,7 @@ fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
                 continue;
             }
             let s = p.to_string_lossy().replace('\\', "/");
-            if !file_glob.is_empty() && !s.contains(file_glob) {
+            if !file_glob.is_empty() && !glob_matches(&s, &file_glob) {
                 continue;
             }
             files.push(p.to_path_buf());

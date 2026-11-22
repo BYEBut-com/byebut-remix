@@ -343,7 +343,12 @@ impl PredictionBridge {
         agent_name: &str,
         task_type: &str,
     ) -> Result<AgentPerfPrediction, Box<dyn std::error::Error>> {
-        let client = reqwest::Client::new();
+        // Timeout obligatorio: este POST está en el hot-path de CADA
+        // agent.execute — sin él un :8087 colgado bloquea agentes para
+        // siempre (observado: missions paralelas sin un solo completion).
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()?;
         let url = format!("{}/api/v1/predictions/agent-performance", self.prediction_url);
 
         let mut req = client.post(&url).json(&serde_json::json!({

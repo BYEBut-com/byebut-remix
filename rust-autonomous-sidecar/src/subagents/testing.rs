@@ -936,37 +936,136 @@ impl Subagent for PerformanceTestAgent {
 /// Subagente para tests de seguridad — REAL: ejecuta auditorías de seguridad
 pub struct SecurityTestAgent;
 
+/// Resultado de una auditoría de dependencias con estado honesto:
+/// `pass`/`fail` = audit corrió; `skipped` = no hay manifiesto en la
+/// ascendencia; `error`/`timeout` = el tool falló o no está — nunca se
+/// reporta como pass (antes un cargo-audit ausente quedaba como "error"
+/// en el array pero `all_passed` seguía true).
+struct AuditOutcome {
+    status: &'static str,
+    passed: bool,
+    output: String,
+    dir: Option<PathBuf>,
+}
+
 impl SecurityTestAgent {
-    /// Ejecuta auditoría de dependencias Rust (cargo audit)
-    fn audit_rust_deps(dir: &Path) -> Result<(bool, String), String> {
-        if !dir.join("Cargo.toml").exists() {
-            return Ok((true, "No Cargo.toml found".to_string()));
+    /// Directorio del manifiesto más cercano buscando hacia arriba desde
+    /// `dir`, acotado al workspace root. `None` si ningún ancestro dentro
+    /// del workspace tiene el manifiesto — el caller lo reporta `skipped`.
+    /// Sin esto, un `target_path` tipo `server/routes` producía audits
+    /// vacuos ("No Cargo.toml found" → pass) en vez de auditar la raíz.
+    fn manifest_dir(dir: &Path, manifest: &str) -> Option<PathBuf> {
+        let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut cur = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+        loop {
+            if cur.join(manifest).exists() {
+                return Some(cur);
+            }
+            if cur == workspace_root || !cur.pop() {
+                return None;
+            }
         }
-        
-        let output = std::process::Command::new("cargo")
-            .args(&["audit", "--deny", "warnings"])
-            .current_dir(dir)
-            .output()
-            .map_err(|e| format!("Failed to run cargo audit: {e}"))?;
-        
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        Ok((output.status.success(), stdout.to_string()))
     }
-    
-    /// Ejecuta auditoría de dependencias Node.js (npm audit)
-    fn audit_npm_deps(dir: &Path) -> Result<(bool, String), String> {
-        if !dir.join("package.json").exists() {
-            return Ok((true, "No package.json found".to_string()));
+
+    /// Ejecuta auditoría de dependencias Rust (cargo audit) en el
+    /// Cargo.toml más cercano hacia arriba. `cargo audit` sale !=0 si hay
+    /// vulnerabilidades — sin `--deny warnings` (un warning no es una
+    /// vulnerabilidad y no debe tumbar el audit).
+    fn audit_rust_deps(dir: &Path) -> AuditOutcome {
+        let Some(root) = Self::manifest_dir(dir, "Cargo.toml") else {
+            return AuditOutcome {
+                status: "skipped",
+                passed: true,
+                output: "no Cargo.toml in ancestry up to workspace root".to_string(),
+                dir: None,
+            };
+        };
+        match run_test_command(
+            &root,
+            "cargo",
+            &["audit".to_string()],
+            Duration::from_secs(DEFAULT_TIMEOUT_SECS),
+        ) {
+            Ok(run) => {
+                let passed = !run.timed_out && run.exit_code == Some(0);
+                AuditOutcome {
+                    status: if run.timed_out {
+                        "timeout"
+                    } else if passed {
+                        "pass"
+                    } else {
+                        "fail"
+                    },
+                    passed,
+                    output: run.combined_tail,
+                    dir: Some(root),
+                }
+            }
+            Err(e) => AuditOutcome {
+                status: "error",
+                passed: false,
+                output: e,
+                dir: Some(root),
+            },
         }
-        
-        let output = std::process::Command::new("npm")
+    }
+
+    /// Ejecuta auditoría de dependencias Node.js (npm audit --json) en el
+    /// package.json más cercano hacia arriba. Parsea el JSON para contar
+    /// vulnerabilidades reales — `npm audit` sale !=0 con vulns pero
+    /// también con errores de red/registry, así que el exit code solo no
+    /// alcanza para distinguirlos.
+    fn audit_npm_deps(dir: &Path) -> AuditOutcome {
+        let Some(root) = Self::manifest_dir(dir, "package.json") else {
+            return AuditOutcome {
+                status: "skipped",
+                passed: true,
+                output: "no package.json in ancestry up to workspace root".to_string(),
+                dir: None,
+            };
+        };
+        let output = match std::process::Command::new("npm")
             .args(&["audit", "--json"])
-            .current_dir(dir)
+            .current_dir(&root)
             .output()
-            .map_err(|e| format!("Failed to run npm audit: {e}"))?;
-        
+        {
+            Ok(o) => o,
+            Err(e) => {
+                return AuditOutcome {
+                    status: "error",
+                    passed: false,
+                    output: format!("Failed to run npm audit: {e}"),
+                    dir: Some(root),
+                }
+            }
+        };
         let stdout = String::from_utf8_lossy(&output.stdout);
-        Ok((output.status.success(), stdout.to_string()))
+        // npm audit --json: { "metadata": { "vulnerabilities": { "total": N, ... } } }
+        let vuln_total = serde_json::from_str::<serde_json::Value>(stdout.trim())
+            .ok()
+            .and_then(|v| {
+                v.pointer("/metadata/vulnerabilities/total")
+                    .and_then(|t| t.as_u64())
+            });
+        match vuln_total {
+            Some(total) => AuditOutcome {
+                status: if total > 0 { "fail" } else { "pass" },
+                passed: total == 0,
+                output: format!("vulnerabilities_total={total}\n{}", stdout.lines().take(10).collect::<Vec<_>>().join("\n")),
+                dir: Some(root),
+            },
+            None => {
+                // JSON no parseable: si npm salió !=0 es error de tool/registry,
+                // no un hallazgo de vulnerabilidades.
+                let ok = output.status.success();
+                AuditOutcome {
+                    status: if ok { "pass" } else { "error" },
+                    passed: ok,
+                    output: stdout.lines().take(10).collect::<Vec<_>>().join("\n"),
+                    dir: Some(root),
+                }
+            }
+        }
     }
 }
 
@@ -987,55 +1086,49 @@ impl Subagent for SecurityTestAgent {
 
         let mut audits = Vec::new();
         let mut vulnerabilities_found = 0;
+        let mut tool_errors = 0;
         let mut all_passed = true;
 
-        // Auditoría Rust
-        match Self::audit_rust_deps(&dir) {
-            Ok((passed, output)) => {
-                audits.push(serde_json::json!({
-                    "type": "cargo_audit",
-                    "passed": passed,
-                    "output": output.lines().take(10).collect::<Vec<_>>()
-                }));
-                if !passed {
-                    all_passed = false;
-                    vulnerabilities_found += 1;
-                }
-            }
-            Err(e) => {
-                audits.push(serde_json::json!({
-                    "type": "cargo_audit",
-                    "error": e
-                }));
-            }
+        // Auditoría Rust — resuelve el Cargo.toml más cercano hacia arriba
+        // (un target_path de subdirectorio ya no produce un pass vacuo).
+        let rust_audit = Self::audit_rust_deps(&dir);
+        if rust_audit.status == "fail" {
+            all_passed = false;
+            vulnerabilities_found += 1;
+        } else if matches!(rust_audit.status, "error" | "timeout") {
+            tool_errors += 1;
         }
+        audits.push(serde_json::json!({
+            "type": "cargo_audit",
+            "status": rust_audit.status,
+            "passed": rust_audit.passed,
+            "dir": rust_audit.dir.map(|d| d.display().to_string()),
+            "output": rust_audit.output.lines().take(10).collect::<Vec<_>>()
+        }));
 
-        // Auditoría npm
-        match Self::audit_npm_deps(&dir) {
-            Ok((passed, output)) => {
-                audits.push(serde_json::json!({
-                    "type": "npm_audit",
-                    "passed": passed,
-                    "output": output.lines().take(10).collect::<Vec<_>>()
-                }));
-                if !passed {
-                    all_passed = false;
-                    vulnerabilities_found += 1;
-                }
-            }
-            Err(e) => {
-                audits.push(serde_json::json!({
-                    "type": "npm_audit",
-                    "error": e
-                }));
-            }
+        // Auditoría npm — mismo resolve hacia package.json + conteo real
+        // de vulnerabilidades desde el JSON de `npm audit`.
+        let npm_audit = Self::audit_npm_deps(&dir);
+        if npm_audit.status == "fail" {
+            all_passed = false;
+            vulnerabilities_found += 1;
+        } else if matches!(npm_audit.status, "error" | "timeout") {
+            tool_errors += 1;
         }
+        audits.push(serde_json::json!({
+            "type": "npm_audit",
+            "status": npm_audit.status,
+            "passed": npm_audit.passed,
+            "dir": npm_audit.dir.map(|d| d.display().to_string()),
+            "output": npm_audit.output.lines().take(10).collect::<Vec<_>>()
+        }));
 
         let result = serde_json::json!({
             "simulated": false,
             "working_dir": dir.display().to_string(),
             "security_audits": audits,
             "vulnerabilities_found": vulnerabilities_found,
+            "tool_errors": tool_errors,
             "all_passed": all_passed,
             "tools": ["cargo_audit", "npm_audit"],
         });

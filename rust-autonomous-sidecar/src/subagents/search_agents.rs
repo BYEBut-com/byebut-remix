@@ -65,6 +65,12 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
     if let Some(depth) = task.parameters.get("depth").and_then(|v| v.as_str()) {
         payload["depth"] = json!(depth);
     }
+    // `mode="llm"` activa la síntesis LLM de dos pasadas en :8087
+    // (domain_predictors.rs). Sin este passthrough el swarm solo podía
+    // pedir el fast-path determinista aunque el caller lopidara.
+    if let Some(mode) = task.parameters.get("mode").and_then(|v| v.as_str()) {
+        payload["mode"] = json!(mode);
+    }
     if let Some(repo) = task
         .parameters
         .get("repo")
