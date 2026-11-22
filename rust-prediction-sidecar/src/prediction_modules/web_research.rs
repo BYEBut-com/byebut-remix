@@ -267,41 +267,175 @@ pub fn provider_catalog() -> Vec<ProviderInfo> {
 // ============================================================================
 
 const ACADEMIC_KW: &[&str] = &[
-    "paper", "study", "studies", "research", "arxiv", "doi", "clinical", "trial",
-    "meta-analysis", "preprint", "journal", "citation", "cite", "estudio", "estudios",
-    "investigacion", "investigación", "enfermedad", "enfermedades", "tratamiento",
-    "vacuna", "cancer", "cáncer", "salud", "medicina", "medico", "médico", "dosis",
-    "machine learning", "deep learning", "llm", "fine-tun", "fine tun", "modelo",
-    "model", "algorithm", "algoritmo", "neural", "red neuronal", "dataset",
+    "paper",
+    "study",
+    "studies",
+    "research",
+    "arxiv",
+    "doi",
+    "clinical",
+    "trial",
+    "meta-analysis",
+    "preprint",
+    "journal",
+    "citation",
+    "cite",
+    "estudio",
+    "estudios",
+    "investigacion",
+    "investigación",
+    "enfermedad",
+    "enfermedades",
+    "tratamiento",
+    "vacuna",
+    "cancer",
+    "cáncer",
+    "salud",
+    "medicina",
+    "medico",
+    "médico",
+    "dosis",
+    "machine learning",
+    "deep learning",
+    "llm",
+    "fine-tun",
+    "fine tun",
+    "modelo",
+    "model",
+    "algorithm",
+    "algoritmo",
+    "neural",
+    "red neuronal",
+    "dataset",
 ];
 
 const NEWS_KW: &[&str] = &[
-    "news", "noticia", "noticias", "hoy", "ayer", "latest", "breaking", "announce",
-    "anuncia", "anuncio", "launch", "lanzamiento", "release", "estreno", "gana",
-    "ganó", "elecciones", "presidente electo", "today", "tonight", "just in",
+    "news",
+    "noticia",
+    "noticias",
+    "hoy",
+    "ayer",
+    "latest",
+    "breaking",
+    "announce",
+    "anuncia",
+    "anuncio",
+    "launch",
+    "lanzamiento",
+    "release",
+    "estreno",
+    "gana",
+    "ganó",
+    "elecciones",
+    "presidente electo",
+    "today",
+    "tonight",
+    "just in",
 ];
 
 const DEV_KW: &[&str] = &[
-    "rust", "crate", "npm", "python", "javascript", "typescript", "java ", "golang",
-    "sdk", "library", "libreria", "librería", "framework", "github", "code",
-    "codigo", "código", "error", "bug", "debug", "documentation", "docs", "doc",
-    "react", "node", "django", "spring", "compiler", "runtime", "deploy", "ci/cd",
-    "program", "programa", "software", "libreria", "paquete", "package", "module",
-    "modulo", "módulo", "function", "funcion", "función", "class", "clase",
+    "rust",
+    "crate",
+    "npm",
+    "python",
+    "javascript",
+    "typescript",
+    "java ",
+    "golang",
+    "sdk",
+    "library",
+    "libreria",
+    "librería",
+    "framework",
+    "github",
+    "code",
+    "codigo",
+    "código",
+    "error",
+    "bug",
+    "debug",
+    "documentation",
+    "docs",
+    "doc",
+    "react",
+    "node",
+    "django",
+    "spring",
+    "compiler",
+    "runtime",
+    "deploy",
+    "ci/cd",
+    "program",
+    "programa",
+    "software",
+    "libreria",
+    "paquete",
+    "package",
+    "module",
+    "modulo",
+    "módulo",
+    "function",
+    "funcion",
+    "función",
+    "class",
+    "clase",
 ];
 
 const DATA_KW: &[&str] = &[
-    "capital", "poblacion", "población", "population", "gdp", "pib", "statistic",
-    "estadistica", "estadística", "censo", "presidente", "president", "ceo", "founder",
-    "fundador", "fundadora", "empresa", "company", "currency", "divisa", "moneda",
-    "precio", "price", "inflacion", "inflación", "desempleo", "unemployment", "birth",
-    "nacimiento", "mayor", "oldest", "largest", "biggest", "record", "récord",
+    "capital",
+    "poblacion",
+    "población",
+    "population",
+    "gdp",
+    "pib",
+    "statistic",
+    "estadistica",
+    "estadística",
+    "censo",
+    "presidente",
+    "president",
+    "ceo",
+    "founder",
+    "fundador",
+    "fundadora",
+    "empresa",
+    "company",
+    "currency",
+    "divisa",
+    "moneda",
+    "precio",
+    "price",
+    "inflacion",
+    "inflación",
+    "desempleo",
+    "unemployment",
+    "birth",
+    "nacimiento",
+    "mayor",
+    "oldest",
+    "largest",
+    "biggest",
+    "record",
+    "récord",
 ];
 
 const COMMUNITY_KW: &[&str] = &[
-    "reddit", "opinion", "opinión", "foro", "forum", "community", "comunidad",
-    "review", "experiencia", "experience", "debate", "discuss", "discusion",
-    "discusión", "what do people", "que dice la gente",
+    "reddit",
+    "opinion",
+    "opinión",
+    "foro",
+    "forum",
+    "community",
+    "comunidad",
+    "review",
+    "experiencia",
+    "experience",
+    "debate",
+    "discuss",
+    "discusion",
+    "discusión",
+    "what do people",
+    "que dice la gente",
 ];
 
 /// Detecta las categorías temáticas presentes en el query (substring match
@@ -331,11 +465,7 @@ pub fn detect_categories(query: &str) -> HashSet<&'static str> {
 ///   originales) para no romper el comportamiento histórico.
 /// - Con categorías → providers de esas categorías + siempre las fuentes
 ///   `web` de conocimiento general (Wikipedia, DuckDuckGo, Brave si hay key).
-pub fn plan_providers(
-    query: &str,
-    filter: Option<&[String]>,
-    deep: bool,
-) -> Vec<ProviderId> {
+pub fn plan_providers(query: &str, filter: Option<&[String]>, deep: bool) -> Vec<ProviderId> {
     if let Some(f) = filter {
         let mut seen = HashSet::new();
         let mut out = Vec::new();
@@ -605,8 +735,6 @@ struct ArxivFeed {
 struct ArxivEntry {
     #[serde(default, rename = "title")]
     title: Option<String>,
-    #[serde(default, rename = "summary")]
-    summary: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -676,8 +804,6 @@ struct DdgResponse {
     #[serde(default)]
     abstract_text: String,
     #[serde(default)]
-    heading: String,
-    #[serde(default)]
     abstract_url: String,
 }
 
@@ -697,8 +823,6 @@ struct SsPaper {
     abstract_text: Option<String>,
     #[serde(default)]
     year: Option<i64>,
-    #[serde(default)]
-    url: Option<String>,
     #[serde(default)]
     external_ids: Option<SsExternalIds>,
 }
@@ -757,8 +881,6 @@ struct EuropePmcResult {
     doi: Option<String>,
     #[serde(default, rename = "isOpenAccess")]
     is_open_access: Option<String>,
-    #[serde(default, rename = "journalTitle")]
-    journal_title: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -780,8 +902,6 @@ struct CrossrefWork {
     #[serde(default)]
     title: Vec<String>,
     #[serde(default)]
-    URL: Option<String>,
-    #[serde(default)]
     publisher: Option<String>,
 }
 
@@ -795,8 +915,6 @@ struct GdeltResponse {
 struct GdeltArticle {
     #[serde(default)]
     title: String,
-    #[serde(default)]
-    url: String,
     #[serde(default)]
     domain: String,
     #[serde(default, rename = "seendate")]
@@ -860,8 +978,6 @@ struct NpmPackage {
     #[serde(default)]
     description: Option<String>,
     #[serde(default)]
-    date: Option<String>,
-    #[serde(default)]
     links: NpmLinks,
 }
 
@@ -879,8 +995,6 @@ struct HfModel {
     downloads: u64,
     #[serde(default)]
     likes: u64,
-    #[serde(default, rename = "lastModified")]
-    last_modified: Option<String>,
     #[serde(default)]
     tags: Vec<String>,
 }
@@ -909,12 +1023,8 @@ struct BraveResult {
 
 #[derive(Debug, Deserialize)]
 struct UnpaywallResponse {
-    #[serde(default)]
-    doi: Option<String>,
     #[serde(default, rename = "is_oa")]
     is_oa: Option<bool>,
-    #[serde(default, rename = "oa_status")]
-    oa_status: Option<String>,
     #[serde(default, rename = "best_oa_location")]
     best_oa_location: Option<UnpaywallLocation>,
 }
@@ -925,8 +1035,6 @@ struct UnpaywallLocation {
     url_for_pdf: Option<String>,
     #[serde(default)]
     url: Option<String>,
-    #[serde(default, rename = "host_type")]
-    host_type: Option<String>,
 }
 
 // ============================================================================
@@ -1100,7 +1208,9 @@ impl WebResearchClient {
         if deep || plan.iter().any(|p| p.category() == "academic") {
             let dois = collect_dois(&sources);
             if !dois.is_empty() {
-                let oa = self.unpaywall_enrich(&dois[..dois.len().min(UNPAYWALL_MAX_DOIS)]).await;
+                let oa = self
+                    .unpaywall_enrich(&dois[..dois.len().min(UNPAYWALL_MAX_DOIS)])
+                    .await;
                 if let ProviderOutcome::Ok(ds) = oa {
                     sources.push(ds.clone());
                     source_providers.push(ProviderId::Unpaywall.as_str().to_string());
@@ -1129,12 +1239,7 @@ impl WebResearchClient {
     }
 
     /// Dispatch de un provider por id.
-    async fn run_provider(
-        &self,
-        id: ProviderId,
-        query: &str,
-        per_page: usize,
-    ) -> ProviderOutcome {
+    async fn run_provider(&self, id: ProviderId, query: &str, per_page: usize) -> ProviderOutcome {
         match id {
             ProviderId::Hackernews => self.hackernews(query, per_page).await,
             ProviderId::Wikipedia => self.wikipedia(query, per_page).await,
@@ -1221,11 +1326,7 @@ impl WebResearchClient {
                 data_points.push(format!("hn_story: \"{}\" ({} pts)", title, pts));
             }
         }
-        ProviderOutcome::Ok(make_source(
-            "HackerNews Algolia Search",
-            url,
-            data_points,
-        ))
+        ProviderOutcome::Ok(make_source("HackerNews Algolia Search", url, data_points))
     }
 
     /// Wikipedia opensearch — conceptos relacionados y extracto de contexto.
@@ -1336,7 +1437,9 @@ impl WebResearchClient {
                 Ok(b) => b,
                 Err(e) => return self.http_failed("github_repos", &url, &e.to_string()),
             },
-            Ok(resp) => return self.http_failed("github_repos", &url, &format!("HTTP {}", resp.status())),
+            Ok(resp) => {
+                return self.http_failed("github_repos", &url, &format!("HTTP {}", resp.status()))
+            }
             Err(e) => return self.http_failed("github_repos", &url, &e.to_string()),
         };
         if body.total_count == 0 || body.items.is_empty() {
@@ -1584,10 +1687,7 @@ impl WebResearchClient {
                 .as_deref()
                 .map(|d| format!(" doi:{}", d))
                 .unwrap_or_default();
-            data_points.push(format!(
-                "epmc_paper: \"{}\"{}{}{}",
-                title, year, oa, doi
-            ));
+            data_points.push(format!("epmc_paper: \"{}\"{}{}{}", title, year, oa, doi));
         }
         ProviderOutcome::Ok(make_source("Europe PMC", url, data_points))
     }
@@ -1651,10 +1751,7 @@ impl WebResearchClient {
                 .as_ref()
                 .and_then(|l| l.url_for_pdf.clone().or_else(|| l.url.clone()))
                 .unwrap_or_default();
-            data_points.push(format!(
-                "unpaywall_oa: doi:{} → {}",
-                doi, pdf
-            ));
+            data_points.push(format!("unpaywall_oa: doi:{} → {}", doi, pdf));
         }
         if data_points.is_empty() {
             return ProviderOutcome::Empty;
@@ -1809,13 +1906,22 @@ impl WebResearchClient {
         let mut data_points = vec![format!("npm_packages_found: {}", body.total)];
         for o in body.objects.iter().take(per_page) {
             let p = &o.package;
-            let desc: String = p.description.as_deref().unwrap_or("").chars().take(120).collect();
+            let desc: String = p
+                .description
+                .as_deref()
+                .unwrap_or("")
+                .chars()
+                .take(120)
+                .collect();
             let pkg_url = p
                 .links
                 .npm
                 .clone()
                 .unwrap_or_else(|| format!("https://www.npmjs.com/package/{}", p.name));
-            data_points.push(format!("npm_package: \"{}\" — {} ({})", p.name, desc, pkg_url));
+            data_points.push(format!(
+                "npm_package: \"{}\" — {} ({})",
+                p.name, desc, pkg_url
+            ));
         }
         ProviderOutcome::Ok(make_source("npm Registry", url, data_points))
     }
@@ -1881,9 +1987,7 @@ impl WebResearchClient {
                 Ok(b) => b,
                 Err(e) => return self.http_failed("brave", &url, &e.to_string()),
             },
-            Ok(resp) => {
-                return self.http_failed("brave", &url, &format!("HTTP {}", resp.status()))
-            }
+            Ok(resp) => return self.http_failed("brave", &url, &format!("HTTP {}", resp.status())),
             Err(e) => return self.http_failed("brave", &url, &e.to_string()),
         };
         if body.web.results.is_empty() {
@@ -1955,7 +2059,13 @@ fn cache_put(key: String, result: ResearchResult) {
             }
         }
     }
-    map.insert(key, CacheEntry { at: Instant::now(), result });
+    map.insert(
+        key,
+        CacheEntry {
+            at: Instant::now(),
+            result,
+        },
+    );
 }
 
 /// Extrae DOIs de los data_points (formato `doi:10.xxxx/...` que emiten
@@ -1969,7 +2079,10 @@ fn collect_dois(sources: &[DataSource]) -> Vec<String> {
         for dp in &s.data_points {
             for cap in re.captures_iter(dp) {
                 if let Some(m) = cap.get(1) {
-                    let doi = m.as_str().trim_end_matches(['.', ',', ';', ')']).to_string();
+                    let doi = m
+                        .as_str()
+                        .trim_end_matches(['.', ',', ';', ')'])
+                        .to_string();
                     if seen.insert(doi.clone()) {
                         out.push(doi);
                     }
@@ -2006,7 +2119,10 @@ fn build_corroboration(
             e.1 += 1;
         }
         for m in url_re.find_iter(&text) {
-            let url = m.as_str().trim_end_matches(['.', ',', ';', ')']).to_string();
+            let url = m
+                .as_str()
+                .trim_end_matches(['.', ',', ';', ')'])
+                .to_string();
             // Ignorar URLs de la propia API (endpoint, no contenido).
             if url.contains("api.") || url.contains("/search?") || url.contains("export.arxiv") {
                 continue;
@@ -2112,8 +2228,7 @@ fn quick_xml_parse(xml: &str) -> Option<ArxivFeed> {
     for block in xml.split("<entry>").skip(1) {
         let block = block.split("</entry>").next().unwrap_or(block);
         let title = extract_tag(block, "title");
-        let summary = extract_tag(block, "summary");
-        entries.push(ArxivEntry { title, summary });
+        entries.push(ArxivEntry { title });
         if entries.len() >= 10 {
             break;
         }

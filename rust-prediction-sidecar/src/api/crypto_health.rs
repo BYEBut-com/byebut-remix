@@ -23,7 +23,9 @@ pub struct ErrorResponse {
 }
 
 /// GET /api/v1/predictions/crypto/health-score
-pub async fn get_crypto_health_score(query: web::Query<std::collections::HashMap<String, String>>) -> impl Responder {
+pub async fn get_crypto_health_score(
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> impl Responder {
     let enabled = env::var("BYEBUT_CRYPTO_HEALTH_ENABLED")
         .unwrap_or_else(|_| "on".to_string())
         .to_lowercase();
@@ -31,12 +33,16 @@ pub async fn get_crypto_health_score(query: web::Query<std::collections::HashMap
     if enabled == "off" || enabled == "false" {
         return HttpResponse::ServiceUnavailable().json(ErrorResponse {
             error: "crypto_health_disabled".to_string(),
-            message: "Crypto Health monitoring is currently disabled by operator policy".to_string(),
+            message: "Crypto Health monitoring is currently disabled by operator policy"
+                .to_string(),
         });
     }
 
     let engine = CryptoHealthEngine::new();
-    let live = query.get("live").map(|v| v == "true" || v == "1").unwrap_or(false);
+    let live = query
+        .get("live")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
 
     let score: CryptoHealthScore = if live {
         engine.compute_score_with_live_research().await

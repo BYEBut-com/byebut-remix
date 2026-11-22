@@ -1198,7 +1198,6 @@ async fn valuation_analysis_handler(
     let project = &req.project;
     let architecture = &req.architecture;
     let market = &req.market;
-    let competitors = &req.competitors;
     let differentiation = &req.differentiation;
 
     // Analizar arquitectura
@@ -1210,18 +1209,6 @@ async fn valuation_analysis_handler(
         .get("orchestrators")
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
-    let has_blockchain_l1 = architecture
-        .get("blockchain_l1")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    let has_microsoft_gcc = architecture
-        .get("microsoft_gcc")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    let has_agesic_pdi = architecture
-        .get("agesic_pdi")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
     let has_patent_pending = architecture
         .get("patent_pending")
         .and_then(|v| v.as_bool())
@@ -1240,11 +1227,6 @@ async fn valuation_analysis_handler(
         .get("government_ai_market_size_usd")
         .and_then(|v| v.as_f64())
         .unwrap_or(39_400_000_000.0); // $39.4B validated
-    let uruguay_case_value = market
-        .get("uruguay_case_study_value_usd")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(20_000_000.0); // $20M case study
-
     // Analizar diferenciación
     let unique_technology = differentiation
         .get("unique_technology")
@@ -1837,9 +1819,8 @@ struct StrategicJob {
     created: std::time::Instant,
 }
 
-static STRATEGIC_JOBS: std::sync::OnceLock<
-    std::sync::Mutex<HashMap<String, StrategicJob>>,
-> = std::sync::OnceLock::new();
+static STRATEGIC_JOBS: std::sync::OnceLock<std::sync::Mutex<HashMap<String, StrategicJob>>> =
+    std::sync::OnceLock::new();
 
 fn strategic_jobs() -> &'static std::sync::Mutex<HashMap<String, StrategicJob>> {
     STRATEGIC_JOBS.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
@@ -1973,16 +1954,17 @@ async fn strategic_query(
     // Calibración histórica del dominio (feedback previo si existe)
     let calibration = {
         let domain_hint = req.domain.clone().unwrap_or_default().to_ascii_lowercase();
-        state.learning.read().ok().and_then(|l| {
-            l.domain_metrics
-                .get(&domain_hint)
-                .map(|m| m.avg_accuracy)
-        })
+        state
+            .learning
+            .read()
+            .ok()
+            .and_then(|l| l.domain_metrics.get(&domain_hint).map(|m| m.avg_accuracy))
     };
 
     // Deep asíncrono: responde 202 al instante y el análisis corre en
     // background — para uso continuo sin bloquear al cliente ~4 minutos.
-    if req.background.unwrap_or(false) && depth == crate::prediction_modules::strategic::Depth::Deep {
+    if req.background.unwrap_or(false) && depth == crate::prediction_modules::strategic::Depth::Deep
+    {
         let job_id = uuid::Uuid::new_v4().to_string();
         strategic_job_insert(&job_id);
         let job_id_task = job_id.clone();
@@ -2008,7 +1990,10 @@ async fn strategic_query(
                 assessment.impact_score,
                 assessment.confidence,
             );
-            strategic_job_finish(&job_id_task, build_strategic_response(&query, "deep", assessment));
+            strategic_job_finish(
+                &job_id_task,
+                build_strategic_response(&query, "deep", assessment),
+            );
         });
         return HttpResponse::Accepted().json(serde_json::json!({
             "job_id": job_id,
@@ -2042,11 +2027,7 @@ async fn strategic_query(
         assessment.confidence,
     );
 
-    HttpResponse::Ok().json(build_strategic_response(
-        &req.query,
-        &depth_str,
-        assessment,
-    ))
+    HttpResponse::Ok().json(build_strategic_response(&req.query, &depth_str, assessment))
 }
 
 /// Estado de un análisis estratégico en background (deep async).
@@ -2056,8 +2037,9 @@ async fn strategic_query_status(path: web::Path<String>) -> impl Responder {
     let guard = strategic_jobs().lock().ok();
     let job = guard.as_ref().and_then(|m| m.get(&id));
     match job {
-        Some(j) if j.status == "done" => HttpResponse::Ok()
-            .json(j.response.clone().unwrap_or(serde_json::Value::Null)),
+        Some(j) if j.status == "done" => {
+            HttpResponse::Ok().json(j.response.clone().unwrap_or(serde_json::Value::Null))
+        }
         Some(j) if j.status == "failed" => HttpResponse::Ok().json(serde_json::json!({
             "job_id": id,
             "status": "failed",
@@ -2889,8 +2871,7 @@ async fn landing_personalize_handler(
 /// `landing_navigation_events` / `landing_sessions` / `landing_content`
 /// creadas por la migración 20261117000001. Sin DATABASE_URL o si la query
 /// falla → 503 honesto (nunca métricas inventadas).
-static LANDING_PG: tokio::sync::OnceCell<Option<sqlx::PgPool>> =
-    tokio::sync::OnceCell::const_new();
+static LANDING_PG: tokio::sync::OnceCell<Option<sqlx::PgPool>> = tokio::sync::OnceCell::const_new();
 
 async fn landing_pg_pool() -> Option<&'static sqlx::PgPool> {
     let pool = LANDING_PG
@@ -2944,13 +2925,15 @@ async fn landing_metrics_handler() -> HttpResponse {
     .fetch_all(pool)
     .await;
 
-    let converted = sqlx::query("SELECT COUNT(*)::bigint AS n FROM landing_sessions WHERE converted = TRUE")
-    .fetch_one(pool)
-    .await;
+    let converted =
+        sqlx::query("SELECT COUNT(*)::bigint AS n FROM landing_sessions WHERE converted = TRUE")
+            .fetch_one(pool)
+            .await;
 
-    let first_event = sqlx::query("SELECT MIN(created_at) AS first_event FROM landing_navigation_events")
-    .fetch_one(pool)
-    .await;
+    let first_event =
+        sqlx::query("SELECT MIN(created_at) AS first_event FROM landing_navigation_events")
+            .fetch_one(pool)
+            .await;
 
     let visitors = t.get::<i64, _>("visitors");
     let events = t.get::<i64, _>("events");
@@ -3191,7 +3174,11 @@ async fn blog_recommendations_handler(
         .collect();
 
     // Sort by relevance and limit
-    recommendations.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+    recommendations.sort_by(|a, b| {
+        b.relevance_score
+            .partial_cmp(&a.relevance_score)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+    });
     recommendations.truncate(max_rec);
 
     let mut personalization_signals = HashMap::new();
@@ -3779,10 +3766,12 @@ fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
         for l in lines.drain(..) {
             let key = serde_json::from_str::<serde_json::Value>(&l)
                 .ok()
-                .and_then(|v| match (v["agent_name"].as_str(), v["task_type"].as_str()) {
-                    (Some(a), Some(t)) => Some(agent_perf_key(a, t)),
-                    _ => None,
-                })
+                .and_then(
+                    |v| match (v["agent_name"].as_str(), v["task_type"].as_str()) {
+                        (Some(a), Some(t)) => Some(agent_perf_key(a, t)),
+                        _ => None,
+                    },
+                )
                 .unwrap_or_default();
             by_key.entry(key).or_default().push(l);
         }
@@ -3802,10 +3791,7 @@ fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
             continue;
         };
-        let (Some(a), Some(t)) = (
-            v["agent_name"].as_str(),
-            v["task_type"].as_str(),
-        ) else {
+        let (Some(a), Some(t)) = (v["agent_name"].as_str(), v["task_type"].as_str()) else {
             continue;
         };
         let b = map.entry(agent_perf_key(a, t)).or_default();
@@ -3873,7 +3859,11 @@ async fn agent_performance_predict(
                 agg.2 += b.total_ms;
             }
         }
-        if agg.0 > 0 { Some(agg) } else { None }
+        if agg.0 > 0 {
+            Some(agg)
+        } else {
+            None
+        }
     } else {
         map.get(&agent_perf_key(&req.agent_name, &req.task_type))
             .map(|b| (b.samples, b.successes, b.total_ms))

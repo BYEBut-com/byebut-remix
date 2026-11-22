@@ -157,8 +157,9 @@ pub fn upsert_candidate(
         Ok(r) => r,
         Err(_) => return,
     };
-    let entry = reg.entry(strategy_id.to_string()).or_insert_with(|| {
-        StrategyEntry {
+    let entry = reg
+        .entry(strategy_id.to_string())
+        .or_insert_with(|| StrategyEntry {
             strategy_id: strategy_id.to_string(),
             domain: domain.to_string(),
             methods: methods.clone(),
@@ -176,8 +177,7 @@ pub fn upsert_candidate(
             updated_at: now(),
             promoted_at: None,
             retired_reason: None,
-        }
-    });
+        });
     entry.methods = methods;
     entry.weights = weights;
     entry.evidence = evidence;
@@ -218,7 +218,9 @@ pub fn transition(
     to: StrategyState,
     reason: &str,
 ) -> Result<StrategyEntry, String> {
-    let mut reg = registry().lock().map_err(|_| "registry poisoned".to_string())?;
+    let mut reg = registry()
+        .lock()
+        .map_err(|_| "registry poisoned".to_string())?;
     let entry = reg
         .get_mut(strategy_id)
         .ok_or_else(|| format!("strategy '{}' not found", strategy_id))?;
@@ -276,7 +278,10 @@ pub fn transition(
 ///     histórico mezcla smoke tests; activarlo cuando el pipeline de
 ///     datos esté limpio)
 pub fn promotion_gates(entry: &StrategyEntry) -> Result<(), String> {
-    if !matches!(entry.state, StrategyState::Candidate | StrategyState::Validated) {
+    if !matches!(
+        entry.state,
+        StrategyState::Candidate | StrategyState::Validated
+    ) {
         return Err(format!(
             "state '{}' cannot be promoted (must be candidate|validated)",
             entry.state.as_str()
@@ -297,9 +302,7 @@ pub fn promotion_gates(entry: &StrategyEntry) -> Result<(), String> {
 
     // Robustness: si el search corrió con robustness_rounds>0 el reporte
     // trae el bloque; sin él no hay evidencia anti-overfit → no promueve.
-    let win_rate = ev
-        .pointer("/robustness/win_rate")
-        .and_then(|v| v.as_f64());
+    let win_rate = ev.pointer("/robustness/win_rate").and_then(|v| v.as_f64());
     match win_rate {
         Some(wr) if wr >= 0.6 => {}
         Some(wr) => {
@@ -324,7 +327,12 @@ pub fn promotion_gates(entry: &StrategyEntry) -> Result<(), String> {
     // (ver docs/WALKFORWARD_IMPROVEMENTS.md). Fail-closed si está ON y la
     // evidencia no trae el campo (búsquedas viejas sin la métrica).
     let require_wfe = std::env::var("BYEBUT_STRATEGY_REQUIRE_WFE")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "1" | "on" | "true" | "yes"
+            )
+        })
         .unwrap_or(false);
     if require_wfe {
         let wfe_min = std::env::var("BYEBUT_STRATEGY_WFE_MIN")
@@ -344,11 +352,18 @@ pub fn promotion_gates(entry: &StrategyEntry) -> Result<(), String> {
     }
 
     if std::env::var("BYEBUT_STRATEGY_REQUIRE_MEASURED")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "1" | "on" | "true" | "yes"
+            )
+        })
         .unwrap_or(false)
         && entry.evidence_class == "synthetic"
     {
-        return Err("evidence_class is synthetic and BYEBUT_STRATEGY_REQUIRE_MEASURED=1".to_string());
+        return Err(
+            "evidence_class is synthetic and BYEBUT_STRATEGY_REQUIRE_MEASURED=1".to_string(),
+        );
     }
 
     Ok(())
@@ -382,7 +397,14 @@ mod tests {
     #[test]
     fn lifecycle_candidate_to_promoted_to_retired() {
         let sid = format!("test_{}", uuid::Uuid::new_v4());
-        upsert_candidate(&sid, "TestDomain", vec!["m1".into()], Default::default(), evidence_ok(), "history_replay");
+        upsert_candidate(
+            &sid,
+            "TestDomain",
+            vec!["m1".into()],
+            Default::default(),
+            evidence_ok(),
+            "history_replay",
+        );
         let e = get(&sid).unwrap();
         assert_eq!(e.state, StrategyState::Candidate);
 
@@ -408,7 +430,14 @@ mod tests {
     fn promotion_gates_reject_without_robustness() {
         let sid = format!("test_{}", uuid::Uuid::new_v4());
         let ev = serde_json::json!({ "eligible_for_promotion": true });
-        upsert_candidate(&sid, "TestDomain", vec!["m1".into()], Default::default(), ev, "history_replay");
+        upsert_candidate(
+            &sid,
+            "TestDomain",
+            vec!["m1".into()],
+            Default::default(),
+            ev,
+            "history_replay",
+        );
         let e = get(&sid).unwrap();
         assert!(promotion_gates(&e).is_err());
     }
@@ -416,10 +445,24 @@ mod tests {
     #[test]
     fn upsert_never_downgrades_state() {
         let sid = format!("test_{}", uuid::Uuid::new_v4());
-        upsert_candidate(&sid, "TestDomain", vec!["m1".into()], Default::default(), evidence_ok(), "history_replay");
+        upsert_candidate(
+            &sid,
+            "TestDomain",
+            vec!["m1".into()],
+            Default::default(),
+            evidence_ok(),
+            "history_replay",
+        );
         transition(&sid, StrategyState::Promoted, "test").unwrap();
         // Un nuevo search reporta la misma strategy_id → sigue promoted.
-        upsert_candidate(&sid, "TestDomain", vec!["m2".into()], Default::default(), serde_json::json!({}), "history_replay");
+        upsert_candidate(
+            &sid,
+            "TestDomain",
+            vec!["m2".into()],
+            Default::default(),
+            serde_json::json!({}),
+            "history_replay",
+        );
         let e = get(&sid).unwrap();
         assert_eq!(e.state, StrategyState::Promoted);
         assert_eq!(e.evidence, serde_json::json!({})); // evidence sí se refresca

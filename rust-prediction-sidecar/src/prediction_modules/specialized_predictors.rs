@@ -11,8 +11,7 @@
 //!   que referenciaban `self.tracking_system` inexistente (no compilaba) →
 //!   ahora el campo existe y se puede inyectar el tracker compartido.
 
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use chrono::Utc;
 use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;

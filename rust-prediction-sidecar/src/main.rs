@@ -54,22 +54,63 @@ fn battery_prometheus_body() -> String {
     // ── Battery quality (quality_report: confidence/elegibilidad) ──
     let qr = batt::quality_report_default();
     plain.extend([
-        ("byebut_battery_total_records", "Records totales en self_generated", qr.total_records as f64),
-        ("byebut_battery_fine_tune_eligible", "Records elegibles para fine-tune (confidence >= 0.7)", qr.fine_tune_eligible as f64),
-        ("byebut_battery_verified_domains", "Domains con al menos un record verificado", qr.verified_domains as f64),
-        ("byebut_battery_total_domains", "Domains totales con records", qr.total_domains as f64),
-        ("byebut_battery_verified_ratio", "Ratio domains verificados / total", qr.verified_ratio),
+        (
+            "byebut_battery_total_records",
+            "Records totales en self_generated",
+            qr.total_records as f64,
+        ),
+        (
+            "byebut_battery_fine_tune_eligible",
+            "Records elegibles para fine-tune (confidence >= 0.7)",
+            qr.fine_tune_eligible as f64,
+        ),
+        (
+            "byebut_battery_verified_domains",
+            "Domains con al menos un record verificado",
+            qr.verified_domains as f64,
+        ),
+        (
+            "byebut_battery_total_domains",
+            "Domains totales con records",
+            qr.total_domains as f64,
+        ),
+        (
+            "byebut_battery_verified_ratio",
+            "Ratio domains verificados / total",
+            qr.verified_ratio,
+        ),
     ]);
 
     // ── Battery legitimacy (legitimacy_report: clases de origen) ──
     let lr = batt::legitimacy_report_default();
-    let total = lr.get("total_records").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
-    let legit = lr.get("legit_records").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
-    let legit_ratio = lr.get("legit_ratio").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let total = lr
+        .get("total_records")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as f64;
+    let legit = lr
+        .get("legit_records")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as f64;
+    let legit_ratio = lr
+        .get("legit_ratio")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0);
     plain.extend([
-        ("byebut_battery_legit_total_records", "Records totales del dataset canónico", total),
-        ("byebut_battery_legit_records", "Records que pasan legitimacy_check", legit),
-        ("byebut_battery_legit_ratio", "Ratio legit/total del dataset", legit_ratio),
+        (
+            "byebut_battery_legit_total_records",
+            "Records totales del dataset canónico",
+            total,
+        ),
+        (
+            "byebut_battery_legit_records",
+            "Records que pasan legitimacy_check",
+            legit,
+        ),
+        (
+            "byebut_battery_legit_ratio",
+            "Ratio legit/total del dataset",
+            legit_ratio,
+        ),
     ]);
 
     let mut labeled: Vec<LabeledMetric> = Vec::new();
@@ -270,7 +311,8 @@ async fn main() -> std::io::Result<()> {
     // Restaurar dimension_registry persistido: sin esto, tras cada restart
     // las predicciones viejas no podían actualizarse vía feedback.
     {
-        let loaded = rust_prediction_sidecar::prediction_modules::validation::load_dimension_registry();
+        let loaded =
+            rust_prediction_sidecar::prediction_modules::validation::load_dimension_registry();
         if loaded > 0 {
             info!("[DimensionRegistry] {} predicciones restauradas", loaded);
         }
@@ -380,9 +422,8 @@ async fn main() -> std::io::Result<()> {
             // scraper con ?key=... o header X-Sidecar-Key.
             .route(
                 "/api/v1/predictions/prometheus",
-                actix_web::web::get().to(
-                    rust_prediction_sidecar::api::prometheus_metrics::metrics_handler,
-                ),
+                actix_web::web::get()
+                    .to(rust_prediction_sidecar::api::prometheus_metrics::metrics_handler),
             )
             .route(
                 "/api/v1/predictions/autopilot/status",
@@ -405,11 +446,17 @@ async fn main() -> std::io::Result<()> {
             .configure(|cfg| {
                 rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state)
             })
+            .configure(rust_prediction_sidecar::api::configure_distill)
             .configure(|cfg| {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
             .configure(rust_prediction_sidecar::api::configure_factcheck)
-            .configure(rust_prediction_sidecar::api::factcheck_billing::configure_factcheck_billing)
+            // Billing legacy DESMONTADO: la fuente de verdad del dinero es
+            // Express (:3002) — preapproval MP + webhook firmado →
+            // provisionFactCheckKey → admin/keys + billing-events aquí.
+            // El módulo factcheck_billing.rs queda en el repo como referencia
+            // pero no expone rutas (evita dos flujos contradictorios).
+            // .configure(rust_prediction_sidecar::api::factcheck_billing::configure_factcheck_billing)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .app_data(actix_web::web::Data::from(mkt_state))

@@ -231,7 +231,8 @@ mod tests {
         ];
         let ci = v.consensus_confidence_interval(&preds);
         assert!(ci.is_some());
-        let (lo, hi, n) = ci.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let (lo, hi, n) = ci
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(n, 3);
         assert!(lo >= 0.0 && hi <= 1.0 && lo <= hi);
     }

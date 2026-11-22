@@ -17,17 +17,17 @@ use crate::prediction_modules::web_research::WebResearchClient;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DimensionalRiskBreakdown {
-    pub first_preimage_resistance_bits: u16,   // 256 nominal
-    pub collision_resistance_bits: u16,        // 128 nominal
-    pub grover_quantum_effective_bits: u16,    // 128 bits efectivos
-    pub shor_ecdsa_qubits_required: u32,       // ~2048 - 4096 qubits lógicos
-    pub estimated_q_day_window_years: String,  // ej. "2029 - 2033"
+    pub first_preimage_resistance_bits: u16,  // 256 nominal
+    pub collision_resistance_bits: u16,       // 128 nominal
+    pub grover_quantum_effective_bits: u16,   // 128 bits efectivos
+    pub shor_ecdsa_qubits_required: u32,      // ~2048 - 4096 qubits lógicos
+    pub estimated_q_day_window_years: String, // ej. "2029 - 2033"
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InstitutionComplianceProfile {
     pub mica_eu_compliance_status: String,
-    pub nist_pqc_transition_tier: String,      // "Tier-1 Lattice Ready"
+    pub nist_pqc_transition_tier: String, // "Tier-1 Lattice Ready"
     pub zero_trust_invariant_verified: bool,
     pub b2b_sla_guarantee: String,
 }
@@ -73,7 +73,9 @@ impl CryptoHealthEngine {
     /// Cálculo extraordinario asíncrono con telemetría en vivo vía WebResearchClient
     pub async fn compute_score_with_live_research(&self) -> CryptoHealthScore {
         let evidence_sources = if let Some(ref client) = self.research_client {
-            client.research("SHA-256 collision quantum computer NIST PQC").await
+            client
+                .research("SHA-256 collision quantum computer NIST PQC")
+                .await
         } else {
             Vec::new()
         };
@@ -173,7 +175,10 @@ mod tests {
         let score = engine.compute_score();
         assert_eq!(score.recommended_action, "monitor");
         assert!(score.blake3_readiness >= 80.0);
-        assert_eq!(score.dimensional_breakdown.first_preimage_resistance_bits, 256);
+        assert_eq!(
+            score.dimensional_breakdown.first_preimage_resistance_bits,
+            256
+        );
         assert_eq!(score.compliance.zero_trust_invariant_verified, true);
         assert!(!score.audit_signature_hash.is_empty());
     }

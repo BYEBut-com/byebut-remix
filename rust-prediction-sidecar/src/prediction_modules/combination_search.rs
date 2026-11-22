@@ -236,11 +236,7 @@ fn to_observation(r: &PredictionExecutionRecord) -> RecordObservation {
     RecordObservation {
         executed_at: r.executed_at,
         actual,
-        record_pred: [
-            r.predicted_impact,
-            r.predicted_cost,
-            r.predicted_time_hours,
-        ],
+        record_pred: [r.predicted_impact, r.predicted_cost, r.predicted_time_hours],
         votes,
     }
 }
@@ -387,11 +383,7 @@ fn split_folds(obs: &[RecordObservation], folds: usize) -> Vec<&[RecordObservati
     let mut out = Vec::with_capacity(folds);
     let mut start = 0;
     for i in 0..folds {
-        let end = if i == folds - 1 {
-            n
-        } else {
-            start + base
-        };
+        let end = if i == folds - 1 { n } else { start + base };
         out.push(&obs[start..end]);
         start = end;
     }
@@ -539,11 +531,7 @@ fn robust_fold_score(scores: &[f64], lambda: f64) -> Option<f64> {
     if scores.len() < 2 || lambda <= 0.0 {
         return Some(mean);
     }
-    let var = scores
-        .iter()
-        .map(|s| (s - mean).powi(2))
-        .sum::<f64>()
-        / scores.len() as f64; // stddev poblacional: los folds SON la población
+    let var = scores.iter().map(|s| (s - mean).powi(2)).sum::<f64>() / scores.len() as f64; // stddev poblacional: los folds SON la población
     Some(mean - lambda * var.sqrt())
 }
 
@@ -593,7 +581,11 @@ fn residual_pools(obs: &[RecordObservation]) -> [Vec<f64>; 3] {
 
 /// Clona las observaciones perturbando cada `actual[dim]` con un residuo
 /// sampleado de su pool empírico (con reemplazo — bootstrap clásico).
-fn perturb_outcomes(obs: &[RecordObservation], pools: &[Vec<f64>; 3], rng: &mut Rng) -> Vec<RecordObservation> {
+fn perturb_outcomes(
+    obs: &[RecordObservation],
+    pools: &[Vec<f64>; 3],
+    rng: &mut Rng,
+) -> Vec<RecordObservation> {
     obs.iter()
         .map(|o| {
             let mut p = o.clone();
@@ -758,16 +750,8 @@ fn eval_subset(
         is_score,
         walkforward_efficiency: wfe,
         robust_score,
-        baseline_fold_scores: baseline_uniform
-            .iter()
-            .flatten()
-            .copied()
-            .collect(),
-        current_hedge_fold_scores: baseline_current
-            .iter()
-            .flatten()
-            .copied()
-            .collect(),
+        baseline_fold_scores: baseline_uniform.iter().flatten().copied().collect(),
+        current_hedge_fold_scores: baseline_current.iter().flatten().copied().collect(),
         folds_won_vs_uniform: folds_won_u,
         folds_won_vs_current: folds_won_c,
         delta_pct_vs_uniform: delta_u,
@@ -830,9 +814,7 @@ fn folds_from_env() -> usize {
 /// heterogéneos). El reporte expone `train_window` para trazabilidad.
 fn train_window_from_env() -> usize {
     parse_usize_clamped(
-        std::env::var("BYEBUT_SEARCH_TRAIN_WINDOW")
-            .ok()
-            .as_deref(),
+        std::env::var("BYEBUT_SEARCH_TRAIN_WINDOW").ok().as_deref(),
         0,
         0,
         usize::MAX,
@@ -889,10 +871,8 @@ pub fn search_domain(
     cfg: &SearchConfig,
 ) -> DomainSearchReport {
     // Filtrar + ordenar cronológicamente.
-    let mut domain_records: Vec<&PredictionExecutionRecord> = records
-        .iter()
-        .filter(|r| r.domain == domain)
-        .collect();
+    let mut domain_records: Vec<&PredictionExecutionRecord> =
+        records.iter().filter(|r| r.domain == domain).collect();
     domain_records.sort_by(|a, b| a.executed_at.cmp(&b.executed_at));
 
     let mut obs: Vec<RecordObservation> =
@@ -995,16 +975,14 @@ pub fn search_domain(
             // Score del trial = walk-forward global OOS (solo para ranking
             // greedy — el orden final usa walkforward_score con tiebreak
             // robust_score; el greedy prioriza velocidad/simplicidad).
-            let fs = walkforward_fold_scores(
-                &obs,
-                &trial,
-                cfg.folds,
-                cfg.eta,
-                cfg.train_window,
-            );
+            let fs = walkforward_fold_scores(&obs, &trial, cfg.folds, cfg.eta, cfg.train_window);
             if let Some(s) = aggregate(&fs) {
                 evaluated.insert(key, s);
-                if s < round_best.as_ref().map(|(_, bs)| *bs).unwrap_or(f64::INFINITY) {
+                if s < round_best
+                    .as_ref()
+                    .map(|(_, bs)| *bs)
+                    .unwrap_or(f64::INFINITY)
+                {
                     round_best = Some((trial, s));
                 }
             }
@@ -1141,10 +1119,7 @@ pub fn search_all(
         .into_iter()
         .map(|d| {
             let key = format!("{:?}", d);
-            let current = domain_weights
-                .get(&key)
-                .cloned()
-                .unwrap_or_default();
+            let current = domain_weights.get(&key).cloned().unwrap_or_default();
             search_domain(d, records, &current, cfg)
         })
         .collect()
@@ -1256,7 +1231,11 @@ mod tests {
         assert!(report.candidates.len() >= 1);
         let top = &report.candidates[0];
         assert_eq!(top.methods, vec!["good".to_string()]);
-        assert!(top.walkforward_score < 0.05, "score={}", top.walkforward_score);
+        assert!(
+            top.walkforward_score < 0.05,
+            "score={}",
+            top.walkforward_score
+        );
         assert!(top.eligible_for_promotion);
     }
 
@@ -1334,12 +1313,7 @@ mod tests {
             robustness_rounds: 10,
             ..SearchConfig::default()
         };
-        let report = search_domain(
-            DomainType::Technology,
-            &records,
-            &HashMap::new(),
-            &cfg,
-        );
+        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
         let top = &report.candidates[0];
         let r = top.robustness.as_ref().expect("robustness report");
         assert_eq!(r.rounds, 10);
@@ -1347,14 +1321,13 @@ mod tests {
         // "good" predice exacto → incluso con ruido bootstrap debería ganar.
         assert!(r.win_rate >= 0.5, "win_rate={}", r.win_rate);
         // Determinismo: misma seed → mismo resultado.
-        let report2 = search_domain(
-            DomainType::Technology,
-            &records,
-            &HashMap::new(),
-            &cfg,
-        );
+        let report2 = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
         assert_eq!(
-            report2.candidates[0].robustness.as_ref().unwrap().candidate_wins,
+            report2.candidates[0]
+                .robustness
+                .as_ref()
+                .unwrap()
+                .candidate_wins,
             r.candidate_wins
         );
     }
@@ -1431,10 +1404,7 @@ mod tests {
         // Vacío → None (nunca se fabrica).
         assert_eq!(robust_fold_score(&[], 0.5), None);
         // Consistencia: scores idénticos → robust == walkforward mean.
-        assert_eq!(
-            robust_fold_score(&[0.2, 0.2, 0.2], 0.5).unwrap(),
-            0.2
-        );
+        assert_eq!(robust_fold_score(&[0.2, 0.2, 0.2], 0.5).unwrap(), 0.2);
     }
 
     // ── Rolling training window ──────────────────────────────────────
@@ -1483,11 +1453,11 @@ mod tests {
                 )
             })
             .collect();
-        let mut obs: Vec<RecordObservation> =
-            records.iter().map(to_observation).collect();
+        let mut obs: Vec<RecordObservation> = records.iter().map(to_observation).collect();
         obs.sort_by(|a, b| a.executed_at.cmp(&b.executed_at));
-        let methods: BTreeSet<String> =
-            ["early".to_string(), "late".to_string()].into_iter().collect();
+        let methods: BTreeSet<String> = ["early".to_string(), "late".to_string()]
+            .into_iter()
+            .collect();
 
         let (oos_all, _) = walkforward_scores(&obs, &methods, 5, REPLAY_ETA, 0, false);
         let (oos_win, _) = walkforward_scores(&obs, &methods, 5, REPLAY_ETA, 10, false);
@@ -1510,12 +1480,7 @@ mod tests {
             robustness_rounds: 0,
             ..SearchConfig::default()
         };
-        let report = search_domain(
-            DomainType::Technology,
-            &records,
-            &HashMap::new(),
-            &cfg,
-        );
+        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
         assert_eq!(report.train_window, 10);
         assert!(report.methodology.contains("rolling window"));
         // Los pesos finales también respetan la ventana (mismo slice de

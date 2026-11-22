@@ -1,6 +1,7 @@
 pub mod autopilot;
 pub mod crypto_health;
 pub mod domain_predictors;
+pub mod distill;
 pub mod factcheck;
 pub mod factcheck_billing;
 pub mod factcheck_store;
@@ -8,20 +9,21 @@ pub mod marketplace;
 pub mod messaging;
 pub mod meta_orchestrator;
 pub mod ollama_inference;
+pub mod oracles;
+pub mod outcome_oracles;
 pub mod predictions;
 #[cfg(test)]
 mod predictions_tests;
-pub mod repo;
-pub mod oracles;
-pub mod outcome_oracles;
 pub mod prometheus_metrics;
+pub mod repo;
 pub mod self_play;
-pub mod statistical_backends;
 pub mod state;
+pub mod statistical_backends;
 pub mod validation;
 
 pub use crypto_health::configure_crypto_health;
 pub use domain_predictors::configure_domain_predictors;
+pub use distill::configure as configure_distill;
 pub use factcheck::configure_factcheck;
 pub use marketplace::configure as configure_marketplace;
 pub use messaging::configure_messaging;

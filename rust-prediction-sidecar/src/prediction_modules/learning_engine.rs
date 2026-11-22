@@ -2,14 +2,12 @@
 //! `rust-sidecar/src/modules/unified_prediction_engine.rs` (líneas ~2663-3092).
 //!
 //! Feedback loop de predicciones: accuracy metrics por dominio (DomainType),
-//! calibración dinámica de confianza (`calibrate_confidence`), alpha dinámico,
-//! persistencia opcional en PostgreSQL (`with_database`).
+//! calibración dinámica de confianza (`calibrate_confidence`), alpha dinámico.
 
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::EnsembleForecaster;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
@@ -117,7 +115,6 @@ pub struct PredictionLearningEngine {
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionRecord>>>,
     accuracy_metrics: Arc<RwLock<HashMap<DomainType, PredictionAccuracyMetrics>>>,
     unknown_unknowns: Arc<RwLock<Vec<UnknownUnknownRecord>>>,
-    pool: Option<Arc<PgPool>>,
     /// Path JSONL append-only donde se persisten los execution records.
     /// None = solo memoria (tests, engines efímeros).
     store_path: Option<PathBuf>,
@@ -142,18 +139,6 @@ impl PredictionLearningEngine {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
-            pool: None,
-            store_path: None,
-            ensemble_forecaster: None,
-        }
-    }
-
-    pub fn with_database(pool: Arc<PgPool>) -> Self {
-        Self {
-            execution_history: Arc::new(RwLock::new(HashMap::new())),
-            accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
-            unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
-            pool: Some(pool),
             store_path: None,
             ensemble_forecaster: None,
         }
@@ -599,8 +584,6 @@ impl Default for PredictionLearningEngine {
 /// Feedback Loop para ajustar el motor de predicciones
 pub struct PredictionFeedbackLoop {
     learning_engine: Arc<PredictionLearningEngine>,
-    accuracy_threshold: f64,
-    cost_accuracy_threshold: f64,
     min_samples_for_tuning: i64,
 }
 
@@ -608,8 +591,6 @@ impl PredictionFeedbackLoop {
     pub fn new(learning_engine: Arc<PredictionLearningEngine>) -> Self {
         Self {
             learning_engine,
-            accuracy_threshold: 70.0,
-            cost_accuracy_threshold: 60.0,
             min_samples_for_tuning: 10,
         }
     }
@@ -666,8 +647,10 @@ mod tests {
     #[test]
     fn record_roundtrip_with_new_fields() {
         let record = sample_record();
-        let json = serde_json::to_string(&record).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let parsed: PredictionExecutionRecord = serde_json::from_str(&json).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let json = serde_json::to_string(&record)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let parsed: PredictionExecutionRecord = serde_json::from_str(&json)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(parsed.method_id.as_deref(), Some("ensemble"));
         assert_eq!(parsed.features.get("hour_of_day"), Some(&14.0));
         assert_eq!(parsed.ensemble_members.len(), 1);
@@ -700,7 +683,8 @@ mod tests {
     #[test]
     fn persisted_store_replays_extended_records() {
         let dir = std::env::temp_dir().join(format!("byebut_le_test_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        std::fs::create_dir_all(&dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let path = dir.join("records.jsonl");
         let _ = std::fs::remove_file(&path);
 

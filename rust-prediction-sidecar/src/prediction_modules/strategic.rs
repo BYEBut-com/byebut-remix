@@ -51,8 +51,7 @@ struct ResearchCacheEntry {
     sources: Vec<DataSource>,
 }
 
-static RESEARCH_CACHE: OnceLock<Mutex<HashMap<String, ResearchCacheEntry>>> =
-    OnceLock::new();
+static RESEARCH_CACHE: OnceLock<Mutex<HashMap<String, ResearchCacheEntry>>> = OnceLock::new();
 
 fn research_cache() -> &'static Mutex<HashMap<String, ResearchCacheEntry>> {
     RESEARCH_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
@@ -71,11 +70,7 @@ fn research_cache_put(key: String, sources: Vec<DataSource>) {
     if let Ok(mut map) = research_cache().lock() {
         if map.len() >= RESEARCH_CACHE_MAX {
             // Evicción simple: borrar la más vieja
-            if let Some(oldest) = map
-                .iter()
-                .min_by_key(|(_, e)| e.at)
-                .map(|(k, _)| k.clone())
-            {
+            if let Some(oldest) = map.iter().min_by_key(|(_, e)| e.at).map(|(k, _)| k.clone()) {
                 map.remove(&oldest);
             }
         }
@@ -128,10 +123,10 @@ async fn semantic_rescue(
     if candidates.is_empty() {
         return 0;
     }
-    let base_url = std::env::var("BYEBUT_OLLAMA_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
-    let model = std::env::var("BYEBUT_EMBED_MODEL")
-        .unwrap_or_else(|_| "nomic-embed-text".to_string());
+    let base_url =
+        std::env::var("BYEBUT_OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
+    let model =
+        std::env::var("BYEBUT_EMBED_MODEL").unwrap_or_else(|_| "nomic-embed-text".to_string());
 
     let mut texts: Vec<String> = Vec::with_capacity(1 + SEMANTIC_MAX_CANDIDATES);
     texts.push(query.to_string());
@@ -154,11 +149,7 @@ async fn semantic_rescue(
 
     let qv = &embeds[0];
     let mut rescued = 0usize;
-    for (i, (src_idx, point)) in candidates
-        .iter()
-        .take(SEMANTIC_MAX_CANDIDATES)
-        .enumerate()
-    {
+    for (i, (src_idx, point)) in candidates.iter().take(SEMANTIC_MAX_CANDIDATES).enumerate() {
         if cosine(qv, &embeds[i + 1]) < SEMANTIC_RESCUE_THRESHOLD {
             continue;
         }
@@ -1450,11 +1441,8 @@ fn relevance_filter(
     let mut dropped = 0usize;
     let mut candidates: Vec<(usize, String)> = Vec::new();
     for (idx, src) in sources.iter().enumerate() {
-        let (hits, misses): (Vec<String>, Vec<String>) = src
-            .data_points
-            .iter()
-            .cloned()
-            .partition(|dp| {
+        let (hits, misses): (Vec<String>, Vec<String>) =
+            src.data_points.iter().cloned().partition(|dp| {
                 let dp_lower = dp.to_lowercase();
                 terms.iter().any(|t| dp_lower.contains(t.as_str()))
             });
@@ -1489,10 +1477,7 @@ fn annotate_with_evidence(recs: &[String], sources: &[DataSource]) -> Vec<String
         }
         for dp in src.data_points.iter().take(3) {
             if dp.len() > 20 && dp.len() < 200 {
-                out.push(format!(
-                    "Evidencia [{}]: {}",
-                    src.name, dp
-                ));
+                out.push(format!("Evidencia [{}]: {}", src.name, dp));
                 evidence_notes += 1;
                 break;
             }
@@ -1607,12 +1592,11 @@ pub async fn analyze(
     // Filtrar evidencia irrelevante ANTES del digest y del LLM — el ruido
     // de las APIs de research es la principal fuente de alucinaciones del
     // modelo pequeño. Se expone el conteo en `sources_filtered`.
-    let (mut sources, mut sources_filtered, candidates) =
-        if research_sources.is_empty() {
-            (Vec::new(), 0usize, Vec::new())
-        } else {
-            relevance_filter(&query_lower, pack.keywords, &research_sources)
-        };
+    let (mut sources, mut sources_filtered, candidates) = if research_sources.is_empty() {
+        (Vec::new(), 0usize, Vec::new())
+    } else {
+        relevance_filter(&query_lower, pack.keywords, &research_sources)
+    };
 
     // Rescate semántico (solo standard/deep): los puntos descartados por
     // keywords se re-evalúan por similitud de embeddings. Best-effort con
@@ -1682,7 +1666,10 @@ pub async fn analyze(
         let mut result = match first {
             Ok(r) if r.degraded.is_none() => Some(r),
             Ok(r) => {
-                degraded.push(format!("llm_primary_degraded: {}", r.degraded.clone().unwrap_or_default()));
+                degraded.push(format!(
+                    "llm_primary_degraded: {}",
+                    r.degraded.clone().unwrap_or_default()
+                ));
                 None
             }
             Err(_) => {
@@ -1714,7 +1701,10 @@ pub async fn analyze(
                     result = Some(r);
                 }
                 Ok(r) => {
-                    degraded.push(format!("llm_fallback_degraded: {}", r.degraded.clone().unwrap_or_default()));
+                    degraded.push(format!(
+                        "llm_fallback_degraded: {}",
+                        r.degraded.clone().unwrap_or_default()
+                    ));
                 }
                 Err(_) => {
                     degraded.push("llm_fallback_timeout".to_string());
@@ -1742,7 +1732,9 @@ pub async fn analyze(
     let degradation_penalty = degraded.len() as f64 * 0.05;
     let calibration = calibration_accuracy.unwrap_or(0.5) * 0.1; // ±0.05 máximo
 
-    let mut confidence = domain_prior + evidence_bonus + internal_bonus + llm_adjustment + calibration - degradation_penalty;
+    let mut confidence =
+        domain_prior + evidence_bonus + internal_bonus + llm_adjustment + calibration
+            - degradation_penalty;
     confidence = confidence.clamp(0.2, 0.95);
 
     let basis = ConfidenceBasis {
@@ -1834,11 +1826,7 @@ pub async fn analyze(
 }
 
 /// Registra el análisis en la batería de aprendizaje.
-pub fn record_learning(
-    query: &str,
-    assessment: &StrategicAssessment,
-    mode: &str,
-) {
+pub fn record_learning(query: &str, assessment: &StrategicAssessment, mode: &str) {
     let mut entry = rust_shared_modules::learning::BatteryEntry::new(
         "strategic_learnings.jsonl",
         "prediction:strategic",
@@ -1910,11 +1898,26 @@ mod tests {
     #[test]
     fn detect_pack_new_domains() {
         let cases = [
-            ("is the udlp legislative protocol ready for a government pilot", "udlp"),
-            ("is the byebut chain l1 ready for mainnet", "byebut_chain_l1"),
-            ("can service guardian auto-repair sidecars safely", "repair_governance"),
-            ("how does byeBut studio generate an app from a prompt", "studio"),
-            ("pricing strategy for the factcheck api tiers", "pricing_packaging"),
+            (
+                "is the udlp legislative protocol ready for a government pilot",
+                "udlp",
+            ),
+            (
+                "is the byebut chain l1 ready for mainnet",
+                "byebut_chain_l1",
+            ),
+            (
+                "can service guardian auto-repair sidecars safely",
+                "repair_governance",
+            ),
+            (
+                "how does byeBut studio generate an app from a prompt",
+                "studio",
+            ),
+            (
+                "pricing strategy for the factcheck api tiers",
+                "pricing_packaging",
+            ),
         ];
         for (query, expected) in cases {
             let (pack, score) = detect_pack(query, None);
@@ -1934,16 +1937,23 @@ mod tests {
             is_validated: true,
         };
         let sources = vec![
-            src("arxiv_papers", &[
-                "A paper about patent prior art search algorithms",
-                "Completely unrelated recipe for chocolate cake",
-            ]),
-            src("hackernews", &[
-                "Show HN: new compression library for genomic data",
-            ]),
+            src(
+                "arxiv_papers",
+                &[
+                    "A paper about patent prior art search algorithms",
+                    "Completely unrelated recipe for chocolate cake",
+                ],
+            ),
+            src(
+                "hackernews",
+                &["Show HN: new compression library for genomic data"],
+            ),
         ];
-        let (kept, dropped, _cands) =
-            relevance_filter("patent prior art analysis", &["patent", "prior art"], &sources);
+        let (kept, dropped, _cands) = relevance_filter(
+            "patent prior art analysis",
+            &["patent", "prior art"],
+            &sources,
+        );
         // arxiv source survives with only the patent point; hackernews dropped
         assert_eq!(dropped, 1);
         assert_eq!(kept.len(), 1);
@@ -1962,8 +1972,7 @@ mod tests {
             is_validated: false,
         };
         let sources = vec![src];
-        let (kept, dropped, _cands) =
-            relevance_filter("patent forge", &["patent"], &sources);
+        let (kept, dropped, _cands) = relevance_filter("patent forge", &["patent"], &sources);
         assert_eq!(dropped, 0);
         assert_eq!(kept.len(), 1);
     }

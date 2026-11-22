@@ -184,7 +184,7 @@ pub fn configure_state(cfg: &mut web::ServiceConfig, state_store: Arc<SharedStat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use actix_web::{body::to_bytes, http::StatusCode, test, web, App};
+    use actix_web::{body::to_bytes, http::StatusCode, test, App};
 
     #[actix_web::test]
     async fn state_set_and_get_works() {

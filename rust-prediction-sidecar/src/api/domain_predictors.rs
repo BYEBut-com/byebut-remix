@@ -14,7 +14,7 @@
 //! - POST /fatigue/actualize    — reportar minutos reales hasta el umbral
 //! - GET  /domain/metrics       — métricas de ambos predictores
 
-use actix_web::{web, HttpResponse, HttpRequest, Responder};
+use actix_web::{web, HttpRequest, HttpResponse, Responder};
 use serde::Deserialize;
 use std::sync::{Mutex, OnceLock};
 
@@ -65,9 +65,10 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
     > = OnceLock::new();
     INSTANCE
         .get_or_init(|| {
-            let forecaster = crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
-                ensemble_weights_path(),
-            );
+            let forecaster =
+                crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
+                    ensemble_weights_path(),
+                );
             // Overrides de estrategias `promoted` persistidas — al boot el
             // ensemble arranca ya gobernado por la mejor estrategia
             // validada de cada dominio (Fase 3 StrategyRegistry).
@@ -993,7 +994,9 @@ async fn strategies_list() -> impl Responder {
     let entries = crate::prediction_modules::strategy_registry::list();
     let promoted = entries
         .iter()
-        .filter(|e| e.state == crate::prediction_modules::strategy_registry::StrategyState::Promoted)
+        .filter(|e| {
+            e.state == crate::prediction_modules::strategy_registry::StrategyState::Promoted
+        })
         .count();
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
@@ -1271,7 +1274,10 @@ pub fn configure_domain_predictors(
         "/api/v1/battery/export/sft",
         web::get().to(battery_sft_export),
     )
-    .route("/api/v1/battery/legitimacy", web::get().to(battery_legitimacy))
+    .route(
+        "/api/v1/battery/legitimacy",
+        web::get().to(battery_legitimacy),
+    )
     .route(
         "/api/v1/battery/finetune-progress",
         web::get().to(battery_finetune_progress),
@@ -1408,8 +1414,10 @@ async fn research_query(
 
     // Enriquecer cada fuente con provenance (provider/category/tier) sin
     // romper el shape DataSource que consumen los agentes.
-    let health_by_provider: std::collections::HashMap<&str, &crate::prediction_modules::web_research::ProviderHealth> =
-        provider_matrix.iter().map(|h| (h.provider, h)).collect();
+    let health_by_provider: std::collections::HashMap<
+        &str,
+        &crate::prediction_modules::web_research::ProviderHealth,
+    > = provider_matrix.iter().map(|h| (h.provider, h)).collect();
     let enriched_sources: Vec<serde_json::Value> = sources
         .iter()
         .enumerate()
@@ -1649,13 +1657,13 @@ fn research_rate_limited(key: Option<&str>) -> bool {
     let id = key.unwrap_or("open").to_string();
     let bucket = format!("min:{}", research_min_bucket());
     let over = {
-        let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+        let mut map = research_counters()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         if map.len() > 4096 {
             let current_min = research_min_bucket();
             let keep_min = format!("min:{}", current_min);
-            map.retain(|(_, b), _| {
-                b.starts_with("day:") || *b == keep_min
-            });
+            map.retain(|(_, b), _| b.starts_with("day:") || *b == keep_min);
         }
         let count = map.entry((id, bucket)).or_insert(0);
         *count += 1;
@@ -1674,7 +1682,9 @@ fn research_daily_limit_check(plan: &str) -> Option<String> {
     };
     let id = format!("__plan__:{}", plan);
     let bucket = format!("day:{}", research_day_bucket());
-    let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    let mut map = research_counters()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let count = map.entry((id, bucket)).or_insert(0);
     // No incrementamos acá — el incremento real ocurre en record_usage.
     if *count >= limit {
@@ -1690,16 +1700,19 @@ fn research_daily_limit_check(plan: &str) -> Option<String> {
 /// Registra uso: día por key + día por plan. El contador por minuto ya lo
 /// hizo `research_rate_limited` (no duplicar).
 fn research_record_usage(key: Option<&str>, plan: &str) {
-    let mut map = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    let mut map = research_counters()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     if let Some(k) = key {
-        *map
-            .entry((k.to_string(), format!("day:{}", research_day_bucket())))
+        *map.entry((k.to_string(), format!("day:{}", research_day_bucket())))
             .or_insert(0) += 1;
     }
     if plan != "open" {
-        *map
-            .entry((format!("__plan__:{}", plan), format!("day:{}", research_day_bucket())))
-            .or_insert(0) += 1;
+        *map.entry((
+            format!("__plan__:{}", plan),
+            format!("day:{}", research_day_bucket()),
+        ))
+        .or_insert(0) += 1;
     }
 }
 
@@ -1738,7 +1751,9 @@ async fn research_usage(req: HttpRequest) -> impl Responder {
         }
     }
     let day = format!("day:{}", research_day_bucket());
-    let counters = research_counters().lock().unwrap_or_else(|e| e.into_inner());
+    let counters = research_counters()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let mut usage: Vec<serde_json::Value> = Vec::new();
     for ((id, bucket), count) in counters.iter() {
         if bucket == &day && !id.starts_with("__plan__:") {
@@ -1809,8 +1824,9 @@ async fn battery_stats(query: web::Query<RepoQuery>) -> impl Responder {
 /// `?repo=` limita el reporte a un repo.
 async fn battery_quality(query: web::Query<RepoQuery>) -> impl Responder {
     match repo_filter_or_400(query.repo.as_deref()) {
-        Ok(repo) => HttpResponse::Ok()
-            .json(rust_shared_modules::learning::quality_report_repo_default(repo.as_deref())),
+        Ok(repo) => HttpResponse::Ok().json(
+            rust_shared_modules::learning::quality_report_repo_default(repo.as_deref()),
+        ),
         Err(e) => e.error_response(),
     }
 }
@@ -1936,9 +1952,8 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
 /// de rechazo. Solo lectura. `?repo=` limita a un repo.
 async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
     match repo_filter_or_400(query.repo.as_deref()) {
-        Ok(repo) => HttpResponse::Ok().json(
-            rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref()),
-        ),
+        Ok(repo) => HttpResponse::Ok()
+            .json(rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref())),
         Err(e) => e.error_response(),
     }
 }

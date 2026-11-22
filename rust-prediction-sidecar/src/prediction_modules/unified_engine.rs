@@ -4,10 +4,9 @@
 //! PREDICTION OPTIMIZER, PREDICTION ORCHESTRATOR y helpers OLLAMA).
 
 use crate::prediction_modules::business_context::BusinessContext;
-use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::general_knowledge::{GeneralKnowledgeEngine, KnowledgeCategory};
 use crate::prediction_modules::imperial_intelligence_engine::{
-    Complexity, ImpactEstimate, OptimizationCategory, OptimizationOpportunity,
+    Complexity, ImpactEstimate, OptimizationOpportunity,
 };
 use crate::prediction_modules::learning_engine::{
     PredictionAccuracyMetrics, PredictionExecutionRecord, PredictionFeedbackLoop,
@@ -23,14 +22,12 @@ use crate::prediction_modules::specialized_predictors::{
 };
 use crate::prediction_modules::validation::{
     ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
-    PredictionTrackingSystem, PredictionValidator, PredictorMetrics, ValidationResult,
-    ValidationStatus,
+    PredictionTrackingSystem, PredictionValidator, ValidationStatus,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use tracing::warn;
 use uuid::Uuid;
 
 // ============================================================================
@@ -46,7 +43,6 @@ pub struct PredictionEngine {
     // Integración con conocimiento general y contexto de negocio
     general_knowledge: Arc<GeneralKnowledgeEngine>,
     business_context: Option<BusinessContext>,
-    learning_engine: Arc<PredictionLearningEngine>,
     feedback_loop: Arc<PredictionFeedbackLoop>,
     tuner: Arc<RwLock<PredictionTuner>>,
     tracking_system: Arc<PredictionTrackingSystem>,
@@ -84,7 +80,6 @@ impl PredictionEngine {
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context,
             feedback_loop: Arc::new(PredictionFeedbackLoop::new(learning_engine.clone())),
-            learning_engine,
             tuner: Arc::new(RwLock::new(PredictionTuner::default())),
             tracking_system,
         }
@@ -1822,7 +1817,11 @@ fn ollama_base() -> String {
     std::env::var("BYEBUT_OLLAMA_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
-        .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .or_else(|| {
+            std::env::var("OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .map(|u| u.trim().trim_end_matches('/').to_string())
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())
 }

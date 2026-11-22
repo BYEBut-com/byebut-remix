@@ -168,13 +168,10 @@ impl EnsembleForecaster {
         methods: Vec<String>,
         weights: HashMap<String, f64>,
     ) {
-        self.strategy_overrides
-            .write()
-            .expect("invariant")
-            .insert(
-                domain_key.to_string(),
-                StrategyOverride { methods, weights },
-            );
+        self.strategy_overrides.write().expect("invariant").insert(
+            domain_key.to_string(),
+            StrategyOverride { methods, weights },
+        );
     }
 
     /// Quita el override de un dominio (retire de la estrategia).
@@ -976,7 +973,8 @@ mod tests {
     #[test]
     fn weights_persist_across_instances() {
         let dir = std::env::temp_dir().join(format!("byebut_ef_test_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        std::fs::create_dir_all(&dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let path = dir.join("weights.json");
         let _ = std::fs::remove_file(&path);
 

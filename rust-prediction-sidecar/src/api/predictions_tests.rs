@@ -11,14 +11,14 @@
 mod tests {
     use crate::prediction_modules::*;
     use chrono::Utc;
-    use std::collections::{HashMap, VecDeque};
-    use std::sync::{Arc, RwLock};
+    use std::collections::HashMap;
 
     // ------------------------------------------------------------------ //
     // Mirror private types and functions to test them.                    //
     // These mirror the definitions in src/api/predictions.rs exactly.     //
     // ------------------------------------------------------------------ //
 
+    #[allow(dead_code)]
     #[derive(Debug, Clone, Default)]
     struct DomainMetrics {
         samples: u64,
@@ -27,6 +27,7 @@ mod tests {
         last_updated: String,
     }
 
+    #[allow(dead_code)]
     #[derive(Debug, Clone, Default)]
     struct FeedbackRecord {
         prediction_id: Option<String>,
