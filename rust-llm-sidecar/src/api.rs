@@ -102,7 +102,7 @@ pub async fn auth_guard(
 }
 
 /// Chequeo de cuota diaria por plan. Devuelve Err(response) si excede.
-fn check_quota(auth: &AuthCtx) -> Result<(), HttpResponse> {
+pub(crate) fn check_quota(auth: &AuthCtx) -> Result<(), HttpResponse> {
     if let Some(limit) = store::plan_daily_limit(&auth.plan) {
         let usage = store::usage_today(&auth.key);
         if usage.requests >= limit {
@@ -127,6 +127,32 @@ fn record(auth: &AuthCtx, model: &str, endpoint: &str, pt: i64, ct: i64, start: 
         ct,
         start.elapsed().as_millis() as i64,
         status,
+    );
+}
+
+/// Variante con task_type — alimenta el routing aprendido
+/// (`store::model_stats`). Usada en los paths de éxito donde el request
+/// puede declarar `task_type`.
+fn record_task(
+    auth: &AuthCtx,
+    model: &str,
+    endpoint: &str,
+    pt: i64,
+    ct: i64,
+    start: Instant,
+    status: &str,
+    task_type: Option<&str>,
+) {
+    store::bump_usage(&auth.key, pt, ct);
+    store::log_request_typed(
+        &auth.key,
+        model,
+        endpoint,
+        pt,
+        ct,
+        start.elapsed().as_millis() as i64,
+        status,
+        task_type,
     );
 }
 
@@ -225,6 +251,10 @@ pub struct GenerateReq {
     pub raw: Option<bool>,
     #[serde(default)]
     pub options: Option<GenerateOptions>,
+    /// task_type opcional para routing aprendido (se loguea en
+    /// llm_requests.task_type). No afecta la inferencia.
+    #[serde(default)]
+    pub task_type: Option<String>,
 }
 
 fn resolve_model<'a>(state: &'a AppState, name: &str) -> Result<ModelEntry, HttpResponse> {
@@ -346,7 +376,7 @@ pub async fn generate(
             let content = v.get("content").and_then(|c| c.as_str()).unwrap_or("");
             let pt = v.get("tokens_evaluated").and_then(|t| t.as_i64()).unwrap_or(0);
             let ct = v.get("tokens_predicted").and_then(|t| t.as_i64()).unwrap_or(0);
-            record(&auth, &model.name, "generate", pt, ct, start, "ok");
+            record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -458,7 +488,7 @@ async fn generate_via_chat(
                 .get("completion_tokens")
                 .and_then(|t| t.as_i64())
                 .unwrap_or(0);
-            record(&auth, &model.name, "generate", pt, ct, start, "ok");
+            record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -498,6 +528,9 @@ pub struct ChatReq {
     pub stream: Option<bool>,
     #[serde(default)]
     pub options: Option<GenerateOptions>,
+    /// task_type opcional para routing aprendido.
+    #[serde(default)]
+    pub task_type: Option<String>,
 }
 
 /// POST /api/chat — protocolo Ollama → /v1/chat/completions del runner.
@@ -606,7 +639,7 @@ pub async fn chat(
                 .get("completion_tokens")
                 .and_then(|t| t.as_i64())
                 .unwrap_or(0);
-            record(&auth, &model.name, "chat", pt, ct, start, "ok");
+            record_task(&auth, &model.name, "chat", pt, ct, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -637,6 +670,9 @@ pub struct EmbedReq {
     pub model: String,
     /// string u array de strings (Ollama acepta ambos).
     pub input: Value,
+    /// task_type opcional para routing aprendido.
+    #[serde(default)]
+    pub task_type: Option<String>,
 }
 
 /// POST /api/embed — {model, input} → {embeddings:[[...]]}
@@ -701,7 +737,7 @@ pub async fn embed(
                         .collect()
                 })
                 .unwrap_or_default();
-            record(&auth, &model.name, "embed", inputs.len() as i64, 0, start, "ok");
+            record_task(&auth, &model.name, "embed", inputs.len() as i64, 0, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "embeddings": embeddings,
@@ -832,6 +868,10 @@ pub struct OpenAiChatReq {
     pub stream: Option<bool>,
     #[serde(default)]
     pub stop: Option<Value>,
+    /// task_type opcional para routing aprendido (no es parte del shape
+    /// OpenAI estándar; se ignora si el cliente no lo envía).
+    #[serde(default)]
+    pub task_type: Option<String>,
 }
 
 /// POST /v1/chat/completions — OpenAI shape in/out.
@@ -920,7 +960,7 @@ pub async fn openai_chat_completions(
             let usage = v.get("usage").cloned().unwrap_or(json!({}));
             let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
             let ct = usage.get("completion_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
-            record(&auth, &model.name, "openai_chat", pt, ct, start, "ok");
+            record_task(&auth, &model.name, "openai_chat", pt, ct, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(v))
         }
         Ok(r) => {
@@ -985,7 +1025,7 @@ pub async fn openai_embeddings(
             if let Some(obj) = v.as_object_mut() {
                 obj.insert("model".to_string(), json!(model.name));
             }
-            record(&auth, &model.name, "openai_embed", inputs.len() as i64, 0, start, "ok");
+            record_task(&auth, &model.name, "openai_embed", inputs.len() as i64, 0, start, "ok", body.task_type.as_deref());
             Ok(HttpResponse::Ok().json(v))
         }
         Ok(r) => {
@@ -1055,7 +1095,28 @@ pub async fn route_model(
             .map(str::to_string);
     }
 
-    // 3) Tabla por task_type → substring match
+    // 3) Routing aprendido: stats de llm_requests por task_type
+    //    (endpoint inference real, no decisiones "route"). Gana sobre la
+    //    tabla estática solo si hay muestras suficientes — cold-start
+    //    cae a la tabla. Kill switch: BYEBUT_LLM_LEARNED=off.
+    let mut reason = "route_table";
+    if model_name.is_none() && std::env::var("BYEBUT_LLM_LEARNED").ok().as_deref() != Some("off") {
+        let min_samples = std::env::var("BYEBUT_LLM_LEARNED_MIN_SAMPLES")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(10);
+        let learned = store::model_stats(&key_lower)
+            .into_iter()
+            .filter(|(_, n, ok_rate, _, _)| *n >= min_samples && *ok_rate >= 0.8)
+            .min_by(|a, b| a.3.partial_cmp(&b.3).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|(m, _, _, _, _)| m);
+        if let Some(m) = learned {
+            model_name = Some(m);
+            reason = "learned";
+        }
+    }
+
+    // 4) Tabla por task_type → substring match
     if model_name.is_none() {
         for (pat, model) in route_table() {
             if key_lower.contains(pat) {
@@ -1083,14 +1144,15 @@ pub async fn route_model(
     };
 
     // Log de decisión para learning (qué modelo se eligió por qué task).
-    store::log_request(
+    store::log_request_typed(
         &auth.key,
         &chosen,
         "route",
         0,
         0,
         0,
-        &format!("task_type={}", key),
+        "ok",
+        Some(key),
     );
 
     HttpResponse::Ok().json(json!({
@@ -1098,7 +1160,7 @@ pub async fn route_model(
         "model": chosen,
         "reason": if std::env::var(&env_key).is_ok() { "env_override" }
             else if body.get("model").is_some() { "request" }
-            else { "route_table" },
+            else { reason },
         "available_models": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
     }))
 }

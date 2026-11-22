@@ -63,6 +63,13 @@ fn open(path: &str) -> rusqlite::Result<LlmStore> {
          );
          CREATE INDEX IF NOT EXISTS idx_llm_subs_status ON llm_subscriptions(status);",
     )?;
+    // Columna task_type para routing aprendido (agregado por task_type
+    // en /api/v1/route y llamadas fusion_*). ALTER ignorando error si la
+    // columna ya existe (DBs creadas antes de esta migración).
+    let _ = conn.execute(
+        "ALTER TABLE llm_requests ADD COLUMN task_type TEXT",
+        [],
+    );
     Ok(LlmStore {
         conn: Mutex::new(conn),
     })
@@ -195,12 +202,27 @@ pub fn log_request(
     latency_ms: i64,
     status: &str,
 ) {
+    log_request_typed(key, model, endpoint, prompt_tokens, completion_tokens, latency_ms, status, None);
+}
+
+/// Variante con `task_type` — alimenta el routing aprendido
+/// (`model_stats`). Usada por /api/v1/route y las llamadas fusion_*.
+pub fn log_request_typed(
+    key: &str,
+    model: &str,
+    endpoint: &str,
+    prompt_tokens: i64,
+    completion_tokens: i64,
+    latency_ms: i64,
+    status: &str,
+    task_type: Option<&str>,
+) {
     let Some(s) = db() else { return };
     let Ok(conn) = s.conn.lock() else { return };
     let _ = conn.execute(
         "INSERT INTO llm_requests (key, model, endpoint, prompt_tokens,
-            completion_tokens, latency_ms, status, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            completion_tokens, latency_ms, status, task_type, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             key,
             model,
@@ -209,9 +231,41 @@ pub fn log_request(
             completion_tokens,
             latency_ms,
             status,
+            task_type,
             now_rfc3339()
         ],
     );
+}
+
+/// Stats por modelo para un task_type — insumo del routing aprendido.
+/// Devuelve (model, samples, ok_rate, avg_latency_ms, avg_tokens).
+/// Solo cuenta endpoints de inferencia real (excluye decisiones "route").
+pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
+    let Some(s) = db() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let mut stmt = match conn.prepare(
+        "SELECT model, COUNT(*) as n,
+                AVG(CASE WHEN status = 'ok' THEN 1.0 ELSE 0.0 END) as ok_rate,
+                AVG(latency_ms) as avg_lat,
+                AVG(prompt_tokens + completion_tokens) as avg_tok
+         FROM llm_requests
+         WHERE task_type = ?1 AND endpoint != 'route'
+         GROUP BY model",
+    ) {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
+    };
+    stmt.query_map(params![task_type], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, f64>(2)?,
+            r.get::<_, f64>(3)?,
+            r.get::<_, f64>(4)?,
+        ))
+    })
+    .map(|rows| rows.flatten().collect())
+    .unwrap_or_default()
 }
 
 /// Uso agregado por key en los últimos `days` días.

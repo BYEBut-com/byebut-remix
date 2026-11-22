@@ -12,6 +12,7 @@
 mod api;
 mod billing;
 mod config;
+mod fusion;
 mod models;
 mod runner;
 mod store;
@@ -30,6 +31,8 @@ pub struct AppState {
     pub pool: Arc<RunnerPool>,
     pub http: reqwest::Client,
     pub started: Instant,
+    /// ByeBut Fusion: sesiones multi-modelo main+sidekick.
+    pub fusion: fusion::FusionRegistry,
 }
 
 #[actix_web::main]
@@ -64,6 +67,7 @@ async fn main() -> std::io::Result<()> {
     let state = AppState {
         cfg: cfg.clone(),
         pool,
+        fusion: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
         http: reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(600))
             .build()
@@ -100,6 +104,29 @@ async fn main() -> std::io::Result<()> {
             .route("/v1/embeddings", web::post().to(api::openai_embeddings))
             // Routing por agente
             .route("/api/v1/route", web::post().to(api::route_model))
+            // ByeBut Fusion: sesiones multi-modelo main+sidekick
+            .route("/api/v1/fusion/models", web::get().to(fusion::fusion_models))
+            .route("/api/v1/fusion/session", web::post().to(fusion::create_session))
+            .route(
+                "/api/v1/fusion/session/{id}",
+                web::get().to(fusion::get_session),
+            )
+            .route(
+                "/api/v1/fusion/session/{id}",
+                web::delete().to(fusion::delete_session),
+            )
+            .route(
+                "/api/v1/fusion/session/{id}/turn",
+                web::post().to(fusion::session_turn),
+            )
+            .route(
+                "/api/v1/fusion/session/{id}/delegate",
+                web::post().to(fusion::session_delegate),
+            )
+            .route(
+                "/api/v1/fusion/session/{id}/switch",
+                web::post().to(fusion::session_switch),
+            )
             // Billing (patrón factcheck)
             .route("/api/v1/billing/plans", web::get().to(billing::plans))
             .route("/api/v1/billing/checkout", web::post().to(billing::checkout))
