@@ -874,7 +874,28 @@ impl Subagent for DocFreshnessAgent {
 
         let mut doc_audits: Vec<DocAudit> = Vec::new();
         if want_docs {
-            for path in collect_doc_candidates(&workspace, max_docs) {
+            // Scope explícito: parameters.files (array de paths relativos)
+            // audita SOLO esos docs — permite pipelines que actualizan un
+            // doc concreto sin correr el audit completo del workspace
+            // (gap detectado 2026-11-20: el agente ignoraba files target).
+            let scoped: Vec<PathBuf> = task
+                .parameters
+                .get("files")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(|rel| workspace.join(rel))
+                        .filter(|p| p.is_file())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let candidates = if scoped.is_empty() {
+                collect_doc_candidates(&workspace, max_docs)
+            } else {
+                scoped
+            };
+            for path in candidates {
                 doc_audits.push(audit_doc(&workspace, &path, include_git, stale_days));
             }
             // repo_active_after: doc effective_date < (today - stale_days)

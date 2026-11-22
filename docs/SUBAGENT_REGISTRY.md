@@ -8,6 +8,29 @@
 > write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
 > forzada por `cargo test --lib agent_contracts`.
 
+## Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`
+- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,
+  `diff_review`, `review_changes`, `pr_review`.
+- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado
+  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de
+  código muerto (orphans/dead code), NO un reviewer de "these changes".
+- **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),
+  `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),
+  `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca
+  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).
+- **Output**: `{verdict (approve|changes_requested|comment|null), issues[]
+  {severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.
+- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434
+  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con
+  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en
+  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.
+  El 7B alucina algunos issues (reportó un falso "null check" sobre un
+  early-return existente) — tratar como segunda opinión, verificar antes
+  de actuar. `write_scope: read_only`.
+- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.
+
 ## Subagent: CasinoGameAgent (2026-11-19 — registry completo: **42 agentes**)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/casino_game_agent.rs`

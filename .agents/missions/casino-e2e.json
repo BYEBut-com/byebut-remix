@@ -33,5 +33,6 @@
     "CasinoGameAgent devuelve el catálogo de juegos no vacío",
     "WiringAuditAgent reporta sin fallos críticos nuevos",
     "RepoInspectorAgent encuentra referencias casino en el workspace"
-  ]
+  ],
+  "parallel": true
 }

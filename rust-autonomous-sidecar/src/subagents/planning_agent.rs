@@ -426,6 +426,20 @@ Goal: {goal}"
     /// directorios + suite de tests irrelevante.
     fn classify_goal_type(goal: &str) -> &'static str {
         let t = goal.to_lowercase();
+        // Quitar tokens que son paths/archivos (contienen '/' o '.'):
+        // "docs/CASINO_GAME_FEEL_RESEARCH.md" no debe disparar el intent
+        // "research" y mandar el goal de código al branch noncode
+        // (observado en goal f8eaded9 — plan de 3 steps sin código).
+        let cleaned = t
+            .split_whitespace()
+            .filter(|tok| !tok.contains('/') && !tok.contains('.'))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let hay = if cleaned.trim().is_empty() {
+            t.as_str()
+        } else {
+            cleaned.as_str()
+        };
         const NONCODE: &[&str] = &[
             "markdown", "llms.txt", "llms-full", "sitemap", "seo", "aeo",
             "documento", "document", "informe", "report", "redactar",
@@ -435,7 +449,7 @@ Goal: {goal}"
             "analizar sitio", "analizar el sitio", "analizar landing",
             "propuesta", "proposal", "resumen", "summary",
         ];
-        if NONCODE.iter().any(|k| t.contains(k)) {
+        if NONCODE.iter().any(|k| hay.contains(k)) {
             "noncode"
         } else {
             "code"
@@ -1316,5 +1330,25 @@ impl Subagent for PlanningAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(Self::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PlanningAgent;
+
+    /// Regresión goal f8eaded9 (2026-11-20): un goal de CÓDIGO que
+    /// menciona un archivo "*_RESEARCH.md" no debe clasificarse noncode
+    /// por la substring "research" — los tokens path/archivo se excluyen.
+    #[test]
+    fn classify_ignora_keywords_dentro_de_archivos() {
+        let g = "Implementar los items P0 de docs/CASINO_GAME_FEEL_RESEARCH.md en landing-next/src/components/ide/casino y src/lib/casinoAudio.ts";
+        assert_eq!(PlanningAgent::classify_goal_type(g), "code");
+    }
+
+    #[test]
+    fn classify_noncode_real_sigue_noncode() {
+        let g = "Redactar un informe de research de mercado para el blog";
+        assert_eq!(PlanningAgent::classify_goal_type(g), "noncode");
     }
 }

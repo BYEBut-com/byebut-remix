@@ -73,7 +73,14 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
         let mut args = prefix;
         args.push("test".to_string());
         args.push("--".to_string());
-        args.push("--watchAll=false".to_string());
+        // `--watchAll=false` es flag de Jest — en proyectos Vitest rompe
+        // con "Unknown option" (goal f413be61). Detectar el runner real.
+        let uses_vitest = std::fs::read_to_string(dir.join("package.json"))
+            .map(|c| c.contains("vitest"))
+            .unwrap_or(false);
+        if !uses_vitest {
+            args.push("--watchAll=false".to_string());
+        }
         if let Some(f) = test_filter {
             args.push(f.to_string());
         }
@@ -199,7 +206,16 @@ fn build_scoped_command(
             };
             args.push("test".to_string());
             args.push("--".to_string());
-            args.push("--watchAll=false".to_string());
+            // `--watchAll=false` es flag de Jest: en proyectos Vitest
+            // `npm test -- --watchAll=false` rompe con "Unknown option"
+            // (detectado en goal f413be61 — ecosystem npm sobre
+            // landing-next). Detectar el runner real del package.json.
+            let uses_vitest = std::fs::read_to_string(dir.join("package.json"))
+                .map(|c| c.contains("vitest"))
+                .unwrap_or(false);
+            if !uses_vitest {
+                args.push("--watchAll=false".to_string());
+            }
             if let Some(f) = test_filter {
                 args.push(f.to_string());
             }
@@ -1241,5 +1257,60 @@ impl Subagent for AccessibilityTestAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(AccessibilityTestAgent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn tmp_pkg_dir(name: &str, package_json: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("byebut_testcmd_{}_{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("package.json"), package_json).unwrap();
+        dir
+    }
+
+    /// Regresión goal f413be61: `--watchAll=false` es flag de Jest y
+    /// rompe Vitest ("Unknown option"). detect_test_command debe
+    /// omitirlo cuando package.json declara vitest.
+    #[test]
+    fn detect_omite_watchall_en_vitest() {
+        let dir = tmp_pkg_dir("vitest", r#"{"devDependencies":{"vitest":"^2.0.0"},"scripts":{"test":"vitest"}}"#);
+        let (_prog, args) = detect_test_command(&dir, None).expect("debe detectar package.json");
+        assert!(!args.iter().any(|a| a == "--watchAll=false"), "vitest no debe recibir flag Jest: {:?}", args);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn detect_mantiene_watchall_en_jest() {
+        let dir = tmp_pkg_dir("jest", r#"{"devDependencies":{"jest":"^29.0.0"},"scripts":{"test":"jest"}}"#);
+        let (_prog, args) = detect_test_command(&dir, None).expect("debe detectar package.json");
+        assert!(args.iter().any(|a| a == "--watchAll=false"), "jest debe recibir --watchAll=false: {:?}", args);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// build_scoped_command: ecosystem explícito "vitest" usa npx vitest
+    /// run directo; "npm" sobre proyecto vitest tampoco debe inyectar
+    /// el flag Jest.
+    #[test]
+    fn scoped_vitest_eco_explicit() {
+        let dir = tmp_pkg_dir("scoped_vitest", r#"{"devDependencies":{"vitest":"^2.0.0"}}"#);
+        let (_prog, args) = build_scoped_command(&dir, "vitest", Some("foo.test.ts"), None, None)
+            .expect("ecosystem vitest debe construir comando");
+        assert!(args.iter().any(|a| a == "vitest") && args.iter().any(|a| a == "run"));
+        assert!(!args.iter().any(|a| a == "--watchAll=false"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scoped_npm_en_vitest_sin_flag_jest() {
+        let dir = tmp_pkg_dir("scoped_npm_vitest", r#"{"devDependencies":{"vitest":"^2.0.0"}}"#);
+        let (_prog, args) = build_scoped_command(&dir, "npm", None, None, None)
+            .expect("ecosystem npm debe construir comando");
+        assert!(!args.iter().any(|a| a == "--watchAll=false"), "npm sobre vitest no debe recibir flag Jest: {:?}", args);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

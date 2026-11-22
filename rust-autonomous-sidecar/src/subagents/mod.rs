@@ -25,9 +25,11 @@ pub mod context_agent;
 pub mod context_broker;
 pub mod compiler_fix_agent;
 pub mod debt_tracker;
+pub mod diff_review_agent;
 pub mod doc_freshness_agent;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
+pub mod fusion_delegate_agent;
 pub mod goal_pipeline;
 pub mod guardian_briefing_agent;
 pub mod migration_validator_agent;
@@ -293,6 +295,10 @@ impl AgentRegistry {
             "GuardianBriefingAgent".to_string(),
             vec!["guardian_briefing".to_string(), "briefing".to_string(), "owner_digest".to_string(), "daily_briefing".to_string(), "launch_readiness".to_string(), "status_digest".to_string(), "token_launch".to_string(), "executive_summary".to_string()],
         );
+        agents.insert(
+            "FusionDelegateAgent".to_string(),
+            vec!["fusion".to_string(), "fusion_delegate".to_string(), "sidekick".to_string(), "multi_model".to_string(), "model_delegate".to_string()],
+        );
         Self { agents }
     }
 
@@ -449,6 +455,14 @@ impl AgentRegistry {
             || normalized.contains("knowledge_resurface")
         {
             return Some("DocFreshnessAgent".to_string());
+        }
+
+        // FusionDelegateAgent — ANTES de branches genéricos: "fusion"/
+        // "sidekick"/"multi_model" no deben caer en otros agentes.
+        if normalized.contains("fusion") || normalized.contains("sidekick")
+            || normalized.contains("multi_model") || normalized.contains("model_delegate")
+        {
+            return Some("FusionDelegateAgent".to_string());
         }
 
         // GuardianBriefingAgent — antes de los branches genéricos:
@@ -678,6 +692,10 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
             push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/regulate o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
             push(&mut steps, "Re-correr el audit tras los addendums", "POST /api/v1/subagents/execute {\"agent_name\":\"DocFreshnessAgent\"}", "Verificar que docs_stale baja en reports/doc-freshness-*.json");
         }
+        "FusionDelegateAgent" => {
+            push(&mut steps, "Continuar la sesión fusion con más turnos", "POST /api/v1/subagents/execute {\"agent_name\":\"FusionDelegateAgent\",\"parameters\":{\"session_id\":\"<id>\",\"input\":\"...\"}}", "result.session_id permite multi-turno; el main+sidekick mantienen contexto en :8092");
+            push(&mut steps, "Delegación pura al sidekick barato", "mode=\"delegate\" en parameters", "Salta el loop del main — más rápido para subtareas mecánicas");
+        }
         name if name.ends_with("Agent") => {
             // Fallback genérico para agentes del panel RAG y futuros:
             push(&mut steps, "Encadenar con un agente complementario", "POST /api/v1/subagents/execute", "Ver /api/v1/subagents/agents para el registry completo");
@@ -754,6 +772,13 @@ impl SubagentOrchestrator {
         agents.insert(
             "SemanticReviewAgent".to_string(),
             Box::new(semantic_review_agent::SemanticReviewAgent),
+        );
+        // DiffReviewAgent: review de diffs reales vía Ollama local —
+        // cubre el rol "review these changes" que SemanticReviewAgent
+        // (dead-code analyzer) no cubre (gap detectado 2026-11-20).
+        agents.insert(
+            "DiffReviewAgent".to_string(),
+            Box::new(diff_review_agent::DiffReviewAgent::new()),
         );
         // RepoInspectorAgent: grep determinista del workspace — verificación
         // real de endpoints/env vars para el wiring audit (2026-11-13).
@@ -872,6 +897,14 @@ impl SubagentOrchestrator {
         agents.insert(
             "GuardianBriefingAgent".to_string(),
             Box::new(guardian_briefing_agent::GuardianBriefingAgent),
+        );
+        // FusionDelegateAgent: puente al ByeBut Fusion de :8092
+        // (rust-llm-sidecar) — sesiones multi-modelo main+sidekick con
+        // delegación y cambio de modelo mid-session. Sin LLM propio:
+        // delega la orquestación al sidecar de inferencia.
+        agents.insert(
+            "FusionDelegateAgent".to_string(),
+            Box::new(fusion_delegate_agent::FusionDelegateAgent),
         );
         // CasinoGameAgent: juegos de casino play-money/B2B — delega en
         // rust-game-dev-sidecar:8090 /api/v1/game-dev/casino/* (motor Rust

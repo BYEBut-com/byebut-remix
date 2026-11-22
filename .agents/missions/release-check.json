@@ -11,11 +11,14 @@
       "target_path": "rust-autonomous-sidecar",
       "timeout_secs": 600
     },
-    "DocFreshnessAgent": { "mode": "docs" }
+    "DocFreshnessAgent": {
+      "mode": "docs"
+    }
   },
   "acceptance": [
     "UnitTestAgent corre la suite del crate sin fallos",
     "DebtTrackerAgent reporta deuda priorizada",
     "DocFreshnessAgent no reporta docs críticos stale"
-  ]
+  ],
+  "parallel": true
 }

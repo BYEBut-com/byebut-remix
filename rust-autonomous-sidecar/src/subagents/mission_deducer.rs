@@ -74,6 +74,10 @@ pub struct MissionFile {
     /// Criterios de aceptación verificables (documentados, no auto-ejecutados).
     #[serde(default)]
     pub acceptance: Vec<String>,
+    /// true → steps consecutivos con el mismo write_scope corren en
+    /// paralelo (join_all). Default false: secuencial determinista.
+    #[serde(default)]
+    pub parallel: bool,
 }
 
 /// Request del endpoint `POST /api/v1/subagents/mission/{name}`.
@@ -95,6 +99,9 @@ pub struct MissionRunRequest {
     /// Params extra que pisan/mergean sobre `step_parameters` de la misión.
     #[serde(default)]
     pub step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Override de `parallel` de la misión.
+    #[serde(default)]
+    pub parallel: Option<bool>,
 }
 
 impl MissionRunRequest {
@@ -623,7 +630,107 @@ fn enrich_explicit_steps(
     )
 }
 
+/// Scope rank de un step: agentes con contrato usan su `write_scope`;
+/// agentes desconocidos devuelven `None` → nunca se paralelizan (un
+/// agente sin contrato no tiene límites declarados, correrlo junto a
+/// otros sería apostar).
+fn step_scope_rank(step: &PipelineStepRequest) -> Option<u8> {
+    let agent = step.agent_name.as_deref()?;
+    agent_contracts::contract_for(agent).map(|c| scope_rank(c.write_scope))
+}
+
+/// Agrupa steps CONSECUTIVOS por scope rank: cada grupo es una tanda
+/// paralelizable. Un step sin contrato o con rank distinto corta el
+/// grupo — la secuencia declarada siempre se respeta entre grupos.
+fn group_steps_for_parallel(steps: &[PipelineStepRequest]) -> Vec<Vec<usize>> {
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    // Rank del grupo abierto; `None` = el grupo anterior no era
+    // paralelizable (step sin contrato) → el próximo step abre grupo nuevo.
+    let mut current: Option<u8> = None;
+    for (i, step) in steps.iter().enumerate() {
+        let rank = step_scope_rank(step);
+        match rank {
+            Some(r) if current == Some(r) => {
+                if let Some(g) = groups.last_mut() {
+                    g.push(i);
+                }
+            }
+            _ => {
+                groups.push(vec![i]);
+                current = rank;
+            }
+        }
+    }
+    groups
+}
+
 impl SubagentOrchestrator {
+    /// Ejecuta steps en grupos paralelos por scope rank. Dentro de cada
+    /// grupo los steps corren concurrentes (`join_all`); entre grupos se
+    /// respeta el orden declarado. `stop_on_failure` corta DESPUÉS del
+    /// grupo que falló (los steps en vuelo del grupo completan — no se
+    /// puede deshacer un agente ya corriendo).
+    ///
+    /// Resultados siempre en el orden original de `steps`.
+    pub async fn execute_steps_parallel(
+        &self,
+        steps: Vec<PipelineStepRequest>,
+        base_id: &str,
+        stop_on_failure: bool,
+    ) -> Vec<super::SubagentResult> {
+        let groups = group_steps_for_parallel(&steps);
+        let mut ordered: Vec<Option<super::SubagentResult>> =
+            (0..steps.len()).map(|_| None).collect();
+        let mut failed = false;
+
+        for group in groups {
+            if failed && stop_on_failure {
+                break;
+            }
+            if group.len() == 1 {
+                let i = group[0];
+                let step = steps[i].clone();
+                let task = step.into_task("workflow", i, base_id);
+                let result = self.execute(&task).await;
+                if !result.success {
+                    failed = true;
+                }
+                ordered[i] = Some(result);
+                continue;
+            }
+            // Grupo paralelo: un future por step, mismo &self.
+            let futures: Vec<_> = group
+                .iter()
+                .map(|&i| {
+                    let step = steps[i].clone();
+                    let task = step.into_task("workflow", i, base_id);
+                    async move { (i, self.execute(&task).await) }
+                })
+                .collect();
+            for (i, result) in futures_util::future::join_all(futures).await {
+                if !result.success {
+                    failed = true;
+                }
+                ordered[i] = Some(result);
+            }
+        }
+
+        ordered
+            .into_iter()
+            .enumerate()
+            .map(|(i, r)| {
+                r.unwrap_or_else(|| {
+                    super::SubagentResult::failure(
+                        format!("{base_id}-step-{i}"),
+                        "SkippedStep".to_string(),
+                        "not executed (stop_on_failure)".to_string(),
+                        0,
+                    )
+                })
+            })
+            .collect()
+    }
+
     /// Ejecuta una misión versionada end-to-end:
     /// load → deduce|explícito → enrich → pipeline → summary.
     ///
@@ -707,13 +814,45 @@ impl SubagentOrchestrator {
             });
         }
 
-        let results = self
-            .execute_pipeline_steps(steps, &base_id, mission.stop_on_failure)
-            .await;
+        let parallel = request.parallel.unwrap_or(mission.parallel);
+        let agent_combo: Vec<String> = steps
+            .iter()
+            .filter_map(|s| s.agent_name.clone())
+            .collect();
+        let results = if parallel {
+            self.execute_steps_parallel(steps, &base_id, mission.stop_on_failure)
+                .await
+        } else {
+            self.execute_pipeline_steps(steps, &base_id, mission.stop_on_failure)
+                .await
+        };
 
         let total = results.len();
         let succeeded = results.iter().filter(|r| r.success).count();
         let all_succeeded = total > 0 && succeeded == total;
+
+        // Combo-event al bus: la materia prima para aprender qué EQUIPOS
+        // de agentes funcionan juntos (event_hub hoy calibra individuales).
+        crate::event_hub::publish_custom(rust_shared_modules::events::AgentEvent {
+            event: "mission.completed".to_string(),
+            source: "MissionDeductor".to_string(),
+            task_id: Some(base_id.clone()),
+            agent_name: None,
+            task_type: Some("mission".to_string()),
+            success: Some(all_succeeded),
+            execution_time_ms: Some(started.elapsed().as_millis() as u64),
+            wall_time_ms: Some(started.elapsed().as_millis() as u64),
+            repo: None,
+            payload: serde_json::json!({
+                "mission": mission.name,
+                "mode": if use_deduce { "deduced" } else { "explicit" },
+                "agent_combo": agent_combo,
+                "parallel": parallel,
+                "steps": total,
+                "succeeded": succeeded,
+            }),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        });
 
         serde_json::json!({
             "success": all_succeeded,
@@ -765,6 +904,7 @@ mod tests {
             deduce_parameters: None,
             steps: vec![],
             acceptance: vec![],
+            parallel: false,
         };
         let (steps, deduction) = deduce_steps(&mission, &None, "test-mission");
         assert!(!steps.is_empty(), "deduction should select agents");
@@ -788,6 +928,36 @@ mod tests {
         let _ = scored;
     }
 
+    fn step(agent: Option<&str>) -> PipelineStepRequest {
+        PipelineStepRequest {
+            task_id: None,
+            agent_name: agent.map(str::to_string),
+            task_type: None,
+            task: None,
+            parameters: None,
+            context: None,
+            required_capability: None,
+        }
+    }
+
+    #[test]
+    fn parallel_groups_respect_scope_and_unknowns() {
+        // SecurityAgent+SecurityTestAgent = read_only (grupo),
+        // PatchAgent = workspace_write (otro), agente desconocido nunca
+        // se paraleliza, y dos read_only separados por un write no se
+        // reagrupan.
+        let steps = vec![
+            step(Some("SecurityAgent")),
+            step(Some("SecurityTestAgent")),
+            step(Some("PatchAgent")),
+            step(Some("AgenteInventado")),
+            step(Some("RepoInspectorAgent")),
+            step(Some("ContextAgent")),
+        ];
+        let groups = group_steps_for_parallel(&steps);
+        assert_eq!(groups, vec![vec![0, 1], vec![2], vec![3], vec![4, 5]]);
+    }
+
     #[test]
     fn scope_ordering_puts_read_only_first() {
         let mission = MissionFile {
@@ -802,6 +972,7 @@ mod tests {
             deduce_parameters: None,
             steps: vec![],
             acceptance: vec![],
+            parallel: false,
         };
         let (steps, _) = deduce_steps(&mission, &None, "t2");
         let ranks: Vec<u8> = steps

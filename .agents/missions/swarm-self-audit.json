@@ -7,12 +7,17 @@
   "auto_execute": true,
   "stop_on_failure": false,
   "deduce_parameters": {
-    "DocFreshnessAgent": { "mode": "full" },
-    "WiringAuditAgent": { "section": "summary" },
+    "DocFreshnessAgent": {
+      "mode": "full"
+    },
+    "WiringAuditAgent": {
+      "section": "summary"
+    },
     "ObservabilityAgent": {}
   },
   "acceptance": [
     "Todos los agentes deducidos reportan success",
     "La deducción queda registrada con rationale auditable en la respuesta"
-  ]
+  ],
+  "parallel": true
 }

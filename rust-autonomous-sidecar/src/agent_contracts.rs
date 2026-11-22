@@ -197,6 +197,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
     },
     AgentContract {
+        agent: "DiffReviewAgent",
+        purpose: "Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent (dead-code analyzer) no cubre.",
+        task_types: &["code_review", "diff_review", "review_changes", "pr_review"],
+        inputs: &["files (array, paths relativos)", "diff (string literal)", "range (default HEAD)", "instruction", "max_diff_bytes (default 48KB)", "model (override Ollama)"],
+        outputs: &["verdict (approve|changes_requested|comment)", "issues[]", "summary", "raw_review", "diff_bytes"],
+        limits: &[
+            "Requiere Ollama vivo (:11434); timeout 300s — diffs grandes pueden excederlo en CPU (acotar files/max_diff_bytes o usar parameters.model más liviano)",
+            "Review con LLM local 7B: útil como segunda opinión, puede alucinar issues — verificar antes de actuar",
+            "Read-only: nunca modifica archivos",
+        ],
+        write_scope: "read_only",
+        fallback: Some("Revisión manual / SemanticReviewAgent para dead-code (rol distinto)"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
         agent: "DocFreshnessAgent",
         purpose: "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
         task_types: &["doc_freshness", "docs_audit", "stale_docs", "doc_drift", "docs_outdated", "documentation_freshness", "learnings_dormant", "forgotten_learnings", "knowledge_resurface", "agents_md"],
