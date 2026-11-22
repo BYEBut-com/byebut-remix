@@ -29,8 +29,8 @@ export default function AboutPage() {
             </p>
             <p className="text-slate-600 leading-relaxed mb-6">
               Decidimos crear algo diferente: una herramienta que respetara la privacidad familiar
-              mientras proporcionara control efectivo sobre el tiempo de pantalla. Hoy, miles de
-              familias usan ByeBut para:
+              mientras proporcionara control efectivo sobre el tiempo de pantalla. Con ByeBut, las
+              familias pueden:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
               <li>Proteger a menores de contenido inapropiado sin vigilancia invasiva</li>

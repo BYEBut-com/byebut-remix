@@ -71,35 +71,6 @@ export const enterpriseConfig = {
     { shortLabel: 'Tus', fullLabel: 'Datos, Tu Control' },
     { shortLabel: 'Flex', fullLabel: 'Cloud u On-Prem' },
   ],
-  roiCalculator: {
-    inputs: {
-      employees: {
-        label: 'Número de empleados',
-        type: 'number',
-        defaultValue: 100,
-        min: 10,
-        max: 10000,
-      },
-      productivityLoss: {
-        label: 'Pérdida de productividad actual (%)',
-        type: 'number',
-        defaultValue: 25,
-        min: 0,
-        max: 100,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const employees = values.employees || 100;
-      const productivityLoss = (values.productivityLoss || 25) / 100;
-      const salaryPerEmployee = 60000; // Salario promedio
-      const savings = employees * salaryPerEmployee * productivityLoss * 0.3; // 30% mejora
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

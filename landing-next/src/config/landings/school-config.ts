@@ -76,36 +76,6 @@ export const schoolConfig = {
     { shortLabel: 'Datos', fullLabel: 'Seguros' },
     { shortLabel: 'Privaci', fullLabel: 'dad' },
   ],
-  roiCalculator: {
-    inputs: {
-      students: {
-        label: 'Número de estudiantes',
-        type: 'number',
-        defaultValue: 500,
-        min: 50,
-        max: 10000,
-      },
-      currentPerformance: {
-        label: 'Rendimiento actual (1-10)',
-        type: 'number',
-        defaultValue: 6,
-        min: 1,
-        max: 10,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const students = values.students || 500;
-      const currentPerformance = values.currentPerformance || 6;
-      const performanceGain = (10 - currentPerformance) * 0.2; // 20% mejora por punto
-      const costPerStudentPerYear = 10000; // Costo promedio de educación
-      const savings = students * costPerStudentPerYear * performanceGain;
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

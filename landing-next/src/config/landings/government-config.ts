@@ -77,36 +77,6 @@ export const governmentConfig = {
     { shortLabel: 'Traz', fullLabel: 'abilidad' },
     { shortLabel: 'Contro', fullLabel: 'les Configurables' },
   ],
-  roiCalculator: {
-    inputs: {
-      employees: {
-        label: 'Número de funcionarios públicos',
-        type: 'number',
-        defaultValue: 100,
-        min: 10,
-        max: 10000,
-      },
-      efficiency: {
-        label: 'Eficiencia actual (1-10)',
-        type: 'number',
-        defaultValue: 6,
-        min: 1,
-        max: 10,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const employees = values.employees || 100;
-      const efficiency = values.efficiency || 6;
-      const efficiencyGain = (10 - efficiency) * 0.15; // 15% mejora por punto
-      const salaryPerEmployee = 40000; // Salario promedio
-      const savings = employees * salaryPerEmployee * efficiencyGain;
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

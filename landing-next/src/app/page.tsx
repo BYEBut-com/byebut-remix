@@ -85,7 +85,6 @@ export const metadata: Metadata = {
     canonical: 'https://byebut.com',
     languages: {
       'es-ES': 'https://byebut.com',
-      'en-US': 'https://byebut.com/en',
     },
   },
   verification: {

@@ -79,35 +79,6 @@ export const healthcareConfig = {
     { shortLabel: 'Tus', fullLabel: 'Servidores, Tus Datos' },
     { shortLabel: 'Privaci', fullLabel: 'dad por Diseño' },
   ],
-  roiCalculator: {
-    inputs: {
-      professionals: {
-        label: 'Número de profesionales de salud',
-        type: 'number',
-        defaultValue: 50,
-        min: 10,
-        max: 1000,
-      },
-      burnoutRate: {
-        label: 'Tasa de burnout actual (%)',
-        type: 'number',
-        defaultValue: 25,
-        min: 0,
-        max: 100,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const professionals = values.professionals || 50;
-      const burnoutRate = (values.burnoutRate || 25) / 100;
-      const burnoutCostPerProfessional = 50000; // Costo promedio de burnout
-      const savings = professionals * burnoutRate * burnoutCostPerProfessional * 0.3; // 30% reducción
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

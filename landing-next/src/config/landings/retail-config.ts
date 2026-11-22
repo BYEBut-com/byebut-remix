@@ -77,35 +77,6 @@ export const retailConfig = {
     { shortLabel: 'Equipos', fullLabel: 'Saludables' },
     { shortLabel: 'Consumo', fullLabel: 'Medido' },
   ],
-  roiCalculator: {
-    inputs: {
-      employees: {
-        label: 'Número de empleados retail',
-        type: 'number',
-        defaultValue: 100,
-        min: 10,
-        max: 5000,
-      },
-      turnoverRate: {
-        label: 'Tasa de turnover actual (%)',
-        type: 'number',
-        defaultValue: 60,
-        min: 0,
-        max: 100,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const employees = values.employees || 100;
-      const turnoverRate = (values.turnoverRate || 60) / 100;
-      const turnoverCostPerEmployee = 35000; // Costo promedio de turnover retail
-      const savings = employees * turnoverRate * turnoverCostPerEmployee * 0.25; // 25% reducción
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

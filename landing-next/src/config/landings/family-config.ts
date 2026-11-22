@@ -67,38 +67,6 @@ export const familyConfig = {
     { shortLabel: 'Recom', fullLabel: 'pensado por IA' },
     { shortLabel: 'Familia', fullLabel: 'Primero' },
   ],
-  roiCalculator: {
-    inputs: {
-      children: {
-        label: 'Número de hijos',
-        type: 'number',
-        defaultValue: 2,
-        min: 1,
-        max: 10,
-      },
-      screenTime: {
-        label: 'Tiempo de pantalla actual (horas/día)',
-        type: 'number',
-        defaultValue: 5,
-        min: 1,
-        max: 12,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const children = values.children || 2;
-      const screenTime = values.screenTime || 5;
-      const reduction = 0.3; // 30% reducción promedio
-      const hoursSavedPerDay = children * screenTime * reduction;
-      const hoursSavedPerYear = hoursSavedPerDay * 365;
-      const qualityTimeValue = 50; // Valor en USD por hora de calidad
-      const savings = hoursSavedPerYear * qualityTimeValue;
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

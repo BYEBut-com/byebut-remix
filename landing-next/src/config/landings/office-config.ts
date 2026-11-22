@@ -75,35 +75,6 @@ export const officeConfig = {
     { shortLabel: 'Equipos', fullLabel: 'Saludables' },
     { shortLabel: 'Work-Life', fullLabel: 'Balance' },
   ],
-  roiCalculator: {
-    inputs: {
-      employees: {
-        label: 'Número de empleados office',
-        type: 'number',
-        defaultValue: 50,
-        min: 10,
-        max: 1000,
-      },
-      productivityLoss: {
-        label: 'Pérdida de productividad actual (%)',
-        type: 'number',
-        defaultValue: 25,
-        min: 0,
-        max: 100,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const employees = values.employees || 50;
-      const productivityLoss = (values.productivityLoss || 25) / 100;
-      const salaryPerEmployee = 60000; // Salario promedio office
-      const savings = employees * salaryPerEmployee * productivityLoss * 0.25; // 25% mejora
-      return {
-        savings: Math.round(savings),
-        unit: 'USD',
-        timeframe: 'anual',
-      };
-    },
-  },
   pricing: {
     tiers: CORPORATE_TIERS.filter((t) => t.monthlyPerSeatUSD > 0 || t.label === 'Custom').map(
       (t) => ({

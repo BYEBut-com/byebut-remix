@@ -77,47 +77,6 @@ export const casinoConfig = {
     { shortLabel: 'Costos', fullLabel: 'Por consumo' },
     { shortLabel: 'ESG', fullLabel: 'Reportes' },
   ],
-  roiCalculator: {
-    inputs: {
-      displays: {
-        label: 'Número de displays 4K',
-        type: 'number',
-        defaultValue: 100,
-        min: 10,
-        max: 1000,
-      },
-      hoursPerDay: {
-        label: 'Horas de operación/día',
-        type: 'number',
-        defaultValue: 18,
-        min: 1,
-        max: 24,
-      },
-    },
-    calculate: (values: Record<string, number>) => {
-      const displays = values.displays || 100;
-      const hoursPerDay = values.hoursPerDay || 18;
-      const wattsPerDisplay = 175; // Promedio display 4K
-      const costPerKwh = 0.15; // Costo promedio energía
-      const daysPerYear = 365;
-      // Escenario estimado al piso del modelo pay-per-savings (30% —
-      // PERFORMANCE_PRICING.casino.minimumSavingsGuarantee en @byebut/pricing).
-      // No es una promesa de resultado: es el piso contractual de facturación.
-      const energySavingsPercent = 0.3;
-
-      const totalKwhPerYear = (displays * wattsPerDisplay * hoursPerDay * daysPerYear) / 1000;
-      const energySavingsKwh = totalKwhPerYear * energySavingsPercent;
-      const costSavings = energySavingsKwh * costPerKwh;
-      const co2SavingsKg = energySavingsKwh * 0.5; // 0.5 kg CO2 por kWh
-
-      return {
-        savings: Math.round(costSavings),
-        unit: 'USD',
-        timeframe: 'anual',
-        co2Savings: Math.round(co2SavingsKg),
-      };
-    },
-  },
   pricing: {
     tiers: [
       {

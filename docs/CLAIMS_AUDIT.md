@@ -114,11 +114,11 @@ Landings verticales usan `landing-next/src/config/landings/*-config.ts` con prec
 - [x] `SocialProofReal.tsx`: heroText "AHORRO 40%"/"TURNOVER -25%"/"PRODUCTIVIDAD +30%" → etiquetas cualitativas; pill "Open Source" → "API documentada"; "soberanía garantizada"/"cumplimiento verificado" suavizados.
 - [x] `TrustBuilders.tsx`: "Ahorro Garantizado 30-40%" → "Pago por Resultado"; turnover/meeting-analytics → bienestar/carga.
 - [x] `tech-startups`: sección "Resultados Comprobados" → "Qué podés medir con ByeBut" (capacidades reales, sin números inventados); hero sin 35%/25%; "cumplimiento garantizado" → "control de acceso y auditoría".
-- [x] Casino/schools: "Ahorro Garantizado/Certificado 30-40%" → modelo pay-per-savings + "medición en desarrollo"; roiCalculator casino ahora usa el piso del SSOT (30%) con comentario de escenario estimado.
+- [x] Casino/schools: "Ahorro Garantizado/Certificado 30-40%" → modelo pay-per-savings + "medición en desarrollo".
 - [x] `healthcare-config`: claims HIPAA/"<1ms"/"sub-milisegundo" → privacidad por diseño y alertas tempranas.
 - [x] `trustBenefits` de todos los configs: porcentajes inventados (99.5% SLA, +30%, +25%, COPPA Compliant, Compliance Garantizado) → etiquetas cualitativas.
 - [x] `BenefitsPremium.tsx` eyebrow "VENTAJA REAL & VERIFICADA" → copy cualitativo.
 - [ ] Integraciones POS/Slack/Teams/LMS → eliminadas de los tiers de pricing (ya no aparecen); claims residuales en textos de solución de configs por revisar en próxima pasada.
-- [ ] `about` "miles de familias" → pendiente.
-- [ ] Idiomas alternates sin rutas `/en` → pendiente.
-- [ ] ROI calculators de configs usan % de mejora hardcodeados (30%/25%) — son estimadores interactivos; evaluar agregar disclaimer "escenario" en la UI.
+- [x] `about` "miles de familias" → "Con ByeBut, las familias pueden:" (sin conteo inventado; criterio del usuario: nada de números de usuarios sin evidencia, el crecimiento se demuestra con usuarios reales).
+- [x] Idiomas alternates sin rutas `/en` → `en-US` eliminado de `page.tsx` (no existe ruta `/en`); queda solo `es-ES`.
+- [x] ROI calculators de los 8 `*-config.ts` → **eliminados por completo** (`roiCalculator` removido de family/school/healthcare/enterprise/retail/casino/government/office). Usaban constantes inventadas (30% reducción, $50/hora) y no aportaban valor verificable; el template ya no los renderiza.
