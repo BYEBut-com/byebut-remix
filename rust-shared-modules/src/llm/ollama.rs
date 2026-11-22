@@ -399,8 +399,22 @@ impl OllamaClient {
         k: usize,
         max_tokens: usize,
     ) -> Result<String, String> {
+        self.generate_with_rag_for(dataset, query, k, max_tokens, None)
+            .await
+    }
+
+    /// Igual que `generate_with_rag` pero etiqueta el agente caller en
+    /// rag_usage.jsonl (correlación conocimiento↔outcome por agente).
+    pub async fn generate_with_rag_for(
+        &self,
+        dataset: &crate::llm::canonical_rag::CanonicalDataset,
+        query: &str,
+        k: usize,
+        max_tokens: usize,
+        caller: Option<&str>,
+    ) -> Result<String, String> {
         let examples = dataset.retrieve(query, k);
-        let few_shot = dataset.format_few_shot(&examples);
+        let few_shot = dataset.format_few_shot_for(&examples, caller);
         let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         self.generate_with_system(
             crate::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
@@ -442,6 +456,19 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         k: usize,
         max_tokens: usize,
     ) -> Result<String, String> {
+        self.generate_with_rag_semantic_for(dataset, query, k, max_tokens, None)
+            .await
+    }
+
+    /// Variante con caller para rag_usage.jsonl (ver `generate_with_rag_for`).
+    pub async fn generate_with_rag_semantic_for(
+        &self,
+        dataset: &crate::llm::canonical_rag::CanonicalDataset,
+        query: &str,
+        k: usize,
+        max_tokens: usize,
+        caller: Option<&str>,
+    ) -> Result<String, String> {
         use crate::llm::canonical_rag as rag;
         let embed_model = std::env::var("BYEBUT_EMBED_MODEL")
             .unwrap_or_else(|_| "nomic-embed-text".to_string());
@@ -460,7 +487,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         .and_then(|mut v| v.pop());
 
         let examples = dataset.retrieve_hybrid(query, k, qv.as_deref());
-        let few_shot = dataset.format_few_shot(&examples);
+        let few_shot = dataset.format_few_shot_for(&examples, caller);
         let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         self.generate_with_system(
             rag::BYEBUT_SYSTEM_PROMPT,

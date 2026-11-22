@@ -68,8 +68,19 @@ async fn main() -> std::io::Result<()> {
         cfg: cfg.clone(),
         pool,
         fusion: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        // Timeout del cliente HTTP hacia los runners llama-server.
+        // Generaciones largas en CPU (prompts RAG grandes) superan los 600s
+        // por defecto y morían con "error sending request" — los agentes
+        // del swarm lo reportaban como fallo de generación LLM.
+        // BYEBUT_LLM_REQUEST_TIMEOUT_SECS lo hace configurable.
         http: reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(600))
+            .timeout(std::time::Duration::from_secs(
+                std::env::var("BYEBUT_LLM_REQUEST_TIMEOUT_SECS")
+                    .ok()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .filter(|v| *v > 0)
+                    .unwrap_or(600),
+            ))
             .build()
             .unwrap_or_default(),
         started: Instant::now(),

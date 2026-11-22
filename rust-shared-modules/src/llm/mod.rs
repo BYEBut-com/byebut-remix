@@ -6,6 +6,8 @@
 pub mod canonical_rag;
 pub mod external;
 pub mod ollama;
+#[cfg(feature = "sqlite")]
+pub mod semantic_store;
 
 pub use canonical_rag::{CanonicalDataset, CanonicalExample, BYEBUT_SYSTEM_PROMPT};
 pub use external::ExternalLlmClient;

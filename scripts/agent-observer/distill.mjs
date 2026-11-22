@@ -31,6 +31,11 @@ const MODEL = process.env.OBSERVER_MODEL || 'byebut-mistral:latest';
 // Override with DISTILL_TIMEOUT_MS; use OBSERVER_MODEL=qwen2.5:1.5b-instruct
 // for a much faster (lower quality) drain.
 const DISTILL_TIMEOUT_MS = parseInt(process.env.DISTILL_TIMEOUT_MS || '360000', 10);
+// Gate opcional: DISTILL_SCORE_GATE=on → cada learning se puntúa contra
+// POST :8087/api/v1/predictions/distill/score y los "skip" no entran a la
+// battery (fail-open: si el sidecar no responde, se escribe igual).
+const SCORE_GATE = (process.env.DISTILL_SCORE_GATE || '').toLowerCase() === 'on';
+const PREDICTION_SIDECAR = process.env.PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 
 const DOMAINS = new Set([
   'Technology', 'Business', 'Product', 'Autonomous', 'Prediction', 'Media',
@@ -126,6 +131,38 @@ function existingQueries() {
   return set;
 }
 
+function loadSidecarKey() {
+  if (process.env.SIDECAR_API_KEY) return process.env.SIDECAR_API_KEY;
+  try {
+    const env = readFileSync(join(ROOT, '.env'), 'utf8');
+    const m = env.match(/^SIDECAR_API_KEY=(.+)$/m);
+    return m ? m[1].trim() : null;
+  } catch { return null; }
+}
+
+/// Score gate: devuelve true si el learning debe escribirse.
+/// decision "skip" → false; "review"/"distill"/error → true (fail-open).
+async function scoreAllows(l) {
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const key = loadSidecarKey();
+    if (key) headers['X-Sidecar-Key'] = key;
+    const res = await fetch(`${PREDICTION_SIDECAR}/api/v1/predictions/distill/score`, {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        domain: `session:${String(l.domain || 'General').toLowerCase()}`,
+        query: l.input?.query || '',
+        summary: l.expected_output || '',
+        confidence: l.confidence ?? 0.55,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return true;
+    const data = await res.json();
+    return data.decision !== 'skip';
+  } catch { return true; }
+}
+
 async function distillBatch(events) {
   // events: [{record}]
   const transcript = events.map((e) => summarize(e.record)).join('\n');
@@ -173,14 +210,15 @@ ${transcript.slice(0, 16000)}`;
     seen.add(key);
     let domain = String(item?.domain ?? 'General');
     if (!DOMAINS.has(domain)) domain = 'General';
+    const dedup = `scribe-${createHash('sha1').update(key).digest('hex').slice(0, 12)}`;
     out.push({
-      task_id: `scribe-${createHash('sha1').update(key).digest('hex').slice(0, 12)}`,
+      task_id: dedup,
       domain,
       input: { query, context: { source: 'devin_session_observer' } },
       expected_output: output,
       confidence: 0.55,
       source: 'agent:llm_distilled',
-      metadata: { verification: 'llm_inferred' },
+      metadata: { verification: 'llm_inferred', dedup_key: dedup, type: 'session_learning' },
     });
   }
   return out;
@@ -211,6 +249,7 @@ async function runOnce() {
       const learnings = await distillBatch(events);
       let sessionLearnings = 0;
       for (const l of learnings) {
+        if (SCORE_GATE && !(await scoreAllows(l))) continue;
         appendFileSync(OUT_FILE, JSON.stringify(l) + '\n');
         written++;
         sessionLearnings++;
