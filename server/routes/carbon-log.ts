@@ -18,7 +18,9 @@ import { verifyDeviceJWTMiddleware } from '../lib/device-jwt';
 import { calculateCarbonSaved } from '../services/carbonCalculator';
 import { logger } from '../services/logger';
 import { broadcastEvent } from './broadcast.js';
+import { calculateMerkleHash, type Region } from './esg.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import crypto from 'crypto';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -56,110 +58,6 @@ const CarbonLogBodySchema = z.object({
 
 type CarbonLogBody = z.infer<typeof CarbonLogBodySchema>;
 
-// ── Period helpers ────────────────────────────────────────────────────────────
-
-function periodBounds(
-  periodType: 'daily' | 'weekly' | 'monthly' | 'yearly',
-  date: Date
-): { start: string; end: string } {
-  const d = new Date(date);
-
-  if (periodType === 'daily') {
-    d.setUTCHours(0, 0, 0, 0);
-    const start = d.toISOString();
-    d.setUTCDate(d.getUTCDate() + 1);
-    return { start, end: d.toISOString() };
-  }
-
-  if (periodType === 'weekly') {
-    // week starts on Monday
-    const day = d.getUTCDay(); // 0=Sun
-    const diff = day === 0 ? -6 : 1 - day;
-    d.setUTCDate(d.getUTCDate() + diff);
-    d.setUTCHours(0, 0, 0, 0);
-    const start = d.toISOString();
-    d.setUTCDate(d.getUTCDate() + 7);
-    return { start, end: d.toISOString() };
-  }
-
-  if (periodType === 'monthly') {
-    d.setUTCDate(1);
-    d.setUTCHours(0, 0, 0, 0);
-    const start = d.toISOString();
-    d.setUTCMonth(d.getUTCMonth() + 1);
-    return { start, end: d.toISOString() };
-  }
-
-  // yearly
-  d.setUTCMonth(0, 1);
-  d.setUTCHours(0, 0, 0, 0);
-  const start = d.toISOString();
-  d.setUTCFullYear(d.getUTCFullYear() + 1);
-  return { start, end: d.toISOString() };
-}
-
-// ── WebSocket broadcast (fire-and-forget) ─────────────────────────────────────
-
-// NOTE: Now using the broadcastEvent helper from broadcast.ts
-// See imports at top of file
-
-// ── Carbon stats upsert ───────────────────────────────────────────────────────
-
-async function upsertCarbonStat(
-  accountId: string,
-  deviceId: string,
-  memberId: string | null,
-  activityType: string,
-  co2SavedKg: number,
-  durationSeconds: number,
-  periodType: 'daily' | 'weekly' | 'monthly' | 'yearly',
-  loggedAt: Date
-): Promise<void> {
-  const { start, end } = periodBounds(periodType, loggedAt);
-
-  // Fetch existing stat for this period (if any)
-  const { data: existing } = await supabaseAdmin
-    .from('carbon_stats')
-    .select('id, total_co2_saved_kg, total_duration_seconds, activity_breakdown')
-    .eq('account_id', accountId)
-    .eq('device_id', deviceId)
-    .eq('period_type', periodType)
-    .eq('period_start', start)
-    .is('member_id', memberId)
-    .maybeSingle();
-
-  if (existing) {
-    // Merge activity_breakdown
-    const breakdown: Record<string, number> =
-      (existing.activity_breakdown as Record<string, number>) || {};
-    breakdown[activityType] = (breakdown[activityType] || 0) + co2SavedKg;
-
-    await supabaseAdmin
-      .from('carbon_stats')
-      .update({
-        total_co2_saved_kg: Number(existing.total_co2_saved_kg) + co2SavedKg,
-        total_duration_seconds: Number(existing.total_duration_seconds) + durationSeconds,
-        activity_breakdown: breakdown,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', existing.id);
-  } else {
-    const breakdown: Record<string, number> = { [activityType]: co2SavedKg };
-
-    await supabaseAdmin.from('carbon_stats').insert({
-      account_id: accountId,
-      device_id: deviceId,
-      member_id: memberId,
-      period_type: periodType,
-      period_start: start,
-      period_end: end,
-      total_co2_saved_kg: co2SavedKg,
-      total_duration_seconds: durationSeconds,
-      activity_breakdown: breakdown,
-    });
-  }
-}
-
 // ── Router ───────────────────────────────────────────────────────────────────
 
 const router = Router();
@@ -196,7 +94,10 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
 
   const body: CarbonLogBody = parseResult.data;
   const deviceAuth = req.deviceAuth; // set by verifyDeviceJWTMiddleware
-  if (!deviceAuth || !deviceAuth.account_id) {
+  // Device JWTs from enrollment carry user_id; account_id is optional (family MVP).
+  // Live carbon_logs schema keys rows by user_id.
+  const accountId: string | undefined = deviceAuth?.account_id ?? deviceAuth?.user_id;
+  if (!deviceAuth || !accountId) {
     return res.status(401).json({
       error: 'Unauthorized',
       message: 'Device authentication with account required',
@@ -214,7 +115,6 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
     });
   }
 
-  const accountId: string = deviceAuth.account_id;
   logger.debug(
     `Carbon log: device=${body.device_id} account=${accountId} activity=${body.activity_type} duration=${body.duration_seconds}s`
   );
@@ -257,17 +157,28 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
     const memberId: string | null = deviceRow.assigned_member_id ?? null;
 
     // ── 5. Insert carbon_logs record ────────────────────────────────────────
+    // Live schema: user_id, device_id, co2_grams, duration_seconds, metadata, org_id, created_at
+    const { data: orgRow } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .eq('owner_user_id', accountId)
+      .maybeSingle();
+
     const { data: logRecord, error: logError } = await supabaseAdmin
       .from('carbon_logs')
       .insert({
-        account_id: accountId,
-        device_id: body.device_id,
-        member_id: memberId,
-        activity_type: body.activity_type,
-        co2_saved_kg: carbonResult.co2_saved_kg,
+        user_id: accountId,
+        org_id: orgRow?.id ?? null,
+        device_id: deviceRow.id, // carbon_logs.device_id is uuid → devices_unified.id
+        co2_grams: Math.round(carbonResult.co2_saved_kg * 1000 * 1000) / 1000, // kg→g, 3 decimals
         duration_seconds: body.duration_seconds,
-        calculation_factors: carbonResult.calculation_factors,
-        logged_at: loggedAt.toISOString(),
+        metadata: {
+          device_ref: body.device_id,
+          activity_type: body.activity_type,
+          member_id: memberId,
+          logged_at: loggedAt.toISOString(),
+          calculation_factors: carbonResult.calculation_factors,
+        },
       })
       .select('id')
       .single();
@@ -282,60 +193,9 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
 
     logger.debug(`✓ carbon_logs inserted: ${logRecord.id}`);
 
-    // ── 6. Upsert carbon_stats for all four period granularities ────────────
-    await Promise.all(
-      (['daily', 'weekly', 'monthly', 'yearly'] as const).map((period) =>
-        upsertCarbonStat(
-          accountId,
-          body.device_id,
-          memberId,
-          body.activity_type,
-          carbonResult.co2_saved_kg,
-          body.duration_seconds,
-          period,
-          loggedAt
-        ).catch((err) =>
-          logger.warn(`carbon_stats upsert failed (${period}):`, { error: String(err) })
-        )
-      )
-    );
-
-    // ── 7. Award eco_points ─────────────────────────────────────────────────
+    // ── 6. Award eco_points (in-memory count only — eco_points_transactions
+    // table does not exist in the live schema yet) ────────────────────────────
     const ecoPointsAwarded = Math.floor(carbonResult.co2_saved_kg * ECO_POINTS_PER_KG);
-
-    if (ecoPointsAwarded > 0 && memberId) {
-      // Get current balance for the member
-      const { data: lastTx } = await supabaseAdmin
-        .from('eco_points_transactions')
-        .select('balance_after')
-        .eq('member_id', memberId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      const currentBalance: number = lastTx?.balance_after ?? 0;
-
-      const { error: pointsError } = await supabaseAdmin.from('eco_points_transactions').insert({
-        account_id: accountId,
-        member_id: memberId,
-        transaction_type: 'earned_carbon',
-        points: ecoPointsAwarded,
-        balance_after: currentBalance + ecoPointsAwarded,
-        description: `CO₂ saved: ${carbonResult.co2_saved_kg.toFixed(6)} kg (${body.activity_type})`,
-        metadata: {
-          co2_kg: carbonResult.co2_saved_kg,
-          activity_type: body.activity_type,
-          carbon_log_id: logRecord.id,
-        },
-      });
-
-      if (pointsError) {
-        // Non-critical: log but don't fail the request
-        logger.warn('eco_points_transactions insert failed:', { error: String(pointsError) });
-      } else {
-        logger.debug(`✓ eco_points awarded: ${ecoPointsAwarded} to member=${memberId}`);
-      }
-    }
 
     // ── 8. Broadcast CarbonUpdate via WebSocket (fire-and-forget) ───────────
     await broadcastEvent(accountId, 'CarbonUpdate', {
@@ -345,6 +205,12 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
       eco_points_awarded: ecoPointsAwarded,
       logged_at: loggedAt.toISOString(),
     });
+
+    // ── 8b. Auto-issue ESG certificate anchor when lifetime telemetry
+    // crosses 1 kg CO₂ and the user has no valid certificate yet ────────────
+    maybeAutoIssueCertificate(accountId).catch((err) =>
+      logger.warn('auto-issue ESG certificate failed:', { error: String(err) })
+    );
 
     // ── 9. Respond ──────────────────────────────────────────────────────────
     logger.info(
@@ -423,10 +289,10 @@ router.get('/recommendations', async (req: AuthenticatedRequest, res: any) => {
 
     const { data: carbonLogs, error: logsError } = await supabaseAdmin
       .from('carbon_logs')
-      .select('id, activity_type, co2_saved_kg, duration_seconds')
-      .eq('account_id', accountId)
-      .gte('logged_at', startDate.toISOString())
-      .order('logged_at', { ascending: false });
+      .select('id, duration_seconds, co2_grams, metadata, created_at')
+      .eq('user_id', accountId)
+      .gte('created_at', startDate.toISOString())
+      .order('created_at', { ascending: false });
 
     if (logsError) {
       logger.error('Failed to fetch carbon logs for recommendations:', logsError);
@@ -440,7 +306,7 @@ router.get('/recommendations', async (req: AuthenticatedRequest, res: any) => {
     const { data: devices, error: devicesError } = await supabaseAdmin
       .from('devices_unified')
       .select('id, device_type')
-      .eq('account_id', accountId);
+      .or(`owner_id.eq.${accountId},account_id.eq.${accountId}`);
 
     if (devicesError) {
       logger.error('Failed to fetch devices for recommendations:', devicesError);
@@ -452,10 +318,10 @@ router.get('/recommendations', async (req: AuthenticatedRequest, res: any) => {
 
     // ── 3. Map carbon_logs to match the analyzer's expected format ────────────
     const analyzedLogs = (carbonLogs || []).map((log: any) => ({
-      activity_type: log.activity_type || 'efficient_usage',
+      activity_type: log.metadata?.activity_type || 'efficient_usage',
       device_type: 'computer', // Default; actual device_type should come from the logs
       duration_minutes: (log.duration_seconds || 0) / 60,
-      co2_saved_kg: log.co2_saved_kg || 0,
+      co2_saved_kg: (log.co2_grams || 0) / 1000,
     }));
 
     // ── 4. Analyze patterns using carbonCalculator ─────────────────────────────
@@ -498,5 +364,70 @@ router.get('/recommendations', async (req: AuthenticatedRequest, res: any) => {
     });
   }
 });
+
+// ── Auto-issuance ────────────────────────────────────────────────────────────
+
+/** Lifetime CO₂ (grams) required before auto-issuing the first ESG anchor. */
+const ESG_AUTOISSUE_THRESHOLD_G = 1000;
+
+/**
+ * Issues an esg_certificates anchor (merkle_root over the lifetime claim)
+ * once the user's accumulated telemetry crosses the threshold and they have
+ * no still-valid certificate. Fire-and-forget from POST /carbon/log.
+ */
+async function maybeAutoIssueCertificate(userId: string): Promise<void> {
+  const { data: logs, error: logsError } = await supabaseAdmin
+    .from('carbon_logs')
+    .select('co2_grams')
+    .eq('user_id', userId);
+  if (logsError) {
+    logger.warn('auto-issue: carbon_logs query failed', { error: logsError.message });
+    return;
+  }
+
+  const totalG = (logs ?? []).reduce((sum, r) => sum + Number(r.co2_grams ?? 0), 0);
+  if (totalG < ESG_AUTOISSUE_THRESHOLD_G) return;
+
+  const now = new Date();
+  const { data: existing } = await supabaseAdmin
+    .from('esg_certificates')
+    .select('id')
+    .eq('user_id', userId)
+    .gt('valid_until', now.toISOString())
+    .limit(1);
+  if (existing && existing.length > 0) return;
+
+  const merkleRoot = calculateMerkleHash({
+    user_id: userId,
+    period: 'lifetime',
+    region: 'global' as Region,
+    co2_claimed_g: totalG,
+    timestamp: now.toISOString(),
+    data_source: 'IPCC_2023_AR6_ByeBut',
+  });
+
+  const validUntil = new Date(now);
+  validUntil.setFullYear(validUntil.getFullYear() + 1);
+
+  const { data: orgRow } = await supabaseAdmin
+    .from('organizations')
+    .select('id')
+    .eq('owner_user_id', userId)
+    .maybeSingle();
+
+  const { error: insertError } = await supabaseAdmin.from('esg_certificates').insert({
+    user_id: userId,
+    org_id: orgRow?.id ?? null,
+    merkle_root: merkleRoot,
+    issued_at: now.toISOString(),
+    valid_until: validUntil.toISOString(),
+  });
+
+  if (insertError) {
+    logger.warn('auto-issue: esg_certificates insert failed', { error: insertError.message });
+    return;
+  }
+  logger.info(`✓ ESG certificate auto-issued: user=${userId} co2=${totalG}g`);
+}
 
 export default router;

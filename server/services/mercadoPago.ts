@@ -1936,7 +1936,27 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
   }
 
   try {
-    const payment = await paymentClient.get({ id: paymentId });
+    // FORCE_SIMULATION_MODE: MP no está configurado en local — el webhook de
+    // prueba trae los datos del pago en `event.simulation` (ver sandbox E2E en
+    // docs). Solo activo con FORCE_SIMULATION_MODE=true; en prod siempre pega
+    // a la API real de MP para no aprobar pagos sin verificar.
+    const sim = FORCE_SIMULATION
+      ? ((event as unknown as { simulation?: Record<string, unknown> }).simulation ?? {})
+      : null;
+    const payment = sim
+      ? {
+          id: paymentId,
+          status: (sim.status as string) || 'approved',
+          external_reference: (sim.external_reference as string) || '',
+          transaction_amount: Number(sim.transaction_amount ?? 0),
+          currency_id: (sim.currency_id as string) || 'USD',
+          payer: { email: (sim.payer_email as string) || '' },
+          payment_method_id: (sim.payment_method_id as string) || 'sim',
+          point_of_interaction: {
+            transaction_data: { subscription_id: sim.subscription_id as string | undefined },
+          },
+        }
+      : await paymentClient.get({ id: paymentId });
 
     const record: PaymentRecord = {
       id: payment.id?.toString() || paymentId,
@@ -2022,6 +2042,90 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       return { handled: true, action: 'fcsub_payment_processed', payment: record };
     }
 
+    // Carbon marketplace purchases ("cbc_<orderId>") — sandbox settlement:
+    // approved → completed (créditos registrados en carbon_orders).
+    // La entrega de créditos verificables/on-chain sigue siendo un paso aparte.
+    const cbcRef = /^cbc_([0-9a-f-]{36})$/i.exec(record.externalReference || '');
+    if (cbcRef) {
+      const orderId = cbcRef[1];
+      try {
+        let status: 'completed' | 'failed' | 'cancelled' | null = null;
+        if (record.status === 'approved') status = 'completed';
+        else if (record.status === 'refunded' || record.status === 'cancelled')
+          status = 'cancelled';
+        else if (record.status === 'rejected') status = 'failed';
+
+        if (status) {
+          // Idempotente: solo actualiza si la orden sigue en pending.
+          const { data: updated, error: updErr } = await supabaseAdmin
+            .from('carbon_orders')
+            .update({ status })
+            .eq('id', orderId)
+            .eq('status', 'pending')
+            .select('id, status, credits_purchased');
+
+          if (updErr) {
+            console.error('[MercadoPago] carbon_orders update error:', updErr.message);
+          } else if (!updated || updated.length === 0) {
+            console.log(
+              `[MercadoPago] carbon order ${orderId} already processed — idempotent skip`
+            );
+          } else {
+            console.log(
+              `[MercadoPago] ✅ carbon order ${orderId} → ${status} (${updated[0]?.credits_purchased} credits)`
+            );
+
+            // Fulfillment: si la orden se completó, descontar stock del listing.
+            // carbon_orders actúa como ledger de compras; el balance del buyer
+            // es SUM(credits_purchased) sobre órdenes completed.
+            if (status === 'completed') {
+              try {
+                const { data: orderRow } = await supabaseAdmin
+                  .from('carbon_orders')
+                  .select('listing_id, credits_purchased')
+                  .eq('id', orderId)
+                  .single();
+                if (orderRow?.listing_id) {
+                  const { data: listing } = await supabaseAdmin
+                    .from('carbon_listings')
+                    .select('credits_amount, status')
+                    .eq('id', orderRow.listing_id)
+                    .single();
+                  if (listing && listing.status === 'listed') {
+                    const { data: openOrders } = await supabaseAdmin
+                      .from('carbon_orders')
+                      .select('credits_purchased')
+                      .eq('listing_id', orderRow.listing_id)
+                      .in('status', ['pending', 'completed']);
+                    const reserved = (openOrders ?? []).reduce(
+                      (sum, o) => sum + Number(o.credits_purchased || 0),
+                      0
+                    );
+                    if (reserved >= Number(listing.credits_amount)) {
+                      await supabaseAdmin
+                        .from('carbon_listings')
+                        .update({ status: 'sold' })
+                        .eq('id', orderRow.listing_id)
+                        .eq('status', 'listed');
+                      console.log(
+                        `[MercadoPago] carbon listing ${orderRow.listing_id} → sold (reserved ${reserved}/${listing.credits_amount})`
+                      );
+                    }
+                  }
+                }
+              } catch (fulfillErr) {
+                // No bloquear el ack del webhook: la orden ya quedó completed.
+                console.error('[MercadoPago] carbon fulfillment warning:', fulfillErr);
+              }
+            }
+          }
+        }
+      } catch (cbcError) {
+        console.error('[MercadoPago] carbon order processing error:', cbcError);
+      }
+      return { handled: true, action: 'cbc_payment_processed', payment: record };
+    }
+
     // Handle different payment statuses
     switch (record.status) {
       case 'approved':
@@ -2086,7 +2190,7 @@ async function recordMercadoPagoBillingEntry(
     provider: 'mercadopago',
     customer_id:
       subscription?.user_id ??
-      record.payerEmail ??
+      (record.payerEmail || undefined) ??
       record.externalReference ??
       `mercadopago:${record.id}`,
     provider_reference_id: record.id,

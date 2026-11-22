@@ -45,7 +45,7 @@ const REGIONS = [
   'APAC',
   'global',
 ] as const;
-type Region = (typeof REGIONS)[number];
+export type Region = (typeof REGIONS)[number];
 
 function utcMonthStart(year: number, monthIndex: number): Date {
   const date = new Date(0);
@@ -57,7 +57,7 @@ function utcMonthStart(year: number, monthIndex: number): Date {
 /**
  * Merkle hash calculation for ESG certificate authenticity
  */
-function calculateMerkleHash(data: {
+export function calculateMerkleHash(data: {
   user_id: string;
   period: string;
   region: Region;
@@ -181,7 +181,7 @@ router.post(
     try {
       const { data: records, error } = await supabaseAdmin
         .from('carbon_logs')
-        .select('co2_reduced_grams, region, calculation_method, created_at')
+        .select('co2_grams, created_at')
         .eq('user_id', user_id)
         .gte('created_at', startDate.toISOString())
         .lt('created_at', endDate.toISOString());
@@ -197,8 +197,8 @@ router.post(
       // Sum up all CO2 savings (convert to grams)
       if (records) {
         for (const record of records) {
-          // Records might be in kg or g; assume grams from co2_reduced_grams
-          totalCo2G += record.co2_reduced_grams || 0;
+          // Live carbon_logs stores grams in co2_grams
+          totalCo2G += record.co2_grams || 0;
           sampledRecords++;
         }
       }
@@ -230,34 +230,41 @@ router.post(
     };
 
     const merkle_proof = calculateMerkleHash(merkleData);
-    const certificate_id = `ESG-${crypto.randomUUID()}`;
 
-    // Persist certificate in DB (optional, for audit trail)
+    // Persist certificate anchor in DB — live esg_certificates schema:
+    // id (uuid default), user_id, org_id, merkle_root, issued_at, valid_until, created_at.
+    // Claim payload (co2, period, region) is bound inside merkle_root.
+    let persistedCertificateId: string | null = null;
     try {
-      await supabaseAdmin
+      const { data: orgRow } = await supabaseAdmin
+        .from('organizations')
+        .select('id')
+        .eq('owner_user_id', user_id)
+        .maybeSingle();
+
+      const { data: certRow, error: insertError } = await supabaseAdmin
         .from('esg_certificates')
         .insert({
-          id: certificate_id,
           user_id,
-          co2_claimed_g: totalCo2G,
-          region,
-          period,
-          merkle_proof,
-          issued_date: now.toISOString(),
+          org_id: orgRow?.id ?? null,
+          merkle_root: merkle_proof,
+          issued_at: now.toISOString(),
           valid_until: validUntil.toISOString(),
-          data_sources: {
-            calculation: 'IPCC_2023_AR6',
-            grid_data: region === 'ES' ? 'ENTSOE' : region === 'US' ? 'EIA' : 'global_default',
-            device_standards: 'IEC_62301',
-          },
-          records_sampled: sampledRecords,
         })
-        .select()
+        .select('id')
         .single();
+
+      if (insertError) {
+        logger.warn(`ESG certificate DB insert warning: ${insertError.message}`);
+      } else {
+        persistedCertificateId = certRow?.id ?? null;
+      }
     } catch (insertError) {
       // Non-fatal: still return certificate even if DB insert fails
       logger.warn(`ESG certificate DB insert warning: ${String(insertError)}`);
     }
+
+    const certificate_id = persistedCertificateId ?? `ESG-${crypto.randomUUID()}`;
 
     return res.status(201).json({
       certificate_id,
@@ -596,24 +603,34 @@ router.get(
         }
       }
 
-      // Get carbon credentials (or use mock data in dev)
-      let credentials = null;
-      if (process.env.NODE_ENV === 'development') {
-        credentials = {
-          certification_level: 'silver',
-          co2_avoided_kg: 1250,
-        };
-      } else {
-        const { data: creds, error: credError } = await supabaseAdmin
-          .from('carbon_credentials')
-          .select('*')
-          .eq('organization_id', organizationId)
-          .single();
+      // Get carbon credentials (real data in all environments — no dev mock)
+      const { data: creds, error: credError } = await supabaseAdmin
+        .from('carbon_credentials')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .maybeSingle();
 
-        if (credError) {
-          logger.warn(`ESG score credentials error: ${credError.message}`);
+      if (credError) {
+        logger.warn(`ESG score credentials error: ${credError.message}`);
+      }
+      const credentials = creds;
+
+      // Real CO2 avoided: prefer credentials, else aggregate carbon_logs telemetry
+      // for the organization's owner (live schema: user_id + co2_grams).
+      let co2AvoidedKg = Number(credentials?.co2_avoided_kg ?? 0);
+      if (co2AvoidedKg <= 0) {
+        const { data: orgRow } = await supabaseAdmin
+          .from('organizations')
+          .select('owner_user_id')
+          .eq('id', organizationId)
+          .maybeSingle();
+        if (orgRow?.owner_user_id) {
+          const { data: logs } = await supabaseAdmin
+            .from('carbon_logs')
+            .select('co2_grams')
+            .eq('user_id', orgRow.owner_user_id);
+          co2AvoidedKg = (logs ?? []).reduce((sum, r) => sum + Number(r.co2_grams ?? 0), 0) / 1000;
         }
-        credentials = creds;
       }
 
       // Calculate ESG score based on credentials
@@ -655,9 +672,9 @@ router.get(
           governance = 60;
       }
 
-      // Adjust based on CO2 savings
-      if (credentials && credentials.co2_avoided_kg > 0) {
-        const co2Bonus = Math.min(10, credentials.co2_avoided_kg / 1000); // Max 10 points bonus
+      // Adjust based on CO2 savings (real telemetry or credentials)
+      if (co2AvoidedKg > 0) {
+        const co2Bonus = Math.min(10, co2AvoidedKg / 1000); // Max 10 points bonus
         score += co2Bonus;
         environmental += co2Bonus;
       }

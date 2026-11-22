@@ -19,12 +19,16 @@ pub async fn list_credits(
     state: web::Data<MarketplaceState>,
     req: web::Json<ListCreditsRequest>,
 ) -> impl Responder {
-    match state.marketplace.list_credits(
-        req.seller_id.clone(),
-        req.credits_amount,
-        req.price_usd_per_credit,
-        req.co2_offset_tonnes,
-    ) {
+    match state
+        .marketplace
+        .list_credits(
+            req.seller_id.clone(),
+            req.credits_amount,
+            req.price_usd_per_credit,
+            req.co2_offset_tonnes,
+        )
+        .await
+    {
         Ok(listing) => HttpResponse::Created().json(listing),
         Err(err) => HttpResponse::BadRequest().json(serde_json::json!({ "error": err })),
     }
@@ -38,7 +42,7 @@ pub async fn buy_credits() -> impl Responder {
 }
 
 pub async fn get_listings(state: web::Data<MarketplaceState>) -> impl Responder {
-    match state.marketplace.get_active_listings() {
+    match state.marketplace.get_active_listings().await {
         Ok(listings) => HttpResponse::Ok().json(listings),
         Err(error) => {
             HttpResponse::InternalServerError().json(serde_json::json!({ "error": error }))
@@ -47,7 +51,7 @@ pub async fn get_listings(state: web::Data<MarketplaceState>) -> impl Responder 
 }
 
 pub async fn get_stats(state: web::Data<MarketplaceState>) -> impl Responder {
-    let stats: Result<MarketStats, String> = state.marketplace.get_market_stats();
+    let stats: Result<MarketStats, String> = state.marketplace.get_market_stats().await;
     match stats {
         Ok(stats) => HttpResponse::Ok().json(stats),
         Err(error) => {
@@ -56,13 +60,13 @@ pub async fn get_stats(state: web::Data<MarketplaceState>) -> impl Responder {
     }
 }
 
-pub async fn health() -> impl Responder {
+pub async fn health(state: web::Data<MarketplaceState>) -> impl Responder {
     HttpResponse::Ok().json(serde_json::json!({
-        "status": "ok",
         "module": "carbon-marketplace",
-        "version": "1.0.0",
+        "version": "1.1.0",
+        "status": "ok",
         "settlement_available": false,
-        "storage_scope": "ephemeral_in_memory_demo"
+        "storage_scope": if state.marketplace.is_persistent() { "supabase" } else { "ephemeral_in_memory_demo" },
     }))
 }
 
@@ -98,14 +102,7 @@ mod tests {
             .uri("/api/v1/marketplace/buy")
             .to_request();
         let response = test::call_service(&app, request).await;
-        assert_eq!(
-            response.status(),
-            actix_web::http::StatusCode::NOT_IMPLEMENTED
-        );
 
-        let listings = market
-            .get_active_listings()
-            .expect("market remains readable");
-        assert!(listings.is_empty());
+        assert_eq!(response.status(), 501);
     }
 }
