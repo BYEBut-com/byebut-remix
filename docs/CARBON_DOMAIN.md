@@ -1,0 +1,123 @@
+# Dominio Carbono / Huella de CO2 — Referencia Canónica
+
+> Última revisión: 2026-11-23. Fuente de verdad: código en disco + este doc.
+
+## 1. Marco externo (estándares y mercado)
+
+### Contabilidad (cómo se mide)
+
+- **GHG Protocol Corporate Standard** — el estándar global de inventario de emisiones. Define **Scope 1** (directas, fuentes propias), **Scope 2** (energía comprada: electricidad, vapor) y **Scope 3** (15 categorías upstream/downstream). Scope 2 exige *dual reporting*: location-based (factor de red promedio) vs market-based (instrumentos contractuales).
+- **ISO 14064-1** — verificación de inventarios organizacionales GHG. **ISO 14067** — huella de carbono de producto (ciclo de vida). **ISO 14065** — acreditación de organismos de verificación. No existe "certificado ISO 14064" como tal: lo que se emite es un *statement de verificación* por período.
+- **PAS 2050 / GHG Protocol Product Standard** — huella de producto.
+
+### Mercado de créditos (cómo se monetiza)
+
+- **Voluntary Carbon Market (VCM)**: estándares dominantes **Verra VCS** (~1.2Gt reducidas) y **Gold Standard** (~348Mt). Otros: ClimateTrade, Puro.earth (CDR).
+- **Paris Agreement Art. 6**: 6.2 (acuerdos bilaterales entre países,.corresponding adjustments) y 6.4 (mecanismo centralizado, ya emitió primeros créditos en 2026). Protocolo Art. 6.2 de Singapur/GS/Verra (nov-2025) estandariza etiquetado y retiros.
+- **CBAM (UE)**: desde 2026 los importadores declaran emisiones embebidas; solo **precios de carbono explícitos y efectivamente pagados** deducen la obligación (ETS, impuestos — no offsets voluntarios; draft rule may-2026 limitaba offsets Art.6 al 10% de emisiones embebidas).
+- **Integridad**: créditos deben ser *real, verified, additional*; el retiro (retirement) es lo que evita doble conteo. Un NFT de carbono sin retiro registrado no compensa nada.
+
+## 2. Qué tenemos implementado (mapa real)
+
+### Medición
+
+| Pieza | Archivo | Estado |
+|---|---|---|
+| Cálculo CO2 por telemetría | `server/routes/co2.ts` → rustBridge → `co2_tracker.rs` | Real, fail-closed (503 si sidecar cae). Persiste en `carbon_metrics`. |
+| Factores de red por región | `co2_tracker.rs` `RegionalGridIntensity` | Latam/Europe/NorthAmerica/Global con factores fijos documentados (~0.45 kg/kWh global). |
+| Carbon logging por dispositivo | `server/routes/carbon-log.ts` | JWT de dispositivo, `carbonCalculator` (factores por actividad), `carbon_logs` con `co2_grams`, eco_points, auto-emisión de certificado ESG al cruzar 1kg + anclaje L1. |
+| Savings por uso | `carbonCredits.ts::calculateCarbonSavings` | `usage_logs` real (device_id/user_id). |
+
+### Créditos y balances
+
+- **`carbon_credentials`** = balance por organización: `total/available/verified/pending_credits`, `co2_avoided_kg`, `certification_level`, `last_verified_at`, `metadata`. OJO: la tabla también tiene columnas de provider (api keys) heredadas — están nullable y sin uso.
+- **`carbon_transactions`** — ledger de earn/spend con `status` (pending/completed).
+- **`carbon_nfts`** — certificados de créditos emitidos (`/api/carbon/credits/generate`), retirables (`/nft/:tokenId/retire`).
+- **`carbon_verifications`** — atestaciones con hash SHA-256 del snapshot + anclaje L1.
+- **`carbon_purchases`** — compras a registries externos (esquema real: amount_kg/price_usd/provider/certificate_url + credits_data/retirement_certificates).
+
+### Monetización
+
+- **Eco Points → Carbon Offset** (`dashboard/carbon-offset.ts`): compra de offsets con eco_points, certificado + NFT + anclaje L1 best-effort.
+- **Marketplace de créditos** (`carbonCredits.ts` + `marketplace_carbon.ts`): búsqueda en Verra/Gold Standard/ClimateTrade/Puro con API keys opcionales; retiro real si hay keys.
+- **NFTs de carbono** con `daily_yield`, `estimated_roi`, listings (`carbon_nft_listings`) — mercado secundario play-money.
+
+### Verificación y certificación
+
+- **Attestation propia** (`POST /api/carbon/verify`): snapshot de balances+transacciones → SHA-256 → `carbon_verifications` → anclaje en ByeBut Chain L1. Etiquetado honestamente `self_attestation`, `accredited:false`.
+- **ESG certificates** (`esg_certificates` + `esg.ts`): merkle_root sobre claim, auto-issue al llegar a 1kg CO2, anclaje L1.
+- **ESG reports** (`esg_reports`, `dashboardAnalytics`): columnas reales `total_co2_kg`, `carbon_credits_generated`, `report_json.scores`.
+
+## 3. Reglas de honestidad vigentes
+
+1. Créditos ganados entran como **`pending`**; solo una atestación los promueve a `available`+`verified`.
+2. Telemetría simulada (`mobile_telemetry_simulation`) también va a `pending`.
+3. Yield gamificado de "miners" vive en `metadata`, **nunca** en `co2_avoided_kg`.
+4. `carbon_purchases` solo es `completed` si el retiro se confirmó contra el registry; si no, `pending`/`partial`.
+5. Datos de registry sin API key se sirven como `metadata.data_source:'curated_fallback'` — nunca como live.
+6. `certificationUrl` solo existe si hay retiro real; no se fabrican URLs de Verra/GS.
+7. `esg_score` en certifications es `null` hasta tener metodología real.
+
+## 3b. MRV foundation (agregado 2026-11-23, segunda iteración)
+
+Implementado sobre la investigación de mercado 2026 (VCM: emisión mínima desde 2019, 1/5 de créditos nuevos con etiqueta CCP, "household device activities" = mayor fuente de emisión; dMRV satelital+IA fondeado; CSRD/ESRS obligatorio 2026-27):
+
+- **`emission_factors`** (tabla + `server/services/emissionFactors.ts`): factores kg CO2e/kWh por región con `source` (EMBER/IEA), `methodology` (`location_based_estimate`), vigencia. Reemplaza los `0.45/0.42/0.5` hardcodeados. Cache 10min, fallback documentado.
+- **Scopes GHG**: `carbon_metrics.scope` (default `scope_2` — energía de dispositivos = electricidad comprada), `emission_factor_*` provenance por fila. `carbon_transactions` suma `scope/methodology/vintage_year` (trazabilidad CCP). Scope 1 y 3 declarados `not_covered` — nunca estimados.
+- **`GET /api/carbon/esrs/e1`**: export estilo ESRS E1 Climate Change — gross scopes con coverage honesto, mitigación solo con retiros `completed`, `data_quality` explícito. Producto B2B para CSRD.
+- **Bug fix crítico**: `calculateCO2` pegaba a `:8080/api/co2/calculate-savings` (L1, tracker no inicializado → 500). Ahora va a `:8091/api/v1/co2/calculate-savings` (rust-sidecar-core) vía bridge dedicado; `calculateCO2` acepta endpoint configurable.
+- **Provenance en respuestas**: `/api/co2/calculate` y `/telemetry` devuelven `emission_factor{value,region,source,methodology,scope}`.
+
+## 3c. Org reporting agregado (tercera iteración — School/Enterprise)
+
+Migración `20261123000011_carbon_org_reporting.sql` (remoto+local) + `server/services/carbonOrgReport.ts` + `server/routes/carbonOrg.ts` (montado en `/api/carbon/org/*`):
+
+- **`activity_emission_factors`**: 13 factores por actividad con fuente (DEFRA_2024, IPCC_2006_GL_2019, EPA_WARM, EEIO_ESTIMATE) — Scope 1 (diésel/nafta/gas natural/refrigerantes), Scope 2 (grid/cloud con factor regional), Scope 3 (vuelos, commuting, compras, nube, residuos).
+- **`emission_activities`**: inventario real por organización — `POST /org/:id/activities` calcula `co2e_kg = valor × factor` server-side con snapshot del factor usado (trazable).
+- **`energy_attribute_certificates`**: RECs/GO/I-RECs por org → **dual reporting Scope 2** real: location-based (factor regional EMBER/IEA) vs market-based (kWh cubiertos por EACs vigentes/re retirados → factor cero sobre ese volumen; método `eac_adjusted_location_factor` documentado).
+- **`GET /org/:id/report`**: scopes gross por categoría + avoided por telemetría (nunca mezclados) + retiros + intensity + members_instrumented.
+- **`GET /org/:id/esrs/e1`**: ESRS E1 a nivel organización para CSRD.
+- **`GET /org/:id/forecast`**: proyección OLS honesta sobre serie mensual real (≥2 meses o `INSUFFICIENT_HISTORY`).
+- **`GET /org/factors`**: catálogo público de factores para que el frontend renderice el formulario.
+- **`POST /org/:id/attest`**: atestación criptográfica del inventario — snapshot del reporte → SHA-256 → `carbon_verifications` (`verification_type:'org_inventory_self_attestation'`, `accredited:false`) → anclaje L1 best-effort (`anchored_tx_hash`). Solo owner/admin (rol verificado en `organization_members` con `accepted_at` no nulo).
+- Acceso: `assertOrgAccess` — owner o `organization_members` con `accepted_at` no nulo (alineado con `routes/organizations.ts`); `getOrgMemberIds` también filtra membresías aceptadas.
+- **Frontend**: `OrgEmissionsPanel` (cargado en `/dashboard/carbon/activities`) — formulario Scope 1/2/3 con filtro de categorías por scope, importación CSV fila-a-fila con errores por línea, EACs, reporte, descarga ESRS E1 y botón "Atestar inventario" que muestra hash + tx de anclaje. Fechas enviadas día-cuantizadas (`YYYY-MM-DD`) para que la key de caché Redis sea estable.
+- **API keys B2B (Carbon API)**: `GET/POST/DELETE /org/:id/api-keys` (owner/admin) emite claves `bb_*` vía `services/apiKeys.js` existente — la cruda se muestra una sola vez. `GET /api/public/v1/carbon/report` acepta `X-API-Key` y devuelve el mismo reporte agregado scoped a la org de la credencial (ERP/consultoras/reguladores). Fix de seguridad en `publicApi.ts`: `/api-keys` POST ahora exige que la org del body coincida con la org de la credencial (antes cualquier key podía mintear keys para cualquier org).
+- **Verticales**: `routes/schools.ts` puentea cuentas school → `carbon_org_id` persistido en tenant data; `/dashboard/school` y `/dashboard/enterprise` linkean al reporting de carbono por org real (`/api/v1/organizations`).
+
+Verificado EN VIVO (org E2E): diesel 500L→1.34t (DEFRA), electricidad 2000kWh→0.42t location / 0.105t market con REC 1.5MWh, vuelo 4000pkm→0.612t, ESRS 200, forecast honesto, attest→hash+L1 anchor (`5adf7cbf…`)+2.996,9 kg CO₂e gross, escuela→org→reporte 0.252t con factor IEA latam.
+
+## 4. Gaps y roadmap (por prioridad de mercado)
+
+| # | Gap | Impacto | Camino |
+|---|---|---|---|
+| 1 | ~~Sin distinción Scope 1/2/3~~ → **parcial**: scope_2 instrumentado con provenance; scope 1/3 declarados gap | No se puede reportar inventario completo GHGProtocol | Conectores Scope 1 (flota/computación propia) y Scope 3 (compras, nube, desplazamientos) |
+| 2 | ~~Factores hardcodeados~~ → **resuelto**: `emission_factors` con fuente/vigencia | Claims débiles ante verificador | Actualización periódica de factores; market-based factors (RECs) para dual reporting Scope 2 |
+| 3 | **Sin verificación tercera** | `accredited:false` siempre | Partner con verificador ISO 14065 o alinear con programa de verificación propio + auditorías muestreadas |
+| 4 | **Sin retiro real por defecto** | Los offsets Eco Points no retiran créditos VCS | Integrar registry APIs (ClimateTrade/GS) con keys; mientras tanto estado `pending` honesto |
+| 5 | ~~Doble conteo potencial~~ → **resuelto (idempotencia)**: `dedup_key` opcional en `/api/carbon/log` y `/api/co2/telemetry` + índice único parcial (migración `20261123000012`). Retry del mismo evento → 200 `deduplicated:true` con el registro original, sin re-contar. Pendiente: que device-agents generen la key por evento | Misma reducción podía contar en carbon_logs y carbon_metrics | Reconciliación por evento canónico cuando los device-agents emitan `dedup_key` |
+| 6 | **CBAM readiness** | Exportadores UE pedirán evidencia | Reporte por producto con factor location+market based (ISO 14067 lite) |
+| 7 | **carbon_credentials dual-purpose** | Confusión provider/balance | Separar tabla `carbon_provider_credentials` cuando se integren providers reales |
+
+## 4b. Carbon API — producto vendible (cuarta iteración, 2026-11-24)
+
+La API pública B2B quedó completa como producto comercial:
+
+- **Endpoint**: `GET /api/public/v1/carbon/report?period_start=&period_end=` — reporte Scope 1/2/3 agregado de la org dueña de la API key (mismo builder que `/api/v1/carbon/org/:id/report`). Auth: `X-API-Key` `bb_*` emitida por owner/admin en `/api/v1/carbon/org/:id/api-keys` o OrgEmissionsPanel.
+- **Metering por key** (migración `20261124000003_api_keys_usage_metering.sql`, remoto+local): `request_count`, `requests_this_month`, `last_used_at`, `monthly_request_limit` (null=ilimitado), `usage_reset_at` con reset lazy mensual. `validateApiKey` chequea quota ANTES de dejar pasar → **429 `QUOTA_EXCEEDED`** con `usage_resets_at`/`retry_after_seconds`/`Retry-After`. Listado de keys expone contadores sin `key_hash`.
+- **Billing real**: cada request autenticado a `/api/public/v1/*` incrementa `api_calls_used` de la suscripción `data_analytics` activa de la org (`service_type:'api'`) vía `trackAPIUsage` fire-and-forget con cache de lookup 60s (`publicApi.ts`). SKU: `DATA_PRICING.apiAccess` = **USD 200/mes, 10.000 calls incluidas, USD 0.01 overage** — misma config en `packages/pricing` (frontend) y `server/config/pricingMultiModel` (billing).
+- **Bug crítico arreglado**: `createDataAnalyticsSubscription` indexaba `DATA_PRICING[service_type]` pero las keys son `analyticsDashboard|benchmarkingReport|customInsights|apiAccess` → TODA suscripción fallaba. Ahora hay mapa `service_type → pricing key`. Además la tabla remota no tenía `notes`/`auto_renew` (migración `20261124000004`) y el schema Zod rechazaba timestamps PostgREST con offset `+00:00` (relajado a `z.string()`).
+- **Docs públicas**: `/developers` (Next.js) — quickstart curl, referencia de los 14 endpoints, auth/quota/errores, casos de uso B2B, JSON-LD. Link en FooterPremium + sitemap.
+- **Pricing page**: tarjeta "Carbon API" en el tab ESG de `/pricing` derivada de `DATA_PRICING.apiAccess` (SSOT, cero números hardcodeados).
+- **Verificado EN VIVO**: key con `monthly_request_limit:2` → 200/200/429 QUOTA_EXCEEDED; suscripción api activada → 3 requests `/carbon/report` → `api_calls_used:3`. Suscripción y keys de prueba revocadas/canceladas después.
+
+Deuda conocida del metering: `request_count`/`requests_this_month` usan read-modify-write no atómico — bajo concurrencia alta puede perder increments; para billing exacto migrar a `UPDATE ... SET requests_this_month = requests_this_month + 1` (RPC/SQL).
+
+## 5. Cómo se gana el mercado (síntesis)
+
+El diferencial real de ByeBut no es vender offsets — es **medir el ahorro de pantalla a escala hogareña con telemetría de dispositivo verificada criptográficamente**. Eso produce un flujo único de datos (actividad real → kWh evitado → kg CO2 evitado → crédito pending → atestación → anclaje L1 → retiro/offset). Para capitalizarlo:
+
+1. **MRV propio** (Measurement-Reporting-Verification): ya tenemos 2/3; la verificación es la atestación on-chain + futuro auditor externo.
+2. **Additionality documentada**: cada crédito debe referenciar la telemetría que lo generó (`carbon_logs`/`carbon_metrics` IDs en `verification_data`).
+3. **Registry-grade metadata**: vintage (fecha), project_id, methodology, serial de retiro — ya parcialmente en `carbon_purchases`/`carbon_verifications`.
+4. **API de claims**: `/api/carbon/report` + `/verify` son el embrión de un "Carbon API" vendible a empresas (B2B).

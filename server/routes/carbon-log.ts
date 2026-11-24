@@ -19,6 +19,7 @@ import { calculateCarbonSaved } from '../services/carbonCalculator';
 import { logger } from '../services/logger';
 import { broadcastEvent } from './broadcast.js';
 import { calculateMerkleHash, type Region } from './esg.js';
+import { anchorOnChainAudited } from '../services/chainAnchor.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import crypto from 'crypto';
 
@@ -54,6 +55,10 @@ const CarbonLogBodySchema = z.object({
   ]),
   duration_seconds: z.number().int().min(0),
   timestamp: z.string().datetime({ offset: true }),
+  // Idempotency key opcional generada por el device-agent por evento.
+  // Un retry del mismo evento devuelve el registro original (deduplicated:true)
+  // en vez de contar la reducción dos veces.
+  dedup_key: z.string().min(8).max(128).optional(),
 });
 
 type CarbonLogBody = z.infer<typeof CarbonLogBodySchema>;
@@ -179,11 +184,29 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
           logged_at: loggedAt.toISOString(),
           calculation_factors: carbonResult.calculation_factors,
         },
+        dedup_key: body.dedup_key ?? null,
       })
       .select('id')
       .single();
 
     if (logError) {
+      // 23505 = unique_violation en dedup_key → el evento ya fue registrado.
+      // Devolvemos el resultado original sin re-contar ni re-emitir puntos.
+      if ((logError as { code?: string }).code === '23505' && body.dedup_key) {
+        logger.info('carbon_logs dedup hit', { dedup_key: body.dedup_key });
+        const { data: existing } = await supabaseAdmin
+          .from('carbon_logs')
+          .select('co2_grams, id')
+          .eq('dedup_key', body.dedup_key)
+          .maybeSingle();
+        return res.status(200).json({
+          success: true,
+          deduplicated: true,
+          log_id: existing?.id ?? null,
+          co2_saved_kg: existing?.co2_grams != null ? existing.co2_grams / 1000 : 0,
+          eco_points_awarded: 0,
+        });
+      }
       logger.error('carbon_logs insert failed:', logError);
       return res.status(500).json({
         error: 'Internal Server Error',
@@ -415,19 +438,45 @@ async function maybeAutoIssueCertificate(userId: string): Promise<void> {
     .eq('owner_user_id', userId)
     .maybeSingle();
 
-  const { error: insertError } = await supabaseAdmin.from('esg_certificates').insert({
-    user_id: userId,
-    org_id: orgRow?.id ?? null,
-    merkle_root: merkleRoot,
-    issued_at: now.toISOString(),
-    valid_until: validUntil.toISOString(),
-  });
+  const { data: certRow, error: insertError } = await supabaseAdmin
+    .from('esg_certificates')
+    .insert({
+      user_id: userId,
+      org_id: orgRow?.id ?? null,
+      merkle_root: merkleRoot,
+      issued_at: now.toISOString(),
+      valid_until: validUntil.toISOString(),
+    })
+    .select('id')
+    .single();
 
   if (insertError) {
     logger.warn('auto-issue: esg_certificates insert failed', { error: insertError.message });
     return;
   }
+
+  const certificateId = certRow?.id;
   logger.info(`✓ ESG certificate auto-issued: user=${userId} co2=${totalG}g`);
+
+  // Anchor on ByeBut Chain L1 — best-effort, never throws.
+  if (certificateId) {
+    await anchorOnChainAudited({
+      kind: 'esg_certificate',
+      ref_id: certificateId,
+      userId,
+      payload: {
+        merkle_root: merkleRoot,
+        user_id: userId,
+        period: 'lifetime',
+        region: 'global',
+        co2_claimed_g: totalG,
+        issued_date: now.toISOString(),
+        valid_until: validUntil.toISOString(),
+        data_source: 'IPCC_2023_AR6_ByeBut',
+        auto_issued: true,
+      },
+    });
+  }
 }
 
 export default router;

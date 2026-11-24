@@ -30,8 +30,9 @@ interface CarbonMetrics {
   total_value_usd: number;
   carbon_credit_market_value: number;
   carbon_intensity_avg: number;
-  energy_efficiency_score: number;
-  wellness_score: number;
+  // El backend puede devolver null cuando no hay datos suficientes.
+  energy_efficiency_score: number | null;
+  wellness_score: number | null;
   esg_compliance: boolean;
   certification_level: string;
 }
@@ -57,13 +58,25 @@ export default function CarbonEnterpriseDashboard() {
   const { data, loading, error, refetch, source } = useDashboardData<CarbonDashboardPayload | null>(
     {
       expressEndpoint: `/api/v1/carbon/organization/default?period=${selectedPeriod}`,
-      sidecarFallbackUrl: `${process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/esg/demo`,
+      // Sin fallback a /esg/demo: ese endpoint es demo y devolvía datos
+      // inventados. Si Express falla, se muestra estado simulado honesto.
       revalidateIntervalMs: 60000,
     }
   );
 
-  // Datos normalizados con fallbacks seguros
-  const metrics: CarbonMetrics = data?.metrics || {
+  // El backend devuelve las métricas PLANAS (no {metrics, esgScore}).
+  const payload = data as (CarbonDashboardPayload & Partial<CarbonMetrics>) | null;
+  const serverMetrics: CarbonMetrics | null =
+    payload?.metrics ??
+    (payload && typeof payload.total_energy_saved_kwh === 'number'
+      ? (payload as CarbonMetrics)
+      : null);
+  const serverEsgScore: ESGScore | null = payload?.esgScore ?? null;
+
+  // Sin datos del backend: las métricas de abajo son fallback estático — mostrar como simulado
+  const isSimulated = !serverMetrics;
+
+  const FALLBACK_METRICS: CarbonMetrics = {
     total_energy_saved_kwh: 14820,
     total_co2_saved_tonnes: 32.4,
     total_credits_issued: 32,
@@ -81,7 +94,7 @@ export default function CarbonEnterpriseDashboard() {
     certification_level: 'gold',
   };
 
-  const esgScore: ESGScore = data?.esgScore || {
+  const FALLBACK_ESG: ESGScore = {
     score: 86.5,
     environmental: 89,
     social: 84,
@@ -90,8 +103,10 @@ export default function CarbonEnterpriseDashboard() {
     esg_compliance: true,
   };
 
-  // Sin datos del backend: las métricas de abajo son fallback estático — mostrar como simulado
-  const isSimulated = !data;
+  const metrics: CarbonMetrics = serverMetrics ?? FALLBACK_METRICS;
+  // ESG score solo existe si el backend lo provee o estamos en modo simulado
+  // (etiquetado). Con datos reales del backend y sin esgScore → null → "—".
+  const esgScore: ESGScore | null = serverEsgScore ?? (isSimulated ? FALLBACK_ESG : null);
 
   const handleExportReport = () => {
     const rows: string[][] = [
@@ -112,11 +127,11 @@ export default function CarbonEnterpriseDashboard() {
       ['Intensidad carbono (g/kWh)', String(metrics.carbon_intensity_avg)],
       ['Eficiencia energetica (%)', String(metrics.energy_efficiency_score)],
       ['Wellness score', String(metrics.wellness_score)],
-      ['ESG score', esgScore.score.toFixed(1)],
-      ['ESG ambiental', String(esgScore.environmental)],
-      ['ESG social', String(esgScore.social)],
-      ['ESG gobernanza', String(esgScore.governance)],
-      ['Nivel certificacion', esgScore.certification_level],
+      ['ESG score', esgScore ? esgScore.score.toFixed(1) : 'no disponible'],
+      ['ESG ambiental', esgScore ? String(esgScore.environmental) : 'no disponible'],
+      ['ESG social', esgScore ? String(esgScore.social) : 'no disponible'],
+      ['ESG gobernanza', esgScore ? String(esgScore.governance) : 'no disponible'],
+      ['Nivel certificacion', esgScore ? esgScore.certification_level : 'no disponible'],
     ];
     const csv = rows
       .map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','))
@@ -219,18 +234,22 @@ export default function CarbonEnterpriseDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                  Calificación Certificada
+                  Calificación ESG
                 </span>
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">
-                  {esgScore.certification_level}
-                </span>
+                {esgScore && (
+                  <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">
+                    {esgScore.certification_level}
+                  </span>
+                )}
               </div>
               <div className="text-4xl md:text-5xl font-black text-white mt-1">
-                {esgScore.score.toFixed(1)}
+                {esgScore ? esgScore.score.toFixed(1) : '—'}
                 <span className="text-lg font-medium text-emerald-200/60 ml-2">/ 100</span>
               </div>
               <p className="text-xs text-emerald-200/80 mt-1">
-                Cumplimiento normativo activo bajo protocolo de mitigación climática
+                {esgScore
+                  ? 'Cumplimiento normativo activo bajo protocolo de mitigación climática'
+                  : 'Score ESG no disponible — el backend no lo calcula todavía'}
               </p>
             </div>
           </div>
@@ -238,19 +257,19 @@ export default function CarbonEnterpriseDashboard() {
           <div className="grid grid-cols-3 gap-3 md:gap-6 bg-black/20 p-4 rounded-2xl border border-white/10 backdrop-blur">
             <div className="text-center">
               <span className="text-2xl font-bold text-emerald-400 block">
-                {esgScore.environmental.toFixed(0)}
+                {esgScore ? esgScore.environmental.toFixed(0) : '—'}
               </span>
               <span className="text-[11px] text-slate-300">Ambiental</span>
             </div>
             <div className="text-center">
               <span className="text-2xl font-bold text-cyan-400 block">
-                {esgScore.social.toFixed(0)}
+                {esgScore ? esgScore.social.toFixed(0) : '—'}
               </span>
               <span className="text-[11px] text-slate-300">Social</span>
             </div>
             <div className="text-center">
               <span className="text-2xl font-bold text-violet-400 block">
-                {esgScore.governance.toFixed(0)}
+                {esgScore ? esgScore.governance.toFixed(0) : '—'}
               </span>
               <span className="text-[11px] text-slate-300">Gobernanza</span>
             </div>
@@ -266,7 +285,7 @@ export default function CarbonEnterpriseDashboard() {
           unit="kWh"
           icon={Zap}
           status="healthy"
-          change={{ value: 12.5, period: 'periodo previo' }}
+          // Sin serie histórica no hay delta real: no se muestra change.
         />
 
         <MetricCard
@@ -275,7 +294,6 @@ export default function CarbonEnterpriseDashboard() {
           unit="t CO₂e"
           icon={Leaf}
           status="healthy"
-          change={{ value: 8.3, period: 'periodo previo' }}
         />
 
         <MetricCard
@@ -293,7 +311,6 @@ export default function CarbonEnterpriseDashboard() {
           unit="USD"
           icon={DollarSign}
           status="healthy"
-          change={{ value: 15.2, period: 'mes anterior' }}
         />
       </div>
 
@@ -319,9 +336,13 @@ export default function CarbonEnterpriseDashboard() {
 
         <MetricCard
           title="Eficiencia Energética"
-          value={`${metrics.energy_efficiency_score}%`}
+          value={
+            metrics.energy_efficiency_score === null
+              ? '—'
+              : `${metrics.energy_efficiency_score}%`
+          }
           icon={Zap}
-          status="healthy"
+          status="neutral"
           subtitle="Puntaje de retención energética"
         />
       </div>

@@ -23,7 +23,32 @@ import express, { Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuthDevBypass } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID, createHash } from 'crypto';
+import { anchorOnChainAudited } from '../services/chainAnchor.js';
+import { cacheGetOrSet, cacheInvalidatePattern } from '../lib/redis.js';
+
+// TTL de caché para lecturas agregadas de carbono (segundos).
+const CACHE_TTL_CARBON_S = 60;
+
+/**
+ * Invalida (fire-and-forget) las cachés de métricas/reporte/ESRS afectadas por
+ * una mutación de balances o transacciones de una organización.
+ * Las claves se indexan por orgId primero para que un solo patrón cubra a todos
+ * los usuarios con acceso (la identidad del usuario va dentro de la clave).
+ */
+function invalidateCarbonOrgCache(orgId: string, userId?: string): void {
+  const patterns = [
+    `byebut:carbon:orgmetrics:${orgId}:*`,
+    `byebut:carbon:userreport:${orgId}:*`,
+  ];
+  // La exportación ESRS user-level se indexa por userId (orgId puede ser null).
+  if (userId) patterns.push(`byebut:carbon:esrsuser:${userId}:*`);
+  for (const pattern of patterns) {
+    cacheInvalidatePattern(pattern).catch((err) =>
+      logger.warn('Carbon cache invalidation failed', { pattern, error: String(err) })
+    );
+  }
+}
 
 // Constants
 const ORGANIZATIONS_TABLE = 'organizations';
@@ -56,9 +81,13 @@ router.get('/credentials', async (req: Request, res: Response) => {
       return;
     }
 
+    // Solo columnas de balance — nunca devolver api_key_encrypted ni secrets del provider
+    const BALANCE_COLUMNS =
+      'id, organization_id, owner_user_id, total_credits, available_credits, verified_credits, pending_credits, co2_avoided_kg, certification_level, last_verified_at, metadata, created_at, updated_at';
+
     const { data: credentials, error: credError } = await supabaseAdmin
       .from(CARBON_CREDENTIALS_TABLE)
-      .select('*')
+      .select(BALANCE_COLUMNS)
       .eq('organization_id', org.id)
       .single();
 
@@ -74,9 +103,11 @@ router.get('/credentials', async (req: Request, res: Response) => {
         .from('carbon_credentials')
         .insert({
           organization_id: org.id,
+          owner_user_id: userId,
           total_credits: 0,
           available_credits: 0,
           verified_credits: 0,
+          pending_credits: 0,
           co2_avoided_kg: 0,
           certification_level: 'bronze',
         })
@@ -141,6 +172,9 @@ router.post('/credits', async (req: Request, res: Response) => {
         source: source || 'screen_time_reduction',
         verification_data: verification_data || null,
         status: 'pending',
+        scope: 'scope_2',
+        methodology: 'device_telemetry_location_based',
+        vintage_year: new Date().getFullYear(),
       })
       .select()
       .single();
@@ -165,12 +199,14 @@ router.post('/credits', async (req: Request, res: Response) => {
       return;
     }
 
+    // Créditos ganados quedan PENDING hasta que una atestación (/verify)
+    // los promueva a available+verified. total_credits refleja el acumulado.
     const { error: updateError } = await supabaseAdmin
       .from('carbon_credentials')
       .update({
-        total_credits: credentials.total_credits + creditsEarned,
-        available_credits: credentials.available_credits + creditsEarned,
-        co2_avoided_kg: credentials.co2_avoided_kg + co2_avoided_kg,
+        total_credits: (credentials.total_credits || 0) + creditsEarned,
+        pending_credits: (credentials.pending_credits || 0) + creditsEarned,
+        co2_avoided_kg: (credentials.co2_avoided_kg || 0) + co2_avoided_kg,
       })
       .eq('id', credentials.id);
 
@@ -186,6 +222,7 @@ router.post('/credits', async (req: Request, res: Response) => {
       co2: co2_avoided_kg,
     });
 
+    invalidateCarbonOrgCache(org.id, userId);
     res.status(201).json({ transaction, credits_earned: creditsEarned });
   } catch (error) {
     console.error('[Carbon] Create credits error:', error);
@@ -264,56 +301,65 @@ router.get('/report', async (req: Request, res: Response) => {
 
     // Calculate date range
     const daysBack = period === '7d' ? 7 : period === '30d' ? 30 : 90;
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - daysBack);
+    const payload = await cacheGetOrSet(
+      `byebut:carbon:userreport:${org.id}:${userId}:${daysBack}`,
+      async () => {
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - daysBack);
 
-    // Get credentials
-    const { data: credentials, error: credError } = await supabaseAdmin
-      .from('carbon_credentials')
-      .select('*')
-      .eq('organization_id', org.id)
-      .single();
+        // Get credentials
+        const { data: credentials, error: credError } = await supabaseAdmin
+          .from('carbon_credentials')
+          .select('*')
+          .eq('organization_id', org.id)
+          .single();
 
-    if (credError) {
-      console.error('[Carbon] Credentials error:', credError);
-    }
+        if (credError) {
+          console.error('[Carbon] Credentials error:', credError);
+        }
 
-    // Get transactions in period
-    const { data: transactions, error: txError } = await supabaseAdmin
-      .from('carbon_transactions')
-      .select('*')
-      .eq('organization_id', org.id)
-      .gte('created_at', startDate.toISOString())
-      .order('created_at', { ascending: true });
+        // Get transactions in period
+        const { data: transactions, error: txError } = await supabaseAdmin
+          .from('carbon_transactions')
+          .select('*')
+          .eq('organization_id', org.id)
+          .gte('created_at', startDate.toISOString())
+          .order('created_at', { ascending: true });
 
-    if (txError) {
-      console.error('[Carbon] Transactions error:', txError);
-    }
+        if (txError) {
+          console.error('[Carbon] Transactions error:', txError);
+        }
 
-    // Calculate period stats
-    const periodCredits =
-      transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
-    const periodCO2 = transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
+        // Calculate period stats
+        const periodCredits =
+          transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
+        const periodCO2 =
+          transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
 
-    res.status(200).json({
-      report: {
-        period,
-        start_date: startDate.toISOString(),
-        end_date: new Date().toISOString(),
-        credentials: credentials || null,
-        period_stats: {
-          credits_earned: periodCredits,
-          co2_avoided_kg: periodCO2,
-          transaction_count: transactions?.length || 0,
-        },
-        total_stats: {
-          total_credits: credentials?.total_credits || 0,
-          available_credits: credentials?.available_credits || 0,
-          verified_credits: credentials?.verified_credits || 0,
-          total_co2_avoided_kg: credentials?.co2_avoided_kg || 0,
-        },
+        return {
+          report: {
+            period,
+            start_date: startDate.toISOString(),
+            end_date: new Date().toISOString(),
+            credentials: credentials || null,
+            period_stats: {
+              credits_earned: periodCredits,
+              co2_avoided_kg: periodCO2,
+              transaction_count: transactions?.length || 0,
+            },
+            total_stats: {
+              total_credits: credentials?.total_credits || 0,
+              available_credits: credentials?.available_credits || 0,
+              verified_credits: credentials?.verified_credits || 0,
+              total_co2_avoided_kg: credentials?.co2_avoided_kg || 0,
+            },
+          },
+        };
       },
-    });
+      CACHE_TTL_CARBON_S
+    );
+
+    res.status(200).json(payload);
   } catch (error) {
     console.error('[Carbon] Report error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate report' });
@@ -411,6 +457,8 @@ router.post('/nft/:tokenId/retire', async (req: Request, res: Response) => {
       co2_offset_kg: co2_offset_kg || nft.co2_credits_kg,
     });
 
+    invalidateCarbonOrgCache(org.id, userId);
+
     res.status(200).json({
       retired: true,
       retired_at: new Date().toISOString(),
@@ -465,32 +513,131 @@ router.post('/verify', async (req: Request, res: Response) => {
       return;
     }
 
-    // In a real implementation, this would verify against a blockchain or registry
-    // For now, we'll mark as verified
+    // ── Atestación real ──────────────────────────────────────────────────────
+    // Snapshot de balances + transacciones recientes → hash SHA-256 →
+    // registro en carbon_verifications + anclaje best-effort en L1.
+    // NO es una verificación acreditada (ISO 14064 / verificador tercero);
+    // es una atestación criptográfica self-service, etiquetada como tal.
+    const since = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: recentTx } = await supabaseAdmin
+      .from('carbon_transactions')
+      .select('id, type, amount, co2_avoided_kg, status, created_at')
+      .eq('organization_id', organization_id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    const snapshot = {
+      organization_id,
+      attested_at: new Date().toISOString(),
+      balances: {
+        total_credits: credentials.total_credits ?? 0,
+        available_credits: credentials.available_credits ?? 0,
+        verified_credits: credentials.verified_credits ?? 0,
+        pending_credits: credentials.pending_credits ?? 0,
+        co2_avoided_kg: credentials.co2_avoided_kg ?? 0,
+        certification_level: credentials.certification_level ?? 'basic',
+      },
+      transactions_365d: recentTx ?? [],
+      verification_code: verification_code ?? null,
+      methodology: 'device_telemetry_location_based',
+      framework_alignment: 'GHG_PROTOCOL_SCOPES',
+      scope_coverage: {
+        scope_1: 'not_covered',
+        scope_2: 'device_energy_telemetry',
+        scope_3: 'not_covered',
+      },
+    };
+
+    const attestationHash = createHash('sha256')
+      .update(JSON.stringify(snapshot))
+      .digest('hex');
+
+    // Promover créditos pending → available (la atestación los respalda)
+    const pending = credentials.pending_credits || 0;
+    const newAvailable = (credentials.available_credits || 0) + pending;
+
     const { error: updateError } = await supabaseAdmin
       .from('carbon_credentials')
       .update({
-        verified_credits: credentials.available_credits,
-        certification_level: 'silver',
+        available_credits: newAvailable,
+        verified_credits: newAvailable,
+        pending_credits: 0,
         last_verified_at: new Date().toISOString(),
       })
       .eq('id', credentials.id);
 
     if (updateError) {
-      console.error('[Carbon] Verification error:', updateError);
+      console.error('[Carbon] Verification update error:', updateError);
       res.status(400).json({ error: 'VERIFICATION_FAILED', message: updateError.message });
       return;
     }
 
-    logger.info('Carbon credentials verified', {
+    const { data: verification, error: verError } = await supabaseAdmin
+      .from('carbon_verifications')
+      .insert({
+        organization_id,
+        attestation_hash: attestationHash,
+        snapshot,
+        verification_code: verification_code ?? null,
+        credits_attested: newAvailable,
+        co2_attested_kg: credentials.co2_avoided_kg ?? 0,
+        verification_type: 'self_attestation',
+        accredited: false,
+      })
+      .select('id, attestation_hash, created_at')
+      .single();
+
+    if (verError) {
+      console.error('[Carbon] Verification record error:', verError);
+    }
+
+    // Anclaje on-chain best-effort (nunca bloquea la respuesta)
+    let anchoredTxHash: string | null = null;
+    if (verification?.id) {
+      try {
+        const anchor = await anchorOnChainAudited({
+          kind: 'carbon_attestation',
+          ref_id: verification.id,
+          userId,
+          payload: {
+            attestation_hash: attestationHash,
+            organization_id,
+            credits_attested: newAvailable,
+            co2_attested_kg: credentials.co2_avoided_kg ?? 0,
+            attested_at: snapshot.attested_at,
+          },
+        });
+        anchoredTxHash = anchor?.attestation?.hash ?? null;
+        if (anchoredTxHash) {
+          await supabaseAdmin
+            .from('carbon_verifications')
+            .update({ anchored_tx_hash: anchoredTxHash })
+            .eq('id', verification.id);
+        }
+      } catch (anchorErr) {
+        logger.warn('Carbon attestation anchor failed (non-fatal)', { error: String(anchorErr) });
+      }
+    }
+
+    logger.info('Carbon attestation issued', {
       organization_id,
-      verifiedCredits: credentials.available_credits,
+      attestationHash,
+      credits_attested: newAvailable,
     });
+
+    invalidateCarbonOrgCache(organization_id, userId);
 
     res.status(200).json({
       verified: true,
-      verified_at: new Date().toISOString(),
-      credits_verified: credentials.available_credits,
+      verification_type: 'self_attestation',
+      accredited: false,
+      attestation_hash: attestationHash,
+      verification_id: verification?.id ?? null,
+      anchored_tx_hash: anchoredTxHash,
+      attested_at: snapshot.attested_at,
+      credits_attested: newAvailable,
+      promoted_from_pending: pending,
     });
   } catch (error) {
     console.error('[Carbon] Verify error:', error);
@@ -508,12 +655,16 @@ router.get('/organization/:id', async (req: Request, res: Response) => {
     const { period = 'month' } = req.query;
     const userId = req.user!.id;
 
-    // Bypass ownership check in development mode
+    // Get user's organization (ownership enforced except dev bypass)
     let org: any = null;
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Development mode: organization ownership check bypassed');
+      const { data: orgData } = await supabaseAdmin
+        .from('organizations')
+        .select('*')
+        .eq('id', organizationId)
+        .maybeSingle();
+      org = orgData;
     } else {
-      // Verify user has access to this organization
       const { data: orgData, error: orgError } = await supabaseAdmin
         .from('organizations')
         .select('*')
@@ -528,120 +679,108 @@ router.get('/organization/:id', async (req: Request, res: Response) => {
       org = orgData;
     }
 
-    // Get credentials
-    let credentials = null;
-    if (process.env.NODE_ENV === 'development') {
-      credentials = {
-        total_credits: 450,
-        available_credits: 320,
-        certification_level: 'silver',
-      };
-    } else {
-      const { data: creds, error: credError } = await supabaseAdmin
-        .from('carbon_credentials')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .single();
+    // La clave incluye userId: en dev-bypass las métricas dependen del requester
+    // (device_count se calcula por owner_id del usuario autenticado).
+    const metrics = await cacheGetOrSet(
+      `byebut:carbon:orgmetrics:${organizationId}:${userId}:${period}`,
+      async () => {
+        // Get credentials (reales — nunca mocks)
+        const { data: credentials, error: credError } = await supabaseAdmin
+          .from('carbon_credentials')
+          .select(
+            'total_credits, available_credits, verified_credits, pending_credits, co2_avoided_kg, certification_level'
+          )
+          .eq('organization_id', organizationId)
+          .maybeSingle();
 
-      if (credError && credError.code !== 'PGRST116') {
-        console.error('[Carbon] Credentials error:', credError);
-      }
-      credentials = creds;
-    }
+        if (credError && credError.code !== 'PGRST116') {
+          console.error('[Carbon] Credentials error:', credError);
+        }
 
-    // Get device count
-    let deviceCount = 0;
-    if (process.env.NODE_ENV === 'development') {
-      deviceCount = 12; // Mock data for development
-    } else {
-      const { data: devices, error: devicesError } = await supabaseAdmin
-        .from('devices_unified')
-        .select('id')
-        .eq('owner_id', userId);
-      deviceCount = devices?.length || 0;
-    }
+        // Get device count (real)
+        const { data: devices } = await supabaseAdmin
+          .from('devices_unified')
+          .select('id')
+          .eq('owner_id', userId);
+        const deviceCount = devices?.length || 0;
 
-    // Calculate date range based on period
-    const now = new Date();
-    // eslint-disable-next-line prefer-const
-    let startDate = new Date();
-    switch (period) {
-      case 'week':
-        startDate.setDate(now.getDate() - 7);
-        break;
-      case 'month':
-        startDate.setMonth(now.getMonth() - 1);
-        break;
-      case 'quarter':
-        startDate.setMonth(now.getMonth() - 3);
-        break;
-      case 'year':
-        startDate.setFullYear(now.getFullYear() - 1);
-        break;
-      default:
-        startDate.setMonth(now.getMonth() - 1);
-    }
+        // Calculate date range based on period
+        const now = new Date();
+        // eslint-disable-next-line prefer-const
+        let startDate = new Date();
+        switch (period) {
+          case 'week':
+            startDate.setDate(now.getDate() - 7);
+            break;
+          case 'month':
+            startDate.setMonth(now.getMonth() - 1);
+            break;
+          case 'quarter':
+            startDate.setMonth(now.getMonth() - 3);
+            break;
+          case 'year':
+            startDate.setFullYear(now.getFullYear() - 1);
+            break;
+          default:
+            startDate.setMonth(now.getMonth() - 1);
+        }
 
-    // Get transactions in period (or use mock data in dev)
-    let transactions = null;
-    if (process.env.NODE_ENV === 'development') {
-      transactions = [
-        { co2_avoided_kg: 250 },
-        { co2_avoided_kg: 180 },
-        { co2_avoided_kg: 320 },
-        { co2_avoided_kg: 290 },
-        { co2_avoided_kg: 210 },
-      ];
-    } else {
-      const { data: txs, error: txError } = await supabaseAdmin
-        .from('carbon_transactions')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .gte('created_at', startDate.toISOString())
-        .order('created_at', { ascending: false });
+        // Get transactions in period (reales)
+        const { data: transactions, error: txError } = await supabaseAdmin
+          .from('carbon_transactions')
+          .select('*')
+          .eq('organization_id', organizationId)
+          .gte('created_at', startDate.toISOString())
+          .order('created_at', { ascending: false });
 
-      if (txError) {
-        console.error('[Carbon] Transactions error:', txError);
-      }
-      transactions = txs;
-    }
+        if (txError) {
+          console.error('[Carbon] Transactions error:', txError);
+        }
 
-    // Calculate metrics
-    const totalEnergySavedKwh =
-      transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0) * 0.5, 0) || 0; // Approximate: 1kg CO2 ≈ 0.5 kWh
-    const totalCo2SavedTonnes =
-      (transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0) / 1000;
-    const totalCreditsIssued = credentials?.total_credits || 0;
-    const activeCredits = credentials?.available_credits || 0;
-    const employeeCount = process.env.NODE_ENV === 'development' ? 45 : org?.employee_count || 0;
-    const monetaryValueUsd = totalEnergySavedKwh * 0.12; // Approximate $0.12 per kWh
-    const productivityValueUsd = totalEnergySavedKwh * 0.25; // Approximate productivity gain
-    const totalValueUsd = monetaryValueUsd + productivityValueUsd;
-    const carbonCreditMarketValue = activeCredits * 15; // Approximate $15 per credit
-    const carbonIntensityAvg =
-      employeeCount > 0 ? (totalCo2SavedTonnes * 1000000) / employeeCount : 0;
-    const energyEfficiencyScore = Math.min(100, (totalEnergySavedKwh / (deviceCount * 100)) * 100);
-    const wellnessScore = Math.min(100, energyEfficiencyScore * 0.8 + 20);
-    const esgCompliance = credentials?.certification_level !== 'bronze';
-    const certificationLevel = credentials?.certification_level || 'basic';
+        // Calculate metrics
+        const totalEnergySavedKwh =
+          transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0) * 0.5, 0) || 0; // Approximate: 1kg CO2 ≈ 0.5 kWh
+        const totalCo2SavedTonnes =
+          (transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0) / 1000;
+        const totalCreditsIssued = credentials?.total_credits || 0;
+        const activeCredits = credentials?.available_credits || 0;
+        const employeeCount = org?.employee_count || 0;
+        const monetaryValueUsd = totalEnergySavedKwh * 0.12; // Approximate $0.12 per kWh
+        const productivityValueUsd = totalEnergySavedKwh * 0.25; // Approximate productivity gain
+        const totalValueUsd = monetaryValueUsd + productivityValueUsd;
+        const carbonCreditMarketValue = activeCredits * 15; // Approximate $15 per credit
+        const carbonIntensityAvg =
+          employeeCount > 0 ? (totalCo2SavedTonnes * 1000000) / employeeCount : 0;
+        const energyEfficiencyScore = Math.min(
+          100,
+          (totalEnergySavedKwh / (deviceCount * 100)) * 100
+        );
+        const wellnessScore = Math.min(100, energyEfficiencyScore * 0.8 + 20);
+        const esgCompliance = credentials?.certification_level !== 'bronze';
+        const certificationLevel = credentials?.certification_level || 'basic';
 
-    res.status(200).json({
-      total_energy_saved_kwh: totalEnergySavedKwh,
-      total_co2_saved_tonnes: totalCo2SavedTonnes,
-      total_credits_issued: totalCreditsIssued,
-      active_credits: activeCredits,
-      device_count: deviceCount,
-      employee_count: employeeCount,
-      monetary_value_usd: monetaryValueUsd,
-      productivity_value_usd: productivityValueUsd,
-      total_value_usd: totalValueUsd,
-      carbon_credit_market_value: carbonCreditMarketValue,
-      carbon_intensity_avg: carbonIntensityAvg,
-      energy_efficiency_score: energyEfficiencyScore,
-      wellness_score: wellnessScore,
-      esg_compliance: esgCompliance,
-      certification_level: certificationLevel,
-    });
+        return {
+          total_energy_saved_kwh: totalEnergySavedKwh,
+          total_co2_saved_tonnes: totalCo2SavedTonnes,
+          total_credits_issued: totalCreditsIssued,
+          active_credits: activeCredits,
+          device_count: deviceCount,
+          employee_count: employeeCount,
+          monetary_value_usd: monetaryValueUsd,
+          productivity_value_usd: productivityValueUsd,
+          total_value_usd: totalValueUsd,
+          carbon_credit_market_value: carbonCreditMarketValue,
+          carbon_intensity_avg: carbonIntensityAvg,
+          energy_efficiency_score: energyEfficiencyScore,
+          wellness_score: wellnessScore,
+          esg_compliance: esgCompliance,
+          certification_level: certificationLevel,
+        };
+      },
+      CACHE_TTL_CARBON_S
+    );
+
+    res.status(200).json(metrics);
   } catch (error) {
     console.error('[Carbon] Organization metrics error:', error);
     res
@@ -677,56 +816,35 @@ router.get('/credits/organization/:id', async (req: Request, res: Response) => {
       }
     }
 
-    // Get carbon NFTs as credits
-    let nfts = null;
-    if (process.env.NODE_ENV === 'development') {
-      nfts = [
-        {
-          token_id: 'CARBON-DEV-001',
-          organization_id: organizationId,
-          co2_credits_kg: 250,
-          created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          expires_at: new Date(Date.now() + 335 * 24 * 60 * 60 * 1000).toISOString(),
-          is_retired: false,
-          certification_level: 'silver',
-        },
-        {
-          token_id: 'CARBON-DEV-002',
-          organization_id: organizationId,
-          co2_credits_kg: 180,
-          created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-          expires_at: new Date(Date.now() + 305 * 24 * 60 * 60 * 1000).toISOString(),
-          is_retired: false,
-          certification_level: 'gold',
-        },
-      ];
-    } else {
-      const { data: nftData, error: nftError } = await supabaseAdmin
-        .from('carbon_nfts')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .eq('is_retired', false)
-        .order('created_at', { ascending: false });
+    // Get carbon NFTs as credits (reales — nunca mocks)
+    const { data: nfts, error: nftError } = await supabaseAdmin
+      .from('carbon_nfts')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .eq('is_retired', false)
+      .order('created_at', { ascending: false });
 
-      if (nftError) {
-        console.error('[Carbon] NFTs error:', nftError);
-      }
-      nfts = nftData;
+    if (nftError) {
+      console.error('[Carbon] NFTs error:', nftError);
     }
 
     const credits =
-      nfts?.map((nft) => ({
-        credit_id: nft.token_id,
-        organization_id: nft.organization_id,
-        co2_grams: nft.co2_credits_kg * 1000,
-        co2_tonnes: nft.co2_credits_kg / 1000,
-        energy_saved_kwh: nft.co2_credits_kg * 0.5,
-        issued_at: nft.created_at,
-        expires_at:
-          nft.expires_at || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-        status: nft.is_retired ? 'retired' : 'active',
-        certification_level: nft.certification_level || 'basic',
-      })) || [];
+      (nfts || []).map((nft: any) => {
+        const co2Kg = Number(nft.co2_credits_kg ?? nft.co2_kg ?? 0);
+        return {
+          credit_id: nft.token_id,
+          organization_id: nft.organization_id,
+          co2_grams: co2Kg * 1000,
+          co2_tonnes: co2Kg / 1000,
+          energy_saved_kwh: co2Kg * 0.5,
+          issued_at: nft.created_at,
+          expires_at:
+            nft.expires_at ||
+            new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+          status: nft.is_retired ? 'retired' : 'active',
+          certification_level: nft.certification_level || 'basic',
+        };
+      }) || [];
 
     res.status(200).json({ credits });
   } catch (error) {
@@ -762,28 +880,27 @@ router.get('/certifications/:id', async (req: Request, res: Response) => {
       }
     }
 
-    // Get credentials
-    let credentials = null;
-    if (process.env.NODE_ENV === 'development') {
-      credentials = {
-        id: 'dev-cred-001',
-        certification_level: 'silver',
-        created_at: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-      };
-    } else {
-      const { data: creds, error: credError } = await supabaseAdmin
-        .from('carbon_credentials')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .single();
+    // Credentials reales (sin mocks)
+    const { data: credentials, error: credError } = await supabaseAdmin
+      .from('carbon_credentials')
+      .select(
+        'id, certification_level, co2_avoided_kg, total_credits, available_credits, verified_credits, last_verified_at, created_at'
+      )
+      .eq('organization_id', organizationId)
+      .maybeSingle();
 
-      if (credError) {
-        console.error('[Carbon] Credentials error:', credError);
-      }
-      credentials = creds;
+    if (credError && credError.code !== 'PGRST116') {
+      console.error('[Carbon] Credentials error:', credError);
     }
 
-    // Mock certifications for now
+    // Atestaciones reales emitidas para la organización
+    const { data: verifications } = await supabaseAdmin
+      .from('carbon_verifications')
+      .select('id, attestation_hash, credits_attested, co2_attested_kg, anchored_tx_hash, verification_type, accredited, created_at')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
     const certifications = credentials
       ? [
           {
@@ -791,17 +908,14 @@ router.get('/certifications/:id', async (req: Request, res: Response) => {
             organization_id: organizationId,
             certification_level: credentials.certification_level,
             certification_type: 'carbon_offset',
-            esg_score:
-              credentials.certification_level === 'platinum'
-                ? 95
-                : credentials.certification_level === 'gold'
-                  ? 85
-                  : credentials.certification_level === 'silver'
-                    ? 75
-                    : 65,
+            // Sin score inventado: null hasta que exista una metodología real
+            esg_score: null,
+            co2_avoided_kg: credentials.co2_avoided_kg,
+            credits_verified: credentials.verified_credits,
             issued_at: credentials.created_at || new Date().toISOString(),
-            valid_until: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-            verification_status: 'verified',
+            last_attested_at: credentials.last_verified_at,
+            verification_status: verifications && verifications.length > 0 ? 'attested' : 'unverified',
+            attestations: verifications || [],
           },
         ]
       : [];
@@ -892,6 +1006,24 @@ router.post('/credits/generate', async (req: Request, res: Response) => {
       return;
     }
 
+    // Anclaje on-chain best-effort del certificado de créditos
+    try {
+      await anchorOnChainAudited({
+        kind: 'carbon_credit_nft',
+        ref_id: nft.id,
+        userId,
+        payload: {
+          token_id: tokenId,
+          organization_id,
+          co2_credits_kg: totalCo2Kg,
+          certification_level,
+          issued_at: nft.created_at,
+        },
+      });
+    } catch (anchorErr) {
+      logger.warn('Carbon NFT anchor failed (non-fatal)', { error: String(anchorErr) });
+    }
+
     logger.info('Carbon credits generated', {
       organization_id,
       tokenId,
@@ -899,6 +1031,7 @@ router.post('/credits/generate', async (req: Request, res: Response) => {
       certification_level,
     });
 
+    invalidateCarbonOrgCache(organization_id, userId);
     res.status(201).json({
       credit_id: tokenId,
       organization_id: organization_id,
@@ -913,6 +1046,137 @@ router.post('/credits/generate', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[Carbon] Generate credits error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate credits' });
+  }
+});
+
+/**
+ * GET /api/carbon/esrs/e1
+ * Export estilo ESRS E1 (Climate change) para el período dado.
+ *
+ * Solo reporta lo que existe como dato real:
+ *  - Scope 2: energía evitada por telemetría de dispositivos (carbon_metrics)
+ *  - Scope 1 y 3: NO cubiertos → se declaran explícitamente como gap,
+ *    nunca se estiman sin fuente.
+ *  - Crédito retirement: carbon_purchases con status 'completed'.
+ */
+router.get('/esrs/e1', async (req: Request, res: Response) => {
+  try {
+    const { period_start, period_end } = req.query;
+    const userId = req.user!.id;
+
+    // Defaults cuantizados a día UTC — misma razón que carbonOrg.parsePeriod:
+    // la key de caché debe ser estable dentro del día.
+    const now = new Date();
+    const defaultEnd = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999)
+    );
+    const defaultStart = new Date(defaultEnd.getTime() - 365 * 864e5);
+    defaultStart.setUTCHours(0, 0, 0, 0);
+    const start = period_start ? new Date(period_start as string) : defaultStart;
+    const end = period_end ? new Date(period_end as string) : defaultEnd;
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid period_start/period_end' });
+      return;
+    }
+
+    // Organización del usuario (o bypass dev)
+    let orgId: string | null = null;
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .eq('owner_user_id', userId)
+      .maybeSingle();
+    orgId = org?.id ?? null;
+
+    const payload = await cacheGetOrSet(
+      `byebut:carbon:esrsuser:${userId}:${orgId ?? 'none'}:${start.toISOString()}:${end.toISOString()}`,
+      async () => {
+        // Métricas de telemetría del usuario en el período
+        const { data: metrics } = await supabaseAdmin
+          .from('carbon_metrics')
+          .select('avoided_kg, avoided_tons, scope, emission_factor_source, created_at')
+          .eq('user_id', userId)
+          .gte('created_at', start.toISOString())
+          .lte('created_at', end.toISOString());
+
+        const scope2Kg = (metrics || [])
+          .filter((m: any) => !m.scope || m.scope === 'scope_2')
+          .reduce((s: number, m: any) => s + Number(m.avoided_kg || 0), 0);
+
+        // Carbon logs (device-level, co2_grams)
+        const { data: logs } = await supabaseAdmin
+          .from('carbon_logs')
+          .select('co2_grams, metadata, created_at')
+          .eq('user_id', userId)
+          .gte('created_at', start.toISOString())
+          .lte('created_at', end.toISOString());
+
+        const logsKg =
+          (logs || []).reduce((s: number, l: any) => s + Number(l.co2_grams || 0) / 1000, 0);
+
+        // Retiros reales
+        let retiredTons = 0;
+        if (orgId) {
+          const { data: purchases } = await supabaseAdmin
+            .from('carbon_purchases')
+            .select('total_tons, amount_kg, status')
+            .eq('organization_id', orgId)
+            .eq('status', 'completed')
+            .gte('purchased_at', start.toISOString())
+            .lte('purchased_at', end.toISOString());
+          retiredTons = (purchases || []).reduce(
+            (s: number, p: any) => s + Number(p.total_tons ?? (p.amount_kg || 0) / 1000),
+            0
+          );
+        }
+
+        const totalAvoidedKg = scope2Kg + logsKg;
+
+        return {
+          framework: 'ESRS_E1_ClimateChange',
+          period: { start: start.toISOString(), end: end.toISOString() },
+          entity: { organization_id: orgId, reporting_user_id: userId },
+          gross_scopes: {
+            scope_1: {
+              covered: false,
+              tCO2e: null,
+              note: 'No hay conectores de combustión móvil/estacionaria — gap declarado, no estimado',
+            },
+            scope_2: {
+              covered: true,
+              avoided_tCO2e: totalAvoidedKg / 1000,
+              breakdown: {
+                device_telemetry_kg: scope2Kg,
+                device_activity_logs_kg: logsKg,
+              },
+              methodology: 'location_based_estimate',
+              data_sources: ['carbon_metrics', 'carbon_logs'],
+            },
+            scope_3: {
+              covered: false,
+              tCO2e: null,
+              note: 'Cadena de valor no instrumentada — gap declarado',
+            },
+          },
+          mitigation: {
+            carbon_credits_retired_tCO2e: retiredTons,
+            retirement_status: retiredTons > 0 ? 'registry_confirmed' : 'none',
+          },
+          data_quality: {
+            verified_share: null,
+            note: 'Los créditos pending no cuentan como mitigación hasta atestación (/api/carbon/verify)',
+          },
+          attestation_endpoint: '/api/carbon/verify',
+          generated_at: new Date().toISOString(),
+        };
+      },
+      CACHE_TTL_CARBON_S
+    );
+
+    res.status(200).json(payload);
+  } catch (error) {
+    console.error('[Carbon] ESRS E1 export error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate ESRS E1 export' });
   }
 });
 

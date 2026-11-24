@@ -19,10 +19,12 @@
  */
 
 import { Router, Response } from 'express';
+import axios from 'axios';
 import { logger } from '../../services/logger';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { extractJWT, authenticateUser, AuthenticatedRequest } from '../../middleware/auth';
 import { validate, CarbonOffsetPurchaseSchema } from '../../schemas/dashboard';
+import { anchorOnChain } from '../../services/chainAnchor.js';
 import { randomInt, randomUUID } from 'crypto';
 
 const router = Router();
@@ -57,14 +59,48 @@ function determineRarity(co2Kg: number): 'legendary' | 'epic' | 'rare' | 'common
   return 'common';
 }
 
+const SIDECAR_URL = (process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+
 /**
- * Generate a unique NFT ID for a carbon credit certificate.
- * Format: carbon-cert-<timestamp>-<6-char random>
+ * Mint a carbon credit on ByeBut Chain L1 via /api/v1/esg-onchain/carbon/mint.
+ * Best-effort: returns the credit_id or null — never throws.
  */
-function generateNftId(): string {
-  const timestamp = Date.now();
-  const random = randomUUID().replace(/-/g, '').slice(0, 8);
-  return `carbon-cert-${timestamp}-${random}`;
+async function mintCarbonCreditOnChain(params: {
+  certificateId: string;
+  co2Kg: number;
+  ownerRef: string;
+}): Promise<string | null> {
+  try {
+    const response = await axios.post(
+      `${SIDECAR_URL}/api/v1/esg-onchain/carbon/mint`,
+      {
+        standard: 'custom',
+        amount_tonnes: params.co2Kg / 1000,
+        project_id: params.certificateId,
+        verifier_id: 'byebut_platform',
+        owner_address: `byebut:${params.ownerRef}`,
+      },
+      {
+        timeout: 8000,
+        headers: process.env.SIDECAR_API_KEY
+          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+          : {},
+      }
+    );
+    const creditId = response.data?.credit_id ?? response.data?.credit?.credit_id;
+    if (creditId) {
+      logger.info(`✓ Carbon credit minted on-chain: ${creditId} for ${params.certificateId}`);
+      return String(creditId);
+    }
+    logger.warn('Carbon mint on-chain: no credit_id in response', response.data);
+    return null;
+  } catch (error) {
+    logger.warn('Carbon mint on-chain failed (non-fatal)', {
+      certificateId: params.certificateId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
 }
 
 // ============================================
@@ -89,7 +125,8 @@ function generateNftId(): string {
  *    - attributes: { co2_offset_kg, certificate_id, issuer }
  * 6. Return { success, transaction_id, eco_points_spent, certificate_url }
  *
- * Note: PDF generation is out of scope — certificate_url is a placeholder path.
+ * Note: no hay PDF — certificate_url apunta a la página pública de
+ * verificación on-chain /verify/carbon_nft/{certificateId}.
  */
 router.post(
   '/purchase',
@@ -199,8 +236,11 @@ router.post(
         }
 
         // ── 5. Create carbon_credit NFT ──────────────────────────────────────
-        const nftId = generateNftId();
-        const certificateId = nftId; // certificate_id = nft_id (unique identifier)
+        // Both nft_id and certificate_id columns are UUID — the certificate
+        // id is a uuid used for mint project_id, chain anchor ref and the
+        // public /verify/carbon_nft/{certificateId} URL.
+        const nftId = randomUUID();
+        const certificateId = randomUUID();
         const rarity = determineRarity(co2_kg);
 
         const { data: nftRow, error: nftError } = await supabaseAdmin
@@ -218,6 +258,8 @@ router.post(
             purchase_price_eco_points: ecoPointsCost,
             is_tradeable: true,
             is_equipped: false,
+            co2_offset_kg: co2_kg,
+            certificate_id: certificateId,
             attributes: {
               co2_offset_kg: co2_kg,
               certificate_id: certificateId,
@@ -240,7 +282,53 @@ router.post(
           });
         }
 
-        const certificateUrl = `/certificates/${certificateId}`;
+        // ── 5b. Mint carbon credit on ByeBut Chain L1 (best-effort) ──────────
+        const chainOwnerRef = userId ?? member_id;
+        const creditId = await mintCarbonCreditOnChain({
+          certificateId,
+          co2Kg: co2_kg,
+          ownerRef: chainOwnerRef,
+        });
+        if (creditId) {
+          const { data: existingNft } = await supabaseAdmin
+            .from('nft_collection')
+            .select('attributes')
+            .eq('id', nftRow.id)
+            .single();
+          await supabaseAdmin
+            .from('nft_collection')
+            .update({
+              attributes: {
+                ...((existingNft?.attributes as Record<string, unknown>) ?? {}),
+                carbon_credit_id: creditId,
+                chain: 'byebut_l1',
+                chain_owner_address: `byebut:${chainOwnerRef}`,
+              },
+            })
+            .eq('id', nftRow.id);
+        }
+
+        // Anchor the NFT certificate on the L1 attestation ledger so the
+        // public /verify/carbon_nft/{certificateId} page can prove it.
+        // Best-effort: null if the sidecar is down.
+        const anchor = await anchorOnChain({
+          kind: 'carbon_nft',
+          ref_id: certificateId,
+          payload: {
+            certificate_id: certificateId,
+            nft_id: nftId,
+            account_id,
+            member_id,
+            co2_offset_kg: co2_kg,
+            eco_points_spent: ecoPointsCost,
+            rarity,
+            carbon_credit_id: creditId,
+            issuer: 'ByeBut Carbon Initiative',
+            issued_at: new Date().toISOString(),
+          },
+        });
+
+        const certificateUrl = `/verify/carbon_nft/${certificateId}`;
 
         logger.info(
           `✓ Carbon offset purchased: member=${member_id} co2_kg=${co2_kg} rarity=${rarity} eco_points_spent=${ecoPointsCost} nft=${nftRow.id}`
@@ -251,6 +339,8 @@ router.post(
           transaction_id: deductionRow.id,
           eco_points_spent: ecoPointsCost,
           certificate_url: certificateUrl,
+          carbon_credit_id: creditId,
+          chain: creditId ? 'byebut_l1' : null,
         });
       }
 

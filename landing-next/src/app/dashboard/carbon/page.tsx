@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useSubscription } from '@/hooks/useSubscription';
 import ModulePaywall from '@/components/dashboard/ModulePaywall';
 import CarbonEnterpriseDashboard from '@/components/dashboard/carbon/CarbonEnterpriseDashboard';
@@ -19,5 +20,17 @@ export default function CarbonDashboardPage() {
     return <ModulePaywall moduleName="Carbon Enterprise Dashboard" />;
   }
 
-  return <CarbonEnterpriseDashboard />;
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Link
+          href="/dashboard/carbon/activities"
+          className="text-xs font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-4"
+        >
+          Inventario de emisiones de la organización →
+        </Link>
+      </div>
+      <CarbonEnterpriseDashboard />
+    </div>
+  );
 }

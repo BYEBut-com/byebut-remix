@@ -42,7 +42,7 @@ export interface CarbonPurchase {
   totalTons: number;
   totalPrice: number;
   currency: string;
-  status: 'pending' | 'completed' | 'failed';
+  status: 'pending' | 'completed' | 'failed' | 'partial';
   purchasedAt: Date;
   retirementCertificates?: string[];
 }
@@ -59,6 +59,8 @@ export interface CarbonSavingsCalculation {
   carbonIntensity: number;
   equivalentCredits: number;
   estimatedValue: number;
+  emissionFactorSource?: string;
+  emissionFactorRegion?: string;
 }
 
 // ─── Curated fallback data (used when API keys not set) ──────────────────────
@@ -194,7 +196,7 @@ async function getVerraCredits(params: {
   const apiKey = process.env.VERRA_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] Verra API key not set — returning curated project data');
-    return filterCredits(VERRA_FALLBACK, params);
+    return curated(filterCredits(VERRA_FALLBACK, params));
   }
 
   try {
@@ -233,13 +235,13 @@ async function getVerraCredits(params: {
     }));
 
     console.info(`[CarbonCredits] Verra: fetched ${credits.length} live credits`);
-    return credits.length > 0 ? credits : filterCredits(VERRA_FALLBACK, params);
+    return credits.length > 0 ? live(credits) : curated(filterCredits(VERRA_FALLBACK, params));
   } catch (error) {
     console.error(
       '[CarbonCredits] Verra API error — using fallback data:',
       error instanceof Error ? error.message : error
     );
-    return filterCredits(VERRA_FALLBACK, params);
+    return curated(filterCredits(VERRA_FALLBACK, params));
   }
 }
 
@@ -255,7 +257,7 @@ async function getGoldStandardCredits(params: {
   const apiKey = process.env.GOLD_STANDARD_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] Gold Standard API key not set — returning curated data');
-    return filterCredits(GOLD_STANDARD_FALLBACK, params);
+    return curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
   }
 
   try {
@@ -291,13 +293,13 @@ async function getGoldStandardCredits(params: {
     }));
 
     console.info(`[CarbonCredits] Gold Standard: fetched ${credits.length} live credits`);
-    return credits.length > 0 ? credits : filterCredits(GOLD_STANDARD_FALLBACK, params);
+    return credits.length > 0 ? live(credits) : curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
   } catch (error) {
     console.error(
       '[CarbonCredits] Gold Standard API error — using fallback:',
       error instanceof Error ? error.message : error
     );
-    return filterCredits(GOLD_STANDARD_FALLBACK, params);
+    return curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
   }
 }
 
@@ -313,7 +315,7 @@ async function getClimateTradeCredits(params: {
   const apiKey = process.env.CLIMATETRADE_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] ClimateTrade API key not set — returning curated data');
-    return filterCredits(CLIMATETRADE_FALLBACK, params);
+    return curated(filterCredits(CLIMATETRADE_FALLBACK, params));
   }
 
   try {
@@ -346,15 +348,29 @@ async function getClimateTradeCredits(params: {
     }));
 
     console.info(`[CarbonCredits] ClimateTrade: fetched ${credits.length} live credits`);
-    return credits.length > 0 ? credits : filterCredits(CLIMATETRADE_FALLBACK, params);
+    return credits.length > 0 ? live(credits) : curated(filterCredits(CLIMATETRADE_FALLBACK, params));
   } catch (error) {
     console.error(
       '[CarbonCredits] ClimateTrade API error — using fallback:',
       error instanceof Error ? error.message : error
     );
-    return filterCredits(CLIMATETRADE_FALLBACK, params);
+    return curated(filterCredits(CLIMATETRADE_FALLBACK, params));
   }
 }
+
+// ─── Source tagging ──────────────────────────────────────────────────────────
+// Todo crédito expuesto por la API declara su origen para que el cliente
+// distinga datos live del registry vs catálogo curado de referencia.
+
+function tagDataSource(credits: CarbonCredit[], dataSource: 'registry_api' | 'curated_fallback') {
+  return credits.map((c) => ({
+    ...c,
+    metadata: { ...(c.metadata ?? {}), data_source: dataSource },
+  }));
+}
+
+const curated = (credits: CarbonCredit[]) => tagDataSource(credits, 'curated_fallback');
+const live = (credits: CarbonCredit[]) => tagDataSource(credits, 'registry_api');
 
 // ─── Filter helper ───────────────────────────────────────────────────────────
 
@@ -391,7 +407,7 @@ export async function searchAvailableCredits(params: {
     verra: () => getVerraCredits(params),
     gold_standard: () => getGoldStandardCredits(params),
     climatetrade: () => getClimateTradeCredits(params),
-    puro_earth: async () => filterCredits(PURO_FALLBACK, params),
+    puro_earth: async () => curated(filterCredits(PURO_FALLBACK, params)),
   };
 
   await Promise.allSettled(
@@ -412,23 +428,41 @@ export async function calculateCarbonSavings(
   userId: string,
   deviceId: string,
   periodStart: Date,
-  periodEnd: Date
+  periodEnd: Date,
+  region = 'global'
 ): Promise<CarbonSavingsCalculation> {
   try {
-    const { data: usageLogs, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('usage_logs')
       .select('duration_minutes, created_at')
-      .eq('device_id', deviceId)
       .gte('created_at', periodStart.toISOString())
       .lte('created_at', periodEnd.toISOString());
+
+    if (deviceId) {
+      query = query.eq('device_id', deviceId);
+    } else {
+      // Sin deviceId (reportes ESG): acotar por usuario vía org → owner
+      const { data: org } = await supabaseAdmin
+        .from('organizations')
+        .select('owner_user_id')
+        .eq('id', userId)
+        .maybeSingle();
+      if (org?.owner_user_id) {
+        query = query.eq('user_id', org.owner_user_id);
+      }
+    }
+
+    const { data: usageLogs, error } = await query;
 
     if (error) throw error;
 
     const totalMinutes = usageLogs?.reduce((sum, log) => sum + (log.duration_minutes || 0), 0) || 0;
     const screenTimeHours = totalMinutes / 60;
     const energySavedKwh = screenTimeHours * 0.1;
-    // LATAM average grid intensity (IEA 2024 data)
-    const carbonIntensity = 0.42;
+    // Factor de emisión con procedencia (emission_factors → fallback doc.)
+    const { getEmissionFactor } = await import('./emissionFactors.js');
+    const ef = await getEmissionFactor(region);
+    const carbonIntensity = ef.factor_kg_co2e_per_kwh;
     const co2AvoidedKg = energySavedKwh * carbonIntensity;
     const co2AvoidedTons = co2AvoidedKg / 1000;
     const equivalentCredits = co2AvoidedTons;
@@ -447,6 +481,8 @@ export async function calculateCarbonSavings(
       carbonIntensity,
       equivalentCredits,
       estimatedValue,
+      emissionFactorSource: ef.source,
+      emissionFactorRegion: ef.region,
     };
   } catch (error) {
     console.error('[CarbonCredits] Error calculating savings:', error);
@@ -464,23 +500,30 @@ export async function purchaseCarbonCredits(
   const totalPrice = credits.reduce((sum, c) => sum + c.quantity * c.pricePerTon, 0);
   const currency = credits[0]?.currency || 'USD';
 
+  const providers = [...new Set(credits.map((c) => c.registry))].join('+');
+
+  // Esquema real de carbon_purchases: amount_kg/price_usd/provider/certificate_url
+  // + credits_data/retirement_certificates agregados en migración 20261123000009.
   const { data, error } = await supabaseAdmin
     .from('carbon_purchases')
     .insert({
-      org_id: organizationId,
+      organization_id: organizationId,
+      amount_kg: totalTons * 1000,
       total_tons: totalTons,
+      price_usd: totalPrice,
       total_price: totalPrice,
       currency,
+      provider: providers,
       status: 'pending',
-      purchased_at: new Date().toISOString(),
       credits_data: credits,
+      purchased_at: new Date().toISOString(),
     })
     .select()
     .single();
 
   if (error) throw error;
 
-  // Attempt real retirement via registry APIs if keys are configured
+  // Intentar retiro real vía APIs de registry (solo si hay API keys)
   const retirementCertificates: string[] = [];
 
   for (const credit of credits) {
@@ -495,10 +538,19 @@ export async function purchaseCarbonCredits(
     }
   }
 
-  // Mark completed
+  // Estado honesto: 'completed' solo si TODOS los créditos se retiraron
+  // contra un registry real. Sin API keys → queda 'pending' (nunca se
+  // reporta una compra como completada sin retiro verificado).
+  const allRetired = credits.length > 0 && retirementCertificates.length === credits.length;
+  const finalStatus = allRetired ? 'completed' : retirementCertificates.length > 0 ? 'partial' : 'pending';
+
   await supabaseAdmin
     .from('carbon_purchases')
-    .update({ status: 'completed', retirement_certificates: retirementCertificates })
+    .update({
+      status: finalStatus,
+      certificate_url: retirementCertificates[0] ?? null,
+      retirement_certificates: retirementCertificates,
+    })
     .eq('id', data.id);
 
   return {
@@ -508,7 +560,7 @@ export async function purchaseCarbonCredits(
     totalTons,
     totalPrice,
     currency,
-    status: 'completed',
+    status: finalStatus as CarbonPurchase['status'],
     purchasedAt: new Date(data.purchased_at),
     retirementCertificates,
   };
@@ -588,29 +640,30 @@ export async function generateESGReport(
   const { data: purchases } = await supabaseAdmin
     .from('carbon_purchases')
     .select('*')
-    .eq('org_id', organizationId)
+    .eq('organization_id', organizationId)
     .gte('purchased_at', periodStart.toISOString())
     .lte('purchased_at', periodEnd.toISOString());
 
   const creditsPurchased: CarbonPurchase[] = (purchases || []).map((p) => ({
     id: p.id,
-    organizationId: p.org_id,
-    credits: p.credits_data as CarbonCredit[],
-    totalTons: p.total_tons,
-    totalPrice: p.total_price,
-    currency: p.currency,
-    status: p.status,
+    organizationId: p.organization_id,
+    credits: (p.credits_data as CarbonCredit[]) || [],
+    totalTons: Number(p.total_tons ?? (p.amount_kg != null ? p.amount_kg / 1000 : 0)),
+    totalPrice: Number(p.total_price ?? p.price_usd ?? 0),
+    currency: p.currency || 'USD',
+    status: (p.status as CarbonPurchase['status']) || 'pending',
     purchasedAt: new Date(p.purchased_at),
     retirementCertificates: p.retirement_certificates || [],
   }));
 
-  const totalCreditsRetired = creditsPurchased.reduce((sum, p) => sum + p.totalTons, 0);
+  const totalCreditsRetired = creditsPurchased
+    .filter((p) => p.status === 'completed')
+    .reduce((sum, p) => sum + p.totalTons, 0);
 
-  // Real certificate URL — prefer from most recent purchase if available
-  const lastCert = creditsPurchased.flatMap((p) => p.retirementCertificates || []).pop();
-  const certificationUrl =
-    lastCert ||
-    `https://registry.verra.org/certificates/byebut-${organizationId}-${periodEnd.getFullYear()}`;
+  // Solo exponer certificate_url si existe un retiro real registrado —
+  // nunca fabricar una URL de registry que no fue emitida.
+  const realCerts = creditsPurchased.flatMap((p) => p.retirementCertificates || []);
+  const certificationUrl = realCerts.length > 0 ? realCerts[realCerts.length - 1] : undefined;
 
   return {
     organizationId,

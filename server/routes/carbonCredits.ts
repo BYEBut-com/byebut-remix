@@ -114,7 +114,7 @@ router.get(
   '/savings/calculate',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { deviceId, periodStart, periodEnd } = req.query;
+    const { deviceId, periodStart, periodEnd, region } = req.query;
     const userId = req.user!.id;
 
     if (!deviceId || !periodStart || !periodEnd) {
@@ -129,7 +129,8 @@ router.get(
       userId,
       deviceId as string,
       new Date(periodStart as string),
-      new Date(periodEnd as string)
+      new Date(periodEnd as string),
+      (region as string) || 'global'
     );
 
     res.json(savings);
