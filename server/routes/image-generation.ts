@@ -79,17 +79,12 @@ const ImageResponseSchema = z.object({
 const verifyAuth = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    // For testing purposes, allow requests without auth in development
-    if (process.env.NODE_ENV === 'development') {
-      (req as any).user = { id: '00000000-0000-0000-0000-000000000000' }; // Test user
-      return next();
-    }
     return res.status(401).json({ error: 'Missing authorization header' });
   }
 
   // In production, decode JWT and extract user_id
   // For now, we'll rely on Supabase middleware upstream
-  next();
+  return next();
 };
 
 /**
@@ -176,26 +171,8 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       }
       result = await rustResponse.json();
     } catch (rustError) {
-      // Rust sidecar unavailable — return a real AI image via Flux in dev
-      if (process.env.NODE_ENV === 'development') {
-        logger.warn('[ImageGen] Rust sidecar unreachable, using real AI image fallback', {
-          error: rustError,
-        });
-        result = {
-          storage_url: `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`,
-          provider: 'Flux-AI',
-          metadata: {
-            width: 1024,
-            height: 1024,
-            resolution: '1024x1024',
-            cost_usd: 0,
-            generation_time_ms: 0,
-          },
-        };
-      } else {
-        logger.error('[ImageGen] Rust sidecar image generation failed:', rustError);
-        return res.status(500).json({ error: 'Image generation service unavailable' });
-      }
+      logger.error('[ImageGen] Rust sidecar image generation failed:', rustError);
+      return res.status(500).json({ error: 'Image generation service unavailable' });
     }
 
     // Si Rust sidecar devolvió la simulación de bytes inválidos (data:image/png...)

@@ -23,6 +23,9 @@ import {
   AlertTriangle,
   Search,
   FileSearch,
+  KeyRound,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
@@ -53,6 +56,8 @@ const CHECKOUT_URL = '/api/v1/factcheck/billing/checkout';
 const CREDITS_CHECKOUT_URL = '/api/v1/factcheck/billing/credits/checkout';
 const CREDITS_PACKS_URL = '/api/v1/factcheck/billing/credits/packs';
 const CREDITS_WALLET_URL = '/api/v1/factcheck-keys/credits/wallet';
+const MY_KEYS_URL = '/api/v1/factcheck-keys';
+const MY_KEYS_REVEAL_URL = '/api/v1/factcheck-keys/reveal';
 
 // Fallback si el catálogo no responde (el server-side es la fuente de verdad).
 const FALLBACK_CREDIT_PACKS = [
@@ -299,6 +304,19 @@ export default function FactCheckLanding() {
   // Retorno de Mercado Pago (?payment_status=success|failure|pending).
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
 
+  // ---- API keys del usuario ----
+  interface ApiKeyRow {
+    id: string;
+    api_key: string;
+    plan: string;
+    status: string;
+    created_at: string;
+  }
+  const [apiKeys, setApiKeys] = useState<ApiKeyRow[]>([]);
+  const [revealedKeys, setRevealedKeys] = useState<Record<string, string>>({});
+  const [keysBusy, setKeysBusy] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const status = params.get('payment_status');
@@ -367,6 +385,48 @@ export default function FactCheckLanding() {
       cancelled = true;
     };
   }, []);
+
+  // Lista de API keys del usuario (enmascaradas — el raw se pide con reveal).
+  useEffect(() => {
+    let cancelled = false;
+    authenticatedFetch(buildApiUrl(MY_KEYS_URL))
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.success && Array.isArray(data.keys)) {
+          setApiKeys(data.keys as ApiKeyRow[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function revealKeys() {
+    setKeysBusy(true);
+    try {
+      const res = await authenticatedFetch(buildApiUrl(MY_KEYS_REVEAL_URL));
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && Array.isArray(data.keys)) {
+        const map: Record<string, string> = {};
+        for (const k of data.keys as ApiKeyRow[]) map[k.id] = k.api_key;
+        setRevealedKeys(map);
+      }
+    } finally {
+      setKeysBusy(false);
+    }
+  }
+
+  async function copyKey(key: string) {
+    try {
+      await navigator.clipboard.writeText(key);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      /* clipboard no disponible */
+    }
+  }
 
   async function runDemo() {
     if (!demoText.trim()) return;
@@ -815,6 +875,96 @@ export default function FactCheckLanding() {
               Los créditos se acreditan automáticamente cuando Mercado Pago confirma el pago. Pago
               único vía Mercado Pago — no es suscripción.
             </p>
+          </div>
+
+          {/* ---- Mis API keys ---- */}
+          <div className="mt-14 max-w-3xl mx-auto">
+            <div className="text-center mb-6">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+                <KeyRound className="w-3.5 h-3.5" />
+                Tus API keys
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight">Acceso a la API</h3>
+              <p className="mt-3 text-slate-300 font-light">
+                Tu suscripción y créditos se activan solos cuando Mercado Pago confirma el pago. Acá
+                ves tus keys — la clave completa se muestra solo cuando la revelás.
+              </p>
+            </div>
+            {apiKeys.length === 0 ? (
+              <Card className="bg-white/5 border-white/10">
+                <CardContent className="py-8 text-center text-slate-400 text-sm">
+                  No tenés API keys todavía. Elegí un plan arriba o el plan free desde tu cuenta.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {apiKeys.map((k) => {
+                  const raw = revealedKeys[k.id];
+                  const shown = raw ?? k.api_key;
+                  return (
+                    <Card key={k.id} className="bg-white/5 border-white/10">
+                      <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <Badge className="bg-cyan-500/10 text-cyan-300 border-cyan-500/30 uppercase text-xs">
+                              {k.plan}
+                            </Badge>
+                            <span className="text-xs text-slate-500">
+                              {new Date(k.created_at).toLocaleDateString('es-UY')}
+                            </span>
+                          </div>
+                          <code className="block mt-2 text-sm text-slate-200 break-all font-mono">
+                            {shown}
+                          </code>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-white/15 text-slate-200 hover:bg-white/10 shrink-0"
+                          onClick={() => void copyKey(shown)}
+                          disabled={!raw}
+                          title={raw ? 'Copiar key' : 'Revelá la key primero'}
+                        >
+                          {copiedKey === shown ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                          <span className="ml-2">{copiedKey === shown ? 'Copiado' : 'Copiar'}</span>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {Object.keys(revealedKeys).length === 0 && (
+                  <Button
+                    onClick={() => void revealKeys()}
+                    disabled={keysBusy}
+                    variant="outline"
+                    className="w-full border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/10"
+                  >
+                    {keysBusy ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Revelando…
+                      </>
+                    ) : (
+                      'Revelar mis API keys'
+                    )}
+                  </Button>
+                )}
+                {Object.keys(revealedKeys).length > 0 && (
+                  <p className="text-center text-amber-300/80 text-xs">
+                    Estas son tus credenciales reales — guardalas en un lugar seguro.
+                  </p>
+                )}
+              </div>
+            )}
+            {paymentStatus === 'success' && apiKeys.length === 0 && (
+              <p className="mt-4 text-center text-emerald-300 text-sm">
+                Pago confirmado — tu key se está provisionando. Recargá en unos segundos si no
+                aparece.
+              </p>
+            )}
           </div>
         </div>
       </section>

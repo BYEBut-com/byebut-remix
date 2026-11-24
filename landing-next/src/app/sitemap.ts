@@ -60,6 +60,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ── Producto ──────────────────────────────────────────────────────────
   const productPages = [
     entry('/factcheck', 0.9, 'weekly'),
+    entry('/carbon', 0.9, 'weekly'),
+    entry('/developers', 0.7, 'weekly'),
     entry('/predictions', 0.8, 'weekly'),
     entry('/video-studio', 0.8, 'weekly'),
     entry('/code-clone-army', 0.8, 'weekly'),

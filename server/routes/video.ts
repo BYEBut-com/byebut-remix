@@ -39,10 +39,7 @@ const verifyAuth = optionalAuth;
  * Extract user_id from JWT (assumes middleware set it)
  */
 const getUserId = (req: Request): string | null => {
-  return (
-    (req as any).user?.id ||
-    (process.env.NODE_ENV === 'development' ? '00000000-0000-0000-0000-000000000000' : null)
-  );
+  return (req as any).user?.id || null;
 };
 
 /**
@@ -73,20 +70,8 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       if (!rustResponse.ok) throw new Error(`Rust sidecar: ${rustResponse.status}`);
       result = await rustResponse.json();
     } catch (rustError) {
-      if (process.env.NODE_ENV === 'development') {
-        logger.warn('[VideoGen] Rust sidecar unreachable, using dev fallback', {
-          error: rustError,
-        });
-        result = {
-          job_id: `dev-${Date.now()}`,
-          status: 'queued',
-          message: `Video encolado en modo dev (Rust Sidecar caído). Prompt: "${prompt.slice(0, 60)}..."`,
-          estimated_seconds: 30,
-        };
-      } else {
-        logger.error('[VideoGen] Rust sidecar failed:', rustError);
-        return res.status(500).json({ error: 'Video generation service unavailable' });
-      }
+      logger.error('[VideoGen] Rust sidecar failed:', rustError);
+      return res.status(500).json({ error: 'Video generation service unavailable' });
     }
 
     logger.info(`[VideoGen] Job queued: ${result.job_id} — style=${style} duration=${duration}`);

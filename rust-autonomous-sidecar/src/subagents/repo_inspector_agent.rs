@@ -43,10 +43,28 @@ fn workspace_root() -> PathBuf {
 fn glob_matches(path_slash: &str, glob: &str) -> bool {
     if let Some(suffix) = glob.strip_prefix('*') {
         if !suffix.is_empty() {
-            return path_slash.ends_with(suffix);
+            return expand_braces(suffix)
+                .iter()
+                .any(|alt| path_slash.ends_with(alt.as_str()));
         }
     }
     path_slash.contains(glob)
+}
+
+/// Expande `{a,b}` en alternativas (un nivel, sin anidamiento). Sin llaves
+/// devuelve el input tal cual — compatible con el comportamiento anterior.
+fn expand_braces(s: &str) -> Vec<String> {
+    if let (Some(open), Some(close)) = (s.find('{'), s.rfind('}')) {
+        if close > open + 1 {
+            let (pre, post) = (&s[..open], &s[close + 1..]);
+            let inner = &s[open + 1..close];
+            return inner
+                .split(',')
+                .map(|alt| format!("{pre}{alt}{post}"))
+                .collect();
+        }
+    }
+    vec![s.to_string()]
 }
 
 fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
@@ -156,6 +174,19 @@ impl Subagent for RepoInspectorAgent {
         };
 
         let files = collect_files(&roots, &file_glob);
+        let mut warnings: Vec<String> = Vec::new();
+        if files.is_empty() {
+            warnings.push(
+                "file_glob/paths filtraron todos los archivos — revisá el glob (soporta *.{ts,tsx}) o los paths"
+                    .to_string(),
+            );
+        }
+        if !regex_mode && pattern.chars().any(|c| "|()[]+?^$".contains(c)) {
+            warnings.push(
+                "pattern tiene metacaracteres regex pero regex_mode=false — la búsqueda es literal; usá regex_mode:true para regex"
+                    .to_string(),
+            );
+        }
         let mut matches: Vec<serde_json::Value> = Vec::new();
         let mut truncated = false;
 
@@ -197,6 +228,7 @@ impl Subagent for RepoInspectorAgent {
             "files_scanned": files.len(),
             "match_count": matches.len(),
             "truncated": truncated,
+            "warnings": warnings,
             "matches": matches,
         });
 

@@ -63,6 +63,11 @@ $sidecars = @(
       RUST_AUTONOMOUS_SIDECAR_PORT = '8084'
       RUST_LOG = 'info'
       BATTERY_VERIFIER_INTERVAL_SECS = '600'
+      # Los agentes escritores (PatchAgent, WorkspaceWriterAgent,
+      # CodeGenerationAgent, DocumentWriterAgent) son process_control en
+      # repair_policy: con 'off' corren sin aprobación humana por task.
+      # 'destructive' (disk_cleanup, etc.) SIEMPRE pide aprobación igual.
+      BYEBUT_REPAIR_REQUIRE_APPROVAL = 'off'
     }
   },
   @{

@@ -125,7 +125,7 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
 
   const { data, error } = await supabaseAdmin
     .from('factcheck_key_owners')
-    .select('api_key, plan, status, created_at')
+    .select('id, api_key, plan, status, created_at')
     .eq('user_id', userId)
     .eq('status', 'active')
     .order('created_at', { ascending: false });
@@ -135,8 +135,9 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
     return res.status(500).json({ error: 'list_failed' });
   }
 
-  // Mostramos la key enmascarada — el usuario ya la tiene del POST original.
+  // Mostramos la key enmascarada — el raw se pide por /reveal (owner only).
   const keys = (data ?? []).map((row) => ({
+    id: row.id,
     api_key: `${row.api_key.slice(0, 10)}…${row.api_key.slice(-4)}`,
     plan: row.plan,
     status: row.status,
@@ -144,6 +145,37 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   }));
 
   return res.json({ success: true, count: keys.length, keys });
+});
+
+/**
+ * GET /api/v1/factcheck-keys/reveal — devuelve las keys CRUDAS del dueño.
+ *
+ * Necesario para keys provisionadas por webhook post-pago: el usuario pagó
+ * pero nunca vio la clave (el POST de emisión solo corre para plan free o
+ * self-serve pago, y el GET de listado las enmascara). Solo el owner
+ * autenticado puede revelarlas; queda auditado en logs.
+ */
+router.get('/reveal', async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { data, error } = await supabaseAdmin
+    .from('factcheck_key_owners')
+    .select('id, api_key, plan, status, created_at')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    logger.error('[FactCheckKeys] reveal error', { error: error.message });
+    return res.status(500).json({ error: 'reveal_failed' });
+  }
+
+  logger.info('[FactCheckKeys] keys revealed to owner', {
+    userId,
+    count: data?.length ?? 0,
+  });
+  return res.json({ success: true, keys: data ?? [] });
 });
 
 /** DELETE /api/v1/factcheck-keys/:key — revoca una key del usuario. */
