@@ -18,6 +18,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
 | API del servicio de investigación web                               | `docs/RESEARCH_API.md`                                                     |
 | API del fact-checker                                                | `docs/FACTCHECK_API.md`                                                    |
+| BEDS-2026 (eficiencia energética de dispositivos / Smart TV)         | `docs/TV_ENGINE_STRATEGY.md`                                               |
 | ByeBut Studio (generador de apps)                                   | `docs/STUDIO.md`                                                           |
 | Nervio (sistema nervioso multi-agente)                              | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio`             |
 | Portfolio estratégico / selección                                   | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |

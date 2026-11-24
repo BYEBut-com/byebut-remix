@@ -202,3 +202,179 @@ vivo: respuestas instantáneas con datos reales (45 agentes, verdict
 yellow, 182 dirty files, briefing crítico). Fix de parseo: `agents`
 viene como array de strings (no objetos con status) y el verdict usa
 `green/yellow/red` (+`pending_approvals`) → `verdictLevel()` 0/1/2.
+
+## Addendum v8 — motor determinista v2: intents + herramientas (2026-11-24)
+
+`deterministicReply()` pasó de ~10 regex a un motor de intents con
+herramientas de análisis read-only sobre el repo:
+
+- **Archivo mencionado** → `fileVitals()`: lenguaje, líneas, bytes,
+  imports, exports, funciones, structs/clases, TODOs/FIXMEs, mtime.
+  Fuzzy por basename contra `git ls-files` si el path no es exacto.
+  Bloquea `.env`/secretos (`isSensitivePath`) — no lee credenciales.
+- **Carpeta mencionada** (path con `/`, top-level tipo `landing-next`,
+  o `server/routes`) → `dirSummary()`: archivos, subcarpetas,
+  extensiones dominantes, ejemplos.
+- **Agente mencionado** → `agentMention()` fuzzy (normaliza
+  mayúsculas/espacios: "repo inspector" → RepoInspectorAgent) + status.
+- **Intents nuevos**: capacidades/help, aprobaciones (lista real del
+  briefing con riesgo), energía/power governor (dormidos/despertando/
+  activos), predicciones, docs_freshness, env_drift, wiring_audit,
+  seguridad (riesgo alto pendiente), tests (conteo real por área vía
+  `git ls-files`), performance, arquitectura (archivos por carpeta),
+  oportunidades, launch gate ($BYE blockers), urgencia (compone
+  briefing + aprobaciones + verdict reasons + dirty files), git,
+  briefing, actuar, voz/LLM, roster, estado.
+- **Verdict reasons**: el estado ahora explica el POR QUÉ
+  ("power: 4 servicios dormidos · 3 aprobaciones pendientes").
+
+**Arquitectura híbrida**: `/chat` corre el determinista SIEMPRE primero
+— si matchea un intent responde `mode:'deterministic_fastpath'`
+instantáneo sin LLM; si devuelve null (conversación libre) sigue al
+LLM :8092. `AVATAR_CODE_LLM=off` o `body.deterministic:true` fuerzan
+determinista puro (cae a GENERIC_DET si no hay match). El LLM queda
+para lo abierto; el código puro cubre todos los flujos del sistema.
+
+Verificado en vivo: "analizá avatarCode.ts" → 1052 líneas/83
+funciones/8 TODOs; "qué hay en server/routes" → 214 archivos;
+"cuántos tests hay" → ~330 tests (80 FE/137 server/43 Rust);
+"arquitectura" → 6594 archivos por carpeta; "urgente" → síntesis real
+de briefing+aprobaciones+verdict; "qué podés hacer" → capacidades.
+Pregunta abierta sin intent → cae al LLM correctamente.
+
+Helpers: `repoRoot()` (git rev-parse, normalizado a separadores de
+plataforma), `repoFiles()` (`git ls-files` cache 60s), `fileVitals()`,
+`dirSummary()`, `extractPathMention()`, `agentMention()`,
+`verdictReasons()`, `GENERIC_DET`.
+
+## Addendum v9 — planificador multi-fuente (2026-11-24)
+
+`composeActionPlan()` + `planReply()` en `avatarCode.ts`: el motor
+determinista ahora COMPONE planes de acción cruzando todas las
+fuentes en orden de prioridad real — sidecar :8084 caído > verdict
+rojo > aprobaciones de riesgo alto > aprobaciones pendientes >
+agentes fallando > prediction :8087 off > LLM :8092 off > launch gate
+blockers > working tree sucio > prioridad del briefing. Cada paso
+lleva su razón y apunta a la herramienta correcta (Pulso, /ide/repairs,
+WiringAuditAgent, dashboard/system). Máx 5 pasos.
+
+Intents que lo usan: "plan de acción", "por dónde empiezo", "qué
+hago", "prioridades", "roadmap", "siguientes pasos" → plan completo;
+"urgente/alerta/crítico/atención" → planReply; "cómo mejorar/consejo"
+→ briefing top o top-2 del plan. Sin pasos = "todo verde" honesto.
+
+Verificado en vivo: "plan de acción" → 1) decidir 3 aprobaciones de
+riesgo alto (WarningCleanerAgent, PatchAgent ×2) 2) 2 blockers launch
+gate $BYE 3) 39 archivos sin commitear 4) bloqueo $BYE del briefing —
+instantáneo, sin LLM, todo con datos reales. Hardening: awaiting_
+approval/priority_items validados con Array.isArray y optional
+chaining (entradas null del briefing ya no rompen el composer).
+
+## Addendum v10 — plan por etapas ejecutables (2026-11-24)
+
+`GET /api/v1/avatar/plan` devuelve el plan estructurado:
+`{rank, text, executable, agent_name?, description?, hint?}`.
+`executable:true` → lanzable vía `POST /api/v1/subagents/execute`
+(ServiceGuardianAgent, WiringAuditAgent, PredictionValidationAgent,
+UptimeSentryAgent, AutoRepairAgent, GuardianBriefingAgent según la
+causa); `executable:false` → decisión humana con `hint` a dónde ir
+(/ide/repairs, /dashboard/system).
+
+Frontend (`avatarCodeState.ts`): `fetchActionPlan()`,
+`peekNextPlanStep()` (preview para el confirm) y `runNextPlanStep()`
+— cursor por firma del plan (si el estado cambia, vuelve a etapa 1),
+ejecuta UN paso por click y reporta "Etapa N/M ✓ agente: resumen —
+quedan X". El botón 🔧 de Avatar3D ahora corre etapas en vez de una
+sola acción: confirm muestra la etapa exacta antes de lanzar.
+Verificado: /plan devuelve pasos con flags correctos en vivo.
+
+## Addendum v11 — trabajador autónomo (2026-11-24)
+
+`POST /api/v1/avatar/auto-execute` — el avatar ejecuta etapas del plan
+SIN gesto humano, pero solo las seguras:
+
+- **Política por write_scope**: consulta
+  `GET :8084/api/v1/subagents/contracts` (cache 5min) y auto-ejecuta
+  únicamente agentes `read_only` o `delegates_http`
+  (AutoRepairAgent, GuardianBriefingAgent, PredictionValidationAgent,
+  WiringAuditAgent, RepoInspectorAgent, DebtTrackerAgent…).
+  `service_control` (ServiceGuardianAgent, UptimeSentryAgent) y
+  `workspace_write` (PatchAgent, WarningCleanerAgent) quedan detrás
+  del botón 🔧 con confirmación — reiniciar servicios o escribir
+  código nunca se auto-dispara.
+- **Guardas**: dedup por firma del plan (no repite el mismo paso si
+  el estado no cambió), tope 3 pasos por firma, cooldown 8min entre
+  ejecuciones, timeout 120s por agente.
+- **Fallback**: si /contracts no responde, allowlist manual de scopes
+  verificados contra el sidecar vivo.
+
+Frontend: `runAutoPlanStep()` en avatarCodeState.ts + `autoTick` en
+Avatar3D — primera corrida ~2min tras abrir /ide, después cada 10min
+(junto al briefing). Solo narra en burbuja si hubo ejecución real
+(emote thinking/sad según resultado).
+
+Verificado en vivo: auto-execute corrió etapa 3/4 con AutoRepairAgent
+(read_only) → respuesta real del sidecar con circuit_breaker_status;
+segunda llamada → `{executed:false, reason:'cooldown'}`.
+
+**Nota operativa**: el server Express corre bajo PM2 (`byebut-api`),
+NO con tsx watch — los cambios de `server/` requieren
+`pm2 restart byebut-api`. Los shells `tsx watch` que intentan bindear
+:3002 mueren con EADDRINUSE o quedan huérfanos sirviendo código viejo.
+
+## Addendum v12 — multi-personaje + UX del chat (2026-11-24)
+
+**Avatares como personajes** (no skins de color): `avatarRig.ts` ahora
+tiene 5 builders procedurales que devuelven la misma interfaz
+`AvatarRig` (ojos/pupilas/párpados/cejas/mandíbula/brazos/core):
+robot (Byte), fox, dog, ghost, brain. `AvatarSpec.character` elige
+el cuerpo; `palette` lo re-skinnea (forge/verticales). Cada rig
+expone `anim {headBaseY, bodyBaseY, rootScale, tailWag}` — la
+animación ya no está hardcodeada al robot; fox/dog tienen cola con
+wag propio. `types.ts` define 7 skins-personaje con glifos SVG
+propios (`avatarGlyphs.tsx`, trazo consistente — chau emojis
+genéricos). `AvatarSkinSelector` muestra personaje + nombre.
+El efecto Three.js depende de `selectedSkin` → cambiar de personaje
+reconstruye la escena en vivo. Forge spec mergea palette/character.
+
+**Chat panel rediseñado**: ancho (240–560, default 300) y alto de
+respuesta (90–460, default 150) redimensionables desde la esquina
+inferior derecha (persiste en localStorage). Header con grip:
+arrastrar mueve el avatar entero. Respuesta con scroll, selección de
+texto y botón copiar (Check de feedback). La burbuja se oculta cuando
+el panel está abierto (chau mensajes montados). `clampPos` reserva
+el ancho del chat para que no se salga de pantalla.
+
+**Acciones inline**: el 🔧 ya no usa window.confirm — propone la etapa
+en el chat con botones Ejecutar/Cancelar (promesa vía
+planConfirmRef). Emoji → iconos lucide (Mic/Square/Send/Copy/Check/
+Hand/PartyPopper/GripVertical/MoreHorizontal). Toolbar reorganizada:
+forge+mint movidos a dropdown "más" (7 items, entra en 240px).
+
+## Addendum v13 — intents endurecidos + latencia LLM (2026-11-24)
+
+**Bug "repite siempre lo mismo"**: no era el modelo — eran los intents
+del motor determinista. Regex amplios (`recomiend`, `mejorar`,
+`prueba`, `lento`, `aprendiz`, `roadmap`, `cambio`, `resumen`,
+`sistema`, `cómo va el`) capturaban preguntas de cualquier tema y
+devolvían la misma respuesta enlatada del briefing. Fix: cada intent
+exige ahora contexto de código/sistema o quedó calificado
+(`resumen del sistema`, `cómo va el proyecto`, `mejorar` requiere
+`codeCtx`, `git` ya no matchea "cambio" solo, etc.).
+
+**Deriva al estado**: preguntas abiertas ("dato curioso") arrastraban
+al modelo a hablar de sidecars — system prompt ahora dice explícito
+"si no es sobre código/sistema, respondé normal sin mencionar
+métricas".
+
+**Loop degenerativo**: "resumen del libro" producía
+"El resumen del libro es: 'El resumen..." — `repeat_penalty: 1.15`
+en options de Ollama.
+
+**Latencia**: `keep_alive: '30m'` (Ollama descargaba el modelo a los
+5min → cada chat pagaba reload en CPU), `num_predict` 220→160 (el
+prompt pide máx 4 líneas), `num_ctx: 4096`. Resultado: fast-path
+sigue en ~10-500ms; LLM warm ~9-13s, pero con CPU al 97-99% puede
+llegar a 30-45s — es contención de hardware (prediction sidecar
+come ~20% CPU solo), no del código. Streaming NDJSON muestra tokens
+progresivamente, así que la espera percibida es menor que el total.

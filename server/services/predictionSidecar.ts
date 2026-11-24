@@ -35,8 +35,16 @@ export async function requestPredictionSidecar<T = unknown>(
         : undefined;
       const response =
         method === 'get'
-          ? await axios.get<T>(url, { timeout, headers: sidecarHeaders, validateStatus: () => true })
-          : await axios.post<T>(url, body, { timeout, headers: sidecarHeaders, validateStatus: () => true });
+          ? await axios.get<T>(url, {
+              timeout,
+              headers: sidecarHeaders,
+              validateStatus: () => true,
+            })
+          : await axios.post<T>(url, body, {
+              timeout,
+              headers: sidecarHeaders,
+              validateStatus: () => true,
+            });
 
       const httpStatus = typeof response?.status === 'number' ? response.status : 200;
       const payload = response && 'data' in response ? response.data : response;

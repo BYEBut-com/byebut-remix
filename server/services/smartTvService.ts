@@ -32,30 +32,12 @@ import dgram from 'dgram';
 import { randomInt, randomUUID } from 'crypto';
 
 export type SmartTvBrand =
-  | 'Samsung'
-  | 'LG'
-  | 'Sony'
-  | 'AndroidTV'
-  | 'FireTV'
-  | 'AppleTV'
-  | 'Roku'
-  | 'Generic';
+  'Samsung' | 'LG' | 'Sony' | 'AndroidTV' | 'FireTV' | 'AppleTV' | 'Roku' | 'Generic';
 export type SmartTvOS = 'Tizen' | 'webOS' | 'AndroidTV' | 'FireOS' | 'tvOS' | 'RokuOS' | 'WebPWA';
 export type SmartTvStatus =
-  | 'online'
-  | 'offline'
-  | 'locked'
-  | 'ambient'
-  | 'curfew'
-  | 'eco_dimmed'
-  | 'suspended';
+  'online' | 'offline' | 'locked' | 'ambient' | 'curfew' | 'eco_dimmed' | 'suspended';
 export type CommercialEnvironment =
-  | 'residential'
-  | 'casino'
-  | 'hotel'
-  | 'digital_signage'
-  | 'corporate_trading'
-  | 'self_pos';
+  'residential' | 'casino' | 'hotel' | 'digital_signage' | 'corporate_trading' | 'self_pos';
 
 export interface CommercialEcoConfig {
   environment: CommercialEnvironment;
@@ -160,8 +142,7 @@ export class SmartTvService {
         .from('smart_tv_pairing_sessions')
         .insert({
           pairing_code: pairingCode,
-          device_name:
-            tvMetadata.deviceName || `Smart TV (${tvMetadata.brand || 'Living Room'})`,
+          device_name: tvMetadata.deviceName || `Smart TV (${tvMetadata.brand || 'Living Room'})`,
           brand: tvMetadata.brand || 'Generic',
           os_type: tvMetadata.osType || 'WebPWA',
           model: tvMetadata.model || 'Universal Screen',
@@ -227,8 +208,7 @@ export class SmartTvService {
       daily_limit_minutes: 90,
       bedtime_start: '21:00',
       bedtime_end: '07:00',
-      commercial_config:
-        (session.commercial_config as CommercialEcoConfig) || undefined,
+      commercial_config: (session.commercial_config as CommercialEcoConfig) || undefined,
       status_detail: 'active',
     };
 
@@ -301,7 +281,9 @@ export class SmartTvService {
     // Fallback: devices_unified directo por device_id texto
     const { data } = await supabaseAdmin
       .from('devices_unified')
-      .select('id, device_id, device_name, device_type, owner_id, organization_id, status, metadata, last_heartbeat, created_at, updated_at')
+      .select(
+        'id, device_id, device_name, device_type, owner_id, organization_id, status, metadata, last_heartbeat, created_at, updated_at'
+      )
       .eq('device_id', smartTvId)
       .eq('device_type', 'tv')
       .maybeSingle();
@@ -518,9 +500,7 @@ export class SmartTvService {
         const endpoint = `https://api.smartthings.com/v1/devices/${cloudDeviceId}/commands`;
         const stCapability = 'switch';
         const stCommand =
-          command === 'power_off' || command === 'lock' || command === 'eco_dim'
-            ? 'off'
-            : 'on';
+          command === 'power_off' || command === 'lock' || command === 'eco_dim' ? 'off' : 'on';
 
         await fetch(endpoint, {
           method: 'POST',
@@ -565,18 +545,13 @@ export class SmartTvService {
         const lower = text.toLowerCase();
 
         let brand: SmartTvBrand = 'Generic';
-        if (
-          lower.includes('samsung') ||
-          lower.includes('tizen') ||
-          lower.includes('sec-tv')
-        )
+        if (lower.includes('samsung') || lower.includes('tizen') || lower.includes('sec-tv'))
           brand = 'Samsung';
         else if (lower.includes('lge') || lower.includes('webos')) brand = 'LG';
         else if (lower.includes('sony') || lower.includes('bravia')) brand = 'Sony';
         else if (lower.includes('roku')) brand = 'Roku';
         else if (lower.includes('firetv') || lower.includes('amazon')) brand = 'FireTV';
-        else if (lower.includes('androidtv') || lower.includes('googlecast'))
-          brand = 'AndroidTV';
+        else if (lower.includes('androidtv') || lower.includes('googlecast')) brand = 'AndroidTV';
         else if (lower.includes('appletv') || lower.includes('airplay')) brand = 'AppleTV';
 
         if (brand !== 'Generic' && !discoveredTvs.has(rinfo.address)) {
@@ -584,8 +559,7 @@ export class SmartTvService {
             brand,
             ipAddress: rinfo.address,
             serverHeader:
-              text.split('\r\n').find((l) => l.toLowerCase().startsWith('server:')) ||
-              'Smart TV',
+              text.split('\r\n').find((l) => l.toLowerCase().startsWith('server:')) || 'Smart TV',
             usn:
               text.split('\r\n').find((l) => l.toLowerCase().startsWith('usn:')) ||
               `usn:${rinfo.address}`,
@@ -725,7 +699,9 @@ export class SmartTvService {
       devices,
       totals: {
         screens: devices.length,
-        online: devices.filter((d) => d.status === 'online' || d.status === 'ambient' || d.status === 'eco_dimmed').length,
+        online: devices.filter(
+          (d) => d.status === 'online' || d.status === 'ambient' || d.status === 'eco_dimmed'
+        ).length,
         locked: devices.filter((d) => d.status === 'locked' || d.status === 'curfew').length,
         ecoDimmed: devices.filter((d) => d.status === 'eco_dimmed').length,
         sessions24h,
@@ -780,9 +756,7 @@ export class SmartTvService {
     const annualKWhPerScreen = dailyKWhPerScreen * 365;
     const annualEnergySavedKWh = Number((annualKWhPerScreen * screens).toFixed(0));
 
-    const annualCustomerElectricitySavingsUSD = Number(
-      (annualEnergySavedKWh * tariff).toFixed(2)
-    );
+    const annualCustomerElectricitySavingsUSD = Number((annualEnergySavedKWh * tariff).toFixed(2));
 
     // Extensión de vida útil del panel: $125/pantalla/año de ahorro de capex
     // (reemplazo cada 6 años vs cada 3 por burn-in/thermal stress).
@@ -798,13 +772,9 @@ export class SmartTvService {
     if (model === 'saas_per_screen') {
       byebutAnnualRevenueUSD = Number((screens * saasPriceMonthly * 12).toFixed(2));
     } else if (model === 'gain_share_50_percent') {
-      byebutAnnualRevenueUSD = Number(
-        (annualCustomerElectricitySavingsUSD * 0.5).toFixed(2)
-      );
+      byebutAnnualRevenueUSD = Number((annualCustomerElectricitySavingsUSD * 0.5).toFixed(2));
     } else if (model === 'gain_share_30_percent') {
-      byebutAnnualRevenueUSD = Number(
-        (annualCustomerElectricitySavingsUSD * 0.3).toFixed(2)
-      );
+      byebutAnnualRevenueUSD = Number((annualCustomerElectricitySavingsUSD * 0.3).toFixed(2));
     } else {
       byebutAnnualRevenueUSD = Number((screens * 35).toFixed(2));
     }

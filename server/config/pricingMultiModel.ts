@@ -356,10 +356,7 @@ export type ConsultingProjectType = keyof typeof CONSULTING_PRICING;
 export type TvScreenIndustry = 'casino' | 'hotel' | 'dooh' | 'corporate' | 'school';
 
 export type TvScreenBillingModel =
-  | 'saas_per_screen'
-  | 'gain_share_30_percent'
-  | 'gain_share_50_percent'
-  | 'oem_license';
+  'saas_per_screen' | 'gain_share_30_percent' | 'gain_share_50_percent' | 'oem_license';
 
 export interface TvScreenIndustryPricing {
   monthlyUSDPerScreen: number;

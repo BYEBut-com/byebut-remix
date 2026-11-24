@@ -8,6 +8,50 @@
 > write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
 > forzada por `cargo test --lib agent_contracts`.
 
+## Subagent: ImprovementDiscoveryAgent (2026-11-24 — registry completo: **45 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs`
+- **Routing**: `improvement`, `improvements`, `code_improvement`,
+  `innovation_scan`, `proposals`, `suggest_improvements`,
+  `enhancement_scan`, `improvement_discovery`, `innovate` (task_type);
+  nombre directo `ImprovementDiscoveryAgent`.
+- **Rol**: motor de descubrimiento de mejoras **determinista (sin LLM)** —
+  responde "iterá sobre el código y decime qué mejorar" con evidencia:
+  escanea `rust-sidecar/src`, `rust-sidecar-core/src`,
+  `rust-autonomous-sidecar/src`, `rust-shared-modules/src`, `server`,
+  `landing-next/src`, `device-agent` (cap `max_files`, default 1500) y
+  cruza señales objetivas con un catálogo de 10 patrones de mejora →
+  proposal cards rankeadas por score determinístico
+  (`impact × confianza ÷ esfuerzo`, ponderado por tasa de éxito histórica).
+- **Señales propias**: módulos `DEPRECATED` aún referenciados, archivos
+  >800 líneas, nesting >12 espacios, `unwrap`/`unsafe`/TODO densos en
+  producción, `pub fn` sin tests, env vars leídas pero ausentes de
+  `.env.example`.
+- **Señales consumidas** (no duplica sensores): `reports/
+  semantic-review-latest.json` (veredictos wire_*/prune_*),
+  `orphan-analysis-latest.json` (módulos muertos),
+  `doc-freshness-latest.json` (docs/learnings stale). `include_reports=false`
+  las salta.
+- **Aprendizaje sin LLM**: `mode=record_outcome` con `pattern_id` +
+  `outcome` (implemented|rejected|failed) actualiza
+  `reports/improvement-pattern-stats.json` → el multiplicador de éxito
+  repondera el ranking en scans futuros (bandit puro, sin LLM).
+- **Predictor**: cada proposal lleva `predicted_effect`, `verify_with`
+  (agente real que la verifica: CompilerFixAgent, UnitTestAgent,
+  EnvMeshAgent, SemanticReviewAgent, DocFreshnessAgent, PatchAgent,
+  RepoInspectorAgent) y `record_outcome` (endpoint listo para POST).
+  Cierra el loop predict→execute→learn vía PredictionValidationAgent :8087.
+- **Params**: `mode` (scan|catalog|record_outcome), `max_files`,
+  `max_proposals` (default 25), `min_score`, `include_reports`,
+  `dirs`, `pattern_id`+`outcome`. Env: `IMPROVEMENT_MAX_FILES`,
+  `IMPROVEMENT_MAX_PROPOSALS`, `IMPROVEMENT_STATS_PATH`,
+  `BYEBUT_WORKSPACE_ROOT`.
+- **Salida**: `reports/improvements-latest.json` (+ timestamped) y
+  `top_proposals` en el result. `mode=catalog` devuelve el catálogo con
+  success_rate por patrón sin escanear.
+- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`;
+  sonda de mantenimiento `mode=scan` acotada en `MAINTENANCE_PROBES`.
+
 ## Subagent: UptimeSentryAgent (2026-11-23 — registry completo: **44 agentes**)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs`

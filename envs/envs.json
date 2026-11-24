@@ -2413,6 +2413,27 @@
         "landing-next"
       ],
       "description": "Declarada por EnvMeshAgent 2026-11-23 (existía en .env sin schema)."
+    },
+    {
+      "key": "NEXT_PUBLIC_WS_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing", "local-root"],
+      "consumers": ["landing-next"],
+      "description": "URL pública del WebSocket para hooks realtime del frontend (useWebSocket/useRealTimeUpdates). Declarada 2026-11-24 (estaba en .env sin schema)."
+    },
+    {
+      "key": "NEXT_PUBLIC_RUST_SIDECAR_WS_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing", "local-root"],
+      "consumers": ["landing-next"],
+      "description": "URL pública del WS del rust-sidecar (:8080) para el frontend. Declarada 2026-11-24 (estaba en .env sin schema)."
+    },
+    {
+      "key": "BYEBUT_POWER_MODE",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar", "server"],
+      "description": "Power Governor on/off (sleep/wake de sidecars por demanda). Declarada 2026-11-24 (estaba en .env sin schema)."
     }
   ]
 }

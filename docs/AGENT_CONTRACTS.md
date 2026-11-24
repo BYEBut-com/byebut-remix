@@ -33,7 +33,9 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
 
 ## Superficie HTTP (:8084)
 
-- `GET /api/v1/subagents/contracts` — los 42 contratos + `stats` vivas del
+- `GET /api/v1/subagents/contracts` — los contratos (uno por agente
+  registrado; ver `docs/SUBAGENT_REGISTRY.md` para el conteo vigente) +
+  `stats` vivas del
   event bus (executions, success_rate, capacity_pct, p95_ms) por agente.
 - `GET /api/v1/subagents/capacity` — cada fila ahora incluye `contract`
   (mismo objeto) junto a las métricas. El dashboard consume esto sin

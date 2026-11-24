@@ -68,6 +68,7 @@
     "dev:up": "node scripts/setup/dev.mjs up",
     "dev:up:sidecars": "node scripts/setup/dev.mjs up --profile sidecars",
     "dev:up:web": "node scripts/setup/dev.mjs up --profile web",
+    "dev:up:detach": "node scripts/setup/dev.mjs up --profile all --detach-web",
     "dev:status": "node scripts/setup/dev.mjs status",
     "dev:down": "node scripts/setup/dev.mjs down",
     "dunning:cron": "node --import tsx server/scripts/dunningCronJob.ts",

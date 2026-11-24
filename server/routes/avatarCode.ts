@@ -376,16 +376,57 @@ function fmtBytes(n: number): string {
 }
 
 const LANG_BY_EXT: Record<string, string> = {
-  ts: 'TypeScript', tsx: 'TypeScript + React', mts: 'TypeScript', cts: 'TypeScript',
-  js: 'JavaScript', jsx: 'JavaScript + React', mjs: 'JavaScript', cjs: 'JavaScript',
-  rs: 'Rust', py: 'Python', go: 'Go', java: 'Java', rb: 'Ruby', php: 'PHP',
-  cs: 'C#', cpp: 'C++', cc: 'C++', c: 'C', h: 'C/C++ header', hpp: 'C++ header',
-  json: 'JSON', jsonc: 'JSON', md: 'Markdown', mdx: 'MDX',
-  yml: 'YAML', yaml: 'YAML', toml: 'TOML', ini: 'INI', cfg: 'config', conf: 'config',
-  sql: 'SQL', css: 'CSS', scss: 'SCSS', less: 'Less', html: 'HTML', htm: 'HTML',
-  vue: 'Vue', svelte: 'Svelte', sh: 'Shell', bash: 'Shell', ps1: 'PowerShell',
-  bat: 'Batch', env: 'env', example: 'env example', graphql: 'GraphQL', proto: 'Protobuf',
-  prisma: 'Prisma', lock: 'lockfile', txt: 'texto', csv: 'CSV', xml: 'XML',
+  ts: 'TypeScript',
+  tsx: 'TypeScript + React',
+  mts: 'TypeScript',
+  cts: 'TypeScript',
+  js: 'JavaScript',
+  jsx: 'JavaScript + React',
+  mjs: 'JavaScript',
+  cjs: 'JavaScript',
+  rs: 'Rust',
+  py: 'Python',
+  go: 'Go',
+  java: 'Java',
+  rb: 'Ruby',
+  php: 'PHP',
+  cs: 'C#',
+  cpp: 'C++',
+  cc: 'C++',
+  c: 'C',
+  h: 'C/C++ header',
+  hpp: 'C++ header',
+  json: 'JSON',
+  jsonc: 'JSON',
+  md: 'Markdown',
+  mdx: 'MDX',
+  yml: 'YAML',
+  yaml: 'YAML',
+  toml: 'TOML',
+  ini: 'INI',
+  cfg: 'config',
+  conf: 'config',
+  sql: 'SQL',
+  css: 'CSS',
+  scss: 'SCSS',
+  less: 'Less',
+  html: 'HTML',
+  htm: 'HTML',
+  vue: 'Vue',
+  svelte: 'Svelte',
+  sh: 'Shell',
+  bash: 'Shell',
+  ps1: 'PowerShell',
+  bat: 'Batch',
+  env: 'env',
+  example: 'env example',
+  graphql: 'GraphQL',
+  proto: 'Protobuf',
+  prisma: 'Prisma',
+  lock: 'lockfile',
+  txt: 'texto',
+  csv: 'CSV',
+  xml: 'XML',
 };
 
 interface FileVitals {
@@ -433,10 +474,18 @@ async function fileVitals(rel: string): Promise<FileVitals | null> {
     return {
       ...base,
       lines: text.split('\n').length,
-      imports: count(/^\s*(import\s|export\s+.*\bfrom\b|require\(|use\s+[\w:]+::|from\s+[\w.]+\s+import|#include|package\s+\w+|mod\s+\w+)/gm),
-      exports: count(/^\s*export\s+(default\s+)?(async\s+)?(function|const|class|interface|type|enum|let|\{)/gm),
-      functions: count(/^\s*(export\s+)?(default\s+)?(async\s+)?(static\s+)?(function\s+\w+|def\s+\w+|fn\s+\w+|func\s+\w+|pub\s+fn\s+\w+|\w+\s*\([^;{}]*\)\s*[:{]|\w+\s*\([^)]*\)\s*\{)/gm),
-      classes: count(/^\s*(export\s+)?(default\s+)?(abstract\s+)?(class|struct|interface|trait|enum|impl|record)\s+\w+/gm),
+      imports: count(
+        /^\s*(import\s|export\s+.*\bfrom\b|require\(|use\s+[\w:]+::|from\s+[\w.]+\s+import|#include|package\s+\w+|mod\s+\w+)/gm
+      ),
+      exports: count(
+        /^\s*export\s+(default\s+)?(async\s+)?(function|const|class|interface|type|enum|let|\{)/gm
+      ),
+      functions: count(
+        /^\s*(export\s+)?(default\s+)?(async\s+)?(static\s+)?(function\s+\w+|def\s+\w+|fn\s+\w+|func\s+\w+|pub\s+fn\s+\w+|\w+\s*\([^;{}]*\)\s*[:{]|\w+\s*\([^)]*\)\s*\{)/gm
+      ),
+      classes: count(
+        /^\s*(export\s+)?(default\s+)?(abstract\s+)?(class|struct|interface|trait|enum|impl|record)\s+\w+/gm
+      ),
       todos: count(/\b(TODO|FIXME|HACK|XXX|BUG)\b/g),
     };
   } catch {
@@ -552,7 +601,10 @@ async function deterministicReply(
   // ── 3. Archivo o carpeta mencionada → vitales reales ──────────────
   let pathMention = extractPathMention(m);
   // Directorio top-level suelto: "qué hay en landing-next" / "carpeta server".
-  if (!pathMention && /carpeta|directorio|dentro de|qu[eé] hay|lista|muestra|archivos? (de|en)|contenido de/i.test(m)) {
+  if (
+    !pathMention &&
+    /carpeta|directorio|dentro de|qu[eé] hay|lista|muestra|archivos? (de|en)|contenido de/i.test(m)
+  ) {
     const files = await repoFiles();
     const tops = [...new Set(files.map((f) => f.split('/')[0]))].filter((t) => t.length >= 4);
     const hit = tops.find((t) =>
@@ -569,7 +621,8 @@ async function deterministicReply(
       if (vit.binary) {
         return `${vit.path} es binario o muy grande (${fmtBytes(vit.bytes)}) — no puedo leerlo como texto.`;
       }
-      const deuda = vit.todos > 0 ? ` Ojo: ${vit.todos} marca(s) TODO/FIXME/HACK — deuda señalada.` : '';
+      const deuda =
+        vit.todos > 0 ? ` Ojo: ${vit.todos} marca(s) TODO/FIXME/HACK — deuda señalada.` : '';
       return (
         `${vit.path} — ${vit.language}, ${vit.lines} líneas (${fmtBytes(vit.bytes)}). ` +
         `${vit.functions} funciones, ${vit.classes} structs/clases/interfaces, ${vit.imports} imports/uses, ${vit.exports} exports.${deuda} ` +
@@ -589,7 +642,9 @@ async function deterministicReply(
     const base = path.basename(pathMention);
     if (base.length >= 4) {
       const files = await repoFiles();
-      const hits = files.filter((f) => path.basename(f).toLowerCase() === base.toLowerCase()).slice(0, 4);
+      const hits = files
+        .filter((f) => path.basename(f).toLowerCase() === base.toLowerCase())
+        .slice(0, 4);
       if (hits.length === 1) {
         const vit2 = await fileVitals(hits[0]);
         if (vit2)
@@ -604,9 +659,8 @@ async function deterministicReply(
   // ── 4. Agente mencionado → detalle del roster ─────────────────────
   const agentHit = agentMention(m, agents);
   if (agentHit) {
-    const obj = agents.find(
-      (a) => (typeof a === 'string' ? a : a?.name) === agentHit
-    ) as { name?: string; status?: string } | string | undefined;
+    const obj = agents.find((a) => (typeof a === 'string' ? a : a?.name) === agentHit) as
+      { name?: string; status?: string } | string | undefined;
     const st = typeof obj === 'object' && obj ? obj.status : undefined;
     return (
       `${agentHit} está registrado en el sidecar :8084` +
@@ -634,13 +688,14 @@ async function deterministicReply(
   // ── 6. Energía / power governor ───────────────────────────────────
   if (/energ|power|dormid|consum|awake|suspend|bater/i.test(m)) {
     const power = sc.power as
-      | { mode?: string; services?: Array<{ state?: string; status?: string }> }
-      | undefined;
+      { mode?: string; services?: Array<{ state?: string; status?: string }> } | undefined;
     const svcs = Array.isArray(power?.services) ? power.services : [];
     const asleep = svcs.filter((s) =>
       /sleep|asleep|dormid/i.test(String(s.state ?? s.status ?? ''))
     ).length;
-    const waking = svcs.filter((s) => /wak|despert/i.test(String(s.state ?? s.status ?? ''))).length;
+    const waking = svcs.filter((s) =>
+      /wak|despert/i.test(String(s.state ?? s.status ?? ''))
+    ).length;
     if (svcs.length === 0) {
       return `Power governor: ${power?.mode ?? 'sin datos'} — no pude leer el detalle de servicios ahora.`;
     }
@@ -652,11 +707,17 @@ async function deterministicReply(
   }
 
   // ── 7. Predicciones / aprendizaje ─────────────────────────────────
-  if (/predic|forecast|accuracy|\bmae\b|aprendizaje|learn(ing)? loop|loop de aprendizaje|qu[eé] predice/i.test(m)) {
+  if (
+    /predic|forecast|accuracy|\bmae\b|aprendizaje|learn(ing)? loop|loop de aprendizaje|qu[eé] predice/i.test(
+      m
+    )
+  ) {
     const up = state.prediction_sidecar.reachable;
     return (
       `Sidecar de predicción (:8087): ${up ? 'ONLINE — el loop predict→execute→learn está vivo' : 'CAÍDO — no está aprendiendo de nada'}. ` +
-      (up ? 'Para validar accuracy está el PredictionValidationAgent; los agentes reportan success_rate y p50/p95/p99 en /api/v1/autonomous-rust/capacity.' : 'Levantarlo es prioridad — sin él el swarm vuela a ciegas.')
+      (up
+        ? 'Para validar accuracy está el PredictionValidationAgent; los agentes reportan success_rate y p50/p95/p99 en /api/v1/autonomous-rust/capacity.'
+        : 'Levantarlo es prioridad — sin él el swarm vuela a ciegas.')
     );
   }
 
@@ -664,20 +725,30 @@ async function deterministicReply(
   if (/\bdocs?\b|documentaci|frescura|readme|md\b/i.test(m)) {
     const ops = briefing?.operations as Record<string, unknown> | undefined;
     const df = ops?.docs_freshness;
-    if (df) return `Frescura de documentación según el briefing: ${JSON.stringify(df).slice(0, 300)}.`;
+    if (df)
+      return `Frescura de documentación según el briefing: ${JSON.stringify(df).slice(0, 300)}.`;
     return 'No tengo el detalle de docs_freshness en el briefing actual — el GuardianBriefingAgent lo reporta cada 6h.';
   }
 
   // ── 9. Variables de entorno / config ──────────────────────────────
-  if (/\benv\b|variables? de entorno|secreto|\.env|configuraci[oó]n (del|de) (sistema|server|repo|proyecto|entorno)|env_drift/i.test(m)) {
+  if (
+    /\benv\b|variables? de entorno|secreto|\.env|configuraci[oó]n (del|de) (sistema|server|repo|proyecto|entorno)|env_drift/i.test(
+      m
+    )
+  ) {
     const ops = briefing?.operations as Record<string, unknown> | undefined;
     const drift = ops?.env_drift;
-    if (drift) return `Drift de variables de entorno según el briefing: ${JSON.stringify(drift).slice(0, 300)}.`;
+    if (drift)
+      return `Drift de variables de entorno según el briefing: ${JSON.stringify(drift).slice(0, 300)}.`;
     return 'No tengo env_drift en el briefing actual. Ojo: yo no leo archivos .env — tienen secretos.';
   }
 
   // ── 10. Wiring / conexiones ───────────────────────────────────────
-  if (/wiring|cablead|integraci[oó]n|endpoint.*muert|hu[eé]rfan|conexiones? (del|entre) (servicios|sidecars|agentes|sistema)/i.test(m)) {
+  if (
+    /wiring|cablead|integraci[oó]n|endpoint.*muert|hu[eé]rfan|conexiones? (del|entre) (servicios|sidecars|agentes|sistema)/i.test(
+      m
+    )
+  ) {
     const ops = briefing?.operations as Record<string, unknown> | undefined;
     const wa = ops?.wiring_audit;
     if (wa) return `Wiring audit según el briefing: ${JSON.stringify(wa).slice(0, 300)}.`;
@@ -697,9 +768,15 @@ async function deterministicReply(
   }
 
   // ── 12. Tests / cobertura ─────────────────────────────────────────
-  if (/\btests?\b|pruebas? (de|unitarias|automatizadas|del)|cobertura|coverage|\bspecs?\b|pytest|vitest|jest/i.test(m)) {
+  if (
+    /\btests?\b|pruebas? (de|unitarias|automatizadas|del)|cobertura|coverage|\bspecs?\b|pytest|vitest|jest/i.test(
+      m
+    )
+  ) {
     const files = await repoFiles();
-    const tests = files.filter((f) => /\.(test|spec)\.[a-z]+$/i.test(f) || /(^|\/)tests?\//i.test(f));
+    const tests = files.filter(
+      (f) => /\.(test|spec)\.[a-z]+$/i.test(f) || /(^|\/)tests?\//i.test(f)
+    );
     const fe = tests.filter((f) => f.startsWith('landing-next/')).length;
     const sv = tests.filter((f) => f.startsWith('server/')).length;
     const rs = tests.filter((f) => /\.rs$/.test(f)).length;
@@ -711,7 +788,11 @@ async function deterministicReply(
   }
 
   // ── 13. Performance ───────────────────────────────────────────────
-  if (/performance|perf\b|optimiz|latencia|cuello de botella|bottleneck|rendimiento|est[aá] lent|muy lent|todo lent/i.test(m)) {
+  if (
+    /performance|perf\b|optimiz|latencia|cuello de botella|bottleneck|rendimiento|est[aá] lent|muy lent|todo lent/i.test(
+      m
+    )
+  ) {
     return (
       `Performance: el prediction sidecar ${state.prediction_sidecar.reachable ? 'está online y acumula métricas' : 'está CAÍDO'} — ` +
       'los agentes reportan success_rate y latencias p50/p95/p99 en /api/v1/autonomous-rust/capacity. ' +
@@ -750,19 +831,32 @@ async function deterministicReply(
   if (/lanzamiento|launch|token|\bBYE\b|\bBAI\b|staking|legal|mainnet/i.test(m)) {
     const blockers = briefing?.launch_gate?.blockers ?? [];
     return (
-      `Launch gate: ${blockers.length === 0 ? 'sin blockers reportados en el briefing' : `${blockers.length} blockers: ${blockers.slice(0, 3).map((b) => JSON.stringify(b).slice(0, 120)).join(' · ')}`}. ` +
-      'El estado fino del launch gate vive en el briefing del Guardian.'
+      `Launch gate: ${
+        blockers.length === 0
+          ? 'sin blockers reportados en el briefing'
+          : `${blockers.length} blockers: ${blockers
+              .slice(0, 3)
+              .map((b) => JSON.stringify(b).slice(0, 120))
+              .join(' · ')}`
+      }. ` + 'El estado fino del launch gate vive en el briefing del Guardian.'
     );
   }
 
   // ── 17. Plan de acción multi-fuente ───────────────────────────────
-  if (/plan de acci[oó]n|por d[oó]nde|qu[eé] hago|prioridades|roadmap|siguientes pasos|qu[eé] sigue|planific/i.test(m)) {
+  if (
+    /plan de acci[oó]n|por d[oó]nde|qu[eé] hago|prioridades|roadmap|siguientes pasos|qu[eé] sigue|planific/i.test(
+      m
+    )
+  ) {
     return planReply(state, briefing);
   }
 
   // ── 18. Deuda / mejorar — exige contexto de código para no secuestrar preguntas abiertas ──
   const mejoraAsk = /mejorar|consej|recomiend|deuda|optimiz|refactor|limpiar|arregl/i.test(m);
-  const codeCtx = /c[oó]digo|repo|sistema|proyecto|archivo|m[oó]dulo|arquitectura|warning|test|bug|error|funci[oó]n|typescript|rust|next\.?js|express|deuda t[eé]cnica|performance|seguridad|servicio|agente|endpoint|api\b/i.test(m);
+  const codeCtx =
+    /c[oó]digo|repo|sistema|proyecto|archivo|m[oó]dulo|arquitectura|warning|test|bug|error|funci[oó]n|typescript|rust|next\.?js|express|deuda t[eé]cnica|performance|seguridad|servicio|agente|endpoint|api\b/i.test(
+      m
+    );
   if (mejoraAsk && codeCtx) {
     const steps = composeActionPlan(state, briefing);
     const top = briefing?.priority_items?.[0];
@@ -776,7 +870,11 @@ async function deterministicReply(
   }
 
   // ── 18. Git ───────────────────────────────────────────────────────
-  if (/\bgit\b|commit|branch|rama|sucio|diff|working tree|sin commitear|qu[eé] cambi|cambios? (recientes|en el repo|de git|sin commitear)/i.test(m)) {
+  if (
+    /\bgit\b|commit|branch|rama|sucio|diff|working tree|sin commitear|qu[eé] cambi|cambios? (recientes|en el repo|de git|sin commitear)/i.test(
+      m
+    )
+  ) {
     if (!state.git) return 'No pude leer git ahora mismo.';
     return `Rama ${state.git.branch ?? '?'} — ${dirty} archivos sin commitear. Último commit: ${state.git.last_commit ?? '?'}.`;
   }
@@ -787,7 +885,11 @@ async function deterministicReply(
   }
 
   // ── 20. Briefing / resumen ────────────────────────────────────────
-  if (/briefing|reporte (del|de)|panorama|cu[eé]ntame todo|resumen (del sistema|del proyecto|del repo|de hoy|general|del estado|de la semana)/i.test(m)) {
+  if (
+    /briefing|reporte (del|de)|panorama|cu[eé]ntame todo|resumen (del sistema|del proyecto|del repo|de hoy|general|del estado|de la semana)/i.test(
+      m
+    )
+  ) {
     if (!briefing)
       return 'No hay briefing disponible ahora — el GuardianBriefingAgent lo genera cada 6 horas.';
     const top = briefing.priority_items?.[0];
@@ -826,7 +928,11 @@ async function deterministicReply(
   }
 
   // ── 24. Estado general (catch-all de estado) ─────────────────────
-  if (/c[oó]mo est[aá]|estado (del|de la|de|general|actual)|salud|status|sistema (est[aá]|anda|va|sigue)|todo bien|qu[eé] tal (el|la) (sistema|proyecto|repo)|c[oó]mo va (todo|el sistema|el proyecto|el repo|la cosa)|qu[eé] pasa con/i.test(m)) {
+  if (
+    /c[oó]mo est[aá]|estado (del|de la|de|general|actual)|salud|status|sistema (est[aá]|anda|va|sigue)|todo bien|qu[eé] tal (el|la) (sistema|proyecto|repo)|c[oó]mo va (todo|el sistema|el proyecto|el repo|la cosa)|qu[eé] pasa con/i.test(
+      m
+    )
+  ) {
     const parts = [
       `${cap(moodPhrase(mood))}.`,
       `Sidecar de agentes: ${sc.reachable ? `online, ${agents.length} registrados` : 'CAÍDO'}.`,
@@ -890,9 +996,7 @@ function composeActionPlan(state: CodeState, briefing: BriefingLite | null): Pla
       text: `Resolver el verdict en rojo${reasons.length ? ` (${reasons[0]})` : ''} — auditoría de wiring primero.`,
     });
   }
-  const riskAppr = appr.filter((a) =>
-    /destructive|process_control/.test(a?.risk ?? '')
-  );
+  const riskAppr = appr.filter((a) => /destructive|process_control/.test(a?.risk ?? ''));
   if (riskAppr.length > 0) {
     steps.push({
       rank: 2,
@@ -1140,19 +1244,14 @@ router.post('/auto-execute', async (_req, res) => {
     autoExec.done.add(next.text);
     const stage = steps.indexOf(next) + 1;
     try {
-      const r = await agentExecClient.post(
-        `${SIDECAR_URL}/api/v1/autonomous/execute`,
-        {
-          agent_name: next.agent_name,
-          description: next.description,
-          priority: 1,
-        }
-      );
+      const r = await agentExecClient.post(`${SIDECAR_URL}/api/v1/autonomous/execute`, {
+        agent_name: next.agent_name,
+        description: next.description,
+        priority: 1,
+      });
       const data = r.data ?? {};
-      const raw =
-        typeof data.result === 'string' ? data.result : JSON.stringify(data.result ?? '');
-      const summary =
-        raw && raw !== '{}' && raw !== 'null' ? raw.slice(0, 350) : 'sin detalle';
+      const raw = typeof data.result === 'string' ? data.result : JSON.stringify(data.result ?? '');
+      const summary = raw && raw !== '{}' && raw !== 'null' ? raw.slice(0, 350) : 'sin detalle';
       const remaining = steps.filter(
         (s) =>
           s.executable &&
@@ -1167,7 +1266,8 @@ router.post('/auto-execute', async (_req, res) => {
         stage: `${stage}/${steps.length}`,
         summary,
         remaining,
-        text: `Auto-ejecuté etapa ${stage}/${steps.length} — ${data.subagent_name ?? next.agent_name}: ${summary}` +
+        text:
+          `Auto-ejecuté etapa ${stage}/${steps.length} — ${data.subagent_name ?? next.agent_name}: ${summary}` +
           (remaining > 0 ? ` (quedan ${remaining} automáticas)` : ''),
       });
     } catch (error) {
@@ -1374,4 +1474,3 @@ router.post('/chat', async (req, res) => {
 });
 
 export default router;
-

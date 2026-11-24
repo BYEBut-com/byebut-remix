@@ -16,6 +16,13 @@
  *               .local-runtime/devup-<session>.json para status/down.
  *   all       → sidecars en background + stack web en foreground.
  *
+ * `--detach-web` (solo perfil web/all): en vez de foreground, spawnea
+ * start-local.mjs detached — el comando retorna y el stack web queda en
+ * background. Sus servicios se registran en .local-runtime/services-*.json
+ * (supervisor ps1) y `down --all` los frena vía stop-local.ps1 (mata el
+ * árbol de procesos). En POSIX el supervisor bash no escribe state file:
+ * el detach funciona pero `down` no puede trackearlo — usar foreground.
+ *
  * `--only nombre1,nombre2` filtra qué sidecars levantar (ver `list`).
  * `--build` fuerza `cargo build` de los seleccionados; por defecto solo se
  * compila lo que no tenga binario en target/debug. `--no-build` falla si falta.
@@ -151,6 +158,19 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/** Mata un pid y su árbol de procesos (cmd.exe → binario real en launches WMI). */
+function killTree(pid) {
+  if (IS_WINDOWS) {
+    spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  try {
+    process.kill(pid, 'SIGTERM');
+  } catch {
+    /* noop */
+  }
+}
+
 function findBinary(svc) {
   const candidates = [
     join(ROOT, 'target', 'debug', `${svc.bin}${EXE}`),
@@ -175,6 +195,28 @@ function loadStateFiles() {
     .map((f) => ({ file: join(RUNTIME_DIR, f), data: JSON.parse(readFileSync(join(RUNTIME_DIR, f), 'utf8')) }));
 }
 
+/**
+ * Estado de los supervisores existentes (start-local.ps1 → services-*.json,
+ * start-all-sidecars.ps1 → sidecars-*.json). ConvertTo-Json de PS puede
+ * emitir objeto suelto cuando hay 1 solo servicio — normalizamos a array.
+ */
+function loadSupervisorStates() {
+  if (!existsSync(RUNTIME_DIR)) return [];
+  const out = [];
+  for (const f of readdirSync(RUNTIME_DIR)) {
+    const m = /^(services|sidecars)-(.+)\.json$/.exec(f);
+    if (!m) continue;
+    try {
+      const raw = JSON.parse(readFileSync(join(RUNTIME_DIR, f), 'utf8'));
+      const services = (Array.isArray(raw) ? raw : [raw]).filter(Boolean);
+      out.push({ kind: m[1] === 'services' ? 'web' : 'sidecars', file: join(RUNTIME_DIR, f), services });
+    } catch {
+      /* state file corrupto — se ignora */
+    }
+  }
+  return out;
+}
+
 function saveState(session, services) {
   mkdirSync(RUNTIME_DIR, { recursive: true });
   writeFileSync(join(RUNTIME_DIR, `devup-${session}.json`), JSON.stringify({ session, services }, null, 2));
@@ -185,8 +227,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a.startsWith('--')) {
-      const key = a.slice(2);
-      if (key === 'build' || key === 'no-build' || key === 'all') {
+      const key = a === '--detach' ? 'detach-web' : a.slice(2);
+      if (key === 'build' || key === 'no-build' || key === 'all' || key === 'detach-web') {
         args[key] = true;
       } else {
         args[key] = argv[i + 1];
@@ -220,16 +262,37 @@ async function cmdStatus() {
     console.log('No hay sesiones dev.mjs registradas (.local-runtime/devup-*.json).');
   }
   for (const { file, data } of states) {
-    console.log(`\nSesión ${data.session} (${file}):`);
+    console.log(`\nSesión dev.mjs ${data.session}:`);
     for (const svc of data.services) {
       const alive = pidAlive(svc.pid);
-      const healthy = alive ? await httpOk(svc.healthUrl) : false;
-      const state = healthy ? 'healthy' : alive ? 'running (sin health)' : 'dead';
-      console.log(`  ${svc.name.padEnd(26)} pid:${String(svc.pid).padEnd(7)} :${svc.port}  ${state}`);
+      const healthy = alive && svc.healthUrl ? await httpOk(svc.healthUrl) : false;
+      const state = svc.kind === 'web-supervisor'
+        ? alive ? 'corriendo (supervisor web)' : 'dead'
+        : healthy ? 'healthy' : alive ? 'running (sin health)' : 'dead';
+      const port = svc.port ? `:${svc.port}` : '';
+      console.log(`  ${svc.name.padEnd(26)} pid:${String(svc.pid).padEnd(7)} ${port.padEnd(6)} ${state}`);
     }
   }
-  console.log('\nStack web (Next.js + Express + rust-sidecar):');
-  console.log('  Estado vía: npm run local:status:win  (Windows) — en POSIX revisar la terminal de `dev.mjs up --profile web`.');
+
+  // Supervisores externos (start-local.mjs / start-all-sidecars.ps1), incl. los
+  // lanzados con --detach-web o manualmente con npm run dev:all.
+  const sup = loadSupervisorStates();
+  if (sup.length > 0) {
+    console.log('\nSupervisores del stack (services-*.json / sidecars-*.json):');
+    for (const s of sup) {
+      const aliveCount = s.services.filter((sv) => pidAlive(sv.pid)).length;
+      console.log(`  [${s.kind}] ${s.file.split(/[\\/]/).pop()} — ${aliveCount}/${s.services.length} procesos vivos`);
+      for (const sv of s.services) {
+        const alive = pidAlive(sv.pid);
+        const healthy = alive && sv.healthUrl ? await httpOk(sv.healthUrl) : false;
+        const state = healthy ? 'healthy' : alive ? 'running' : 'dead';
+        const port = sv.port ? `:${sv.port}` : '';
+        console.log(`    ${String(sv.name).padEnd(24)} pid:${String(sv.pid).padEnd(7)} ${port.padEnd(6)} ${state}`);
+      }
+    }
+  } else {
+    console.log('\nSin supervisores web/sidecars activos en .local-runtime/.');
+  }
 }
 
 async function cmdDown(args) {
@@ -247,16 +310,22 @@ async function cmdDown(args) {
 
   for (const { file, data } of states) {
     for (const svc of data.services) {
+      if (svc.kind === 'web-supervisor') {
+        // El wrapper solo monitorea; los servicios reales los frena
+        // stop-local.ps1 sobre services-*.json (se procesa después). Acá
+        // basta con matar el wrapper para que no quede colgado.
+        if (pidAlive(svc.pid)) {
+          killTree(svc.pid);
+          console.log(`  detenido supervisor web wrapper (pid ${svc.pid})`);
+        }
+        continue;
+      }
       if (!pidAlive(svc.pid)) {
         console.log(`  ${svc.name}: ya no corría (pid ${svc.pid})`);
         continue;
       }
-      try {
-        process.kill(svc.pid, 'SIGTERM');
-      } catch {
-        /* noop */
-      }
-      // Grace corto y SIGKILL si sigue vivo.
+      killTree(svc.pid);
+      // Grace corto y SIGKILL si sigue vivo (POSIX).
       await sleep(1500);
       if (pidAlive(svc.pid)) {
         try {
@@ -270,8 +339,43 @@ async function cmdDown(args) {
     rmSync(file, { force: true });
     console.log(`Sesión ${data.session} eliminada.`);
   }
-  if (states.length === 0) console.log('No hay sesiones que detener.');
-  console.log('Nota: el stack web no lo administra dev.mjs; se detiene con Ctrl+C en su terminal o npm run local:stop:win.');
+  if (states.length === 0) console.log('No hay sesiones dev.mjs que detener.');
+
+  // Stacks administrados por los supervisores ps1 (web y sidecars fijos),
+  // incluidos los levantados con --detach-web o npm run dev:all.
+  // stop-local.ps1 hace Stop-ProcessTree — mata hijos (next dev, tsx, cargo).
+  const sup = args.all || args.web ? loadSupervisorStates() : [];
+  if (sup.length > 0) {
+    if (!IS_WINDOWS) {
+      console.log('Nota: stop-local.ps1 solo existe en Windows; en POSIX frená el stack web desde su terminal (Ctrl+C).');
+    } else {
+      const ps1 = join(ROOT, 'scripts', 'setup', 'stop-local.ps1');
+      for (const s of sup) {
+        const alive = s.services.filter((sv) => pidAlive(sv.pid)).length;
+        if (alive === 0) {
+          rmSync(s.file, { force: true });
+          continue;
+        }
+        console.log(`  deteniendo supervisor [${s.kind}] ${s.file.split(/[\\/]/).pop()} (${alive} procesos)...`);
+        spawnSync('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-Quiet', '-StateFile', s.file], {
+          cwd: ROOT,
+          stdio: 'inherit',
+        });
+      }
+    }
+  } else {
+    console.log('Nota: el stack web en foreground se detiene con Ctrl+C en su terminal.');
+  }
+
+  // Locks de supervisores muertos (quedan si el ps1 fue matado a la fuerza).
+  if (existsSync(RUNTIME_DIR)) {
+    for (const f of readdirSync(RUNTIME_DIR).filter((n) => /^(supervisor|supervisor-sidecars)-.*\.lock$/.test(n))) {
+      const lockPid = parseInt(readFileSync(join(RUNTIME_DIR, f), 'utf8').trim(), 10);
+      if (!Number.isInteger(lockPid) || !pidAlive(lockPid)) {
+        rmSync(join(RUNTIME_DIR, f), { force: true });
+      }
+    }
+  }
 }
 
 async function buildSidecar(svc) {
@@ -317,18 +421,35 @@ async function startSidecars(selected, { build, noBuild }) {
 
     mkdirSync(RUNTIME_DIR, { recursive: true });
     const logBase = join(RUNTIME_DIR, `${svc.name}-devup-${session}`);
-    const outFd = openSync(`${logBase}.out.log`, 'a');
-    const errFd = openSync(`${logBase}.err.log`, 'a');
 
-    const child = spawn(binPath, [], {
-      cwd: join(ROOT, svc.dir),
-      env: { ...process.env, ...svc.env },
-      detached: true,
-      stdio: ['ignore', outFd, errFd],
-    });
-    child.unref();
-    spawned.push({ name: svc.name, pid: child.pid, port: svc.port, healthUrl: svc.health, startedAt: new Date().toISOString() });
-    console.log(`  ${svc.name}: iniciado pid ${child.pid} en :${svc.port} (logs: ${logBase}.*.log)`);
+    let pid;
+    let via;
+    if (IS_WINDOWS) {
+      // Launcher .cmd vía WMI: sobrevive a la limpieza del runner y permite
+      // setear el env del servicio (Win32_Process.Create no acepta env propio).
+      const envLines = Object.entries(svc.env).map(([k, v]) => `set "${k}=${v}"`);
+      const { pid: wmiPid } = spawnDetachedCmd(`${svc.name}-devup-${session}`, [
+        `cd /d "${join(ROOT, svc.dir)}"`,
+        ...envLines,
+        `"${binPath}" >> "${logBase}.out.log" 2>> "${logBase}.err.log"`,
+      ]);
+      pid = wmiPid;
+      via = 'wmi-cmd';
+    } else {
+      const outFd = openSync(`${logBase}.out.log`, 'a');
+      const errFd = openSync(`${logBase}.err.log`, 'a');
+      const child = spawn(binPath, [], {
+        cwd: join(ROOT, svc.dir),
+        env: { ...process.env, ...svc.env },
+        detached: true,
+        stdio: ['ignore', outFd, errFd],
+      });
+      child.unref();
+      pid = child.pid;
+    }
+
+    spawned.push({ name: svc.name, pid, port: svc.port, healthUrl: svc.health, via, startedAt: new Date().toISOString() });
+    console.log(`  ${svc.name}: iniciado pid ${pid} en :${svc.port} (logs: ${logBase}.*.log)`);
   }
 
   if (spawned.length > 0) saveState(session, spawned);
@@ -372,6 +493,77 @@ function runWebForeground() {
   child.on('exit', (code) => process.exit(code ?? 0));
 }
 
+/**
+ * WMI Win32_Process.Create — el proceso queda como hijo del servicio WMI,
+ * fuera del árbol de este comando, inmune a la limpieza del runner.
+ * Devuelve el pid del proceso creado (el cmd.exe del launcher).
+ */
+function wmiCreateProcess(commandLine) {
+  const ps = [
+    '$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{',
+    `  CommandLine = '${commandLine.replace(/'/g, "''")}'`,
+    '};',
+    'if ($r.ReturnValue -ne 0) { exit $r.ReturnValue }',
+    'Write-Output $r.ProcessId',
+  ].join('\n');
+  const res = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' });
+  const pid = parseInt((res.stdout || '').trim().split(/\r?\n/).pop() ?? '', 10);
+  if (res.status !== 0 || !Number.isInteger(pid)) {
+    throw new Error(`WMI Win32_Process.Create falló: ${res.stderr || res.stdout}`);
+  }
+  return pid;
+}
+
+/** Escribe un launcher .cmd en .local-runtime y lo lanza vía WMI. */
+function spawnDetachedCmd(tag, lines) {
+  mkdirSync(RUNTIME_DIR, { recursive: true });
+  const batPath = join(RUNTIME_DIR, `${tag}-${Date.now().toString(36)}.cmd`);
+  writeFileSync(batPath, ['@echo off', ...lines, ''].join('\r\n'));
+  const pid = wmiCreateProcess(`cmd.exe /c "${batPath}"`);
+  return { pid, launcher: batPath };
+}
+
+/**
+ * Lanza start-local.mjs detached. En Windows usa WMI (sobrevive a la
+ * limpieza del runner); en POSIX usa nohup + detached.
+ */
+function spawnWebDetached() {
+  const logBase = join(RUNTIME_DIR, 'web-supervisor');
+  const cmdPath = join(ROOT, 'scripts', 'setup', 'start-local.mjs');
+
+  if (IS_WINDOWS) {
+    const { pid } = spawnDetachedCmd('web-detach', [
+      `cd /d "${ROOT}"`,
+      `node "${cmdPath}" >> "${logBase}.out.log" 2>> "${logBase}.err.log"`,
+    ]);
+    return {
+      name: 'web-stack (start-local.mjs)',
+      kind: 'web-supervisor',
+      pid,
+      via: 'wmi-cmd',
+      log: `${logBase}.log`,
+      startedAt: new Date().toISOString(),
+    };
+  }
+
+  const outFd = openSync(`${logBase}.out.log`, 'a');
+  const errFd = openSync(`${logBase}.err.log`, 'a');
+  const child = spawn('nohup', ['node', cmdPath], {
+    cwd: ROOT,
+    detached: true,
+    stdio: ['ignore', outFd, errFd],
+    env: { ...process.env, BYEBUT_DEV_WRAPPER: '1' },
+  });
+  child.unref();
+  return {
+    name: 'web-stack (start-local.mjs)',
+    kind: 'web-supervisor',
+    pid: child.pid,
+    log: `${logBase}.log`,
+    startedAt: new Date().toISOString(),
+  };
+}
+
 async function cmdUp(args) {
   const profile = args.profile ?? 'all';
   const valid = ['web', 'sidecars', 'all'];
@@ -403,7 +595,20 @@ async function cmdUp(args) {
   }
 
   if (wantsWeb) {
-    runWebForeground();
+    if (args['detach-web']) {
+      if (!IS_WINDOWS) {
+        console.warn('Aviso: en POSIX el supervisor bash no escribe services-*.json — `dev:down` no podrá frenar el stack web. Considerá foreground.');
+      }
+      const entry = spawnWebDetached();
+      const session = `web-${Date.now().toString(36)}-${process.pid}`;
+      saveState(session, [entry]);
+      console.log(`\nStack web lanzado en background (wrapper pid ${entry.pid}).`);
+      console.log('El supervisor escribe .local-runtime/services-*.json al asignar puertos (~1-2 min para Next.js).');
+      console.log('`dev.mjs status` muestra el progreso; `dev.mjs down --all` lo frena.');
+      console.log(`Logs: ${RUNTIME_DIR}/web-supervisor.*.log`);
+    } else {
+      runWebForeground();
+    }
   } else {
     console.log('Perfil sidecars: el stack web NO se levantó. Para web+sidecars usá --profile all.');
   }
@@ -418,9 +623,9 @@ const commands = { up: cmdUp, status: cmdStatus, down: cmdDown, list: cmdList };
 
 if (!command || command === 'help' || command === '--help') {
   console.log('Uso: node scripts/setup/dev.mjs <up|status|down|list> [opciones]');
-  console.log('  up      [--profile web|sidecars|all] [--only a,b] [--build|--no-build]');
-  console.log('  status  Estado de sesiones dev.mjs + health checks.');
-  console.log('  down    [--session <id>|--all] Detiene sidecars registrados.');
+  console.log('  up      [--profile web|sidecars|all] [--only a,b] [--build|--no-build] [--detach-web]');
+  console.log('  status  Estado de sesiones dev.mjs + supervisores + health checks.');
+  console.log('  down    [--session <id>|--all] [--web] Detiene sidecars y stacks registrados.');
   console.log('  list    Lista sidecars con estado en vivo.');
   process.exit(command ? 0 : 1);
 }

@@ -77,8 +77,16 @@ router.post(
     rules.string('region', false, 2, 50),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
-    const { smartTvId, durationMinutes, appName, mode, dedupKey, wattsBaseline, wattsActual, region } =
-      req.body;
+    const {
+      smartTvId,
+      durationMinutes,
+      appName,
+      mode,
+      dedupKey,
+      wattsBaseline,
+      wattsActual,
+      region,
+    } = req.body;
 
     const result = await smartTvService.recordTvSession({
       smartTvId,
