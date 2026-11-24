@@ -29,8 +29,20 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// --bg: re-spawn detached and return immediately so lifecycle hooks never
+// block on the ~55MB feedback scan. Defaults write rag_correlation_latest.json.
+if (process.argv.includes('--bg')) {
+  const self = fileURLToPath(import.meta.url);
+  const child = spawn(process.execPath, [self], {
+    detached: true, stdio: 'ignore', cwd: ROOT,
+  });
+  child.unref();
+  process.exit(0);
+}
 const USAGE_FILE = join(ROOT, '.agents', 'training', 'rag_usage.jsonl');
 const FEEDBACK_FILE = join(ROOT, '.agents', 'training', 'canonical', 'self_generated', 'prediction_feedback.jsonl');
 const OUT_DEFAULT = join(ROOT, '.agents', 'data', 'rag_correlation_latest.json');

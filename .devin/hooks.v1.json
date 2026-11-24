@@ -29,7 +29,7 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg",
+          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
           "timeout": 10
         }
       ]
@@ -41,7 +41,7 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg",
+          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
           "timeout": 10
         }
       ]

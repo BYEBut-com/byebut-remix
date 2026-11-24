@@ -9,7 +9,10 @@
 //   node scripts/agent-observer/distill.mjs --max 200     # cap events per run
 //
 // Env: OLLAMA_HOST (default http://localhost:11434), OBSERVER_MODEL
-//      (default byebut-mistral:latest)
+//      (default byebut-mistral:latest — verificado 2026-11-24:
+//      qwen2.5:1.5b-instruct colapsa a respuestas memorizadas idénticas
+//      ante prompts distintos y no sirve para extracción; el 7B en CPU
+//      es lento pero produce learnings válidos).
 // Never crashes the caller: exits 0 on any failure (logged to stderr).
 
 import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
@@ -47,6 +50,11 @@ const args = process.argv.slice(2);
 const ONCE = args.includes('--once');
 const WATCH = args.includes('--watch');
 const BG = args.includes('--bg');
+// --sync-verify: alinea el watermark con .verify_state.json en todos los
+// events-*.jsonl EXCEPTO el de hoy — los turnos viejos ya tienen learning
+// determinista (verify.mjs → session_learnings.jsonl), así que el LLM
+// solo narra sesiones recientes en vez de re-procesar 30K+ eventos.
+const SYNC_VERIFY = args.includes('--sync-verify');
 const maxIdx = args.indexOf('--max');
 const MAX_EVENTS = maxIdx >= 0 ? parseInt(args[maxIdx + 1], 10) : 120;
 const POLL_MS = 60_000;
@@ -55,6 +63,22 @@ function loadState() {
   try { return JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { return { files: {} }; }
 }
 function saveState(s) { writeFileSync(STATE_FILE, JSON.stringify(s, null, 2)); }
+
+function syncVerifyWatermark() {
+  let vfiles;
+  try {
+    vfiles = JSON.parse(readFileSync(join(STREAM_DIR, '.verify_state.json'), 'utf8')).files || {};
+  } catch { return 0; }
+  const state = loadState();
+  const todayFile = `events-${new Date().toISOString().slice(0, 10)}.jsonl`;
+  let n = 0;
+  for (const [f, wm] of Object.entries(vfiles)) {
+    if (f === todayFile || !f.startsWith('events-')) continue;
+    if ((state.files[f] || 0) < wm) { state.files[f] = wm; n++; }
+  }
+  if (n) saveState(state);
+  return n;
+}
 
 function* newEvents(state) {
   if (!existsSync(STREAM_DIR)) return;
@@ -166,12 +190,25 @@ async function scoreAllows(l) {
 async function distillBatch(events) {
   // events: [{record}]
   const transcript = events.map((e) => summarize(e.record)).join('\n');
+  // Modelos chicos devuelven learnings como strings sueltos — el primer
+  // goal del batch sirve de query fallback para no descartarlos.
+  const fallbackQuery = events
+    .map((e) => e.record?.prompt)
+    .find((p) => typeof p === 'string' && p.trim())
+    ?.replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200) || 'sesión de desarrollo Devin';
   const prompt = `You are SCRIBE, a learning agent for the ByeBut repo. Below is a transcript of an AI coding agent session (tool calls, commands, results, user prompts).
 
-Extract reusable learnings as JSON. Output ONLY a JSON array; each element:
+Extract reusable learnings as JSON. Output ONLY a JSON array of OBJECTS; each element MUST be:
 {"query": "<the user goal or task, as a question/instruction>", "output": "<what was done + the verified result or lesson learned, including errors hit and fixes>", "domain": "<one of: Technology, Business, Product, Autonomous, Prediction, Media, GameDev, Blockchain, Legal, ESG, Construction, Operations, Knowledge, Fusion, Codebase, General>"}
 
+Example of correct output:
+[{"query":"how do I run the Rust tests?","output":"cargo test -p rust-autonomous-sidecar --lib; verified 7/7 agent_contracts pass","domain":"Codebase"}]
+
 Rules:
+- Output a JSON ARRAY of objects — never strings, never an object with a "learnings" key.
 - Only extract things that are TRUE and useful for future agents (facts about the repo, working commands, pitfalls, decisions).
 - Skip trivial reads with no outcome, and anything uncertain.
 - Max 8 learnings. If nothing useful, output [].
@@ -198,6 +235,12 @@ ${transcript.slice(0, 16000)}`;
     else return [];
   }
   if (!Array.isArray(parsed)) return [];
+
+  // Modelos chicos a veces devuelven strings sueltos — envolverlos con el
+  // goal del batch como query en vez de descartarlos.
+  parsed = parsed.map((item) =>
+    typeof item === 'string' ? { query: fallbackQuery, output: item } : item,
+  );
 
   const seen = existingQueries();
   const out = [];
@@ -231,8 +274,10 @@ async function runOnce() {
     batch.push(ev);
     if (batch.length >= MAX_EVENTS) break;
   }
-  saveState(state); // advance watermark even if distillation fails (no reprocessing loops)
-  if (batch.length === 0) return 0;
+  if (batch.length === 0) {
+    saveState(state);
+    return 0;
+  }
 
   // Group by session for coherent episodes; fall back to chunks.
   const bySession = new Map();
@@ -243,8 +288,9 @@ async function runOnce() {
   }
 
   let written = 0;
+  const failedSessions = new Set();
   mkdirSync(dirname(OUT_FILE), { recursive: true });
-  for (const events of bySession.values()) {
+  for (const [sid, events] of bySession) {
     try {
       const learnings = await distillBatch(events);
       let sessionLearnings = 0;
@@ -269,9 +315,33 @@ async function runOnce() {
         });
       }
     } catch (e) {
+      failedSessions.add(sid);
       process.stderr.write(`[scribe] distill error: ${e.message}\n`);
     }
   }
+
+  // Watermark safety: solo avanzar hasta el primer evento de una sesión
+  // fallida — los eventos posteriores se reintentan en la próxima corrida
+  // (dedup por query evita duplicar learnings ya escritos). Sin esto, un
+  // Ollama caído perdía batches enteros en silencio.
+  if (failedSessions.size) {
+    const failedLines = new Map(); // file → earliest failed line index
+    for (const sid of failedSessions) {
+      for (const ev of bySession.get(sid)) {
+        const cur = failedLines.get(ev.file);
+        if (cur === undefined || ev.line < cur) failedLines.set(ev.file, ev.line);
+      }
+    }
+    for (const [f, minLine] of failedLines) {
+      // state.files[f] quedó en (última línea yieldada + 1); retroceder
+      // al primer fallo para que newEvents lo re-lea (start = watermark).
+      state.files[f] = Math.min(state.files[f] ?? minLine, minLine);
+    }
+    process.stderr.write(
+      `[scribe] ${failedSessions.size} sesión(es) fallaron — watermark retrocedido, se reintenta\n`,
+    );
+  }
+  saveState(state);
   process.stderr.write(`[scribe] processed ${batch.length} events → ${written} learnings\n`);
   return written;
 }
@@ -303,6 +373,12 @@ async function main() {
       process.exit(0);
     }
     try {
+      if (SYNC_VERIFY) {
+        const n = syncVerifyWatermark();
+        process.stderr.write(`[scribe] sync-verify: ${n} archivos alineados al watermark de verify\n`);
+        releaseLock();
+        process.exit(0);
+      }
       if (WATCH) {
         for (;;) {
           try { await runOnce(); } catch (e) { process.stderr.write(`[scribe] ${e.message}\n`); }
