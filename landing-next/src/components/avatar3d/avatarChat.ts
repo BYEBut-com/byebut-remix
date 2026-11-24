@@ -223,10 +223,7 @@ function takeSentence(buffer: string): { sentence: string; rest: string } | null
  * el chat mascota (/api/llm/chat) y el chat del espíritu del repo
  * (/api/v1/avatar/chat?stream).
  */
-async function pumpNdjsonStream(
-  res: Response,
-  handlers: AvatarStreamHandlers
-): Promise<string> {
+async function pumpNdjsonStream(res: Response, handlers: AvatarStreamHandlers): Promise<string> {
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
   let buffer = '';

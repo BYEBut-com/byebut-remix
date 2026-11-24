@@ -468,16 +468,16 @@ El agente consulta `GET {backend}/api/v1/device-agent/version` (definido en
 `server/routes/deviceAgent.ts`). El manifest se configura 100% por variables de
 entorno del backend — no requiere deploy de código:
 
-| Variable | Descripción |
-|---|---|
-| `BYEBUT_AGENT_LATEST_VERSION` | Versión nueva, ej. `1.1.0` |
-| `BYEBUT_AGENT_DOWNLOAD_URL` | URL del binario/instalador nuevo |
-| `BYEBUT_AGENT_CHECKSUM_SHA256` | SHA-256 del archivo |
-| `BYEBUT_AGENT_SIGNATURE` | Firma Ed25519 del binario |
-| `BYEBUT_AGENT_RELEASE_DATE` | Fecha del release (ISO) |
-| `BYEBUT_AGENT_CHANGELOG` | Texto visible para el usuario |
-| `BYEBUT_AGENT_UPDATE_MANDATORY` | `true` fuerza la actualización |
-| `BYEBUT_AGENT_SIZE_BYTES` | Tamaño del paquete |
+| Variable                        | Descripción                      |
+| ------------------------------- | -------------------------------- |
+| `BYEBUT_AGENT_LATEST_VERSION`   | Versión nueva, ej. `1.1.0`       |
+| `BYEBUT_AGENT_DOWNLOAD_URL`     | URL del binario/instalador nuevo |
+| `BYEBUT_AGENT_CHECKSUM_SHA256`  | SHA-256 del archivo              |
+| `BYEBUT_AGENT_SIGNATURE`        | Firma Ed25519 del binario        |
+| `BYEBUT_AGENT_RELEASE_DATE`     | Fecha del release (ISO)          |
+| `BYEBUT_AGENT_CHANGELOG`        | Texto visible para el usuario    |
+| `BYEBUT_AGENT_UPDATE_MANDATORY` | `true` fuerza la actualización   |
+| `BYEBUT_AGENT_SIZE_BYTES`       | Tamaño del paquete               |
 
 ### Publicar un release firmado
 

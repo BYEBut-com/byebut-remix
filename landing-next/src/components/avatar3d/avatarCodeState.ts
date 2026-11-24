@@ -81,8 +81,7 @@ export async function fetchGuardianBriefing(): Promise<GuardianBriefing | null> 
 /** 0 green/ok · 1 yellow/attention · 2 red/critical. */
 export function verdictLevel(state: CodeAvatarState): 0 | 1 | 2 {
   const v = state.autonomous_sidecar.verdict as
-    | { verdict?: string; pending_approvals?: number }
-    | undefined;
+    { verdict?: string; pending_approvals?: number } | undefined;
   const s = typeof v?.verdict === 'string' ? v.verdict.toLowerCase() : '';
   if (s === 'red' || s === 'critical') return 2;
   if (s === 'green' || s === 'ok') return (v?.pending_approvals ?? 0) > 0 ? 1 : 0;
@@ -275,9 +274,7 @@ export async function runSmartCheckup(sug: CodeActionSuggestion): Promise<CodeCh
     if (!res.ok || !data?.success) {
       return {
         ok: false,
-        text:
-          data?.error ||
-          `No pude lanzar el agente (HTTP ${res.status}). ¿Hay sesión iniciada?`,
+        text: data?.error || `No pude lanzar el agente (HTTP ${res.status}). ¿Hay sesión iniciada?`,
       };
     }
     const agent = data.subagent_name ?? 'agente';

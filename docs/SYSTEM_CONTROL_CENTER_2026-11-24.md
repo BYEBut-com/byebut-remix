@@ -50,11 +50,13 @@ Grid de 12 columnas, tema `#0B0F19`, todo client-side (`'use client'`):
 ```
 
 ### Zona A — Pulso (ya existe, se conserva)
+
 `SystemPulsePanel` actual: veredicto, badges de aprobaciones,
 servicios dormidos, smoke/maintenance, tabla de agentes con
 p50/p95/p99. Se le suma: badge de conexión del stream de eventos.
 
 ### Zona B — Control (nuevo, lo más importante)
+
 - **Aprobaciones pendientes**: ya implementado hoy (botones
   "Aprobar y ejecutar" / "Rechazar" →
   `POST /api/v1/autonomous-rust/repair-approvals/:id/decision`).
@@ -64,19 +66,21 @@ p50/p95/p99. Se le suma: badge de conexión del stream de eventos.
 - **Acciones rápidas** (§5).
 
 ### Zona C — Pestañas (nuevo)
+
 Cada pestaña es un componente independiente, lazy-mounted:
 
-| Pestaña | Contenido | Fuente |
-|---|---|---|
-| Eventos | Stream tail de `events-YYYY-MM-DD.jsonl` + Redis `byebut:agent_events` | ver §4.3 |
-| Código | Monaco read-only primero; edición fase 2 | `/api/ide/file`, `/api/agent/file/read|write` |
-| Agentes | Ejecutar subagente con prompt custom + resultado + next_steps | `POST /api/v1/subagents/execute` |
-| Battery | Conteos self_generated, dedup, rag_usage, session_learnings | `status.mjs` → endpoint o lectura directa |
-| Logs | Tail de `logs/*.log` del workspace | endpoint nuevo (ver §6) |
+| Pestaña | Contenido                                                              | Fuente                                    |
+| ------- | ---------------------------------------------------------------------- | ----------------------------------------- |
+| Eventos | Stream tail de `events-YYYY-MM-DD.jsonl` + Redis `byebut:agent_events` | ver §4.3                                  |
+| Código  | Monaco read-only primero; edición fase 2                               | `/api/ide/file`, `/api/agent/file/read    | write` |
+| Agentes | Ejecutar subagente con prompt custom + resultado + next_steps          | `POST /api/v1/subagents/execute`          |
+| Battery | Conteos self_generated, dedup, rag_usage, session_learnings            | `status.mjs` → endpoint o lectura directa |
+| Logs    | Tail de `logs/*.log` del workspace                                     | endpoint nuevo (ver §6)                   |
 
 ## 4. Fuentes de datos (todas existentes salvo que se indique)
 
 ### 4.1 REST (ya proxied por Express :3002)
+
 - `GET /api/v1/subagents/verdict` — verde/amarillo/rojo + razones
 - `GET /api/v1/subagents/power/status?probe=1` — tabla energética
 - `POST /api/v1/subagents/power/{ensure,sleep}` — wake/sleep manual
@@ -88,12 +92,14 @@ Cada pestaña es un componente independiente, lazy-mounted:
 - `GET /api/v1/subagents/agents|health|list` — registry
 
 ### 4.2 IDE file API (existente, usada por IDEDashboard)
+
 - `GET/POST /api/ide/file?path=...` — read/write de archivos del repo
 - `POST /api/agent/file/read|write` — variante Rust
   (verificar cuál es la canónica antes de reusar — hay dos;
   `IDEDashboard.tsx:2261,2280,2542,2563`)
 
 ### 4.3 Tiempo real
+
 - `server/routes/autonomous-rust.ts:330` ya proxea **SSE**
   (`text/event-stream`) del sidecar sin buffer — candidato natural
   para la pestaña Eventos y para refrescar el veredicto sin polling.
@@ -106,14 +112,14 @@ Cada pestaña es un componente independiente, lazy-mounted:
 
 Botones de un click, todos contra endpoints existentes:
 
-| Acción | Endpoint | Notas |
-|---|---|---|
-| Wake/sleep servicio | `power/ensure\|sleep` | ya implementado en el panel |
-| Aprobar/rechazar | `repair-approvals/:id/decision` | ya implementado hoy |
-| Ejecutar agente | `subagents/execute` | picker de agente + prompt |
-| Pipeline | `subagents/pipeline` | fase 2 |
-| Restart sidecar | vía ServiceGuardianAgent → genera approval | phase 2 (pasa por la cola) |
-| Distill/verify observer | scripts locales — NO exponer (son del IDE) | excluido |
+| Acción                  | Endpoint                                   | Notas                       |
+| ----------------------- | ------------------------------------------ | --------------------------- |
+| Wake/sleep servicio     | `power/ensure\|sleep`                      | ya implementado en el panel |
+| Aprobar/rechazar        | `repair-approvals/:id/decision`            | ya implementado hoy         |
+| Ejecutar agente         | `subagents/execute`                        | picker de agente + prompt   |
+| Pipeline                | `subagents/pipeline`                       | fase 2                      |
+| Restart sidecar         | vía ServiceGuardianAgent → genera approval | phase 2 (pasa por la cola)  |
+| Distill/verify observer | scripts locales — NO exponer (son del IDE) | excluido                    |
 
 Regla: **toda acción destructiva o de proceso pasa por la cola de
 aprobaciones** — el botón ejecuta el agente que la solicita, no el
@@ -133,6 +139,7 @@ Solo un endpoint nuevo chico:
 ## 7. Fases de implementación
 
 **Fase 1 — Centro de control usable (esta iteración)**
+
 - Gate admin en `/dashboard/system` (no-admin → pulso read-only).
 - Zona B consolidada: aprobaciones + power controls + acciones rápidas.
 - Pestaña Agentes: picker + prompt + resultado (execute endpoint).
@@ -140,12 +147,14 @@ Solo un endpoint nuevo chico:
 - By-pass paywall admin en `useSubscription` (ver §8).
 
 **Fase 2 — IDE-lite**
+
 - Pestaña Código: Monaco viewer (read-only) → editor con save
   (write pasa por approval si el archivo es crítico).
 - Pestaña Battery + Logs.
 - SSE para tiempo real del veredicto.
 
 **Fase 3 — Pipeline builder**
+
 - Encadenar agentes visualmente, missions, results timeline.
 
 ## 8. Paywall admin bypass
@@ -166,17 +175,17 @@ codear (puede ser `user.role`, `user.app_metadata.role`, o claim custom).
 
 ## 9. Mapa de reuso
 
-| Pieza | Origen | Estado |
-|---|---|---|
-| SystemPulsePanel | `components/dashboard/` | existe, extender |
-| RepairApprovalsPanel | `components/ide/` | existe en `/ide/repairs`; la lógica de decide ya está en el Pulso |
-| Power ensure/sleep | SystemPulsePanel | existe |
-| Monaco editor | `components/ide/` (IDEDashboard) | reusar fase 2 |
-| Terminal Rust Shell | `/ide` | evaluar fase 3 (pesado) |
-| Paneles IDE (45+ hooks/componentes) | `components/ide/` | la mayoría son para `/ide`; evaluar cuáles aportan al control center |
-| Subagent execute/pipeline | `server/routes/subagents.ts` → :8084 | existe |
-| SSE proxy | `autonomous-rust.ts:330` | existe |
-| Event stream JSONL | `.agents/data/event_stream/` | existe; falta endpoint reader |
+| Pieza                               | Origen                               | Estado                                                               |
+| ----------------------------------- | ------------------------------------ | -------------------------------------------------------------------- |
+| SystemPulsePanel                    | `components/dashboard/`              | existe, extender                                                     |
+| RepairApprovalsPanel                | `components/ide/`                    | existe en `/ide/repairs`; la lógica de decide ya está en el Pulso    |
+| Power ensure/sleep                  | SystemPulsePanel                     | existe                                                               |
+| Monaco editor                       | `components/ide/` (IDEDashboard)     | reusar fase 2                                                        |
+| Terminal Rust Shell                 | `/ide`                               | evaluar fase 3 (pesado)                                              |
+| Paneles IDE (45+ hooks/componentes) | `components/ide/`                    | la mayoría son para `/ide`; evaluar cuáles aportan al control center |
+| Subagent execute/pipeline           | `server/routes/subagents.ts` → :8084 | existe                                                               |
+| SSE proxy                           | `autonomous-rust.ts:330`             | existe                                                               |
+| Event stream JSONL                  | `.agents/data/event_stream/`         | existe; falta endpoint reader                                        |
 
 ## 10. Riesgos
 

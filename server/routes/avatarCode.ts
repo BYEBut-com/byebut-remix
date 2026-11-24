@@ -19,12 +19,14 @@ import { promisify } from 'util';
 const execFileAsync = promisify(execFile);
 const router = express.Router();
 
-const SIDECAR_URL = (
-  process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084'
-).replace(/\/$/, '');
-const PREDICTION_URL = (
-  process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087'
-).replace(/\/$/, '');
+const SIDECAR_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084').replace(
+  /\/$/,
+  ''
+);
+const PREDICTION_URL = (process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087').replace(
+  /\/$/,
+  ''
+);
 const LLM_URL = (
   process.env.LLM_SIDECAR_URL ||
   process.env.NEXT_PUBLIC_LLM_SIDECAR_URL ||
@@ -126,7 +128,7 @@ async function collectCodeState(): Promise<CodeState> {
   const agentsList = Array.isArray(agentsRaw)
     ? agentsRaw
     : Array.isArray((agentsRaw as { agents?: unknown })?.agents)
-      ? ((agentsRaw as { agents: unknown[] }).agents)
+      ? (agentsRaw as { agents: unknown[] }).agents
       : undefined;
   const agents = agentsList?.filter(
     (a): a is string | { name?: string; status?: string } =>
@@ -171,9 +173,7 @@ function summarizeForPrompt(state: CodeState): string {
     // agents puede venir como strings (nombres) u objetos con status.
     const down = sc.agents.filter(
       (a) =>
-        typeof a === 'object' &&
-        a.status &&
-        !/ok|healthy|online|running|idle|ready/i.test(a.status)
+        typeof a === 'object' && a.status && !/ok|healthy|online|running|idle|ready/i.test(a.status)
     );
     lines.push(
       `Agentes: ${sc.agents.length} registrados` +
@@ -190,7 +190,8 @@ function summarizeForPrompt(state: CodeState): string {
       `Git: rama ${state.git.branch ?? '?'} — ${state.git.dirty_files ?? 0} archivos sin commitear — último commit: ${state.git.last_commit ?? '?'}`
     );
   }
-  if (state.errors.length) lines.push(`Errores de recolección: ${state.errors.join(' | ').slice(0, 300)}`);
+  if (state.errors.length)
+    lines.push(`Errores de recolección: ${state.errors.join(' | ').slice(0, 300)}`);
   return lines.join('\n');
 }
 
@@ -240,9 +241,7 @@ function failingAgents(state: CodeState): string[] {
   return (state.autonomous_sidecar.agents ?? [])
     .filter(
       (a): a is { name?: string; status?: string } =>
-        typeof a === 'object' &&
-        !!a.status &&
-        /fail|error|down|crash/i.test(a.status)
+        typeof a === 'object' && !!a.status && /fail|error|down|crash/i.test(a.status)
     )
     .map((a) => a.name ?? '?')
     .slice(0, 5);
@@ -251,8 +250,7 @@ function failingAgents(state: CodeState): string[] {
 /** 0 green/ok · 1 yellow/attention · 2 red/critical. */
 function verdictLevel(state: CodeState): 0 | 1 | 2 {
   const v = state.autonomous_sidecar.verdict as
-    | { verdict?: string; pending_approvals?: number }
-    | undefined;
+    { verdict?: string; pending_approvals?: number } | undefined;
   const s = typeof v?.verdict === 'string' ? v.verdict.toLowerCase() : '';
   if (s === 'red' || s === 'critical') return 2;
   if (s === 'green' || s === 'ok') {
@@ -328,9 +326,11 @@ function deterministicReply(
 
   if (/agente|subagent|roster|qui[eé]nes trabajan|ej[eé]rcito/.test(m)) {
     const failing = failingAgents(state);
-    return `${agents.length} agentes registrados` +
+    return (
+      `${agents.length} agentes registrados` +
       (failing.length ? ` — reportando fallos: ${failing.join(', ')}` : '') +
-      '. El roster completo está en /api/v1/subagents/list.';
+      '. El roster completo está en /api/v1/subagents/list.'
+    );
   }
 
   if (/predic|forecast|aprendiz/.test(m)) {
@@ -348,17 +348,23 @@ function deterministicReply(
   }
 
   if (/briefing|resumen|pendiente|aprobaci|urgente/.test(m)) {
-    if (!briefing) return 'No hay briefing disponible ahora — el GuardianBriefingAgent lo genera cada 6 horas.';
+    if (!briefing)
+      return 'No hay briefing disponible ahora — el GuardianBriefingAgent lo genera cada 6 horas.';
     const top = briefing.priority_items?.[0];
-    return `${briefing.headline ?? briefing.status ?? 'Briefing sin headline'}` +
-      (top?.title || top?.detail ? ` Lo más urgente: ${top.title ?? top.detail}.` : '');
+    return (
+      `${briefing.headline ?? briefing.status ?? 'Briefing sin headline'}` +
+      (top?.title || top?.detail ? ` Lo más urgente: ${top.title ?? top.detail}.` : '')
+    );
   }
 
   if (/actuar|hac[eé]|ejecut|corr[eé]|lanza|arregl/.test(m)) {
-    if (!sc.reachable) return 'No puedo actuar: el sidecar de agentes está caído. Primero hay que levantarlo.';
+    if (!sc.reachable)
+      return 'No puedo actuar: el sidecar de agentes está caído. Primero hay que levantarlo.';
     const failing = failingAgents(state);
-    if (failing.length > 0) return `Te sugiero revisar ${failing[0]} primero — está reportando fallos. Tocá la llave y elijo el agente correcto.`;
-    if (dirty > 30) return `Te sugiero un AutoRepairAgent para revisar esos ${dirty} archivos sin commitear. Tocá la llave y te confirmo antes de lanzar.`;
+    if (failing.length > 0)
+      return `Te sugiero revisar ${failing[0]} primero — está reportando fallos. Tocá la llave y elijo el agente correcto.`;
+    if (dirty > 30)
+      return `Te sugiero un AutoRepairAgent para revisar esos ${dirty} archivos sin commitear. Tocá la llave y te confirmo antes de lanzar.`;
     return 'Todo se ve sano. Si querés igual, tocá la llave y lanzo un chequeo genérico.';
   }
 
@@ -553,15 +559,10 @@ router.post('/chat', async (req, res) => {
     // Si el LLM sidecar no responde, el avatar NO se queda mudo:
     // cae al motor determinista con los mismos datos reales.
     try {
-      const fallbackMessage =
-        typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+      const fallbackMessage = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
       if (fallbackMessage) {
         const briefing = await fetchBriefing();
-        const reply = deterministicReply(
-          fallbackMessage,
-          await collectCodeState(),
-          briefing
-        );
+        const reply = deterministicReply(fallbackMessage, await collectCodeState(), briefing);
         if (req.body?.stream === true) {
           emitNdjson(res, reply);
           return;

@@ -18,7 +18,11 @@ export default function GovernmentDashboard() {
         </p>
       </div>
 
-      <VerticalMetricsPanel endpoint="/api/v1/government/metrics" title="Métricas del programa público" subtitle="Datos reales de tu organización — impacto, pantalla, carbono" />
+      <VerticalMetricsPanel
+        endpoint="/api/v1/government/metrics"
+        title="Métricas del programa público"
+        subtitle="Datos reales de tu organización — impacto, pantalla, carbono"
+      />
 
       <VerticalSpecificsPanel vertical="government" />
 

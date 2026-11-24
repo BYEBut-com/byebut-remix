@@ -17,7 +17,11 @@ export default function HealthcareProfessionalsPage() {
         </p>
       </div>
 
-      <VerticalMetricsPanel endpoint="/api/v1/healthcare/metrics" title="Métricas del servicio de salud" subtitle="Datos reales de tu organización — pantalla, carbono, flota" />
+      <VerticalMetricsPanel
+        endpoint="/api/v1/healthcare/metrics"
+        title="Métricas del servicio de salud"
+        subtitle="Datos reales de tu organización — pantalla, carbono, flota"
+      />
 
       <OrgVerticalDashboard verticalLabel="de salud" />
     </div>

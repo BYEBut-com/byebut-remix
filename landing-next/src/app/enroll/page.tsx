@@ -13,9 +13,7 @@ function EnrollContent() {
       <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Vinculá tu dispositivo</h1>
-          <p className="text-slate-400 mt-2 text-sm">
-            Este es tu código de vinculación de ByeBut
-          </p>
+          <p className="text-slate-400 mt-2 text-sm">Este es tu código de vinculación de ByeBut</p>
         </div>
 
         {digits ? (
@@ -26,8 +24,8 @@ function EnrollContent() {
           </div>
         ) : (
           <p className="text-amber-400 text-sm">
-            No encontramos un código en este enlace. Pedile al adulto que
-            genere el código desde su panel de dispositivos.
+            No encontramos un código en este enlace. Pedile al adulto que genere el código desde su
+            panel de dispositivos.
           </p>
         )}
 

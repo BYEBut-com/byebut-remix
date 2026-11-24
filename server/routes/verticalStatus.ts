@@ -39,7 +39,12 @@ const VERTICALS: VerticalDef[] = [
       { key: 'profiles', label: 'Perfiles infantiles', kind: 'data', table: 'child_profiles' },
       { key: 'agreements', label: 'Acuerdos familiares', kind: 'data', table: 'family_agreements' },
       { key: 'calendar', label: 'Calendario', kind: 'data', table: 'family_calendar' },
-      { key: 'challenges', label: 'Desafíos/gamificación', kind: 'data', table: 'family_challenges' },
+      {
+        key: 'challenges',
+        label: 'Desafíos/gamificación',
+        kind: 'data',
+        table: 'family_challenges',
+      },
       { key: 'permissions', label: 'Permisos', kind: 'data', table: 'permission_requests' },
       { key: 'modes', label: 'Modos especiales', kind: 'data', table: 'special_modes' },
     ],
@@ -60,7 +65,12 @@ const VERTICALS: VerticalDef[] = [
       { key: 'page', label: 'Panel enterprise', kind: 'code' },
       { key: 'orgs', label: 'Organizaciones', kind: 'data', table: 'organizations' },
       { key: 'members', label: 'Miembros', kind: 'data', table: 'organization_members' },
-      { key: 'departments', label: 'Departamentos', kind: 'data', table: 'organization_departments' },
+      {
+        key: 'departments',
+        label: 'Departamentos',
+        kind: 'data',
+        table: 'organization_departments',
+      },
       { key: 'metrics', label: 'Métricas org', kind: 'data', table: 'organization_metrics' },
       { key: 'esg', label: 'Reportes ESG', kind: 'data', table: 'esg_reports' },
     ],
@@ -166,7 +176,8 @@ async function computeStatus() {
       label: c.label,
       kind: c.kind,
       ok: c.kind === 'code' ? true : (tableRows.get(c.table!) ?? false),
-      detail: c.kind === 'data' ? (tableRows.get(c.table!) ? 'con datos' : 'sin datos') : 'implementado',
+      detail:
+        c.kind === 'data' ? (tableRows.get(c.table!) ? 'con datos' : 'sin datos') : 'implementado',
     }));
     const passed = checks.filter((c) => c.ok).length;
     const completeness = Math.round((passed / checks.length) * 100);

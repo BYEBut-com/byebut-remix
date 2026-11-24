@@ -260,6 +260,7 @@ scripts/setup/         Scripts de configuración y arranque
   start-local.mjs    Sanitiza entorno local y lanza el supervisor de servicios
   start-local.ps1     Supervisor Windows (requiere entorno aislado preparado)
   start-all-sidecars.ps1 Levanta todos los sidecars Rust en paralelo
+  dev.mjs             Orquestador multiplataforma: `up [--profile web|sidecars|all] [--only a,b]`, `status`, `down`, `list` (npm run dev:up*)
   local-ports.mjs     Dinámicamente asigna puertos disponibles
 
 device-agent/         Python agent — corre en laptop/TV del menor

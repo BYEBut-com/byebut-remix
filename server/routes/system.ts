@@ -80,7 +80,10 @@ router.get('/logs', (req: Request, res: Response) => {
     if (!LOG_NAME_RE.test(name) || !name.endsWith('.log')) {
       return res.status(400).json({ error: 'invalid_log_name' });
     }
-    const tailLines = Math.min(Math.max(parseInt(String(req.query.tail ?? '200'), 10) || 200, 1), 2000);
+    const tailLines = Math.min(
+      Math.max(parseInt(String(req.query.tail ?? '200'), 10) || 200, 1),
+      2000
+    );
     const dir = path.join(repoRoot(), 'logs');
     const file = path.join(dir, name);
     if (!fs.existsSync(file)) {

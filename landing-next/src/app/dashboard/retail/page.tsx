@@ -18,7 +18,11 @@ export default function RetailDashboard() {
         </p>
       </div>
 
-      <VerticalMetricsPanel endpoint="/api/v1/retail/metrics" title="Métricas del punto de venta" subtitle="Datos reales de tu organización — pantalla, carbono, flota" />
+      <VerticalMetricsPanel
+        endpoint="/api/v1/retail/metrics"
+        title="Métricas del punto de venta"
+        subtitle="Datos reales de tu organización — pantalla, carbono, flota"
+      />
 
       <VerticalSpecificsPanel vertical="retail" />
 

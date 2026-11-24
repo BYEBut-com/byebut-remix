@@ -40,7 +40,8 @@ async function retailSpecifics(orgId: string) {
     .from('retail_stores')
     .select('id, name, city, status')
     .eq('org_id', orgId);
-  if (tableMissing(e1)) return { available: false, reason: 'Tabla retail_stores pendiente de migración' };
+  if (tableMissing(e1))
+    return { available: false, reason: 'Tabla retail_stores pendiente de migración' };
   const storeIds = (stores || []).map((s: any) => s.id);
   const { data: sales, error: e2 } = storeIds.length
     ? await supabaseAdmin
@@ -51,12 +52,15 @@ async function retailSpecifics(orgId: string) {
         .order('sold_at', { ascending: false })
         .limit(200)
     : { data: [] as any[], error: null };
-  if (tableMissing(e2)) return { available: false, reason: 'Tabla retail_sales pendiente de migración' };
+  if (tableMissing(e2))
+    return { available: false, reason: 'Tabla retail_sales pendiente de migración' };
   const orgSales = (sales || []).slice(0, 50);
   const revenue30d = orgSales.reduce((a: number, s: any) => a + Number(s.amount || 0), 0);
   const units30d = orgSales.reduce((a: number, s: any) => a + (s.items_count || 0), 0);
   const byStore = new Map<string, number>();
-  orgSales.forEach((s: any) => byStore.set(s.store_id, (byStore.get(s.store_id) || 0) + Number(s.amount || 0)));
+  orgSales.forEach((s: any) =>
+    byStore.set(s.store_id, (byStore.get(s.store_id) || 0) + Number(s.amount || 0))
+  );
   const topStores = (stores || [])
     .map((s: any) => ({ ...s, revenue30d: Math.round((byStore.get(s.id) || 0) * 100) / 100 }))
     .sort((a: any, b: any) => b.revenue30d - a.revenue30d);
@@ -82,7 +86,8 @@ async function governmentSpecifics(orgId: string) {
     .select('id, name, status, budget_allocated, budget_spent, period, created_at')
     .eq('org_id', orgId)
     .order('created_at', { ascending: false });
-  if (tableMissing(error)) return { available: false, reason: 'Tabla gov_programs pendiente de migración' };
+  if (tableMissing(error))
+    return { available: false, reason: 'Tabla gov_programs pendiente de migración' };
   const list = programs || [];
   const allocated = list.reduce((a: number, p: any) => a + Number(p.budget_allocated || 0), 0);
   const spent = list.reduce((a: number, p: any) => a + Number(p.budget_spent || 0), 0);
@@ -103,7 +108,10 @@ async function healthcareSpecifics(orgId: string) {
   const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
   const now = new Date().toISOString();
   const [{ data: patients, error: e1 }, { data: appts, error: e2 }] = await Promise.all([
-    supabaseAdmin.from('health_patients').select('id, full_name, status, created_at').eq('org_id', orgId),
+    supabaseAdmin
+      .from('health_patients')
+      .select('id, full_name, status, created_at')
+      .eq('org_id', orgId),
     supabaseAdmin
       .from('health_appointments')
       .select('id, professional_name, scheduled_at, status, patient_id')
@@ -111,10 +119,15 @@ async function healthcareSpecifics(orgId: string) {
       .order('scheduled_at', { ascending: false })
       .limit(50),
   ]);
-  if (tableMissing(e1) || tableMissing(e2)) return { available: false, reason: 'Tablas health pendientes de migración' };
+  if (tableMissing(e1) || tableMissing(e2))
+    return { available: false, reason: 'Tablas health pendientes de migración' };
   const list = appts || [];
-  const upcoming = list.filter((a: any) => a.scheduled_at >= now && a.status !== 'cancelled').length;
-  const done30d = list.filter((a: any) => a.status === 'completed' && a.scheduled_at >= since30).length;
+  const upcoming = list.filter(
+    (a: any) => a.scheduled_at >= now && a.status !== 'cancelled'
+  ).length;
+  const done30d = list.filter(
+    (a: any) => a.status === 'completed' && a.scheduled_at >= since30
+  ).length;
   const patientIds = new Set((patients || []).map((p: any) => p.id));
   const nameById = new Map((patients || []).map((p: any) => [p.id, p.full_name]));
   return {
@@ -122,7 +135,7 @@ async function healthcareSpecifics(orgId: string) {
     patients: patients || [],
     appointments: list.slice(0, 20).map((a: any) => ({
       ...a,
-      patient_name: a.patient_id ? nameById.get(a.patient_id) ?? null : null,
+      patient_name: a.patient_id ? (nameById.get(a.patient_id) ?? null) : null,
       has_patient: a.patient_id ? patientIds.has(a.patient_id) : false,
     })),
     summary: {
@@ -140,7 +153,10 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const orgId = await resolveOrgId(req.user!.id, req.query.organization_id as string | undefined);
     if (!orgId) {
-      res.json({ available: false, reason: 'Sin organización asociada — configurá tu organización primero' });
+      res.json({
+        available: false,
+        reason: 'Sin organización asociada — configurá tu organización primero',
+      });
       return;
     }
     const vertical = req.baseUrl.split('/').filter(Boolean).pop();
