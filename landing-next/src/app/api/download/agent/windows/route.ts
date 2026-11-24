@@ -72,7 +72,15 @@ export async function GET(request: NextRequest) {
     // 2. Get latest version and construct filename
     const cdnUrl = process.env.CDN_URL;
     const latestVersion = process.env.AGENT_VERSION || '1.0.0';
-    const installerFilename = `ByeButAgent-v${latestVersion}.exe`;
+    // Preferir el instalador con wizard (Inno Setup) sobre el exe suelto.
+    // Candidatos en orden de preferencia; el primero que exista en disco gana.
+    const installerCandidates = [
+      `ByeButAgent-Setup-v${latestVersion}.exe`,
+      'ByeButAgent-Setup.exe',
+      `ByeButAgent-v${latestVersion}.exe`,
+    ];
+    // Nombre por defecto (también el que se usa en el redirect a CDN)
+    const defaultInstallerFilename = installerCandidates[0];
 
     // 3. Log download event for analytics (fire and forget - don't block download)
     logDownloadEvent(userId || 'anonymous', 'windows', latestVersion).catch((error) => {
@@ -81,23 +89,36 @@ export async function GET(request: NextRequest) {
 
     // 4. Si hay CDN configurado, redirigir al CDN
     if (cdnUrl) {
-      const cdnTarget = `${cdnUrl.replace(/\/$/, '')}/installers/${installerFilename}`;
+      const cdnTarget = `${cdnUrl.replace(/\/$/, '')}/installers/${defaultInstallerFilename}`;
       console.log('[Download] Using CDN redirect:', cdnTarget);
       return NextResponse.redirect(cdnTarget, 302);
     }
 
-    // 5. Direct Streaming desde disco local: garantiza Content-Length exacto (21.2MB), octet-stream y zero 0KB files
+    // 5. Direct Streaming desde disco local: garantiza Content-Length exacto, octet-stream y zero 0KB files
     const fs = await import('fs');
     const path = await import('path');
-    const localInstallerPath = path.join(process.cwd(), 'public', 'installers', installerFilename);
 
-    if (!fs.existsSync(localInstallerPath)) {
-      console.error('[Download] Installer binary not found on disk:', localInstallerPath);
+    let resolvedFilename: string | null = null;
+    let localInstallerPath: string | null = null;
+    for (const candidate of installerCandidates) {
+      const candidatePath = path.join(process.cwd(), 'public', 'installers', candidate);
+      if (fs.existsSync(candidatePath)) {
+        resolvedFilename = candidate;
+        localInstallerPath = candidatePath;
+        break;
+      }
+    }
+
+    if (!resolvedFilename || !localInstallerPath) {
+      console.error('[Download] No installer binary found in public/installers/', {
+        tried: installerCandidates,
+      });
       return NextResponse.json(
-        { error: 'Installer binary not found', filename: installerFilename },
+        { error: 'Installer binary not found', filename: installerCandidates[0] },
         { status: 404 }
       );
     }
+    const installerFilename = resolvedFilename;
 
     const stat = fs.statSync(localInstallerPath);
     const nodeStream = fs.createReadStream(localInstallerPath);

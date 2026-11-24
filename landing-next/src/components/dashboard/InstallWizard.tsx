@@ -117,10 +117,9 @@ export default function InstallWizard({
   };
 
   const getDownloadUrl = () => {
-    const baseUrl = '/downloads';
     switch (selectedPlatform) {
       case 'windows':
-        return `${baseUrl}/ByeButAgent-Windows.exe`;
+        return '/api/download/agent/windows';
       case 'android':
         return `${baseUrl}/ByeButAgent-Android.apk`;
       case 'ios':

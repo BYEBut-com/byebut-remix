@@ -52,9 +52,7 @@
         "pattern": "dashboard/(healthcare|retail|government|esg|casino|family)|/api/v1/dashboard",
         "regex_mode": true,
         "file_glob": "*.ts",
-        "paths": [
-          "server/routes"
-        ],
+        "paths": ["server/routes"],
         "max_results": 60
       }
     },
@@ -65,11 +63,7 @@
         "pattern": "/api/v1/dashboard|/api/dashboard",
         "regex_mode": true,
         "file_glob": "*.rs",
-        "paths": [
-          "rust-sidecar/src",
-          "rust-sidecar-core/src",
-          "rust-autonomous-sidecar/src"
-        ],
+        "paths": ["rust-sidecar/src", "rust-sidecar-core/src", "rust-autonomous-sidecar/src"],
         "max_results": 60
       }
     },
@@ -80,9 +74,7 @@
         "pattern": "router\\.(get|post|put|delete|patch)\\(['\"]/",
         "regex_mode": true,
         "file_glob": "*.ts",
-        "paths": [
-          "server/routes/dashboard"
-        ],
+        "paths": ["server/routes/dashboard"],
         "max_results": 80
       }
     },
@@ -100,9 +92,7 @@
         "pattern": "useDashboardData|initialData|DEMO|fallback",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": [
-          "landing-next/src/app/dashboard"
-        ],
+        "paths": ["landing-next/src/app/dashboard"],
         "max_results": 80
       }
     }

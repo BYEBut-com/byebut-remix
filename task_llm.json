@@ -1,1 +1,8 @@
-{"task_id":"bff5b456-73f5-49cb-ac31-e3bcce6d2b18","status":"running","agent_name":"MissionDeductor","response":null,"created_at":"2026-11-22T22:10:39.418456500+00:00","completed_at":null}
+{
+  "task_id": "bff5b456-73f5-49cb-ac31-e3bcce6d2b18",
+  "status": "running",
+  "agent_name": "MissionDeductor",
+  "response": null,
+  "created_at": "2026-11-22T22:10:39.418456500+00:00",
+  "completed_at": null
+}

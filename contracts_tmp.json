@@ -1,1 +1,1004 @@
-{"contracts":[{"agent":"AccessibilityTestAgent","fallback":"Lighthouse manual / revisión manual WCAG","inputs":["target_path","parameters (runner options)"],"limits":["Ejecuta runners reales (axe/lighthouse) con timeout","No corrige código: solo reporta"],"outputs":["passed","output","violations"],"purpose":"Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["a11y","accessibility","wcag","axe"],"write_scope":"read_only"},{"agent":"AutoDiscoveryAgent","fallback":"WiringAuditAgent para wiring, RepoInspectorAgent para grep puntual","inputs":["target_path"],"limits":["Solo lectura del filesystem","Sin LLM: análisis determinista"],"outputs":["findings","coverage","gaps"],"purpose":"Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.","references":["docs/SUBAGENT_REGISTRY.md","docs/DEPENDENCY_ANALYSIS_42_SUBAGENTS_2026-10-24.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:32.703259600+00:00","p95_ms":153,"success_rate":1.0},"task_types":["discover","discovery","scan"],"write_scope":"read_only"},{"agent":"AutoRepairAgent","fallback":"CompilerFixAgent para errores rustc puntuales","inputs":["task.parameters (error/context)","task.context"],"limits":["Advisory: propone, no aplica fixes","Aplicar con PatchAgent/CompilerFixAgent"],"outputs":["findings","suggested_fixes"],"purpose":"SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).","references":["docs/SUBAGENT_REGISTRY.md","docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:34.281866+00:00","p95_ms":null,"success_rate":1.0},"task_types":["repair","fix","auto","correction"],"write_scope":"read_only"},{"agent":"CasinoGameAgent","fallback":"rust-game-dev-sidecar caído → ninguna (fail explícito)","inputs":["action (generate|list|get|play|verify)","game_type (slots|roulette|crash|dice|baccarat)","game_id","bet","bets","cashout","pick","baccarat_bets","client_seed","nonce","reveal","prompt","with_assets","timeout_secs"],"limits":["Play-money únicamente — nunca dinero real","Depende de :8090 vivo; fail si el sidecar no responde"],"outputs":["game","result","commit","reveal"],"purpose":"Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).","references":["docs/SUBAGENT_REGISTRY.md","docs/CASINO_GAMES.md","docs/CASINO_B2B_PLAYBOOK.md"],"stats":{"capacity_pct":98.88888888888889,"executions":180,"last_event_at":"2026-11-22T07:15:27.403340300+00:00","p95_ms":2975,"success_rate":0.9888888888888889},"task_types":["casino","slot","roulette","crash_game","game_creator","slot_machine"],"write_scope":"delegates_http"},{"agent":"ChronosAgent","fallback":"cargo check manual / CompilerFixAgent","inputs":["task.parameters (workspace/target)","auto_workspace"],"limits":["Análisis de workspace, no ejecuta el build final"],"outputs":["dag","conflicts","build_plan","bicc_manifest"],"purpose":"Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["chronos","build","dag","dependency_resolution","orchestrate_build"],"write_scope":"read_only"},{"agent":"CodeAnalysisAgent","fallback":"DebtTrackerAgent para deuda profunda","inputs":["task.parameters (target/scope)"],"limits":["Determinista/regex+AST, sin LLM","Complementa a DebtTrackerAgent (DIANA)"],"outputs":["metrics","complexity","debt_signals"],"purpose":"Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:36.356076100+00:00","p95_ms":270,"success_rate":1.0},"task_types":["analyze","analysis","static_analysis","code_quality","complexity"],"write_scope":"read_only"},{"agent":"CodeGenerationAgent","fallback":"Si no está registrado: WorkspaceWriterAgent para docs, PatchAgent para ediciones","inputs":["task.parameters (prompt/spec)","allowed_files","parameters.paths"],"limits":["Solo paths relativos no sensibles dentro del workspace root","Requiere capability `local_code_generation`","Context injection: archivos existentes se inyectan en el prompt (el modelo edita sobre la realidad, no reescribe a ciegas)","Post-gate: codegen_verifier compila/parsea + verifica preservación de exports públicos vs baseline","Overwrite de archivo >64KB se rechaza: usar PatchAgent para edits quirúrgicos","Registro condicional: si falla new() no se registra"],"outputs":["files_written","fixed_files","verification"],"purpose":"Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).","references":["docs/SUBAGENT_REGISTRY.md","docs/STUDIO.md"],"stats":{"capacity_pct":7.6923076923076925,"executions":13,"last_event_at":"2026-11-22T07:20:08.095327+00:00","p95_ms":1222100,"success_rate":0.07692307692307693},"task_types":["code_generation","generate_code","local_code_generation"],"write_scope":"workspace_write"},{"agent":"CompilerFixAgent","fallback":"PatchAgent para aplicar el fix sugerido","inputs":["run_cargo_check","target_path"],"limits":["ADVISORY: devuelve sugerencias, NO escribe archivos — aplicar con PatchAgent","Requiere toolchain Rust en el host"],"outputs":["errors","suggested_fixes","fix_applied"],"purpose":"Parsea errores de rustc/cargo y sugiere fixes concretos (cargo check real).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:34.549650300+00:00","p95_ms":null,"success_rate":1.0},"task_types":["compiler_fix","fix_compile","compile_error","cargo_check"],"write_scope":"read_only"},{"agent":"ContextAgent","fallback":"ContextBrokerAgent si se necesita también evidencia web","inputs":["query","focus","k (default 8, max 25)","semantic"],"limits":["Determinista, sin generación LLM","Si :8087 está caído sigue funcionando (canónico local)"],"outputs":["context","examples","count"],"purpose":"Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.","references":["docs/SUBAGENT_REGISTRY.md",".agents/skills/byebut-excellence/SKILL.md"],"stats":{"capacity_pct":100.0,"executions":3,"last_event_at":"2026-11-22T08:11:14.874682400+00:00","p95_ms":6142,"success_rate":1.0},"task_types":["context","context_assembly","retrieve","rag_context","context_pack"],"write_scope":"read_only"},{"agent":"ContextBrokerAgent","fallback":"ContextAgent (solo canónico, ~22ms)","inputs":["query","k","semantic","web","learn"],"limits":["Degrada a solo-canónico si :8087 no responde (web_degraded)","Más lento que ContextAgent (fan-out HTTP)"],"outputs":["assembled_context","canonical_examples","web_findings","web_sources","web_degraded"],"purpose":"Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":173,"last_event_at":"2026-11-22T07:15:39.366653400+00:00","p95_ms":16974,"success_rate":1.0},"task_types":["broker","deep_context","research_context","context_broker","full_context"],"write_scope":"delegates_http"},{"agent":"CreativityAgent","fallback":"PlanningAgent para planear la implementación","inputs":["task.parameters (context/query)"],"limits":["RAG + Ollama local (byebut-mistral): latencia de LLM","Sugiere, no implementa"],"outputs":["creative_suggestions_markdown"],"purpose":"Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:21.687612100+00:00","p95_ms":6252,"success_rate":1.0},"task_types":["creativity","creative","refactor_suggest","innovation"],"write_scope":"llm_generate"},{"agent":"DebtTrackerAgent","fallback":"CodeAnalysisAgent para métricas rápidas","inputs":["target_path","llm_summary"],"limits":["Read-only sobre el workspace","llm_summary opcional enriquece vía Ollama"],"outputs":["debt_items","priorities","summary"],"purpose":"DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.","references":["docs/SUBAGENT_REGISTRY.md","docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:33.347507900+00:00","p95_ms":1384,"success_rate":1.0},"task_types":["debt","technical_debt","debt_tracking","debt_scan"],"write_scope":"read_only"},{"agent":"DiffReviewAgent","fallback":"Revisión manual / SemanticReviewAgent para dead-code (rol distinto)","inputs":["files (array, paths relativos)","diff (string literal)","range (default HEAD)","instruction","max_diff_bytes (default 48KB)","model (override Ollama)"],"limits":["Requiere Ollama vivo (:11434); timeout 300s — diffs grandes pueden excederlo en CPU (acotar files/max_diff_bytes o usar parameters.model más liviano)","Review con LLM local 7B: útil como segunda opinión, puede alucinar issues — verificar antes de actuar","Read-only: nunca modifica archivos"],"outputs":["verdict (approve|changes_requested|comment)","issues[]","summary","raw_review","diff_bytes"],"purpose":"Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent (dead-code analyzer) no cubre.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-20T14:42:44.704818300+00:00","p95_ms":193129,"success_rate":1.0},"task_types":["code_review","diff_review","review_changes","pr_review"],"write_scope":"read_only"},{"agent":"DocFreshnessAgent","fallback":"Edición manual con convención addendum fechado","inputs":["mode (docs|learnings|full)","write_report","max_docs","stale_days","dormant_days","include_git","apply_addendums"],"limits":["Determinista (git/fs/disco), sin LLM","apply_addendums opt-in: append-only, máx 3/doc-consecutivos y 90 total (breaker)","Scheduler propio cada DOC_FRESHNESS_INTERVAL_SECS (default 24h)"],"outputs":["docs_stale","docs_missing_date","broken_refs","dormant_high_conf","suggested_actions","circuit_breaker_skipped"],"purpose":"Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":32,"last_event_at":"2026-11-22T09:54:55.294824400+00:00","p95_ms":45127,"success_rate":1.0},"task_types":["doc_freshness","docs_audit","stale_docs","doc_drift","docs_outdated","documentation_freshness","learnings_dormant","forgotten_learnings","knowledge_resurface","agents_md"],"write_scope":"workspace_write"},{"agent":"DocumentationAgent","fallback":"WebSearchAgent para búsqueda general","inputs":["query","doc_source (rust|js|ms|python)"],"limits":["Depende de :8087 research/query","Mejor esfuerzo: nunca inventa fuentes"],"outputs":["findings","sources","docs"],"purpose":"Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":92.52873563218391,"executions":174,"last_event_at":"2026-11-22T07:15:36.271998500+00:00","p95_ms":9766,"success_rate":0.9252873563218391},"task_types":["doc_search","documentation_search","api_docs","crate_docs"],"write_scope":"delegates_http"},{"agent":"E2ETestAgent","fallback":"IntegrationTestAgent para APIs/DB","inputs":["target_path","parameters (runner options)"],"limits":["Requiere browsers/herramientas instaladas","Timeout por runner"],"outputs":["passed","output"],"purpose":"Tests end-to-end con runners reales (playwright/cypress) y timeout.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["e2e","end_to_end","playwright","cypress"],"write_scope":"read_only"},{"agent":"EnvMeshAgent","fallback":"Revisión manual de .env + envs/envs.json","inputs":["task.parameters (scope/targets)"],"limits":["Tokens solo vía env vars del proceso — nunca loguea valores","Requiere tokens Vercel/Railway para comparar remotos"],"outputs":["drift","missing","secrets_inventory","sync_plan"],"purpose":"Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":35,"last_event_at":"2026-11-22T09:54:56.450416700+00:00","p95_ms":74502,"success_rate":1.0},"task_types":["env_mesh","env_audit","env_drift","env_sync","secrets_inventory","envvar","environment_variables","dotenv","vercel_envs","railway_vars"],"write_scope":"read_only"},{"agent":"FusionDelegateAgent","fallback":"PanelRagAgent para consultas LLM locales sin sesión","inputs":["parameters.input","parameters.session_id (multi-turno)","parameters.timeout_secs (default 600)"],"limits":["Requiere fusion service vivo en BYEBUT_FUSION_URL (default :8092)","Timeout default 600s — LLM local en CPU tarda minutos por turno","Sesión stateful del lado de :8092, no del sidecar"],"outputs":["session_id","response","turns"],"purpose":"Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":10,"last_event_at":"2026-11-22T07:15:24.237517700+00:00","p95_ms":2727,"success_rate":1.0},"task_types":["fusion","delegate","fusion_delegate","agent_delegate"],"write_scope":"delegates_http"},{"agent":"GuardianBriefingAgent","fallback":"GET /api/v1/subagents/guardian/briefing (último persistido)","inputs":[],"limits":["Solo lectura de salidas de otros agentes — no duplica trabajo","launch_gate nunca declara el token 'aprobado' (máx ready_for_legal_review)","Scheduler propio cada GUARDIAN_BRIEFING_INTERVAL_SECS (default 6h)"],"outputs":["briefing","priorities","launch_gate"],"purpose":"Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":35,"last_event_at":"2026-11-22T09:54:55.398188200+00:00","p95_ms":199,"success_rate":1.0},"task_types":["guardian_briefing","briefing","owner_digest","daily_briefing","launch_readiness","status_digest","token_launch","executive_summary"],"write_scope":"read_only"},{"agent":"InsightsAgent","fallback":"CodeAnalysisAgent para métricas deterministas","inputs":["task.parameters (context/query)"],"limits":["RAG + Ollama local: latencia de LLM en CPU","Cita solo del corpus canónico"],"outputs":["insights_markdown"],"purpose":"Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":66.66666666666666,"executions":3,"last_event_at":"2026-11-22T05:46:48.458434900+00:00","p95_ms":908571,"success_rate":0.6666666666666666},"task_types":["insight","architecture","pattern","design"],"write_scope":"llm_generate"},{"agent":"IntegrationTestAgent","fallback":"UnitTestAgent para tests unitarios","inputs":["target_path","parameters (runner options)"],"limits":["Requiere servicios/DB levantados según el test","Timeout por runner"],"outputs":["passed","output"],"purpose":"Tests de integración con runners reales (APIs, DB, servicios).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["integration","api_tests","db_tests","integration_tests"],"write_scope":"read_only"},{"agent":"MarketAgent","fallback":"WebSearchAgent para datos web actuales","inputs":["task.parameters (context/query)"],"limits":["RAG + Ollama local","Sin datos frescos de mercado: solo corpus canónico"],"outputs":["market_analysis_markdown"],"purpose":"Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":50.0,"executions":4,"last_event_at":"2026-11-22T05:31:39.233937400+00:00","p95_ms":702195,"success_rate":0.5},"task_types":["market","market_analysis","trend","benchmark","tam"],"write_scope":"llm_generate"},{"agent":"MigrationValidatorAgent","fallback":"Revisión manual del SQL","inputs":["target_path / migration files"],"limits":["Validación estática — no ejecuta la migración contra la DB"],"outputs":["valid","syntax_errors","warnings"],"purpose":"Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:21.858029100+00:00","p95_ms":null,"success_rate":1.0},"task_types":["migration","migration_validation"],"write_scope":"read_only"},{"agent":"NexusAgent","fallback":"AgentRegistry rule-based routing (default del orchestrator)","inputs":["task.parameters (service/target)"],"limits":["Decide ruteo; la ejecución la hace el agente destino"],"outputs":["route_decision","suggested_agent"],"purpose":"Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:36.232310100+00:00","p95_ms":null,"success_rate":1.0},"task_types":["route","routing","mesh","load_balance","microservice"],"write_scope":"read_only"},{"agent":"ObservabilityAgent","fallback":"GET :9093/api/v2/alerts directo + GET /api/v1/subagents/events","inputs":["auto_dispatch","max_dispatch"],"limits":["auto_dispatch OFF por defecto (BYEBUT_OBSERVABILITY_AUTODISPATCH=on lo activa)","Solo dispara remediación en alertas critical, máx max_dispatch (default 3, cap 10)","Fail-open si Alertmanager está caído"],"outputs":["alerts","suggested_tasks","agent_events","dispatched"],"purpose":"Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":176,"last_event_at":"2026-11-22T07:15:30.991517200+00:00","p95_ms":3641,"success_rate":1.0},"task_types":["observability","sre","alert","alerts","alertmanager","prometheus","oncall","incident","triage","alert_triage","alert_check"],"write_scope":"delegates_http"},{"agent":"OutputTransformerAgent","fallback":null,"inputs":["task.parameters (raw output)"],"limits":["Prioridad 95 — corre antes que el resto en routing"],"outputs":["transformed_output","route"],"purpose":"Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.","references":["docs/SUBAGENT_REGISTRY.md","docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:21.816788200+00:00","p95_ms":6092,"success_rate":1.0},"task_types":["transform_output","auto_route","output_transform","shit_to_cake"],"write_scope":"llm_generate"},{"agent":"PatchAgent","fallback":"WorkspaceWriterAgent para reescritura completa de docs","inputs":["file_path","edits[{search, replace}]"],"limits":["EOL-tolerant (CRLF↔LF), escritura atómica temp+rename","Acotado al workspace root; rechaza paths sensibles"],"outputs":["patched","matches","error"],"purpose":"Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":44.44444444444444,"executions":18,"last_event_at":"2026-11-22T08:20:35.677236600+00:00","p95_ms":21,"success_rate":0.4444444444444444},"task_types":["code_patch","surgical_edit","apply_patch","patch"],"write_scope":"workspace_write"},{"agent":"PerformanceTestAgent","fallback":"UnitTestAgent para verificar correctness primero","inputs":["target_path","parameters (runner options)"],"limits":["Requiere k6/artillery instalados","Load tests pueden ser lentos — timeout por runner"],"outputs":["passed","output","metrics"],"purpose":"Tests de performance/load con runners reales (k6, artillery).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["performance","perf","load_test","k6","artillery"],"write_scope":"read_only"},{"agent":"PlanningAgent","fallback":"Chain manual vía parameters.chain en /subagents/execute","inputs":["goal|mission|task","domain","context.goal","evidence_files"],"limits":["Genera plan (JSON de steps); la ejecución es vía execute_pipeline","Consulta predictor :8087 — degrada sin él"],"outputs":["steps","plan","assigned_agent","risk"],"purpose":"Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).","references":["docs/SUBAGENT_REGISTRY.md","docs/PLANNING_AGENT_STRATEGIC_PREDICTIONS_IMPLEMENTATION_2026-10-28.md"],"stats":{"capacity_pct":100.0,"executions":2,"last_event_at":"2026-11-22T04:58:56.967611400+00:00","p95_ms":150088,"success_rate":1.0},"task_types":["plan","planning","strategy","roadmap"],"write_scope":"llm_generate"},{"agent":"PredictionValidationAgent","fallback":null,"inputs":["task.parameters (predictor scope)"],"limits":["Política crítica — prioridad 90","Puede compilar rust-sidecar para verificar"],"outputs":["changes_made","violations","policy_compliance"],"purpose":"Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":35,"last_event_at":"2026-11-22T09:54:54.777704400+00:00","p95_ms":37950,"success_rate":1.0},"task_types":["validate_predictors","prediction_validation","no_speculation"],"write_scope":"read_only"},{"agent":"PredictionsAgent","fallback":"ContextAgent para evidencia canónica sin predicción","inputs":["task.parameters (domain/context)","mode (llm opcional)"],"limits":["Depende de :8087 para datos reales","mode=llm agrega pasada Ollama (lento en CPU)"],"outputs":["predictions","scores","confidence"],"purpose":"Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":174,"last_event_at":"2026-11-22T07:15:26.622145100+00:00","p95_ms":7878,"success_rate":1.0},"task_types":["predict","prediction","bug_prediction","regression"],"write_scope":"delegates_http"},{"agent":"RepoInspectorAgent","fallback":null,"inputs":["pattern","regex_mode","case_sensitive","file_glob","max_results","paths"],"limits":["Solo lectura","Resultados acotados por max_results"],"outputs":["matches","files","count"],"purpose":"Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":7,"last_event_at":"2026-11-22T05:39:00.261759900+00:00","p95_ms":140217,"success_rate":1.0},"task_types":["repo_inspect","grep","code_verification","inspect"],"write_scope":"read_only"},{"agent":"SecurityAgent","fallback":"SecurityTestAgent para scans de dependencias","inputs":["code_content / target","task.parameters"],"limits":["Análisis estático — no explota ni ejecuta código hostil"],"outputs":["assessment","vulnerabilities","findings"],"purpose":"GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:16:34.233536400+00:00","p95_ms":16,"success_rate":1.0},"task_types":["security","vulnerability","audit","security_scan"],"write_scope":"read_only"},{"agent":"SecurityTestAgent","fallback":"SecurityAgent para assessment semántico","inputs":["target_path","parameters (runner options)"],"limits":["Requiere cargo audit / npm audit disponibles","No corrige: reporta"],"outputs":["passed","output","vulnerabilities"],"purpose":"Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":3.125,"executions":32,"last_event_at":"2026-11-22T09:55:37.637301100+00:00","p95_ms":31870,"success_rate":0.03125},"task_types":["security_scan","vulnerability_scan","audit"],"write_scope":"read_only"},{"agent":"SemanticReviewAgent","fallback":"WiringAuditAgent para orphan detection base","inputs":["report (path alternativo)","max_files (default 400)"],"limits":["Determinista, sin LLM"],"outputs":["classification","reports/semantic-review-latest.json"],"purpose":"Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-20T12:15:09.839751400+00:00","p95_ms":80,"success_rate":1.0},"task_types":["semantic_review","dead_code_review","code_dead_review"],"write_scope":"read_only"},{"agent":"ServiceGuardianAgent","fallback":"ObservabilityAgent para triage antes de actuar","inputs":["service","action (restart|health_sweep|clear_stale_locks|disk_report|disk_cleanup)"],"limits":["Circuit breaker persistido: máx 3 restarts/hora, 8/día por servicio","Kill-switch BYEBUT_GUARDIAN_REPAIR=off","Solo sidecars allowlisteados"],"outputs":["action_result","health","breaker_state"],"purpose":"Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["service_guardian","guardian","restart_service","self_healing","health_sweep","clear_stale_locks"],"write_scope":"service_control"},{"agent":"TechnologyAgent","fallback":"PlanningAgent para plan de migración","inputs":["task.parameters (context/query)"],"limits":["RAG + Ollama local","Ojo: 'debt'/'technical_debt' rutean a DebtTrackerAgent antes"],"outputs":["recommendations_markdown"],"purpose":"Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:18:55.202666200+00:00","p95_ms":5846,"success_rate":1.0},"task_types":["technology","stack","tech","dependency"],"write_scope":"llm_generate"},{"agent":"TestExecutionAgent","fallback":"UnitTestAgent/IntegrationTestAgent según el tipo de test","inputs":["task.parameters (suite/target)"],"limits":["Runner genérico — para suites específicas usar los agentes *TestAgent dedicados"],"outputs":["passed","results","flaky_report"],"purpose":"OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.","references":["docs/SUBAGENT_REGISTRY.md","docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-20T13:35:40.909593900+00:00","p95_ms":null,"success_rate":1.0},"task_types":["test","verify","validation"],"write_scope":"read_only"},{"agent":"UnitTestAgent","fallback":"IntegrationTestAgent para tests que requieren servicios","inputs":["target_path"],"limits":["`cargo test --lib` compila todo el lib — errores en archivos nuevos lo revientan","Retry --lib automático si el binario bloquea el build (Windows os error 5)","Timeout por runner"],"outputs":["passed","output"],"purpose":"Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":94.87179487179486,"executions":39,"last_event_at":"2026-11-22T09:55:08.683016800+00:00","p95_ms":279330,"success_rate":0.9487179487179487},"task_types":["unit","unit_tests","unit_test","unittest","unit-test"],"write_scope":"read_only"},{"agent":"UptimeSentryAgent","fallback":"ServiceGuardianAgent para health_sweep/restart manual","inputs":["scheduler interno 60s (no requiere task)"],"limits":["Scheduler cada BYEBUT_UPTIME_INTERVAL_SECS (default 60s, 0=off); kill-switch BYEBUT_UPTIME_SENTRY=off","Ingest requiere x-internal-token = INTERNAL_QUEUE_TOKEN","Clave Ed25519: UPTIME_SIGNING_KEY (seed hex) fija la clave entre reinicios; sin ella es efímera por proceso"],"outputs":["uptime.check events","signed checkpoints en uptime_checks","agent.completed"],"purpose":"Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["uptime","status","sentry","availability","proof_of_uptime"],"write_scope":"service_control"},{"agent":"WarningCleanerAgent","fallback":"CompilerFixAgent para errores (no warnings)","inputs":["target_path"],"limits":["Solo toolchain Rust","clippy --fix puede tocar archivos — verificar diff después"],"outputs":["warnings_before","warnings_after","fixed"],"purpose":"Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":null,"task_types":["warning_clean","clippy_fix","clean_warnings"],"write_scope":"workspace_write"},{"agent":"WebSearchAgent","fallback":"DocumentationAgent para docs técnicas específicas","inputs":["query","interpret","timeout_secs","sources (filtro providers)","depth (fast|deep)"],"limits":["Depende de :8087 research/query; mejor esfuerzo, nunca inventa","interpret=true agrega síntesis LLM local"],"outputs":["findings","sources","sources_retrieved"],"purpose":"Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":91.42857142857143,"executions":175,"last_event_at":"2026-11-22T07:15:36.262037+00:00","p95_ms":13954,"success_rate":0.9142857142857143},"task_types":["web_search","search_web","research_web"],"write_scope":"delegates_http"},{"agent":"WiringAuditAgent","fallback":"RepoInspectorAgent para verificaciones puntuales","inputs":["section","fresh"],"limits":["Depende de Express :3002 vivo","Audit completo puede tardar — usar section/fresh para acotar"],"outputs":["report","orphans","diffs"],"purpose":"Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.","references":["docs/SUBAGENT_REGISTRY.md","reports/WIRING_AUDIT_2026-11-20.md"],"stats":{"capacity_pct":99.5,"executions":200,"last_event_at":"2026-11-22T09:55:19.071349800+00:00","p95_ms":27027,"success_rate":0.995},"task_types":["wiring_audit","wiring","orphan_detection","proxy_integrity","env_var_audit","frontend_backend_diff"],"write_scope":"delegates_http"},{"agent":"WorkflowAgent","fallback":"PlanningAgent para plan de optimización","inputs":["task.parameters (context/query)"],"limits":["RAG + Ollama local: latencia de LLM"],"outputs":["workflow_optimizations_markdown"],"purpose":"Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":100.0,"executions":1,"last_event_at":"2026-11-22T04:18:55.511614800+00:00","p95_ms":5543,"success_rate":1.0},"task_types":["workflow","workflow_analysis","bottleneck"],"write_scope":"llm_generate"},{"agent":"WorkspaceWriterAgent","fallback":"PatchAgent para ediciones quirúrgicas","inputs":["content/path del documento a escribir"],"limits":["Solo workspace; exclusión de archivos sensibles","Dos entradas de routing en AgentRegistry (document* y write*)"],"outputs":["written","path"],"purpose":"Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).","references":["docs/SUBAGENT_REGISTRY.md"],"stats":{"capacity_pct":0.0,"executions":1,"last_event_at":"2026-11-22T04:29:51.600908200+00:00","p95_ms":3,"success_rate":0.0},"task_types":["document","docs","writeup","write_docs","document_write","write_document","documentation_write"],"write_scope":"workspace_write"}],"count":45,"timestamp":"2026-11-22T10:00:08.628315600+00:00"}
+{
+  "contracts": [
+    {
+      "agent": "AccessibilityTestAgent",
+      "fallback": "Lighthouse manual / revisión manual WCAG",
+      "inputs": ["target_path", "parameters (runner options)"],
+      "limits": [
+        "Ejecuta runners reales (axe/lighthouse) con timeout",
+        "No corrige código: solo reporta"
+      ],
+      "outputs": ["passed", "output", "violations"],
+      "purpose": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["a11y", "accessibility", "wcag", "axe"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "AutoDiscoveryAgent",
+      "fallback": "WiringAuditAgent para wiring, RepoInspectorAgent para grep puntual",
+      "inputs": ["target_path"],
+      "limits": ["Solo lectura del filesystem", "Sin LLM: análisis determinista"],
+      "outputs": ["findings", "coverage", "gaps"],
+      "purpose": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/DEPENDENCY_ANALYSIS_42_SUBAGENTS_2026-10-24.md"
+      ],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:32.703259600+00:00",
+        "p95_ms": 153,
+        "success_rate": 1.0
+      },
+      "task_types": ["discover", "discovery", "scan"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "AutoRepairAgent",
+      "fallback": "CompilerFixAgent para errores rustc puntuales",
+      "inputs": ["task.parameters (error/context)", "task.context"],
+      "limits": ["Advisory: propone, no aplica fixes", "Aplicar con PatchAgent/CompilerFixAgent"],
+      "outputs": ["findings", "suggested_fixes"],
+      "purpose": "SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"
+      ],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:34.281866+00:00",
+        "p95_ms": null,
+        "success_rate": 1.0
+      },
+      "task_types": ["repair", "fix", "auto", "correction"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "CasinoGameAgent",
+      "fallback": "rust-game-dev-sidecar caído → ninguna (fail explícito)",
+      "inputs": [
+        "action (generate|list|get|play|verify)",
+        "game_type (slots|roulette|crash|dice|baccarat)",
+        "game_id",
+        "bet",
+        "bets",
+        "cashout",
+        "pick",
+        "baccarat_bets",
+        "client_seed",
+        "nonce",
+        "reveal",
+        "prompt",
+        "with_assets",
+        "timeout_secs"
+      ],
+      "limits": [
+        "Play-money únicamente — nunca dinero real",
+        "Depende de :8090 vivo; fail si el sidecar no responde"
+      ],
+      "outputs": ["game", "result", "commit", "reveal"],
+      "purpose": "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/CASINO_GAMES.md",
+        "docs/CASINO_B2B_PLAYBOOK.md"
+      ],
+      "stats": {
+        "capacity_pct": 98.88888888888889,
+        "executions": 180,
+        "last_event_at": "2026-11-22T07:15:27.403340300+00:00",
+        "p95_ms": 2975,
+        "success_rate": 0.9888888888888889
+      },
+      "task_types": ["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "ChronosAgent",
+      "fallback": "cargo check manual / CompilerFixAgent",
+      "inputs": ["task.parameters (workspace/target)", "auto_workspace"],
+      "limits": ["Análisis de workspace, no ejecuta el build final"],
+      "outputs": ["dag", "conflicts", "build_plan", "bicc_manifest"],
+      "purpose": "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "CodeAnalysisAgent",
+      "fallback": "DebtTrackerAgent para deuda profunda",
+      "inputs": ["task.parameters (target/scope)"],
+      "limits": ["Determinista/regex+AST, sin LLM", "Complementa a DebtTrackerAgent (DIANA)"],
+      "outputs": ["metrics", "complexity", "debt_signals"],
+      "purpose": "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:36.356076100+00:00",
+        "p95_ms": 270,
+        "success_rate": 1.0
+      },
+      "task_types": ["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "CodeGenerationAgent",
+      "fallback": "Si no está registrado: WorkspaceWriterAgent para docs, PatchAgent para ediciones",
+      "inputs": ["task.parameters (prompt/spec)", "allowed_files", "parameters.paths"],
+      "limits": [
+        "Solo paths relativos no sensibles dentro del workspace root",
+        "Requiere capability `local_code_generation`",
+        "Context injection: archivos existentes se inyectan en el prompt (el modelo edita sobre la realidad, no reescribe a ciegas)",
+        "Post-gate: codegen_verifier compila/parsea + verifica preservación de exports públicos vs baseline",
+        "Overwrite de archivo >64KB se rechaza: usar PatchAgent para edits quirúrgicos",
+        "Registro condicional: si falla new() no se registra"
+      ],
+      "outputs": ["files_written", "fixed_files", "verification"],
+      "purpose": "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
+      "references": ["docs/SUBAGENT_REGISTRY.md", "docs/STUDIO.md"],
+      "stats": {
+        "capacity_pct": 7.6923076923076925,
+        "executions": 13,
+        "last_event_at": "2026-11-22T07:20:08.095327+00:00",
+        "p95_ms": 1222100,
+        "success_rate": 0.07692307692307693
+      },
+      "task_types": ["code_generation", "generate_code", "local_code_generation"],
+      "write_scope": "workspace_write"
+    },
+    {
+      "agent": "CompilerFixAgent",
+      "fallback": "PatchAgent para aplicar el fix sugerido",
+      "inputs": ["run_cargo_check", "target_path"],
+      "limits": [
+        "ADVISORY: devuelve sugerencias, NO escribe archivos — aplicar con PatchAgent",
+        "Requiere toolchain Rust en el host"
+      ],
+      "outputs": ["errors", "suggested_fixes", "fix_applied"],
+      "purpose": "Parsea errores de rustc/cargo y sugiere fixes concretos (cargo check real).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:34.549650300+00:00",
+        "p95_ms": null,
+        "success_rate": 1.0
+      },
+      "task_types": ["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "ContextAgent",
+      "fallback": "ContextBrokerAgent si se necesita también evidencia web",
+      "inputs": ["query", "focus", "k (default 8, max 25)", "semantic"],
+      "limits": [
+        "Determinista, sin generación LLM",
+        "Si :8087 está caído sigue funcionando (canónico local)"
+      ],
+      "outputs": ["context", "examples", "count"],
+      "purpose": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
+      "references": ["docs/SUBAGENT_REGISTRY.md", ".agents/skills/byebut-excellence/SKILL.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 3,
+        "last_event_at": "2026-11-22T08:11:14.874682400+00:00",
+        "p95_ms": 6142,
+        "success_rate": 1.0
+      },
+      "task_types": ["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "ContextBrokerAgent",
+      "fallback": "ContextAgent (solo canónico, ~22ms)",
+      "inputs": ["query", "k", "semantic", "web", "learn"],
+      "limits": [
+        "Degrada a solo-canónico si :8087 no responde (web_degraded)",
+        "Más lento que ContextAgent (fan-out HTTP)"
+      ],
+      "outputs": [
+        "assembled_context",
+        "canonical_examples",
+        "web_findings",
+        "web_sources",
+        "web_degraded"
+      ],
+      "purpose": "Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 173,
+        "last_event_at": "2026-11-22T07:15:39.366653400+00:00",
+        "p95_ms": 16974,
+        "success_rate": 1.0
+      },
+      "task_types": [
+        "broker",
+        "deep_context",
+        "research_context",
+        "context_broker",
+        "full_context"
+      ],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "CreativityAgent",
+      "fallback": "PlanningAgent para planear la implementación",
+      "inputs": ["task.parameters (context/query)"],
+      "limits": ["RAG + Ollama local (byebut-mistral): latencia de LLM", "Sugiere, no implementa"],
+      "outputs": ["creative_suggestions_markdown"],
+      "purpose": "Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:21.687612100+00:00",
+        "p95_ms": 6252,
+        "success_rate": 1.0
+      },
+      "task_types": ["creativity", "creative", "refactor_suggest", "innovation"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "DebtTrackerAgent",
+      "fallback": "CodeAnalysisAgent para métricas rápidas",
+      "inputs": ["target_path", "llm_summary"],
+      "limits": ["Read-only sobre el workspace", "llm_summary opcional enriquece vía Ollama"],
+      "outputs": ["debt_items", "priorities", "summary"],
+      "purpose": "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"
+      ],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:33.347507900+00:00",
+        "p95_ms": 1384,
+        "success_rate": 1.0
+      },
+      "task_types": ["debt", "technical_debt", "debt_tracking", "debt_scan"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "DiffReviewAgent",
+      "fallback": "Revisión manual / SemanticReviewAgent para dead-code (rol distinto)",
+      "inputs": [
+        "files (array, paths relativos)",
+        "diff (string literal)",
+        "range (default HEAD)",
+        "instruction",
+        "max_diff_bytes (default 48KB)",
+        "model (override Ollama)"
+      ],
+      "limits": [
+        "Requiere Ollama vivo (:11434); timeout 300s — diffs grandes pueden excederlo en CPU (acotar files/max_diff_bytes o usar parameters.model más liviano)",
+        "Review con LLM local 7B: útil como segunda opinión, puede alucinar issues — verificar antes de actuar",
+        "Read-only: nunca modifica archivos"
+      ],
+      "outputs": [
+        "verdict (approve|changes_requested|comment)",
+        "issues[]",
+        "summary",
+        "raw_review",
+        "diff_bytes"
+      ],
+      "purpose": "Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent (dead-code analyzer) no cubre.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-20T14:42:44.704818300+00:00",
+        "p95_ms": 193129,
+        "success_rate": 1.0
+      },
+      "task_types": ["code_review", "diff_review", "review_changes", "pr_review"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "DocFreshnessAgent",
+      "fallback": "Edición manual con convención addendum fechado",
+      "inputs": [
+        "mode (docs|learnings|full)",
+        "write_report",
+        "max_docs",
+        "stale_days",
+        "dormant_days",
+        "include_git",
+        "apply_addendums"
+      ],
+      "limits": [
+        "Determinista (git/fs/disco), sin LLM",
+        "apply_addendums opt-in: append-only, máx 3/doc-consecutivos y 90 total (breaker)",
+        "Scheduler propio cada DOC_FRESHNESS_INTERVAL_SECS (default 24h)"
+      ],
+      "outputs": [
+        "docs_stale",
+        "docs_missing_date",
+        "broken_refs",
+        "dormant_high_conf",
+        "suggested_actions",
+        "circuit_breaker_skipped"
+      ],
+      "purpose": "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 32,
+        "last_event_at": "2026-11-22T09:54:55.294824400+00:00",
+        "p95_ms": 45127,
+        "success_rate": 1.0
+      },
+      "task_types": [
+        "doc_freshness",
+        "docs_audit",
+        "stale_docs",
+        "doc_drift",
+        "docs_outdated",
+        "documentation_freshness",
+        "learnings_dormant",
+        "forgotten_learnings",
+        "knowledge_resurface",
+        "agents_md"
+      ],
+      "write_scope": "workspace_write"
+    },
+    {
+      "agent": "DocumentationAgent",
+      "fallback": "WebSearchAgent para búsqueda general",
+      "inputs": ["query", "doc_source (rust|js|ms|python)"],
+      "limits": ["Depende de :8087 research/query", "Mejor esfuerzo: nunca inventa fuentes"],
+      "outputs": ["findings", "sources", "docs"],
+      "purpose": "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 92.52873563218391,
+        "executions": 174,
+        "last_event_at": "2026-11-22T07:15:36.271998500+00:00",
+        "p95_ms": 9766,
+        "success_rate": 0.9252873563218391
+      },
+      "task_types": ["doc_search", "documentation_search", "api_docs", "crate_docs"],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "E2ETestAgent",
+      "fallback": "IntegrationTestAgent para APIs/DB",
+      "inputs": ["target_path", "parameters (runner options)"],
+      "limits": ["Requiere browsers/herramientas instaladas", "Timeout por runner"],
+      "outputs": ["passed", "output"],
+      "purpose": "Tests end-to-end con runners reales (playwright/cypress) y timeout.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["e2e", "end_to_end", "playwright", "cypress"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "EnvMeshAgent",
+      "fallback": "Revisión manual de .env + envs/envs.json",
+      "inputs": ["task.parameters (scope/targets)"],
+      "limits": [
+        "Tokens solo vía env vars del proceso — nunca loguea valores",
+        "Requiere tokens Vercel/Railway para comparar remotos"
+      ],
+      "outputs": ["drift", "missing", "secrets_inventory", "sync_plan"],
+      "purpose": "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 35,
+        "last_event_at": "2026-11-22T09:54:56.450416700+00:00",
+        "p95_ms": 74502,
+        "success_rate": 1.0
+      },
+      "task_types": [
+        "env_mesh",
+        "env_audit",
+        "env_drift",
+        "env_sync",
+        "secrets_inventory",
+        "envvar",
+        "environment_variables",
+        "dotenv",
+        "vercel_envs",
+        "railway_vars"
+      ],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "FusionDelegateAgent",
+      "fallback": "PanelRagAgent para consultas LLM locales sin sesión",
+      "inputs": [
+        "parameters.input",
+        "parameters.session_id (multi-turno)",
+        "parameters.timeout_secs (default 600)"
+      ],
+      "limits": [
+        "Requiere fusion service vivo en BYEBUT_FUSION_URL (default :8092)",
+        "Timeout default 600s — LLM local en CPU tarda minutos por turno",
+        "Sesión stateful del lado de :8092, no del sidecar"
+      ],
+      "outputs": ["session_id", "response", "turns"],
+      "purpose": "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 10,
+        "last_event_at": "2026-11-22T07:15:24.237517700+00:00",
+        "p95_ms": 2727,
+        "success_rate": 1.0
+      },
+      "task_types": ["fusion", "delegate", "fusion_delegate", "agent_delegate"],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "GuardianBriefingAgent",
+      "fallback": "GET /api/v1/subagents/guardian/briefing (último persistido)",
+      "inputs": [],
+      "limits": [
+        "Solo lectura de salidas de otros agentes — no duplica trabajo",
+        "launch_gate nunca declara el token 'aprobado' (máx ready_for_legal_review)",
+        "Scheduler propio cada GUARDIAN_BRIEFING_INTERVAL_SECS (default 6h)"
+      ],
+      "outputs": ["briefing", "priorities", "launch_gate"],
+      "purpose": "Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 35,
+        "last_event_at": "2026-11-22T09:54:55.398188200+00:00",
+        "p95_ms": 199,
+        "success_rate": 1.0
+      },
+      "task_types": [
+        "guardian_briefing",
+        "briefing",
+        "owner_digest",
+        "daily_briefing",
+        "launch_readiness",
+        "status_digest",
+        "token_launch",
+        "executive_summary"
+      ],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "InsightsAgent",
+      "fallback": "CodeAnalysisAgent para métricas deterministas",
+      "inputs": ["task.parameters (context/query)"],
+      "limits": ["RAG + Ollama local: latencia de LLM en CPU", "Cita solo del corpus canónico"],
+      "outputs": ["insights_markdown"],
+      "purpose": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 66.66666666666666,
+        "executions": 3,
+        "last_event_at": "2026-11-22T05:46:48.458434900+00:00",
+        "p95_ms": 908571,
+        "success_rate": 0.6666666666666666
+      },
+      "task_types": ["insight", "architecture", "pattern", "design"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "IntegrationTestAgent",
+      "fallback": "UnitTestAgent para tests unitarios",
+      "inputs": ["target_path", "parameters (runner options)"],
+      "limits": ["Requiere servicios/DB levantados según el test", "Timeout por runner"],
+      "outputs": ["passed", "output"],
+      "purpose": "Tests de integración con runners reales (APIs, DB, servicios).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["integration", "api_tests", "db_tests", "integration_tests"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "MarketAgent",
+      "fallback": "WebSearchAgent para datos web actuales",
+      "inputs": ["task.parameters (context/query)"],
+      "limits": ["RAG + Ollama local", "Sin datos frescos de mercado: solo corpus canónico"],
+      "outputs": ["market_analysis_markdown"],
+      "purpose": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 50.0,
+        "executions": 4,
+        "last_event_at": "2026-11-22T05:31:39.233937400+00:00",
+        "p95_ms": 702195,
+        "success_rate": 0.5
+      },
+      "task_types": ["market", "market_analysis", "trend", "benchmark", "tam"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "MigrationValidatorAgent",
+      "fallback": "Revisión manual del SQL",
+      "inputs": ["target_path / migration files"],
+      "limits": ["Validación estática — no ejecuta la migración contra la DB"],
+      "outputs": ["valid", "syntax_errors", "warnings"],
+      "purpose": "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:21.858029100+00:00",
+        "p95_ms": null,
+        "success_rate": 1.0
+      },
+      "task_types": ["migration", "migration_validation"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "NexusAgent",
+      "fallback": "AgentRegistry rule-based routing (default del orchestrator)",
+      "inputs": ["task.parameters (service/target)"],
+      "limits": ["Decide ruteo; la ejecución la hace el agente destino"],
+      "outputs": ["route_decision", "suggested_agent"],
+      "purpose": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:36.232310100+00:00",
+        "p95_ms": null,
+        "success_rate": 1.0
+      },
+      "task_types": ["route", "routing", "mesh", "load_balance", "microservice"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "ObservabilityAgent",
+      "fallback": "GET :9093/api/v2/alerts directo + GET /api/v1/subagents/events",
+      "inputs": ["auto_dispatch", "max_dispatch"],
+      "limits": [
+        "auto_dispatch OFF por defecto (BYEBUT_OBSERVABILITY_AUTODISPATCH=on lo activa)",
+        "Solo dispara remediación en alertas critical, máx max_dispatch (default 3, cap 10)",
+        "Fail-open si Alertmanager está caído"
+      ],
+      "outputs": ["alerts", "suggested_tasks", "agent_events", "dispatched"],
+      "purpose": "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 176,
+        "last_event_at": "2026-11-22T07:15:30.991517200+00:00",
+        "p95_ms": 3641,
+        "success_rate": 1.0
+      },
+      "task_types": [
+        "observability",
+        "sre",
+        "alert",
+        "alerts",
+        "alertmanager",
+        "prometheus",
+        "oncall",
+        "incident",
+        "triage",
+        "alert_triage",
+        "alert_check"
+      ],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "OutputTransformerAgent",
+      "fallback": null,
+      "inputs": ["task.parameters (raw output)"],
+      "limits": ["Prioridad 95 — corre antes que el resto en routing"],
+      "outputs": ["transformed_output", "route"],
+      "purpose": "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
+      "references": ["docs/SUBAGENT_REGISTRY.md", "docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:21.816788200+00:00",
+        "p95_ms": 6092,
+        "success_rate": 1.0
+      },
+      "task_types": ["transform_output", "auto_route", "output_transform", "shit_to_cake"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "PatchAgent",
+      "fallback": "WorkspaceWriterAgent para reescritura completa de docs",
+      "inputs": ["file_path", "edits[{search, replace}]"],
+      "limits": [
+        "EOL-tolerant (CRLF↔LF), escritura atómica temp+rename",
+        "Acotado al workspace root; rechaza paths sensibles"
+      ],
+      "outputs": ["patched", "matches", "error"],
+      "purpose": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 44.44444444444444,
+        "executions": 18,
+        "last_event_at": "2026-11-22T08:20:35.677236600+00:00",
+        "p95_ms": 21,
+        "success_rate": 0.4444444444444444
+      },
+      "task_types": ["code_patch", "surgical_edit", "apply_patch", "patch"],
+      "write_scope": "workspace_write"
+    },
+    {
+      "agent": "PerformanceTestAgent",
+      "fallback": "UnitTestAgent para verificar correctness primero",
+      "inputs": ["target_path", "parameters (runner options)"],
+      "limits": [
+        "Requiere k6/artillery instalados",
+        "Load tests pueden ser lentos — timeout por runner"
+      ],
+      "outputs": ["passed", "output", "metrics"],
+      "purpose": "Tests de performance/load con runners reales (k6, artillery).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["performance", "perf", "load_test", "k6", "artillery"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "PlanningAgent",
+      "fallback": "Chain manual vía parameters.chain en /subagents/execute",
+      "inputs": ["goal|mission|task", "domain", "context.goal", "evidence_files"],
+      "limits": [
+        "Genera plan (JSON de steps); la ejecución es vía execute_pipeline",
+        "Consulta predictor :8087 — degrada sin él"
+      ],
+      "outputs": ["steps", "plan", "assigned_agent", "risk"],
+      "purpose": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/PLANNING_AGENT_STRATEGIC_PREDICTIONS_IMPLEMENTATION_2026-10-28.md"
+      ],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 2,
+        "last_event_at": "2026-11-22T04:58:56.967611400+00:00",
+        "p95_ms": 150088,
+        "success_rate": 1.0
+      },
+      "task_types": ["plan", "planning", "strategy", "roadmap"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "PredictionValidationAgent",
+      "fallback": null,
+      "inputs": ["task.parameters (predictor scope)"],
+      "limits": ["Política crítica — prioridad 90", "Puede compilar rust-sidecar para verificar"],
+      "outputs": ["changes_made", "violations", "policy_compliance"],
+      "purpose": "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 35,
+        "last_event_at": "2026-11-22T09:54:54.777704400+00:00",
+        "p95_ms": 37950,
+        "success_rate": 1.0
+      },
+      "task_types": ["validate_predictors", "prediction_validation", "no_speculation"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "PredictionsAgent",
+      "fallback": "ContextAgent para evidencia canónica sin predicción",
+      "inputs": ["task.parameters (domain/context)", "mode (llm opcional)"],
+      "limits": [
+        "Depende de :8087 para datos reales",
+        "mode=llm agrega pasada Ollama (lento en CPU)"
+      ],
+      "outputs": ["predictions", "scores", "confidence"],
+      "purpose": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 174,
+        "last_event_at": "2026-11-22T07:15:26.622145100+00:00",
+        "p95_ms": 7878,
+        "success_rate": 1.0
+      },
+      "task_types": ["predict", "prediction", "bug_prediction", "regression"],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "RepoInspectorAgent",
+      "fallback": null,
+      "inputs": ["pattern", "regex_mode", "case_sensitive", "file_glob", "max_results", "paths"],
+      "limits": ["Solo lectura", "Resultados acotados por max_results"],
+      "outputs": ["matches", "files", "count"],
+      "purpose": "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 7,
+        "last_event_at": "2026-11-22T05:39:00.261759900+00:00",
+        "p95_ms": 140217,
+        "success_rate": 1.0
+      },
+      "task_types": ["repo_inspect", "grep", "code_verification", "inspect"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "SecurityAgent",
+      "fallback": "SecurityTestAgent para scans de dependencias",
+      "inputs": ["code_content / target", "task.parameters"],
+      "limits": ["Análisis estático — no explota ni ejecuta código hostil"],
+      "outputs": ["assessment", "vulnerabilities", "findings"],
+      "purpose": "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:16:34.233536400+00:00",
+        "p95_ms": 16,
+        "success_rate": 1.0
+      },
+      "task_types": ["security", "vulnerability", "audit", "security_scan"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "SecurityTestAgent",
+      "fallback": "SecurityAgent para assessment semántico",
+      "inputs": ["target_path", "parameters (runner options)"],
+      "limits": ["Requiere cargo audit / npm audit disponibles", "No corrige: reporta"],
+      "outputs": ["passed", "output", "vulnerabilities"],
+      "purpose": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 3.125,
+        "executions": 32,
+        "last_event_at": "2026-11-22T09:55:37.637301100+00:00",
+        "p95_ms": 31870,
+        "success_rate": 0.03125
+      },
+      "task_types": ["security_scan", "vulnerability_scan", "audit"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "SemanticReviewAgent",
+      "fallback": "WiringAuditAgent para orphan detection base",
+      "inputs": ["report (path alternativo)", "max_files (default 400)"],
+      "limits": ["Determinista, sin LLM"],
+      "outputs": ["classification", "reports/semantic-review-latest.json"],
+      "purpose": "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-20T12:15:09.839751400+00:00",
+        "p95_ms": 80,
+        "success_rate": 1.0
+      },
+      "task_types": ["semantic_review", "dead_code_review", "code_dead_review"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "ServiceGuardianAgent",
+      "fallback": "ObservabilityAgent para triage antes de actuar",
+      "inputs": [
+        "service",
+        "action (restart|health_sweep|clear_stale_locks|disk_report|disk_cleanup)"
+      ],
+      "limits": [
+        "Circuit breaker persistido: máx 3 restarts/hora, 8/día por servicio",
+        "Kill-switch BYEBUT_GUARDIAN_REPAIR=off",
+        "Solo sidecars allowlisteados"
+      ],
+      "outputs": ["action_result", "health", "breaker_state"],
+      "purpose": "Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": [
+        "service_guardian",
+        "guardian",
+        "restart_service",
+        "self_healing",
+        "health_sweep",
+        "clear_stale_locks"
+      ],
+      "write_scope": "service_control"
+    },
+    {
+      "agent": "TechnologyAgent",
+      "fallback": "PlanningAgent para plan de migración",
+      "inputs": ["task.parameters (context/query)"],
+      "limits": [
+        "RAG + Ollama local",
+        "Ojo: 'debt'/'technical_debt' rutean a DebtTrackerAgent antes"
+      ],
+      "outputs": ["recommendations_markdown"],
+      "purpose": "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:18:55.202666200+00:00",
+        "p95_ms": 5846,
+        "success_rate": 1.0
+      },
+      "task_types": ["technology", "stack", "tech", "dependency"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "TestExecutionAgent",
+      "fallback": "UnitTestAgent/IntegrationTestAgent según el tipo de test",
+      "inputs": ["task.parameters (suite/target)"],
+      "limits": ["Runner genérico — para suites específicas usar los agentes *TestAgent dedicados"],
+      "outputs": ["passed", "results", "flaky_report"],
+      "purpose": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
+      "references": [
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"
+      ],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-20T13:35:40.909593900+00:00",
+        "p95_ms": null,
+        "success_rate": 1.0
+      },
+      "task_types": ["test", "verify", "validation"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "UnitTestAgent",
+      "fallback": "IntegrationTestAgent para tests que requieren servicios",
+      "inputs": ["target_path"],
+      "limits": [
+        "`cargo test --lib` compila todo el lib — errores en archivos nuevos lo revientan",
+        "Retry --lib automático si el binario bloquea el build (Windows os error 5)",
+        "Timeout por runner"
+      ],
+      "outputs": ["passed", "output"],
+      "purpose": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 94.87179487179486,
+        "executions": 39,
+        "last_event_at": "2026-11-22T09:55:08.683016800+00:00",
+        "p95_ms": 279330,
+        "success_rate": 0.9487179487179487
+      },
+      "task_types": ["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
+      "write_scope": "read_only"
+    },
+    {
+      "agent": "UptimeSentryAgent",
+      "fallback": "ServiceGuardianAgent para health_sweep/restart manual",
+      "inputs": ["scheduler interno 60s (no requiere task)"],
+      "limits": [
+        "Scheduler cada BYEBUT_UPTIME_INTERVAL_SECS (default 60s, 0=off); kill-switch BYEBUT_UPTIME_SENTRY=off",
+        "Ingest requiere x-internal-token = INTERNAL_QUEUE_TOKEN",
+        "Clave Ed25519: UPTIME_SIGNING_KEY (seed hex) fija la clave entre reinicios; sin ella es efímera por proceso"
+      ],
+      "outputs": ["uptime.check events", "signed checkpoints en uptime_checks", "agent.completed"],
+      "purpose": "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["uptime", "status", "sentry", "availability", "proof_of_uptime"],
+      "write_scope": "service_control"
+    },
+    {
+      "agent": "WarningCleanerAgent",
+      "fallback": "CompilerFixAgent para errores (no warnings)",
+      "inputs": ["target_path"],
+      "limits": [
+        "Solo toolchain Rust",
+        "clippy --fix puede tocar archivos — verificar diff después"
+      ],
+      "outputs": ["warnings_before", "warnings_after", "fixed"],
+      "purpose": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": null,
+      "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
+      "write_scope": "workspace_write"
+    },
+    {
+      "agent": "WebSearchAgent",
+      "fallback": "DocumentationAgent para docs técnicas específicas",
+      "inputs": [
+        "query",
+        "interpret",
+        "timeout_secs",
+        "sources (filtro providers)",
+        "depth (fast|deep)"
+      ],
+      "limits": [
+        "Depende de :8087 research/query; mejor esfuerzo, nunca inventa",
+        "interpret=true agrega síntesis LLM local"
+      ],
+      "outputs": ["findings", "sources", "sources_retrieved"],
+      "purpose": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 91.42857142857143,
+        "executions": 175,
+        "last_event_at": "2026-11-22T07:15:36.262037+00:00",
+        "p95_ms": 13954,
+        "success_rate": 0.9142857142857143
+      },
+      "task_types": ["web_search", "search_web", "research_web"],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "WiringAuditAgent",
+      "fallback": "RepoInspectorAgent para verificaciones puntuales",
+      "inputs": ["section", "fresh"],
+      "limits": [
+        "Depende de Express :3002 vivo",
+        "Audit completo puede tardar — usar section/fresh para acotar"
+      ],
+      "outputs": ["report", "orphans", "diffs"],
+      "purpose": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
+      "references": ["docs/SUBAGENT_REGISTRY.md", "reports/WIRING_AUDIT_2026-11-20.md"],
+      "stats": {
+        "capacity_pct": 99.5,
+        "executions": 200,
+        "last_event_at": "2026-11-22T09:55:19.071349800+00:00",
+        "p95_ms": 27027,
+        "success_rate": 0.995
+      },
+      "task_types": [
+        "wiring_audit",
+        "wiring",
+        "orphan_detection",
+        "proxy_integrity",
+        "env_var_audit",
+        "frontend_backend_diff"
+      ],
+      "write_scope": "delegates_http"
+    },
+    {
+      "agent": "WorkflowAgent",
+      "fallback": "PlanningAgent para plan de optimización",
+      "inputs": ["task.parameters (context/query)"],
+      "limits": ["RAG + Ollama local: latencia de LLM"],
+      "outputs": ["workflow_optimizations_markdown"],
+      "purpose": "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 100.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:18:55.511614800+00:00",
+        "p95_ms": 5543,
+        "success_rate": 1.0
+      },
+      "task_types": ["workflow", "workflow_analysis", "bottleneck"],
+      "write_scope": "llm_generate"
+    },
+    {
+      "agent": "WorkspaceWriterAgent",
+      "fallback": "PatchAgent para ediciones quirúrgicas",
+      "inputs": ["content/path del documento a escribir"],
+      "limits": [
+        "Solo workspace; exclusión de archivos sensibles",
+        "Dos entradas de routing en AgentRegistry (document* y write*)"
+      ],
+      "outputs": ["written", "path"],
+      "purpose": "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).",
+      "references": ["docs/SUBAGENT_REGISTRY.md"],
+      "stats": {
+        "capacity_pct": 0.0,
+        "executions": 1,
+        "last_event_at": "2026-11-22T04:29:51.600908200+00:00",
+        "p95_ms": 3,
+        "success_rate": 0.0
+      },
+      "task_types": [
+        "document",
+        "docs",
+        "writeup",
+        "write_docs",
+        "document_write",
+        "write_document",
+        "documentation_write"
+      ],
+      "write_scope": "workspace_write"
+    }
+  ],
+  "count": 45,
+  "timestamp": "2026-11-22T10:00:08.628315600+00:00"
+}

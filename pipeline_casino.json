@@ -8,7 +8,9 @@
       "required_capability": "local_code_generation",
       "parameters": {
         "instruction": "Archivo NUEVO TypeScript React para ByeBut Games casino. Componente CasinoAvatar: avatar procedural del host del casino (play-money). Debe incluir: parpadeo procedural cada 2.5-6.5s (scaleY de parpados via requestAnimationFrame o CSS), eye tracking sutil de los ojos siguiendo el cursor del mouse (listener pointermove con damping), squash-and-stretch leve al hablar (prop talking), emotes por prop mood ('idle'|'win'|'bust'|'spin' -> expresiones distintas), y drag con inercia usando pointer events (el usuario puede arrastrar el avatar por pantalla). Estilo casino premium oscuro (fondo transparente, acentos dorados #d4af37 y purpura). Debe ser 'use client', TypeScript estricto, sin dependencias externas salvo react. Comentarios en espanol rioplatense minimos.",
-        "allowed_files": [{"path": "landing-next/src/components/ide/casino/CasinoAvatar.tsx", "mode": "Create"}],
+        "allowed_files": [
+          { "path": "landing-next/src/components/ide/casino/CasinoAvatar.tsx", "mode": "Create" }
+        ],
         "language": "typescript",
         "natural_language": "es"
       }
@@ -19,7 +21,7 @@
       "required_capability": "local_code_generation",
       "parameters": {
         "instruction": "Reescribir COMPLETO el archivo casinoAudio.ts (WebAudio 100% sintetizado, clase CasinoAudio exportada como const casinoAudio). PRESERVAR TODOS los metodos existentes con las mismas firmas: resume(), setMuted(m), click(), spin(), chipPlace(), cardFlip(), noMoreBets(), aim(), countTick(step), reelTick(i), winTick(step), reelStop(i), anticipation(), winSmall(), winBig(), jackpot(), crashRiserStart(), crashRiserStop(), crashBust(), cashout(), rouletteTick(). AGREGA: winTier(ratio:number) que devuelva 'small'|'big'|'jackpot' segun ratio win/bet (>=10 jackpot, >=5 big, resto small); playWinTier(tier) que dispare el sonido correspondiente con duracion/intensidad escalada; duck(amount=0.3,ms=400) que baje el master gain temporalmente y lo restaure (para cuando el host habla); unduck(). Mantener el patron existente: osciladores+ganancia exponencial, master gain 0.15, mute con fade. TypeScript estricto, 'use client' no hace falta (es lib). Comentarios espanol minimos.",
-        "allowed_files": [{"path": "landing-next/src/lib/casinoAudio.ts", "mode": "Overwrite"}],
+        "allowed_files": [{ "path": "landing-next/src/lib/casinoAudio.ts", "mode": "Overwrite" }],
         "language": "typescript",
         "natural_language": "es"
       }
@@ -30,7 +32,12 @@
       "required_capability": "local_code_generation",
       "parameters": {
         "instruction": "Archivo NUEVO TypeScript React para ByeBut Games casino lobby. Componente CasinoLobbySection: seccion de lobby del catalogo de juegos. Props: games (array de {game_id,name,type,volatility?,pot?,rtp_target?}), onSelect(game_id), recentIds?: string[]. Debe incluir: (1) fila 'Featured' con 3-5 juegos destacados (rotacion por prop o primeros N), badges NEW/HOT/JACKPOT segun pot>0 o flags; (2) input de busqueda con fuzzy matching simple (normalizar strings: lowercase, sin acentos, substring match en name/type); (3) filtros por tipo de juego (slots/roulette/crash/dice/baccarat/all) como chips clickeables; (4) tiles con hover lift + glow sutil, estilo oscuro casino (bg #0B0F19, acentos dorados). 'use client', TypeScript estricto, solo react. Comentarios espanol minimos.",
-        "allowed_files": [{"path": "landing-next/src/components/ide/casino/CasinoLobbySection.tsx", "mode": "Create"}],
+        "allowed_files": [
+          {
+            "path": "landing-next/src/components/ide/casino/CasinoLobbySection.tsx",
+            "mode": "Create"
+          }
+        ],
         "language": "typescript",
         "natural_language": "es"
       }

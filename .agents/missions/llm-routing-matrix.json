@@ -49,9 +49,7 @@
       "task_type": "code_generation",
       "parameters": {
         "instruction": "Creá UN ÚNICO archivo markdown: .harness/steering/llm-routing.md — la matriz canónica de routing LLM del repo ByeBut. Contenido requerido: (1) tabla de tiers FAST/STANDARD/CODE/EMBED con modelo default y caso de uso; (2) tabla task_type → tier → env var → default actual → destino propuesto; (3) sección 'Reglas duras': chat en vivo y respuestas <3 líneas NUNCA suben de FAST; código completo nuevo → CODE; edits sobre archivos existentes → PatchAgent no codegen; embeddings siempre EMBED; (4) sección 'Operación': BYEBUT_LLM_MAX_RUNNERS recomendado 3-4, idle_secs, benchmark scripts/llm_model_benchmark.py, canario por agente antes de promover modelo, nunca migrar todos a la vez; (5) sección 'Drift conocido': STUDIO_LLM_MODEL tiene dos defaults, BYEBUT_EMBED_OLLAMA_URL bypasea :8092, binarios con :11434 hardcodeado. Español rioplatense, markdown limpio, sin emojis.",
-        "allowed_files": [
-          { "path": ".harness/steering/llm-routing.md", "mode": "Create" }
-        ],
+        "allowed_files": [{ "path": ".harness/steering/llm-routing.md", "mode": "Create" }],
         "language": "markdown",
         "natural_language": "es",
         "context_from_previous": true

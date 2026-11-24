@@ -1,1 +1,18 @@
-{"task_id":"analysis-InsightsAgent","status":"failed","agent_name":"InsightsAgent","response":{"success":false,"task_id":"analysis-InsightsAgent","agent_name":"InsightsAgent","result":null,"execution_time_ms":612298,"wall_time_ms":612390,"overhead_ms":92,"error":"Generación LLM falló: Error enviando request: error sending request for url (http://127.0.0.1:8092/api/generate)","error_code":"EXECUTION_FAILED"},"created_at":"2026-11-22T10:57:36.282084100+00:00","completed_at":"2026-11-22T11:07:48.877341500+00:00"}
+{
+  "task_id": "analysis-InsightsAgent",
+  "status": "failed",
+  "agent_name": "InsightsAgent",
+  "response": {
+    "success": false,
+    "task_id": "analysis-InsightsAgent",
+    "agent_name": "InsightsAgent",
+    "result": null,
+    "execution_time_ms": 612298,
+    "wall_time_ms": 612390,
+    "overhead_ms": 92,
+    "error": "Generación LLM falló: Error enviando request: error sending request for url (http://127.0.0.1:8092/api/generate)",
+    "error_code": "EXECUTION_FAILED"
+  },
+  "created_at": "2026-11-22T10:57:36.282084100+00:00",
+  "completed_at": "2026-11-22T11:07:48.877341500+00:00"
+}

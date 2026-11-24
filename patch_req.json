@@ -1,1 +1,13 @@
-{"agent_name":"PatchAgent","task_type":"code_patch","parameters":{"file_path":"rust-shared-modules/src/events/mod.rs","edits":[{"search":"        tracing::info!(\"event consumer disabled via BYEBUT_EVENTS_CONSUMER\");\n        return;\n    }\n    let from_id = std::env::var(\"BYEBUT_EVENTS_FROM\").unwrap_or_else(|_| \"$\".to_string());","replace":"        tracing::info!(\"event consumer disabled via BYEBUT_EVENTS_CONSUMER\");\n        return;\n    }\n    // Sin runtime Tokio (tests sync, bins) tokio::spawn paniquea — el\n    // dispatch local del hub sigue; el consumer Redis simplemente no corre.\n    if tokio::runtime::Handle::try_current().is_err() {\n        tracing::warn!(\"event consumer: sin runtime Tokio — omitido (contexto sync)\");\n        return;\n    }\n    let from_id = std::env::var(\"BYEBUT_EVENTS_FROM\").unwrap_or_else(|_| \"$\".to_string());"}]}}
+{
+  "agent_name": "PatchAgent",
+  "task_type": "code_patch",
+  "parameters": {
+    "file_path": "rust-shared-modules/src/events/mod.rs",
+    "edits": [
+      {
+        "search": "        tracing::info!(\"event consumer disabled via BYEBUT_EVENTS_CONSUMER\");\n        return;\n    }\n    let from_id = std::env::var(\"BYEBUT_EVENTS_FROM\").unwrap_or_else(|_| \"$\".to_string());",
+        "replace": "        tracing::info!(\"event consumer disabled via BYEBUT_EVENTS_CONSUMER\");\n        return;\n    }\n    // Sin runtime Tokio (tests sync, bins) tokio::spawn paniquea — el\n    // dispatch local del hub sigue; el consumer Redis simplemente no corre.\n    if tokio::runtime::Handle::try_current().is_err() {\n        tracing::warn!(\"event consumer: sin runtime Tokio — omitido (contexto sync)\");\n        return;\n    }\n    let from_id = std::env::var(\"BYEBUT_EVENTS_FROM\").unwrap_or_else(|_| \"$\".to_string());"
+      }
+    ]
+  }
+}

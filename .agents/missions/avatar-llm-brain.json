@@ -13,11 +13,7 @@
       "parameters": {
         "pattern": "Avatar3D|avatarEmotes|avatarRig|api/llm|speech/synthesize|speech/transcribe|talkingUntil|avatarForSegment",
         "regex_mode": true,
-        "paths": [
-          "landing-next/src",
-          "server/routes",
-          "docs/GUIDES_AVATARES.md"
-        ],
+        "paths": ["landing-next/src", "server/routes", "docs/GUIDES_AVATARES.md"],
         "max_results": 80
       }
     },

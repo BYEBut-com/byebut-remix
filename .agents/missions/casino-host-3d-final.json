@@ -1,106 +1,106 @@
 {
- "name": "casino-host-3d-final",
- "description": "CasinoAvatar a 3D de verdad: un solo host 3D dentro de CasinoHost (SVG eliminado), frase sincronizada con la burbuja, spec por skin para white-label.",
- "goal": "casino avatar 3d host single svg removal skin spec white label tts sync",
- "domain": "code",
- "deduce": false,
- "auto_execute": true,
- "stop_on_failure": false,
- "steps": [
-  {
-   "agent_name": "PatchAgent",
-   "task_type": "code_patch",
-   "parameters": {
-    "file_path": "landing-next/src/components/ide/casino/CasinoHost3D.tsx",
-    "edits": [
-     {
-      "search": "import { CASINO_HOST_SPEC } from '@/components/avatar3d/avatarForge';",
-      "replace": "import { CASINO_HOST_SPEC, type ForgeSpec } from '@/components/avatar3d/avatarForge';"
-     },
-     {
-      "search": "const W = 132;\nconst H = 158;\nconst HOST_VOICE = 'bye-energia';",
-      "replace": "const W = 132;\nconst H = 158;"
-     },
-     {
-      "search": "interface Props {\n  event: CasinoHostEvent;\n  message?: string;\n  tick?: number;\n}\n\nexport function CasinoHost3D({ event, tick = 0 }: Props) {",
-      "replace": "interface Props {\n  event: CasinoHostEvent;\n  message?: string;\n  tick?: number;\n  /** Frase a hablar — la pasa CasinoHost para sincronizar voz y burbuja. */\n  phrase?: string;\n  /** Spec del rig (paleta + voice design). Default: CASINO_HOST_SPEC. */\n  spec?: ForgeSpec;\n  /** voice_id del TTS Piper. Default: 'bye-energia'. */\n  voiceId?: string;\n  /** Escala CSS del canvas completo. Default: 1. */\n  scale?: number;\n}\n\nexport function CasinoHost3D({\n  event,\n  tick = 0,\n  phrase,\n  spec = CASINO_HOST_SPEC,\n  voiceId = 'bye-energia',\n  scale = 1,\n}: Props) {"
-     },
-     {
-      "search": "  const apiRef = useRef<{\n    play: (e: Emote, phrase?: string) => void;\n  } | null>(null);",
-      "replace": "  const apiRef = useRef<{\n    play: (e: Emote) => void;\n    speak: (text: string) => void;\n  } | null>(null);"
-     },
-     {
-      "search": "      const rig: AvatarRig = buildAvatarRig(THREE, CASINO_HOST_SPEC.rig);",
-      "replace": "      const rig: AvatarRig = buildAvatarRig(THREE, spec.rig);"
-     },
-     {
-      "search": "      const playEmote = (e: Emote, phrase?: string) => {\n        if (e === 'idle') return;\n        activeEmote = e;\n        emoteStart = clock.getElapsedTime();\n        talkingUntil = emoteStart + Math.min(EMOTES[e].durationMs / 1000, 3.2);\n        if (phrase) {\n          void synthesizeAvatarSpeech(phrase, {\n            voiceId: HOST_VOICE,\n            design: CASINO_HOST_SPEC.voiceDesign,\n          }).then((audio) => {\n            if (!audio) return;\n            const dur = Number.isFinite(audio.duration) ? audio.duration : 2.5;\n            talkingUntil = clock.getElapsedTime() + Math.max(1.2, dur);\n            void audio.play().catch(() => {});\n          });\n        }\n      };\n      apiRef.current = { play: playEmote };",
-      "replace": "      const playEmote = (e: Emote) => {\n        if (e === 'idle') return;\n        activeEmote = e;\n        emoteStart = clock.getElapsedTime();\n        talkingUntil = emoteStart + Math.min(EMOTES[e].durationMs / 1000, 3.2);\n      };\n\n      // TTS real: jaw sync con la duración del audio. La frase llega del\n      // CasinoHost (fallback inmediato + posible línea LLM).\n      const speak = (text: string) => {\n        void synthesizeAvatarSpeech(text, {\n          voiceId,\n          design: spec.voiceDesign,\n        }).then((audio) => {\n          if (!audio) return;\n          const dur = Number.isFinite(audio.duration) ? audio.duration : 2.5;\n          talkingUntil = clock.getElapsedTime() + Math.max(1.2, dur);\n          void audio.play().catch(() => {});\n        });\n      };\n      apiRef.current = { play: playEmote, speak };"
-     },
-     {
-      "search": "    return () => {\n      disposed = true;\n      cleanup?.();\n    };\n  }, []);",
-      "replace": "    return () => {\n      disposed = true;\n      cleanup?.();\n    };\n  }, [spec, voiceId]);"
-     },
-     {
-      "search": "  // Evento → emote + frase hablada (dedup por kind+tick).\n  useEffect(() => {\n    const key = `${event}:${tick}`;\n    if (key === lastRef.current) return;\n    lastRef.current = key;\n    if (event === 'idle') return;\n    apiRef.current?.play(EVENT_EMOTE[event], pickPhrase(event));\n  }, [event, tick]);\n\n  return (\n    <div\n      ref={mountRef}\n      style={{ width: W, height: H, flexShrink: 0 }}\n      aria-label=\"Host 3D del casino\"\n      role=\"img\"\n    />\n  );",
-      "replace": "  // Evento → emote (dedup por kind+tick). La voz va por el efecto\n  // de `phrase` para que burbuja y audio hablen la MISMA línea.\n  useEffect(() => {\n    const key = `${event}:${tick}`;\n    if (key === lastRef.current) return;\n    lastRef.current = key;\n    if (event === 'idle') return;\n    apiRef.current?.play(EVENT_EMOTE[event]);\n  }, [event, tick]);\n\n  // Frase → TTS con debounce de 1.8s: si el LLM enriquece la línea antes de\n  // que arranque el audio, solo se habla la versión final (sin doble voz).\n  const lastSpokenRef = useRef('');\n  useEffect(() => {\n    const text = (phrase ?? pickPhrase(event)).trim();\n    if (!text || text === lastSpokenRef.current) return;\n    const id = setTimeout(() => {\n      lastSpokenRef.current = text;\n      apiRef.current?.speak(text);\n    }, 1800);\n    return () => clearTimeout(id);\n  }, [phrase, event]);\n\n  return (\n    <div\n      style={{\n        width: Math.round(W * scale),\n        height: Math.round(H * scale),\n        position: 'relative',\n        flexShrink: 0,\n        overflow: 'hidden',\n      }}\n      aria-label=\"Host 3D del casino\"\n      role=\"img\"\n    >\n      <div\n        ref={mountRef}\n        style={{\n          position: 'absolute',\n          top: 0,\n          left: 0,\n          transform: `scale(${scale})`,\n          transformOrigin: 'top left',\n        }}\n      />\n    </div>\n  );"
-     }
-    ]
-   }
-  },
-  {
-   "agent_name": "PatchAgent",
-   "task_type": "code_patch",
-   "parameters": {
-    "file_path": "landing-next/src/components/ide/casino/CasinoHost.tsx",
-    "edits": [
-     {
-      "search": "import { casinoAudio } from '@/lib/casinoAudio';\nimport { CasinoAvatar } from './CasinoAvatar';\nimport type { CasinoSkin } from './skins';",
-      "replace": "import { casinoAudio } from '@/lib/casinoAudio';\nimport { CASINO_HOST_SPEC, forgeFromSeed } from '@/components/avatar3d/avatarForge';\nimport { CasinoHost3D } from './CasinoHost3D';\nimport type { CasinoSkin } from './skins';"
-     },
-     {
-      "search": "  const [phrase, setPhrase] = useState<string>(() => pickPhrase('idle'));\n  const [speaking, setSpeaking] = useState(false);\n  const seqRef = useRef(0);\n  const talkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);",
-      "replace": "  const [phrase, setPhrase] = useState<string>(() => pickPhrase('idle'));\n  const seqRef = useRef(0);"
-     },
-     {
-      "search": "    // Frase inmediata (fallback siempre visible, UI nunca bloqueada).\n    setPhrase(pickPhrase(event));\n    setSpeaking(true);\n    // Ducking sutil del master mientras el host \"habla\" (sidechain-lite).\n    casinoAudio.duck(0.45, 2400);\n    if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n    talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2200);",
-      "replace": "    // Frase inmediata (fallback siempre visible, UI nunca bloqueada).\n    setPhrase(pickPhrase(event));\n    // Ducking sutil del master mientras el host \"habla\" (sidechain-lite).\n    casinoAudio.duck(0.45, 2400);"
-     },
-     {
-      "search": "        setPhrase(line);\n        setSpeaking(true);\n        if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n        talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2600);",
-      "replace": "        setPhrase(line);"
-     },
-     {
-      "search": "    return () => {\n      if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n    };\n  }, [event, message, tick, gameName]);",
-      "replace": "  }, [event, message, tick, gameName]);"
-     },
-     {
-      "search": "  const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;\n  const hostName = AVATAR_META[avatarId]?.name ?? 'Host';",
-      "replace": "  const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;\n  const hostName = AVATAR_META[avatarId]?.name ?? 'Host';\n  // Spec del host por skin (white-label): cada tema forja su paleta 3D.\n  const hostSpec = skin\n    ? forgeFromSeed(`byebut-casino-${skin.id}`)\n    : CASINO_HOST_SPEC;"
-     },
-     {
-      "search": "      <div className=\"relative h-11 w-11 shrink-0\">\n        <div\n          className={`absolute inset-0 rounded-full blur-md transition-colors duration-500 ${tint.halo}`}\n          style={{ boxShadow: `0 0 18px ${glow}55` }}\n        />\n        <div className=\"relative h-full w-full rounded-full border border-zinc-700 bg-zinc-950/80 p-0.5\">\n          <CasinoAvatar id={avatarId} speaking={speaking} pulse={tick} />\n        </div>\n      </div>",
-      "replace": "      <div className=\"relative h-[86px] w-[72px] shrink-0\">\n        <div\n          className={`absolute inset-0 rounded-full blur-md transition-colors duration-500 ${tint.halo}`}\n          style={{ boxShadow: `0 0 18px ${glow}55` }}\n        />\n        <div className=\"absolute bottom-0 left-1/2 -translate-x-1/2\">\n          <CasinoHost3D\n            event={event}\n            tick={tick}\n            phrase={phrase}\n            spec={hostSpec}\n            voiceId=\"bye-energia\"\n            scale={0.45}\n          />\n        </div>\n      </div>"
-     }
-    ]
-   }
-  },
-  {
-   "agent_name": "PatchAgent",
-   "task_type": "code_patch",
-   "parameters": {
-    "file_path": "landing-next/src/components/ide/casino/CasinoPanel.tsx",
-    "edits": [
-     {
-      "search": "import { CasinoHost, type CasinoHostEvent } from './CasinoHost';\nimport { CasinoHost3D } from './CasinoHost3D';",
-      "replace": "import { CasinoHost, type CasinoHostEvent } from './CasinoHost';"
-     },
-     {
-      "search": "              {/* Host 3D: mismo rig ByeBut con paleta casino + voz bye-energia. */}\n              <CasinoHost3D\n                event={hostEvent.kind}\n                message={hostEvent.message}\n                tick={hostEvent.n}\n              />\n",
-      "replace": ""
-     }
-    ]
-   }
-  }
- ]
+  "name": "casino-host-3d-final",
+  "description": "CasinoAvatar a 3D de verdad: un solo host 3D dentro de CasinoHost (SVG eliminado), frase sincronizada con la burbuja, spec por skin para white-label.",
+  "goal": "casino avatar 3d host single svg removal skin spec white label tts sync",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/ide/casino/CasinoHost3D.tsx",
+        "edits": [
+          {
+            "search": "import { CASINO_HOST_SPEC } from '@/components/avatar3d/avatarForge';",
+            "replace": "import { CASINO_HOST_SPEC, type ForgeSpec } from '@/components/avatar3d/avatarForge';"
+          },
+          {
+            "search": "const W = 132;\nconst H = 158;\nconst HOST_VOICE = 'bye-energia';",
+            "replace": "const W = 132;\nconst H = 158;"
+          },
+          {
+            "search": "interface Props {\n  event: CasinoHostEvent;\n  message?: string;\n  tick?: number;\n}\n\nexport function CasinoHost3D({ event, tick = 0 }: Props) {",
+            "replace": "interface Props {\n  event: CasinoHostEvent;\n  message?: string;\n  tick?: number;\n  /** Frase a hablar — la pasa CasinoHost para sincronizar voz y burbuja. */\n  phrase?: string;\n  /** Spec del rig (paleta + voice design). Default: CASINO_HOST_SPEC. */\n  spec?: ForgeSpec;\n  /** voice_id del TTS Piper. Default: 'bye-energia'. */\n  voiceId?: string;\n  /** Escala CSS del canvas completo. Default: 1. */\n  scale?: number;\n}\n\nexport function CasinoHost3D({\n  event,\n  tick = 0,\n  phrase,\n  spec = CASINO_HOST_SPEC,\n  voiceId = 'bye-energia',\n  scale = 1,\n}: Props) {"
+          },
+          {
+            "search": "  const apiRef = useRef<{\n    play: (e: Emote, phrase?: string) => void;\n  } | null>(null);",
+            "replace": "  const apiRef = useRef<{\n    play: (e: Emote) => void;\n    speak: (text: string) => void;\n  } | null>(null);"
+          },
+          {
+            "search": "      const rig: AvatarRig = buildAvatarRig(THREE, CASINO_HOST_SPEC.rig);",
+            "replace": "      const rig: AvatarRig = buildAvatarRig(THREE, spec.rig);"
+          },
+          {
+            "search": "      const playEmote = (e: Emote, phrase?: string) => {\n        if (e === 'idle') return;\n        activeEmote = e;\n        emoteStart = clock.getElapsedTime();\n        talkingUntil = emoteStart + Math.min(EMOTES[e].durationMs / 1000, 3.2);\n        if (phrase) {\n          void synthesizeAvatarSpeech(phrase, {\n            voiceId: HOST_VOICE,\n            design: CASINO_HOST_SPEC.voiceDesign,\n          }).then((audio) => {\n            if (!audio) return;\n            const dur = Number.isFinite(audio.duration) ? audio.duration : 2.5;\n            talkingUntil = clock.getElapsedTime() + Math.max(1.2, dur);\n            void audio.play().catch(() => {});\n          });\n        }\n      };\n      apiRef.current = { play: playEmote };",
+            "replace": "      const playEmote = (e: Emote) => {\n        if (e === 'idle') return;\n        activeEmote = e;\n        emoteStart = clock.getElapsedTime();\n        talkingUntil = emoteStart + Math.min(EMOTES[e].durationMs / 1000, 3.2);\n      };\n\n      // TTS real: jaw sync con la duración del audio. La frase llega del\n      // CasinoHost (fallback inmediato + posible línea LLM).\n      const speak = (text: string) => {\n        void synthesizeAvatarSpeech(text, {\n          voiceId,\n          design: spec.voiceDesign,\n        }).then((audio) => {\n          if (!audio) return;\n          const dur = Number.isFinite(audio.duration) ? audio.duration : 2.5;\n          talkingUntil = clock.getElapsedTime() + Math.max(1.2, dur);\n          void audio.play().catch(() => {});\n        });\n      };\n      apiRef.current = { play: playEmote, speak };"
+          },
+          {
+            "search": "    return () => {\n      disposed = true;\n      cleanup?.();\n    };\n  }, []);",
+            "replace": "    return () => {\n      disposed = true;\n      cleanup?.();\n    };\n  }, [spec, voiceId]);"
+          },
+          {
+            "search": "  // Evento → emote + frase hablada (dedup por kind+tick).\n  useEffect(() => {\n    const key = `${event}:${tick}`;\n    if (key === lastRef.current) return;\n    lastRef.current = key;\n    if (event === 'idle') return;\n    apiRef.current?.play(EVENT_EMOTE[event], pickPhrase(event));\n  }, [event, tick]);\n\n  return (\n    <div\n      ref={mountRef}\n      style={{ width: W, height: H, flexShrink: 0 }}\n      aria-label=\"Host 3D del casino\"\n      role=\"img\"\n    />\n  );",
+            "replace": "  // Evento → emote (dedup por kind+tick). La voz va por el efecto\n  // de `phrase` para que burbuja y audio hablen la MISMA línea.\n  useEffect(() => {\n    const key = `${event}:${tick}`;\n    if (key === lastRef.current) return;\n    lastRef.current = key;\n    if (event === 'idle') return;\n    apiRef.current?.play(EVENT_EMOTE[event]);\n  }, [event, tick]);\n\n  // Frase → TTS con debounce de 1.8s: si el LLM enriquece la línea antes de\n  // que arranque el audio, solo se habla la versión final (sin doble voz).\n  const lastSpokenRef = useRef('');\n  useEffect(() => {\n    const text = (phrase ?? pickPhrase(event)).trim();\n    if (!text || text === lastSpokenRef.current) return;\n    const id = setTimeout(() => {\n      lastSpokenRef.current = text;\n      apiRef.current?.speak(text);\n    }, 1800);\n    return () => clearTimeout(id);\n  }, [phrase, event]);\n\n  return (\n    <div\n      style={{\n        width: Math.round(W * scale),\n        height: Math.round(H * scale),\n        position: 'relative',\n        flexShrink: 0,\n        overflow: 'hidden',\n      }}\n      aria-label=\"Host 3D del casino\"\n      role=\"img\"\n    >\n      <div\n        ref={mountRef}\n        style={{\n          position: 'absolute',\n          top: 0,\n          left: 0,\n          transform: `scale(${scale})`,\n          transformOrigin: 'top left',\n        }}\n      />\n    </div>\n  );"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/ide/casino/CasinoHost.tsx",
+        "edits": [
+          {
+            "search": "import { casinoAudio } from '@/lib/casinoAudio';\nimport { CasinoAvatar } from './CasinoAvatar';\nimport type { CasinoSkin } from './skins';",
+            "replace": "import { casinoAudio } from '@/lib/casinoAudio';\nimport { CASINO_HOST_SPEC, forgeFromSeed } from '@/components/avatar3d/avatarForge';\nimport { CasinoHost3D } from './CasinoHost3D';\nimport type { CasinoSkin } from './skins';"
+          },
+          {
+            "search": "  const [phrase, setPhrase] = useState<string>(() => pickPhrase('idle'));\n  const [speaking, setSpeaking] = useState(false);\n  const seqRef = useRef(0);\n  const talkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);",
+            "replace": "  const [phrase, setPhrase] = useState<string>(() => pickPhrase('idle'));\n  const seqRef = useRef(0);"
+          },
+          {
+            "search": "    // Frase inmediata (fallback siempre visible, UI nunca bloqueada).\n    setPhrase(pickPhrase(event));\n    setSpeaking(true);\n    // Ducking sutil del master mientras el host \"habla\" (sidechain-lite).\n    casinoAudio.duck(0.45, 2400);\n    if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n    talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2200);",
+            "replace": "    // Frase inmediata (fallback siempre visible, UI nunca bloqueada).\n    setPhrase(pickPhrase(event));\n    // Ducking sutil del master mientras el host \"habla\" (sidechain-lite).\n    casinoAudio.duck(0.45, 2400);"
+          },
+          {
+            "search": "        setPhrase(line);\n        setSpeaking(true);\n        if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n        talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2600);",
+            "replace": "        setPhrase(line);"
+          },
+          {
+            "search": "    return () => {\n      if (talkTimerRef.current) clearTimeout(talkTimerRef.current);\n    };\n  }, [event, message, tick, gameName]);",
+            "replace": "  }, [event, message, tick, gameName]);"
+          },
+          {
+            "search": "  const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;\n  const hostName = AVATAR_META[avatarId]?.name ?? 'Host';",
+            "replace": "  const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;\n  const hostName = AVATAR_META[avatarId]?.name ?? 'Host';\n  // Spec del host por skin (white-label): cada tema forja su paleta 3D.\n  const hostSpec = skin\n    ? forgeFromSeed(`byebut-casino-${skin.id}`)\n    : CASINO_HOST_SPEC;"
+          },
+          {
+            "search": "      <div className=\"relative h-11 w-11 shrink-0\">\n        <div\n          className={`absolute inset-0 rounded-full blur-md transition-colors duration-500 ${tint.halo}`}\n          style={{ boxShadow: `0 0 18px ${glow}55` }}\n        />\n        <div className=\"relative h-full w-full rounded-full border border-zinc-700 bg-zinc-950/80 p-0.5\">\n          <CasinoAvatar id={avatarId} speaking={speaking} pulse={tick} />\n        </div>\n      </div>",
+            "replace": "      <div className=\"relative h-[86px] w-[72px] shrink-0\">\n        <div\n          className={`absolute inset-0 rounded-full blur-md transition-colors duration-500 ${tint.halo}`}\n          style={{ boxShadow: `0 0 18px ${glow}55` }}\n        />\n        <div className=\"absolute bottom-0 left-1/2 -translate-x-1/2\">\n          <CasinoHost3D\n            event={event}\n            tick={tick}\n            phrase={phrase}\n            spec={hostSpec}\n            voiceId=\"bye-energia\"\n            scale={0.45}\n          />\n        </div>\n      </div>"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/ide/casino/CasinoPanel.tsx",
+        "edits": [
+          {
+            "search": "import { CasinoHost, type CasinoHostEvent } from './CasinoHost';\nimport { CasinoHost3D } from './CasinoHost3D';",
+            "replace": "import { CasinoHost, type CasinoHostEvent } from './CasinoHost';"
+          },
+          {
+            "search": "              {/* Host 3D: mismo rig ByeBut con paleta casino + voz bye-energia. */}\n              <CasinoHost3D\n                event={hostEvent.kind}\n                message={hostEvent.message}\n                tick={hostEvent.n}\n              />\n",
+            "replace": ""
+          }
+        ]
+      }
+    }
+  ]
 }

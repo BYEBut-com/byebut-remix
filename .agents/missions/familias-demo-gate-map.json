@@ -15,9 +15,7 @@
         "pattern": "useState\\(|const \\[|fetch\\(|/api/",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": [
-          "landing-next/src/app/dashboard/casino"
-        ],
+        "paths": ["landing-next/src/app/dashboard/casino"],
         "max_results": 40
       }
     },
@@ -28,9 +26,7 @@
         "pattern": "useState\\(|const \\[|fetch\\(|/api/",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": [
-          "landing-next/src/app/dashboard/esg"
-        ],
+        "paths": ["landing-next/src/app/dashboard/esg"],
         "max_results": 40
       }
     },
@@ -41,9 +37,7 @@
         "pattern": "useState\\(|const \\[|fetch\\(|/api/",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": [
-          "landing-next/src/app/dashboard/zkp"
-        ],
+        "paths": ["landing-next/src/app/dashboard/zkp"],
         "max_results": 40
       }
     },
@@ -69,9 +63,7 @@
         "pattern": "Demo|demo|badge|Banner|notice",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": [
-          "landing-next/src/app/dashboard"
-        ],
+        "paths": ["landing-next/src/app/dashboard"],
         "max_results": 50
       }
     },
@@ -89,10 +81,7 @@
         "pattern": "middleware|demo|NODE_ENV|production",
         "regex_mode": true,
         "file_glob": "middleware.ts",
-        "paths": [
-          "landing-next/src",
-          "landing-next"
-        ],
+        "paths": ["landing-next/src", "landing-next"],
         "max_results": 20
       }
     }

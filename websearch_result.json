@@ -1,1 +1,204 @@
-{"task_id":"analysis-WebSearch","status":"completed","agent_name":"WebSearchAgent","response":{"success":true,"task_id":"analysis-WebSearch","agent_name":"WebSearchAgent","result":{"agent":"WebSearchAgent","agent_performance_prediction":{"agent_name":"WebSearchAgent","confidence":0.9,"samples":146,"score":0.7985177511415524,"source":"agent_metrics","task_type":"web_search"},"agent_selection_mode":"explicit","cache_hit":false,"corroboration":{"category_coverage":{"dev":1},"providers_consulted":9,"shared_identifiers":[],"sources_with_data":1},"depth":"fast","findings":["crates_found: 5","crate: \"algocline-core\" v0.51.0 (3248 downloads, 402 recientes) — algocline domain model and metrics — pure execution state machine","crate: \"algocline-engine\" v0.51.0 (2973 downloads, 361 recientes) — algocline Lua execution engine — VM, session, bridge","crate: \"algocline-app\" v0.51.0 (2614 downloads, 314 recientes) — algocline application layer — execution orchestration, package management","crate: \"algocline-mcp\" v0.51.0 (2276 downloads, 273 recientes) — algocline MCP server adapter — thin tool/handler layer over algocline-app","crate: \"cersei-types\" v0.2.6 (1964 downloads, 795 recientes) — Provider-agnostic types for the Cersei coding agent SDK"],"next_steps":[{"action":"Profundizar con interpretación LLM + destilar al dataset","hint":"Síntesis + autocrítica; learn=true alimenta research_learnings.jsonl","via":"POST :8087 /api/v1/predictions/research/query {\"interpret\":true}"},{"action":"Buscar documentación técnica específica","hint":"DocumentationAgent con doc_source=rust|js|ms|python","via":"POST /api/v1/subagents/engine/documentation/execute"}],"plan":["wikipedia","duckduckgo","github_repos","github_readmes","stackexchange","crates_io","npm","huggingface","brave"],"plan_tier":"open","prediction_metadata":{"confidence":0.9,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"provider_matrix":[{"category":"web","latency_ms":891,"name":"Wikipedia","provider":"wikipedia","results":0,"status":"empty","tier":"community"},{"category":"web","latency_ms":639,"name":"DuckDuckGo Instant Answer","provider":"duckduckgo","results":0,"status":"empty","tier":"aggregator"},{"category":"dev","latency_ms":858,"name":"GitHub Search API","provider":"github_repos","results":0,"status":"empty","tier":"primary"},{"category":"dev","latency_ms":879,"name":"GitHub READMEs","provider":"github_readmes","results":0,"status":"empty","tier":"primary"},{"category":"dev","latency_ms":1003,"name":"Stack Exchange API","provider":"stackexchange","results":0,"status":"empty","tier":"community"},{"category":"dev","latency_ms":1223,"name":"crates.io","provider":"crates_io","results":6,"status":"ok","tier":"primary"},{"category":"dev","latency_ms":1301,"name":"npm Registry","provider":"npm","results":0,"status":"failed","tier":"primary"},{"category":"dev","latency_ms":755,"name":"Hugging Face Hub","provider":"huggingface","results":0,"status":"empty","tier":"primary"},{"category":"web","latency_ms":0,"name":"Brave Search","provider":"brave","results":0,"status":"skipped_no_key","tier":"aggregator"}],"query":"multi-agent framework local-first orchestration comparison LangGraph CrewAI AutoGen Agno 2026","simulated":false,"sources":[{"category":"dev","data_points":["crates_found: 5","crate: \"algocline-core\" v0.51.0 (3248 downloads, 402 recientes) — algocline domain model and metrics — pure execution state machine","crate: \"algocline-engine\" v0.51.0 (2973 downloads, 361 recientes) — algocline Lua execution engine — VM, session, bridge","crate: \"algocline-app\" v0.51.0 (2614 downloads, 314 recientes) — algocline application layer — execution orchestration, package management","crate: \"algocline-mcp\" v0.51.0 (2276 downloads, 273 recientes) — algocline MCP server adapter — thin tool/handler layer over algocline-app","crate: \"cersei-types\" v0.2.6 (1964 downloads, 795 recientes) — Provider-agnostic types for the Cersei coding agent SDK"],"is_validated":true,"latency_ms":1223,"name":"crates.io","provider":"crates_io","retrieval_date":"2026-11-22T10:57:52.620054500Z","tier":"primary","url":"https://crates.io/api/v1/crates?q=multi%20agent%20framework%20local%20first%20orchestration%20comparison%20langgraph&per_page=5&sort=downloads"}],"sources_count":1,"sources_retrieved":1,"stage_timings_ms":{"agent_execute":1340,"agent_instinct":0,"agent_perf_predict":48,"bridge_feedback":0,"cache_check":97,"cache_write":455,"nervio_intent":0,"post_hooks":0,"predictor":29,"routing":0,"step_timing_predict":7,"unattributed":4},"status":"ok","timestamp":"2026-11-22T10:57:52.706606+00:00","timing_prediction":{"absolute_error_ms":123196.0,"actual_ms":1340.0,"confidence":71.42857142857143,"predicted_ms":124536.0}},"execution_time_ms":1340,"wall_time_ms":1981,"overhead_ms":641,"error":null,"error_code":null},"created_at":"2026-11-22T10:57:51.016819900+00:00","completed_at":"2026-11-22T10:57:53.164905800+00:00"}
+{
+  "task_id": "analysis-WebSearch",
+  "status": "completed",
+  "agent_name": "WebSearchAgent",
+  "response": {
+    "success": true,
+    "task_id": "analysis-WebSearch",
+    "agent_name": "WebSearchAgent",
+    "result": {
+      "agent": "WebSearchAgent",
+      "agent_performance_prediction": {
+        "agent_name": "WebSearchAgent",
+        "confidence": 0.9,
+        "samples": 146,
+        "score": 0.7985177511415524,
+        "source": "agent_metrics",
+        "task_type": "web_search"
+      },
+      "agent_selection_mode": "explicit",
+      "cache_hit": false,
+      "corroboration": {
+        "category_coverage": { "dev": 1 },
+        "providers_consulted": 9,
+        "shared_identifiers": [],
+        "sources_with_data": 1
+      },
+      "depth": "fast",
+      "findings": [
+        "crates_found: 5",
+        "crate: \"algocline-core\" v0.51.0 (3248 downloads, 402 recientes) — algocline domain model and metrics — pure execution state machine",
+        "crate: \"algocline-engine\" v0.51.0 (2973 downloads, 361 recientes) — algocline Lua execution engine — VM, session, bridge",
+        "crate: \"algocline-app\" v0.51.0 (2614 downloads, 314 recientes) — algocline application layer — execution orchestration, package management",
+        "crate: \"algocline-mcp\" v0.51.0 (2276 downloads, 273 recientes) — algocline MCP server adapter — thin tool/handler layer over algocline-app",
+        "crate: \"cersei-types\" v0.2.6 (1964 downloads, 795 recientes) — Provider-agnostic types for the Cersei coding agent SDK"
+      ],
+      "next_steps": [
+        {
+          "action": "Profundizar con interpretación LLM + destilar al dataset",
+          "hint": "Síntesis + autocrítica; learn=true alimenta research_learnings.jsonl",
+          "via": "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}"
+        },
+        {
+          "action": "Buscar documentación técnica específica",
+          "hint": "DocumentationAgent con doc_source=rust|js|ms|python",
+          "via": "POST /api/v1/subagents/engine/documentation/execute"
+        }
+      ],
+      "plan": [
+        "wikipedia",
+        "duckduckgo",
+        "github_repos",
+        "github_readmes",
+        "stackexchange",
+        "crates_io",
+        "npm",
+        "huggingface",
+        "brave"
+      ],
+      "plan_tier": "open",
+      "prediction_metadata": {
+        "confidence": 0.9,
+        "risk_level": "low",
+        "suggested_action": "Proceed",
+        "technical_debt_score": null
+      },
+      "provider_matrix": [
+        {
+          "category": "web",
+          "latency_ms": 891,
+          "name": "Wikipedia",
+          "provider": "wikipedia",
+          "results": 0,
+          "status": "empty",
+          "tier": "community"
+        },
+        {
+          "category": "web",
+          "latency_ms": 639,
+          "name": "DuckDuckGo Instant Answer",
+          "provider": "duckduckgo",
+          "results": 0,
+          "status": "empty",
+          "tier": "aggregator"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 858,
+          "name": "GitHub Search API",
+          "provider": "github_repos",
+          "results": 0,
+          "status": "empty",
+          "tier": "primary"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 879,
+          "name": "GitHub READMEs",
+          "provider": "github_readmes",
+          "results": 0,
+          "status": "empty",
+          "tier": "primary"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 1003,
+          "name": "Stack Exchange API",
+          "provider": "stackexchange",
+          "results": 0,
+          "status": "empty",
+          "tier": "community"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 1223,
+          "name": "crates.io",
+          "provider": "crates_io",
+          "results": 6,
+          "status": "ok",
+          "tier": "primary"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 1301,
+          "name": "npm Registry",
+          "provider": "npm",
+          "results": 0,
+          "status": "failed",
+          "tier": "primary"
+        },
+        {
+          "category": "dev",
+          "latency_ms": 755,
+          "name": "Hugging Face Hub",
+          "provider": "huggingface",
+          "results": 0,
+          "status": "empty",
+          "tier": "primary"
+        },
+        {
+          "category": "web",
+          "latency_ms": 0,
+          "name": "Brave Search",
+          "provider": "brave",
+          "results": 0,
+          "status": "skipped_no_key",
+          "tier": "aggregator"
+        }
+      ],
+      "query": "multi-agent framework local-first orchestration comparison LangGraph CrewAI AutoGen Agno 2026",
+      "simulated": false,
+      "sources": [
+        {
+          "category": "dev",
+          "data_points": [
+            "crates_found: 5",
+            "crate: \"algocline-core\" v0.51.0 (3248 downloads, 402 recientes) — algocline domain model and metrics — pure execution state machine",
+            "crate: \"algocline-engine\" v0.51.0 (2973 downloads, 361 recientes) — algocline Lua execution engine — VM, session, bridge",
+            "crate: \"algocline-app\" v0.51.0 (2614 downloads, 314 recientes) — algocline application layer — execution orchestration, package management",
+            "crate: \"algocline-mcp\" v0.51.0 (2276 downloads, 273 recientes) — algocline MCP server adapter — thin tool/handler layer over algocline-app",
+            "crate: \"cersei-types\" v0.2.6 (1964 downloads, 795 recientes) — Provider-agnostic types for the Cersei coding agent SDK"
+          ],
+          "is_validated": true,
+          "latency_ms": 1223,
+          "name": "crates.io",
+          "provider": "crates_io",
+          "retrieval_date": "2026-11-22T10:57:52.620054500Z",
+          "tier": "primary",
+          "url": "https://crates.io/api/v1/crates?q=multi%20agent%20framework%20local%20first%20orchestration%20comparison%20langgraph&per_page=5&sort=downloads"
+        }
+      ],
+      "sources_count": 1,
+      "sources_retrieved": 1,
+      "stage_timings_ms": {
+        "agent_execute": 1340,
+        "agent_instinct": 0,
+        "agent_perf_predict": 48,
+        "bridge_feedback": 0,
+        "cache_check": 97,
+        "cache_write": 455,
+        "nervio_intent": 0,
+        "post_hooks": 0,
+        "predictor": 29,
+        "routing": 0,
+        "step_timing_predict": 7,
+        "unattributed": 4
+      },
+      "status": "ok",
+      "timestamp": "2026-11-22T10:57:52.706606+00:00",
+      "timing_prediction": {
+        "absolute_error_ms": 123196.0,
+        "actual_ms": 1340.0,
+        "confidence": 71.42857142857143,
+        "predicted_ms": 124536.0
+      }
+    },
+    "execution_time_ms": 1340,
+    "wall_time_ms": 1981,
+    "overhead_ms": 641,
+    "error": null,
+    "error_code": null
+  },
+  "created_at": "2026-11-22T10:57:51.016819900+00:00",
+  "completed_at": "2026-11-22T10:57:53.164905800+00:00"
+}

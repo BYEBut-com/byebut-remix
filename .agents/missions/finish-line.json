@@ -13,10 +13,7 @@
       "parameters": {
         "pattern": "avatarChat|Avatar3D|avatarEmotes|avatarRig|LLM_MODEL|api/llm/chat|speech/synthesize",
         "regex_mode": true,
-        "paths": [
-          "landing-next/src/components/avatar3d",
-          "landing-next/src/components/concierge"
-        ],
+        "paths": ["landing-next/src/components/avatar3d", "landing-next/src/components/concierge"],
         "max_results": 40
       }
     },

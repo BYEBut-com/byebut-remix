@@ -12,9 +12,7 @@
       "task_type": "code_generation",
       "parameters": {
         "instruction": "Creá .harness/steering/llm-routing.md: matriz canónica de routing LLM de ByeBut. (1) Tiers: FAST=qwen2.5:1.5b-instruct (chat en vivo, drafts, intents, respuestas <3 líneas), STANDARD=byebut-mistral (RAG, planning, respuestas con contexto), CODE=qwen2.5-coder:7b (generar/parchar código, reviews), EMBED=nomic-embed-text. (2) Tabla task_type→tier→env var→default: BYEBUT_LLM_MODEL, BYEBUT_FAST_MODEL, BYEBUT_CODEGEN_MODEL(+FALLBACK), BYEBUT_REVIEW_MODEL, BYEBUT_PLANNING_MODEL, BYEBUT_EMBED_MODEL, BYEBUT_GAME_DEV_{DESIGN,TRANSLATE,FAST}_MODEL, BYEBUT_STRATEGIC_FAST_MODEL, BYEBUT_OLLAMA_MODEL, STUDIO_LLM_MODEL, STUDIO_REPAIR_MODEL, SURGEON_MODEL, BYEBUT_FUSION_MAIN/SIDEKICK_MODEL. (3) Reglas duras: chat en vivo nunca sube de FAST; código nuevo→CODE; edits→PatchAgent; embeddings→EMBED. (4) Ops: BYEBUT_LLM_MAX_RUNNERS recomendado 3-4 (default 2 hace thrashing), scripts/llm_model_benchmark.py, canario por agente, nunca migrar todo a la vez. (5) Drift conocido: STUDIO_LLM_MODEL doble default, BYEBUT_EMBED_OLLAMA_URL bypasea :8092, bins con :11434 hardcodeado. Español rioplatense, markdown limpio, sin emojis.",
-        "allowed_files": [
-          { "path": ".harness/steering/llm-routing.md", "mode": "Create" }
-        ],
+        "allowed_files": [{ "path": ".harness/steering/llm-routing.md", "mode": "Create" }],
         "language": "markdown",
         "natural_language": "es"
       }

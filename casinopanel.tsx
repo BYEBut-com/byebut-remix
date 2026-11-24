@@ -52,9 +52,7 @@ const CasinoPanel: React.FC = () => {
       <div className="avatar">
         <img src={avatar.imageUrl} alt={avatar.name} />
       </div>
-      <div className="audio-tier">
-        Audio Tier: {audioTier}
-      </div>
+      <div className="audio-tier">Audio Tier: {audioTier}</div>
     </div>
   );
 };

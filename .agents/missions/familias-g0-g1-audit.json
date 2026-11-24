@@ -15,7 +15,20 @@
         "pattern": "demo|mock|sampleData|fakeData|hardcoded|lorem",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": ["landing-next/src/app/dashboard/casino", "landing-next/src/app/dashboard/esg", "landing-next/src/app/dashboard/wallet", "landing-next/src/app/dashboard/zkp", "landing-next/src/app/dashboard/enterprise", "landing-next/src/app/dashboard/carbon", "landing-next/src/app/dashboard/marketplace", "landing-next/src/app/dashboard/org-admin", "landing-next/src/app/dashboard/settings", "landing-next/src/app/dashboard/government", "landing-next/src/app/dashboard/healthcare", "landing-next/src/app/dashboard/retail"],
+        "paths": [
+          "landing-next/src/app/dashboard/casino",
+          "landing-next/src/app/dashboard/esg",
+          "landing-next/src/app/dashboard/wallet",
+          "landing-next/src/app/dashboard/zkp",
+          "landing-next/src/app/dashboard/enterprise",
+          "landing-next/src/app/dashboard/carbon",
+          "landing-next/src/app/dashboard/marketplace",
+          "landing-next/src/app/dashboard/org-admin",
+          "landing-next/src/app/dashboard/settings",
+          "landing-next/src/app/dashboard/government",
+          "landing-next/src/app/dashboard/healthcare",
+          "landing-next/src/app/dashboard/retail"
+        ],
         "max_results": 80
       }
     },
@@ -26,7 +39,11 @@
         "pattern": "fetch\\(|axios|/api/",
         "regex_mode": true,
         "file_glob": "*.tsx",
-        "paths": ["landing-next/src/app/dashboard/family", "landing-next/src/app/onboarding", "landing-next/src/app/family"],
+        "paths": [
+          "landing-next/src/app/dashboard/family",
+          "landing-next/src/app/onboarding",
+          "landing-next/src/app/family"
+        ],
         "max_results": 80
       }
     },

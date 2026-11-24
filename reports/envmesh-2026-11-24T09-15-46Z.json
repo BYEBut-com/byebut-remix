@@ -76,11 +76,7 @@
       "provider": "local",
       "reachable": true,
       "target": "local-root",
-      "undeclared": [
-        "BYEBUT_POWER_MODE",
-        "NEXT_PUBLIC_RUST_SIDECAR_WS_URL",
-        "NEXT_PUBLIC_WS_URL"
-      ]
+      "undeclared": ["BYEBUT_POWER_MODE", "NEXT_PUBLIC_RUST_SIDECAR_WS_URL", "NEXT_PUBLIC_WS_URL"]
     },
     {
       "detail": "landing-next/.env.development: C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next/.env.development: El sistema no puede encontrar el archivo especificado. (os error 2)",
