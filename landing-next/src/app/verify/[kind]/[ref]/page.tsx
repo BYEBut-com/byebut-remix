@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { Header } from '@/components/sections/Header';
 
 const API_BASE =
   typeof window !== 'undefined'
@@ -79,6 +80,7 @@ export default function VerifyPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      <Header />
       <div className="max-w-3xl mx-auto px-6 py-12">
         <header className="mb-10">
           <p className="text-xs uppercase tracking-widest text-cyan-400 mb-2">

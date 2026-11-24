@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const capturesDir = path.join(repoRoot, CAPTURES_DIR);
     fs.mkdirSync(capturesDir, { recursive: true });
 
-    const safeName = path.basename(filename).replace(/[^\w.\-]/g, '_');
+    const safeName = path.basename(filename).replace(/[^\w.-]/g, '_');
     const finalName = safeName.startsWith('capture-') ? safeName : `capture-${safeName}`;
     const dest = path.join(capturesDir, finalName);
     fs.writeFileSync(dest, bytes);

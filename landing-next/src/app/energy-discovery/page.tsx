@@ -24,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Play, Zap, Atom, Leaf } from 'lucide-react';
+import { Header } from '@/components/sections/Header';
 
 interface EnergyDiscovery {
   id: string;
@@ -138,8 +139,9 @@ export default function EnergyDiscoveryDashboard() {
   };
 
   return (
-    <div className="public-page min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="public-page min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      <Header />
+      <div className="max-w-7xl mx-auto p-8">
         {/* Header */}
         <div className="mb-12">
           <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">

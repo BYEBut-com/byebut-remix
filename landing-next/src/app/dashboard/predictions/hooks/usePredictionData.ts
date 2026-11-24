@@ -25,17 +25,13 @@ interface AllDomainsResponse {
   last_updated: string;
 }
 
-interface LearnedThresholds {
-  confidence_adjustment_factor: number;
-  impact_weight_adjustment: number;
-  risk_weight_adjustment: number;
-  effort_weight_adjustment: number;
-  last_updated: string;
-}
-
 interface ThresholdsResponse {
-  thresholds: LearnedThresholds;
-  can_auto_tune: boolean;
+  // El sidecar devuelve un mapa dinámico de thresholds (confidence_min,
+  // risk_tolerance_max, cost_threshold_usd, latency_budget_ms, ...).
+  thresholds: Record<string, number>;
+  updated?: boolean;
+  weighted_accuracy?: number;
+  sample_count?: number;
 }
 
 export function usePredictionData() {

@@ -17,19 +17,26 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Check,
+  ChevronDown,
+  Copy,
   Dices,
   Hand,
+  GripVertical,
   Hexagon,
   MessageCircle,
-  MessageCircleQuestion,
+  Mic,
+  MoreHorizontal,
   PartyPopper,
+  Send,
   Smile,
+  Square,
   Volume2,
   Wrench,
   X,
 } from 'lucide-react';
 import type { Material, Mesh, MeshStandardMaterial } from 'three';
-import { buildAvatarRig, type AvatarRig } from './avatarRig';
+import { buildAvatarRig, type AvatarRig, type AvatarSpec } from './avatarRig';
 import {
   EMOTES,
   NON_IDLE_EMOTES,
@@ -57,28 +64,46 @@ import {
   deriveSubsystemMoods,
   fetchCodeAvatarState,
   fetchGuardianBriefing,
-  getLastBriefing,
-  getLastCodeState,
   moodRecoveredMessage,
   moodWorsenedMessage,
-  runSmartCheckup,
-  suggestCodeAction,
+  peekNextPlanStep,
+  runAutoPlanStep,
+  runNextPlanStep,
   type CodeSubsystemMoods,
 } from './avatarCodeState';
 import { greetingFor, hydrateAvatarMemory, touchAvatarVisit } from './avatarMemory';
 import { avatarSpecHash, registerAvatarMint } from './avatarMint';
+import { AvatarSkinSelector } from './AvatarSkinSelector';
+import { useInteractionMetrics } from '@/hooks/useInteractionMetrics';
+import { AVATAR_SKINS, getAvatarSkinById } from './types';
 
 const STORAGE_KEY = 'byebut:avatar3d:pos';
 const W = 240;
 const H = 290;
+
+/** Estilo compartido de los items de los dropdowns del avatar. */
+const socialItemStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  width: '100%',
+  textAlign: 'left',
+  background: 'transparent',
+  border: 'none',
+  color: '#e2e8f0',
+  fontSize: 11,
+  padding: '5px 8px',
+  borderRadius: 6,
+  cursor: 'pointer',
+};
 
 interface Vec2 {
   x: number;
   y: number;
 }
 
-function clampPos(p: Vec2): Vec2 {
-  const maxX = Math.max(8, window.innerWidth - W - 8);
+function clampPos(p: Vec2, reserve: number = W): Vec2 {
+  const maxX = Math.max(8, window.innerWidth - reserve - 8);
   const maxY = Math.max(8, window.innerHeight - H - 8);
   return {
     x: Math.min(Math.max(8, p.x), maxX),
@@ -113,9 +138,70 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
   const [chatReply, setChatReply] = useState<string | null>(null);
   const [forgeTick, setForgeTick] = useState(0);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [socialDropdownOpen, setSocialDropdownOpen] = useState(false);
   const [voices, setVoices] = useState<AvatarVoice[]>([]);
   const [voiceId, setVoiceId] = useState<string>(getAvatarVoiceId());
+  const [isRecording, setIsRecording] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef('');
   const chatApiRef = useRef<{ ask: (t: string) => Promise<void> } | null>(null);
+  const { recordInteraction } = useInteractionMetrics();
+  const [selectedSkin, setSelectedSkin] = useState('byte');
+  const [chatW, setChatW] = useState(300);
+  const [chatReplyH, setChatReplyH] = useState(150);
+  const [copiedReply, setCopiedReply] = useState(false);
+  const [chatAvailH, setChatAvailH] = useState(220);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Confirm inline del plan: el avatar propone una etapa y el usuario
+  // decide con botones en el chat (no window.confirm).
+  const [pendingPlan, setPendingPlan] = useState<{
+    stepText: string;
+    agentName?: string;
+    index: number;
+    total: number;
+  } | null>(null);
+  const planConfirmRef = useRef<((ok: boolean) => void) | null>(null);
+
+  // Cargar skin + tamaño del chat guardados solo en el cliente
+  // (localStorage no existe en SSR).
+  useEffect(() => {
+    const saved = localStorage.getItem('byebut-avatar-skin');
+    // Solo ids válidos — los ids de skins-viejas (colores) ya no existen.
+    if (saved && AVATAR_SKINS.some((s) => s.id === saved)) setSelectedSkin(saved);
+    try {
+      const raw = localStorage.getItem('byebut-avatar3d:chatpanel');
+      if (raw) {
+        const p = JSON.parse(raw) as { w?: number; h?: number };
+        if (typeof p.w === 'number') setChatW(Math.min(560, Math.max(240, p.w)));
+        if (typeof p.h === 'number') setChatReplyH(Math.min(460, Math.max(90, p.h)));
+      }
+    } catch {
+      /* noop */
+    }
+  }, []);
+
+  const skin = getAvatarSkinById(selectedSkin);
+
+  // Spec del rig: personaje de la skin + paleta (skin base, forge pisa).
+  const avatarSpec: AvatarSpec = (() => {
+    const hex = (h?: string) => (h ? parseInt(h.slice(1), 16) : undefined);
+    const forge = typeof window !== 'undefined' ? loadForgeSpec() : null;
+    const forgePal = forge?.rig?.palette;
+    const skinPal = skin.palette;
+    return {
+      character: forge?.rig?.character ?? skin.character,
+      palette: {
+        primary: hex(skin.primary) ?? hex(skinPal?.primary),
+        accent: hex(skin.accent) ?? hex(skinPal?.accent),
+        glow: hex(skin.glowColor) ?? hex(skinPal?.glow),
+        shell: hex(skinPal?.shell) ?? forgePal?.shell,
+        shellDark: hex(skinPal?.shellDark) ?? forgePal?.shellDark,
+        face: hex(skinPal?.face) ?? forgePal?.face,
+        ...forgePal,
+      },
+    };
+  })();
 
   // Portal a <body>: el avatar es position:fixed y NO debe quedar atrapado
   // por overflow/transform de las secciones de la landing que lo montan.
@@ -147,6 +233,23 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       el.style.transform = `translate3d(${posRef.current.x}px, ${posRef.current.y}px, 0)`;
     }
   }, [mounted]);
+
+  // El panel de chat puede ser más ancho que el avatar: al abrirlo o
+  // redimensionarlo re-clampeamos la posición para que no se salga
+  // de la pantalla por la derecha.
+  useEffect(() => {
+    if (!mounted) return;
+    const panelVisible = chatOpen || chatReply !== null;
+    const reserve = panelVisible ? Math.max(W, chatW) : W;
+    const clamped = clampPos(posRef.current, reserve);
+    if (clamped.x !== posRef.current.x || clamped.y !== posRef.current.y) {
+      posRef.current = clamped;
+      const el = wrapRef.current;
+      if (el) {
+        el.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0)`;
+      }
+    }
+  }, [chatOpen, chatReply, chatW, mounted]);
 
   // ---------- Escena Three.js + animación ----------
   useEffect(() => {
@@ -211,7 +314,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       goldFill.position.set(3, -1, 4);
       scene.add(goldFill);
 
-      const rig: AvatarRig = buildAvatarRig(THREE, loadForgeSpec()?.rig);
+      const rig: AvatarRig = buildAvatarRig(THREE, avatarSpec);
       scene.add(rig.root);
 
       // ---------- Estado animado ----------
@@ -412,23 +515,41 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         }
       };
 
-      // "Actuar": el avatar elige el agente correcto según el estado
-      // real conocido (sidecar caído → ServiceGuardian, verdict rojo →
-      // WiringAudit, briefing crítico → GuardianBriefing, etc.) y pide
-      // confirmación antes de lanzar nada.
+      // "Actuar": el avatar ejecuta el plan por ETAPAS — cada click en
+      // la llave corre el próximo paso ejecutable del planificador
+      // multi-fuente (GET /api/v1/avatar/plan), saltando los pasos que
+      // son decisión humana. Confirma mostrando la etapa exacta.
       if (apiRef.current) {
         apiRef.current.act = async () => {
-          const sug = suggestCodeAction(getLastCodeState(), getLastBriefing());
-          const go = window.confirm(
-            `El espíritu del repo sugiere:\n\n${sug.label}\n\n${sug.description}\n\n¿Lo lanzo?`
+          const peek = await peekNextPlanStep();
+          if (!peek) {
+            showBubble('No pude armar el plan ahora — ¿está el backend arriba?');
+            return;
+          }
+          // Confirm inline: abre el chat y espera los botones
+          // Ejecutar/Cancelar (planConfirmRef los resuelve).
+          setChatOpen(true);
+          setChatReply(
+            `Siguiente etapa del plan (${peek.index + 1}/${peek.total}):\n\n${peek.step.text}\n\nAgente: ${peek.step.agent_name}`
           );
+          const go = await new Promise<boolean>((resolve) => {
+            planConfirmRef.current = resolve;
+            setPendingPlan({
+              stepText: peek.step.text,
+              agentName: peek.step.agent_name,
+              index: peek.index,
+              total: peek.total,
+            });
+          });
+          planConfirmRef.current = null;
+          setPendingPlan(null);
           if (!go) {
             showBubble('Dale, queda pendiente entonces.');
             return;
           }
           playEmote('thinking');
-          showBubble(`Lanzando ${sug.label.split(' ·')[0]}…`);
-          const r = await runSmartCheckup(sug);
+          showBubble(`Ejecutando etapa ${peek.index + 1}…`);
+          const r = await runNextPlanStep();
           showBubble(r.text.slice(0, 140));
           setChatReply(r.text);
           talkingUntil = clock.getElapsedTime() + Math.min(4, 1.2 + r.text.length / 16);
@@ -437,10 +558,23 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         };
       }
 
+      // Auto-trabajo: cada 10min el avatar pide al server que corra la
+      // próxima etapa SEGURA del plan (agentes read_only). El server
+      // decide, deduplica y respeta cooldown — acá solo se narra el
+      // resultado si hubo ejecución real.
+      const autoTick = async () => {
+        const r = await runAutoPlanStep();
+        if (r.spoke && r.text) {
+          speakProactively(r.text, r.ok === false ? 'sad' : 'thinking');
+        }
+      };
+
       let hbInitial: ReturnType<typeof setTimeout> | null = null;
       let hbBriefingInitial: ReturnType<typeof setTimeout> | null = null;
+      let hbAutoInitial: ReturnType<typeof setTimeout> | null = null;
       let hbTimer: ReturnType<typeof setInterval> | null = null;
       let briefingTimer: ReturnType<typeof setInterval> | null = null;
+      let autoTimer: ReturnType<typeof setInterval> | null = null;
       if (soul === 'code') {
         hbInitial = setTimeout(() => void heartbeat(), 20_000);
         hbTimer = setInterval(() => {
@@ -449,6 +583,12 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         hbBriefingInitial = setTimeout(() => void briefingTick(), 45_000);
         briefingTimer = setInterval(() => {
           if (!document.hidden) void briefingTick();
+        }, 10 * 60_000);
+        // Primera auto-ejecución a los ~2min (deja respirar al boot),
+        // después cada 10min junto al briefing.
+        hbAutoInitial = setTimeout(() => void autoTick(), 120_000);
+        autoTimer = setInterval(() => {
+          if (!document.hidden) void autoTick();
         }, 10 * 60_000);
       }
 
@@ -470,7 +610,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         headX: 0,
         headY: 0,
         headZ: 0,
-        bodyY: 0.55,
+        bodyY: rig.anim.bodyBaseY,
         headBob: 0,
         shLX: 0.18,
         shLZ: 0.42,
@@ -528,7 +668,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
           headX: lookY * 0.22,
           headY: lookX * 0.3,
           headZ: 0,
-          bodyY: 0.55 + Math.sin(t * 2.1) * 0.045,
+          bodyY: rig.anim.bodyBaseY + Math.sin(t * 2.1) * 0.045,
           headBob: Math.sin(t * 2.1 + 0.6) * 0.03,
           shLX: 0.18,
           shLZ: 0.42,
@@ -638,10 +778,13 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
 
         // ---------- Aplicar ----------
         rig.head.rotation.set(cur.headX, cur.headY, cur.headZ);
-        rig.head.position.y = 2.25 + cur.headBob;
+        rig.head.position.y = rig.anim.headBaseY + cur.headBob;
         rig.body.position.y = cur.bodyY;
         rig.root.rotation.y = cur.rootY;
-        rig.root.scale.setScalar(0.92 * (1 + Math.sin(t * 2.1) * 0.008));
+        rig.root.scale.setScalar(rig.anim.rootScale * (1 + Math.sin(t * 2.1) * 0.008));
+        if (rig.tail && rig.anim.tailWag) {
+          rig.tail.rotation.z = Math.sin(t * rig.anim.tailWag) * 0.3;
+        }
 
         rig.shoulderL.rotation.set(cur.shLX, 0, cur.shLZ);
         rig.shoulderR.rotation.set(cur.shRX, 0, cur.shRZ);
@@ -680,7 +823,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         rig.jaw.position.y = rig.jawBaseY - cur.jaw * 0.16;
 
         // Sombra fake sigue el bounce.
-        const h = cur.bodyY - 0.55;
+        const h = cur.bodyY - rig.anim.bodyBaseY;
         rig.shadow.scale.setScalar(1 - h * 0.25);
         (rig.shadow.material as Material).opacity = 0.38 - h * 0.12;
         rig.hoverRing.rotation.z = t * 0.8;
@@ -720,8 +863,10 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         cancelAnimationFrame(raf);
         if (hbInitial) clearTimeout(hbInitial);
         if (hbBriefingInitial) clearTimeout(hbBriefingInitial);
+        if (hbAutoInitial) clearTimeout(hbAutoInitial);
         if (hbTimer) clearInterval(hbTimer);
         if (briefingTimer) clearInterval(briefingTimer);
+        if (autoTimer) clearInterval(autoTimer);
         window.removeEventListener('pointermove', onMouse);
         document.removeEventListener('visibilitychange', onVis);
         if (bubbleTimer) clearTimeout(bubbleTimer);
@@ -746,7 +891,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       disposed = true;
       cleanup?.();
     };
-  }, [mounted, forgeTick]);
+  }, [mounted, forgeTick, selectedSkin]);
 
   // ---------- Drag & click ----------
   const dragState = useRef<{
@@ -780,7 +925,8 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.hypot(dx, dy) < 6) return;
     d.moved = true;
-    posRef.current = clampPos({ x: d.origX + dx, y: d.origY + dy });
+    const reserve = chatOpen || chatReply !== null ? Math.max(W, chatW) : W;
+    posRef.current = clampPos({ x: d.origX + dx, y: d.origY + dy }, reserve);
     const el = wrapRef.current;
     if (el) {
       el.style.transform = `translate3d(${posRef.current.x}px, ${posRef.current.y}px, 0)`;
@@ -800,6 +946,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     if (!d.moved) {
       // Click = emote aleatorio + frase.
       apiRef.current?.play(randomItem(NON_IDLE_EMOTES));
+      recordInteraction('avatarClicks');
     } else {
       try {
         localStorage.setItem(posStorageKey, JSON.stringify(posRef.current));
@@ -815,12 +962,13 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     if (el) el.style.display = '';
   };
 
-  const sendChat = () => {
-    const text = chatInput.trim();
+  const sendChat = (override?: string) => {
+    const text = (override ?? chatInput).trim();
     if (!text || chatLoading) return;
     setChatInput('');
     setChatLoading(true);
     setChatReply(null);
+    recordInteraction('chatMessages');
     const pending = chatApiRef.current?.ask(text);
     if (pending) {
       void pending.finally(() => setChatLoading(false));
@@ -828,6 +976,150 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       setChatLoading(false);
     }
   };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      // stop() dispara onend cuando ya llegaron los resultados finales —
+      // el envío real pasa por ahí para no perder la última frase.
+      recognitionRef.current?.stop();
+      return;
+    }
+    const SpeechRecognitionCtor =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      const b = bubbleRef.current;
+      if (b) {
+        b.textContent = 'Tu navegador no soporta reconocimiento de voz — usá Chrome.';
+        b.classList.add('avatar3d-bubble--show');
+        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
+      }
+      return;
+    }
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'es-AR';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    transcriptRef.current = '';
+    setTranscript('');
+    recognition.onresult = (event: any) => {
+      let text = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          text += event.results[i][0].transcript;
+        }
+      }
+      if (text) {
+        transcriptRef.current = transcriptRef.current
+          ? `${transcriptRef.current} ${text.trim()}`
+          : text.trim();
+        setTranscript(transcriptRef.current);
+        setChatInput(transcriptRef.current);
+      }
+    };
+    recognition.onerror = () => {
+      setIsRecording(false);
+      recognitionRef.current = null;
+    };
+    recognition.onend = () => {
+      setIsRecording(false);
+      recognitionRef.current = null;
+      const text = transcriptRef.current.trim();
+      transcriptRef.current = '';
+      setTranscript('');
+      if (text) sendChat(text);
+    };
+    recognitionRef.current = recognition;
+    setIsRecording(true);
+    recordInteraction('voiceInteractions');
+    try {
+      recognition.start();
+    } catch {
+      setIsRecording(false);
+      recognitionRef.current = null;
+    }
+  };
+
+  // ── Chat panel: copiar respuesta ──────────────────────────────────
+  const copyReply = async () => {
+    if (!chatReply) return;
+    try {
+      await navigator.clipboard.writeText(chatReply);
+      setCopiedReply(true);
+      setTimeout(() => setCopiedReply(false), 1500);
+    } catch {
+      /* clipboard no disponible */
+    }
+  };
+
+  // ── Chat panel: resize por la esquina inferior derecha ────────────
+  const startChatResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startW = chatW;
+    const startH = chatReplyH;
+    const pid = e.pointerId;
+    let lastW = startW;
+    let lastH = startH;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return;
+      lastW = Math.min(560, Math.max(240, startW + ev.clientX - startX));
+      lastH = Math.min(460, Math.max(90, startH + ev.clientY - startY));
+      setChatW(lastW);
+      setChatReplyH(lastH);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      try {
+        localStorage.setItem('byebut-avatar3d:chatpanel', JSON.stringify({ w: lastW, h: lastH }));
+      } catch {
+        /* noop */
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  // ── Plan: botones Ejecutar/Cancelar del confirm inline ────────────
+  const resolvePlan = (ok: boolean) => {
+    planConfirmRef.current?.(ok);
+    planConfirmRef.current = null;
+    setPendingPlan(null);
+  };
+
+  // Click fuera del avatar cierra el chat y los dropdowns — el panel es
+  // fixed z-45 y si queda abierto tapa menús/UI de la página.
+  useEffect(() => {
+    const anyOpen = chatOpen || socialDropdownOpen || moreOpen || voiceOpen;
+    if (!anyOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setChatOpen(false);
+        setSocialDropdownOpen(false);
+        setMoreOpen(false);
+        setVoiceOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [chatOpen, socialDropdownOpen, moreOpen, voiceOpen]);
+
+  // Alto disponible del panel: lo que hay encima del avatar en viewport
+  // menos header+form (~150px). Evita que un panel alto se salga de
+  // pantalla cuando el avatar está cerca del borde superior.
+  useEffect(() => {
+    if (!chatOpen) return;
+    const update = () => {
+      const top = wrapRef.current?.getBoundingClientRect().top ?? 200;
+      setChatAvailH(Math.max(120, Math.min(460, top - 170)));
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [chatOpen]);
 
   if (!mounted) return null;
 
@@ -842,47 +1134,103 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        style={closed ? { display: 'none' } : undefined}
+        style={{
+          ...(closed ? { display: 'none' } : undefined),
+          filter: `drop-shadow(0 0 20px ${skin.glowColor}40)`,
+        }}
       >
-        {/* Burbuja de diálogo */}
-        <div ref={bubbleRef} className="avatar3d-bubble" aria-live="polite" />
+        {/* Burbuja de diálogo — se oculta cuando el panel de chat está
+            abierto para que no queden mensajes montados uno sobre otro. */}
+        <div
+          ref={bubbleRef}
+          className="avatar3d-bubble"
+          aria-live="polite"
+          style={chatOpen || chatReply ? { display: 'none' } : undefined}
+        />
         {(chatOpen || chatReply) && (
           <div
-            className="avatar3d-chat"
-            onPointerDown={(e) => e.stopPropagation()}
+            className="avatar3d-chatpanel"
             style={{
               position: 'absolute',
-              bottom: '100%',
+              bottom: 'calc(100% + 6px)',
               left: 0,
-              right: 0,
-              marginBottom: 6,
+              width: chatW,
               display: 'flex',
               flexDirection: 'column',
               gap: 6,
             }}
           >
+            {/* Header: arrastrar mueve el avatar entero (burbujea al
+                wrap); copiar respuesta; cerrar panel. */}
+            <div className="avatar3d-chat-head" title="Arrastrá para mover el avatar">
+              <span className="avatar3d-chat-grip" aria-hidden>
+                <GripVertical size={12} />
+              </span>
+              <span className="avatar3d-chat-title">{skin.name} · chat</span>
+              {chatReply && (
+                <button
+                  type="button"
+                  className="avatar3d-chat-headbtn"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => void copyReply()}
+                  title="Copiar respuesta"
+                  aria-label="Copiar respuesta"
+                >
+                  {copiedReply ? <Check size={12} /> : <Copy size={12} />}
+                </button>
+              )}
+              <button
+                type="button"
+                className="avatar3d-chat-headbtn"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setChatOpen(false)}
+                title="Cerrar chat"
+                aria-label="Cerrar chat"
+              >
+                <X size={12} />
+              </button>
+            </div>
+
             {chatReply && (
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 12,
-                  color: '#e2e8f0',
-                  background: 'rgba(11,17,32,0.92)',
-                  border: '1px solid rgba(16,185,129,0.25)',
-                  borderRadius: 12,
-                  padding: '8px 10px',
-                  maxHeight: 90,
-                  overflow: 'auto',
-                }}
+              <div
+                className="avatar3d-chat-reply"
+                style={{ maxHeight: Math.min(chatReplyH, chatAvailH) }}
+                onPointerDown={(e) => e.stopPropagation()}
               >
                 {chatReply}
-              </p>
+              </div>
             )}
+
+            {pendingPlan && (
+              <div className="avatar3d-chat-actions" onPointerDown={(e) => e.stopPropagation()}>
+                <span className="avatar3d-chat-actions-label">
+                  Etapa {pendingPlan.index + 1}/{pendingPlan.total} — ¿la ejecuto?
+                </span>
+                <div className="avatar3d-chat-actions-btns">
+                  <button
+                    type="button"
+                    className="avatar3d-chat-yes"
+                    onClick={() => resolvePlan(true)}
+                  >
+                    <Wrench size={11} /> Ejecutar
+                  </button>
+                  <button
+                    type="button"
+                    className="avatar3d-chat-no"
+                    onClick={() => resolvePlan(false)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 sendChat();
               }}
+              onPointerDown={(e) => e.stopPropagation()}
               style={{ display: 'flex', gap: 6 }}
             >
               <input
@@ -912,23 +1260,54 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                 }}
               />
               <button
+                type="button"
+                onClick={toggleRecording}
+                title={isRecording ? 'Detener grabación' : 'Grabar voz'}
+                aria-label={isRecording ? 'Detener grabación' : 'Grabar voz'}
+                style={{
+                  width: 32,
+                  height: 32,
+                  background: isRecording ? 'rgba(239, 68, 68, 0.4)' : 'rgba(16,185,129,0.2)',
+                  border: '1px solid rgba(16,185,129,0.3)',
+                  borderRadius: 10,
+                  color: isRecording ? '#ef4444' : '#10b981',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                {isRecording ? <Square size={13} /> : <Mic size={14} />}
+              </button>
+              <button
                 type="submit"
                 disabled={chatLoading || !chatInput.trim()}
                 aria-label="Enviar"
+                title="Enviar"
                 style={{
+                  width: 32,
+                  height: 32,
                   borderRadius: 10,
                   border: 'none',
                   background: '#10b981',
                   color: '#04110B',
-                  fontWeight: 700,
-                  fontSize: 12,
-                  padding: '6px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   cursor: 'pointer',
                 }}
               >
-                →
+                <Send size={14} />
               </button>
             </form>
+
+            {/* Handle de resize (esquina inferior derecha) */}
+            <div
+              className="avatar3d-chat-resize"
+              onPointerDown={startChatResize}
+              title="Arrastrá para agrandar el chat"
+              aria-hidden
+            />
           </div>
         )}
 
@@ -936,96 +1315,171 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         <div ref={mountRef} className="avatar3d-canvas" />
 
         {/* Toolbar de emotes (accesible, iconos lucide — no emoji) */}
-        <div className="avatar3d-toolbar" onPointerDown={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            title="Saludar"
-            aria-label="Saludar"
-            onClick={() => apiRef.current?.play('wave')}
-          >
-            <Hand size={13} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            title="Contame algo"
-            aria-label="Contame algo"
-            onClick={() => apiRef.current?.play('thinking')}
-          >
-            <MessageCircleQuestion size={13} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            title="¡Viva!"
-            aria-label="Emoción fuerte"
-            onClick={() => apiRef.current?.play('excited')}
-          >
-            <PartyPopper size={13} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            title="¿Estás bien?"
-            aria-label="¿Estás bien?"
-            onClick={() => apiRef.current?.play('sad')}
-          >
-            <Smile size={13} strokeWidth={2.4} />
-          </button>
+        <div
+          className="avatar3d-toolbar"
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            border: `1px solid ${skin.borderColor}40`,
+            boxShadow: `0 6px 20px rgba(0, 0, 0, 0.4), 0 0 15px ${skin.glowColor}20`,
+          }}
+        >
+          {/* Dropdown social unificado */}
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              title="Interacción social"
+              aria-label="Interacción social"
+              onClick={() => setSocialDropdownOpen((v) => !v)}
+            >
+              <Smile size={13} strokeWidth={2.4} />
+              <ChevronDown size={10} strokeWidth={2} style={{ marginLeft: 2 }} />
+            </button>
+            {socialDropdownOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '100%',
+                  left: 0,
+                  marginBottom: 6,
+                  minWidth: 140,
+                  background: 'rgba(11,17,32,0.96)',
+                  border: '1px solid rgba(16,185,129,0.3)',
+                  borderRadius: 10,
+                  padding: 4,
+                  zIndex: 6,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    apiRef.current?.play('wave');
+                    recordInteraction('socialInteractions');
+                    setSocialDropdownOpen(false);
+                  }}
+                  style={socialItemStyle}
+                >
+                  <Hand size={11} /> Saludar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    apiRef.current?.play('excited');
+                    recordInteraction('socialInteractions');
+                    setSocialDropdownOpen(false);
+                  }}
+                  style={socialItemStyle}
+                >
+                  <PartyPopper size={11} /> ¡Viva!
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    apiRef.current?.play('sad');
+                    recordInteraction('socialInteractions');
+                    setSocialDropdownOpen(false);
+                  }}
+                  style={socialItemStyle}
+                >
+                  <Smile size={11} /> ¿Estás bien?
+                </button>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             title="Preguntale algo"
             aria-label="Chat con Bye"
-            onClick={() => setChatOpen((v) => !v)}
+            onClick={() => {
+              setChatOpen((v) => !v);
+              setSocialDropdownOpen(false);
+              setMoreOpen(false);
+              setVoiceOpen(false);
+            }}
           >
             <MessageCircle size={13} strokeWidth={2.4} />
           </button>
-          <button
-            type="button"
-            title="Forjar avatar único"
-            aria-label="Generar avatar procedural por seed"
-            onClick={() => {
-              const spec = forgeRandomSpec();
-              saveForgeSpec(spec);
-              setForgeTick((t) => t + 1);
-              const b = bubbleRef.current;
-              if (b) {
-                b.textContent = `Avatar forjado: ${spec.name}`;
-                b.classList.add('avatar3d-bubble--show');
-                setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
-              }
-            }}
-          >
-            <Dices size={13} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            title="Sellar avatar (registrar mint)"
-            aria-label="Registrar mint del avatar forjado"
-            onClick={() => {
-              const spec = loadForgeSpec();
-              const b = bubbleRef.current;
-              if (!spec) {
-                if (b) {
-                  b.textContent = 'Forjá un avatar primero (dados).';
-                  b.classList.add('avatar3d-bubble--show');
-                  setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2400);
-                }
-                return;
-              }
-              void (async () => {
-                const hash = await avatarSpecHash(spec);
-                const rec = await registerAvatarMint(spec, hash);
-                if (b) {
-                  b.textContent =
-                    rec.status === 'registered'
-                      ? `Avatar sellado · ${hash.slice(0, 10)}`
-                      : `Mint: ${rec.status}`;
-                  b.classList.add('avatar3d-bubble--show');
-                  setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
-                }
-              })();
-            }}
-          >
-            <Hexagon size={13} strokeWidth={2.4} />
-          </button>
+          <AvatarSkinSelector
+            selectedSkinId={selectedSkin}
+            onSkinSelect={(skin) => setSelectedSkin(skin.id)}
+            onSkinChange={() => recordInteraction('skinChanges')}
+          />
+          {/* Más: forjar + sellar avatar (features secundarias). */}
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              title="Más opciones del avatar"
+              aria-label="Más opciones del avatar"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              <MoreHorizontal size={13} strokeWidth={2.4} />
+            </button>
+            {moreOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '100%',
+                  left: 0,
+                  marginBottom: 6,
+                  minWidth: 170,
+                  background: 'rgba(11,17,32,0.96)',
+                  border: '1px solid rgba(16,185,129,0.3)',
+                  borderRadius: 10,
+                  padding: 4,
+                  zIndex: 6,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    const spec = forgeRandomSpec();
+                    saveForgeSpec(spec);
+                    setForgeTick((t) => t + 1);
+                    const b = bubbleRef.current;
+                    if (b) {
+                      b.textContent = `Avatar forjado: ${spec.name}`;
+                      b.classList.add('avatar3d-bubble--show');
+                      setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
+                    }
+                  }}
+                  style={socialItemStyle}
+                >
+                  <Dices size={11} /> Forjar avatar único
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    const spec = loadForgeSpec();
+                    const b = bubbleRef.current;
+                    if (!spec) {
+                      if (b) {
+                        b.textContent = 'Forjá un avatar primero (dados).';
+                        b.classList.add('avatar3d-bubble--show');
+                        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2400);
+                      }
+                      return;
+                    }
+                    void (async () => {
+                      const hash = await avatarSpecHash(spec);
+                      const rec = await registerAvatarMint(spec, hash);
+                      if (b) {
+                        b.textContent =
+                          rec.status === 'registered'
+                            ? `Avatar sellado · ${hash.slice(0, 10)}`
+                            : `Mint: ${rec.status}`;
+                        b.classList.add('avatar3d-bubble--show');
+                        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
+                      }
+                    })();
+                  }}
+                  style={socialItemStyle}
+                >
+                  <Hexagon size={11} /> Sellar avatar (mint)
+                </button>
+              </div>
+            )}
+          </div>
           {soul === 'code' && (
             <button
               type="button"

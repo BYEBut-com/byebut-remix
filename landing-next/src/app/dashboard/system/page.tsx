@@ -29,7 +29,7 @@ const TABS: { id: Tab; label: string; icon: typeof Gauge; adminOnly?: boolean }[
   { id: 'agentes', label: 'Agentes', icon: Bot, adminOnly: true },
   { id: 'eventos', label: 'Eventos', icon: Activity, adminOnly: true },
   { id: 'logs', label: 'Logs', icon: FileText, adminOnly: true },
-  { id: 'battery', label: 'Battery', icon: Database, adminOnly: true },
+  { id: 'battery', label: 'Batería', icon: Database, adminOnly: true },
 ];
 
 export default function SystemPulsePage() {

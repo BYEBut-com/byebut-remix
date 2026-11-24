@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -16,7 +16,6 @@ import {
   Building2,
   BookOpen,
   Menu,
-  Bell,
   User,
   X,
   ChevronRight,
@@ -68,25 +67,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const t = (key: string) => {
     const map: Record<string, string> = {
-      'header.account': 'Account',
-      'header.signOut': 'Sign Out',
-      'header.notifications': 'Notifications',
-      'navigation.menu': 'Menu',
+      'header.account': 'Cuenta',
+      'header.signOut': 'Cerrar sesión',
+      'header.notifications': 'Notificaciones',
+      'navigation.menu': 'Menú',
       'navigation.dashboard': 'Dashboard',
-      'dashboard.devices': 'Devices',
-      'navigation.carbon': 'Carbon',
+      'dashboard.devices': 'Dispositivos',
+      'navigation.carbon': 'Carbono',
       'dashboard.videoStudio': 'Video Studio',
       'navigation.marketplace': 'Marketplace',
-      'dashboard.children': 'Children',
-      'dashboard.challenges': 'Challenges',
-      'dashboard.employees': 'Employees',
-      'dashboard.departments': 'Departments',
-      'dashboard.students': 'Students',
-      'dashboard.classrooms': 'Classrooms',
-      'dashboard.institutions': 'Institutions',
+      'dashboard.children': 'Hijos',
+      'dashboard.challenges': 'Desafíos',
+      'dashboard.employees': 'Empleados',
+      'dashboard.departments': 'Departamentos',
+      'dashboard.students': 'Estudiantes',
+      'dashboard.classrooms': 'Aulas',
+      'dashboard.institutions': 'Instituciones',
+      'dashboard.professionals': 'Profesionales',
       'navigation.billing': 'Suscripción',
-      'header.settings': 'Settings',
-      'navigation.esg': 'ESG Dashboard',
+      'header.settings': 'Configuración',
+      'navigation.esg': 'Panel ESG',
       'navigation.predictions': 'Predicciones',
       'navigation.monitoring': 'Monitoreo',
     };
@@ -95,6 +95,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Cierra el menú de usuario con click afuera o Escape
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isUserMenuOpen]);
 
   // ── Subscription state ──────────────────────────────────────────────────
   const { subscription } = useSubscription();
@@ -106,7 +126,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   // TODO(@byebu/platform) 2026-11-30: migrar a tabla `accounts` (account_type, role)
   //   una vez que exista la migración — leer desde /api/accounts/me en lugar de user_metadata.
   //   Acción: crear migración + endpoint GET /api/v1/accounts/me, actualizar DashboardShell.
-  const VALID_ACCOUNT_TYPES: AccountType[] = ['family', 'enterprise', 'school', 'government'];
+  const VALID_ACCOUNT_TYPES: AccountType[] = [
+    'family',
+    'enterprise',
+    'school',
+    'government',
+    'healthcare',
+  ];
   const VALID_ROLES: Role[] = [
     'owner',
     'admin',
@@ -115,6 +141,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     'teacher',
     'staff',
     'employee',
+    'professional',
   ];
 
   const rawAccountType = user?.user_metadata?.account_type as string | undefined;
@@ -153,7 +180,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-[#070A12]">
       {/* ── Top Navigation Bar ──────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0A0E18]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0A0E18]/60">
-        <div className="container flex h-16 items-center">
+        <div className="container flex h-14 items-center">
           {/* Logo */}
           <Link href="/dashboard" className="mr-6 flex items-center space-x-2">
             <Image
@@ -170,9 +197,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {/* Account switcher */}
           <div className="flex-1 flex items-center space-x-4">
             <OrgSelector />
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
-                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-2 text-sm text-slate-300 hover:bg-white/[0.05]"
+                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-300 hover:bg-white/[0.05]"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isUserMenuOpen}
@@ -202,19 +229,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Right actions */}
           <div className="flex items-center space-x-4">
-            <button
-              className="relative rounded-md p-2 text-slate-400 hover:bg-white/[0.05] hover:text-white"
-              title={t('header.notifications')}
-              type="button"
-              aria-label={t('header.notifications')}
-            >
-              <Bell className="h-5 w-5" />
-              <span
-                className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400"
-                aria-hidden="true"
-              />
-            </button>
-
             {/* Mobile menu toggle */}
             <button
               className="md:hidden rounded-md p-2 hover:bg-accent"
@@ -249,12 +263,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             aria-label={t('navigation.dashboard')}
             className="fixed inset-y-0 left-0 z-50 w-64 bg-background border-r shadow-xl flex flex-col md:hidden"
           >
-            <div className="flex items-center justify-between px-4 h-16 border-b border-white/[0.08] shrink-0">
+            <div className="flex items-center justify-between px-4 h-14 border-b border-white/[0.08] shrink-0">
               <span className="font-bold text-xl text-white">ByeBut</span>
               <button
                 type="button"
                 className="rounded-md p-2 text-slate-400 hover:bg-white/[0.05] hover:text-white"
-                aria-label="Close menu"
+                aria-label="Cerrar menú"
                 onClick={() => setIsMobileOpen(false)}
               >
                 <X className="h-5 w-5" />
@@ -291,7 +305,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   }
                   onClick={() => setIsMobileOpen(false)}
                 >
-                  Organization
+                  Organización
                 </NavItem>
               )}
             </nav>
@@ -302,7 +316,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* ── Main Layout ─────────────────────────────────────────────────── */}
       <div className="container flex-1 items-start md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
         {/* Desktop Sidebar */}
-        <aside className="fixed top-16 z-30 hidden h-[calc(100vh-4rem)] w-full shrink-0 md:sticky md:block border-r border-white/[0.08] bg-[#0A0E18]">
+        <aside className="fixed top-14 z-30 hidden h-[calc(100vh-3.5rem)] w-full shrink-0 md:sticky md:block border-r border-white/[0.08] bg-[#0A0E18]">
           <nav className="flex flex-col space-y-1 p-4" aria-label={t('navigation.dashboard')}>
             {navItems.map((item) => {
               const Icon = ICON_MAP[item.icon];
@@ -328,7 +342,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   pathname.startsWith('/dashboard/org-admin/')
                 }
               >
-                Organization
+                Organización
               </NavItem>
             )}
           </nav>
@@ -394,9 +408,53 @@ function Breadcrumb({ pathname }: { pathname: string }) {
 
   if (segments.length === 0) return null;
 
+  // Etiquetas en español para segmentos conocidos del path
+  const SEGMENT_LABELS: Record<string, string> = {
+    dashboard: 'Panel',
+    devices: 'Dispositivos',
+    carbon: 'Carbono',
+    marketplace: 'Marketplace',
+    esg: 'ESG',
+    'esg-certificates': 'Certificados ESG',
+    nft: 'NFT',
+    wallet: 'Wallet',
+    zkp: 'ZKP',
+    predictions: 'Predicciones',
+    monitoring: 'Monitoreo',
+    billing: 'Suscripción',
+    kyc: 'KYC',
+    marketing: 'Marketing',
+    referrals: 'Referidos',
+    api: 'API',
+    system: 'Sistema',
+    settings: 'Configuración',
+    family: 'Familia',
+    children: 'Hijos',
+    challenges: 'Desafíos',
+    enterprise: 'Empresa',
+    employees: 'Empleados',
+    departments: 'Departamentos',
+    school: 'Escuela',
+    students: 'Estudiantes',
+    classrooms: 'Aulas',
+    government: 'Gobierno',
+    healthcare: 'Salud',
+    professionals: 'Profesionales',
+    'video-studio': 'Video Studio',
+    'org-admin': 'Organización',
+    consumer: 'Consumidor',
+    validation: 'Validación',
+    ide: 'IDE',
+  };
+
   // Build cumulative href for each segment
   const crumbs = segments.map((segment, index) => ({
-    label: segment.charAt(0).toUpperCase() + segment.slice(1),
+    label:
+      SEGMENT_LABELS[segment] ??
+      segment
+        .split('-')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' '),
     href: '/' + segments.slice(0, index + 1).join('/'),
     isLast: index === segments.length - 1,
   }));
@@ -404,7 +462,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="breadcrumb" className="mb-4 flex items-center gap-1 text-sm text-slate-400">
       <Link href="/" className="hover:text-slate-200 transition-colors">
-        Home
+        Inicio
       </Link>
 
       {crumbs.map((crumb) => (

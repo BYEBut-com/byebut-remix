@@ -240,7 +240,11 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                 </div>
 
                 {currentSector && feature.sectors.includes(currentSector) && (
-                  <button className="mt-4 w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 text-sm font-medium">
+                  <button
+                    disabled
+                    title="Próximamente"
+                    className="mt-4 w-full bg-indigo-600/50 text-white py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed"
+                  >
                     Explorar en {SECTOR_LABELS[currentSector]}
                     <ArrowRight className="w-4 h-4" />
                   </button>

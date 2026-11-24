@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
   Bot,
@@ -202,6 +203,7 @@ function TreeItem({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
 }
 
 export function AgentWorkspace() {
+  const router = useRouter();
   const [leftWidth, setLeftWidth] = useState(242);
   const [terminalHeight, setTerminalHeight] = useState(176);
   const [terminalOpen, setTerminalOpen] = useState(true);
@@ -276,21 +278,24 @@ export function AgentWorkspace() {
         <div className="flex items-center gap-1 text-slate-500">
           <button
             type="button"
-            title="Estado del workspace"
-            className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/[0.06] hover:text-slate-200"
+            disabled
+            title="Próximamente"
+            className="grid h-7 w-7 place-items-center rounded-md text-slate-600 cursor-not-allowed"
           >
             <Activity size={14} />
           </button>
           <button
             type="button"
-            title="Configuración"
-            className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/[0.06] hover:text-slate-200"
+            disabled
+            title="Próximamente"
+            className="grid h-7 w-7 place-items-center rounded-md text-slate-600 cursor-not-allowed"
           >
             <Settings2 size={14} />
           </button>
           <button
             type="button"
             title="Cerrar workspace"
+            onClick={() => router.back()}
             className="grid h-7 w-7 place-items-center rounded-md hover:bg-rose-400/10 hover:text-rose-300"
           >
             <X size={14} />

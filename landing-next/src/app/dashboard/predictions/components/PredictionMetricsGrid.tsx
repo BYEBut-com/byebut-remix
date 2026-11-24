@@ -31,7 +31,7 @@ export default function PredictionMetricsGrid({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <MetricCard
-        title="Accuracy General"
+        title="Precisión general"
         value={getFormatValue(metrics?.prediction_accuracy_pct)}
         icon={Target}
         status={
@@ -42,14 +42,14 @@ export default function PredictionMetricsGrid({
         subtitle={hasSufficientData ? 'Predicciones validadas' : 'Muestras insuficientes (<5)'}
       />
       <MetricCard
-        title="Accuracy Costos"
+        title="Precisión de costos"
         value={getFormatValue(metrics?.cost_estimate_accuracy_pct)}
         icon={DollarSign}
         status="healthy"
         subtitle={hasSufficientData ? 'Estimación presupuestaria' : 'Muestras insuficientes (<5)'}
       />
       <MetricCard
-        title="Accuracy Tiempo"
+        title="Precisión de tiempos"
         value={getFormatValue(metrics?.time_estimate_accuracy_pct)}
         icon={Clock}
         status="healthy"
@@ -58,7 +58,7 @@ export default function PredictionMetricsGrid({
         }
       />
       <MetricCard
-        title="Accuracy Impacto"
+        title="Precisión de impacto"
         value={getFormatValue(metrics?.impact_estimate_accuracy_pct)}
         icon={TrendingUp}
         status="healthy"

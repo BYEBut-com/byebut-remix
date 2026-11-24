@@ -20,7 +20,7 @@ import { Leaf, RefreshCw, AlertCircle, BarChart3, FileCheck2, BookOpen } from 'l
 type Tab = 'overview' | 'certificates' | 'standards';
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: 'overview', label: 'Overview', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'overview', label: 'Resumen', icon: <BarChart3 className="w-4 h-4" /> },
   { id: 'certificates', label: 'Certificados', icon: <FileCheck2 className="w-4 h-4" /> },
   { id: 'standards', label: 'Estándares', icon: <BookOpen className="w-4 h-4" /> },
 ];

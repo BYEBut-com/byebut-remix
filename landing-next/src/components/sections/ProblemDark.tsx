@@ -59,7 +59,7 @@ export function ProblemDark() {
     <section
       id="problema"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 bg-[#050811] text-white overflow-hidden border-t border-white/5"
+      className="relative py-24 sm:py-32 bg-transparent text-white overflow-hidden border-t border-white/5"
     >
       {/* Ambient red-ish glow sutil — tensión, no alarma */}
       <div className="absolute inset-0 pointer-events-none">

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { RefreshCw, ArrowUpRight } from 'lucide-react';
 
 interface CryptoHealthScore {
   sha256_risk_score: number;
@@ -28,26 +30,35 @@ export const AntiBurnsRadarCard: React.FC = () => {
   const [vai, setVai] = useState<ValueAnchorIndex | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    try {
+      const [healthRes, vaiRes] = await Promise.all([
+        fetch('/api/v1/predictions/crypto/health-score', { cache: 'no-store' }).then((r) =>
+          r.ok ? r.json() : null
+        ),
+        fetch('/api/v1/blockchain-l1/vai', { cache: 'no-store' }).then((r) =>
+          r.ok ? r.json() : null
+        ),
+      ]);
+      if (healthRes) setHealthScore(healthRes);
+      if (vaiRes) setVai(vaiRes);
+      setUnavailable(!healthRes && !vaiRes);
+    } catch (err) {
+      console.error('Failed to load Anti-Burns Radar data:', err);
+      setUnavailable(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [healthRes, vaiRes] = await Promise.all([
-          fetch('/api/v1/predictions/crypto/health-score').then((r) => (r.ok ? r.json() : null)),
-          fetch('/api/v1/blockchain-l1/vai').then((r) => (r.ok ? r.json() : null)),
-        ]);
-        if (healthRes) setHealthScore(healthRes);
-        if (vaiRes) setVai(vaiRes);
-        if (!healthRes && !vaiRes) setUnavailable(true);
-      } catch (err) {
-        console.error('Failed to load Anti-Burns Radar data:', err);
-        setUnavailable(true);
-      } finally {
-        setLoading(false);
-      }
-    }
     loadData();
-  }, []);
+  }, [loadData]);
 
   return (
     <div className="bg-[#151B2E] border border-white/[0.08] rounded-2xl p-6 text-white shadow-xl shadow-emerald-950/20">
@@ -143,13 +154,37 @@ export const AntiBurnsRadarCard: React.FC = () => {
         </div>
       )}
 
-      <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-slate-500">
+      <div className="mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>
           Respaldo Real: {vai?.token_backing_ratio ?? (vai ? '—' : 'datos no disponibles')}
         </span>
-        <span className="font-mono truncate max-w-[200px]" title={vai?.audit_hash}>
-          Hash: {vai?.audit_hash ? `${vai.audit_hash.slice(0, 16)}...` : 'verificando...'}
-        </span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => loadData(true)}
+            disabled={refreshing || loading}
+            className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 transition-colors disabled:opacity-50"
+            title="Actualizar telemetría"
+          >
+            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
+            Actualizar
+          </button>
+          <Link
+            href="/dashboard/wallet"
+            className="inline-flex items-center gap-1 text-slate-400 hover:text-cyan-400 transition-colors"
+          >
+            Wallet <ArrowUpRight className="h-3 w-3" />
+          </Link>
+          <Link
+            href="/dashboard/esg"
+            className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 transition-colors"
+          >
+            ESG <ArrowUpRight className="h-3 w-3" />
+          </Link>
+          <span className="font-mono truncate max-w-[200px]" title={vai?.audit_hash}>
+            Hash: {vai?.audit_hash ? `${vai.audit_hash.slice(0, 16)}...` : 'verificando...'}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -135,11 +135,19 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
             Analytics y Reportes
           </h3>
           <div className="flex items-center gap-2">
-            <button className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+            <button
+              disabled
+              title="Próximamente"
+              className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+            >
               <Filter className="w-4 h-4" />
               Filtrar
             </button>
-            <button className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+            <button
+              disabled
+              title="Próximamente"
+              className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+            >
               <Plus className="w-4 h-4" />
               Nuevo Reporte
             </button>

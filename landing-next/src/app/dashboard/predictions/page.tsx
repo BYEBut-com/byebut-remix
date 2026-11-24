@@ -12,10 +12,34 @@ import { Brain, RefreshCw, AlertCircle, BarChart3, Target, TrendingUp } from 'lu
 type Tab = 'overview' | 'domains' | 'tuning';
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: 'overview', label: 'Overview', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'overview', label: 'Resumen', icon: <BarChart3 className="w-4 h-4" /> },
   { id: 'domains', label: 'Por Dominio', icon: <Target className="w-4 h-4" /> },
   { id: 'tuning', label: 'Auto-Tuning', icon: <TrendingUp className="w-4 h-4" /> },
 ];
+
+const THRESHOLD_LABELS: Record<string, string> = {
+  confidence_min: 'Confianza mín.',
+  risk_tolerance_max: 'Riesgo máx.',
+  cost_threshold_usd: 'Costo (USD)',
+  latency_budget_ms: 'Latencia (ms)',
+};
+
+function formatThresholdLabel(key: string): string {
+  return (
+    THRESHOLD_LABELS[key] ??
+    key
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+  );
+}
+
+function formatThresholdValue(key: string, value: number): string {
+  if (key.endsWith('_usd')) return `$${value.toLocaleString()}`;
+  if (key.endsWith('_ms')) return `${value.toLocaleString()} ms`;
+  if (value <= 1) return value.toFixed(2);
+  return value.toLocaleString();
+}
 
 export default function PredictionsDashboardPage() {
   const { isAuthenticated } = useAuthStore();
@@ -199,35 +223,15 @@ export default function PredictionsDashboardPage() {
                 Thresholds Aprendidos
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-[#0B0F19] rounded-xl">
-                  <p className="text-sm text-slate-400 mb-1">Confianza</p>
-                  <p className="text-2xl font-bold text-slate-100">
-                    {thresholds.thresholds.confidence_adjustment_factor.toFixed(2)}x
-                  </p>
-                </div>
-                <div className="p-4 bg-[#0B0F19] rounded-xl">
-                  <p className="text-sm text-slate-400 mb-1">Impacto</p>
-                  <p className="text-2xl font-bold text-slate-100">
-                    {thresholds.thresholds.impact_weight_adjustment.toFixed(2)}x
-                  </p>
-                </div>
-                <div className="p-4 bg-[#0B0F19] rounded-xl">
-                  <p className="text-sm text-slate-400 mb-1">Riesgo</p>
-                  <p className="text-2xl font-bold text-slate-100">
-                    {thresholds.thresholds.risk_weight_adjustment.toFixed(2)}x
-                  </p>
-                </div>
-                <div className="p-4 bg-[#0B0F19] rounded-xl">
-                  <p className="text-sm text-slate-400 mb-1">Esfuerzo</p>
-                  <p className="text-2xl font-bold text-slate-100">
-                    {thresholds.thresholds.effort_weight_adjustment.toFixed(2)}x
-                  </p>
-                </div>
+                {Object.entries(thresholds.thresholds).map(([key, value]) => (
+                  <div key={key} className="p-4 bg-[#0B0F19] rounded-xl">
+                    <p className="text-sm text-slate-400 mb-1">{formatThresholdLabel(key)}</p>
+                    <p className="text-2xl font-bold text-slate-100">
+                      {formatThresholdValue(key, value)}
+                    </p>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-slate-500 mt-4">
-                Última actualización:{' '}
-                {new Date(thresholds.thresholds.last_updated).toLocaleString()}
-              </p>
             </div>
           )}
         </div>

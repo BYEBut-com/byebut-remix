@@ -14,11 +14,14 @@ interface SentryStatusData {
 interface SecuritySentryBadgeProps {
   onStatusChange?: (isArmed: boolean) => void;
   className?: string;
+  /** Icon-only variant: shield dot that opens the details dropdown (with kill-switch inside). */
+  compact?: boolean;
 }
 
 export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
   onStatusChange,
   className = '',
+  compact = false,
 }) => {
   const [status, setStatus] = useState<SentryStatusData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -88,58 +91,83 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
 
   const isArmed = status ? status.is_armed : true;
 
+  const statusDot = (
+    <span className="relative flex h-2.5 w-2.5">
+      {isArmed ? (
+        <>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </>
+      ) : (
+        <>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+        </>
+      )}
+    </span>
+  );
+
   return (
-    <div className={`relative inline-flex items-center gap-2 ${className}`}>
-      {/* Badge Button */}
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 shadow-inner backdrop-blur-md">
+    <div className={`relative inline-flex items-center ${compact ? '' : 'gap-2'} ${className}`}>
+      {compact ? (
         <button
           onClick={() => setShowDetails(!showDetails)}
-          className="flex items-center gap-2 text-xs font-mono tracking-wider transition-colors hover:text-white"
-          title="Ver detalles de seguridad del Centinela"
-        >
-          <span className="relative flex h-2.5 w-2.5">
-            {isArmed ? (
-              <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </>
-            ) : (
-              <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
-              </>
-            )}
-          </span>
-          <span className={isArmed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-bold'}>
-            {isArmed ? 'SENTRY: ARMED' : 'KILL-SWITCH: FROZEN'}
-          </span>
-          {status && status.blocked_attempts_count > 0 && (
-            <span className="px-1.5 py-0.2 text-[10px] rounded bg-rose-500/20 text-rose-300 font-sans border border-rose-500/30">
-              {status.blocked_attempts_count} bloqueos
-            </span>
-          )}
-        </button>
-
-        <span className="h-4 w-[1px] bg-slate-700 mx-0.5" />
-
-        {/* Action Toggle */}
-        <button
-          onClick={toggleKillSwitch}
-          disabled={loading}
-          className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all duration-200 shadow-sm ${
-            isArmed
-              ? 'bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 hover:border-rose-600 active:scale-95'
-              : 'bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/60 hover:border-emerald-600 active:scale-95'
+          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
+            showDetails
+              ? 'bg-slate-800 text-white'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
           }`}
           title={
             isArmed
-              ? 'Congelar persistencia y mutaciones en disco'
-              : 'Reactivar operaciones seguras'
+              ? 'Security Sentry: armado — click para detalles y kill-switch'
+              : 'KILL-SWITCH activo — click para detalles'
           }
+          aria-label="Security Sentry"
         >
-          {loading ? '...' : isArmed ? '🛑 KILL-SWITCH' : '🛡️ REACTIVAR'}
+          {statusDot}
         </button>
-      </div>
+      ) : (
+        /* Badge Button */
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 shadow-inner backdrop-blur-md">
+          <button
+            onClick={() => setShowDetails(!showDetails)}
+            className="flex items-center gap-2 text-xs font-mono tracking-wider transition-colors hover:text-white"
+            title="Ver detalles de seguridad del Centinela"
+          >
+            {statusDot}
+            <span
+              className={isArmed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-bold'}
+            >
+              {isArmed ? 'SENTRY: ARMED' : 'KILL-SWITCH: FROZEN'}
+            </span>
+            {status && status.blocked_attempts_count > 0 && (
+              <span className="px-1.5 py-0.2 text-[10px] rounded bg-rose-500/20 text-rose-300 font-sans border border-rose-500/30">
+                {status.blocked_attempts_count} bloqueos
+              </span>
+            )}
+          </button>
+
+          <span className="h-4 w-[1px] bg-slate-700 mx-0.5" />
+
+          {/* Action Toggle */}
+          <button
+            onClick={toggleKillSwitch}
+            disabled={loading}
+            className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all duration-200 shadow-sm ${
+              isArmed
+                ? 'bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 hover:border-rose-600 active:scale-95'
+                : 'bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/60 hover:border-emerald-600 active:scale-95'
+            }`}
+            title={
+              isArmed
+                ? 'Congelar persistencia y mutaciones en disco'
+                : 'Reactivar operaciones seguras'
+            }
+          >
+            {loading ? '...' : isArmed ? '🛑 KILL-SWITCH' : '🛡️ REACTIVAR'}
+          </button>
+        </div>
+      )}
 
       {/* Details Dropdown Modal */}
       {showDetails && (
@@ -161,6 +189,20 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
             Centinela local soberano en Rust (<code className="text-cyan-400">:8080</code>).
             Previene escrituras no autorizadas y congela el sistema ante anomalías.
           </p>
+
+          {compact && (
+            <button
+              onClick={toggleKillSwitch}
+              disabled={loading}
+              className={`w-full mb-3 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-200 border ${
+                isArmed
+                  ? 'bg-rose-950/70 hover:bg-rose-900 text-rose-300 border-rose-800/60'
+                  : 'bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border-emerald-800/60'
+              }`}
+            >
+              {loading ? '...' : isArmed ? '🛑 ACTIVAR KILL-SWITCH' : '🛡️ REACTIVAR SENTRY'}
+            </button>
+          )}
 
           <div className="space-y-2 mb-3 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/60 font-mono text-[10px]">
             <div className="flex justify-between">

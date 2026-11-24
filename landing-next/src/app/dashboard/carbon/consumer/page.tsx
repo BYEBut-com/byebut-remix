@@ -110,10 +110,10 @@ function CarbonDashboardContent() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
             <Leaf className="h-8 w-8 text-green-600" />
-            Carbon Dashboard
+            Carbono
           </h1>
           <p className="text-muted-foreground mt-1">
-            Track your environmental impact and carbon footprint
+            Seguimiento de tu impacto ambiental y huella de carbono
           </p>
         </div>
 
@@ -123,10 +123,10 @@ function CarbonDashboardContent() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="daily">Daily</SelectItem>
-            <SelectItem value="weekly">Weekly</SelectItem>
-            <SelectItem value="monthly">Monthly</SelectItem>
-            <SelectItem value="yearly">Yearly</SelectItem>
+            <SelectItem value="daily">Diario</SelectItem>
+            <SelectItem value="weekly">Semanal</SelectItem>
+            <SelectItem value="monthly">Mensual</SelectItem>
+            <SelectItem value="yearly">Anual</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -166,16 +166,16 @@ function CarbonDashboardContent() {
         <CardContent className="pt-6">
           <div className="space-y-2">
             <h3 className="font-semibold text-blue-900 dark:text-blue-100">
-              About Carbon Tracking
+              Sobre el seguimiento de carbono
             </h3>
             <p className="text-sm text-blue-800 dark:text-blue-200">
-              ByeBut tracks CO₂ saved through efficient device usage. When you reduce screen time,
-              optimize brightness, or enable power-saving modes, we calculate the environmental
-              impact compared to average usage. Every kilogram of CO₂ saved is equivalent to
-              planting trees and reducing your carbon footprint.
+              ByeBut calcula el CO₂ ahorrado a partir del uso eficiente de tus dispositivos: menos
+              tiempo de pantalla, brillo optimizado y modos de ahorro comparados contra el uso
+              promedio. Cada kilo de CO₂ evitado equivale a plantar árboles y reducir tu huella de
+              carbono.
             </p>
             <p className="text-xs text-blue-700 dark:text-blue-300 pt-2">
-              Learn more about our carbon calculation methodology →
+              Conocé nuestra metodología de cálculo de carbono →
             </p>
           </div>
         </CardContent>

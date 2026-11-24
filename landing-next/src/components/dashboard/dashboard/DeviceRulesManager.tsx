@@ -9,7 +9,7 @@
  * - Priority-based rule execution
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import {
   Settings,
   Clock,
@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   Loader2,
   AlertCircle,
+  GripVertical,
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 
@@ -72,6 +73,9 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
   const [expandedRule, setExpandedRule] = useState<string | null>(null);
   const [devices, setDevices] = useState<DeviceOption[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(initialDeviceId);
+  const [draggedRuleId, setDraggedRuleId] = useState<string | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [reordering, setReordering] = useState(false);
 
   // Sin deviceId: cargar dispositivos del usuario para elegir
   useEffect(() => {
@@ -153,6 +157,55 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
     }
   };
 
+  // Reordenar reglas por prioridad vía drag & drop.
+  // El orden visual es descendente por `priority`; al soltar se reasignan
+  // prioridades secuenciales y se persisten con PUT /api/v1/device-rules/:id.
+  const sortedRules = [...rules].sort((a, b) => b.priority - a.priority);
+
+  const handleReorder = async (draggedId: string, targetIndex: number) => {
+    const ordered = [...sortedRules];
+    const fromIndex = ordered.findIndex((r) => r.id === draggedId);
+    if (fromIndex === -1 || fromIndex === targetIndex || reordering) return;
+
+    const [moved] = ordered.splice(fromIndex, 1);
+    ordered.splice(targetIndex, 0, moved);
+
+    // Reasignar prioridades: la primera regla tiene la mayor prioridad
+    const reordered = ordered.map((rule, index) => ({
+      ...rule,
+      priority: ordered.length - index,
+    }));
+    const previous = rules;
+    setRules(reordered); // update optimista
+    setReordering(true);
+
+    try {
+      const previousById = new Map(previous.map((r) => [r.id, r.priority]));
+      const changed = reordered.filter((r) => previousById.get(r.id) !== r.priority);
+      const results = await Promise.all(
+        changed.map((r) =>
+          authenticatedFetch(`/api/v1/device-rules/${r.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ priority: r.priority }),
+          })
+        )
+      );
+      if (results.some((res) => !res.ok)) {
+        throw new Error('Failed to update priorities');
+      }
+      await loadRules();
+    } catch (err) {
+      console.error('Error reordering device rules:', err);
+      setRules(previous); // rollback
+      alert('Error al reordenar las reglas');
+    } finally {
+      setReordering(false);
+      setDraggedRuleId(null);
+      setDropIndex(null);
+    }
+  };
+
   const getRuleTypeIcon = (type: string) => {
     return RULE_TYPES.find((t) => t.id === type)?.icon || Settings;
   };
@@ -169,7 +222,11 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
             <Settings className="w-5 h-5" />
             Reglas de Dispositivo
           </h3>
-          <button className="bg-white/10 hover:bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+          <button
+            disabled
+            title="Próximamente"
+            className="bg-white/10 hover:bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+          >
             <Plus className="w-4 h-4" />
             Nueva Regla
           </button>
@@ -211,19 +268,69 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
             <p>No hay reglas configuradas</p>
           </div>
         ) : (
-          rules
-            .sort((a, b) => b.priority - a.priority)
-            .map((rule) => (
-              <RuleCard
-                key={rule.id}
-                rule={rule}
-                isExpanded={expandedRule === rule.id}
-                onToggle={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
-                onEdit={() => {}}
-                onDelete={() => handleDeleteRule(rule.id)}
-                onToggleActive={() => handleToggleActive(rule.id, rule.is_active)}
-              />
-            ))
+          sortedRules.map((rule, index) => (
+            <div key={rule.id}>
+              {dropIndex === index && (
+                <div className="h-0.5 rounded bg-blue-400 mb-1" aria-hidden="true" />
+              )}
+              <div
+                draggable
+                onDragStart={(e) => {
+                  setDraggedRuleId(rule.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', rule.id);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dropIndex !== index) setDropIndex(index);
+                }}
+                onDragLeave={() => {
+                  if (dropIndex === index) setDropIndex(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (draggedRuleId) void handleReorder(draggedRuleId, index);
+                }}
+                onDragEnd={() => {
+                  setDraggedRuleId(null);
+                  setDropIndex(null);
+                }}
+                className={`rounded-xl transition-opacity ${
+                  draggedRuleId === rule.id ? 'opacity-40' : ''
+                } ${reordering ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'}`}
+                title="Arrastrar para cambiar la prioridad"
+              >
+                <RuleCard
+                  rule={rule}
+                  leading={<GripVertical className="w-4 h-4 text-slate-600 shrink-0" />}
+                  isExpanded={expandedRule === rule.id}
+                  onToggle={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
+                  onEdit={() => {}}
+                  onDelete={() => handleDeleteRule(rule.id)}
+                  onToggleActive={() => handleToggleActive(rule.id, rule.is_active)}
+                />
+              </div>
+              {dropIndex === index + 1 && (
+                <div className="h-0.5 rounded bg-blue-400 mt-1" aria-hidden="true" />
+              )}
+            </div>
+          ))
+        )}
+        {sortedRules.length > 0 && (
+          <div
+            className="h-2"
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              if (dropIndex !== sortedRules.length) setDropIndex(sortedRules.length);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (draggedRuleId) void handleReorder(draggedRuleId, sortedRules.length);
+            }}
+          />
         )}
       </div>
     </div>
@@ -232,6 +339,7 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
 
 function RuleCard({
   rule,
+  leading,
   isExpanded,
   onToggle,
   onEdit,
@@ -239,6 +347,7 @@ function RuleCard({
   onToggleActive,
 }: {
   rule: DeviceRule;
+  leading?: ReactNode;
   isExpanded: boolean;
   onToggle: () => void;
   onEdit: () => void;
@@ -255,6 +364,7 @@ function RuleCard({
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
+            {leading}
             <div
               className={`w-10 h-10 rounded-lg ${RULE_COLOR_STYLES[color]?.bg ?? RULE_COLOR_STYLES.gray.bg} flex items-center justify-center`}
             >

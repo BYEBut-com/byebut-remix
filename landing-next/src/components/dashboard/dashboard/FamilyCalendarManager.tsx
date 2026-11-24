@@ -137,13 +137,13 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
         {/* Calendar Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-white/10 rounded-lg">
+            <button disabled title="Próximamente" className="p-2 hover:bg-white/10 rounded-lg">
               <Clock className="w-5 h-5 text-slate-400" />
             </button>
             <h4 className="text-lg font-semibold text-white">
               {selectedDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
             </h4>
-            <button className="p-2 hover:bg-white/10 rounded-lg">
+            <button disabled title="Próximamente" className="p-2 hover:bg-white/10 rounded-lg">
               <Clock className="w-5 h-5 text-slate-400" />
             </button>
           </div>

@@ -298,7 +298,11 @@ export default function FullStackPanel() {
                     </div>
                   </div>
                 </div>
-                <button className="mt-4 bg-green-700 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="mt-4 bg-green-700/50 text-white/70 px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 cursor-not-allowed"
+                >
                   <Download size={16} />
                   Download ZIP
                 </button>

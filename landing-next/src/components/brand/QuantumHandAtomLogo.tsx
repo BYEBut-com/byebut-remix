@@ -74,7 +74,7 @@ export function QuantumHandAtomLogo({
 /**
  * Pure SVG Fallback representing the minimal line-art hand & quantum atom
  */
-function VectorHandAtom({ size }: { size: number }) {
+export function VectorHandAtom({ size }: { size: number }) {
   const idSuffix = React.useId().replace(/:/g, '');
 
   return (

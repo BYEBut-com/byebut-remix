@@ -291,6 +291,8 @@ interface ChatBuildPanelProps {
   /** Called when "switch to standard chat" is clicked */
   onSwitchToChat?: () => void;
   className?: string;
+  /** Embedded inside ByeButAgentConsole: slim header bar instead of full panel chrome. */
+  embedded?: boolean;
 }
 
 const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ?? 'http://localhost:8080';
@@ -301,6 +303,7 @@ export function ChatBuildPanel({
   onMessageSent,
   onSwitchToChat,
   className = '',
+  embedded = false,
 }: ChatBuildPanelProps) {
   const [messages, setMessages] = useState<BuildMessage[]>([]);
   const [input, setInput] = useState('');
@@ -451,38 +454,58 @@ export function ChatBuildPanel({
     },
   ];
 
+  const templateSelector = (
+    <select
+      value={template}
+      onChange={(e) => setTemplate(e.target.value as typeof template)}
+      className="text-[10px] bg-white/5 border border-white/10 rounded-md px-1.5 py-0.5 text-slate-400 hover:bg-white/10 transition-colors cursor-pointer"
+      title="Template del proyecto generado"
+    >
+      <option value="nextjs">Next.js 16</option>
+      <option value="react">React + Vite</option>
+      <option value="landing">Landing Page</option>
+    </select>
+  );
+
   return (
-    <div className={`flex flex-col h-full bg-[#0B0F19] text-slate-100 ${className}`}>
+    <div className={`flex flex-col h-full bg-transparent text-slate-100 ${className}`}>
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
-          <span className="text-sm font-semibold text-slate-200">Build Mode</span>
-          <span className="text-[10px] bg-violet-500/20 text-violet-400 border border-violet-500/30 rounded-full px-2 py-0.5">
-            ✨ Unicorn
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Template selector */}
-          <select
-            value={template}
-            onChange={(e) => setTemplate(e.target.value as typeof template)}
-            className="text-xs bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-slate-300 hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <option value="nextjs">Next.js 16</option>
-            <option value="react">React + Vite</option>
-            <option value="landing">Landing Page</option>
-          </select>
+      {embedded ? (
+        <div className="flex items-center gap-2 px-3 h-8 border-b border-white/5 flex-shrink-0">
+          <span className="text-[11px] font-semibold text-violet-300">🏗️ Build</span>
+          {templateSelector}
+          <div className="flex-1" />
           {onSwitchToChat && (
             <button
               onClick={onSwitchToChat}
-              className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+              className="text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
             >
-              Modo Chat →
+              Chat →
             </button>
           )}
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+            <span className="text-sm font-semibold text-slate-200">Build Mode</span>
+            <span className="text-[10px] bg-violet-500/20 text-violet-400 border border-violet-500/30 rounded-full px-2 py-0.5">
+              ✨ Unicorn
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {templateSelector}
+            {onSwitchToChat && (
+              <button
+                onClick={onSwitchToChat}
+                className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+              >
+                Modo Chat →
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── AI Chips Toolbar ── */}
       {currentChips.length > 0 && (
@@ -492,7 +515,7 @@ export function ChatBuildPanel({
       )}
 
       {/* ── Messages ── */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 scroll-smooth">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4 scroll-smooth">
         {/* Empty state */}
         {messages.length === 0 && (
           <div className="space-y-6 py-4">
@@ -708,9 +731,6 @@ export function ChatBuildPanel({
             )}
           </button>
         </div>
-        <p className="text-[10px] text-slate-600 mt-1.5 text-center">
-          Build Mode · Rust Sidecar → <code className="font-mono">/api/v1/agent/chat-build</code>
-        </p>
       </div>
     </div>
   );

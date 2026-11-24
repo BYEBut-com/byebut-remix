@@ -18,7 +18,7 @@ interface FooterPremiumProps {
 
 export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
   return (
-    <footer className="bg-[#03060C] text-white relative overflow-hidden border-t border-white/5">
+    <footer className="bg-transparent text-white relative overflow-hidden border-t border-white/5">
       {/* Subtle top ambient glow line */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
 
@@ -52,7 +52,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   placeholder="tu@email.com"
                   className="bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                 />
-                <button className="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 px-4 py-2 rounded text-sm font-medium transition-colors">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="bg-emerald-500/20 text-emerald-400/60 px-4 py-2 rounded text-sm font-medium transition-colors cursor-not-allowed"
+                >
                   Suscribir
                 </button>
               </div>

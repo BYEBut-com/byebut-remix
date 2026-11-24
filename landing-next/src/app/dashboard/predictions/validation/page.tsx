@@ -168,8 +168,8 @@ export default function PredictionValidationPage() {
   if (!isMounted || loading) {
     return (
       <div className="space-y-6">
-        <div className="h-40 bg-slate-100 rounded-3xl animate-pulse" />
-        <div className="h-64 bg-slate-100 rounded-2xl animate-pulse" />
+        <div className="h-40 bg-white/[0.08] rounded-3xl animate-pulse" />
+        <div className="h-64 bg-white/[0.08] rounded-2xl animate-pulse" />
       </div>
     );
   }
@@ -264,7 +264,9 @@ export default function PredictionValidationPage() {
             )}
             <div>
               <p className="text-sm text-slate-400">Estado</p>
-              <p className="font-bold text-slate-100 capitalize">{status.status}</p>
+              <p className="font-bold text-slate-100">
+                {status.status === 'operational' ? 'Operativo' : status.status}
+              </p>
             </div>
           </div>
           <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5 flex items-center gap-4">
@@ -281,7 +283,7 @@ export default function PredictionValidationPage() {
             <p className="text-2xl font-bold text-slate-100">{status.predictors_tracked}</p>
           </div>
           <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5">
-            <p className="text-sm text-slate-400 mb-1">Pendientes de actualizer</p>
+            <p className="text-sm text-slate-400 mb-1">Pendientes de actualización</p>
             <p className="text-2xl font-bold text-slate-100">{status.pending_actualizations}</p>
           </div>
         </div>
@@ -294,7 +296,7 @@ export default function PredictionValidationPage() {
             <div className="flex items-center gap-3">
               <TrendingDown className="w-6 h-6 text-violet-600" />
               <div>
-                <h2 className="text-lg font-semibold">Calibration Monitor</h2>
+                <h2 className="text-lg font-semibold">Monitor de calibración</h2>
                 <p className="text-sm text-slate-500">
                   Ejemplos de calibración ingestados al dataset canónico por el loop de evolución
                 </p>

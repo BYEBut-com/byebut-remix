@@ -56,7 +56,7 @@ declare global {
   }
 }
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import { VoiceWaveVisualizer } from './VoiceWaveVisualizer';
 import { AgentActionCard } from './AgentActionCard';
 import { CodeInspectionPanel } from './CodeInspectionPanel';
@@ -64,6 +64,7 @@ import { SecuritySentryBadge } from './SecuritySentryBadge';
 import { useSpeechVoices } from '@/hooks/useSpeechVoices';
 import { ActionsPopover } from './ActionsPopover';
 import { ChatBuildPanel } from './ChatBuildPanel';
+import { VectorHandAtom } from '@/components/brand/QuantumHandAtomLogo';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -465,8 +466,8 @@ function SimpleMarkdown({ text }: { text: string }) {
 function TokenBadge({ metering }: { metering: TokenMetering }) {
   return (
     <div className="flex items-center gap-2 mt-2 flex-wrap">
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-900/40 text-emerald-400 border border-emerald-800/50">
-        🦀 {metering.engine_source}
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-900/40 text-emerald-400 border border-emerald-800/50 inline-flex items-center gap-1">
+        <VectorHandAtom size={10} /> {metering.engine_source}
       </span>
       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
         {metering.total_tokens} tokens ahorrados
@@ -501,11 +502,11 @@ function MessageBubble({
 
   return (
     <div
-      className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'} premium-message-appear`}
+      className={`flex gap-2 ${isUser ? 'flex-row-reverse' : 'flex-row'} premium-message-appear`}
     >
       {/* Avatar con glow premium */}
       <div
-        className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold relative"
+        className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold relative"
         style={{
           background: isUser
             ? 'linear-gradient(135deg, #1A5F1A, #10B981)'
@@ -514,7 +515,7 @@ function MessageBubble({
           boxShadow: isUser ? '0 0 15px #10B98130' : '0 0 15px #C9A22730',
         }}
       >
-        {isUser ? '👤' : '🦀'}
+        {isUser ? '👤' : <VectorHandAtom size={14} />}
         {/* Inner glow ring */}
         <div
           className="absolute inset-0 rounded-full pointer-events-none"
@@ -529,7 +530,7 @@ function MessageBubble({
         className={`flex-1 max-w-[80% ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}
       >
         <div
-          className="rounded-2xl px-4 py-3 relative overflow-hidden"
+          className="rounded-2xl px-3 py-2 relative overflow-hidden"
           style={{
             background: isUser
               ? 'linear-gradient(135deg, rgba(26, 95, 26, 0.4), rgba(16, 185, 129, 0.2))'
@@ -602,7 +603,7 @@ function MessageBubble({
 }
 
 // ─── Main Console ─────────────────────────────────────────────────────────────
-export function ByeButAgentConsole() {
+export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode }) {
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -643,11 +644,13 @@ export function ByeButAgentConsole() {
   const [llmStatus, setLlmStatus] = useState<'active' | 'fallback'>('fallback');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [isActionsPopoverOpen, setIsActionsPopoverOpen] = useState(false);
+  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const actionsButtonRef = useRef<HTMLButtonElement>(null);
+  const headerMenuRef = useRef<HTMLDivElement>(null);
   const voiceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -691,6 +694,18 @@ export function ByeButAgentConsole() {
       // Cleanup if WebSocket is re-enabled
     };
   }, []);
+
+  // Close header overflow menu on outside click
+  useEffect(() => {
+    if (!isHeaderMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
+        setIsHeaderMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [isHeaderMenuOpen]);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -1921,15 +1936,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       className="flex flex-col h-full min-h-0 overflow-hidden relative"
       style={{
         background: 'linear-gradient(160deg, #0D1117 0%, #0a0f1a 60%, #0D1117 100%)',
-        borderRadius: '16px',
-        border: '1px solid #21262D',
         minHeight: 0,
-        boxShadow: '0 0 40px rgba(16, 185, 129, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.03)',
       }}
     >
       {/* ── Header ── */}
       <header
-        className="h-12 shrink-0 flex items-center gap-2 px-3 overflow-hidden relative"
+        className="h-10 shrink-0 flex items-center gap-1.5 px-2 overflow-hidden relative"
         style={{
           background: 'linear-gradient(90deg, #0D1117 0%, #161B22 50%, #0D1117 100%)',
           borderBottom: '1px solid #21262D',
@@ -1943,17 +1955,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)',
           }}
         />
-        {/* Logo - icon only with premium glow */}
+        {/* Logo - ByeBut hand mark */}
         <div className="shrink-0 relative">
           <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0 relative"
+            className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 relative overflow-hidden"
             style={{
-              background: 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: '0 0 20px #10B98140, 0 0 40px #10B98120',
-              animation: 'logo-pulse 3s ease-in-out infinite',
+              background: 'linear-gradient(135deg, #0D1117, #161B22)',
+              border: '1px solid #C9A22740',
             }}
           >
-            🦀
+            <VectorHandAtom size={18} />
           </div>
           {/* Inner glow ring */}
           <div
@@ -1983,6 +1994,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           />
         </div>
 
+        <span className="text-[11px] font-semibold text-slate-300 truncate shrink-0">Agente</span>
+
         {/* Actions button with badge - premium */}
         <button
           ref={actionsButtonRef}
@@ -2010,9 +2023,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           )}
         </button>
 
-        {/* Security Sentry - icon only */}
+        {/* Security Sentry - compact icon, details + kill-switch in dropdown */}
         <div className="shrink-0" title="Security Sentry">
-          <SecuritySentryBadge onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)} />
+          <SecuritySentryBadge
+            compact
+            onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)}
+          />
         </div>
 
         {/* Working status - icon only */}
@@ -2026,111 +2042,94 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           </div>
         )}
 
-        {/* Unicorn Plan: Build Mode Toggle - Premium */}
+        {/* Unicorn Plan: Build Mode Toggle - icon only */}
         <button
           onClick={() => setIsBuildMode(!isBuildMode)}
-          className="px-2 py-1 rounded-lg text-[10px] font-semibold premium-button-hover shrink-0 flex items-center gap-1 border relative overflow-hidden"
-          style={{
-            background: isBuildMode
-              ? 'linear-gradient(135deg, #7C3AED50, #6366F130)'
-              : 'linear-gradient(135deg, #21262D, #1A1F29)',
-            borderColor: isBuildMode ? '#8B5CF6' : '#30363D',
-            color: isBuildMode ? '#C4B5FD' : '#8B949E',
-            boxShadow: isBuildMode ? '0 0 20px #8B5CF640, 0 0 40px #8B5CF620' : 'none',
-          }}
+          className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors shrink-0 ${
+            isBuildMode
+              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/50'
+              : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+          }`}
           title={
             isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'
           }
         >
-          {/* Shimmer effect */}
-          {isBuildMode && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.2), transparent)',
-                backgroundSize: '200% 100%',
-                animation: 'shimmer 2s infinite',
-              }}
-            />
-          )}
-          <span className="relative z-10">🏗️</span>
-          <span className="relative z-10">{isBuildMode ? 'Build Mode ON' : 'Build Mode'}</span>
+          <span>{isBuildMode ? '💬' : '🏗️'}</span>
         </button>
 
         {/* Spacer */}
         <div className="flex-1 min-w-0" />
 
-        {/* TTS toggle - premium */}
-        <button
-          onClick={() => {
-            if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
-              window.speechSynthesis.cancel();
-              setIsSpeaking(false);
-            }
-            setIsTtsEnabled(!isTtsEnabled);
-          }}
-          title={isTtsEnabled ? 'Desactivar voz' : 'Activar lectura en voz alta'}
-          className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0 relative overflow-hidden"
-          style={{
-            background: isTtsEnabled
-              ? 'linear-gradient(135deg, #10B98130, #05966920)'
-              : 'linear-gradient(135deg, #21262D, #1A1F29)',
-            border: `1px solid ${isTtsEnabled ? '#10B98160' : '#30363D'}`,
-            color: isTtsEnabled ? '#10B981' : '#8B949E',
-            boxShadow: isTtsEnabled ? '0 0 15px #10B98130' : 'none',
-          }}
-        >
-          {/* Inner glow */}
-          {isTtsEnabled && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                boxShadow: 'inset 0 0 8px rgba(16, 185, 129, 0.3)',
-              }}
-            />
-          )}
-          <span className="relative z-10">{isTtsEnabled ? '🔊' : '🔇'}</span>
-        </button>
-
-        {/* Stop button when speaking - premium pulse */}
-        {isSpeaking && (
+        {/* Overflow menu - secondary actions collapsed */}
+        <div className="relative shrink-0" ref={headerMenuRef}>
           <button
-            onClick={stopSpeech}
-            title="Detener voz (ESC)"
-            className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0 relative overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, #EF444430, #DC262620)',
-              border: '1px solid #EF444460',
-              color: '#EF4444',
-              boxShadow: '0 0 20px #EF444430, 0 0 40px #EF444420',
-              animation: 'glow-border 2s infinite',
-            }}
+            onClick={() => setIsHeaderMenuOpen((v) => !v)}
+            className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors ${
+              isHeaderMenuOpen
+                ? 'bg-slate-800 text-white'
+                : 'text-slate-400 hover:text-white hover:bg-white/5'
+            }`}
+            title="Más opciones"
+            aria-label="Más opciones del agente"
           >
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle at center, rgba(239, 68, 68, 0.2), transparent)',
-              }}
-            />
-            <span className="relative z-10">⏹</span>
+            ⋯
           </button>
-        )}
+          {isHeaderMenuOpen && (
+            <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-slate-700/80 bg-slate-900 shadow-2xl z-50 py-1 overflow-hidden">
+              <button
+                onClick={() => {
+                  if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                    setIsSpeaking(false);
+                  }
+                  setIsTtsEnabled(!isTtsEnabled);
+                }}
+                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5 flex items-center justify-between"
+              >
+                <span>Voz (TTS)</span>
+                <span className={isTtsEnabled ? 'text-emerald-400' : 'text-slate-600'}>
+                  {isTtsEnabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+              {isSpeaking && (
+                <button
+                  onClick={() => {
+                    stopSpeech();
+                    setIsHeaderMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-[11px] text-rose-300 hover:bg-white/5"
+                >
+                  ⏹ Detener voz
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setShowStats((v) => !v);
+                  setIsHeaderMenuOpen(false);
+                }}
+                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5 flex items-center justify-between"
+              >
+                <span>Estadísticas</span>
+                <span className={showStats ? 'text-emerald-400' : 'text-slate-600'}>
+                  {showStats ? 'ON' : 'OFF'}
+                </span>
+              </button>
+              <div className="my-1 border-t border-slate-800" />
+              <button
+                onClick={() => {
+                  clearConversation();
+                  setIsHeaderMenuOpen(false);
+                }}
+                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5"
+              >
+                🗑️ Limpiar conversación
+              </button>
+            </div>
+          )}
+        </div>
 
-        {/* Clear button - premium */}
-        <button
-          onClick={clearConversation}
-          title="Limpiar conversación"
-          className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0"
-          style={{
-            background: 'linear-gradient(135deg, #21262D, #1A1F29)',
-            border: '1px solid #30363D',
-            color: '#8B949E',
-          }}
-        >
-          🗑️
-        </button>
+        {/* IDE window controls (compact / maximize / close) injected by parent */}
+        {headerExtras}
       </header>
 
       {/* Actions Popover */}
@@ -2403,6 +2402,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             userTier={userTier}
             onSwitchToChat={() => setIsBuildMode(false)}
             className="h-full"
+            embedded
           />
         </div>
       ) : (
@@ -2410,7 +2410,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           {/* ── Messages ── */}
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 space-y-5 custom-scrollbar"
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-3 custom-scrollbar"
             style={{ scrollBehavior: 'smooth' }}
           >
             {messages.map((msg) => (
@@ -2421,14 +2421,14 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             {isLoading && (
               <div className="flex gap-3 premium-message-appear">
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 relative"
+                  className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 relative overflow-hidden"
                   style={{
                     background: 'linear-gradient(135deg, #0D1117, #161B22)',
                     border: '1px solid #C9A22740',
                     boxShadow: '0 0 15px #C9A22730',
                   }}
                 >
-                  🦀
+                  <VectorHandAtom size={16} />
                   {/* Inner glow ring */}
                   <div
                     className="absolute inset-0 rounded-full pointer-events-none"
@@ -2498,215 +2498,213 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
-      {/* ── Input area - Premium ── */}
-      <div
-        className="shrink-0 px-3 py-3 relative overflow-hidden"
-        style={{
-          borderTop: '1px solid #21262D',
-          background: 'linear-gradient(180deg, rgba(13, 17, 23, 0.5), rgba(10, 15, 26, 0.8))',
-        }}
-      >
-        {/* Ambient glow effect */}
+      {/* ── Input area - Premium (hidden in Build Mode: ChatBuildPanel has its own) ── */}
+      {!isBuildMode && (
         <div
-          className="absolute inset-0 pointer-events-none"
+          className="shrink-0 px-3 py-2 relative overflow-hidden"
           style={{
-            background:
-              'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)',
-          }}
-        />
-
-        {/* Voice error banner - premium */}
-        {voiceState === 'error_permission' && (
-          <div
-            className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, #F59E0B30, #D9770620)',
-              border: '1px solid #F59E0B40',
-              color: '#F59E0B',
-              boxShadow: '0 0 15px rgba(245, 158, 11, 0.2)',
-            }}
-          >
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
-              }}
-            />
-            <span className="relative z-10">
-              ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
-            </span>
-          </div>
-        )}
-
-        <div
-          className="flex items-end gap-3 rounded-2xl px-4 py-3 relative z-10"
-          style={{
-            background: 'linear-gradient(135deg, #161B22, #0D1117)',
-            border: `1px solid ${isListening ? '#10B98160' : '#30363D'}`,
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            boxShadow: isListening
-              ? '0 0 30px rgba(16, 185, 129, 0.3), 0 0 60px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.2)'
-              : '0 4px 20px rgba(0, 0, 0, 0.3)',
+            borderTop: '1px solid #21262D',
+            background: 'linear-gradient(180deg, rgba(13, 17, 23, 0.5), rgba(10, 15, 26, 0.8))',
           }}
         >
-          {/* Waveform or text indicator */}
-          <div className="flex-shrink-0 flex items-center" style={{ minWidth: 80 }}>
-            {isListening ? (
-              <VoiceWaveVisualizer isActive={true} />
-            ) : (
-              <VoiceWaveVisualizer isActive={false} />
-            )}
-          </div>
-
-          {/* Textarea */}
-          <textarea
-            ref={inputRef}
-            id="agent-chat-input"
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              isListening
-                ? 'Escuchando… (podés editar la transcripción)'
-                : 'Escribí o hablá con el agente ByeBut…'
-            }
-            disabled={isLoading}
-            className="flex-1 bg-transparent text-slate-200 text-sm placeholder-slate-600 resize-none outline-none"
-            style={{ maxHeight: 120, overflowY: 'auto' }}
+          {/* Ambient glow effect */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)',
+            }}
           />
 
-          {/* File upload button - premium */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            id="file-upload-input"
-            style={{ display: 'none' }}
-            onChange={handleFileUpload}
-            accept="image/*,.pdf,.doc,.docx,.txt,.md"
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isLoading || isUploading}
-            title="Subir archivo o imagen"
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, #3B82F6, #6366F1)',
-              boxShadow: '0 0 15px rgba(59, 130, 246, 0.4), 0 0 30px rgba(59, 130, 246, 0.2)',
-            }}
-          >
-            {/* Inner glow */}
+          {/* Voice error banner - premium */}
+          {voiceState === 'error_permission' && (
             <div
-              className="absolute inset-0 rounded-full pointer-events-none"
+              className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden"
               style={{
-                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+                background: 'linear-gradient(135deg, #F59E0B30, #D9770620)',
+                border: '1px solid #F59E0B40',
+                color: '#F59E0B',
+                boxShadow: '0 0 15px rgba(245, 158, 11, 0.2)',
               }}
-            />
-            {isUploading ? (
-              <span className="text-white text-xs relative z-10">⏳</span>
-            ) : (
-              <span className="text-white text-lg relative z-10">📎</span>
-            )}
-          </button>
-
-          {/* Screen capture button - premium */}
-          <button
-            onClick={handleScreenCapture}
-            disabled={isLoading || isCapturing}
-            title="Capturar pantalla"
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, #8B5CF6, #A855F7)',
-              boxShadow: '0 0 15px rgba(139, 92, 246, 0.4), 0 0 30px rgba(139, 92, 246, 0.2)',
-            }}
-          >
-            {/* Inner glow */}
-            <div
-              className="absolute inset-0 rounded-full pointer-events-none"
-              style={{
-                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
-              }}
-            />
-            {isCapturing ? (
-              <span className="text-white text-xs relative z-10">⏳</span>
-            ) : (
-              <span className="text-white text-lg relative z-10">📷</span>
-            )}
-          </button>
-
-          {/* Voice button - premium pulse */}
-          <button
-            id="voice-toggle-btn"
-            onClick={isListening ? stopVoice : startVoice}
-            disabled={isLoading || voiceState === 'requesting_permission'}
-            title={isListening ? 'Detener grabación' : 'Hablar con el agente'}
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
-            style={{
-              background: isListening
-                ? 'linear-gradient(135deg, #DC2626, #EF4444)'
-                : 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: isListening
-                ? '0 0 25px rgba(220, 38, 38, 0.5), 0 0 50px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.2)'
-                : '0 0 15px rgba(16, 185, 129, 0.4), 0 0 30px rgba(16, 185, 129, 0.2)',
-              animation: isListening ? 'glow-border 1.5s infinite' : 'none',
-            }}
-          >
-            {/* Inner glow */}
-            <div
-              className="absolute inset-0 rounded-full pointer-events-none"
-              style={{
-                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
-              }}
-            />
-            {voiceState === 'requesting_permission' ? (
+            >
               <div
-                className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10"
+                className="absolute inset-0 pointer-events-none"
                 style={{
-                  boxShadow: '0 0 10px rgba(255, 255, 255, 0.5)',
+                  background:
+                    'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
                 }}
               />
-            ) : isListening ? (
-              <span className="text-white text-xs relative z-10">⏹</span>
-            ) : (
-              <span className="text-white text-xs relative z-10">🎙</span>
-            )}
-          </button>
+              <span className="relative z-10">
+                ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
+              </span>
+            </div>
+          )}
 
-          {/* Send button */}
-          <button
-            id="agent-send-btn"
-            onClick={() => sendMessage(input)}
-            disabled={!input.trim() || isLoading}
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 disabled:opacity-30"
+          <div
+            className="flex items-end gap-3 rounded-2xl px-4 py-3 relative z-10"
             style={{
-              background: 'linear-gradient(135deg, #10B981, #059669)',
-              boxShadow: input.trim() ? '0 0 12px #10B98150' : 'none',
+              background: 'linear-gradient(135deg, #161B22, #0D1117)',
+              border: `1px solid ${isListening ? '#10B98160' : '#30363D'}`,
+              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              boxShadow: isListening
+                ? '0 0 30px rgba(16, 185, 129, 0.3), 0 0 60px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.2)'
+                : '0 4px 20px rgba(0, 0, 0, 0.3)',
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M22 2L11 13"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M22 2L15 22L11 13L2 9L22 2Z"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
+            {/* Waveform or text indicator */}
+            <div className="flex-shrink-0 flex items-center" style={{ minWidth: 80 }}>
+              {isListening ? (
+                <VoiceWaveVisualizer isActive={true} />
+              ) : (
+                <VoiceWaveVisualizer isActive={false} />
+              )}
+            </div>
 
-        <p className="text-[10px] text-slate-700 text-center mt-2">
-          Motor Local-First · Procesado en Rust · Zero Privacy Egress · COPPA / GDPR-K compliant
-        </p>
-      </div>
+            {/* Textarea */}
+            <textarea
+              ref={inputRef}
+              id="agent-chat-input"
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                isListening
+                  ? 'Escuchando… (podés editar la transcripción)'
+                  : 'Escribí o hablá con el agente ByeBut…'
+              }
+              disabled={isLoading}
+              className="flex-1 bg-transparent text-slate-200 text-sm placeholder-slate-600 resize-none outline-none"
+              style={{ maxHeight: 120, overflowY: 'auto' }}
+            />
+
+            {/* File upload button - premium */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              id="file-upload-input"
+              style={{ display: 'none' }}
+              onChange={handleFileUpload}
+              accept="image/*,.pdf,.doc,.docx,.txt,.md"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isLoading || isUploading}
+              title="Subir archivo o imagen"
+              className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
+              style={{
+                background: 'linear-gradient(135deg, #3B82F6, #6366F1)',
+                boxShadow: '0 0 15px rgba(59, 130, 246, 0.4), 0 0 30px rgba(59, 130, 246, 0.2)',
+              }}
+            >
+              {/* Inner glow */}
+              <div
+                className="absolute inset-0 rounded-full pointer-events-none"
+                style={{
+                  boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+                }}
+              />
+              {isUploading ? (
+                <span className="text-white text-xs relative z-10">⏳</span>
+              ) : (
+                <span className="text-white text-lg relative z-10">📎</span>
+              )}
+            </button>
+
+            {/* Screen capture button - premium */}
+            <button
+              onClick={handleScreenCapture}
+              disabled={isLoading || isCapturing}
+              title="Capturar pantalla"
+              className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
+              style={{
+                background: 'linear-gradient(135deg, #8B5CF6, #A855F7)',
+                boxShadow: '0 0 15px rgba(139, 92, 246, 0.4), 0 0 30px rgba(139, 92, 246, 0.2)',
+              }}
+            >
+              {/* Inner glow */}
+              <div
+                className="absolute inset-0 rounded-full pointer-events-none"
+                style={{
+                  boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+                }}
+              />
+              {isCapturing ? (
+                <span className="text-white text-xs relative z-10">⏳</span>
+              ) : (
+                <span className="text-white text-lg relative z-10">📷</span>
+              )}
+            </button>
+
+            {/* Voice button - premium pulse */}
+            <button
+              id="voice-toggle-btn"
+              onClick={isListening ? stopVoice : startVoice}
+              disabled={isLoading || voiceState === 'requesting_permission'}
+              title={isListening ? 'Detener grabación' : 'Hablar con el agente'}
+              className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
+              style={{
+                background: isListening
+                  ? 'linear-gradient(135deg, #DC2626, #EF4444)'
+                  : 'linear-gradient(135deg, #1A5F1A, #10B981)',
+                boxShadow: isListening
+                  ? '0 0 25px rgba(220, 38, 38, 0.5), 0 0 50px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.2)'
+                  : '0 0 15px rgba(16, 185, 129, 0.4), 0 0 30px rgba(16, 185, 129, 0.2)',
+                animation: isListening ? 'glow-border 1.5s infinite' : 'none',
+              }}
+            >
+              {/* Inner glow */}
+              <div
+                className="absolute inset-0 rounded-full pointer-events-none"
+                style={{
+                  boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+                }}
+              />
+              {voiceState === 'requesting_permission' ? (
+                <div
+                  className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10"
+                  style={{
+                    boxShadow: '0 0 10px rgba(255, 255, 255, 0.5)',
+                  }}
+                />
+              ) : isListening ? (
+                <span className="text-white text-xs relative z-10">⏹</span>
+              ) : (
+                <span className="text-white text-xs relative z-10">🎙</span>
+              )}
+            </button>
+
+            {/* Send button */}
+            <button
+              id="agent-send-btn"
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim() || isLoading}
+              className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 disabled:opacity-30"
+              style={{
+                background: 'linear-gradient(135deg, #10B981, #059669)',
+                boxShadow: input.trim() ? '0 0 12px #10B98150' : 'none',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M22 2L11 13"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M22 2L15 22L11 13L2 9L22 2Z"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

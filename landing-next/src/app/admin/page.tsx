@@ -9,6 +9,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   LayoutDashboard,
   BarChart3,
@@ -333,24 +334,24 @@ function SettingsModule() {
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
         <h3 className="font-semibold mb-4 text-white">Accesos rápidos</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <a
+          <Link
             href="/dashboard"
             className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
           >
             Dashboard de cliente
-          </a>
-          <a
+          </Link>
+          <Link
             href="/ide"
             className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
           >
             IDE / Studio
-          </a>
-          <a
+          </Link>
+          <Link
             href="/"
             className="block bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors"
           >
             Landing pública
-          </a>
+          </Link>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Header } from '@/components/sections/Header';
 
 interface ApiKey {
   id: string;
@@ -34,6 +35,7 @@ export default function PartnersPage() {
 
   return (
     <div className="public-page min-h-screen bg-gray-50">
+      <Header />
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

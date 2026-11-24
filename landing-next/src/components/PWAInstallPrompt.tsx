@@ -14,7 +14,11 @@ declare global {
   }
 }
 
-export function PWAInstallPrompt() {
+interface PWAInstallPromptProps {
+  suppress?: boolean;
+}
+
+export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -59,7 +63,7 @@ export function PWAInstallPrompt() {
     setShowPrompt(false);
   };
 
-  if (!showPrompt) return null;
+  if (!showPrompt || suppress) return null;
 
   // iOS manual installation guide
   if (isIOS) {

@@ -10,7 +10,6 @@
 
 import Link from 'next/link';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { HeroQuantumCanvas } from './HeroQuantumCanvas';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import { ArrowRight, ShieldCheck, Sparkles, Star, Trophy, Clock } from 'lucide-react';
 import { VolumetricCTAButton } from '@/components/ui/VolumetricCTAButton';
@@ -233,10 +232,7 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
   };
 
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#070A12] text-white pt-24 pb-16 lg:pt-32 lg:pb-24">
-      {/* Background Quantum Particle simulation */}
-      <HeroQuantumCanvas segment={segment} />
-
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-transparent text-white pt-24 pb-16 lg:pt-32 lg:pb-24">
       {/* Atmospheric Radial Aura */}
       <div
         className="absolute inset-0 pointer-events-none opacity-40 transition-all duration-1000"

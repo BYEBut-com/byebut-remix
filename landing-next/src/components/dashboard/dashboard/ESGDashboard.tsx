@@ -683,7 +683,11 @@ function ReportsTab({ reports, organizationId }: { reports: ESGReport[]; organiz
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-semibold text-white">Reportes Históricos</h4>
-        <button className="text-sm text-indigo-400 hover:text-indigo-300 font-medium">
+        <button
+          disabled
+          title="Próximamente"
+          className="text-sm text-indigo-400 hover:text-indigo-300 font-medium"
+        >
           Generar nuevo reporte
         </button>
       </div>

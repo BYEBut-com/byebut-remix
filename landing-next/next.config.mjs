@@ -317,6 +317,10 @@ const nextConfig = {
       { source: '/dashboard/subagent-executor', destination: '/admin/internal/subagent-executor', permanent: false },
       { source: '/dashboard/swarm-intelligence', destination: '/admin/internal/swarm-intelligence', permanent: false },
       { source: '/dashboard/ui-optimization', destination: '/admin/internal/ui-optimization', permanent: false },
+      // Duplicados de verticales → canonical (las landings bespoke son las
+      // linkeadas por nav/sitemap; las de template quedan como alias 308).
+      { source: '/family', destination: '/families', permanent: true },
+      { source: '/school', destination: '/schools', permanent: true },
     ];
   },
 

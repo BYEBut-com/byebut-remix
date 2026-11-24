@@ -122,7 +122,7 @@ const SEGMENT_RESOURCES: Record<
     description: 'Herramientas para gestionar dispositivos y promover el aprendizaje',
     cards: [
       {
-        href: '/school',
+        href: '/schools',
         icon: GraduationCap,
         title: 'Solución para Escuelas',
         description: 'Gestión responsable de dispositivos en el aula.',

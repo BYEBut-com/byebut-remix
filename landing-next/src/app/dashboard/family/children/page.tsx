@@ -592,7 +592,7 @@ export default function ChildrenPage() {
                 <div className="rounded-md border p-3">
                   <p className="text-xs text-muted-foreground">Conectividad</p>
                   <p className="font-medium">
-                    {controlsDevice.status === 'online' ? 'En línea' : 'Offline'}
+                    {controlsDevice.status === 'online' ? 'En línea' : 'Desconectado'}
                   </p>
                 </div>
                 <div className="rounded-md border p-3">

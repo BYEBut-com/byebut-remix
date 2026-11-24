@@ -69,6 +69,8 @@
 
   html {
     scroll-behavior: smooth;
+    /* Compensa la altura del header fijo (~64px) para que los anchors #no queden tapados */
+    scroll-padding-top: 5rem;
   }
 
   body {
@@ -839,10 +841,143 @@ body:has(.public-page) {
   transform: translateX(-50%) translateY(0);
 }
 
+/* ── Panel de chat del avatar (redimensionable, copiable) ─────────── */
+.avatar3d-chatpanel {
+  background: rgba(10, 15, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 8px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), 0 0 18px rgba(16, 185, 129, 0.12);
+}
+
+.avatar3d-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 2px;
+}
+
+.avatar3d-chat-head:active {
+  cursor: grabbing;
+}
+
+.avatar3d-chat-grip {
+  display: inline-flex;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.avatar3d-chat-title {
+  flex: 1;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatar3d-chat-headbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.avatar3d-chat-headbtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+.avatar3d-chat-reply {
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  padding: 2px 4px 4px;
+}
+
+.avatar3d-chat-actions {
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.08);
+  border-radius: 10px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.avatar3d-chat-actions-label {
+  font-size: 11px;
+  color: #a7f3d0;
+  line-height: 1.35;
+}
+
+.avatar3d-chat-actions-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.avatar3d-chat-yes,
+.avatar3d-chat-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+
+.avatar3d-chat-yes {
+  background: #10b981;
+  color: #04110b;
+}
+
+.avatar3d-chat-no {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.avatar3d-chat-no:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.avatar3d-chat-resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(148, 163, 184, 0.5) 50%);
+  border-radius: 0 0 8px 0;
+}
+
 /* Toolbar de emotes */
 .avatar3d-toolbar {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;

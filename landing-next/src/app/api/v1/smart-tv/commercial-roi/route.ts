@@ -32,48 +32,67 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
-    // Inline fallback calculation (mirrors smartTvService.calculateCommercialROI)
-    const SCREEN_WATTAGE_ACTIVE = 160; // W
-    const SCREEN_WATTAGE_DIMMED = 55; // W
-    const SAVINGS_PER_SCREEN_W = SCREEN_WATTAGE_ACTIVE - SCREEN_WATTAGE_DIMMED; // 105W
+    // Inline fallback — copia EXACTA de smartTvService.calculateCommercialROI
+    // (SSOT en server/services/smartTvService.ts). Si cambia el modelo,
+    // cambiar ambos lados. Shape idéntico al del service.
+    const industry = body.industry || 'casino';
+    const tariff = electricityTariffKWhUSD || 0.18;
+    const idleHours = Math.min(Math.max(idleHoursPerDay, 1), 24);
+    const screens = Math.max(screenCount, 1);
 
-    const annualIdleHoursPerScreen = idleHoursPerDay * 365;
-    const energySavedKWhPerScreen = (SAVINGS_PER_SCREEN_W / 1000) * annualIdleHoursPerScreen;
-    const electricitySavingsPerScreen = energySavedKWhPerScreen * electricityTariffKWhUSD;
-    const totalElectricitySavings = electricitySavingsPerScreen * screenCount;
+    let defaultSaasPrice = 4.0;
+    if (industry === 'casino') defaultSaasPrice = 12.5;
+    else if (industry === 'dooh') defaultSaasPrice = 8.0;
+    else if (industry === 'hotel') defaultSaasPrice = 3.5;
+    else if (industry === 'school') defaultSaasPrice = 1.5;
 
-    // Panel lifespan: eco-dimming halves burn-in degradation → extend 2x
-    const hardwareSavingsPerScreen = 500 * 0.5; // $500 panel replacement / 2
-    const totalHardwareSavings = hardwareSavingsPerScreen * screenCount;
+    const saasPriceMonthly = pricePerScreenMonthlyUSD || defaultSaasPrice;
+    const model =
+      billingModel || (industry === 'casino' ? 'gain_share_50_percent' : 'saas_per_screen');
 
-    // ByeBut billing
-    const annualByebutRevenue =
-      billingModel === 'gain_share_30_percent'
-        ? (totalElectricitySavings + totalHardwareSavings) * 0.3
-        : pricePerScreenMonthlyUSD * 12 * screenCount;
+    const kwSavedPerScreen = 0.105;
+    const annualEnergySavedKWh = Number((kwSavedPerScreen * idleHours * 365 * screens).toFixed(0));
+    const annualCustomerElectricitySavingsUSD = Number((annualEnergySavedKWh * tariff).toFixed(2));
+    // $125/pantalla/año de ahorro de capex por extensión de vida útil (6 vs 3 años)
+    const annualHardwareLifespanSavingsUSD = Number((screens * 125).toFixed(2));
+    const totalCustomerAnnualBenefitUSD = Number(
+      (annualCustomerElectricitySavingsUSD + annualHardwareLifespanSavingsUSD).toFixed(2)
+    );
+    const annualCO2AvoidedTons = Number(((annualEnergySavedKWh * 0.42) / 1000).toFixed(2));
+    const equivalentTreesPlanted = Math.floor(annualCO2AvoidedTons * 46);
 
-    const co2TonnesAvoided = Number(
-      (
-        ((SAVINGS_PER_SCREEN_W / 1000) * annualIdleHoursPerScreen * screenCount * 0.42) /
-        1000
-      ).toFixed(2)
+    let byebutAnnualRevenueUSD = 0;
+    if (model === 'saas_per_screen') {
+      byebutAnnualRevenueUSD = Number((screens * saasPriceMonthly * 12).toFixed(2));
+    } else if (model === 'gain_share_50_percent') {
+      byebutAnnualRevenueUSD = Number((annualCustomerElectricitySavingsUSD * 0.5).toFixed(2));
+    } else if (model === 'gain_share_30_percent') {
+      byebutAnnualRevenueUSD = Number((annualCustomerElectricitySavingsUSD * 0.3).toFixed(2));
+    } else {
+      byebutAnnualRevenueUSD = Number((screens * 35).toFixed(2));
+    }
+
+    const customerNetAnnualProfitUSD = Number(
+      (totalCustomerAnnualBenefitUSD - byebutAnnualRevenueUSD).toFixed(2)
+    );
+    const customerROI = Math.round(
+      (customerNetAnnualProfitUSD / Math.max(byebutAnnualRevenueUSD, 1)) * 100
     );
 
     return NextResponse.json({
       success: true,
       data: {
-        screenCount,
-        idleHoursPerDay,
-        billingModel,
-        annualElectricitySavingsUSD: Number(totalElectricitySavings.toFixed(2)),
-        annualHardwareSavingsUSD: Number(totalHardwareSavings.toFixed(2)),
-        totalClientSavingsUSD: Number((totalElectricitySavings + totalHardwareSavings).toFixed(2)),
-        annualByebutRevenueUSD: Number(annualByebutRevenue.toFixed(2)),
-        co2TonnesAvoided,
-        equivalentTreesPlanted: Math.floor((co2TonnesAvoided * 1000) / 21.77),
-        paybackMonths: Math.ceil(
-          (pricePerScreenMonthlyUSD * screenCount) / (totalElectricitySavings / 12)
-        ),
+        totalScreens: screens,
+        industry: industry.toUpperCase(),
+        annualEnergySavedKWh,
+        annualCustomerElectricitySavingsUSD,
+        annualHardwareLifespanSavingsUSD,
+        totalCustomerAnnualBenefitUSD,
+        annualCO2AvoidedTons,
+        equivalentTreesPlanted,
+        byebutAnnualRevenueUSD,
+        customerNetAnnualProfitUSD,
+        customerROI,
       },
     });
   } catch (error) {

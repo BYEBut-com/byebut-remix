@@ -17,9 +17,9 @@ interface DomainMetricsCardProps {
 
 export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCardProps) {
   const getConfidenceStatus = (calibration: number) => {
-    if (calibration > 0.1) return { label: 'Overconfident', color: 'text-amber-600' };
-    if (calibration < -0.1) return { label: 'Underconfident', color: 'text-amber-600' };
-    return { label: 'Well calibrated', color: 'text-emerald-600' };
+    if (calibration > 0.1) return { label: 'Sobreconfiado', color: 'text-amber-600' };
+    if (calibration < -0.1) return { label: 'Subconfiado', color: 'text-amber-600' };
+    return { label: 'Bien calibrado', color: 'text-emerald-600' };
   };
 
   const confidenceStatus = getConfidenceStatus(metrics.confidence_calibration);
@@ -28,7 +28,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
     <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6 hover:border-blue-300 transition-colors">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold text-slate-100 truncate">{domain}</h3>
-        <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+        <span className="text-xs text-slate-500 bg-white/[0.08] px-2 py-1 rounded-full">
           {metrics.total_predictions_executed} predicciones
         </span>
       </div>
@@ -73,7 +73,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
               {confidenceStatus.label}
             </span>
           </div>
-          <div className="mt-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="mt-1 h-2 bg-white/[0.08] rounded-full overflow-hidden">
             <div
               className="h-full bg-blue-500 transition-all"
               style={{

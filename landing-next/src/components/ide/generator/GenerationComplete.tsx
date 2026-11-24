@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { authenticatedFetch } from '@/lib/api';
 
 interface GenerationCompleteProps {
@@ -22,7 +21,7 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
         `/api/v1/generator/apps/${encodeURIComponent(appId)}/download`
       );
 
-      if (!response.ok) throw new Error('Download failed');
+      if (!response.ok) throw new Error('Error al descargar');
 
       // Get filename from Content-Disposition header
       const contentDisposition = response.headers.get('content-disposition');
@@ -43,7 +42,7 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Download failed');
+      setError(err instanceof Error ? err.message : 'Error al descargar');
     } finally {
       setDownloading(false);
     }
@@ -53,8 +52,8 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
     <div className="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
       <div className="text-6xl text-green-500 mb-6">🎉</div>
 
-      <h2 className="text-3xl font-bold mb-2">Success!</h2>
-      <p className="text-gray-600 mb-8">Your app has been generated and is ready to download.</p>
+      <h2 className="text-3xl font-bold mb-2">¡Listo!</h2>
+      <p className="text-gray-600 mb-8">Tu app fue generada y está lista para descargar.</p>
 
       {error && (
         <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded text-sm">
@@ -68,33 +67,26 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
           disabled={downloading}
           className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
         >
-          {downloading ? 'Downloading...' : '⬇️ Download ZIP'}
+          {downloading ? 'Descargando…' : '⬇️ Descargar ZIP'}
         </button>
-
-        <Link
-          href={`/dashboard/my-apps`}
-          className="block w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition text-center"
-        >
-          View in Dashboard
-        </Link>
 
         <button
           onClick={onNewApp}
           className="w-full border border-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-50 transition"
         >
-          Create Another App
+          Crear otra app
         </button>
       </div>
 
       <div className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-gray-700">
-        <p className="font-semibold mb-2">📦 What's included:</p>
+        <p className="font-semibold mb-2">📦 Qué incluye:</p>
         <ul className="text-left space-y-1 text-xs">
-          <li>✓ Next.js frontend (App Router)</li>
-          <li>✓ Express backend (TypeScript)</li>
-          <li>✓ Tailwind CSS styling</li>
-          <li>✓ Type-safe configuration</li>
-          <li>✓ Rust stubs (for advanced features)</li>
-          <li>✓ Ready for deployment (Vercel + Railway)</li>
+          <li>✓ Frontend Next.js (App Router)</li>
+          <li>✓ Backend Express (TypeScript)</li>
+          <li>✓ Estilos con Tailwind CSS</li>
+          <li>✓ Configuración type-safe</li>
+          <li>✓ Stubs en Rust (para features avanzadas)</li>
+          <li>✓ Lista para deploy (Vercel + Railway)</li>
         </ul>
       </div>
     </div>

@@ -4,15 +4,24 @@ import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
-import { Smartphone, Clock, Leaf, Award, Activity } from 'lucide-react';
+import {
+  Smartphone,
+  Clock,
+  Leaf,
+  Award,
+  Wallet,
+  ShieldCheck,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { COLORS } from '@/lib/design-system-v2';
-import Image from 'next/image';
 import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
 import { CommandHub } from '@/components/dashboard/CommandHub';
 import { ClientVerticals } from '@/components/dashboard/ClientVerticals';
+import { RecentActivityFeed } from '@/components/dashboard/RecentActivityFeed';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
@@ -144,7 +153,7 @@ function StatCard({ icon, title, value, description, trend, unavailable = false 
           )}
         </div>
         <p className="text-xs text-slate-400 mt-1">{description}</p>
-        <p className="text-xs font-medium text-emerald-400 mt-1">{trend}</p>
+        {trend && <p className="text-xs font-medium text-emerald-400 mt-1">{trend}</p>}
       </CardContent>
     </Card>
   );
@@ -177,37 +186,38 @@ async function StatsGrid() {
   const cards: StatCardProps[] = [
     {
       icon: <Smartphone className="h-4 w-4" />,
-      title: 'Devices',
+      title: 'Dispositivos',
       value: unavailable ? '—' : String(stats.devices.total),
-      description: unavailable ? 'Registered devices' : `${stats.devices.online} online`,
-      trend: unavailable ? '' : `${stats.devices.total} registered`,
+      description: unavailable ? 'Registrados en tu cuenta' : `${stats.devices.online} en línea`,
+      trend: unavailable ? '' : `${stats.devices.total} registrados`,
       unavailable,
     },
     {
       icon: <Clock className="h-4 w-4" />,
-      title: 'Screen Time',
+      title: 'Tiempo de pantalla',
       value: unavailable ? '—' : formatScreenTime(stats.screenTime.todayMinutes),
-      description: "Today's usage",
+      description: 'Uso de hoy',
       trend: unavailable
         ? ''
-        : `Weekly avg: ${formatScreenTime(stats.screenTime.weeklyAverageMinutes)}`,
+        : `Promedio semanal: ${formatScreenTime(stats.screenTime.weeklyAverageMinutes)}`,
       unavailable,
     },
     {
       icon: <Leaf className="h-4 w-4" />,
-      title: 'CO₂ Saved',
+      title: 'CO₂ ahorrado',
       value: unavailable ? '—' : `${stats.carbon.weekKg.toFixed(2)} kg`,
-      description: 'This week',
-      trend: unavailable ? '' : `${stats.carbon.monthKg.toFixed(2)} kg this month`,
+      description: 'Esta semana',
+      trend: unavailable ? '' : `${stats.carbon.monthKg.toFixed(2)} kg este mes`,
       unavailable,
     },
     {
       icon: <Award className="h-4 w-4" />,
-      title: 'Eco Points',
-      value: unavailable ? '—' : String(stats.ecoPoints.balance),
-      description: 'Current balance',
+      title: 'Puntos ecológicos',
+      value:
+        unavailable || stats.ecoPoints.balance === null ? '—' : String(stats.ecoPoints.balance),
+      description: 'Saldo actual',
       trend:
-        unavailable || stats.ecoPoints.rank === null ? 'Rank: —' : `Rank: #${stats.ecoPoints.rank}`,
+        unavailable || stats.ecoPoints.rank === null ? '' : `Posición: #${stats.ecoPoints.rank}`,
       unavailable,
     },
   ];
@@ -222,53 +232,90 @@ async function StatsGrid() {
 }
 
 // ---------------------------------------------------------------------------
-// Recent Activity section
+// Quick actions
 // ---------------------------------------------------------------------------
 
-function ActivityRowSkeleton() {
-  return (
-    <div className="flex items-start gap-3 rounded-md border px-4 py-3">
-      <Skeleton className="mt-0.5 h-4 w-4 shrink-0 rounded" />
-      <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-3 w-1/4" />
-      </div>
-    </div>
-  );
+interface QuickAction {
+  href: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  accent: string;
 }
 
-function RecentActivitySection() {
+const QUICK_ACTIONS: QuickAction[] = [
+  {
+    href: '/dashboard/devices',
+    label: 'Dispositivos',
+    description: 'Agregar y gestionar tus equipos',
+    icon: Smartphone,
+    accent: 'text-emerald-400',
+  },
+  {
+    href: '/dashboard/carbon',
+    label: 'Reporte de carbono',
+    description: 'Tu huella y créditos CO₂',
+    icon: Leaf,
+    accent: 'text-green-400',
+  },
+  {
+    href: '/dashboard/marketplace',
+    label: 'Tienda de puntos',
+    description: 'Canjeá puntos ecológicos',
+    icon: Award,
+    accent: 'text-amber-400',
+  },
+  {
+    href: '/dashboard/wallet',
+    label: 'Wallet',
+    description: 'Cripto y balances',
+    icon: Wallet,
+    accent: 'text-yellow-400',
+  },
+  {
+    href: '/dashboard/esg',
+    label: 'ESG',
+    description: 'Reportes y certificaciones',
+    icon: ShieldCheck,
+    accent: 'text-blue-400',
+  },
+  {
+    href: '/dashboard/settings',
+    label: 'Configuración',
+    description: 'Preferencias de cuenta',
+    icon: Settings,
+    accent: 'text-slate-300',
+  },
+];
+
+function QuickActionsCard() {
   return (
-    <Card className="border-white/[0.08] bg-[#151B2E]">
+    <Card className="border-white/[0.08] bg-[#151B2E] h-full">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-slate-200">
-          <Activity className="h-5 w-5 text-emerald-400" />
-          Actividad reciente
-        </CardTitle>
-        <CardDescription className="text-slate-400">
-          Eventos de dispositivos y acciones recientes
-        </CardDescription>
+        <CardTitle className="text-white">Accesos directos</CardTitle>
+        <CardDescription className="text-slate-400">Lo más usado, a un click</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="rounded-md border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs text-slate-500">
-          Todavía no hay actividad para mostrar. Los eventos de tus dispositivos van a aparecer acá.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function RecentActivitySkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-4 w-64 mt-1" />
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <ActivityRowSkeleton />
-        <ActivityRowSkeleton />
-        <ActivityRowSkeleton />
+        <div className="grid grid-cols-2 gap-2">
+          {QUICK_ACTIONS.map((action) => (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="group flex flex-col gap-1.5 rounded-lg border border-white/[0.08] bg-[#0F1422] p-3 hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200"
+            >
+              <div className="flex items-center justify-between">
+                <action.icon className={`h-4 w-4 ${action.accent}`} aria-hidden="true" />
+                <span className="text-[10px] font-medium text-slate-600 group-hover:text-emerald-400 transition-colors">
+                  Abrir →
+                </span>
+              </div>
+              <span className="text-xs font-semibold text-white leading-tight">{action.label}</span>
+              <span className="text-[10px] text-slate-500 leading-tight line-clamp-2">
+                {action.description}
+              </span>
+            </Link>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
@@ -331,7 +378,7 @@ export default async function DashboardPage() {
         if (targetRoute) {
           redirect(targetRoute);
         }
-        // 'retail', 'casino', or unknown types fall through to the generic dashboard below
+        // 'retail', 'casino', 'office', 'video-studio', or unknown types fall through to the generic dashboard below
       }
     }
   } catch {
@@ -343,7 +390,7 @@ export default async function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard</h1>
-          <p className="text-slate-400">Bienvenido a tu dashboard de bienestar digital</p>
+          <p className="text-slate-400">Tu panel de bienestar digital</p>
         </div>
         <div className="flex gap-2">
           <a
@@ -351,18 +398,18 @@ export default async function DashboardPage() {
             className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-all duration-200 hover:scale-105 active:scale-95"
             style={{ backgroundColor: COLORS.primary }}
           >
-            Add Widget
+            Agregar widget
           </a>
           <Link
             href="/dashboard/settings"
             className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95"
           >
-            Settings
+            Configuración
           </Link>
         </div>
       </div>
 
-      {/* Stats Cards - Vertical Layout */}
+      {/* Stats Cards */}
       <Suspense
         fallback={
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -382,53 +429,19 @@ export default async function DashboardPage() {
       {/* Verticales B2B — bloque separado, no mezclar con lo personal */}
       <ClientVerticals currentAccountType={userAccountType} />
 
-      {/* Main Content Grid */}
+      {/* Actividad + Accesos directos */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Recent Activity - Takes 2 columns */}
         <div className="lg:col-span-2">
-          <Suspense fallback={<RecentActivitySkeleton />}>
-            <RecentActivitySection />
-          </Suspense>
+          <RecentActivityFeed />
         </div>
-
-        {/* Quick Actions - Takes 1 column */}
-        <div>
-          <Card className="border-white/[0.08] bg-[#151B2E]">
-            <CardHeader>
-              <CardTitle className="text-white">Acciones Rápidas</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Link
-                href="/dashboard/devices"
-                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 group"
-              >
-                <Smartphone className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                <span className="font-medium text-white">Agregar Dispositivo</span>
-              </Link>
-              <Link
-                href="/dashboard/carbon"
-                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 group"
-              >
-                <Leaf className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                <span className="font-medium text-white">Ver Reporte de Carbono</span>
-              </Link>
-              <Link
-                href="/dashboard/marketplace"
-                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-amber-500/30 transition-all duration-200 group"
-              >
-                <Award className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
-                <span className="font-medium text-white">Tienda de Puntos Ecológicos</span>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
+        <QuickActionsCard />
       </div>
 
       {/* Anti-Burns Cryptographic Radar & VAI Pillar — full width */}
       <AntiBurnsRadarCard />
 
       {/* Widget Grid — full width */}
-      <section id="widgets" aria-label="Dashboard widgets">
+      <section id="widgets" aria-label="Widgets del dashboard">
         <h2 className="text-lg font-semibold mb-3 text-white">Widgets</h2>
         <WidgetGrid
           initialWidgets={[

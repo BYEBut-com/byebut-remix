@@ -129,7 +129,7 @@ export default function FamilyChatSystem({
               <MessageSquare className="w-5 h-5" />
               Mensajes
             </h3>
-            <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+            <button disabled title="Próximamente" className="p-2 hover:bg-white/[0.06] rounded-lg">
               <MoreVertical className="w-5 h-5 text-slate-400" />
             </button>
           </div>
@@ -191,13 +191,25 @@ export default function FamilyChatSystem({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="p-2 hover:bg-white/[0.06] rounded-lg"
+                >
                   <Phone className="w-5 h-5 text-slate-400" />
                 </button>
-                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="p-2 hover:bg-white/[0.06] rounded-lg"
+                >
                   <Video className="w-5 h-5 text-slate-400" />
                 </button>
-                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="p-2 hover:bg-white/[0.06] rounded-lg"
+                >
                   <MoreVertical className="w-5 h-5 text-slate-400" />
                 </button>
               </div>
@@ -214,7 +226,11 @@ export default function FamilyChatSystem({
             {/* Message Input */}
             <div className="p-4 border-t border-white/[0.08]">
               <div className="flex items-center gap-2">
-                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="p-2 hover:bg-white/[0.06] rounded-lg"
+                >
                   <Paperclip className="w-5 h-5 text-slate-400" />
                 </button>
                 <input
@@ -228,7 +244,11 @@ export default function FamilyChatSystem({
                   placeholder="Escribe un mensaje..."
                   className="flex-1 px-4 py-2 bg-white/[0.06] rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="p-2 hover:bg-white/[0.06] rounded-lg"
+                >
                   <Smile className="w-5 h-5 text-slate-400" />
                 </button>
                 <button

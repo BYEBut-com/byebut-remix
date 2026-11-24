@@ -35,7 +35,7 @@ describe('ScreenTimeWidget', () => {
 
     expect(await screen.findByText('2h 25m')).toBeVisible();
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.example.test/api/dashboard/stats',
+      'https://api.example.test/api/v1/dashboard/stats',
       expect.objectContaining({
         headers: { Authorization: 'Bearer session-token' },
       })

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Header } from '@/components/sections/Header';
 
 const API_BASE =
   typeof window !== 'undefined'
@@ -70,6 +71,7 @@ export default function StatusPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      <Header />
       <div className="max-w-4xl mx-auto px-6 py-12">
         <header className="mb-10">
           <h1 className="text-3xl font-bold tracking-tight">Estado del Sistema</h1>

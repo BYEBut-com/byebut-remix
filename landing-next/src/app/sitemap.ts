@@ -43,9 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ── Verticais (landings públicas) ─────────────────────────────────────
   const verticalPages = [
     entry('/families', 0.9, 'weekly'),
-    entry('/family', 0.8),
     entry('/schools', 0.9, 'weekly'),
-    entry('/school', 0.8),
     entry('/enterprise', 0.9, 'weekly'),
     entry('/government', 0.8),
     entry('/healthcare', 0.8),

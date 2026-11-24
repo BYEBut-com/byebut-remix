@@ -17,6 +17,7 @@ import {
   VideoComposerAdvanced,
 } from '@/components/video';
 import ImageGenerator from '@/components/video/ImageGenerator';
+import { Header } from '@/components/sections/Header';
 
 type TabName = 'library' | 'composer' | 'scheduler' | 'image-generator' | 'video-generator';
 
@@ -39,8 +40,9 @@ export default function VideoStudioPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <Header />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Video Studio</h1>

@@ -76,7 +76,7 @@ export function getOrgPlanLimits(plan: Org['tier']): OrgPlanLimits {
 
 export function getTierLabel(tier: Org['tier']): string {
   const labels: Record<Org['tier'], string> = {
-    free: 'Free',
+    free: 'Gratis',
     pro: 'Pro',
     enterprise: 'Enterprise',
   };
@@ -107,10 +107,10 @@ export function getTierBgColor(tier: Org['tier']): string {
 
 export function getRoleLabel(role: Org['role']): string {
   const labels: Record<Org['role'], string> = {
-    owner: 'Owner',
+    owner: 'Propietario',
     admin: 'Admin',
-    member: 'Member',
-    viewer: 'Viewer',
+    member: 'Miembro',
+    viewer: 'Lector',
   };
   return labels[role];
 }

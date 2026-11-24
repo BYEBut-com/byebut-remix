@@ -738,7 +738,11 @@ function PredictionsTab({
                 </div>
               </div>
 
-              <button className="w-full mt-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm transition">
+              <button
+                disabled
+                title="Próximamente"
+                className="w-full mt-3 py-2 bg-blue-600/50 text-white/70 rounded text-sm transition cursor-not-allowed"
+              >
                 Ejecutar optimización
               </button>
             </div>

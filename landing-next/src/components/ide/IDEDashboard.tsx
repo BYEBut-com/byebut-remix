@@ -1064,6 +1064,7 @@ export function IDEDashboard() {
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const draggedTabPathRef = useRef<string | null>(null);
+  const draggedNodeRef = useRef<{ path: string; type: 'file' | 'folder' } | null>(null);
   const [editorContent, setEditorContent] = useState<string>('');
   const [originalContent, setOriginalContent] = useState<string>('');
   const [showSaveReview, setShowSaveReview] = useState(false);
@@ -1083,6 +1084,7 @@ export function IDEDashboard() {
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
   const [treeSearchQuery, setTreeSearchQuery] = useState('');
+  const [dragOverNodePath, setDragOverNodePath] = useState<string | null>(null);
   const [favoritePaths, setFavoritePaths] = useState<string[]>([]);
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [editorPreferences, setEditorPreferences] = useState<IDEEditorPreferences>(
@@ -1152,21 +1154,25 @@ export function IDEDashboard() {
     orderedPanels,
     panelScores,
     recordPanelUsage,
+    movePanel,
+    reorderPanels,
+    resetPanelOrder,
     isEnabled: relevanceOrderingEnabled,
   } = useRelevanceBasedOrdering(panelContext, {
     enabled: true,
   });
 
   // Handlers for PanelOrderControls
-  const handlePanelMove = useCallback((panelId: string, direction: 'up' | 'down') => {
-    // This would need to be implemented with actual panel reordering logic
-    console.log(`Move panel ${panelId} ${direction}`);
-  }, []);
+  const handlePanelMove = useCallback(
+    (panelId: string, direction: 'up' | 'down') => {
+      movePanel(panelId, direction);
+    },
+    [movePanel]
+  );
 
   const handleResetPanelOrder = useCallback(() => {
-    // Reset to default panel order
-    console.log('Reset panel order');
-  }, []);
+    resetPanelOrder();
+  }, [resetPanelOrder]);
 
   // ─── Learning Loop Hooks ───────────────────────────────────────────────
   // MetaLearningEngine
@@ -1886,7 +1892,7 @@ export function IDEDashboard() {
   // ─── Resizable panel dimensions ────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(IDE_SIDEBAR_WIDTH.default);
   const [sidebarWidthLoaded, setSidebarWidthLoaded] = useState(false);
-  const [agentWidth, setAgentWidth] = useState(400); // px, min 300 max 780
+  const [agentWidth, setAgentWidth] = useState(600); // px, min 400 max 900
   const [terminalHeight, setTerminalHeight] = useState(176); // px, min 80 max 520
 
   useEffect(() => {
@@ -1925,6 +1931,18 @@ export function IDEDashboard() {
       console.error('[IDE] No se pudo recuperar el estado del agente:', error);
     } finally {
       setShowAgentLoaded(true);
+    }
+
+    try {
+      const savedAgentWidth = window.localStorage.getItem('byebut-ide-agent-width');
+      if (savedAgentWidth) {
+        const parsed = parseInt(savedAgentWidth, 10);
+        if (!isNaN(parsed) && parsed >= 400 && parsed <= 900) {
+          setAgentWidth(parsed);
+        }
+      }
+    } catch (error) {
+      console.error('[IDE] No se pudo recuperar el ancho del agente:', error);
     }
   }, []);
 
@@ -1967,6 +1985,14 @@ export function IDEDashboard() {
       console.error('[IDE] No se pudo guardar el estado del agente:', error);
     }
   }, [showAgent, showAgentLoaded]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('byebut-ide-agent-width', String(agentWidth));
+    } catch (error) {
+      console.error('[IDE] No se pudo guardar el ancho del agente:', error);
+    }
+  }, [agentWidth]);
 
   const updateEditorPreferences = useCallback((preferences: Partial<IDEEditorPreferences>) => {
     setEditorPreferences((current) => ({ ...current, ...preferences }));
@@ -2987,6 +3013,52 @@ export function IDEDashboard() {
       return (
         <div key={node.path}>
           <div
+            draggable
+            onDragStart={(e) => {
+              draggedNodeRef.current = { path: node.path, type: node.type };
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', node.path);
+            }}
+            onDragEnd={() => {
+              draggedNodeRef.current = null;
+              setDragOverNodePath(null);
+            }}
+            onDragOver={
+              node.type === 'folder'
+                ? (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverNodePath !== node.path) setDragOverNodePath(node.path);
+                  }
+                : (e) => {
+                    // Soltar sobre un archivo no es válido: no propagar al contenedor (raíz)
+                    e.stopPropagation();
+                  }
+            }
+            onDragLeave={
+              node.type === 'folder'
+                ? () => {
+                    if (dragOverNodePath === node.path) setDragOverNodePath(null);
+                  }
+                : undefined
+            }
+            onDrop={
+              node.type === 'folder'
+                ? (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const from =
+                      draggedNodeRef.current?.path ?? e.dataTransfer.getData('text/plain');
+                    setDragOverNodePath(null);
+                    if (from) void handleDropNode(from, node.path);
+                  }
+                : (e) => {
+                    // Soltar sobre un archivo no es un destino válido: no propagar a la raíz
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+            }
             onClick={() => {
               if (node.type === 'folder') {
                 void toggleFolder(node.path);
@@ -3005,8 +3077,13 @@ export function IDEDashboard() {
               isSelected
                 ? 'bg-blue-600/30 text-white font-medium border-l-2 border-blue-400'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-            }`}
+            } ${dragOverNodePath === node.path ? 'ring-1 ring-blue-400/70 bg-blue-500/10' : ''}`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
+            title={
+              node.type === 'folder'
+                ? 'Arrastrar archivos aquí para moverlos'
+                : 'Arrastrar para mover'
+            }
           >
             {node.type === 'folder' ? (
               <>
@@ -3078,6 +3155,155 @@ export function IDEDashboard() {
     return undefined;
   };
 
+  // ─── Drag & drop del explorador: mover archivos y carpetas ─────────────
+  const rewriteMovedPath = useCallback(
+    (p: string | null, fromPath: string, newPath: string): string | null => {
+      if (!p) return p;
+      if (p === fromPath) return newPath;
+      if (p.startsWith(fromPath + '/')) return newPath + p.slice(fromPath.length);
+      return p;
+    },
+    []
+  );
+
+  // Quita `fromPath` del árbol y lo reinserta bajo `toDirPath` ('' = raíz),
+  // reescribiendo los paths de toda la sub-árbol movida.
+  const moveNodeInTree = useCallback(
+    async (
+      nodes: FileNode[],
+      fromPath: string,
+      toDirPath: string,
+      newPath: string
+    ): Promise<{ tree: FileNode[]; inserted: boolean }> => {
+      let moved: FileNode | null = null;
+      const strip = (list: FileNode[]): FileNode[] =>
+        list.flatMap((n) => {
+          if (n.path === fromPath) {
+            moved = n;
+            return [];
+          }
+          if (n.children) return [{ ...n, children: strip(n.children) }];
+          return [n];
+        });
+      const stripped = strip(nodes);
+      if (!moved) return { tree: nodes, inserted: false };
+
+      const rewrite = (n: FileNode): FileNode => ({
+        ...n,
+        path: rewriteMovedPath(n.path, fromPath, newPath) ?? n.path,
+        children: n.children?.map(rewrite),
+      });
+      const movedNode = rewrite(moved);
+
+      if (!toDirPath) return { tree: [...stripped, movedNode], inserted: true };
+
+      let inserted = false;
+      const insert = async (list: FileNode[]): Promise<FileNode[]> => {
+        const out: FileNode[] = [];
+        for (const n of list) {
+          if (n.path === toDirPath) {
+            inserted = true;
+            if (n.loaded) {
+              out.push({ ...n, children: [...(n.children ?? []), movedNode] });
+            } else {
+              // Carpeta sin lazy-load: pedir sus hijos reales (ya incluyen el movido)
+              try {
+                const r = await fetch(`/api/ide/tree?path=${encodeURIComponent(toDirPath)}`);
+                if (r.ok) {
+                  const d = await r.json();
+                  out.push({ ...n, children: d.items || [], loaded: true });
+                } else {
+                  out.push(n);
+                }
+              } catch {
+                out.push(n);
+              }
+            }
+          } else if (n.children) {
+            out.push({ ...n, children: await insert(n.children) });
+          } else {
+            out.push(n);
+          }
+        }
+        return out;
+      };
+      return { tree: await insert(stripped), inserted };
+    },
+    [rewriteMovedPath]
+  );
+
+  const handleDropNode = useCallback(
+    async (fromPath: string, toDirPath: string) => {
+      const dragged = draggedNodeRef.current;
+      if (!dragged || dragged.path !== fromPath) return;
+      const parentDir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/')) : '';
+      if (toDirPath === parentDir) return; // mismo directorio: no-op
+      if (toDirPath === fromPath || toDirPath.startsWith(fromPath + '/')) return;
+
+      try {
+        const res = await fetch('/api/ide/move', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: fromPath, toDir: toDirPath }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          path?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.path) {
+          addActivity({
+            title: 'No se pudo mover',
+            detail: data.error || `${fromPath} → ${toDirPath || 'raíz'}`,
+            status: 'error',
+            file: fromPath,
+          });
+          return;
+        }
+        const newPath = data.path;
+        const rw = (p: string | null) => rewriteMovedPath(p, fromPath, newPath);
+
+        const { tree, inserted } = await moveNodeInTree(fileTree, fromPath, toDirPath, newPath);
+        if (inserted) {
+          setFileTree(tree);
+        } else {
+          // Destino no encontrado en el árbol: recargar el workspace completo
+          await loadWorkspaceTree();
+        }
+
+        setOpenTabs((prev) =>
+          prev.map((t) => {
+            const np = rw(t.path);
+            return np && np !== t.path ? { path: np, name: np.split('/').pop() || np } : t;
+          })
+        );
+        setSelectedFile((p) => rw(p));
+        setSecondaryFile((p) => rw(p));
+        setRecentFiles((prev) => prev.map((p) => rw(p) ?? p));
+        setFavoritePaths((prev) => prev.map((p) => rw(p) ?? p));
+        setGitChanges((prev) => prev.map((c) => ({ ...c, file: rw(c.file) ?? c.file })));
+        setProblems((prev) => prev.map((p) => ({ ...p, file: rw(p.file) ?? p.file })));
+
+        addActivity({
+          title: 'Movido en el explorador',
+          detail: `${fromPath} → ${newPath}`,
+          status: 'success',
+          file: newPath,
+        });
+      } catch {
+        addActivity({
+          title: 'Error de red al mover',
+          detail: fromPath,
+          status: 'error',
+          file: fromPath,
+        });
+      } finally {
+        draggedNodeRef.current = null;
+        setDragOverNodePath(null);
+      }
+    },
+    [fileTree, moveNodeInTree, rewriteMovedPath, addActivity, loadWorkspaceTree]
+  );
+
   const displayedTree = filterTreeByQuery(visibleTree(fileTree), treeSearchQuery);
 
   const renderSidebarPanel = () => {
@@ -3086,7 +3312,26 @@ export function IDEDashboard() {
     switch (activePanel) {
       case 'explorer':
         return (
-          <div className="p-3">
+          <div
+            className={`p-3 transition-colors ${dragOverNodePath === '' ? 'bg-blue-500/10 ring-1 ring-inset ring-blue-400/50' : ''}`}
+            onDragOver={(e) => {
+              if (!draggedNodeRef.current) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              if (dragOverNodePath !== '') setDragOverNodePath('');
+            }}
+            onDragLeave={() => {
+              if (dragOverNodePath === '') setDragOverNodePath(null);
+            }}
+            onDrop={(e) => {
+              const from = draggedNodeRef.current?.path ?? e.dataTransfer.getData('text/plain');
+              setDragOverNodePath(null);
+              if (from) {
+                e.preventDefault();
+                void handleDropNode(from, '');
+              }
+            }}
+          >
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Explorador
             </div>
@@ -3275,6 +3520,7 @@ export function IDEDashboard() {
                 panels={orderedPanels}
                 scores={panelScores}
                 onPanelMove={handlePanelMove}
+                onPanelReorder={reorderPanels}
                 onResetOrder={handleResetPanelOrder}
               />
             ) : (
@@ -4644,84 +4890,8 @@ export function IDEDashboard() {
               </div>
             )}
 
-            {/* Agent Panel Header */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/80 bg-gradient-to-r from-blue-950/40 to-transparent shrink-0">
-              <div className="flex items-center gap-2">
-                <Sparkles size={14} className="text-blue-400 animate-pulse" />
-                <span className="text-xs font-bold tracking-wide text-white">
-                  AGENTE AUTÓNOMO RUST
-                </span>
-                {!agentMaximized && !agentCompactMode && (
-                  <span className="text-[9px] text-slate-500 font-mono ml-1">{agentWidth}px</span>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                {/* Compact Mode toggle */}
-                {!agentMaximized && (
-                  <button
-                    onClick={() => setAgentCompactMode(!agentCompactMode)}
-                    className={`text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors ${agentCompactMode ? 'text-blue-400' : ''}`}
-                    title={agentCompactMode ? 'Modo normal' : 'Modo compacto'}
-                    aria-label={
-                      agentCompactMode ? 'Modo normal de consola' : 'Modo compacto de consola'
-                    }
-                  >
-                    <Minimize2 size={13} />
-                  </button>
-                )}
-                {/* Maximize / Restore toggle */}
-                <button
-                  onClick={() => setAgentMaximized((v) => !v)}
-                  className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                  title={agentMaximized ? 'Restaurar tamaño' : 'Maximizar consola'}
-                  aria-label={
-                    agentMaximized ? 'Restaurar tamaño de consola' : 'Maximizar consola del agente'
-                  }
-                >
-                  <svg
-                    width={13}
-                    height={13}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {agentMaximized ? (
-                      <>
-                        <path d="M8 3v3a2 2 0 0 1-2 2H3" />
-                        <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
-                        <path d="M3 16h3a2 2 0 0 1 2 2v3" />
-                        <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
-                      </>
-                    ) : (
-                      <>
-                        <polyline points="15 3 21 3 21 9" />
-                        <polyline points="9 21 3 21 3 15" />
-                        <line x1="21" y1="3" x2="14" y2="10" />
-                        <line x1="3" y1="21" x2="10" y2="14" />
-                      </>
-                    )}
-                  </svg>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAgent(false);
-                    setAgentMaximized(false);
-                    setAgentCompactMode(false);
-                  }}
-                  className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                  title="Cerrar consola"
-                  aria-label="Cerrar consola del agente"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            </div>
-
-            {/* Agent Console Body */}
-            <div className="flex-1 min-h-0 overflow-hidden">
+            {/* Agent Console Body — controls inyectados en el header de la consola */}
+            <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
               {agentCompactMode ? (
                 <div className="h-full flex items-center justify-center p-4">
                   <div className="text-center">
@@ -4733,7 +4903,76 @@ export function IDEDashboard() {
                   </div>
                 </div>
               ) : (
-                <ByeButAgentConsole />
+                <ByeButAgentConsole
+                  headerExtras={
+                    <div className="flex items-center gap-0.5">
+                      {/* Compact Mode toggle */}
+                      {!agentMaximized && (
+                        <button
+                          onClick={() => setAgentCompactMode(!agentCompactMode)}
+                          className={`text-slate-400 hover:text-white w-6 h-6 rounded flex items-center justify-center hover:bg-slate-800/70 transition-colors ${agentCompactMode ? 'text-blue-400' : ''}`}
+                          title={agentCompactMode ? 'Modo normal' : 'Modo compacto'}
+                          aria-label={
+                            agentCompactMode ? 'Modo normal de consola' : 'Modo compacto de consola'
+                          }
+                        >
+                          <Minimize2 size={12} />
+                        </button>
+                      )}
+                      {/* Maximize / Restore toggle */}
+                      <button
+                        onClick={() => setAgentMaximized((v) => !v)}
+                        className="text-slate-400 hover:text-white w-6 h-6 rounded flex items-center justify-center hover:bg-slate-800/70 transition-colors"
+                        title={agentMaximized ? 'Restaurar tamaño' : 'Maximizar consola'}
+                        aria-label={
+                          agentMaximized
+                            ? 'Restaurar tamaño de consola'
+                            : 'Maximizar consola del agente'
+                        }
+                      >
+                        <svg
+                          width={12}
+                          height={12}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          {agentMaximized ? (
+                            <>
+                              <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                              <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                              <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                              <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+                            </>
+                          ) : (
+                            <>
+                              <polyline points="15 3 21 3 21 9" />
+                              <polyline points="9 21 3 21 3 15" />
+                              <line x1="21" y1="3" x2="14" y2="10" />
+                              <line x1="3" y1="21" x2="10" y2="14" />
+                            </>
+                          )}
+                        </svg>
+                      </button>
+                      {/* Close */}
+                      <button
+                        onClick={() => {
+                          setShowAgent(false);
+                          setAgentMaximized(false);
+                          setAgentCompactMode(false);
+                        }}
+                        className="text-slate-400 hover:text-white w-6 h-6 rounded flex items-center justify-center hover:bg-slate-800/70 transition-colors"
+                        title="Cerrar consola"
+                        aria-label="Cerrar consola del agente"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  }
+                />
               )}
             </div>
           </aside>

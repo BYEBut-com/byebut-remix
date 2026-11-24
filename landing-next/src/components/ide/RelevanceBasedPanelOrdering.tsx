@@ -160,6 +160,9 @@ export function useRelevanceBasedOrdering(
   const [panelScores, setPanelScores] = useState<PanelScore[]>([]);
   const [orderedPanels, setOrderedPanels] = useState<PanelMetadata[]>(panels);
   const [usageHistory, setUsageHistory] = useState<Map<string, number>>(new Map());
+  // Orden manual definido por el usuario (drag & drop). Si existe, tiene
+  // precedencia sobre el orden por relevencia hasta que se resetea.
+  const [manualOrder, setManualOrder] = useState<string[] | null>(null);
 
   // Stable refs — prevent object identity churn from triggering useEffect on every render
   const contextRef = useRef(context);
@@ -170,6 +173,16 @@ export function useRelevanceBasedOrdering(
   const panelsRef = useRef(panels);
   useEffect(() => {
     panelsRef.current = panels;
+  });
+
+  const orderedPanelsRef = useRef(orderedPanels);
+  useEffect(() => {
+    orderedPanelsRef.current = orderedPanels;
+  });
+
+  const manualOrderRef = useRef(manualOrder);
+  useEffect(() => {
+    manualOrderRef.current = manualOrder;
   });
 
   const usageHistoryRef = useRef(usageHistory);
@@ -186,6 +199,14 @@ export function useRelevanceBasedOrdering(
       if (stored) {
         const parsed = JSON.parse(stored);
         setUsageHistory(new Map(Object.entries(parsed)));
+      }
+
+      const storedOrder = localStorage.getItem('panel-manual-order');
+      if (storedOrder) {
+        const parsedOrder = JSON.parse(storedOrder);
+        if (Array.isArray(parsedOrder) && parsedOrder.every((id) => typeof id === 'string')) {
+          setManualOrder(parsedOrder);
+        }
       }
     } catch (error) {
       console.error('Failed to load usage history:', error);
@@ -309,13 +330,72 @@ export function useRelevanceBasedOrdering(
       return scoreB - scoreA;
     });
 
-    setOrderedPanels(sorted);
-  }, [enabled, calculatePanelScore]); // context/panels read via stable refs — no infinite loop
+    // El orden manual del usuario tiene precedencia sobre la relevancia.
+    // Paneles nuevos que no estén en la lista manual van al final.
+    const manual = manualOrderRef.current;
+    if (manual && manual.length > 0) {
+      const byId = new Map(sorted.map((p) => [p.id, p]));
+      const ordered = manual
+        .map((id) => byId.get(id))
+        .filter((p): p is PanelMetadata => p !== undefined);
+      const rest = sorted.filter((p) => !manual.includes(p.id));
+      setOrderedPanels([...ordered, ...rest]);
+    } else {
+      setOrderedPanels(sorted);
+    }
+  }, [enabled, calculatePanelScore, manualOrder]); // context/panels read via stable refs — no infinite loop
+
+  // Mover un panel a la posición de otro (drag & drop)
+  const reorderPanels = useCallback((fromId: string, toId: string) => {
+    const current = manualOrderRef.current ?? orderedPanelsRef.current.map((p) => p.id);
+    const fromIdx = current.indexOf(fromId);
+    const toIdx = current.indexOf(toId);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+    const next = [...current];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+
+    manualOrderRef.current = next;
+    setManualOrder(next);
+    try {
+      localStorage.setItem('panel-manual-order', JSON.stringify(next));
+    } catch {
+      // localStorage no disponible
+    }
+  }, []);
+
+  // Mover un panel una posición arriba/abajo (botones de fallback)
+  const movePanel = useCallback(
+    (panelId: string, direction: 'up' | 'down') => {
+      const current = manualOrderRef.current ?? orderedPanelsRef.current.map((p) => p.id);
+      const idx = current.indexOf(panelId);
+      const target = direction === 'up' ? idx - 1 : idx + 1;
+      if (idx === -1 || target < 0 || target >= current.length) return;
+      reorderPanels(panelId, current[target]);
+    },
+    [reorderPanels]
+  );
+
+  // Volver al orden automático por relevancia
+  const resetPanelOrder = useCallback(() => {
+    manualOrderRef.current = null;
+    setManualOrder(null);
+    try {
+      localStorage.removeItem('panel-manual-order');
+    } catch {
+      // localStorage no disponible
+    }
+  }, []);
 
   return {
     orderedPanels,
     panelScores,
     recordPanelUsage,
+    reorderPanels,
+    movePanel,
+    resetPanelOrder,
+    isManualOrder: manualOrder !== null,
     isEnabled: enabled && isFeatureEnabled('RELEVANCE_BASED_ORDERING'),
   };
 }
@@ -325,6 +405,7 @@ interface PanelOrderControlsProps {
   panels: PanelMetadata[];
   scores: PanelScore[];
   onPanelMove: (panelId: string, direction: 'up' | 'down') => void;
+  onPanelReorder?: (fromId: string, toId: string) => void;
   onResetOrder: () => void;
 }
 
@@ -332,8 +413,12 @@ export function PanelOrderControls({
   panels,
   scores,
   onPanelMove,
+  onPanelReorder,
   onResetOrder,
 }: PanelOrderControlsProps) {
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+
   return (
     <div className="panel-order-controls">
       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-700">
@@ -349,7 +434,35 @@ export function PanelOrderControls({
           return (
             <div
               key={panel.id}
-              className="flex items-center gap-2 px-3 py-2 border-b border-slate-800"
+              draggable
+              onDragStart={(e) => {
+                setDraggedId(panel.id);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', panel.id);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dropTargetId !== panel.id) setDropTargetId(panel.id);
+              }}
+              onDragLeave={() => {
+                if (dropTargetId === panel.id) setDropTargetId(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (draggedId && onPanelReorder) onPanelReorder(draggedId, panel.id);
+                setDraggedId(null);
+                setDropTargetId(null);
+              }}
+              onDragEnd={() => {
+                setDraggedId(null);
+                setDropTargetId(null);
+              }}
+              className={`flex items-center gap-2 px-3 py-2 border-b border-slate-800 cursor-grab active:cursor-grabbing ${
+                draggedId === panel.id ? 'opacity-40' : ''
+              } ${dropTargetId === panel.id ? 'ring-1 ring-inset ring-blue-400/60 bg-blue-500/10' : ''}`}
+              title="Arrastrar para reordenar"
             >
               <div className="flex flex-col gap-1">
                 <button

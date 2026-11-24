@@ -339,7 +339,7 @@ export default function CasinoDashboard() {
                 },
                 {
                   icon: ShieldCheck,
-                  label: 'Compliance',
+                  label: 'Cumplimiento',
                   val: placeholders.has('regulatory')
                     ? 'N/D'
                     : String(data.regulatory.compliance_score),

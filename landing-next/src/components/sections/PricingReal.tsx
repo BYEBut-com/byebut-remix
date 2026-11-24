@@ -19,7 +19,7 @@ export function PricingReal({ segment }: PricingRealProps) {
   return (
     <section
       id="pricing"
-      className="relative py-28 sm:py-36 bg-[#050811] text-white overflow-hidden border-t border-white/5"
+      className="relative py-28 sm:py-36 bg-transparent text-white overflow-hidden border-t border-white/5"
     >
       {/* Background Ambient Aura */}
       <div className="absolute inset-0 pointer-events-none">

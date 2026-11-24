@@ -31,27 +31,16 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json(data);
     }
 
-    // Optimistic stub response
-    const commandMessages: Record<string, string> = {
-      lock: 'TV bloqueada correctamente',
-      unlock: 'TV desbloqueada correctamente',
-      ambient: 'Modo Ambient activado',
-      power_off: 'Señal de apagado enviada',
-      notify: 'Notificación enviada a la TV',
-      eco_dim: 'Eco-Dimming activado (50% brillo)',
-    };
-
-    return NextResponse.json({
-      success: true,
-      message: commandMessages[body.command] || `Comando "${body.command}" enviado`,
-      data: {
-        tvId: id,
-        command: body.command,
-        status: 'delivered',
-        timestamp: new Date().toISOString(),
-        stub: true,
+    // Backend offline: NO fingir entrega — el panel diría "comando enviado"
+    // cuando la TV nunca lo recibió. Fallar honesto como el resto de routes.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Backend no disponible — comando no despachado',
+        code: 'BACKEND_OFFLINE',
       },
-    });
+      { status: 503 }
+    );
   } catch (error) {
     console.error('[Smart TV Command]', error);
     return NextResponse.json({ success: false, error: 'Error enviando comando' }, { status: 500 });

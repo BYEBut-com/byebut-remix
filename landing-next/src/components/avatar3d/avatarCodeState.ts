@@ -288,3 +288,172 @@ export async function runSmartCheckup(sug: CodeActionSuggestion): Promise<CodeCh
     };
   }
 }
+
+// ─── Plan por etapas ─────────────────────────────────────────────────
+// GET /api/v1/avatar/plan devuelve los pasos del planificador
+// multi-fuente del servidor. El botón 🔧 ejecuta UN paso ejecutable
+// por click, en orden, saltando los pasos manuales (decisiones humanas).
+
+export interface AvatarPlanStep {
+  rank: number;
+  text: string;
+  executable: boolean;
+  agent_name?: string;
+  description?: string;
+  hint?: string;
+}
+
+export async function fetchActionPlan(): Promise<AvatarPlanStep[] | null> {
+  try {
+    const res = await fetch('/api/v1/avatar/plan', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { steps?: AvatarPlanStep[] };
+    return Array.isArray(data?.steps) ? data.steps : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface PlanStepResult {
+  ok: boolean;
+  text: string;
+  /** true cuando no quedan pasos ejecutables. */
+  done: boolean;
+}
+
+// Cursor dentro del plan actual — se resetea si el plan cambia
+// (firma = textos de los pasos; el estado real manda).
+let planCursor = 0;
+let planSignature = '';
+
+function nextExecutableIndex(steps: AvatarPlanStep[]): number {
+  const sig = steps.map((s) => s.text).join('|');
+  if (sig !== planSignature) {
+    planSignature = sig;
+    planCursor = 0;
+  }
+  for (let i = planCursor; i < steps.length; i++) {
+    if (steps[i].executable && steps[i].agent_name) return i;
+  }
+  return -1;
+}
+
+/** Muestra la próxima etapa ejecutable SIN ejecutarla (para el confirm). */
+export async function peekNextPlanStep(): Promise<{
+  step: AvatarPlanStep;
+  index: number;
+  total: number;
+} | null> {
+  const steps = await fetchActionPlan();
+  if (!steps?.length) return null;
+  const idx = nextExecutableIndex(steps);
+  if (idx < 0) return null;
+  return { step: steps[idx], index: idx, total: steps.length };
+}
+
+/**
+ * Ejecuta el PRÓXIMO paso ejecutable del plan. Cada llamada avanza el
+ * cursor; cuando el plan cambia (nuevo estado) el cursor vuelve a 0.
+ */
+export async function runNextPlanStep(): Promise<PlanStepResult> {
+  const steps = await fetchActionPlan();
+  if (!steps || steps.length === 0) {
+    return {
+      ok: false,
+      done: true,
+      text: 'No pude armar el plan ahora — ¿está el backend arriba?',
+    };
+  }
+  const nextIdx = nextExecutableIndex(steps);
+  if (nextIdx < 0) {
+    const manual = steps.filter((s) => !s.executable).length;
+    return {
+      ok: true,
+      done: true,
+      text:
+        manual > 0
+          ? `No me quedan etapas ejecutables — los otros ${manual} paso(s) son decisiones tuyas (aprobaciones, launch gate). Los ves en el Pulso.`
+          : 'Plan completo — ejecuté todas las etapas que podía. El sistema quedó revisado.',
+    };
+  }
+
+  const next = { s: steps[nextIdx], i: nextIdx };
+  planCursor = next.i + 1;
+  const step = next.s;
+  const stageLabel = `Etapa ${next.i + 1}/${steps.length}`;
+
+  try {
+    const res = await authenticatedFetch('/api/v1/subagents/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agent_name: step.agent_name,
+        description: step.description,
+        priority: 1,
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      success?: boolean;
+      subagent_name?: string;
+      result?: unknown;
+      error?: string;
+    } | null;
+    if (!res.ok || !data?.success) {
+      return {
+        ok: false,
+        done: false,
+        text: `${stageLabel} falló (${step.agent_name}): ${data?.error || `HTTP ${res.status}`}. Quedan etapas — tocá la llave de nuevo para reintentar o seguir.`,
+      };
+    }
+    const agent = data.subagent_name ?? step.agent_name;
+    const raw = typeof data.result === 'string' ? data.result : JSON.stringify(data.result);
+    const summary = raw && raw !== '{}' && raw !== 'null' ? raw.slice(0, 350) : 'sin detalle';
+    const left = steps.filter((s, i) => i > nextIdx && s.executable && s.agent_name).length;
+    return {
+      ok: true,
+      done: left === 0,
+      text:
+        `${stageLabel} ✓ ${agent}: ${summary}` +
+        (left > 0
+          ? ` — quedan ${left} etapa(s), tocá la llave para seguir.`
+          : ' — no me quedan etapas, el resto es decisión tuya.'),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      done: false,
+      text: `${stageLabel} error de red: ${error instanceof Error ? error.message : 'falló'}.`,
+    };
+  }
+}
+
+// ─── Auto-ejecución (trabajador autónomo) ────────────────────────────
+// POST /api/v1/avatar/auto-execute — el servidor decide si hay una
+// etapa segura (agente read_only/delegates_http) y la corre solo.
+// service_control y workspace_write quedan para el botón 🔧.
+// El server impone cooldown + dedup por firma del plan.
+
+export interface AutoExecResult {
+  spoke: boolean;
+  ok?: boolean;
+  text?: string;
+}
+
+export async function runAutoPlanStep(): Promise<AutoExecResult> {
+  try {
+    const res = await fetch('/api/v1/avatar/auto-execute', {
+      method: 'POST',
+      cache: 'no-store',
+    });
+    if (!res.ok) return { spoke: false };
+    const data = (await res.json()) as {
+      executed?: boolean;
+      ok?: boolean;
+      text?: string;
+    };
+    if (!data.executed || !data.text) return { spoke: false };
+    return { spoke: true, ok: data.ok !== false, text: data.text };
+  } catch {
+    return { spoke: false };
+  }
+}

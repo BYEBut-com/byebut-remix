@@ -153,14 +153,8 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['owner', 'admin', 'teacher', 'staff'],
   },
 
-  // ── Government only ───────────────────────────────────────────────────────
-  {
-    href: '/dashboard/government/institutions',
-    label: 'dashboard.institutions',
-    icon: 'Building2',
-    accountTypes: ['government'],
-    roles: ['owner', 'admin', 'manager'],
-  },
+  // ── Government: página única /dashboard/government (no hay sub-ruta
+  //    /institutions — era un link muerto) ──────────────────────────────────
 
   // ── Healthcare only ─────────────────────────────────────────────────────
   {

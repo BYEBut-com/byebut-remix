@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
     const safeBase =
       path
         .basename(originalName, path.extname(originalName))
-        .replace(/[^\w.\-]/g, '_')
+        .replace(/[^\w.-]/g, '_')
         .slice(0, 80) || 'file';
     const finalName = `${stamp}-${rand}-${safeBase}${ext ? `.${ext}` : ''}`;
     const dest = path.join(uploadsDir, finalName);

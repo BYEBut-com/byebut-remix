@@ -4,8 +4,8 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
-import { CursorGlow } from '@/components/interactive/CursorReactive';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
+import { HeroQuantumCanvas } from '@/components/sections/HeroQuantumCanvas';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
@@ -104,7 +104,7 @@ function SegmentSelector({
   return (
     <section
       id="segmentos"
-      className="relative py-14 sm:py-20 bg-[#070A12] border-t border-b border-white/5 overflow-hidden"
+      className="relative py-14 sm:py-20 bg-transparent border-t border-b border-white/5 overflow-hidden"
     >
       {/* Misma firma visual del hero: aura esmeralda + grid sutil, sin el
           salto a gris pizarra que rompía la continuidad. */}
@@ -153,7 +153,7 @@ function SegmentSelector({
             role="radiogroup"
             aria-labelledby="segment-heading"
             onKeyDown={handleKeyDown}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
+            className="flex flex-wrap justify-center gap-3 sm:gap-4"
           >
             {segments.map((segment, idx) => {
               const isSelected = selected === segment.id;
@@ -169,7 +169,7 @@ function SegmentSelector({
                   aria-checked={isSelected}
                   aria-label={segment.description}
                   tabIndex={isSelected || (!selectedInGroup && idx === 0) ? 0 : -1}
-                  className={`group relative p-5 rounded-2xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 ${
+                  className={`group relative p-5 rounded-2xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 w-full sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] xl:w-[calc(25%-12px)] ${
                     isSelected
                       ? 'border-emerald-400/70 bg-emerald-500/[0.08] shadow-[0_0_35px_rgba(16,185,129,0.18)]'
                       : 'border-white/[0.07] bg-white/[0.02] hover:border-emerald-400/30 hover:bg-white/[0.05]'
@@ -310,6 +310,11 @@ export default function LandingPageClient() {
 
   return (
     <main className="public-page antialiased relative bg-[#070A12] min-h-screen">
+      {/* Fondo de red neuronal detrás de todo el contenido (absolute, no fixed) */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <HeroQuantumCanvas segment={selectedSegment} />
+      </div>
+
       {/* Structured Data for SEO */}
       <OrganizationSchema />
       <ProductSchema />
@@ -319,7 +324,7 @@ export default function LandingPageClient() {
       <UnfoldingHeader />
       {/* Publicidad propia no intrusiva — solo si NEXT_PUBLIC_ANNOUNCEMENTS=on */}
       <AnnouncementSlot segment={selectedSegment} />
-      <CursorGlow>
+      <div className="relative z-10">
         <ScrollReveal>
           <HeroInnovation
             segment={selectedSegment}
@@ -330,22 +335,22 @@ export default function LandingPageClient() {
             content={getLandingSection('hero')}
           />
         </ScrollReveal>
-      </CursorGlow>
-      <ScrollReveal>
-        <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
-      </ScrollReveal>
-      <ScrollReveal>
-        <ProblemDark />
-      </ScrollReveal>
-      <ScrollReveal>
-        <BenefitsPremium segment={selectedSegment} content={getLandingSection('benefits')} />
-      </ScrollReveal>
-      <ScrollReveal>
-        <PricingReal segment={selectedSegment} />
-      </ScrollReveal>
-      <ScrollReveal>
-        <LandingFAQ content={getLandingSection('faq')} />
-      </ScrollReveal>
+        <ScrollReveal>
+          <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
+        </ScrollReveal>
+        <ScrollReveal>
+          <ProblemDark />
+        </ScrollReveal>
+        <ScrollReveal>
+          <BenefitsPremium segment={selectedSegment} content={getLandingSection('benefits')} />
+        </ScrollReveal>
+        <ScrollReveal>
+          <PricingReal segment={selectedSegment} />
+        </ScrollReveal>
+        <ScrollReveal>
+          <LandingFAQ content={getLandingSection('faq')} />
+        </ScrollReveal>
+      </div>
       {/* FinalCTA eliminado: repetía el hero ("Tu tiempo vale oro") y
           sumaba un bloque genérico más al final del funnel. */}
 
@@ -356,7 +361,9 @@ export default function LandingPageClient() {
       {/* Mascota 3D flotante y draggable — vive sobre toda la landing. */}
       <Avatar3D />
 
-      <FooterPremium segment={selectedSegment ?? undefined} />
+      <div className="relative z-10">
+        <FooterPremium segment={selectedSegment ?? undefined} />
+      </div>
     </main>
   );
 }

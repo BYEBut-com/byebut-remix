@@ -26,8 +26,8 @@ export default function MetricsComparisonChart({
   if (loading) {
     return (
       <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6 h-72 animate-pulse">
-        <div className="h-4 w-40 bg-gray-200 rounded mb-4" />
-        <div className="h-52 bg-gray-100 rounded" />
+        <div className="h-4 w-40 bg-white/[0.08] rounded mb-4" />
+        <div className="h-52 bg-white/[0.05] rounded" />
       </div>
     );
   }

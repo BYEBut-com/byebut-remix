@@ -3,6 +3,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Calculator, TrendingUp, Check, Sparkles } from 'lucide-react';
 
 interface DataProduct {
@@ -230,9 +231,12 @@ export default function DataProductPricingCalculator() {
             </div>
           </div>
 
-          <button className="w-full mt-4 px-6 py-3 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-lg hover:from-blue-500 hover:to-violet-500 transition-all font-semibold">
+          <Link
+            href="/contact"
+            className="block w-full mt-4 px-6 py-3 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-lg hover:from-blue-500 hover:to-violet-500 transition-all font-semibold text-center"
+          >
             Solicitar Cotización Personalizada
-          </button>
+          </Link>
         </div>
       )}
     </div>

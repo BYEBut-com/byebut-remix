@@ -332,7 +332,7 @@ export default function UnifiedMonitoringDashboard() {
       case 'non_compliant':
         return 'text-red-500';
       default:
-        return 'text-gray-500';
+        return 'text-slate-500';
     }
   };
 
@@ -365,8 +365,8 @@ export default function UnifiedMonitoringDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard de Monitoreo Unificado</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-3xl font-bold text-white">Dashboard de Monitoreo Unificado</h1>
+          <p className="text-slate-400 mt-1">
             Visibilidad consolidada de infraestructura, seguridad y compliance
           </p>
         </div>
@@ -374,7 +374,7 @@ export default function UnifiedMonitoringDashboard() {
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-4 py-2 rounded-lg flex items-center gap-2 ${
-              autoRefresh ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+              autoRefresh ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.08] text-slate-200'
             }`}
           >
             <Activity className="w-4 h-4" />
@@ -383,12 +383,16 @@ export default function UnifiedMonitoringDashboard() {
           <button
             onClick={loadAllMetrics}
             disabled={refreshing}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg flex items-center gap-2 hover:bg-blue-600 disabled:opacity-50"
+            className="px-4 py-2 bg-blue-500/100 text-white rounded-lg flex items-center gap-2 hover:bg-blue-600 disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          <button className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg flex items-center gap-2 hover:bg-gray-200">
+          <button
+            disabled
+            title="Próximamente"
+            className="px-4 py-2 bg-white/[0.08] text-slate-200 rounded-lg flex items-center gap-2 hover:bg-white/[0.12]"
+          >
             <Settings className="w-4 h-4" />
             Config
           </button>
@@ -396,7 +400,7 @@ export default function UnifiedMonitoringDashboard() {
       </div>
 
       {/* Overall Status */}
-      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+      <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div
@@ -405,8 +409,8 @@ export default function UnifiedMonitoringDashboard() {
               <Activity className="w-8 h-8" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Estado General del Sistema</h2>
-              <p className="text-gray-600">
+              <h2 className="text-2xl font-bold text-white">Estado General del Sistema</h2>
+              <p className="text-slate-400">
                 Última actualización:{' '}
                 {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca (sin datos del servidor)'}
               </p>
@@ -425,11 +429,11 @@ export default function UnifiedMonitoringDashboard() {
 
       {/* Alerts Section */}
       {alerts.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center gap-2 mb-4">
             <Bell className="w-5 h-5 text-orange-500" />
-            <h3 className="text-lg font-semibold text-gray-900">Alertas Activas</h3>
-            <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-sm">
+            <h3 className="text-lg font-semibold text-white">Alertas Activas</h3>
+            <span className="bg-orange-500/15 text-orange-300 px-2 py-1 rounded-full text-sm">
               {alerts.length}
             </span>
           </div>
@@ -439,18 +443,18 @@ export default function UnifiedMonitoringDashboard() {
                 key={alert.id}
                 className={`p-4 rounded-lg border-l-4 ${
                   alert.severity === 'critical'
-                    ? 'border-red-500 bg-red-50'
+                    ? 'border-red-500 bg-red-500/10'
                     : alert.severity === 'warning'
-                      ? 'border-yellow-500 bg-yellow-50'
-                      : 'border-blue-500 bg-blue-50'
+                      ? 'border-yellow-500 bg-yellow-500/10'
+                      : 'border-blue-500 bg-blue-500/10'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-semibold text-gray-900">{alert.title}</h4>
-                    <p className="text-sm text-gray-600">{alert.description}</p>
+                    <h4 className="font-semibold text-white">{alert.title}</h4>
+                    <p className="text-sm text-slate-400">{alert.description}</p>
                   </div>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-slate-500">
                     {new Date(alert.timestamp).toLocaleString()}
                   </span>
                 </div>
@@ -463,11 +467,11 @@ export default function UnifiedMonitoringDashboard() {
       {/* Component Health Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Redis */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Database className="w-5 h-5 text-blue-500" />
-              <h3 className="font-semibold text-gray-900">Redis</h3>
+              <h3 className="font-semibold text-white">Redis</h3>
             </div>
             <div className={getStatusColor(healthStatus?.components.redis?.status || 'unknown')}>
               {getStatusIcon(healthStatus?.components.redis?.status || 'unknown')}
@@ -475,14 +479,14 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Estado:</span>
+              <span className="text-slate-400">Estado:</span>
               <span className="font-medium capitalize">
                 {healthStatus?.components.redis?.status || 'Unknown'}
               </span>
             </div>
             {healthStatus?.components.redis?.latency && (
               <div className="flex justify-between">
-                <span className="text-gray-600">Latencia:</span>
+                <span className="text-slate-400">Latencia:</span>
                 <span className="font-medium">{healthStatus.components.redis.latency}ms</span>
               </div>
             )}
@@ -490,11 +494,11 @@ export default function UnifiedMonitoringDashboard() {
         </div>
 
         {/* Database */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Server className="w-5 h-5 text-green-500" />
-              <h3 className="font-semibold text-gray-900">Base de Datos</h3>
+              <h3 className="font-semibold text-white">Base de Datos</h3>
             </div>
             <div className={getStatusColor(healthStatus?.components.database?.status || 'unknown')}>
               {getStatusIcon(healthStatus?.components.database?.status || 'unknown')}
@@ -502,7 +506,7 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Estado:</span>
+              <span className="text-slate-400">Estado:</span>
               <span className="font-medium capitalize">
                 {healthStatus?.components.database?.status || 'Unknown'}
               </span>
@@ -511,11 +515,11 @@ export default function UnifiedMonitoringDashboard() {
         </div>
 
         {/* Rust Sidecar */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Cpu className="w-5 h-5 text-orange-500" />
-              <h3 className="font-semibold text-gray-900">Rust Sidecar</h3>
+              <h3 className="font-semibold text-white">Rust Sidecar</h3>
             </div>
             <div
               className={getStatusColor(healthStatus?.components.rustSidecar?.status || 'unknown')}
@@ -525,7 +529,7 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Estado:</span>
+              <span className="text-slate-400">Estado:</span>
               <span className="font-medium capitalize">
                 {healthStatus?.components.rustSidecar?.status || 'Unknown'}
               </span>
@@ -534,11 +538,11 @@ export default function UnifiedMonitoringDashboard() {
         </div>
 
         {/* R2 Storage */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <HardDrive className="w-5 h-5 text-purple-500" />
-              <h3 className="font-semibold text-gray-900">R2 Storage</h3>
+              <h3 className="font-semibold text-white">R2 Storage</h3>
             </div>
             <div className={getStatusColor(healthStatus?.components.r2?.status || 'unknown')}>
               {getStatusIcon(healthStatus?.components.r2?.status || 'unknown')}
@@ -546,7 +550,7 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Estado:</span>
+              <span className="text-slate-400">Estado:</span>
               <span className="font-medium capitalize">
                 {healthStatus?.components.r2?.status || 'Unknown'}
               </span>
@@ -555,11 +559,11 @@ export default function UnifiedMonitoringDashboard() {
         </div>
 
         {/* Next.js */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Zap className="w-5 h-5 text-indigo-500" />
-              <h3 className="font-semibold text-gray-900">Next.js Frontend</h3>
+              <h3 className="font-semibold text-white">Next.js Frontend</h3>
             </div>
             <div className={getStatusColor(healthStatus?.components.nextjs?.status || 'unknown')}>
               {getStatusIcon(healthStatus?.components.nextjs?.status || 'unknown')}
@@ -567,7 +571,7 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Estado:</span>
+              <span className="text-slate-400">Estado:</span>
               <span className="font-medium capitalize">
                 {healthStatus?.components.nextjs?.status || 'Unknown'}
               </span>
@@ -576,13 +580,13 @@ export default function UnifiedMonitoringDashboard() {
         </div>
 
         {/* Security */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Shield className="w-5 h-5 text-red-500" />
-              <h3 className="font-semibold text-gray-900">Seguridad</h3>
+              <h3 className="font-semibold text-white">Seguridad</h3>
             </div>
-            <div className={securityMetrics ? 'text-green-500' : 'text-gray-400'}>
+            <div className={securityMetrics ? 'text-green-500' : 'text-slate-400'}>
               {securityMetrics ? (
                 <CheckCircle className="w-5 h-5" />
               ) : (
@@ -592,13 +596,13 @@ export default function UnifiedMonitoringDashboard() {
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-gray-600">Nonce Cache Hit Rate:</span>
+              <span className="text-slate-400">Nonce Cache Hit Rate:</span>
               <span className="font-medium">
                 {securityMetrics?.webhooks?.nonceCache?.hitRate || 'N/A'}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600">Auth Failure Rate:</span>
+              <span className="text-slate-400">Auth Failure Rate:</span>
               <span className="font-medium">
                 {securityMetrics?.auth?.authFailureRate != null
                   ? `${securityMetrics.auth.authFailureRate}%`
@@ -611,37 +615,37 @@ export default function UnifiedMonitoringDashboard() {
 
       {/* System Metrics */}
       {systemMetrics && (
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Métricas del Sistema</h3>
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
+          <h3 className="text-lg font-semibold text-white mb-4">Métricas del Sistema</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* CPU */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">CPU</span>
+                <span className="text-sm text-slate-400">CPU</span>
                 <span className="text-sm font-medium">{systemMetrics.cpu.usage}%</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-white/[0.12] rounded-full h-2">
                 <div
-                  className="bg-blue-500 h-2 rounded-full transition-all"
+                  className="bg-blue-500/100 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.cpu.usage}%` }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">{systemMetrics.cpu.cores} cores</p>
+              <p className="text-xs text-slate-500 mt-1">{systemMetrics.cpu.cores} cores</p>
             </div>
 
             {/* Memory */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Memoria</span>
+                <span className="text-sm text-slate-400">Memoria</span>
                 <span className="text-sm font-medium">{systemMetrics.memory.usage}%</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-white/[0.12] rounded-full h-2">
                 <div
                   className="bg-green-500 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.memory.usage}%` }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 {systemMetrics.memory.used}GB / {systemMetrics.memory.total}GB
               </p>
             </div>
@@ -649,16 +653,16 @@ export default function UnifiedMonitoringDashboard() {
             {/* Disk */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Disco</span>
+                <span className="text-sm text-slate-400">Disco</span>
                 <span className="text-sm font-medium">{systemMetrics.disk.usage}%</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-white/[0.12] rounded-full h-2">
                 <div
                   className="bg-purple-500 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.disk.usage}%` }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 {systemMetrics.disk.used}GB / {systemMetrics.disk.total}GB
               </p>
             </div>
@@ -666,7 +670,7 @@ export default function UnifiedMonitoringDashboard() {
             {/* Network */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Red</span>
+                <span className="text-sm text-slate-400">Red</span>
                 <Network className="w-4 h-4 text-indigo-500" />
               </div>
               <div className="space-y-1">
@@ -686,58 +690,58 @@ export default function UnifiedMonitoringDashboard() {
 
       {/* Compliance Metrics */}
       {complianceMetrics && (
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Compliance GDPR/LGPD</h3>
+        <div className="bg-[#151B2E] rounded-xl p-6 border border-white/[0.08]">
+          <h3 className="text-lg font-semibold text-white mb-4">Compliance GDPR/LGPD</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* GDPR */}
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-white/[0.04] rounded-lg">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="font-semibold text-gray-900">GDPR</h4>
+                <h4 className="font-semibold text-white">GDPR</h4>
                 <div className={getStatusColor(complianceMetrics.gdpr.status)}>
                   {getStatusIcon(complianceMetrics.gdpr.status)}
                 </div>
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Estado:</span>
+                  <span className="text-slate-400">Estado:</span>
                   <span className="font-medium capitalize">
                     {complianceMetrics.gdpr.status.replace('_', ' ')}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Retención Children:</span>
+                  <span className="text-slate-400">Retención Children:</span>
                   <span className="font-medium">
                     {complianceMetrics.gdpr.childrenDataRetention}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Retención Telemetría:</span>
+                  <span className="text-slate-400">Retención Telemetría:</span>
                   <span className="font-medium">{complianceMetrics.gdpr.telemetryRetention}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Consent Records:</span>
+                  <span className="text-slate-400">Consent Records:</span>
                   <span className="font-medium">{complianceMetrics.gdpr.consentRecords}</span>
                 </div>
               </div>
             </div>
 
             {/* LGPD */}
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-white/[0.04] rounded-lg">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="font-semibold text-gray-900">LGPD</h4>
+                <h4 className="font-semibold text-white">LGPD</h4>
                 <div className={getStatusColor(complianceMetrics.lgpd.status)}>
                   {getStatusIcon(complianceMetrics.lgpd.status)}
                 </div>
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Estado:</span>
+                  <span className="text-slate-400">Estado:</span>
                   <span className="font-medium capitalize">
                     {complianceMetrics.lgpd.status.replace('_', ' ')}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Última Auditoría:</span>
+                  <span className="text-slate-400">Última Auditoría:</span>
                   <span className="font-medium">
                     {complianceMetrics.lgpd.lastAudit
                       ? new Date(complianceMetrics.lgpd.lastAudit).toLocaleDateString()
@@ -751,12 +755,16 @@ export default function UnifiedMonitoringDashboard() {
       )}
 
       {/* Footer */}
-      <div className="flex items-center justify-between text-sm text-gray-500">
+      <div className="flex items-center justify-between text-sm text-slate-500">
         <div className="flex items-center gap-4">
           <span>Auto-refresh: {autoRefresh ? `${refreshInterval}s` : 'OFF'}</span>
           <span>Última actualización: {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca'}</span>
         </div>
-        <button className="flex items-center gap-2 hover:text-gray-700">
+        <button
+          disabled
+          title="Próximamente"
+          className="flex items-center gap-2 hover:text-slate-200"
+        >
           <Download className="w-4 h-4" />
           Exportar Reporte
         </button>

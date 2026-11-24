@@ -412,7 +412,11 @@ export default function MarketplacePage() {
                   <span className="text-[11px] text-slate-500 block">por {item.author}</span>
                 </div>
 
-                <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-sm transition-all">
+                <button
+                  disabled
+                  title="Próximamente"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600/50 text-white text-xs font-semibold shadow-sm transition-all cursor-not-allowed"
+                >
                   <Download className="w-3.5 h-3.5" />
                   Instalar
                 </button>

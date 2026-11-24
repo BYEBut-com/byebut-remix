@@ -183,7 +183,7 @@ export function BenefitsPremium({ segment, content }: BenefitsPremiumProps) {
     <section
       id="beneficios"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 bg-[#070A12] text-white overflow-hidden border-t border-b border-white/5"
+      className="relative py-24 sm:py-32 bg-transparent text-white overflow-hidden border-t border-b border-white/5"
     >
       {/* Dynamic Ambient Background Glows */}
       <div className="absolute inset-0 pointer-events-none">

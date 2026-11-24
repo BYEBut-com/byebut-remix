@@ -69,6 +69,13 @@ function randomBetween(min: number, max: number): number {
   return Math.random() * (max - min) + min;
 }
 
+// Misma densidad que el hero original (~100 partículas por viewport 1920×900).
+// El canvas ahora cubre toda la página: la cantidad escala con el área para
+// que la sensación visual sea idéntica en el hero y en el resto del scroll.
+function particleCountFor(width: number, height: number): number {
+  return Math.max(80, Math.min(1400, Math.round((width * height) / 17_500)));
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!result) return [0, 0, 0];
@@ -137,13 +144,12 @@ export function HeroQuantumCanvas({
 
   // Loop de animación principal
   const startLoop = useCallback((canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => {
-    const PARTICLE_COUNT = 100;
     const CONNECTION_DISTANCE = 120;
 
     // Inicializar partículas si el canvas acaba de redimensionarse o es la primera vez
     if (particlesRef.current.length === 0) {
       particlesRef.current = createParticles(
-        PARTICLE_COUNT,
+        particleCountFor(canvas.width, canvas.height),
         canvas.width,
         canvas.height,
         colorsRef.current
@@ -189,24 +195,46 @@ export function HeroQuantumCanvas({
       }
 
       // ── Dibujar conexiones ─────────────────────────────────────────────────
+      // Grilla espacial uniforme: con ~900 partículas en página completa el
+      // O(n²) original sería inviable a 60fps. Celda = CONNECTION_DISTANCE
+      // garantiza que dos partículas a <120px siempre caen en celdas vecinas.
+      const cell = CONNECTION_DISTANCE;
+      const grid = new Map<string, number[]>();
       for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const a = particles[i];
-          const b = particles[j];
-          const cdx = a.x - b.x;
-          const cdy = a.y - b.y;
-          const cdist = Math.sqrt(cdx * cdx + cdy * cdy);
+        const p = particles[i];
+        const key = Math.floor(p.x / cell) + ',' + Math.floor(p.y / cell);
+        const bucket = grid.get(key);
+        if (bucket) bucket.push(i);
+        else grid.set(key, [i]);
+      }
 
-          if (cdist < CONNECTION_DISTANCE) {
-            // Atenuación por distancia
-            const rawAlpha = (1 - cdist / CONNECTION_DISTANCE) * 0.15 * connectionAlphaBoost;
-            const lineAlpha = Math.min(rawAlpha, 0.55);
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(5,150,105,${lineAlpha})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
+      for (let i = 0; i < particles.length; i++) {
+        const a = particles[i];
+        const gx = Math.floor(a.x / cell);
+        const gy = Math.floor(a.y / cell);
+        for (let ox = -1; ox <= 1; ox++) {
+          for (let oy = -1; oy <= 1; oy++) {
+            const bucket = grid.get(gx + ox + ',' + (gy + oy));
+            if (!bucket) continue;
+            for (const j of bucket) {
+              if (j <= i) continue;
+              const b = particles[j];
+              const cdx = a.x - b.x;
+              const cdy = a.y - b.y;
+              const cdist = Math.sqrt(cdx * cdx + cdy * cdy);
+
+              if (cdist < CONNECTION_DISTANCE) {
+                // Atenuación por distancia
+                const rawAlpha = (1 - cdist / CONNECTION_DISTANCE) * 0.15 * connectionAlphaBoost;
+                const lineAlpha = Math.min(rawAlpha, 0.55);
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.strokeStyle = `rgba(5,150,105,${lineAlpha})`;
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+              }
+            }
           }
         }
       }
@@ -248,11 +276,16 @@ export function HeroQuantumCanvas({
       const w = parent ? parent.clientWidth : window.innerWidth;
       const h = parent ? parent.clientHeight : window.innerHeight;
 
-      canvas.width = w;
-      canvas.height = h;
+      // Escalar por devicePixelRatio: sin esto, en pantallas retina el
+      // canvas se dibuja a resolución CSS y el navegador lo estira →
+      // partículas borrosas y sin vida. Cap en 2 para no castigar GPUs.
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Re-crear partículas al redimensionar para que cubran todo el canvas
-      particlesRef.current = createParticles(100, w, h, colorsRef.current);
+      particlesRef.current = createParticles(particleCountFor(w, h), w, h, colorsRef.current);
     };
 
     setSize();
@@ -280,10 +313,31 @@ export function HeroQuantumCanvas({
     };
 
     window.addEventListener('resize', handleResize, { passive: true });
-    // Los eventos de mouse van al parent para no interferir con pointer-events-none del canvas
-    const parent = canvas.parentElement ?? window;
-    parent.addEventListener('mousemove', handleMouseMove as EventListener, { passive: true });
-    parent.addEventListener('mouseleave', handleMouseLeave as EventListener, { passive: true });
+    // El canvas cubre la página completa y vive detrás del contenido (z-0):
+    // el wrapper pointer-events-none nunca recibe eventos, así que el mouse
+    // se trackea desde window y se convierte a coordenadas del canvas.
+    window.addEventListener('mousemove', handleMouseMove as EventListener, {
+      passive: true,
+    });
+    document.documentElement.addEventListener('mouseleave', handleMouseLeave);
+
+    // El canvas ahora cubre la página completa (no solo el viewport): el alto
+    // cambia cuando las secciones dinámicas terminan de montar, así que hay
+    // que observar el tamaño real del contenedor, no solo el del window.
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && canvas.parentElement
+        ? new ResizeObserver(() => {
+            if (animFrameRef.current !== null) {
+              cancelAnimationFrame(animFrameRef.current);
+              animFrameRef.current = null;
+            }
+            setSize();
+            startLoop(canvas, ctx);
+          })
+        : null;
+    if (resizeObserver && canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement);
+    }
 
     // Arrancar loop
     startLoop(canvas, ctx);
@@ -294,8 +348,9 @@ export function HeroQuantumCanvas({
         animFrameRef.current = null;
       }
       window.removeEventListener('resize', handleResize);
-      parent.removeEventListener('mousemove', handleMouseMove as EventListener);
-      parent.removeEventListener('mouseleave', handleMouseLeave as EventListener);
+      window.removeEventListener('mousemove', handleMouseMove as EventListener);
+      document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
+      resizeObserver?.disconnect();
     };
   }, [startLoop]);
 

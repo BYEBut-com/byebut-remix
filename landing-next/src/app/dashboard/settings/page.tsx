@@ -48,7 +48,7 @@ export default function SettingsPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a los ajustes</p>
-          <Link href="/auth" className="text-emerald-600 hover:underline">
+          <Link href="/login" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </Link>
         </div>
@@ -135,7 +135,7 @@ export default function SettingsPage() {
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] py-8">
+    <div className="bg-[#0B0F19] py-8">
       <div className="max-w-4xl mx-auto px-4">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-slate-100 mb-2">Ajustes</h1>

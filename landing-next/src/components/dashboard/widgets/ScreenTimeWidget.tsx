@@ -21,7 +21,8 @@ function formatTime(m: number): string {
 /**
  * ScreenTimeWidget - tiempo de pantalla real del usuario.
  *
- * Fuente: GET /api/dashboard/stats → screen_time_logs (user_id, date, minutes).
+ * Fuente: GET /api/v1/dashboard/stats → screen_time_logs (user_id, date, minutes).
+ * (/api/dashboard/stats es account-scoped y exige account_id — no usar acá.)
  * No hay "límite diario" configurado a nivel cuenta todavía — la barra muestra
  * el uso de hoy vs el promedio semanal como referencia, sin inventar un tope.
  * Sin datos o sin sesión → estado vacío honesto.
@@ -41,7 +42,7 @@ export function ScreenTimeWidget(_props: { accountId?: string }) {
       setError(true);
       return;
     }
-    fetch(`${apiUrl}/api/dashboard/stats`, {
+    fetch(`${apiUrl}/api/v1/dashboard/stats`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
       .then((r) => {

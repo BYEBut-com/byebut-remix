@@ -69,7 +69,7 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
     <section
       id="faq-home"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 bg-[#0A0F1E] text-white overflow-hidden border-t border-white/5"
+      className="relative py-24 sm:py-32 bg-transparent text-white overflow-hidden border-t border-white/5"
     >
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">

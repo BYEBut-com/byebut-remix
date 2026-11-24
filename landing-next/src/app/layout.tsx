@@ -12,7 +12,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { I18nProvider } from '@/components/I18nProvider';
-import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
+import { PWAInstallPromptWrapper } from '@/components/PWAInstallPromptWrapper';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { StructuredData } from '@/components/StructuredData';
 import { Analytics } from '@/components/Analytics';
@@ -133,7 +133,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <AuthProvider>
                   <InitAuthProvider>
                     <ScrollToTop />
-                    <PWAInstallPrompt />
+                    <PWAInstallPromptWrapper />
                     <ServiceWorkerRegistration />
                     {children}
                   </InitAuthProvider>

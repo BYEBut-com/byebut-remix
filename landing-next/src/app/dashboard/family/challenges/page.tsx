@@ -783,7 +783,7 @@ function FamilyChallengesPageContent() {
 export default function FamilyChallengesPage() {
   return (
     <Suspense
-      fallback={<div className="p-6 text-sm text-muted-foreground">Loading challenges...</div>}
+      fallback={<div className="p-6 text-sm text-muted-foreground">Cargando desafíos…</div>}
     >
       <FamilyChallengesPageContent />
     </Suspense>

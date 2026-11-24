@@ -53,7 +53,11 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
             <Building2 className="w-5 h-5" />
             Enterprise Dashboard
           </h3>
-          <button className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+          <button
+            disabled
+            title="Próximamente"
+            className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+          >
             <Plus className="w-4 h-4" />
             Nueva Organización
           </button>
@@ -221,7 +225,11 @@ function MembersTab({ orgId }: { orgId: string | null }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h4 className="font-semibold text-white">Miembros de la Organización</h4>
-        <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+        <button
+          disabled
+          title="Próximamente"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+        >
           <Plus className="w-4 h-4" />
           Invitar Miembro
         </button>
@@ -336,7 +344,11 @@ function BillingTab({ orgId }: { orgId: string | null }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h4 className="font-semibold text-white">Información de Facturación</h4>
-        <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+        <button
+          disabled
+          title="Próximamente"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+        >
           <Edit className="w-4 h-4" />
           Actualizar
         </button>

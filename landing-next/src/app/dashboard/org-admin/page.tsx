@@ -64,7 +64,7 @@ export default function OrgAdminPage() {
         });
 
         if (!response.ok) {
-          throw new Error('Failed to fetch members');
+          throw new Error('No se pudieron cargar los miembros');
         }
 
         const data = await response.json();
@@ -72,7 +72,7 @@ export default function OrgAdminPage() {
         setPendingInvites(data.pending_invites || []);
         setError(null);
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unknown error';
+        const message = err instanceof Error ? err.message : 'Error desconocido';
         setError(message);
       } finally {
         setLoading(false);
@@ -99,7 +99,7 @@ export default function OrgAdminPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to send invite');
+        throw new Error('No se pudo enviar la invitación');
       }
 
       setInviteEmail('');
@@ -110,7 +110,7 @@ export default function OrgAdminPage() {
       const data = await membersRes.json();
       setPendingInvites(data.pending_invites || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
       setInviting(false);
     }
@@ -118,7 +118,7 @@ export default function OrgAdminPage() {
 
   const handleRemoveMember = async (memberId: string) => {
     if (!currentOrg) return;
-    if (!confirm('Are you sure you want to remove this member?')) return;
+    if (!confirm('¿Seguro que querés eliminar a este miembro?')) return;
 
     try {
       const response = await fetch(`/api/v1/organizations/${currentOrg.id}/members/${memberId}`, {
@@ -127,12 +127,12 @@ export default function OrgAdminPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to remove member');
+        throw new Error('No se pudo eliminar al miembro');
       }
 
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido');
     }
   };
 
@@ -148,20 +148,20 @@ export default function OrgAdminPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update role');
+        throw new Error('No se pudo actualizar el rol');
       }
 
       const updatedMember = await response.json();
       setMembers((prev) => prev.map((m) => (m.id === memberId ? updatedMember.member : m)));
       setExpandedRoleUserId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido');
     }
   };
 
   const handleRevokeInvite = async (inviteId: string) => {
     if (!currentOrg) return;
-    if (!confirm('Revoke this invitation?')) return;
+    if (!confirm('¿Revocar esta invitación?')) return;
 
     try {
       const response = await fetch(`/api/v1/organizations/${currentOrg.id}/invites/${inviteId}`, {
@@ -170,12 +170,12 @@ export default function OrgAdminPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to revoke invite');
+        throw new Error('No se pudo revocar la invitación');
       }
 
       setPendingInvites((prev) => prev.filter((i) => i.id !== inviteId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Error desconocido');
     }
   };
 
@@ -184,7 +184,7 @@ export default function OrgAdminPage() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="inline-block h-12 w-12 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-4" />
-          <p className="text-slate-400 dark:text-gray-400">Loading organization...</p>
+          <p className="text-slate-400 dark:text-gray-400">Cargando organización…</p>
         </div>
       </div>
     );
@@ -199,9 +199,9 @@ export default function OrgAdminPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-100 dark:text-white">
-            Organization Settings
+            Configuración de la organización
           </h1>
-          <p className="text-slate-400 dark:text-gray-400 mt-1">Manage your organization</p>
+          <p className="text-slate-400 dark:text-gray-400 mt-1">Gestioná tu organización</p>
         </div>
       </div>
 
@@ -222,7 +222,7 @@ export default function OrgAdminPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <p className="text-sm font-medium text-slate-400 dark:text-gray-400">
-              Organization Name
+              Nombre de la organización
             </p>
             <p className="text-lg font-semibold text-slate-100 dark:text-white mt-1">
               {currentOrg.name}
@@ -239,7 +239,9 @@ export default function OrgAdminPage() {
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Organization ID</p>
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">
+              ID de la organización
+            </p>
             <div className="mt-1 flex items-center gap-2">
               <code className="text-sm text-slate-400 dark:text-gray-300 font-mono">
                 {currentOrg.id.slice(0, 8)}...
@@ -249,14 +251,14 @@ export default function OrgAdminPage() {
                   navigator.clipboard.writeText(currentOrg.id);
                 }}
                 className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                title="Copy full ID"
+                title="Copiar ID completo"
               >
                 <Copy className="h-4 w-4 text-slate-400 dark:text-gray-400" />
               </button>
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Created</p>
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Creada</p>
             <p className="text-sm text-slate-400 dark:text-gray-300 mt-1">
               {new Date(currentOrg.created_at).toLocaleDateString()}
             </p>
@@ -265,28 +267,34 @@ export default function OrgAdminPage() {
 
         {/* Plan Limits */}
         <div className="mt-6 pt-6 border-t border-white/[0.08] dark:border-gray-700">
-          <h3 className="font-semibold text-slate-100 dark:text-white mb-4">Plan Limits</h3>
+          <h3 className="font-semibold text-slate-100 dark:text-white mb-4">Límites del plan</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
-              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Max Devices</p>
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">
+                Máx. dispositivos
+              </p>
               <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxDevices === -1 ? '∞' : limits.maxDevices}
               </p>
             </div>
             <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
-              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Max Members</p>
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Máx. miembros</p>
               <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxMembers === -1 ? '∞' : limits.maxMembers}
               </p>
             </div>
             <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
-              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Storage</p>
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">
+                Almacenamiento
+              </p>
               <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxStorageGB === -1 ? '∞' : `${limits.maxStorageGB}GB`}
               </p>
             </div>
             <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
-              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">API Calls/mo</p>
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">
+                Llamadas API/mes
+              </p>
               <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxApiCalls === -1 ? '∞' : (limits.maxApiCalls / 1000000).toFixed(1)}M
               </p>
@@ -300,7 +308,7 @@ export default function OrgAdminPage() {
             href="/dashboard/billing"
             className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
           >
-            Upgrade Plan
+            Mejorar plan
           </Link>
         </div>
       </div>
@@ -311,43 +319,43 @@ export default function OrgAdminPage() {
           <div className="rounded-lg border border-white/[0.08] dark:border-gray-700 bg-[#151B2E] dark:bg-gray-900 p-6">
             <h2 className="text-xl font-bold text-slate-100 dark:text-white mb-6 flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Members ({members.length})
+              Miembros ({members.length})
             </h2>
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <caption className="sr-only">Organization members</caption>
+                <caption className="sr-only">Miembros de la organización</caption>
                 <thead>
                   <tr className="border-b border-white/[0.08] dark:border-gray-700">
                     <th
                       scope="col"
                       className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
-                      Member
+                      Miembro
                     </th>
                     <th
                       scope="col"
                       className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
-                      Role
+                      Rol
                     </th>
                     <th
                       scope="col"
                       className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
-                      Status
+                      Estado
                     </th>
                     <th
                       scope="col"
                       className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
-                      Joined
+                      Se unió
                     </th>
                     <th
                       scope="col"
                       className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
-                      Actions
+                      Acciones
                     </th>
                   </tr>
                 </thead>
@@ -355,13 +363,13 @@ export default function OrgAdminPage() {
                   {loading ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                        Loading members...
+                        Cargando miembros…
                       </td>
                     </tr>
                   ) : members.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                        No members yet
+                        Todavía no hay miembros
                       </td>
                     </tr>
                   ) : (
@@ -377,7 +385,7 @@ export default function OrgAdminPage() {
                             </div>
                             <div>
                               <p className="font-medium text-slate-100 dark:text-white">
-                                {member.user_name || member.user_email || 'Unknown'}
+                                {member.user_name || member.user_email || 'Desconocido'}
                               </p>
                               <p className="text-xs text-slate-400 dark:text-gray-400">
                                 {member.user_email}
@@ -422,11 +430,11 @@ export default function OrgAdminPage() {
                         <td className="px-4 py-3 text-sm">
                           {member.accepted_at ? (
                             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 text-xs font-semibold">
-                              Active
+                              Activo
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 text-xs font-semibold">
-                              Pending
+                              Pendiente
                             </span>
                           )}
                         </td>
@@ -440,7 +448,7 @@ export default function OrgAdminPage() {
                             <button
                               onClick={() => handleRemoveMember(member.id)}
                               className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
-                              title="Remove member"
+                              title="Eliminar miembro"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -458,7 +466,7 @@ export default function OrgAdminPage() {
           <div className="rounded-lg border border-white/[0.08] dark:border-gray-700 bg-[#151B2E] dark:bg-gray-900 p-6">
             <h2 className="text-xl font-bold text-slate-100 dark:text-white mb-6 flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              Invite Members
+              Invitar miembros
             </h2>
 
             <form onSubmit={handleInvite} className="space-y-4">
@@ -468,7 +476,7 @@ export default function OrgAdminPage() {
                     htmlFor="invite-email"
                     className="block text-sm font-medium text-slate-300 dark:text-gray-300 mb-2"
                   >
-                    Email Address
+                    Dirección de email
                   </label>
                   <input
                     id="invite-email"
@@ -485,7 +493,7 @@ export default function OrgAdminPage() {
                     htmlFor="invite-role"
                     className="block text-sm font-medium text-slate-300 dark:text-gray-300 mb-2"
                   >
-                    Role
+                    Rol
                   </label>
                   <select
                     id="invite-role"
@@ -493,7 +501,7 @@ export default function OrgAdminPage() {
                     onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
                     className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-[#151B2E] dark:bg-gray-800 text-slate-100 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
-                    <option value="member">Member</option>
+                    <option value="member">Miembro</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
@@ -503,7 +511,7 @@ export default function OrgAdminPage() {
                 disabled={inviting}
                 className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium transition-colors"
               >
-                {inviting ? 'Sending...' : 'Send Invite'}
+                {inviting ? 'Enviando…' : 'Enviar invitación'}
               </button>
             </form>
 
@@ -511,7 +519,7 @@ export default function OrgAdminPage() {
             {pendingInvites.length > 0 && (
               <div className="mt-6 pt-6 border-t border-white/[0.08] dark:border-gray-700">
                 <h3 className="text-sm font-semibold text-slate-100 dark:text-white mb-4">
-                  Pending Invitations ({pendingInvites.length})
+                  Invitaciones pendientes ({pendingInvites.length})
                 </h3>
                 <div className="space-y-2">
                   {pendingInvites.map((invite) => (
@@ -526,14 +534,14 @@ export default function OrgAdminPage() {
                             {invite.email}
                           </p>
                           <p className="text-xs text-slate-400 dark:text-gray-400">
-                            Invited {new Date(invite.created_at).toLocaleDateString()}
+                            Invitado el {new Date(invite.created_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
                       <button
                         onClick={() => handleRevokeInvite(invite.id)}
                         className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
-                        title="Revoke invitation"
+                        title="Revocar invitación"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -549,36 +557,36 @@ export default function OrgAdminPage() {
       {/* Danger Zone */}
       {isAdmin && (
         <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/10 p-6">
-          <h2 className="text-xl font-bold text-red-900 dark:text-red-200 mb-4">Danger Zone</h2>
+          <h2 className="text-xl font-bold text-red-900 dark:text-red-200 mb-4">Zona de peligro</h2>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-red-900 dark:text-red-200">Transfer Ownership</p>
+                <p className="font-medium text-red-900 dark:text-red-200">Transferir propiedad</p>
                 <p className="text-sm text-red-800 dark:text-red-300">
-                  Transfer full control to another member
+                  Transferí el control total a otro miembro
                 </p>
               </div>
               <button
                 disabled
-                title="Not implemented yet"
+                title="Todavía no está implementado"
                 className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-medium transition-colors cursor-not-allowed"
               >
-                Transfer
+                Transferir
               </button>
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-red-900 dark:text-red-200">Delete Organization</p>
+                <p className="font-medium text-red-900 dark:text-red-200">Eliminar organización</p>
                 <p className="text-sm text-red-800 dark:text-red-300">
-                  Permanently delete this organization
+                  Eliminá permanentemente esta organización
                 </p>
               </div>
               <button
                 disabled
-                title="Contact support to delete organization"
+                title="Contactá a soporte para eliminar la organización"
                 className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-medium transition-colors cursor-not-allowed"
               >
-                Delete
+                Eliminar
               </button>
             </div>
           </div>
