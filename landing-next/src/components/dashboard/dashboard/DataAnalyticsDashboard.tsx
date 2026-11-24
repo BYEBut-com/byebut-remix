@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface AnalyticsData {
   category: string;
@@ -34,12 +35,9 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
       }
 
       try {
-        const token = localStorage.getItem('token');
-        if (!token) throw new Error('Sesión no disponible');
-
-        const response = await fetch(`/api/dashboard-analytics/${organizationId}/summary`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await authenticatedFetch(
+          `/api/dashboard-analytics/${organizationId}/summary`
+        );
         if (!response.ok) throw new Error('No se pudieron cargar las métricas');
 
         setSummary(await response.json());
@@ -56,15 +54,17 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-6">Cargando métricas...</div>
+      <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-6 text-slate-400">
+        Cargando métricas...
+      </div>
     );
   }
 
   if (error || !summary) {
     return (
-      <div className="rounded-xl border border-red-200 bg-white p-6">
-        <h3 className="text-lg font-semibold text-red-700">Analytics no disponibles</h3>
-        <p className="mt-2 text-sm text-gray-600">{error || 'No hay datos para mostrar.'}</p>
+      <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6">
+        <h3 className="text-lg font-semibold text-red-300">Analytics no disponibles</h3>
+        <p className="mt-2 text-sm text-slate-400">{error || 'No hay datos para mostrar.'}</p>
       </div>
     );
   }
@@ -97,34 +97,37 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
 
   if (analyticsData.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-6">
+      <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-6 text-slate-400">
         No hay métricas disponibles para este período.
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6">
+    <div className="bg-[#151B2E] rounded-xl border border-white/[0.08] p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg">
             <BarChart3 className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-gray-900">Analytics de Bienestar Digital</h3>
-            <p className="text-sm text-gray-600">Métricas calculadas con tus datos disponibles</p>
+            <h3 className="text-xl font-bold text-white">Analytics de Bienestar Digital</h3>
+            <p className="text-sm text-slate-400">Métricas calculadas con tus datos disponibles</p>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {analyticsData.map((data) => (
-          <div key={data.category} className="rounded-xl border-2 border-gray-200 bg-gray-50 p-4">
+          <div
+            key={data.category}
+            className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4"
+          >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">{data.category}</span>
+              <span className="text-sm font-medium text-slate-300">{data.category}</span>
               <div
                 className={`flex items-center gap-1 text-xs font-bold ${
-                  data.trend === 'improving' ? 'text-emerald-600' : 'text-gray-500'
+                  data.trend === 'improving' ? 'text-emerald-400' : 'text-slate-500'
                 }`}
               >
                 {data.trend === 'improving' ? (
@@ -135,11 +138,11 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
                 {data.trend}
               </div>
             </div>
-            <div className="text-3xl font-bold text-gray-900 mb-1">
+            <div className="text-3xl font-bold text-white mb-1">
               {data.value.toFixed(0)}
               {data.unit}
             </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-2 bg-white/[0.08] rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full bg-emerald-500 transition-all"
                 style={{ width: `${Math.min(Math.max(data.value, 0), 100)}%` }}

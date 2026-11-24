@@ -23,6 +23,7 @@ import {
   AlertCircle,
   Trash2,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface AnalyticsReport {
   id: string;
@@ -57,6 +58,15 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
     { id: 'performance_report', label: 'Reporte de Rendimiento', icon: BarChart3, color: 'orange' },
   ];
 
+  // Tailwind no compila clases dinámicas — mapa estático de acentos.
+  const REPORT_ICON_COLORS: Record<string, string> = {
+    usage_summary: 'bg-blue-500/15 text-blue-300',
+    screen_time_analysis: 'bg-emerald-500/15 text-emerald-300',
+    compliance_report: 'bg-purple-500/15 text-purple-300',
+    performance_report: 'bg-amber-500/15 text-amber-300',
+    custom_report: 'bg-white/[0.08] text-slate-300',
+  };
+
   // Load reports from backend
   useEffect(() => {
     loadReports();
@@ -70,7 +80,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
         ? `/api/reports?organization_id=${organizationId}`
         : '/api/reports';
 
-      const response = await fetch(url);
+      const response = await authenticatedFetch(url);
       if (!response.ok) {
         throw new Error('Failed to load reports');
       }
@@ -86,7 +96,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
 
   const handleGenerateReport = async (reportId: string) => {
     try {
-      const response = await fetch(`/api/reports/${reportId}/generate`, {
+      const response = await authenticatedFetch(`/api/reports/${reportId}/generate`, {
         method: 'POST',
       });
       if (!response.ok) {
@@ -103,7 +113,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
     if (!confirm('¿Estás seguro de eliminar este reporte?')) return;
 
     try {
-      const response = await fetch(`/api/reports/${reportId}`, {
+      const response = await authenticatedFetch(`/api/reports/${reportId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
@@ -117,7 +127,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
       <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
@@ -140,7 +150,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
       <div className="p-6 space-y-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+            <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
           </div>
         ) : error ? (
           <div className="text-center py-8 text-red-500">
@@ -148,14 +158,14 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
             <p>Error: {error}</p>
             <button
               onClick={loadReports}
-              className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+              className="mt-3 text-sm text-blue-400 hover:text-blue-300"
             >
               Reintentar
             </button>
           </div>
         ) : reports.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <BarChart3 className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="text-center py-8 text-slate-500">
+            <BarChart3 className="w-12 h-12 mx-auto mb-3 text-slate-600" />
             <p>No hay reportes configurados</p>
           </div>
         ) : (
@@ -164,6 +174,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
               key={report.id}
               report={report}
               reportType={REPORT_TYPES.find((t) => t.id === report.report_type)}
+              iconClass={REPORT_ICON_COLORS[report.report_type]}
               onSelect={() => setSelectedReport(report)}
               onGenerate={() => handleGenerateReport(report.id)}
               onDelete={() => handleDeleteReport(report.id)}
@@ -175,51 +186,51 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
   );
 }
 
-function ReportCard({ report, reportType, onSelect, onGenerate, onDelete }: any) {
+function ReportCard({ report, reportType, iconClass, onSelect, onGenerate, onDelete }: any) {
   const Icon = reportType?.icon || FileText;
-  const color = reportType?.color || 'gray';
+  const c = iconClass ?? 'bg-white/[0.08] text-slate-300';
 
   return (
     <div
-      className="border rounded-xl p-4 hover:shadow-md transition-shadow cursor-pointer"
+      className="border border-white/[0.08] rounded-xl p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer"
       onClick={onSelect}
     >
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}>
-            <Icon className={`w-5 h-5 text-${color}-600`} />
+          <div className={`w-10 h-10 rounded-lg ${c} flex items-center justify-center`}>
+            <Icon className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="font-semibold text-gray-900">{report.name}</h4>
-            <p className="text-xs text-gray-500">{reportType?.label}</p>
+            <h4 className="font-semibold text-white">{report.name}</h4>
+            <p className="text-xs text-slate-500">{reportType?.label}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {report.schedule_enabled && <Calendar className="w-4 h-4 text-gray-400" />}
+          {report.schedule_enabled && <Calendar className="w-4 h-4 text-slate-500" />}
           <button
             onClick={(e) => {
               e.stopPropagation();
               onGenerate();
             }}
-            className="p-2 hover:bg-blue-100 rounded-lg"
+            className="p-2 hover:bg-blue-500/15 rounded-lg"
             title="Generar reporte"
           >
-            <Download className="w-4 h-4 text-gray-600" />
+            <Download className="w-4 h-4 text-slate-400" />
           </button>
           <button
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
-            className="p-2 hover:bg-red-100 rounded-lg"
+            className="p-2 hover:bg-red-500/15 rounded-lg"
             title="Eliminar reporte"
           >
-            <Trash2 className="w-4 h-4 text-gray-600" />
+            <Trash2 className="w-4 h-4 text-slate-400" />
           </button>
         </div>
       </div>
-      <p className="text-sm text-gray-600 mb-2">{report.description}</p>
-      <div className="flex items-center justify-between text-xs text-gray-500">
+      <p className="text-sm text-slate-400 mb-2">{report.description}</p>
+      <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
           Generado:{' '}
           {report.last_generated_at
@@ -227,7 +238,7 @@ function ReportCard({ report, reportType, onSelect, onGenerate, onDelete }: any)
             : 'Nunca'}
         </span>
         <span
-          className={`px-2 py-0.5 rounded-full ${report.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}
+          className={`px-2 py-0.5 rounded-full ${report.is_active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.08] text-slate-300'}`}
         >
           {report.is_active ? 'Activo' : 'Inactivo'}
         </span>

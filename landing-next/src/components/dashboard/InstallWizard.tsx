@@ -121,7 +121,8 @@ export default function InstallWizard({
       case 'windows':
         return '/api/download/agent/windows';
       case 'android':
-        return `${baseUrl}/ByeButAgent-Android.apk`;
+        // TODO(Fase 3): no existe build de Android todavía
+        return '#';
       case 'ios':
         return 'https://apps.apple.com/app/byebut';
       default:

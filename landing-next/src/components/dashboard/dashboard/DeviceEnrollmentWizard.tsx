@@ -73,24 +73,27 @@ export function DeviceEnrollmentWizard({
       name: 'Windows',
       icon: Monitor,
       description: 'Windows 10/11',
-      downloadUrl: '/downloads/ByeButAgent_Setup.exe',
+      downloadUrl: '/api/download/agent/windows',
       isExe: true,
+      available: true,
     },
     {
       id: 'macos',
       name: 'macOS',
       icon: Apple,
       description: 'macOS 11+',
-      downloadUrl: '/downloads/ByeButAgent_macOS.dmg',
+      downloadUrl: '#',
       isExe: false,
+      available: false,
     },
     {
       id: 'linux',
       name: 'Linux',
       icon: Smartphone,
       description: 'Ubuntu 20.04+, Debian 11+',
-      downloadUrl: '/downloads/ByeButAgent_Linux.deb',
+      downloadUrl: '#',
       isExe: false,
+      available: false,
     },
   ];
 
@@ -181,16 +184,22 @@ export function DeviceEnrollmentWizard({
                 return (
                   <button
                     key={platform.id}
-                    onClick={() => handlePlatformSelect(platform.id as any)}
+                    onClick={() => platform.available && handlePlatformSelect(platform.id as any)}
+                    disabled={!platform.available}
                     className={`p-6 rounded-xl border-2 transition-all ${
-                      selectedPlatform === platform.id
-                        ? 'border-indigo-500 bg-indigo-500/10'
-                        : 'border-slate-700 hover:border-slate-600 bg-slate-800/50'
+                      !platform.available
+                        ? 'border-slate-800 opacity-50 cursor-not-allowed'
+                        : selectedPlatform === platform.id
+                          ? 'border-indigo-500 bg-indigo-500/10'
+                          : 'border-slate-700 hover:border-slate-600 bg-slate-800/50'
                     }`}
                   >
                     <Icon className="w-8 h-8 mx-auto mb-3 text-indigo-400" />
                     <h4 className="font-semibold mb-1">{platform.name}</h4>
                     <p className="text-xs text-slate-400">{platform.description}</p>
+                    {!platform.available && (
+                      <p className="text-[10px] text-amber-400 mt-2">Próximamente</p>
+                    )}
                   </button>
                 );
               })}
