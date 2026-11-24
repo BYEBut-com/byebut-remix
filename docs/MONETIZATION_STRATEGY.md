@@ -11,14 +11,14 @@
 El repo tiene pricing duplicado y divergente — esto hay que resolverlo
 antes de vender nada:
 
-| Concepto | `pricingMultiModel.ts` (código real) | `packages/pricing` + `ESTRATEGIA_PRICING.md` (docs marketing) |
-| --- | --- | --- |
-| Familia entry | Starter $19/mes (3 devices) | "Premium $4.99/mes" en el doc viejo |
-| Familia top | Enterprise Family $75/mes | No existe en el doc viejo |
-| Corporate | $10→$6/seat según volumen (10-1000+) | "$12/empleado" flat en el doc viejo |
-| Schools | $25-35/alumno/año + pilot $1,000 | "$2/alumno/año" en el doc viejo |
-| Performance casino | $5,000 setup + $300/mes + $0.03/kWh | No cubierto |
-| TV screens | $1.5-12.5/pantalla/mes por industria | No existía hasta BEDS |
+| Concepto           | `pricingMultiModel.ts` (código real) | `packages/pricing` + `ESTRATEGIA_PRICING.md` (docs marketing) |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------- |
+| Familia entry      | Starter $19/mes (3 devices)          | "Premium $4.99/mes" en el doc viejo                           |
+| Familia top        | Enterprise Family $75/mes            | No existe en el doc viejo                                     |
+| Corporate          | $10→$6/seat según volumen (10-1000+) | "$12/empleado" flat en el doc viejo                           |
+| Schools            | $25-35/alumno/año + pilot $1,000     | "$2/alumno/año" en el doc viejo                               |
+| Performance casino | $5,000 setup + $300/mes + $0.03/kWh  | No cubierto                                                   |
+| TV screens         | $1.5-12.5/pantalla/mes por industria | No existía hasta BEDS                                         |
 
 **Regla de coherencia #1**: `packages/pricing` es el SSOT declarado
 (el comentario en `server/config/pricing.ts` dice que TODO debería
@@ -43,13 +43,13 @@ las cinco capas en un solo contrato.
 
 ### La tabla de anclaje (cómo se justifica el precio)
 
-| Lo que el cliente paga HOY por separado | Costo de mercado | Lo que ByeBut incluye |
-| --- | --- | --- |
-| Auditoría/consultoría ESG | $10k-50k/año | ✅ ESG_PRICING incluido o $500-5,000 |
-| Plataforma de reportes CSRD | $5k-30k/año | ✅ ESRS export nativo |
-| Medición publicitaria (Nielsen/DoubleVerify) | % del spend ad | ✅ proof-of-play incluido |
-| CMS/signage management | $2-10/pantalla/mes | ✅ integrado vía smart_tv_commands |
-| Certificados de carbono | $X/ton en brokers | ✅ mint propio en L1 |
+| Lo que el cliente paga HOY por separado      | Costo de mercado   | Lo que ByeBut incluye                |
+| -------------------------------------------- | ------------------ | ------------------------------------ |
+| Auditoría/consultoría ESG                    | $10k-50k/año       | ✅ ESG_PRICING incluido o $500-5,000 |
+| Plataforma de reportes CSRD                  | $5k-30k/año        | ✅ ESRS export nativo                |
+| Medición publicitaria (Nielsen/DoubleVerify) | % del spend ad     | ✅ proof-of-play incluido            |
+| CMS/signage management                       | $2-10/pantalla/mes | ✅ integrado vía smart_tv_commands   |
+| Certificados de carbono                      | $X/ton en brokers  | ✅ mint propio en L1                 |
 
 **El precio se ancla contra la SUMA de reemplazos, no contra un competidor
 único.** Eso es lo que permite "ser más caro y que igual convenga".
@@ -86,12 +86,12 @@ justifica el premium.
 
 ### B2C — Familias (freemium → $75/mes)
 
-| Plan | Precio | Devices | Valor diferencial |
-| --- | --- | --- | --- |
-| Free | $0 | 1 | Analytics básico, history 7 días |
-| Starter | $19/mes ($190/año) | 3 | ESG tracking |
-| Premium | $35/mes ($350/año) | 10 | ESG cert + salud mental |
-| Enterprise Family | $75/mes ($750/año) | ∞ | Prioridad + consultoría |
+| Plan              | Precio             | Devices | Valor diferencial                |
+| ----------------- | ------------------ | ------- | -------------------------------- |
+| Free              | $0                 | 1       | Analytics básico, history 7 días |
+| Starter           | $19/mes ($190/año) | 3       | ESG tracking                     |
+| Premium           | $35/mes ($350/año) | 10      | ESG cert + salud mental          |
+| Enterprise Family | $75/mes ($750/año) | ∞       | Prioridad + consultoría          |
 
 **Análisis**: los precios están bien anclados ($19-75 vs competidores
 de parental control $5-15/mes — somos 2-5x más caros pero entregamos
@@ -102,11 +102,11 @@ barato para el valor). Mantener $19+.
 
 ### B2B Performance — Casino/Gov/Retail (pay-per-savings)
 
-| Vertical | Setup | Base/mes | Por unidad | Garantía |
-| --- | --- | --- | --- | --- |
-| Casino | $5,000 | $300 | $0.03/kWh | 30% ahorro |
-| Government | $5,000 | $500 | $50/ton CO₂ | 25% reducción |
-| Retail | $2,000 | $100 | $0.015/kWh | 20% ahorro |
+| Vertical   | Setup  | Base/mes | Por unidad  | Garantía      |
+| ---------- | ------ | -------- | ----------- | ------------- |
+| Casino     | $5,000 | $300     | $0.03/kWh   | 30% ahorro    |
+| Government | $5,000 | $500     | $50/ton CO₂ | 25% reducción |
+| Retail     | $2,000 | $100     | $0.015/kWh  | 20% ahorro    |
 
 **Análisis**: este es el modelo más inteligente — el cliente solo paga
 cuando ahorra. **Pero hay un problema de unidad**: `$0.03/kWh` es
@@ -118,11 +118,11 @@ actual sub-cobra el valor. **Recomendación**: subir perUnit a ~$0.08-0.12
 
 ### B2B Hybrid — Enterprise/Schools/Healthcare
 
-| Vertical | Base/mes | Por unidad | Performance |
-| --- | --- | --- | --- |
-| Enterprise | $300 | $8/seat | $0.01/kWh |
-| Schools | $200 | $3/student | 10% ahorro energía |
-| Healthcare | $400 | $15/bed | 10% ahorro energía |
+| Vertical   | Base/mes | Por unidad | Performance        |
+| ---------- | -------- | ---------- | ------------------ |
+| Enterprise | $300     | $8/seat    | $0.01/kWh          |
+| Schools    | $200     | $3/student | 10% ahorro energía |
+| Healthcare | $400     | $15/bed    | 10% ahorro energía |
 
 **Análisis**: coherente con seat-based del mercado ($8-15/seat está en
 rango SaaS B2B). Schools a $3/student/año es muy barato — las escuelas
@@ -131,28 +131,29 @@ Subir a $5-8/student para institucional con >500 alumnos.
 
 ### Smart TV / DOOH — el wedge BEDS (NUEVO, ya en código)
 
-| Industria | $/pantalla/mes | Idle hrs/día | Lógica |
-| --- | --- | --- | --- |
-| Casino | $12.50 | 6 | Ticket premium, flota grande |
-| DOOH | $8.00 | 8 | Pantallas siempre encendidas |
-| Corporate | $4.00 | 3 | Oficinas, horario laboral |
-| Hotel | $3.50 | 4 | Habitaciones + lobby |
-| School | $1.50 | 2 | Presupuesto ajustado |
+| Industria | $/pantalla/mes | Idle hrs/día | Lógica                       |
+| --------- | -------------- | ------------ | ---------------------------- |
+| Casino    | $12.50         | 6            | Ticket premium, flota grande |
+| DOOH      | $8.00          | 8            | Pantallas siempre encendidas |
+| Corporate | $4.00          | 3            | Oficinas, horario laboral    |
+| Hotel     | $3.50          | 4            | Habitaciones + lobby         |
+| School    | $1.50          | 2            | Presupuesto ajustado         |
 
 **Análisis**: estos precios son los más estratégicos del stack porque
-1) son por pantalla (unidad que el cliente entiende), 2) varían por
-industria (value-based: casino paga más porque ahorra más), 3) el
-billing model alternativo `gain_share_30/50_percent` existe pero no se
-usa — **hay que ofrecerlo**: "pagá solo el 30-50% de lo que ahorrás"
-es el argumento de venta más fuerte posible.
+
+1. son por pantalla (unidad que el cliente entiende), 2) varían por
+   industria (value-based: casino paga más porque ahorra más), 3) el
+   billing model alternativo `gain_share_30/50_percent` existe pero no se
+   usa — **hay que ofrecerlo**: "pagá solo el 30-50% de lo que ahorrás"
+   es el argumento de venta más fuerte posible.
 
 ### ESG — Revenue Share
 
-| Tier | Fee cert | % del ahorro | Min ahorro |
-| --- | --- | --- | --- |
-| Basic | $500 | 20% | $10k/año |
-| Premium | $1,000 | 25% | $50k/año |
-| Enterprise | $5,000 | 30% | $250k/año |
+| Tier       | Fee cert | % del ahorro | Min ahorro |
+| ---------- | -------- | ------------ | ---------- |
+| Basic      | $500     | 20%          | $10k/año   |
+| Premium    | $1,000   | 25%          | $50k/año   |
+| Enterprise | $5,000   | 30%          | $250k/año  |
 
 **Análisis**: revenue share puro es arriesgado (depende de medir bien
 el ahorro). Mejor como **add-on** del SaaS, no como producto standalone.
@@ -161,12 +162,12 @@ extra solo para enterprise.
 
 ### Data & Analytics — DaaS
 
-| Servicio | $/mes |
-| --- | --- |
-| Dashboard analytics | $50 |
-| Benchmarking report | $200 |
-| Custom insights | $500 |
-| API access | $200 + $0.01/call over 10k |
+| Servicio            | $/mes                      |
+| ------------------- | -------------------------- |
+| Dashboard analytics | $50                        |
+| Benchmarking report | $200                       |
+| Custom insights     | $500                       |
+| API access          | $200 + $0.01/call over 10k |
 
 **Análisis**: bien para cross-sell. El `apiAccess` a $200/mes es barato
 para el valor (datos de eficiencia de dispositivos es un dataset único).
@@ -174,13 +175,13 @@ Subir a $500-1,000/mes cuando el dataset madure — hoy es early.
 
 ### Consulting — Professional Services
 
-| Proyecto | Fee | Horas | $/hora |
-| --- | --- | --- | --- |
-| Implementation | $5,000 | 40 | $125 |
-| Optimization | $3,000 | 20 | $150 |
-| ESG consulting | $10,000 | 50 | $200 |
-| Training/day | $2,000 | 8 | $250 |
-| Retainer | $4,000/mes | 20 | $200 |
+| Proyecto       | Fee        | Horas | $/hora |
+| -------------- | ---------- | ----- | ------ |
+| Implementation | $5,000     | 40    | $125   |
+| Optimization   | $3,000     | 20    | $150   |
+| ESG consulting | $10,000    | 50    | $200   |
+| Training/day   | $2,000     | 8     | $250   |
+| Retainer       | $4,000/mes | 20    | $200   |
 
 **Análisis**: tarifas correctas para LatAm/EU mid-market. **No subir
 más** — el consulting es el canal de entrada, no el negocio. Su función
@@ -191,14 +192,14 @@ es cerrar el SaaS.
 El `AD_NETWORK_STRATEGY.md` definió el modelo pero no los números. Con
 los datos de mercado DOOH:
 
-| Producto | Precio propuesto | Justificación |
-| --- | --- | --- |
-| CPM verificado | $15-40 | DOOH normal $5-15; verificado premium |
-| Flat pantalla-hora premium | $2-8/h | Pantallas en casino/hotel 4-star+ |
-| SaaS advertiser dashboard | $99-499/mes | Self-serve para pymes |
-| Campaign minimum | $500-1,000 | Filtra ruido, cierra rápido |
-| Revenue share publisher | 60/40 (nosotros/pantalla) | Incentiva supply |
-| Verification report | $0.50-2/CPM extra | "Auditoría" del anuncio |
+| Producto                   | Precio propuesto          | Justificación                         |
+| -------------------------- | ------------------------- | ------------------------------------- |
+| CPM verificado             | $15-40                    | DOOH normal $5-15; verificado premium |
+| Flat pantalla-hora premium | $2-8/h                    | Pantallas en casino/hotel 4-star+     |
+| SaaS advertiser dashboard  | $99-499/mes               | Self-serve para pymes                 |
+| Campaign minimum           | $500-1,000                | Filtra ruido, cierra rápido           |
+| Revenue share publisher    | 60/40 (nosotros/pantalla) | Incentiva supply                      |
+| Verification report        | $0.50-2/CPM extra         | "Auditoría" del anuncio               |
 
 **Regla**: el anuncio incluye automáticamente el reporte de energía
 (BEDS) — eso es lo que ningún competidor puede igualar y justifica el
@@ -249,13 +250,13 @@ que ya tienen se convierte en **asset generador de revenue**.
 
 ## 7. Revenue scenarios actualizados (con pricing real)
 
-| Escenario | Dispositivos/pantallas | ARR estimado | Base |
-| --- | --- | --- | --- |
-| Piloto BEDS (año 1) | 5,000 screens @ $8 avg | $480k | TV_SCREEN_PRICING |
-| Vertical casino (año 3) | 50 cuentas × 1,000 screens @ $12.5 | $7.5M | GTM doc |
-| + Ad network (mismo inventario) | CPM $25 × 10M impresiones/mes | +$3M/año | AD_NETWORK |
-| Multi-vertical (año 5) | 1M devices mixtos | $48M+ | MARKET_MODEL |
-| Estándar (año 7+) | 10M+ devices | $360M-1B+ | MARKET_MODEL |
+| Escenario                       | Dispositivos/pantallas             | ARR estimado | Base              |
+| ------------------------------- | ---------------------------------- | ------------ | ----------------- |
+| Piloto BEDS (año 1)             | 5,000 screens @ $8 avg             | $480k        | TV_SCREEN_PRICING |
+| Vertical casino (año 3)         | 50 cuentas × 1,000 screens @ $12.5 | $7.5M        | GTM doc           |
+| + Ad network (mismo inventario) | CPM $25 × 10M impresiones/mes      | +$3M/año     | AD_NETWORK        |
+| Multi-vertical (año 5)          | 1M devices mixtos                  | $48M+        | MARKET_MODEL      |
+| Estándar (año 7+)               | 10M+ devices                       | $360M-1B+    | MARKET_MODEL      |
 
 **El número que más importa**: con 50,000 pantallas a $12.5/mes =
 **$7.5M ARR** — y esas mismas pantallas vendiendo ads a CPM $25 con

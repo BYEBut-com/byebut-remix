@@ -8,8 +8,8 @@
 
 ## 1. La tesis en una frase
 
-Google y Meta venden *targeting* (a quién mostrarle). VIOOH/Hivestack venden
-*inventario programático* (qué pantalla). **Nadie vende proof-of-play
+Google y Meta venden _targeting_ (a quién mostrarle). VIOOH/Hivestack venden
+_inventario programático_ (qué pantalla). **Nadie vende proof-of-play
 verificable**: la certeza criptográfica de que un anuncio específico
 estuvo en pantalla X, durante Y segundos, en modo Z, con su huella de
 energía y carbono adjunta. Eso es lo que una multinacional pagaría premium.
@@ -22,7 +22,7 @@ WhatsApp, Meta, YouTube, Supabase, Vercel, GitHub, Railway, Microsoft,
 X, Instagram, Apple, HP, Nvidia — y cualquier marca que haga publicidad.
 
 El insight: **el anunciante no necesita que su marca sea "eco" para
-comprar esto**. Necesita *medición*. Tres argumentos que cierran con
+comprar esto**. Necesita _medición_. Tres argumentos que cierran con
 cualquier CMO:
 
 1. **"Por fin sé que mi anuncio se mostró"** — hoy el 30-50% del spend DOOH
@@ -67,16 +67,16 @@ DEMAND SIDE (anunciantes)                    SUPPLY SIDE (pantallas)
 
 ### Piezas que YA existen en el repo
 
-| Componente | Activo |
-| --- | --- |
-| Inventario | `devices_unified` + smart_tv_devices view + fleet endpoint |
-| Medición | `smart_tv_sessions` (dedup_key, watts, methodology) |
+| Componente                | Activo                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| Inventario                | `devices_unified` + smart_tv_devices view + fleet endpoint                        |
+| Medición                  | `smart_tv_sessions` (dedup_key, watts, methodology)                               |
 | Distribución de contenido | `smart_tv_commands` queue + `poll-commands` (el agente `/tv` ya ejecuta comandos) |
-| Prueba criptográfica | atestación SHA-256 + anclaje L1 (blockchain sidecar :8080) |
-| Dinero | wallet + marketplace + CarbonCredits mint/transfer/retire |
-| Creatividades | media_generation (26 módulos) + video studio + brand engine |
-| Métricas dashboard | `/dashboard/tv-fleet` + org reporting + ESRS export |
-| Orgánico | marketing.ts campaigns + publish-queue + connectors |
+| Prueba criptográfica      | atestación SHA-256 + anclaje L1 (blockchain sidecar :8080)                        |
+| Dinero                    | wallet + marketplace + CarbonCredits mint/transfer/retire                         |
+| Creatividades             | media_generation (26 módulos) + video studio + brand engine                       |
+| Métricas dashboard        | `/dashboard/tv-fleet` + org reporting + ESRS export                               |
+| Orgánico                  | marketing.ts campaigns + publish-queue + connectors                               |
 
 ### Lo que hay que construir (en orden)
 
@@ -99,16 +99,16 @@ DEMAND SIDE (anunciantes)                    SUPPLY SIDE (pantallas)
 
 ## 4. Modelos de revenue (todas las vías)
 
-| Modelo | Cómo funciona | Referencia de mercado |
-| --- | --- | --- |
-| CPM verificado | $X por mil impresiones PROBADAS (más caro que DOOH normal porque es evidencia) | DOOH programático $5-15 CPM; verificado puede ser $15-40 |
-| Flat por pantalla-hora | El casino vende su horario premium directo | Espectáculos/pantallas premium |
-| Revenue share | 70/30 anunciante/plataforma, o 50/50 con dueño de pantalla | Marketplaces estándar |
-| SaaS medición | Las marcas pagan por el REPORT, no solo por el espacio ("attention intelligence") | Nielsen/DoubleVerify cobran por medición |
-| Tokenizado (Fase 3) | Impression credits en L1, settlement en crypto | Nadie lo hace en DOOH |
+| Modelo                 | Cómo funciona                                                                     | Referencia de mercado                                    |
+| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| CPM verificado         | $X por mil impresiones PROBADAS (más caro que DOOH normal porque es evidencia)    | DOOH programático $5-15 CPM; verificado puede ser $15-40 |
+| Flat por pantalla-hora | El casino vende su horario premium directo                                        | Espectáculos/pantallas premium                           |
+| Revenue share          | 70/30 anunciante/plataforma, o 50/50 con dueño de pantalla                        | Marketplaces estándar                                    |
+| SaaS medición          | Las marcas pagan por el REPORT, no solo por el espacio ("attention intelligence") | Nielsen/DoubleVerify cobran por medición                 |
+| Tokenizado (Fase 3)    | Impression credits en L1, settlement en crypto                                    | Nadie lo hace en DOOH                                    |
 
 **La jugada de pricing**: no competir por precio con VIOOH — competir por
-*certeza*. "El CPM más caro del mercado es el que viene con prueba
+_certeza_. "El CPM más caro del mercado es el que viene con prueba
 criptográfica" — las marcas pagan premium por eliminar el fraude y por el
 reporte ESG adjunto.
 

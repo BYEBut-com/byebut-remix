@@ -24,11 +24,11 @@
   proposal cards rankeadas por score determinístico
   (`impact × confianza ÷ esfuerzo`, ponderado por tasa de éxito histórica).
 - **Señales propias**: módulos `DEPRECATED` aún referenciados, archivos
-  >800 líneas, nesting >12 espacios, `unwrap`/`unsafe`/TODO densos en
-  producción, `pub fn` sin tests, env vars leídas pero ausentes de
-  `.env.example`.
+  > 800 líneas, nesting >12 espacios, `unwrap`/`unsafe`/TODO densos en
+  > producción, `pub fn` sin tests, env vars leídas pero ausentes de
+  > `.env.example`.
 - **Señales consumidas** (no duplica sensores): `reports/
-  semantic-review-latest.json` (veredictos wire_*/prune_*),
+semantic-review-latest.json` (veredictos wire__/prune__),
   `orphan-analysis-latest.json` (módulos muertos),
   `doc-freshness-latest.json` (docs/learnings stale). `include_reports=false`
   las salta.

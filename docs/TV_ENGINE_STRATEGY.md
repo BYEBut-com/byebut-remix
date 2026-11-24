@@ -42,13 +42,13 @@ recibir comandos de eficiencia:
   `commercial_config`.
 - **Telemetría**: `POST /api/v1/smart-tv/session` (hoy) → generalizar a
   `POST /api/v1/energy/session` con `{device_id, activity, duration_seconds,
-  watts_baseline?, watts_actual?, dedup_key, mode}`. Modos:
+watts_baseline?, watts_actual?, dedup_key, mode}`. Modos:
   `active | eco_dimmed | ambient | locked | sleep | off`.
 - **Comandos**: `POST /:id/command` → cola en `smart_tv_commands` (luego
   `device_commands` genérica) + `GET /:id/poll-commands` para clientes sin
   WebSocket.
 - **MRV**: cada sesión reporta `emission_factor{value, region, source,
-  methodology, scope}` (patrón ya implementado en `/api/co2/*`). Nada de
+methodology, scope}` (patrón ya implementado en `/api/co2/*`). Nada de
   factores hardcodeados.
 - **Atribución**: todo evento lleva `dedup_key` idempotente; todo agregado es
   exportable a ESRS E1 y verificable por atestación L1.
@@ -65,14 +65,14 @@ idéntico venga de una PWA, una app Tizen, un BMS de batería o una ECU de
 auto. Lo que cambia por capa es el **perfil de transporte** y quién produce
 la telemetría:
 
-| Capa | Agente | Perfil de transporte | Tier de evidencia |
-| --- | --- | --- | --- |
-| App/OS | PWA `/tv`, app Tizen/webOS, device-agent Windows | HTTPS | `estimated_spec` → `measured_agent_reported` |
-| API de tercero | Polling a Kasa/Tuya/SmartThings | HTTPS (pull) | `measured` (watts reales del plug/API) |
-| Firmware OEM | Librería BEDS compilada en firmware del fabricante | HTTPS/MQTT | `measured_agent_reported` nativo |
-| Gateway edge | Bridge Modbus/BACnet/OPC-UA → endpoint | MQTT/HTTPS | `measured` por activo |
-| Vehicular | Bridge OBD-II/UDS/CAN → endpoint | MQTT/HTTPS | `measured` (no tocar funciones safety-critical) |
-| IoT urbano | Sensores LoRaWAN/NB-IoT (dormancia años) | LoRaWAN→gateway→HTTPS | `measured` sparse |
+| Capa           | Agente                                             | Perfil de transporte  | Tier de evidencia                               |
+| -------------- | -------------------------------------------------- | --------------------- | ----------------------------------------------- |
+| App/OS         | PWA `/tv`, app Tizen/webOS, device-agent Windows   | HTTPS                 | `estimated_spec` → `measured_agent_reported`    |
+| API de tercero | Polling a Kasa/Tuya/SmartThings                    | HTTPS (pull)          | `measured` (watts reales del plug/API)          |
+| Firmware OEM   | Librería BEDS compilada en firmware del fabricante | HTTPS/MQTT            | `measured_agent_reported` nativo                |
+| Gateway edge   | Bridge Modbus/BACnet/OPC-UA → endpoint             | MQTT/HTTPS            | `measured` por activo                           |
+| Vehicular      | Bridge OBD-II/UDS/CAN → endpoint                   | MQTT/HTTPS            | `measured` (no tocar funciones safety-critical) |
+| IoT urbano     | Sensores LoRaWAN/NB-IoT (dormancia años)           | LoRaWAN→gateway→HTTPS | `measured` sparse                               |
 
 ### 2.2 Verticales de hardware fuera de pantallas (expansión de dominio)
 
@@ -118,7 +118,7 @@ la telemetría:
   para consumo, generación y storage (BESS) — el libro mayor cierra el
   balance energético completo del sitio, no solo el consumo.
 
-**Naming**: BEDS = *efficiency*, no *renewable*. La capa mide kWh evitados
+**Naming**: BEDS = _efficiency_, no _renewable_. La capa mide kWh evitados
 fuente-agnósticamente; la descarbonización emerge del `emission_factor`
 regional ya implementado (`emission_factors`: EMBER/IEA por región).
 
@@ -131,26 +131,26 @@ acotados por los límites que el propio BMS declara.
 
 ### Arena A — Eco-modes del fabricante (gratis, sin telemetría)
 
-| Player | Qué hace | Precio | Debilidad |
-| --- | --- | --- | --- |
-| Samsung AI Energy Mode | −12% consumo, sensores, reportes en SmartThings | Gratis (built-in) | Solo Samsung, sin créditos, sin API abierta de eficiencia, datos quedan en su app |
-| LG Energy Saving Step / OLED care | Brightness caps, auto power save | Gratis | Igual: vendor-locked, sin MRV |
-| Sony Eco Dashboard | Power monitoring + auto brightness | Gratis | Solo Bravia |
-| Google Digital Wellbeing / Android battery | Screen time, adaptive brightness | Gratis | Sin dimensión energética/carbono |
-| Apple Screen Time / Low Power Mode | Límites + ahorro | Gratis | Cerrado, sin telemetría exportable |
+| Player                                     | Qué hace                                        | Precio            | Debilidad                                                                         |
+| ------------------------------------------ | ----------------------------------------------- | ----------------- | --------------------------------------------------------------------------------- |
+| Samsung AI Energy Mode                     | −12% consumo, sensores, reportes en SmartThings | Gratis (built-in) | Solo Samsung, sin créditos, sin API abierta de eficiencia, datos quedan en su app |
+| LG Energy Saving Step / OLED care          | Brightness caps, auto power save                | Gratis            | Igual: vendor-locked, sin MRV                                                     |
+| Sony Eco Dashboard                         | Power monitoring + auto brightness              | Gratis            | Solo Bravia                                                                       |
+| Google Digital Wellbeing / Android battery | Screen time, adaptive brightness                | Gratis            | Sin dimensión energética/carbono                                                  |
+| Apple Screen Time / Low Power Mode         | Límites + ahorro                                | Gratis            | Cerrado, sin telemetría exportable                                                |
 
 **Conclusión**: el dimming ya es commodity y gratis. Nadie de esta arena
 produce evidencia verificable ni monetiza el ahorro.
 
 ### Arena B — Building Energy Management Systems (BEMS)
 
-| Player | Precio | Fortalezas | Debilidad vs ByeBut |
-| --- | --- | --- | --- |
-| Johnson Controls OpenBlue | ~$0.06–0.12/ft²/año | Portafolios grandes, fault detection | Caro, enterprise-sales, ciego al dispositivo final |
-| Siemens Building X / EcoStruxure | ~$0.04/ft²/mes | Analytics cloud, escala | Idem; foco HVAC, no pantallas/endpoints |
-| Honeywell Forge | ~$0.05/ft²/año | Portfolio + automatización | Idem |
-| Schneider Electric | Quote | Hardware+software+controles | Vendor lock-in físico |
-| Cloud challengers: BrainBox AI, Verdigris, Facilio, BuildingIQ, Lucid | Quote / por punto | Se instalan sobre equipos existentes | No miden dispositivos finales; no carbon credits; pricing opaco |
+| Player                                                                | Precio              | Fortalezas                           | Debilidad vs ByeBut                                             |
+| --------------------------------------------------------------------- | ------------------- | ------------------------------------ | --------------------------------------------------------------- |
+| Johnson Controls OpenBlue                                             | ~$0.06–0.12/ft²/año | Portafolios grandes, fault detection | Caro, enterprise-sales, ciego al dispositivo final              |
+| Siemens Building X / EcoStruxure                                      | ~$0.04/ft²/mes      | Analytics cloud, escala              | Idem; foco HVAC, no pantallas/endpoints                         |
+| Honeywell Forge                                                       | ~$0.05/ft²/año      | Portfolio + automatización           | Idem                                                            |
+| Schneider Electric                                                    | Quote               | Hardware+software+controles          | Vendor lock-in físico                                           |
+| Cloud challengers: BrainBox AI, Verdigris, Facilio, BuildingIQ, Lucid | Quote / por punto   | Se instalan sobre equipos existentes | No miden dispositivos finales; no carbon credits; pricing opaco |
 
 **Tamaño de mercado BEMS**: USD 16.2B (2025) → 32.8B (2035), CAGR 7%.
 Top-5 concentran 40% — mercado disputable por un entrante con modelo
@@ -158,18 +158,18 @@ diferente (por dispositivo, no por ft²).
 
 ### Arena C — Grid-interactive / demand response
 
-| Player | Qué hace | Debilidad |
-| --- | --- | --- |
+| Player                                   | Qué hace                                                             | Debilidad                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Enel X, Virtual Peaker, Leap, OhmConnect | Agregan carga de buildings para responder a la red, pagan al cliente | Solo buildings grandes, APIs de utility, sin capa de dispositivo |
-| Mercado grid-interactive software | USD 2.06B (2025) → 3.6B (2031), CAGR 9.7% | La IEA proyecta buildings = 46% del peak DR a 2035 |
+| Mercado grid-interactive software        | USD 2.06B (2025) → 3.6B (2031), CAGR 9.7%                            | La IEA proyecta buildings = 46% del peak DR a 2035               |
 
 ### Arena D — Carbono / ESG / MRV
 
-| Player | Qué hace | Debilidad |
-| --- | --- | --- |
+| Player                              | Qué hace                                | Debilidad                                                                      |
+| ----------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------ |
 | Sweep, Persefoni, Watershed, Plan A | Inventarios corporativos, reportes CSRD | Todo Scope 1/2/3 estimado por spend/factores — **ninguno mide el dispositivo** |
-| Verra VCS / Gold Standard | Estándares de créditos | No son software de medición |
-| ClimateTrade, Puro.earth | Marketplaces de créditos | Intermediarios, no MRV |
+| Verra VCS / Gold Standard           | Estándares de créditos                  | No son software de medición                                                    |
+| ClimateTrade, Puro.earth            | Marketplaces de créditos                | Intermediarios, no MRV                                                         |
 
 **Conclusión**: el MRV de ByeBut (`emission_factors` + dedup + atestación L1 +
 ESRS E1 + API con metering) ya es más profundo que el de los players de
@@ -177,15 +177,15 @@ carbono en la dimensión "device-level" — ellos no tienen device fabric.
 
 ### Arena E — Digital Signage CMS (donde vive la flota comercial)
 
-| Player | USD/pantalla/mes | Nota |
-| --- | --- | --- |
-| DigitalSignage.com | $3 | Más barato, features de casino (dayparting, jackpot feeds, audit log) |
-| Xibo | $0 self-hosted / $4.90 cloud | Open source |
-| Yodeck | $8 | |
-| OptiSigns | $10 | |
-| NoviSign | $14 | |
-| ScreenCloud | $20+ | Enterprise |
-| Samsung MagicINFO / LG webOS Signage | Bundled | Vendor lock |
+| Player                               | USD/pantalla/mes             | Nota                                                                  |
+| ------------------------------------ | ---------------------------- | --------------------------------------------------------------------- |
+| DigitalSignage.com                   | $3                           | Más barato, features de casino (dayparting, jackpot feeds, audit log) |
+| Xibo                                 | $0 self-hosted / $4.90 cloud | Open source                                                           |
+| Yodeck                               | $8                           |                                                                       |
+| OptiSigns                            | $10                          |                                                                       |
+| NoviSign                             | $14                          |                                                                       |
+| ScreenCloud                          | $20+                         | Enterprise                                                            |
+| Samsung MagicINFO / LG webOS Signage | Bundled                      | Vendor lock                                                           |
 
 **Conclusión**: el signage CMS es commodity por pantalla. ByeBut no debe
 pelear por "mejor CMS" — debe ser **la capa de eficiencia + evidencia que se
@@ -204,12 +204,12 @@ Esa intersección es BEDS-2026.
 El usuario definió el segundo pilar: **bienestar ocular y digital**, no solo
 energía. Acá el competidor real es otro:
 
-| Player | Qué hace | Precio | Debilidad vs ByeBut |
-| --- | --- | --- | --- |
-| Qustodio, Bark, Net Nanny | Screen time, filtrado, reportes a padres | ~$5–15/familia/mes | Solo Hogar, sin energía/carbono, sin flotas comerciales |
-| Apple Screen Time / Google Family Link | Límites nativos | Gratis | Cerrados, un solo ecosistema |
-| f.lux / Iris / apps de luz azul | Filtro warm light por horario | Gratis–barato | Solo pantalla local, sin reglas familiares ni evidencia |
-| Ergonomía/apps 20-20-20 | Recordatorios de descanso visual | Gratis | Sin telemetría ni integración familiar |
+| Player                                 | Qué hace                                 | Precio             | Debilidad vs ByeBut                                     |
+| -------------------------------------- | ---------------------------------------- | ------------------ | ------------------------------------------------------- |
+| Qustodio, Bark, Net Nanny              | Screen time, filtrado, reportes a padres | ~$5–15/familia/mes | Solo Hogar, sin energía/carbono, sin flotas comerciales |
+| Apple Screen Time / Google Family Link | Límites nativos                          | Gratis             | Cerrados, un solo ecosistema                            |
+| f.lux / Iris / apps de luz azul        | Filtro warm light por horario            | Gratis–barato      | Solo pantalla local, sin reglas familiares ni evidencia |
+| Ergonomía/apps 20-20-20                | Recordatorios de descanso visual         | Gratis             | Sin telemetría ni integración familiar                  |
 
 **La jugada BEDS**: el mismo device fabric + rules engine (`curfew.ts`,
 `deviceRules.ts`) + commands que gobierna energía también gobierna
@@ -238,15 +238,15 @@ certifica.** Nadie en el mercado une ambas dimensiones.
 
 ## 5. Monetización (todas las vías, ordenadas por cercanía)
 
-| # | Modelo | Precio ancla | Estado |
-| --- | --- | --- | --- |
-| 1 | SaaS por pantalla/dispositivo (casinos, hoteles, DOOH, retail) | $3–12.5/pantalla/mes según industria (ya modelado en `calculateCommercialROI`) | Backend listo, falta billing + dashboard fleet |
-| 2 | Gain-share sobre ahorro de energía | 30–50% del ahorro del cliente | Modelo calculado; requiere medidores reales para ser honesto |
-| 3 | Add-on Carbon API a orgs | USD 200/mes + overage (SKU `apiAccess` ya existe) | **Ya vendible** — extender endpoints a energía de dispositivos |
-| 4 | Eco-points → offsets → marketplace | Comisión por retiro | Pipeline existe, falta volumen |
-| 5 | OEM/license por dispositivo (gaming boards, signage hardware) | ~$35/licencia | Modelo existe en ROI service |
-| 6 | Demand-response aggregation futura | $/kW curtado | Fase tardía; requiere sensores de grid |
-| 7 | White-label BEDS para manufacturers | Licencia anual | Post-producto |
+| #   | Modelo                                                         | Precio ancla                                                                   | Estado                                                         |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 1   | SaaS por pantalla/dispositivo (casinos, hoteles, DOOH, retail) | $3–12.5/pantalla/mes según industria (ya modelado en `calculateCommercialROI`) | Backend listo, falta billing + dashboard fleet                 |
+| 2   | Gain-share sobre ahorro de energía                             | 30–50% del ahorro del cliente                                                  | Modelo calculado; requiere medidores reales para ser honesto   |
+| 3   | Add-on Carbon API a orgs                                       | USD 200/mes + overage (SKU `apiAccess` ya existe)                              | **Ya vendible** — extender endpoints a energía de dispositivos |
+| 4   | Eco-points → offsets → marketplace                             | Comisión por retiro                                                            | Pipeline existe, falta volumen                                 |
+| 5   | OEM/license por dispositivo (gaming boards, signage hardware)  | ~$35/licencia                                                                  | Modelo existe en ROI service                                   |
+| 6   | Demand-response aggregation futura                             | $/kW curtado                                                                   | Fase tardía; requiere sensores de grid                         |
+| 7   | White-label BEDS para manufacturers                            | Licencia anual                                                                 | Post-producto                                                  |
 
 ## 6. Roadmap por fases
 
@@ -319,13 +319,13 @@ partnerships.
 
 ### 9.1 Economía por dispositivo
 
-| Vertical | ARPU/mes | ARPU/año | Supuesto |
-| --- | --- | --- | --- |
-| Casino/comercial premium | $12.5 | $150 | Precio ya modelado en `calculateCommercialROI`, tier casino |
-| DOOH / signage estándar | $8 | $96 | Competitivo vs Yodeck $8 / por debajo de ScreenCloud $20 |
-| Hotel / retail | $3.5–8 | $42–96 | Volumen, ticket menor |
-| Familia (bienestar+energía) | $0–3 | $0–36 | Freemium→paid; el valor principal es retención/ecosystem, no ARPU directo |
-| Org Carbon API add-on | $200/org | $2,400 | SKU `apiAccess` ya existente |
+| Vertical                    | ARPU/mes | ARPU/año | Supuesto                                                                  |
+| --------------------------- | -------- | -------- | ------------------------------------------------------------------------- |
+| Casino/comercial premium    | $12.5    | $150     | Precio ya modelado en `calculateCommercialROI`, tier casino               |
+| DOOH / signage estándar     | $8       | $96      | Competitivo vs Yodeck $8 / por debajo de ScreenCloud $20                  |
+| Hotel / retail              | $3.5–8   | $42–96   | Volumen, ticket menor                                                     |
+| Familia (bienestar+energía) | $0–3     | $0–36    | Freemium→paid; el valor principal es retención/ecosystem, no ARPU directo |
+| Org Carbon API add-on       | $200/org | $2,400   | SKU `apiAccess` ya existente                                              |
 
 ### 9.2 Energía y CO₂ por dispositivo (física, no marketing)
 
@@ -342,21 +342,21 @@ partnerships.
 
 ### 9.3 TAM / SAM / SOM (escenarios, no forecasts)
 
-| Capa | Tamaño | Supuesto |
-| --- | --- | --- |
-| **TAM** pantallas comerciales direccionables | ~40–50M displays (DOOH + signage + casino + hotel + retail) | Estimaciones industria CMS/DOOH |
-| **TAM** hogares con TV smart | ~300–400M hogares | Installed base global smart TV |
-| **SAM** alcanzable self-serve/PWA 5 años | 5–10M pantallas comerciales + nicho familiar | Conversión agresiva pero posible con agente PWA |
-| **SOM realista 3–5 años** | 50k–250k pantallas pagas | Ventas enterprise consultivas, no self-serve masivo |
+| Capa                                         | Tamaño                                                      | Supuesto                                            |
+| -------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| **TAM** pantallas comerciales direccionables | ~40–50M displays (DOOH + signage + casino + hotel + retail) | Estimaciones industria CMS/DOOH                     |
+| **TAM** hogares con TV smart                 | ~300–400M hogares                                           | Installed base global smart TV                      |
+| **SAM** alcanzable self-serve/PWA 5 años     | 5–10M pantallas comerciales + nicho familiar                | Conversión agresiva pero posible con agente PWA     |
+| **SOM realista 3–5 años**                    | 50k–250k pantallas pagas                                    | Ventas enterprise consultivas, no self-serve masivo |
 
 ### 9.4 ARR por escenario (comercial solamente, sin hogar ni API)
 
-| Escenario | Pantallas | Precio medio | ARR |
-| --- | --- | --- | --- |
-| Piloto (año 1) | 500–2,000 | $8–12.5 | **$48k–$300k** |
-| Tracción (años 2–3) | 10k–50k | $8 | **$0.96M–$4.8M** |
-| Escala (años 4–5) | 100k–250k | $8 | **$9.6M–$24M** |
-| Éxito de estándar (BEDS adoptado) | 1M+ | $8 | **$96M+** |
+| Escenario                         | Pantallas | Precio medio | ARR              |
+| --------------------------------- | --------- | ------------ | ---------------- |
+| Piloto (año 1)                    | 500–2,000 | $8–12.5      | **$48k–$300k**   |
+| Tracción (años 2–3)               | 10k–50k   | $8           | **$0.96M–$4.8M** |
+| Escala (años 4–5)                 | 100k–250k | $8           | **$9.6M–$24M**   |
+| Éxito de estándar (BEDS adoptado) | 1M+       | $8           | **$96M+**        |
 
 ### 9.5 La respuesta honesta a "cuánto podemos sacar"
 

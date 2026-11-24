@@ -45,13 +45,13 @@ Grupos con >500 pantallas estimadas. Lista de trabajo (verificar tamaño
 de flota en cada uno antes del outreach — la cifra del simulador debe ser
 la real del prospecto, no genérica):
 
-| Región | Operadores T1 |
-| --- | --- |
-| USA | MGM Resorts, Caesars, Wynn, Las Vegas Sands (Venetian/Palazzo), Boyd Gaming, Penn Entertainment, Red Rock Resorts, Choice Hotels gaming, VICI Properties (REIT dueño de casinos) |
-| Macao/Asia | Galaxy Entertainment, SJM Holdings, Melco, Sands China, Wynn Macau, MGM China, Paradise City (Jeju), Crown Resorts (AU) |
-| Filipinas | Bloomberry (Solaire), Okada Manila, City of Dreams (Alliance Global) |
-| Europa | Entain/Flutter (online—no aplica pantallas), Casinos Austria, Sazka/Allwyn (CZ/UK), Betsson group venues |
-| LatAm | Grupo Codere, Spielbank, Enjoy (Chile), Grupo Ruta 66, Cirsa (España/LatAm) |
+| Región     | Operadores T1                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| USA        | MGM Resorts, Caesars, Wynn, Las Vegas Sands (Venetian/Palazzo), Boyd Gaming, Penn Entertainment, Red Rock Resorts, Choice Hotels gaming, VICI Properties (REIT dueño de casinos) |
+| Macao/Asia | Galaxy Entertainment, SJM Holdings, Melco, Sands China, Wynn Macau, MGM China, Paradise City (Jeju), Crown Resorts (AU)                                                          |
+| Filipinas  | Bloomberry (Solaire), Okada Manila, City of Dreams (Alliance Global)                                                                                                             |
+| Europa     | Entain/Flutter (online—no aplica pantallas), Casinos Austria, Sazka/Allwyn (CZ/UK), Betsson group venues                                                                         |
+| LatAm      | Grupo Codere, Spielbank, Enjoy (Chile), Grupo Ruta 66, Cirsa (España/LatAm)                                                                                                      |
 
 **Cómo conseguir las pantallas reales por cuenta**: conteo estimado por
 tipo de propiedad (resort grande 1,000–3,000; casino urbano 200–800).
@@ -81,18 +81,18 @@ vender casino por casino.
 
 ## 3. Los activos de outreach (qué existe y qué falta)
 
-| Activo | Estado | Para qué |
-| --- | --- | --- |
-| `/roi?screens=N&industry=X&nombre=Y` | ✅ Existe | El link personalizado — corazón del outbound |
-| `/energy` landing BEDS | En construcción | Landing pública del estándar: problema, protocolo, verticales, números honestos, CTA a /roi y /tv |
-| Badge "Powered by BEDS" | Por diseñar | Para sitios de clientes — co-branding del reporte ESG; componente simple SVG/imagen + snippet |
-| `/tv` agente PWA | ✅ Existe | Demo en vivo que el prospecto abre en su propia pantalla |
-| `commercial-roi` endpoint | ✅ Existe | Motor de cálculo del simulador |
-| `/dashboard/tv-fleet` | ✅ Existe | Dashboard de flota para el cliente piloto |
-| One-pager PDF/BEDS | ❌ Falta | Versión imprimible/email-attach del simulador |
-| Deck de 5 slides | ❌ Falta | Para la reunión que el simulador genera |
-| Lista de contactos por cuenta | ❌ Falta | Ver §4 — cómo conseguirla legalmente |
-| CRM/pipeline tracker | ❌ Falta | Puede ser una tabla en docs/ o el org-admin existente |
+| Activo                               | Estado          | Para qué                                                                                          |
+| ------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------- |
+| `/roi?screens=N&industry=X&nombre=Y` | ✅ Existe       | El link personalizado — corazón del outbound                                                      |
+| `/energy` landing BEDS               | En construcción | Landing pública del estándar: problema, protocolo, verticales, números honestos, CTA a /roi y /tv |
+| Badge "Powered by BEDS"              | Por diseñar     | Para sitios de clientes — co-branding del reporte ESG; componente simple SVG/imagen + snippet     |
+| `/tv` agente PWA                     | ✅ Existe       | Demo en vivo que el prospecto abre en su propia pantalla                                          |
+| `commercial-roi` endpoint            | ✅ Existe       | Motor de cálculo del simulador                                                                    |
+| `/dashboard/tv-fleet`                | ✅ Existe       | Dashboard de flota para el cliente piloto                                                         |
+| One-pager PDF/BEDS                   | ❌ Falta        | Versión imprimible/email-attach del simulador                                                     |
+| Deck de 5 slides                     | ❌ Falta        | Para la reunión que el simulador genera                                                           |
+| Lista de contactos por cuenta        | ❌ Falta        | Ver §4 — cómo conseguirla legalmente                                                              |
+| CRM/pipeline tracker                 | ❌ Falta        | Puede ser una tabla en docs/ o el org-admin existente                                             |
 
 ## 4. Cómo conseguir los decisores (legal y ético)
 
@@ -118,10 +118,12 @@ vender casino por casino.
 ## 5. La cadencia multi-canal (ejemplo para 1 cuenta T1)
 
 Semana 0 — Preparación:
+
 - Calcular pantallas estimadas → generar link `/roi?screens=1500&industry=casino&nombre=<Empresa>`.
 - One-pager PDF con los mismos números + QR al link.
 
 Semana 1 — Primer toque (3 canales el mismo día):
+
 - Email al Director of Facilities: link + 3 líneas ("sus 1,500 pantallas
   consumen ~X MWh/año; esto es lo que ahorrarían — link con sus números").
 - LinkedIn connection request al mismo + al CSO + al AV Director.
@@ -130,6 +132,7 @@ Semana 1 — Primer toque (3 canales el mismo día):
   quema la relación antes de empezar).
 
 Semanas 2–4 — Presencia:
+
 - Retargeting LinkedIn al pixel del link (si el prospecto clickeó, el
   anuncio lo sigue — esto es lo que el usuario describió como "te aparece
   en tu Twitter/Facebook": se hace con ads de retargeting, no gratis).
@@ -139,6 +142,7 @@ Semanas 2–4 — Presencia:
   ESRS E1 — sus auditores lo aceptan").
 
 Mes 2 — Cierre:
+
 - Si clickeó el simulador: llamada/oferta de piloto de 30 días gratis en
   1 piso/zona (ya definido en GTM doc).
 - Si no: mover a nurture (newsletter mensual con caso de éxito del
@@ -165,15 +169,15 @@ Regla: cada toque debe aportar algo nuevo (dato, caso, ángulo) — nunca
 
 ## 7. Métricas del playbook (qué medir semanalmente)
 
-| Métrica | Target año 1 | Fuente |
-| --- | --- | --- |
-| Cuentas T1/T2 contactadas | 50–100 | CRM/docs tracker |
-| Links `/roi` personalizados enviados | = cuentas × decisores | Bitly/UTM en el link |
-| Click-through rate del link | >15% (es link con SUS números) | Analytics del link |
-| Reuniones calificadas | 10–20 | Pipeline |
-| Pilotos activos | 2–5 | Contratos |
-| Conversión piloto→pago | >50% | Billing |
-| Casos de éxito publicados | 1 | Marketing |
+| Métrica                              | Target año 1                   | Fuente               |
+| ------------------------------------ | ------------------------------ | -------------------- |
+| Cuentas T1/T2 contactadas            | 50–100                         | CRM/docs tracker     |
+| Links `/roi` personalizados enviados | = cuentas × decisores          | Bitly/UTM en el link |
+| Click-through rate del link          | >15% (es link con SUS números) | Analytics del link   |
+| Reuniones calificadas                | 10–20                          | Pipeline             |
+| Pilotos activos                      | 2–5                            | Contratos            |
+| Conversión piloto→pago               | >50%                           | Billing              |
+| Casos de éxito publicados            | 1                              | Marketing            |
 
 **El KPI que más importa**: tiempo desde "primera reunión" hasta "piloto
 firmado" — si es <60 días, el modelo de vertical es replicable; si es >120
