@@ -14,10 +14,10 @@ export default function DevicesPage() {
   // Evitar renderizado durante SSR/build
   if (!isMounted) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center py-24">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-slate-600 mt-4">Cargando...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto"></div>
+          <p className="text-slate-400 mt-4">Cargando...</p>
         </div>
       </div>
     );
@@ -27,8 +27,8 @@ export default function DevicesPage() {
     <div className="space-y-8 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Mis Dispositivos</h1>
-          <p className="text-gray-500 mt-2">Aquí puedes ver todos tus dispositivos registrados</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Mis Dispositivos</h1>
+          <p className="text-slate-400 mt-2">Aquí puedes ver todos tus dispositivos registrados</p>
         </div>
 
         <button

@@ -15,7 +15,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AVATAR_META, type AvatarId } from '@/components/concierge/avatars';
 import { casinoAudio } from '@/lib/casinoAudio';
-import { CasinoAvatar } from './CasinoAvatar';
+import { CASINO_HOST_SPEC, forgeFromSeed } from '@/components/avatar3d/avatarForge';
+import { CasinoHost3D } from './CasinoHost3D';
 import type { CasinoSkin } from './skins';
 
 export type CasinoHostEvent =
@@ -32,7 +33,8 @@ interface CasinoHostProps {
 }
 
 const HOST_AVATAR: AvatarId = 'drac';
-const LLM_MODEL = 'byebut-mistral:latest';
+// Tier FAST (llm-routing.md): las frases del host son de una línea.
+const LLM_MODEL = 'qwen2.5:1.5b-instruct';
 
 /** Host por tema: cada skin tiene su animador del casino. */
 const AVATAR_BY_SKIN: Record<string, AvatarId> = {
@@ -44,7 +46,7 @@ const AVATAR_BY_SKIN: Record<string, AvatarId> = {
 };
 
 /** Frases fallback por evento — español rioplatense, cortas. */
-const PHRASES: Record<CasinoHostEvent, string[]> = {
+export const PHRASES: Record<CasinoHostEvent, string[]> = {
   spin: [
     '¡Dale que va!',
     'Giro en camino…',
@@ -182,9 +184,7 @@ function pickPhrase(event: CasinoHostEvent): string {
 
 export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoHostProps) {
   const [phrase, setPhrase] = useState<string>(() => pickPhrase('idle'));
-  const [speaking, setSpeaking] = useState(false);
   const seqRef = useRef(0);
-  const talkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const seq = ++seqRef.current;
@@ -192,43 +192,45 @@ export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoH
 
     // Frase inmediata (fallback siempre visible, UI nunca bloqueada).
     setPhrase(pickPhrase(event));
-    setSpeaking(true);
     // Ducking sutil del master mientras el host "habla" (sidechain-lite).
     casinoAudio.duck(0.45, 2400);
-    if (talkTimerRef.current) clearTimeout(talkTimerRef.current);
-    talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2200);
 
     // Enriquecimiento opcional vía LLM (fire-and-forget).
     if (event !== 'idle') {
       void fetchHostLine(event, message, gameName).then((line) => {
         if (!alive() || !line) return;
         setPhrase(line);
-        setSpeaking(true);
-        if (talkTimerRef.current) clearTimeout(talkTimerRef.current);
-        talkTimerRef.current = setTimeout(() => alive() && setSpeaking(false), 2600);
       });
     }
 
-    return () => {
-      if (talkTimerRef.current) clearTimeout(talkTimerRef.current);
-    };
   }, [event, message, tick, gameName]);
 
   const tint = EVENT_TINT[event];
   const glow = skin?.hostGlow ?? '#F5C542';
   const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;
   const hostName = AVATAR_META[avatarId]?.name ?? 'Host';
+  // Spec del host por skin (white-label): cada tema forja su paleta 3D.
+  const hostSpec = skin
+    ? forgeFromSeed(`byebut-casino-${skin.id}`)
+    : CASINO_HOST_SPEC;
 
   return (
     <div className="flex items-center gap-2.5" aria-live="polite">
       {/* Avatar procedural — mismo roster que el concierge, halo por tema. */}
-      <div className="relative h-11 w-11 shrink-0">
+      <div className="relative h-[86px] w-[72px] shrink-0">
         <div
           className={`absolute inset-0 rounded-full blur-md transition-colors duration-500 ${tint.halo}`}
           style={{ boxShadow: `0 0 18px ${glow}55` }}
         />
-        <div className="relative h-full w-full rounded-full border border-zinc-700 bg-zinc-950/80 p-0.5">
-          <CasinoAvatar id={avatarId} speaking={speaking} pulse={tick} />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2">
+          <CasinoHost3D
+            event={event}
+            tick={tick}
+            phrase={phrase}
+            spec={hostSpec}
+            voiceId="bye-energia"
+            scale={0.45}
+          />
         </div>
       </div>
 

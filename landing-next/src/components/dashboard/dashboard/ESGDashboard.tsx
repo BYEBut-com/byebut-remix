@@ -69,10 +69,10 @@ interface ESGDashboardProps {
 
 export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
   const [currentScores, setCurrentScores] = useState<ESGScores>({
-    e_score: 75,
-    s_score: 80,
-    g_score: 70,
-    overall_score: 75,
+    e_score: 0,
+    s_score: 0,
+    g_score: 0,
+    overall_score: 0,
   });
   const [historicalReports, setHistoricalReports] = useState<ESGReport[]>([]);
   const [carbonCredits, setCarbonCredits] = useState(0);
@@ -155,7 +155,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     );
   }
 
-  if (currentScores.overall_score === null || historicalReports.length === 0) {
+  if (!error && historicalReports.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-gray-200 p-6">
         <h3 className="text-lg font-semibold text-gray-700">Sin datos ESG</h3>
@@ -166,7 +166,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     );
   }
 
-  const certification = getCertificationLevel(currentScores.overall_score);
+  const certification = getCertificationLevel(currentScores.overall_score ?? 0);
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">

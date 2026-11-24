@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ShoppingBag, Star, Download, Search, Sparkles, AlertTriangle } from 'lucide-react';
-import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
+import { Star, Download, Search, Sparkles, AlertTriangle } from 'lucide-react';
 import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 
@@ -140,67 +139,11 @@ export default function MarketplacePage() {
     }
   };
 
-  const items: MarketplaceItem[] = [
-    {
-      id: '1',
-      name: 'Advanced Screen Time Tracker',
-      description:
-        'Telemetría y análisis detallado de uso de dispositivos familiares y corporativos',
-      category: 'apps',
-      price: 0,
-      rating: 4.8,
-      downloads: 12500,
-      author: 'ByeBut Official',
-      featured: true,
-    },
-    {
-      id: '2',
-      name: 'Educational Content Filter',
-      description:
-        'Filtro semántico cuántico con soporte para aulas escolares y protección parental',
-      category: 'extensions',
-      price: 4.99,
-      rating: 4.5,
-      downloads: 8200,
-      author: 'EduTech Labs',
-      featured: true,
-    },
-    {
-      id: '3',
-      name: 'Dark Quantum Matrix Theme',
-      description: 'Tema visual de alto contraste y baja emisión de fotones para ahorro energético',
-      category: 'themes',
-      price: 0,
-      rating: 4.9,
-      downloads: 15400,
-      author: 'ByeBut Core Team',
-      featured: true,
-    },
-    {
-      id: '4',
-      name: 'Post-Quantum Crypto Sentinel Plugin',
-      description:
-        'Plugin para cifrado de envelopes AES-256-GCM y verificación Merkle en endpoints',
-      category: 'plugins',
-      price: 19.99,
-      rating: 4.9,
-      downloads: 3100,
-      author: 'Lattice Security Inc',
-      featured: false,
-    },
-    {
-      id: '5',
-      name: 'IAEA Climate Tracker Connector',
-      description:
-        'Conector de datos climáticos y factores de emisión para reportes ESG certificados',
-      category: 'plugins',
-      price: 9.99,
-      rating: 4.7,
-      downloads: 4500,
-      author: 'EcoMetrics Org',
-      featured: false,
-    },
-  ];
+  // No existe endpoint de catálogo para apps/extensions/themes/plugins:
+  // el marketplace de servidor expone NFTs (/api/marketplace/nfts) y ofertas
+  // de carbono (/api/v1/carbon-marketplace), pero no un catálogo de módulos.
+  // Se muestra estado vacío honesto en lugar de datos inventados.
+  const items: MarketplaceItem[] = [];
 
   const filteredItems = items.filter((item) => {
     const matchesSearch =
@@ -231,38 +174,20 @@ export default function MarketplacePage() {
         </div>
       </div>
 
-      {/* ── Overview Metrics ──────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <MetricCard
-          title="Módulos Disponibles"
-          value={items.length}
-          icon={ShoppingBag}
-          status="healthy"
-          subtitle="100% verificados en sandbox"
-        />
-        <MetricCard
-          title="Descargas Totales"
-          value="43.7k"
-          icon={Download}
-          status="healthy"
-          change={{ value: 18.4, period: 'mes anterior' }}
-          subtitle="En todos los sectores"
-        />
-        <MetricCard
-          title="Calificación Media"
-          value="4.8"
-          unit="/ 5.0"
-          icon={Star}
-          status="healthy"
-          subtitle="Auditoría comunitaria"
-        />
-        <MetricCard
-          title="Soberanía de Código"
-          value="Audited"
-          icon={Sparkles}
-          status="healthy"
-          subtitle="Zero-Telemetry Externa"
-        />
+      {/* ── Overview ──────────────────────────────────────────── */}
+      <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <div className="flex items-start gap-3">
+          <Sparkles className="w-5 h-5 mt-0.5 text-cyan-400 shrink-0" />
+          <div>
+            <h3 className="text-sm font-bold text-white">Catálogo en preparación</h3>
+            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+              El catálogo de módulos, extensiones y plugins todavía no está conectado a un
+              servicio. No mostramos métricas de descargas ni calificaciones porque no existen
+              datos reales. La sección de créditos de carbono (filtro «Carbon credits») sí consulta
+              el servicio en vivo, aunque los créditos siguen sin verificar.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* ── Filters & Search ──────────────────────────────────── */}
@@ -293,7 +218,7 @@ export default function MarketplacePage() {
                 }`}
               >
                 {cat === 'carbon_credits'
-                  ? '🌱 Carbon demo [SIMULATED]'
+                  ? '🌱 Carbon credits'
                   : cat === 'all'
                     ? 'Todos'
                     : cat}
@@ -311,13 +236,14 @@ export default function MarketplacePage() {
               <AlertTriangle className="w-5 h-5 mt-0.5 text-amber-300 shrink-0" />
               <div>
                 <h3 className="text-sm font-bold text-amber-200">
-                  [SIMULATED] Libro de ofertas en memoria
+                  Libro de ofertas — créditos no verificados
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  Las cantidades y compensaciones son declaraciones no verificadas y se pierden al
-                  reiniciar el servicio. No hay custodia de créditos, compra, pago, liquidación ni
-                  registro L1. No uses estas ofertas como compensaciones ambientales ni como
-                  transacciones financieras.
+                  Las ofertas persisten en base de datos, pero los créditos declarados son
+                  <strong> declaraciones del vendedor sin verificación de registro</strong>{' '}
+                  (verification_status: unverified_demo). No hay custodia de créditos, retiro
+                  verificado ni liquidación de offsets reales. No uses estas ofertas como
+                  compensaciones ambientales auditables.
                 </p>
               </div>
             </div>
@@ -382,7 +308,7 @@ export default function MarketplacePage() {
                 disabled={creatingListing}
                 className="self-end px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-50"
               >
-                {creatingListing ? 'Registrando…' : 'Registrar oferta [SIMULATED]'}
+                {creatingListing ? 'Registrando…' : 'Registrar oferta'}
               </button>
             </form>
           </div>
@@ -445,12 +371,21 @@ export default function MarketplacePage() {
           </div>
           {!carbonListingsLoading && !carbonListingsError && carbonListings.length === 0 && (
             <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
-              No hay ofertas en la memoria actual del servicio.
+              No hay ofertas publicadas todavía. Sé el primero en registrar una.
             </p>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredItems.length === 0 && (
+            <div className="col-span-full rounded-2xl border border-dashed border-slate-700 p-10 text-center">
+              <p className="text-sm font-semibold text-slate-300">Sin módulos publicados</p>
+              <p className="text-xs text-slate-500 mt-1">
+                El catálogo de apps, extensiones y plugins está en preparación. Probá el filtro
+                «Carbon credits» para ver las ofertas de créditos de carbono del servicio.
+              </p>
+            </div>
+          )}
           {filteredItems.map((item) => (
             <div
               key={item.id}

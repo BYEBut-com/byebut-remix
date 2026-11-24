@@ -40,11 +40,11 @@ export default function ResonanceDashboard() {
           <div className="flex items-center gap-4">
             <div className="px-4 py-2 bg-white/5 border border-white/10 rounded-full backdrop-blur-md flex items-center gap-3">
               <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
               </span>
-              <span className="text-xs font-medium text-emerald-400 uppercase tracking-widest">
-                Live Sync
+              <span className="text-xs font-medium text-amber-400 uppercase tracking-widest">
+                Simulación visual
               </span>
             </div>
             <div className="text-xs text-gray-500 font-mono">
@@ -137,27 +137,32 @@ export default function ResonanceDashboard() {
             transition={{ delay: 0.4 }}
             className="col-span-12 lg:col-span-3 flex flex-col gap-4"
           >
-            {/* Metric 1 */}
+            {/* Métrica real: posición del slider de frecuencia (136–963 Hz) */}
             <div className="bg-white/5 border border-white/10 p-5 rounded-2xl">
               <h4 className="text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-1">
-                Causal Modeling
+                Frecuencia activa
               </h4>
-              <div className="text-2xl font-light text-white mb-2">99.94%</div>
+              <div className="text-2xl font-light text-white mb-2">
+                {resonanceFreq}
+                <span className="text-sm text-gray-400 ml-1">Hz</span>
+              </div>
               <div className="h-1 w-full bg-gray-800 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500"
-                  initial={{ width: 0 }}
-                  animate={{ width: '99.94%' }}
-                  transition={{ duration: 1.5, ease: 'easeOut' }}
+                  animate={{
+                    width: `${((resonanceFreq - 136) / (963 - 136)) * 100}%`,
+                  }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
                 />
               </div>
+              <p className="text-[9px] text-gray-600 mt-2">Rango del oscilador: 136–963 Hz</p>
             </div>
 
             {/* Real-time Telemetry stream */}
             <div className="flex-1 bg-white/5 border border-white/10 p-5 rounded-2xl flex flex-col">
               <h4 className="text-[10px] uppercase tracking-[0.2em] text-cyan-500 mb-4 flex justify-between">
                 <span>Biome Telemetry</span>
-                <span className="animate-pulse">● REC</span>
+                <span className="text-amber-500/80">SIMULACIÓN</span>
               </h4>
               <div className="flex-1 overflow-hidden relative">
                 <div className="absolute inset-0 flex flex-col justify-end space-y-2 font-mono text-[9px] text-emerald-500/70">

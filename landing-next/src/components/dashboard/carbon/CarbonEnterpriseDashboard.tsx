@@ -337,9 +337,7 @@ export default function CarbonEnterpriseDashboard() {
         <MetricCard
           title="Eficiencia Energética"
           value={
-            metrics.energy_efficiency_score === null
-              ? '—'
-              : `${metrics.energy_efficiency_score}%`
+            metrics.energy_efficiency_score === null ? '—' : `${metrics.energy_efficiency_score}%`
           }
           icon={Zap}
           status="neutral"

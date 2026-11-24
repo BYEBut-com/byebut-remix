@@ -39,29 +39,31 @@ export default function EsgCertificatesPage() {
         description: `Preparando certificado ${cert.period}...`,
       });
 
+      // Solo datos que el certificado realmente contiene. Las equivalencias
+      // (kWh, árboles, USD) NO se miden en el certificado → null = "—" en el PDF.
       const reportData: ESGReportData = {
         companyName: session?.user?.email?.split('@')[0] || 'ByeBut Verified Organization',
         reportPeriod: cert.period,
         generatedAt: cert.issued_date,
         totalCO2AvoidedKg: cert.co2_claimed_kg,
-        totalEnergySavedKWh: cert.co2_claimed_kg * 2.2, // ~0.45 kg CO2/kWh factor
-        equivalentTreesPlanted: cert.co2_claimed_kg / 21,
-        totalMiners: cert.records_sampled || 1,
-        totalYieldEarnedUSD: Number((cert.co2_claimed_kg * 0.15).toFixed(2)),
+        totalEnergySavedKWh: null,
+        equivalentTreesPlanted: null,
+        totalMiners: cert.records_sampled ?? null,
+        totalYieldEarnedUSD: null,
         miners: [
           {
             tokenId: cert.id.slice(0, 8),
             name: `Carbon Ledger - ${cert.period}`,
-            rarity: 'Genesis',
+            rarity: null,
             co2Kg: cert.co2_claimed_kg,
-            dailyYieldUSD: 0.05,
-            totalEarnedUSD: Number((cert.co2_claimed_kg * 0.15).toFixed(2)),
-            certificationLevel: 'Verified Sovereign',
+            dailyYieldUSD: null,
+            totalEarnedUSD: null,
+            certificationLevel: null,
             status: 'certified',
           },
         ],
-        reportHash: cert.merkle_proof ? cert.merkle_proof.slice(0, 64) : `sha256-${cert.id}`,
-        merkleProof: cert.merkle_proof,
+        reportHash: cert.merkle_proof ? cert.merkle_proof.slice(0, 64) : null,
+        merkleProof: cert.merkle_proof || undefined,
         certificateId: cert.id,
         verificationUrl: `https://byebut.com/api/v1/esg/certificates/${cert.id}/audit`,
       };
@@ -219,21 +221,21 @@ export default function EsgCertificatesPage() {
           <button
             onClick={() => handleClaimCertificate('2024-Q3')}
             disabled={claimingPeriod === '2024-Q3'}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white rounded-lg transition-colors"
+            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/10 text-white disabled:text-slate-400 rounded-lg transition-colors"
           >
             {claimingPeriod === '2024-Q3' ? 'Generando...' : 'Q3 2024'}
           </button>
           <button
             onClick={() => handleClaimCertificate('2024-09')}
             disabled={claimingPeriod === '2024-09'}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white rounded-lg transition-colors"
+            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/10 text-white disabled:text-slate-400 rounded-lg transition-colors"
           >
             {claimingPeriod === '2024-09' ? 'Generando...' : 'Septiembre 2024'}
           </button>
           <button
             onClick={() => handleClaimCertificate('2024')}
             disabled={claimingPeriod === '2024'}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white rounded-lg transition-colors"
+            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-white/10 text-white disabled:text-slate-400 rounded-lg transition-colors"
           >
             {claimingPeriod === '2024' ? 'Generando...' : 'Año 2024'}
           </button>
@@ -261,7 +263,7 @@ export default function EsgCertificatesPage() {
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle className="w-5 h-5 text-green-600" />
+                    <CheckCircle className="w-5 h-5 text-emerald-400" />
                     <h3 className="text-lg font-semibold">Período: {cert.period}</h3>
                   </div>
                   <p className="text-slate-400">
@@ -271,7 +273,7 @@ export default function EsgCertificatesPage() {
                 <button
                   onClick={() => handleDownloadPdf(cert)}
                   disabled={downloadingCertId === cert.id}
-                  className="flex items-center gap-2 px-3 py-2 text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-3 py-2 text-sm bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 rounded transition-colors disabled:opacity-50"
                 >
                   {downloadingCertId === cert.id ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -284,17 +286,17 @@ export default function EsgCertificatesPage() {
 
               {/* CO2 metrics */}
               <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="bg-green-50 rounded p-3">
+                <div className="bg-emerald-500/10 rounded p-3">
                   <p className="text-sm text-slate-400">CO2 Ahorrado</p>
-                  <p className="text-2xl font-bold text-green-600">
+                  <p className="text-2xl font-bold text-emerald-400">
                     {cert.co2_claimed_kg.toFixed(2)}
                   </p>
-                  <p className="text-xs text-slate-400">kilogramos</p>
+                  <p className="text-xs text-slate-500">kilogramos</p>
                 </div>
-                <div className="bg-blue-50 rounded p-3">
+                <div className="bg-blue-500/10 rounded p-3">
                   <p className="text-sm text-slate-400">Registros incluidos</p>
-                  <p className="text-2xl font-bold text-blue-600">{cert.records_sampled || 0}</p>
-                  <p className="text-xs text-slate-400">eventos</p>
+                  <p className="text-2xl font-bold text-blue-400">{cert.records_sampled || 0}</p>
+                  <p className="text-xs text-slate-500">eventos</p>
                 </div>
               </div>
 
@@ -341,9 +343,9 @@ export default function EsgCertificatesPage() {
       </div>
 
       {/* Info section */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-        <h3 className="font-semibold text-blue-900 mb-2">Acerca de certificados ESG</h3>
-        <ul className="text-sm text-blue-800 space-y-1">
+      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6">
+        <h3 className="font-semibold text-blue-300 mb-2">Acerca de certificados ESG</h3>
+        <ul className="text-sm text-blue-200/80 space-y-1">
           <li>✓ Certificados basados en IPCC 2023 AR6 Synthesis Report</li>
           <li>✓ Incluye intensidad de carbono regional (grid eléctrico)</li>
           <li>✓ Merkle proof para verificación de auditoría</li>

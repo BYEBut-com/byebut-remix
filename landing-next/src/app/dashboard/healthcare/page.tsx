@@ -43,27 +43,11 @@ export default function HealthcareDashboard() {
     refetch,
   } = useDashboardData<HealthcareMetrics | null>({
     expressEndpoint: '/api/v1/dashboard/healthcare',
-    sidecarFallbackUrl: 'http://localhost:8080/api/v1/dashboard/healthcare',
+    sidecarFallbackUrl: `${process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/dashboard/healthcare`,
     revalidateIntervalMs: 30000,
   });
 
-  const data: HealthcareMetrics = remoteData || {
-    patientWellbeing: {
-      patientSatisfaction: 84,
-      recoveryRate: 88,
-      digitalHygieneCompliance: 79,
-    },
-    staffBurnout: {
-      staffWellbeingScore: 71,
-      turnoverRate: 8.5,
-      burnoutRiskAlerts: 2,
-    },
-    energy: {
-      kwhSaved: 420.8,
-      co2Avoided: 96.4,
-      costSavings: 64.2,
-    },
-  };
+  const data = remoteData;
 
   if (loading && !remoteData) {
     return (
@@ -83,6 +67,11 @@ export default function HealthcareDashboard() {
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
               Sector: Salud
             </span>
+            {!remoteData && (
+              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                Sin datos
+              </span>
+            )}
           </div>
           <p className="text-sm text-slate-400 mt-1">
             Higiene digital de pacientes, bienestar del cuerpo médico y eficiencia clínica
@@ -102,13 +91,30 @@ export default function HealthcareDashboard() {
       </div>
 
       {/* ── Metrics Grid ──────────────────────────────────────── */}
+      {!data ? (
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center">
+          <Activity className="w-8 h-8 mx-auto text-slate-600 mb-3" />
+          <p className="text-slate-300 font-medium">Datos no disponibles</p>
+          <p className="text-sm text-slate-500 mt-1">
+            {error
+              ? 'No se pudieron obtener las métricas del hospital. Intentá de nuevo en unos segundos.'
+              : 'Todavía no hay métricas del hospital disponibles. Cuando el servicio responda vas a ver acá satisfacción del paciente, bienestar del personal y ahorro energético.'}
+          </p>
+          <button
+            onClick={() => refetch()}
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Reintentar
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <MetricCard
           title="Satisfacción del Paciente"
           value={`${data.patientWellbeing.patientSatisfaction}%`}
           icon={Heart}
           status="healthy"
-          change={{ value: 4.8, period: 'mes anterior' }}
           subtitle="Descanso sin polución de luz azul"
         />
 
@@ -139,6 +145,7 @@ export default function HealthcareDashboard() {
           subtitle={`${data.energy.kwhSaved} kWh ahorrados`}
         />
       </div>
+      )}
     </div>
   );
 }

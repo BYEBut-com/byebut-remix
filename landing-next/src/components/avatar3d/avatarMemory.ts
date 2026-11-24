@@ -107,9 +107,7 @@ export async function hydrateAvatarMemory(): Promise<AvatarMemory> {
       visits: Math.max(remote.visits ?? 0, local.visits),
       firstSeen: remote.firstSeen || local.firstSeen,
       lastSeen: remote.lastSeen || local.lastSeen,
-      turns: Array.isArray(remote.turns)
-        ? remote.turns.slice(-MAX_TURNS)
-        : local.turns,
+      turns: Array.isArray(remote.turns) ? remote.turns.slice(-MAX_TURNS) : local.turns,
     };
     saveAvatarMemory(merged);
     return merged;

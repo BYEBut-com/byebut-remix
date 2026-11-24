@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface ApiKey {
   id: string;
@@ -29,58 +29,8 @@ export default function PartnersPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'api-keys' | 'branding' | 'analytics'>(
     'overview'
   );
-  const [organization, setOrganization] = useState<Organization | null>(null);
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Mock data - in production, fetch from API
-    setTimeout(() => {
-      setOrganization({
-        id: 'org-123',
-        name: 'Example ISP',
-        slug: 'example-isp',
-        planTier: 'enterprise',
-        isActive: true,
-      });
-      setApiKeys([
-        {
-          id: 'key-1',
-          name: 'Production API Key',
-          key: 'bb_1234567890abcdef1234567890abcdef',
-          permissions: ['read', 'write'],
-          isActive: true,
-          createdAt: '2024-01-15T10:00:00Z',
-          lastUsedAt: '2024-01-20T15:30:00Z',
-        },
-      ]);
-      setLoading(false);
-    }, 500);
-  }, []);
-
-  const handleCreateApiKey = () => {
-    const newKey: ApiKey = {
-      id: `key-${Date.now()}`,
-      name: 'New API Key',
-      key: `bb_${Math.random().toString(16).substr(2, 32)}`,
-      permissions: ['read', 'write'],
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    };
-    setApiKeys([...apiKeys, newKey]);
-  };
-
-  const handleRevokeKey = (keyId: string) => {
-    setApiKeys(apiKeys.filter((key) => key.id !== keyId));
-  };
-
-  if (loading) {
-    return (
-      <div className="public-page min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-600">Loading...</div>
-      </div>
-    );
-  }
+  const [organization] = useState<Organization | null>(null);
+  const [apiKeys] = useState<ApiKey[]>([]);
 
   return (
     <div className="public-page min-h-screen bg-gray-50">
@@ -89,12 +39,12 @@ export default function PartnersPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-gray-900">ByeBut Partner Portal</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Portal de Partners</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600">{organization?.name}</span>
+              <span className="text-sm text-gray-600">{organization?.name ?? 'Sin organización'}</span>
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
-                {organization?.name?.charAt(0)}
+                {organization?.name?.charAt(0) ?? 'P'}
               </div>
             </div>
           </div>
@@ -106,10 +56,10 @@ export default function PartnersPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-8">
             {[
-              { id: 'overview', label: 'Overview' },
-              { id: 'api-keys', label: 'API Keys' },
+              { id: 'overview', label: 'Resumen' },
+              { id: 'api-keys', label: 'Claves API' },
               { id: 'branding', label: 'Branding' },
-              { id: 'analytics', label: 'Analytics' },
+              { id: 'analytics', label: 'Analíticas' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -130,13 +80,7 @@ export default function PartnersPage() {
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'overview' && <OverviewTab organization={organization} />}
-        {activeTab === 'api-keys' && (
-          <ApiKeysTab
-            apiKeys={apiKeys}
-            onCreateKey={handleCreateApiKey}
-            onRevokeKey={handleRevokeKey}
-          />
-        )}
+        {activeTab === 'api-keys' && <ApiKeysTab apiKeys={apiKeys} />}
         {activeTab === 'branding' && <BrandingTab />}
         {activeTab === 'analytics' && <AnalyticsTab />}
       </div>
@@ -148,67 +92,58 @@ function OverviewTab({ organization }: { organization: Organization | null }) {
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-medium text-gray-900 mb-4">Organization Overview</h2>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Name</dt>
-            <dd className="mt-1 text-sm text-gray-900">{organization?.name}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Plan Tier</dt>
-            <dd className="mt-1 text-sm text-gray-900 capitalize">{organization?.planTier}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Status</dt>
-            <dd className="mt-1">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                Active
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">API Calls (This Month)</dt>
-            <dd className="mt-1 text-sm text-gray-900">12,345 / 10,000</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Active Devices" value="247" change="+12%" />
-        <StatCard title="API Calls Today" value="1,234" change="+5%" />
-        <StatCard title="CO₂ Saved (kg)" value="156.7" change="+23%" />
+        <h2 className="text-lg font-medium text-gray-900 mb-4">Resumen de la organización</h2>
+        {organization ? (
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Nombre</dt>
+              <dd className="mt-1 text-sm text-gray-900">{organization.name}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Plan</dt>
+              <dd className="mt-1 text-sm text-gray-900 capitalize">{organization.planTier}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Estado</dt>
+              <dd className="mt-1">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  Activa
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Llamadas API (este mes)</dt>
+              <dd className="mt-1 text-sm text-gray-900">—</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-sm text-gray-500">
+            Todavía no hay una organización asociada a este portal. Contactanos para habilitar el
+            acceso de tu empresa como partner.
+          </p>
+        )}
       </div>
 
       <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-medium text-gray-900 mb-4">Quick Start</h2>
+        <h2 className="text-lg font-medium text-gray-900 mb-4">Primeros pasos</h2>
         <div className="space-y-4">
           <Step
             number={1}
-            title="Get Your API Key"
-            description="Generate an API key in the API Keys tab to authenticate your requests."
+            title="Contactanos"
+            description="Escribinos para habilitar tu organización y obtener tus credenciales de acceso."
           />
           <Step
             number={2}
-            title="Install the SDK"
-            description="Run npm install @byebut/sdk to install the SDK in your project."
+            title="Configurá tu branding"
+            description="Personalizá la identidad visual del widget cuando la función esté disponible."
           />
           <Step
             number={3}
-            title="Integrate the Widget"
-            description="Add the widget script to your website to embed ByeBut functionality."
+            title="Integrá ByeBut"
+            description="Empezá a usar la plataforma desde el dashboard de tu organización."
           />
         </div>
       </div>
-    </div>
-  );
-}
-
-function StatCard({ title, value, change }: { title: string; value: string; change: string }) {
-  return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <dt className="text-sm font-medium text-gray-500">{title}</dt>
-      <dd className="mt-2 text-3xl font-semibold text-gray-900">{value}</dd>
-      <dd className="mt-1 text-sm text-green-600">{change} from last month</dd>
     </div>
   );
 }
@@ -235,82 +170,80 @@ function Step({
   );
 }
 
-function ApiKeysTab({
-  apiKeys,
-  onCreateKey,
-  onRevokeKey,
-}: {
-  apiKeys: ApiKey[];
-  onCreateKey: () => void;
-  onRevokeKey: (keyId: string) => void;
-}) {
+function ApiKeysTab({ apiKeys }: { apiKeys: ApiKey[] }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-medium text-gray-900">API Keys</h2>
+        <h2 className="text-lg font-medium text-gray-900">Claves API</h2>
         <button
-          onClick={onCreateKey}
-          className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700"
+          disabled
+          title="La creación de claves API estará disponible próximamente"
+          className="bg-gray-300 text-gray-500 px-4 py-2 rounded-md text-sm font-medium cursor-not-allowed"
         >
-          Create API Key
+          Crear clave API (próximamente)
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Name
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Key
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Permissions
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Last Used
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {apiKeys.map((key) => (
-              <tr key={key.id}>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  {key.name}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  <code className="bg-gray-100 px-2 py-1 rounded">{key.key}</code>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {key.permissions.join(', ')}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : 'Never'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  <button
-                    onClick={() => onRevokeKey(key.id)}
-                    className="text-red-600 hover:text-red-900"
-                  >
-                    Revoke
-                  </button>
-                </td>
+      {apiKeys.length === 0 ? (
+        <div className="bg-white rounded-lg shadow p-10 text-center">
+          <p className="text-sm text-gray-500">No hay claves API</p>
+          <p className="text-xs text-gray-400 mt-1">
+            Cuando tu organización tenga acceso habilitado, tus claves aparecerán acá.
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Nombre
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Clave
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Permisos
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Último uso
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Acciones
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {apiKeys.map((key) => (
+                <tr key={key.id}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    {key.name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <code className="bg-gray-100 px-2 py-1 rounded">{key.key}</code>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {key.permissions.join(', ')}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : 'Nunca'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button className="text-red-600 hover:text-red-900">Revocar</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-blue-900 mb-2">Security Note</h3>
+        <h3 className="text-sm font-medium text-blue-900 mb-2">Nota de seguridad</h3>
         <p className="text-sm text-blue-700">
-          API keys are sensitive credentials. Never share them publicly or commit them to version
-          control. Rotate your keys regularly for best security practices.
+          Las claves API son credenciales sensibles. Nunca las compartas públicamente ni las
+          subas a un repositorio de código. Rotá tus claves regularmente por buenas prácticas de
+          seguridad.
         </p>
       </div>
     </div>
@@ -320,71 +253,82 @@ function ApiKeysTab({
 function BrandingTab() {
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-gray-900">White-Label Branding</h2>
+      <h2 className="text-lg font-medium text-gray-900">Branding white-label</h2>
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+        <p className="text-sm text-amber-800">
+          La personalización de marca estará disponible próximamente. El formulario se muestra como
+          vista previa y todavía no guarda cambios.
+        </p>
+      </div>
 
       <div className="bg-white rounded-lg shadow p-6">
-        <form className="space-y-6">
+        <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Brand Name</label>
+            <label className="block text-sm font-medium text-gray-700">Nombre de la marca</label>
             <input
               type="text"
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              defaultValue="Example ISP"
+              disabled
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Logo URL</label>
+            <label className="block text-sm font-medium text-gray-700">URL del logo</label>
             <input
               type="url"
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              placeholder="https://example.com/logo.png"
+              disabled
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
+              placeholder="https://ejemplo.com/logo.png"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Primary Color</label>
+              <label className="block text-sm font-medium text-gray-700">Color primario</label>
               <input
                 type="color"
-                className="mt-1 block w-full h-10 border border-gray-300 rounded-md"
-                defaultValue="#3b82f6"
+                disabled
+                className="mt-1 block w-full h-10 border border-gray-300 rounded-md bg-gray-100"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Accent Color</label>
+              <label className="block text-sm font-medium text-gray-700">Color de acento</label>
               <input
                 type="color"
-                className="mt-1 block w-full h-10 border border-gray-300 rounded-md"
-                defaultValue="#f59e0b"
+                disabled
+                className="mt-1 block w-full h-10 border border-gray-300 rounded-md bg-gray-100"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Support Email</label>
+            <label className="block text-sm font-medium text-gray-700">Email de soporte</label>
             <input
               type="email"
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              placeholder="support@example.com"
+              disabled
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
+              placeholder="soporte@ejemplo.com"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Custom CSS</label>
+            <label className="block text-sm font-medium text-gray-700">CSS personalizado</label>
             <textarea
               rows={4}
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm font-mono"
-              placeholder="/* Custom CSS for your branded widget */"
+              disabled
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm font-mono"
+              placeholder="/* CSS personalizado para tu widget */"
             />
           </div>
 
           <div className="flex justify-end">
             <button
               type="button"
-              className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700"
+              disabled
+              title="Guardar branding estará disponible próximamente"
+              className="bg-gray-300 text-gray-500 px-4 py-2 rounded-md text-sm font-medium cursor-not-allowed"
             >
-              Save Branding
+              Guardar branding (próximamente)
             </button>
           </div>
         </form>
@@ -396,58 +340,14 @@ function BrandingTab() {
 function AnalyticsTab() {
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-gray-900">Analytics</h2>
+      <h2 className="text-lg font-medium text-gray-900">Analíticas</h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-sm font-medium text-gray-500 mb-4">API Usage (Last 30 Days)</h3>
-          <div className="h-64 bg-gray-50 rounded flex items-center justify-center text-gray-400">
-            Chart placeholder
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-sm font-medium text-gray-500 mb-4">Device Activity</h3>
-          <div className="h-64 bg-gray-50 rounded flex items-center justify-center text-gray-400">
-            Chart placeholder
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-sm font-medium text-gray-500 mb-4">Top Endpoints</h3>
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Endpoint
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Calls
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Avg Latency
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            <tr>
-              <td className="px-6 py-4 text-sm text-gray-900">GET /devices</td>
-              <td className="px-6 py-4 text-sm text-gray-500">5,234</td>
-              <td className="px-6 py-4 text-sm text-gray-500">45ms</td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 text-sm text-gray-900">GET /branding</td>
-              <td className="px-6 py-4 text-sm text-gray-500">3,456</td>
-              <td className="px-6 py-4 text-sm text-gray-500">32ms</td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 text-sm text-gray-900">POST /devices</td>
-              <td className="px-6 py-4 text-sm text-gray-500">1,234</td>
-              <td className="px-6 py-4 text-sm text-gray-500">89ms</td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="bg-white rounded-lg shadow p-10 text-center">
+        <p className="text-sm text-gray-500">Métricas de partners disponibles próximamente</p>
+        <p className="text-xs text-gray-400 mt-1">
+          Cuando el servicio de analíticas esté habilitado vas a ver acá el uso de API, la
+          actividad de dispositivos y los endpoints más llamados.
+        </p>
       </div>
     </div>
   );

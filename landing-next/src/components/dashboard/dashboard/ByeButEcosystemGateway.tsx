@@ -21,6 +21,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
+import { authenticatedFetch } from '@/lib/api';
 
 interface EcosystemGatewayProps {
   userName?: string;
@@ -34,50 +35,51 @@ export default function ByeButEcosystemGateway({
   onNavigateToPanel,
 }: EcosystemGatewayProps) {
   const { config, setContext } = useContextTheme();
+  // Estado honesto: arranca en cero y se llena solo con datos reales del backend.
   const [stats, setStats] = useState({
-    activeScreens: 3,
-    hoursOffToday: 4.8,
-    co2AvoidedKg: 1.85,
-    energySavedWh: 4400,
-    dailyYieldUSD: 0.24,
-    treesEquivalent: 8,
-    swarmDecisionsCount: 14,
+    activeScreens: 0,
+    hoursOffToday: 0,
+    co2AvoidedKg: 0,
+    energySavedWh: 0,
+    dailyYieldUSD: 0,
+    treesEquivalent: 0,
+    swarmDecisionsCount: 0,
+    topMinerLabel: 'Sin miners',
   });
   const [activeStep, setActiveStep] = useState<number>(1);
-  const [isSimulatingPause, setIsSimulatingPause] = useState(false);
 
-  // Fetch telemetry
+  // Fetch telemetría real: dashboard stats (user-scoped) + nft stats.
   useEffect(() => {
     async function loadTelemetry() {
       try {
-        const res = await fetch('/api/v1/nft/stats').catch(() => null);
-        if (res && res.ok) {
-          const d = await res.json();
-          if (d?.stats) {
-            setStats((prev) => ({
-              ...prev,
-              co2AvoidedKg: d.stats.totalCO2AvoidedKg || prev.co2AvoidedKg,
-              treesEquivalent: d.stats.equivalentTreesPlanted || prev.treesEquivalent,
-            }));
-          }
+        const [dashRes, nftRes] = await Promise.all([
+          authenticatedFetch('/api/v1/dashboard/stats').catch(() => null),
+          authenticatedFetch('/api/v1/nft/stats').catch(() => null),
+        ]);
+        if (dashRes?.ok) {
+          const d = await dashRes.json();
+          setStats((prev) => ({
+            ...prev,
+            activeScreens: d?.devices?.online ?? prev.activeScreens,
+            co2AvoidedKg: d?.carbon?.weekKg ?? prev.co2AvoidedKg,
+          }));
         }
-      } catch {}
+        if (nftRes?.ok) {
+          const d = await nftRes.json();
+          const s = d?.stats ?? d?.data?.stats ?? d?.data ?? {};
+          setStats((prev) => ({
+            ...prev,
+            dailyYieldUSD: s.totalYieldUSD ? s.totalYieldUSD / 30 : prev.dailyYieldUSD,
+            treesEquivalent: s.equivalentTreesPlanted ?? prev.treesEquivalent,
+            co2AvoidedKg: s.totalCO2AvoidedKg ?? prev.co2AvoidedKg,
+          }));
+        }
+      } catch {
+        // Backend no disponible: quedan los zeros honestos.
+      }
     }
     loadTelemetry();
   }, []);
-
-  const handleQuickPause = async () => {
-    setIsSimulatingPause(true);
-    setTimeout(() => {
-      setIsSimulatingPause(false);
-      setStats((prev) => ({
-        ...prev,
-        hoursOffToday: Number((prev.hoursOffToday + 0.5).toFixed(1)),
-        co2AvoidedKg: Number((prev.co2AvoidedKg + 0.21).toFixed(2)),
-        dailyYieldUSD: Number((prev.dailyYieldUSD + 0.05).toFixed(2)),
-      }));
-    }, 1200);
-  };
 
   const chainSteps = [
     {
@@ -121,7 +123,7 @@ export default function ByeButEcosystemGateway({
       borderColor: 'border-amber-500/40',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
       highlight: `+$${stats.dailyYieldUSD} USD / día`,
-      subHighlight: 'Miner #7721 Activo',
+      subHighlight: stats.topMinerLabel,
       actionLabel: 'Marketplace & Yield',
       panel: 'nft',
     },
@@ -164,25 +166,15 @@ export default function ByeButEcosystemGateway({
           </p>
         </div>
 
-        {/* Quick Pause Simulator Action */}
+        {/* Quick action: ir a gestionar dispositivos reales */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={handleQuickPause}
-            disabled={isSimulatingPause}
-            className="px-4 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95 disabled:opacity-50"
+          <Link
+            href="/dashboard/devices"
+            className="px-4 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
           >
-            {isSimulatingPause ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                <span>Pausando & Auditando...</span>
-              </>
-            ) : (
-              <>
-                <Zap className="w-4 h-4 text-[#C9A227]" />
-                <span>Pausar Dispositivos Ahora (+0.2kg CO₂)</span>
-              </>
-            )}
-          </button>
+            <Zap className="w-4 h-4 text-[#C9A227]" />
+            <span>Gestionar Dispositivos</span>
+          </Link>
         </div>
       </div>
 

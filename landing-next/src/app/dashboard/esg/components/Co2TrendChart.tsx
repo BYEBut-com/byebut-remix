@@ -56,12 +56,9 @@ function co2TooltipFormatter(value: number, name: string): [string, string] {
 export default function Co2TrendChart({ total_co2_saved_tonnes, loading }: Co2TrendChartProps) {
   if (loading) {
     return (
-      <div
-        className="rounded-2xl p-6 h-80 animate-pulse"
-        style={{ background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.7)' }}
-      >
-        <div className="h-4 w-44 bg-slate-200 rounded mb-4" />
-        <div className="h-56 bg-slate-100 rounded" />
+      <div className="rounded-2xl p-6 h-80 animate-pulse bg-[#151B2E] border border-white/[0.08]">
+        <div className="h-4 w-44 bg-white/[0.08] rounded mb-4" />
+        <div className="h-56 bg-white/[0.05] rounded" />
       </div>
     );
   }
@@ -69,21 +66,13 @@ export default function Co2TrendChart({ total_co2_saved_tonnes, loading }: Co2Tr
   const data = generateTrendData(total_co2_saved_tonnes);
 
   return (
-    <div
-      className="rounded-2xl p-6"
-      style={{
-        background: 'rgba(255,255,255,0.85)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.7)',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-      }}
-    >
+    <div className="rounded-2xl p-6 bg-[#151B2E] border border-white/[0.08]">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-sm font-bold text-slate-700">Tendencia CO₂ ahorrado</h3>
-          <p className="text-xs text-slate-400 mt-0.5">Últimas 12 semanas — datos sintéticos</p>
+          <h3 className="text-sm font-bold text-slate-200">Tendencia CO₂ ahorrado</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Últimas 12 semanas — datos sintéticos</p>
         </div>
-        <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+        <span className="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
           {(total_co2_saved_tonnes * 1000).toLocaleString('es-AR')} kg total
         </span>
       </div>
@@ -96,7 +85,7 @@ export default function Co2TrendChart({ total_co2_saved_tonnes, loading }: Co2Tr
               <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" vertical={false} />
           <XAxis
             dataKey="semana"
             tick={{ fontSize: 11, fill: '#94a3b8' }}

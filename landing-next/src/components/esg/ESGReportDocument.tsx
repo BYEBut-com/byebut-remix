@@ -31,11 +31,11 @@ import {
 export interface ESGMinerData {
   tokenId: string;
   name: string;
-  rarity: string;
+  rarity: string | null;
   co2Kg: number;
-  dailyYieldUSD: number;
-  totalEarnedUSD: number;
-  certificationLevel: string;
+  dailyYieldUSD: number | null;
+  totalEarnedUSD: number | null;
+  certificationLevel: string | null;
   status: string;
 }
 
@@ -44,12 +44,14 @@ export interface ESGReportData {
   reportPeriod: string;
   generatedAt: string;
   totalCO2AvoidedKg: number;
-  totalEnergySavedKWh: number;
-  equivalentTreesPlanted: number;
-  totalMiners: number;
-  totalYieldEarnedUSD: number;
+  // null = no medido/disponible — el documento muestra "—", nunca un estimado
+  // presentado como medición.
+  totalEnergySavedKWh: number | null;
+  equivalentTreesPlanted: number | null;
+  totalMiners: number | null;
+  totalYieldEarnedUSD: number | null;
   miners: ESGMinerData[];
-  reportHash: string;
+  reportHash: string | null;
   verificationUrl: string;
   merkleProof?: string;
   certificateId?: string;
@@ -390,38 +392,59 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>Energía Ahorrada</Text>
-            <Text style={styles.statValue}>{formatNumber(data.totalEnergySavedKWh)}</Text>
+            <Text style={styles.statValue}>
+              {data.totalEnergySavedKWh === null ? '—' : formatNumber(data.totalEnergySavedKWh)}
+            </Text>
             <Text style={styles.statUnit}>kWh</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Miners Activos</Text>
-            <Text style={styles.statValue}>{data.totalMiners}</Text>
-            <Text style={styles.statUnit}>Carbon NFTs</Text>
+            <Text style={styles.statLabel}>Registros en el ledger</Text>
+            <Text style={styles.statValue}>
+              {data.totalMiners === null ? '—' : data.totalMiners}
+            </Text>
+            <Text style={styles.statUnit}>eventos</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>Yield Generado</Text>
-            <Text style={styles.statValue}>${formatNumber(data.totalYieldEarnedUSD)}</Text>
+            <Text style={styles.statValue}>
+              {data.totalYieldEarnedUSD === null
+                ? '—'
+                : `$${formatNumber(data.totalYieldEarnedUSD)}`}
+            </Text>
             <Text style={styles.statUnit}>USD acumulado</Text>
           </View>
         </View>
 
-        {/* Equivalencias ambientales */}
-        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>🌱 Equivalencias Ambientales</Text>
+        {/* Equivalencias ambientales estimadas (derivadas del CO₂ certificado) */}
+        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>
+          🌱 Equivalencias Estimadas
+        </Text>
+        <Text style={{ fontSize: 8, color: COLORS.textMuted, marginBottom: 6 }}>
+          Valores de equivalencia calculados con factores estándar — no son mediciones directas.
+        </Text>
         <View style={styles.impactRow}>
           <View style={styles.impactCard}>
             <Text style={styles.impactEmoji}>🌳</Text>
-            <Text style={styles.impactValue}>{Math.round(data.equivalentTreesPlanted)}</Text>
-            <Text style={styles.impactLabel}>Árboles Equivalentes{'\n'}Plantados</Text>
+            <Text style={styles.impactValue}>
+              {data.equivalentTreesPlanted === null
+                ? '—'
+                : Math.round(data.equivalentTreesPlanted)}
+            </Text>
+            <Text style={styles.impactLabel}>Árboles Equivalentes{'\n'}Plantados (est.)</Text>
           </View>
           <View style={styles.impactCard}>
             <Text style={styles.impactEmoji}>🚗</Text>
             <Text style={styles.impactValue}>{formatNumber(data.totalCO2AvoidedKg / 0.21, 0)}</Text>
-            <Text style={styles.impactLabel}>Kilómetros en Auto{'\n'}Evitados</Text>
+            <Text style={styles.impactLabel}>Kilómetros en Auto{'\n'}Evitados (est.)</Text>
           </View>
           <View style={styles.impactCard}>
             <Text style={styles.impactEmoji}>💡</Text>
-            <Text style={styles.impactValue}>{formatNumber(data.totalEnergySavedKWh, 0)}</Text>
-            <Text style={styles.impactLabel}>kWh de Energía{'\n'}Ahorrada</Text>
+            <Text style={styles.impactValue}>
+              {data.totalEnergySavedKWh === null
+                ? '—'
+                : formatNumber(data.totalEnergySavedKWh, 0)}
+            </Text>
+            <Text style={styles.impactLabel}>kWh de Energía{'\n'}Ahorrada (est.)</Text>
           </View>
         </View>
 
@@ -454,14 +477,16 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
                 <Text style={[styles.tdCellMuted, { fontSize: 8 }]}>#{miner.tokenId}</Text>
               </View>
               <View style={styles.rarityBadge}>
-                <Text style={[styles.rarityText, { color: getRarityColor(miner.rarity) }]}>
-                  {miner.rarity}
+                <Text style={[styles.rarityText, { color: getRarityColor(miner.rarity ?? '')}]}>
+                  {miner.rarity ?? '—'}
                 </Text>
               </View>
               <Text style={styles.tdCell}>{formatNumber(miner.co2Kg)}</Text>
-              <Text style={styles.tdCell}>${formatNumber(miner.dailyYieldUSD, 4)}</Text>
+              <Text style={styles.tdCell}>
+                {miner.dailyYieldUSD === null ? '—' : `$${formatNumber(miner.dailyYieldUSD, 4)}`}
+              </Text>
               <Text style={[styles.tdCell, { color: COLORS.green }]}>
-                ${formatNumber(miner.totalEarnedUSD)}
+                {miner.totalEarnedUSD === null ? '—' : `$${formatNumber(miner.totalEarnedUSD)}`}
               </Text>
             </View>
           ))}
@@ -470,17 +495,28 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
         {/* Hash de verificación */}
         <View style={styles.footer}>
           <Text style={styles.footerTitle}>🔐 Verificación de Autenticidad</Text>
-          <Text style={styles.footerHash}>SHA-256: {data.reportHash}</Text>
-          {data.merkleProof && (
-            <Text style={[styles.footerHash, { fontSize: 8, marginTop: 2, color: COLORS.green }]}>
-              Merkle Root / Proof: {data.merkleProof}
+          {data.merkleProof ? (
+            <>
+              <Text style={styles.footerHash}>SHA-256: {data.reportHash}</Text>
+              <Text style={[styles.footerHash, { fontSize: 8, marginTop: 2, color: COLORS.green }]}>
+                Merkle Root / Proof: {data.merkleProof}
+              </Text>
+              <Text style={styles.footerUrl}>Verificar en: {data.verificationUrl}</Text>
+              <Text
+                style={[styles.footerUrl, { marginTop: 4, color: COLORS.textMuted }]}
+              >
+                Este certificado fue generado automáticamente por ByeBut Carbon Platform.{'\n'}
+                El hash SHA-256 y Merkle Tree garantizan que el reporte no ha sido modificado desde
+                su emisión.
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.footerUrl, { color: COLORS.textMuted }]}>
+              Este certificado no incluye prueba de integridad (Merkle proof) — los datos
+              mostrados son los registrados en el momento de la emisión y no son verificables
+              de forma independiente.
             </Text>
           )}
-          <Text style={styles.footerUrl}>Verificar en: {data.verificationUrl}</Text>
-          <Text style={[styles.footerUrl, { marginTop: 4, color: COLORS.textMuted }]}>
-            Este certificado fue generado automáticamente por ByeBut Carbon Platform.{'\n'}
-            El hash SHA-256 y Merkle Tree garantizan que el reporte no ha sido modificado desde su emisión.
-          </Text>
         </View>
 
         <Text

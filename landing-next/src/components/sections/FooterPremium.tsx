@@ -161,6 +161,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </a>
               </li>
               <li>
+                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
+                  Carbon API
+                </Link>
+              </li>
+              <li>
                 <Link href="/roadmap" className="hover:text-emerald-400 transition-colors">
                   Roadmap
                 </Link>

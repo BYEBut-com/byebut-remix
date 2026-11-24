@@ -130,11 +130,11 @@ export default function MarketingDashboard() {
 
         {/* Campaign Selector */}
         <div className="mb-8 bg-[#151B2E] rounded-lg shadow-sm p-6">
-          <label className="block text-sm font-medium text-slate-700 mb-3">Select Campaign</label>
+          <label className="block text-sm font-medium text-slate-300 mb-3">Select Campaign</label>
           <select
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="w-full max-w-xs px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full max-w-xs px-4 py-2 border border-white/[0.15] bg-[#0F1422] text-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">Choose a campaign...</option>
             {campaigns.map((c) => (
@@ -237,12 +237,12 @@ export default function MarketingDashboard() {
 
         {/* Error State */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
-            <p className="text-red-800 font-medium">Error loading metrics</p>
-            <p className="text-red-700 text-sm mt-1">{error.message}</p>
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-6 mb-8">
+            <p className="text-red-300 font-medium">Error loading metrics</p>
+            <p className="text-red-300/80 text-sm mt-1">{error.message}</p>
             <button
               onClick={refresh}
-              className="mt-3 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-sm font-medium"
+              className="mt-3 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-300 rounded-lg text-sm font-medium"
             >
               Retry
             </button>
@@ -282,30 +282,30 @@ export default function MarketingDashboard() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-white/[0.06]">
                   {metrics.map((metric) => (
                     <tr key={metric.id} className="hover:bg-white/[0.04] transition-colors">
                       <td className="px-6 py-4 text-sm font-medium text-slate-100">
-                        <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                        <span className="inline-block px-2 py-1 bg-blue-500/15 text-blue-300 border border-blue-500/30 rounded text-xs">
                           {metric.platform.toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-700 font-mono">
+                      <td className="px-6 py-4 text-sm text-slate-300 font-mono">
                         {metric.post_id}
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-700">
+                      <td className="px-6 py-4 text-sm text-slate-300">
                         {metric.impressions.toLocaleString()}
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-700">
+                      <td className="px-6 py-4 text-sm text-slate-300">
                         {metric.clicks.toLocaleString()}
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-700">
+                      <td className="px-6 py-4 text-sm text-slate-300">
                         {metric.shares.toLocaleString()}
                       </td>
                       <td className="px-6 py-4 text-sm font-semibold">
                         <span
                           className={
-                            metric.engagement_rate > 0.05 ? 'text-green-600' : 'text-orange-600'
+                            metric.engagement_rate > 0.05 ? 'text-emerald-400' : 'text-amber-400'
                           }
                         >
                           {(metric.engagement_rate * 100).toFixed(2)}%
@@ -343,7 +343,7 @@ export default function MarketingDashboard() {
                 {getMetricsByPlatform().map(([platform, stats]) => (
                   <div key={platform} className="border-b border-white/[0.08] pb-3 last:border-0">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="font-medium text-slate-700 capitalize">{platform}</span>
+                      <span className="font-medium text-slate-200 capitalize">{platform}</span>
                       <span className="text-sm text-slate-400">{stats.count} posts</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-sm">

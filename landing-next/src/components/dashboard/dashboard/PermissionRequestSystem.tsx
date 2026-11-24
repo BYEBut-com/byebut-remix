@@ -9,13 +9,14 @@
  * - Parent approval workflow
  */
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Clock, Smartphone, Globe, Unlock, Send, Check, X, AlertCircle, Timer } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface PermissionRequest {
   id: string;
   requesting_child_id: string;
-  child_name: string;
+  child_name?: string;
   request_type:
     'extra_screen_time' | 'curfew_extension' | 'app_access' | 'website_access' | 'bypass_mode';
   reason: string;
@@ -48,61 +49,70 @@ export default function PermissionRequestSystem({
     { id: 'bypass_mode', label: 'Modo Bypass', icon: Unlock, color: 'red' },
   ];
 
-  // Mock data
-  useState(() => {
-    setRequests([
-      {
-        id: 'req-1',
-        requesting_child_id: 'child-1',
-        child_name: 'Mateo',
-        request_type: 'extra_screen_time',
-        reason: 'Quiero terminar mi juego',
-        requested_duration_minutes: 30,
-        proposed_start_time: new Date().toISOString(),
-        proposed_end_time: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-        status: 'pending',
-        created_at: new Date(Date.now() - 60000).toISOString(),
-        expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-      },
-      {
-        id: 'req-2',
-        requesting_child_id: 'child-2',
-        child_name: 'Sofía',
-        request_type: 'curfew_extension',
-        reason: 'Estudio para examen de matemáticas',
-        requested_duration_minutes: 60,
-        proposed_start_time: new Date(Date.now() + 3600000).toISOString(),
-        proposed_end_time: new Date(Date.now() + 7200000).toISOString(),
-        status: 'approved',
-        created_at: new Date(Date.now() - 3600000).toISOString(),
-        expires_at: new Date(Date.now() + 7200000).toISOString(),
-      },
-    ]);
-  });
-
-  const handleApprove = (requestId: string) => {
-    setRequests((reqs) =>
-      reqs.map((r) => (r.id === requestId ? { ...r, status: 'approved' as const } : r))
-    );
+  // Tailwind no compila clases dinámicas — mapa estático de acentos.
+  const REQUEST_COLORS: Record<string, string> = {
+    blue: 'bg-blue-500/15 text-blue-300',
+    orange: 'bg-amber-500/15 text-amber-300',
+    purple: 'bg-purple-500/15 text-purple-300',
+    green: 'bg-emerald-500/15 text-emerald-300',
+    red: 'bg-red-500/15 text-red-300',
+    gray: 'bg-white/[0.08] text-slate-300',
   };
 
-  const handleDeny = (requestId: string) => {
-    setRequests((reqs) =>
-      reqs.map((r) => (r.id === requestId ? { ...r, status: 'denied' as const } : r))
-    );
+  const fetchRequests = useCallback(async () => {
+    try {
+      const res = await authenticatedFetch('/api/v1/permission-requests');
+      if (res.ok) {
+        const data = await res.json();
+        setRequests(Array.isArray(data?.requests) ? data.requests : []);
+      } else {
+        setRequests([]);
+      }
+    } catch {
+      setRequests([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
+
+  const respondToRequest = async (requestId: string, status: 'approved' | 'denied') => {
+    try {
+      const res = await authenticatedFetch(`/api/v1/permission-requests/${requestId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const updated = data?.request;
+        if (updated) {
+          setRequests((reqs) => reqs.map((r) => (r.id === requestId ? { ...r, ...updated } : r)));
+        } else {
+          await fetchRequests();
+        }
+      }
+    } catch {
+      // Error de red: no modificar el estado local para no mostrar datos falsos.
+    }
   };
+
+  const handleApprove = (requestId: string) => respondToRequest(requestId, 'approved');
+  const handleDeny = (requestId: string) => respondToRequest(requestId, 'denied');
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-purple-500 to-pink-600 p-6 text-white">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
+      <div className="bg-gradient-to-r from-purple-600 to-pink-700 p-6 text-white">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <Send className="w-5 h-5" />
             Solicitudes de Permiso
           </h3>
           <button
-            onClick={() => setShowNewRequest(true)}
-            className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+            disabled
+            title="Próximamente: la creación de solicitudes la inician los hijos desde su dispositivo"
+            className="bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2 opacity-60 cursor-not-allowed"
           >
             <Send className="w-4 h-4" />
             Nueva Solicitud
@@ -112,8 +122,8 @@ export default function PermissionRequestSystem({
 
       <div className="p-6 space-y-4">
         {requests.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Send className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="text-center py-8 text-slate-500">
+            <Send className="w-12 h-12 mx-auto mb-3 text-slate-600" />
             <p>No hay solicitudes pendientes</p>
           </div>
         ) : (
@@ -124,6 +134,7 @@ export default function PermissionRequestSystem({
                 key={req.id}
                 request={req}
                 requestType={REQUEST_TYPES.find((t) => t.id === req.request_type)}
+                iconClass={REQUEST_COLORS[req.request_type] ?? REQUEST_COLORS.gray}
                 onApprove={() => handleApprove(req.id)}
                 onDeny={() => handleDeny(req.id)}
               />
@@ -142,35 +153,38 @@ export default function PermissionRequestSystem({
   );
 }
 
-function RequestCard({ request, requestType, onApprove, onDeny }: any) {
+function RequestCard({ request, requestType, iconClass, onApprove, onDeny }: any) {
   const Icon = requestType?.icon || Clock;
-  const color = requestType?.color || 'gray';
 
   return (
     <div
       className={`border rounded-xl p-4 ${
-        request.status === 'pending' ? 'border-gray-200 bg-white' : 'border-gray-100 bg-gray-50'
+        request.status === 'pending'
+          ? 'border-white/[0.08] bg-white/[0.02]'
+          : 'border-white/[0.05] bg-white/[0.01]'
       }`}
     >
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-3">
           <div
-            className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center flex-shrink-0`}
+            className={`w-10 h-10 rounded-lg ${iconClass ?? 'bg-white/[0.08] text-slate-300'} flex items-center justify-center flex-shrink-0`}
           >
-            <Icon className={`w-5 h-5 text-${color}-600`} />
+            <Icon className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h4 className="font-semibold text-gray-900">{request.child_name}</h4>
+              <h4 className="font-semibold text-white">
+                {request.child_name || 'Hijo/a'}
+              </h4>
               <span
                 className={`text-xs px-2 py-0.5 rounded-full ${
                   request.status === 'pending'
-                    ? 'bg-yellow-100 text-yellow-700'
+                    ? 'bg-amber-500/15 text-amber-300'
                     : request.status === 'approved'
-                      ? 'bg-green-100 text-green-700'
+                      ? 'bg-emerald-500/15 text-emerald-300'
                       : request.status === 'denied'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-gray-100 text-gray-700'
+                        ? 'bg-red-500/15 text-red-300'
+                        : 'bg-white/[0.08] text-slate-300'
                 }`}
               >
                 {request.status === 'pending'
@@ -182,8 +196,8 @@ function RequestCard({ request, requestType, onApprove, onDeny }: any) {
                       : request.status}
               </span>
             </div>
-            <p className="text-sm text-gray-600 mb-2">{request.reason}</p>
-            <div className="flex items-center gap-4 text-xs text-gray-500">
+            <p className="text-sm text-slate-400 mb-2">{request.reason}</p>
+            <div className="flex items-center gap-4 text-xs text-slate-500">
               <span>{requestType?.label}</span>
               <span>{request.requested_duration_minutes} min</span>
               <span>
@@ -200,13 +214,13 @@ function RequestCard({ request, requestType, onApprove, onDeny }: any) {
           <div className="flex gap-2">
             <button
               onClick={onDeny}
-              className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors"
+              className="p-2 bg-red-500/15 text-red-300 rounded-lg hover:bg-red-500/25 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
             <button
               onClick={onApprove}
-              className="p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
+              className="p-2 bg-emerald-500/15 text-emerald-300 rounded-lg hover:bg-emerald-500/25 transition-colors"
             >
               <Check className="w-4 h-4" />
             </button>
@@ -220,29 +234,29 @@ function RequestCard({ request, requestType, onApprove, onDeny }: any) {
 function NewRequestModal({ requestType, onClose, onSubmit }: any) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
+      <div className="bg-[#151B2E] rounded-2xl p-6 max-w-md w-full mx-4 border border-white/[0.08]">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-gray-900">Nueva Solicitud</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <h3 className="text-xl font-bold text-white">Nueva Solicitud</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Razón</label>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Razón</label>
             <textarea
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               rows={3}
               placeholder="¿Por qué necesitas este permiso?"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2">
               Duración (minutos)
             </label>
             <input
               type="number"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               defaultValue={30}
             />
           </div>
@@ -250,7 +264,7 @@ function NewRequestModal({ requestType, onClose, onSubmit }: any) {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-2 border border-white/[0.12] rounded-lg text-slate-300 hover:bg-white/[0.06] transition-colors"
             >
               Cancelar
             </button>

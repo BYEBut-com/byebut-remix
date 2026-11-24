@@ -1,6 +1,10 @@
+// ORPHAN: este componente no está montado en ninguna ruta viva (solo se exporta
+// desde components/dashboard/index.ts y stories). Se deja con estado vacío
+// honesto hasta que exista una ruta que lo consuma y un backend SIS real.
+
 /**
  * SISIntegration for Student Information Systems
- * 
+ *
  * SIS integration features:
  * - Connect to PowerSchool, Infinite Campus, Skyward, etc.
  - Sync students, classes, grades, attendance
@@ -23,6 +27,7 @@ interface SISIntegration {
 }
 
 export default function SISIntegration({ organizationId }: { organizationId?: string }) {
+  // Sin backend SIS real: la lista queda vacía (estado honesto, sin datos inventados).
   const [integrations, setIntegrations] = useState<SISIntegration[]>([]);
   const [showNewIntegration, setShowNewIntegration] = useState(false);
 
@@ -33,37 +38,6 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
     { id: 'aeries', label: 'Aeries', icon: Database, color: 'orange' },
   ];
 
-  // Mock data
-  useState(() => {
-    setIntegrations([
-      {
-        id: 'sis-1',
-        sis_type: 'powerschool',
-        sis_version: '22.4',
-        api_url: 'https://powerschool.san-jose.edu',
-        sync_status: 'active',
-        last_sync_at: new Date(Date.now() - 3600000).toISOString(),
-        total_records_synced: 1523,
-        sync_config: { auto_sync: true, sync_frequency_hours: 24 },
-      },
-    ]);
-  });
-
-  const handleSync = (integrationId: string) => {
-    setIntegrations((ints) =>
-      ints.map((i) => (i.id === integrationId ? { ...i, sync_status: 'pending' as const } : i))
-    );
-    setTimeout(() => {
-      setIntegrations((ints) =>
-        ints.map((i) =>
-          i.id === integrationId
-            ? { ...i, sync_status: 'active' as const, last_sync_at: new Date().toISOString() }
-            : i
-        )
-      );
-    }, 2000);
-  };
-
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="bg-gradient-to-r from-cyan-500 to-blue-600 p-6 text-white">
@@ -73,8 +47,9 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
             Integración SIS
           </h3>
           <button
-            onClick={() => setShowNewIntegration(true)}
-            className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+            disabled
+            title="Próximamente"
+            className="bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2 opacity-60 cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             Nueva Integración
@@ -94,7 +69,6 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
               key={integration.id}
               integration={integration}
               sisType={SIS_TYPES.find((t) => t.id === integration.sis_type)}
-              onSync={() => handleSync(integration.id)}
             />
           ))
         )}
@@ -103,7 +77,7 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
   );
 }
 
-function IntegrationCard({ integration, sisType, onSync }: any) {
+function IntegrationCard({ integration, sisType }: any) {
   const Icon = sisType?.icon || Database;
   const color = sisType?.color || 'gray';
 
@@ -144,16 +118,9 @@ function IntegrationCard({ integration, sisType, onSync }: any) {
         <span>Registros sincronizados: {integration.total_records_synced}</span>
         <span>Última sync: {new Date(integration.last_sync_at).toLocaleDateString('es-ES')}</span>
       </div>
-      <button
-        onClick={onSync}
-        disabled={integration.sync_status === 'pending'}
-        className="w-full py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
-      >
-        <RefreshCw
-          className={`w-4 h-4 ${integration.sync_status === 'pending' ? 'animate-spin' : ''}`}
-        />
-        {integration.sync_status === 'pending' ? 'Sincronizando...' : 'Sincronizar Ahora'}
-      </button>
+      <div className="py-2 bg-gray-100 rounded-lg text-sm font-medium text-gray-400 text-center">
+        Sincronización no disponible
+      </div>
     </div>
   );
 }

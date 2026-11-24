@@ -50,7 +50,6 @@ const DEFAULT_TAB = 'overview';
 const LEVEL_UP_ANIMATION_DURATION = 3000;
 const XP_HISTORY_DAYS = 30;
 const DEFAULT_XP = 0;
-const XP_PER_DAY = 50;
 
 interface GamificationPanelProps {
   deviceId?: string;
@@ -74,17 +73,32 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
       const timer = setTimeout(() => setShowLevelUpAnimation(false), LEVEL_UP_ANIMATION_DURATION);
       return () => clearTimeout(timer);
     }
-    setXpHistory(generateXPHistory(state.totalXP));
-  }, [state.level, state.totalXP]);
+  }, [state.level]);
 
-  const generateXPHistory = (currentXP: number) => {
-    const days = XP_HISTORY_DAYS;
-    return Array.from({ length: days }, (_, i) => ({
-      date: new Date(Date.now() - (days - i - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      xp: Math.max(0, currentXP - (days - i - 1) * Math.random() * 50),
-      coins: Math.random() * 20,
-    }));
-  };
+  // Historia real de XP: GET /api/v1/gamification/xp-history (serie diaria,
+  // días sin eventos = 0). Se acumula para el gráfico "Puntos acumulados".
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/v1/gamification/xp-history?days=${XP_HISTORY_DAYS}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const series = Array.isArray(data?.series) ? data.series : [];
+        let acc = 0;
+        const history = series.map((p: { date: string; xp: number }) => {
+          acc += Number(p.xp) || 0;
+          return { date: p.date, xp: acc };
+        });
+        if (!cancelled) setXpHistory(history);
+      } catch {
+        /* sin historia: el gráfico queda vacío, nunca datos inventados */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [state.totalXP]);
 
   const getNextLevelXP = () => state.level * 1000;
 

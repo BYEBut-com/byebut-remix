@@ -5,49 +5,53 @@ import {
   Leaf,
   Tv,
   ShieldCheck,
-  Zap,
   Coins,
   Clock,
   Lock,
-  Sparkles,
   QrCode,
-  CheckCircle2,
-  AlertTriangle,
-  Wifi,
   Radio,
-  Sliders,
   DollarSign,
-  Sun,
 } from 'lucide-react';
 
 export default function SmartTVAmbientPage() {
   const [time, setTime] = useState<string>('');
-  const [screenTimeRemainingMinutes, setScreenTimeRemainingMinutes] = useState(42);
+  // Sin fuente de datos real para el tiempo restante de pantalla:
+  // queda en null y la UI muestra "—" hasta que exista un endpoint.
+  const [screenTimeRemainingMinutes] = useState<number | null>(null);
   const [isLocked, setIsLocked] = useState(false);
-  const [co2SavedToday, setCo2SavedToday] = useState(1.85);
+  // Acumulado real de CO₂ evitado reportado por /smart-tv/session
+  const [co2SavedToday, setCo2SavedToday] = useState<number | null>(null);
   const [tvId, setTvId] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [isPaired, setIsPaired] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'online' | 'paired'>(
-    'connecting'
-  );
+  const [connectionStatus, setConnectionStatus] = useState<
+    'connecting' | 'online' | 'paired' | 'offline'
+  >('connecting');
 
   // Commercial / Casino Eco-Dimming State
   const [commercialMode, setCommercialMode] = useState<'residential' | 'casino'>('casino');
   const [idleSeconds, setIdleSeconds] = useState(0);
   const [isEcoDimmed, setIsEcoDimmed] = useState(false);
-  const [casinoScreenCount, setCasinoScreenCount] = useState(2000);
-  const [casinoSavedDollars, setCasinoSavedDollars] = useState(257.4);
-  const [byebutBillableFee, setByebutBillableFee] = useState(77.22); // 30% gain share
 
-  const [selectedMiner, setSelectedMiner] = useState({
-    name: 'Genesis Commercial Display Miner #777',
-    rarity: 'Genesis',
-    co2TotalKg: 218.9,
-    dailyYieldUSD: 2.45,
-    streakDays: 30,
-    imageUrl: '/assets/nft/genesis.png',
-  });
+  // Escenario de marketing para la calculadora comercial: no es telemetría.
+  // Los números vienen de POST /api/v1/smart-tv/commercial-roi (modelo del
+  // servidor) y se rotulan como "escenario estimado".
+  const [roiScenario, setRoiScenario] = useState<{
+    screenCount: number;
+    idleHoursPerDay: number;
+    pricePerScreenMonthlyUSD: number;
+  } | null>(null);
+  const [roiData, setRoiData] = useState<{
+    totalCustomerAnnualBenefitUSD: number;
+    annualCustomerElectricitySavingsUSD: number;
+    annualHardwareLifespanSavingsUSD: number;
+    byebutAnnualRevenueUSD: number;
+    customerNetAnnualProfitUSD: number;
+    customerROI: number;
+    annualCO2AvoidedTons: number;
+    equivalentTreesPlanted: number;
+    annualEnergySavedKWh: number;
+  } | null>(null);
 
   // 1. Idle Detection for Casino / Commercial Eco-Dimming (10s for live interactive demo, 180s prod)
   useEffect(() => {
@@ -106,12 +110,12 @@ export default function SmartTVAmbientPage() {
           setPairingCode(data.data.pairingCode);
           setConnectionStatus('online');
         } else {
-          setPairingCode('TV-7921');
-          setConnectionStatus('online');
+          setPairingCode(null);
+          setConnectionStatus('offline');
         }
       } catch (err) {
-        setPairingCode('TV-7921');
-        setConnectionStatus('online');
+        setPairingCode(null);
+        setConnectionStatus('offline');
       }
     }
 
@@ -124,7 +128,7 @@ export default function SmartTVAmbientPage() {
 
     const sessionInterval = setInterval(async () => {
       try {
-        await fetch('/api/v1/smart-tv/session', {
+        const sessionRes = await fetch('/api/v1/smart-tv/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -137,19 +141,48 @@ export default function SmartTVAmbientPage() {
                 : 'Active Screen',
             mode: isEcoDimmed ? 'eco_dimmed' : isLocked ? 'locked' : 'active',
           }),
-        }).catch(() => {});
+        });
 
-        // Accumulate saved CO2 locally
-        setCo2SavedToday((prev) => Number((prev + 0.025).toFixed(3)));
-        if (isEcoDimmed) {
-          setCasinoSavedDollars((prev) => Number((prev + 0.05).toFixed(2)));
-          setByebutBillableFee((prev) => Number((prev + 0.015).toFixed(2)));
+        // Acumular solo lo que el servidor reporta como CO₂ evitado real
+        // (modos ambient/locked). El modo "active"/"eco_dimmed" reporta 0g.
+        if (sessionRes.ok) {
+          const sessionJson = await sessionRes.json().catch(() => null);
+          const grams = sessionJson?.data?.co2GramsAvoided;
+          if (typeof grams === 'number' && grams > 0) {
+            setCo2SavedToday((prev) => Number(((prev ?? 0) + grams / 1000).toFixed(3)));
+          }
         }
       } catch (e) {}
     }, 60000);
 
     return () => clearInterval(sessionInterval);
   }, [tvId, isEcoDimmed, isLocked]);
+
+  // 3b. Escenario comercial ROI — calculado por el backend, rotulado como estimación
+  useEffect(() => {
+    if (commercialMode !== 'casino') return;
+
+    const scenario = { screenCount: 2000, idleHoursPerDay: 8, pricePerScreenMonthlyUSD: 12.5 };
+    setRoiScenario(scenario);
+    setRoiData(null);
+
+    fetch('/api/v1/smart-tv/commercial-roi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        screenCount: scenario.screenCount,
+        idleHoursPerDay: scenario.idleHoursPerDay,
+        industry: 'casino',
+        billingModel: 'saas_per_screen',
+        pricePerScreenMonthlyUSD: scenario.pricePerScreenMonthlyUSD,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data) setRoiData(json.data);
+      })
+      .catch(() => setRoiData(null));
+  }, [commercialMode]);
 
   // 4. Clock updater
   useEffect(() => {
@@ -282,7 +315,7 @@ export default function SmartTVAmbientPage() {
 
               <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-slate-400 block mb-0.5">Potencia Reducida</span>
+                  <span className="text-slate-400 block mb-0.5">Potencia Reducida (diseño)</span>
                   <span className="text-emerald-400 font-bold font-mono">
                     160W ➔ 55W (-65% Energía)
                   </span>
@@ -292,52 +325,75 @@ export default function SmartTVAmbientPage() {
                   <span className="text-slate-200 font-bold">&lt; 0.2 segundos</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block mb-0.5">Certificado ESG</span>
-                  <span className="text-amber-400 font-bold font-mono">Scope 2 ISO 14064</span>
+                  <span className="text-slate-400 block mb-0.5">Marco de reporte ESG</span>
+                  <span className="text-amber-400 font-bold font-mono">Scope 2 / ISO 14064</span>
                 </div>
               </div>
+              <p className="text-[10px] text-slate-500 mt-2 text-center">
+                Valores de especificación del protocolo BEDS-2026 — estimación de ingeniería, no
+                medición en campo.
+              </p>
             </div>
           </div>
 
           {/* Right Metrics Cards (Monetization & Savings) */}
           <div className="lg:col-span-5 space-y-4">
+            <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-[11px] font-bold text-center">
+              ⚠ ESCENARIO ILUSTRATIVO — valores estimados por el modelo comercial, no telemetría
+              medida
+            </div>
+
             <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
               <div className="flex items-center justify-between text-slate-400 text-sm font-semibold mb-2">
-                <span>AHORRO ESTIMADO EN FLOTA (2,000 PANTALLAS)</span>
+                <span>
+                  AHORRO ESTIMADO EN FLOTA ({roiScenario ? roiScenario.screenCount.toLocaleString('es-ES') : '—'} PANTALLAS)
+                </span>
                 <DollarSign className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
-                $343,820 <span className="text-xl text-emerald-300">USD/año</span>
+                {roiData ? `$${Math.round(roiData.totalCustomerAnnualBenefitUSD).toLocaleString('es-ES')}` : '—'}{' '}
+                <span className="text-xl text-emerald-300">USD/año</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                $93.8k de ahorro de luz + $250k por duplicar vida útil de pantallas 4K (evita quema
-                de paneles)
+                {roiData
+                  ? `$${Math.round(roiData.annualCustomerElectricitySavingsUSD).toLocaleString('es-ES')} de ahorro de luz + $${Math.round(roiData.annualHardwareLifespanSavingsUSD).toLocaleString('es-ES')} por extensión de vida útil de paneles (supuesto del modelo)`
+                  : 'Cargando escenario del modelo comercial…'}
               </p>
             </div>
 
             <div className="p-6 rounded-3xl bg-slate-900/80 border border-amber-500/30 shadow-xl backdrop-blur-xl bg-gradient-to-br from-amber-950/20 to-slate-900">
               <div className="flex items-center justify-between text-amber-300 text-sm font-semibold mb-2">
-                <span>FACTURACIÓN BYEBUT ENTERPRISE ($12.50/PANTALLA)</span>
+                <span>
+                  FACTURACIÓN BYEBUT ENTERPRISE
+                  {roiScenario ? ` ($${roiScenario.pricePerScreenMonthlyUSD}/PANTALLA)` : ''}
+                </span>
                 <Coins className="w-5 h-5 text-amber-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-amber-400 font-mono">
-                +$300,000 <span className="text-xl text-amber-300">USD/año</span>
+                {roiData ? `+$${Math.round(roiData.byebutAnnualRevenueUSD).toLocaleString('es-ES')}` : '—'}{' '}
+                <span className="text-xl text-amber-300">USD/año</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                Margen neto ByeBut: 94% • Tasa fija enterprise + telemetría notariada EIP-712
+                {roiData
+                  ? `ROI estimado del cliente: ${roiData.customerROI}% • Modelo SaaS por pantalla (escenario, no contrato)`
+                  : 'Cargando escenario del modelo comercial…'}
               </p>
             </div>
 
             <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between">
               <div>
                 <span className="text-xs text-emerald-300 font-bold block mb-1">
-                  CO₂ EVITADO EN ESTE CASINO
+                  CO₂ EVITADO (ESCENARIO FLOTA)
                 </span>
-                <span className="text-2xl font-black text-slate-100">218.9 Toneladas / año</span>
+                <span className="text-2xl font-black text-slate-100">
+                  {roiData ? `${roiData.annualCO2AvoidedTons} Toneladas / año` : '—'}
+                </span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-400 block mb-1">EQUIVALENCIA</span>
-                <span className="text-xl font-black text-emerald-400">10,050 Árboles 🌲</span>
+                <span className="text-xl font-black text-emerald-400">
+                  {roiData ? `${roiData.equivalentTreesPlanted.toLocaleString('es-ES')} Árboles` : '—'}
+                </span>
               </div>
             </div>
           </div>
@@ -363,7 +419,7 @@ export default function SmartTVAmbientPage() {
             <div className="text-left text-sm text-slate-400">
               <span className="font-bold text-slate-200 block mb-1">Escanear para desbloquear</span>
               Código:{' '}
-              <strong className="text-emerald-400 font-mono">{pairingCode || 'TV-7921'}</strong>.
+              <strong className="text-emerald-400 font-mono">{pairingCode || '—'}</strong>.
               Usa la app de ByeBut para extender el tiempo.
             </div>
           </div>
@@ -372,23 +428,24 @@ export default function SmartTVAmbientPage() {
         /* RESIDENTIAL AMBIENT DISPLAY */
         <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full">
           <div className="lg:col-span-7 flex flex-col items-center">
-            <div className="w-full max-w-md h-80 md:h-96 rounded-3xl relative overflow-hidden border-2 border-emerald-500/40 bg-slate-950 shadow-2xl group">
-              <img
-                src={selectedMiner.imageUrl}
-                alt={selectedMiner.name}
-                className="w-full h-full object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between">
-                <div>
-                  <span className="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold block mb-1">
-                    {selectedMiner.rarity} TIER 1
-                  </span>
-                  <h3 className="text-2xl font-black text-slate-100">{selectedMiner.name}</h3>
-                </div>
-                <div className="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-emerald-500/50 text-emerald-300 text-xs font-mono">
-                  PoD Active
-                </div>
+            <div className="w-full max-w-md h-80 md:h-96 rounded-3xl relative overflow-hidden border-2 border-emerald-500/40 bg-gradient-to-br from-slate-900 to-slate-950 shadow-2xl group flex flex-col items-center justify-center gap-4 p-8 text-center">
+              <div className="p-6 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <Tv className="w-16 h-16" />
+              </div>
+              <div>
+                <span className="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold block mb-1">
+                  NODO AMBIENT SIN MINERO VINCULADO
+                </span>
+                <h3 className="text-2xl font-black text-slate-100">
+                  Pantalla en modo ambiente
+                </h3>
+                <p className="text-sm text-slate-400 mt-2 max-w-xs mx-auto">
+                  Este televisor no tiene una cuenta emparejada ni un minero asignado. Escanea el
+                  código de emparejamiento para vincularlo a tu familia.
+                </p>
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-500/50 text-slate-400 text-xs font-mono">
+                PoD Inactivo
               </div>
             </div>
           </div>
@@ -400,10 +457,19 @@ export default function SmartTVAmbientPage() {
                 <Clock className="w-5 h-5 text-amber-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-slate-100 font-mono">
-                {screenTimeRemainingMinutes} <span className="text-xl text-amber-400">minutos</span>
+                {screenTimeRemainingMinutes !== null ? (
+                  <>
+                    {screenTimeRemainingMinutes}{' '}
+                    <span className="text-xl text-amber-400">minutos</span>
+                  </>
+                ) : (
+                  <span className="text-3xl text-slate-500">— sin datos</span>
+                )}
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                Límite diario recomendado para el salón: 90 min
+                {screenTimeRemainingMinutes !== null
+                  ? 'Límite diario recomendado para el salón: 90 min'
+                  : 'No hay fuente de datos para el tiempo restante de pantalla.'}
               </p>
             </div>
 
@@ -413,27 +479,35 @@ export default function SmartTVAmbientPage() {
                 <Leaf className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
-                +{co2SavedToday.toFixed(2)} <span className="text-xl text-emerald-300">kg CO₂</span>
+                {co2SavedToday !== null ? (
+                  <>
+                    +{co2SavedToday.toFixed(2)}{' '}
+                    <span className="text-xl text-emerald-300">kg CO₂</span>
+                  </>
+                ) : (
+                  <span className="text-3xl text-slate-500">— sin datos</span>
+                )}
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                Equivalente a 4.1 horas de TV apagada durante el estudio
+                {co2SavedToday !== null
+                  ? 'Acumulado real de sesiones registradas por este televisor'
+                  : 'Se acumulará cuando el televisor reporte sesiones al backend.'}
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between">
+            <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between opacity-70">
               <div>
                 <span className="text-xs text-emerald-300 font-bold block mb-1">
                   YIELD GENERADO HOY
                 </span>
-                <span className="text-3xl font-black text-slate-100">
-                  +${selectedMiner.dailyYieldUSD} USD
+                <span className="text-3xl font-black text-slate-500">—</span>
+                <span className="text-[10px] text-slate-500 block mt-1">
+                  Sin minero vinculado
                 </span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-400 block mb-1">RACHA FAMILIAR</span>
-                <span className="text-2xl font-black text-amber-400">
-                  {selectedMiner.streakDays} DÍAS 🔥
-                </span>
+                <span className="text-2xl font-black text-slate-500">—</span>
               </div>
             </div>
           </div>

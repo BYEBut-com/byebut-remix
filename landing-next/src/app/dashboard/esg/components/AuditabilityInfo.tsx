@@ -17,24 +17,24 @@ export default function AuditabilityInfo({ reportHash, generatedAt }: Auditabili
     : null;
 
   return (
-    <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+    <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6">
       <div className="flex items-start gap-3">
-        <Info className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+        <Info className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-blue-900">Verificación de auditoría ESG</h3>
-          <p className="text-sm text-blue-800">
+          <h3 className="text-sm font-semibold text-blue-300">Verificación de auditoría ESG</h3>
+          <p className="text-sm text-blue-200/80">
             El Merkle Root es un hash SHA-256 que permite verificar de forma independiente que los
             datos de CO₂ no fueron alterados. Cualquier tercero puede recalcular el hash a partir de
             los eventos originales y compararlo con este valor.
           </p>
-          <ul className="text-xs text-blue-700 space-y-1 mt-2">
+          <ul className="text-xs text-blue-300/80 space-y-1 mt-2">
             <li>✓ Estándar GRI 305 (emisiones de gases de efecto invernadero)</li>
             <li>✓ Alineado con SASB TC-SI (datos de seguridad TI)</li>
             <li>✓ Compatible con marco TCFD para riesgos climáticos</li>
             <li>✓ Sellado con Merkle proof auditable (ISO 14064)</li>
           </ul>
           {(formattedDate || reportHash) && (
-            <div className="pt-2 border-t border-blue-200 text-xs text-blue-600 space-y-0.5">
+            <div className="pt-2 border-t border-blue-500/20 text-xs text-blue-300/70 space-y-0.5">
               {formattedDate && <p>Generado: {formattedDate}</p>}
               {reportHash && (
                 <p>

@@ -64,6 +64,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({ organi
   const [loading, setLoading] = useState(true);
   const [heatmapAnalysis, setHeatmapAnalysis] = useState<HeatmapAnalysisResult | null>(null);
   const [heatmapLoading, setHeatmapLoading] = useState(false);
+  const [heatmapMessage, setHeatmapMessage] = useState<string | null>(null);
 
   useEffect(() => {
     loadDashboardStats();
@@ -83,12 +84,22 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({ organi
 
   const handleRunHeatmapAnalysis = async () => {
     setHeatmapLoading(true);
+    setHeatmapMessage(null);
+    setHeatmapAnalysis(null);
     try {
-      // Fetch mock usage events
-      const mockEvents: AppUsageEvent[] = generateMockUsageEvents();
+      // Eventos reales: sesiones de screen-time reportadas por los dispositivos
+      // hijos (GET /api/child-devices/list + /api/child-devices/:id/screen-time).
+      const events = await fetchRealUsageEvents();
+
+      if (events.length === 0) {
+        setHeatmapMessage(
+          'No hay eventos de uso reales para analizar. Los dispositivos deben reportar sesiones de screen-time primero.'
+        );
+        return;
+      }
 
       // Run Wasm analysis
-      const result = await analyzeUsageEvents(mockEvents);
+      const result = await analyzeUsageEvents(events);
 
       setHeatmapAnalysis({
         risk_score: result.riskScore,
@@ -102,27 +113,53 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({ organi
       });
     } catch (error) {
       console.error('Failed to run heatmap analysis:', error);
+      setHeatmapMessage(
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron obtener eventos de uso reales para el análisis.'
+      );
     } finally {
       setHeatmapLoading(false);
     }
   };
 
-  const generateMockUsageEvents = (): AppUsageEvent[] => {
-    const apps = ['Instagram', 'TikTok', 'YouTube', 'Twitter', 'Snapchat', 'Discord'];
+  // Trae sesiones de screen-time reales de los últimos 7 días por dispositivo.
+  // Shape de la API: GET /api/child-devices/:id/screen-time?date=YYYY-MM-DD
+  // → { sessions: [{ app_name, duration_minutes, start_time, ... }] }
+  const fetchRealUsageEvents = async (): Promise<AppUsageEvent[]> => {
+    const listRes = await fetch('/api/child-devices/list', { credentials: 'include' });
+    if (!listRes.ok) {
+      throw new Error(`No se pudieron cargar los dispositivos (HTTP ${listRes.status}).`);
+    }
+    const listData = await listRes.json();
+    const devices: Array<{ id?: string }> = Array.isArray(listData?.devices)
+      ? listData.devices
+      : [];
+
     const events: AppUsageEvent[] = [];
+    const now = Date.now();
 
-    for (let day = 0; day < 7; day++) {
-      for (let hour = 0; hour < 24; hour++) {
-        if (Math.random() > 0.7) {
-          const app = apps[Math.floor(Math.random() * apps.length)];
-          const timestamp = Math.floor(Date.now() / 1000 - (7 - day) * 86400 + hour * 3600);
-
+    // Limitar a los 5 dispositivos más recientes para acotar las consultas
+    for (const device of devices.slice(0, 5)) {
+      if (!device.id) continue;
+      for (let d = 6; d >= 0; d--) {
+        const date = new Date(now - d * 86400000).toISOString().split('T')[0];
+        const res = await fetch(`/api/child-devices/${device.id}/screen-time?date=${date}`, {
+          credentials: 'include',
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const sessions: any[] = Array.isArray(data?.sessions) ? data.sessions : [];
+        for (const s of sessions) {
+          if (!s?.app_name || !s?.start_time) continue;
+          const start = new Date(s.start_time);
+          if (Number.isNaN(start.getTime())) continue;
           events.push({
-            app_name: app,
-            duration_ms: Math.random() * 3600000,
-            timestamp,
-            hour,
-            day_of_week: new Date(timestamp * 1000).getDay() as any,
+            app_name: String(s.app_name),
+            duration_ms: Math.max(0, Number(s.duration_minutes) || 0) * 60_000,
+            timestamp: Math.floor(start.getTime() / 1000),
+            hour: start.getHours(),
+            day_of_week: start.getDay(),
           });
         }
       }
@@ -298,6 +335,12 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({ organi
                   </button>
                 </div>
               </div>
+
+              {heatmapMessage && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                  {heatmapMessage}
+                </div>
+              )}
 
               {heatmapAnalysis && <HeatmapVisualizer analysis={heatmapAnalysis} />}
             </div>

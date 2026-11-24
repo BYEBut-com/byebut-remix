@@ -30,17 +30,55 @@ export default function InstallWizard({
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>('');
   const [linkingCode, setLinkingCode] = useState('');
   const [codeGenerated, setCodeGenerated] = useState(false);
+  const [codeLoading, setCodeLoading] = useState(false);
+  const [codeError, setCodeError] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Generate linking code cuando llegamos al paso de connect
+  // Generar PIN real de vinculación (POST /api/dashboard/onboarding/pin)
+  // cuando llegamos al paso de connect — el código queda registrado
+  // server-side (hash SHA-256) y expira en 24h.
   useEffect(() => {
-    if (currentStep === 'connect' && !codeGenerated) {
-      // Generar código de 6 dígitos
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setLinkingCode(code);
-      setCodeGenerated(true);
-    }
-  }, [currentStep, codeGenerated]);
+    if (currentStep !== 'connect' || codeGenerated || codeLoading || codeError) return;
+
+    let cancelled = false;
+    setCodeLoading(true);
+
+    (async () => {
+      try {
+        const accRes = await fetch('/api/v1/dashboard/accounts', {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!accRes.ok) throw new Error('accounts');
+        const accJson = await accRes.json();
+        const accountId = accJson.accounts?.[0]?.account?.id ?? accJson.accounts?.[0]?.id;
+        if (!accountId) throw new Error('no account');
+
+        const pinRes = await fetch('/api/dashboard/onboarding/pin', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account_id: accountId }),
+        });
+        if (!pinRes.ok) throw new Error('pin');
+        const pinJson = await pinRes.json();
+        if (!cancelled && typeof pinJson.pin_code === 'string') {
+          setLinkingCode(pinJson.pin_code);
+          setCodeGenerated(true);
+        } else if (!cancelled) {
+          setCodeError(true);
+        }
+      } catch {
+        if (!cancelled) setCodeError(true);
+      } finally {
+        if (!cancelled) setCodeLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStep, codeGenerated, codeLoading, codeError]);
 
   // Reset wizard cuando se cierra
   useEffect(() => {
@@ -50,6 +88,8 @@ export default function InstallWizard({
         setSelectedPlatform('');
         setLinkingCode('');
         setCodeGenerated(false);
+        setCodeLoading(false);
+        setCodeError(false);
         setCopied(false);
       }, 300);
     }
@@ -331,32 +371,53 @@ export default function InstallWizard({
                   <p className="text-xs text-slate-400 mb-3 font-bold uppercase tracking-wider">
                     Código de vinculación
                   </p>
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="font-mono text-5xl font-black text-white tracking-[0.3em]">
-                      {linkingCode}
+                  {codeLoading ? (
+                    <p className="text-sm text-slate-400 py-6">Generando código seguro…</p>
+                  ) : codeError ? (
+                    <div className="py-4">
+                      <p className="text-sm text-amber-400">
+                        No se pudo generar el código de vinculación.
+                      </p>
+                      <button
+                        onClick={() => {
+                          setCodeError(false);
+                          setCodeLoading(false);
+                        }}
+                        className="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-white transition-all"
+                      >
+                        Reintentar
+                      </button>
                     </div>
-                    <button
-                      onClick={handleCopyCode}
-                      className="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 flex items-center justify-center text-slate-300 hover:text-white transition-all ml-4"
-                      title="Copiar código"
-                    >
-                      {copied ? (
-                        <CheckCircle className="w-5 h-5 text-teal-400" />
-                      ) : (
-                        <Copy className="w-5 h-5" />
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="font-mono text-5xl font-black text-white tracking-[0.3em]">
+                          {linkingCode}
+                        </div>
+                        <button
+                          onClick={handleCopyCode}
+                          className="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 flex items-center justify-center text-slate-300 hover:text-white transition-all ml-4"
+                          title="Copiar código"
+                        >
+                          {copied ? (
+                            <CheckCircle className="w-5 h-5 text-teal-400" />
+                          ) : (
+                            <Copy className="w-5 h-5" />
+                          )}
+                        </button>
+                      </div>
+                      {copied && (
+                        <p className="text-xs text-teal-400 mt-2 animate-in fade-in duration-200">
+                          ¡Código copiado!
+                        </p>
                       )}
-                    </button>
-                  </div>
-                  {copied && (
-                    <p className="text-xs text-teal-400 mt-2 animate-in fade-in duration-200">
-                      ¡Código copiado!
-                    </p>
+                    </>
                   )}
                 </div>
 
                 <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
                   <RefreshCw className="w-3 h-3" />
-                  <span>El código expira en 10 minutos</span>
+                  <span>El código expira en 24 horas</span>
                 </div>
               </div>
 

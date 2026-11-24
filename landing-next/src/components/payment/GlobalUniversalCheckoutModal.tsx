@@ -50,7 +50,33 @@ export default function GlobalUniversalCheckoutModal({
 
   // Data states
   const [solanaData, setSolanaData] = useState<any>(null);
+  const [solanaQrUrl, setSolanaQrUrl] = useState<string | null>(null);
   const [pixData, setPixData] = useState<any>(null);
+
+  // QR de Solana Pay generado localmente (paquete `qrcode`) — antes se usaba
+  // api.qrserver.com, que recibe la URL de pago en un servicio de terceros.
+  useEffect(() => {
+    const url = solanaData?.solanaPayUrl;
+    if (!url) {
+      setSolanaQrUrl(null);
+      return;
+    }
+    let cancelled = false;
+    import('qrcode')
+      .then((mod) => {
+        const QRCode = (mod as any).default ?? mod;
+        return QRCode.toDataURL(url, { width: 250, margin: 1 });
+      })
+      .then((dataUrl) => {
+        if (!cancelled) setSolanaQrUrl(dataUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setSolanaQrUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [solanaData?.solanaPayUrl]);
 
   const plans: Record<
     CheckoutPlanId,
@@ -452,11 +478,9 @@ export default function GlobalUniversalCheckoutModal({
                 {solanaData && (
                   <div className="flex flex-col sm:flex-row items-center gap-4 p-3 bg-[#161B22] rounded-xl border border-amber-500/30">
                     <div className="p-2 bg-white rounded-xl shadow-md shrink-0">
-                      <img
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(solanaData.solanaPayUrl)}`}
-                        alt="Solana Pay QR"
-                        className="w-28 h-28"
-                      />
+                      {solanaQrUrl && (
+                        <img src={solanaQrUrl} alt="Solana Pay QR" className="w-28 h-28" />
+                      )}
                     </div>
                     <div className="text-left text-xs space-y-2 flex-1">
                       <p className="text-slate-300">

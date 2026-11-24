@@ -276,7 +276,7 @@ export default function SettingsPage() {
             <Label htmlFor="language">Idioma de la interfaz</Label>
             <select
               id="language"
-              className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0B0F19] text-slate-100"
+              className="w-full mt-1 px-3 py-2 border border-white/[0.15] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0B0F19] text-slate-100"
               value={currentLang}
               onChange={(e) => setCurrentLang(e.target.value as 'es' | 'en' | 'pt')}
             >

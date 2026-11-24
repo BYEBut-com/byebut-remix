@@ -10,16 +10,8 @@
  * - Copywriting inspirador sin tecnicismos
  */
 
-import { useState } from 'react';
 import { motion } from 'motion/react';
-import {
-  Users,
-  Sparkles,
-  CheckCircle2,
-  ShieldCheck,
-  HeartHandshake,
-  ArrowUpRight,
-} from 'lucide-react';
+import { Users, Sparkles } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 
 interface SharedGoal {
@@ -32,142 +24,17 @@ interface SharedGoal {
   completed: boolean;
 }
 
+// TODO(backend): no existe endpoint de objetivos compartidos del equipo.
+// El panel muestra estado vacío honesto hasta que haya una API real —
+// antes servía metas y métricas 100% inventadas.
 export default function OrganizationSynchronyPanel() {
   const { config } = useContextTheme();
   const term = config.terminology;
   const { palette } = config.option;
 
-  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const goals: SharedGoal[] = [];
 
-  // Dynamic goals by context
-  const goalsByContext: Record<string, SharedGoal[]> = {
-    corporate: [
-      {
-        id: '1',
-        title: 'Viernes sin reuniones después de las 15h',
-        category: 'Descanso mental',
-        current: 85,
-        target: 100,
-        unit: '% adhesión',
-        completed: false,
-      },
-      {
-        id: '2',
-        title: 'Pausas activas coordinadas',
-        category: 'Energía',
-        current: 140,
-        target: 150,
-        unit: 'sesiones',
-        completed: false,
-      },
-      {
-        id: '3',
-        title: 'Desconexión digital tras jornada',
-        category: 'Equilibrio',
-        current: 92,
-        target: 90,
-        unit: '% meta',
-        completed: true,
-      },
-    ],
-    school: [
-      {
-        id: '1',
-        title: 'Bloque de estudio sin distracciones',
-        category: 'Enfoque',
-        current: 4,
-        target: 5,
-        unit: 'días',
-        completed: false,
-      },
-      {
-        id: '2',
-        title: 'Lectura colectiva semanal',
-        category: 'Aprendizaje',
-        current: 320,
-        target: 400,
-        unit: 'minutos',
-        completed: false,
-      },
-      {
-        id: '3',
-        title: 'Pausas al aire libre',
-        category: 'Salud',
-        current: 5,
-        target: 5,
-        unit: 'días',
-        completed: true,
-      },
-    ],
-    family: [
-      {
-        id: '1',
-        title: 'Cenas sin dispositivos',
-        category: 'Conexión',
-        current: 6,
-        target: 7,
-        unit: 'días',
-        completed: false,
-      },
-      {
-        id: '2',
-        title: 'Paseo o deporte en familia',
-        category: 'Actividad',
-        current: 3,
-        target: 3,
-        unit: 'veces',
-        completed: true,
-      },
-      {
-        id: '3',
-        title: 'Noche de juegos y desconexión',
-        category: 'Convivencia',
-        current: 1,
-        target: 2,
-        unit: 'sesiones',
-        completed: false,
-      },
-    ],
-    other: [
-      {
-        id: '1',
-        title: 'Horas de descanso cumplidas',
-        category: 'Bienestar',
-        current: 7.5,
-        target: 8,
-        unit: 'hrs prom.',
-        completed: false,
-      },
-      {
-        id: '2',
-        title: 'Pausas de hidratación y estiramiento',
-        category: 'Cuerpo',
-        current: 18,
-        target: 20,
-        unit: 'veces',
-        completed: false,
-      },
-      {
-        id: '3',
-        title: 'Desconexión antes de dormir',
-        category: 'Sueño',
-        current: 7,
-        target: 7,
-        unit: 'días',
-        completed: true,
-      },
-    ],
-  };
-
-  const goals = goalsByContext[config.type] || goalsByContext.corporate;
-
-  const filteredGoals = goals.filter((g) => {
-    if (activeFilter === 'active') return !g.completed;
-    if (activeFilter === 'completed') return g.completed;
-    return true;
-  });
-
-  const synchronyRate = 88; // 88% collective synchrony
+  const filteredGoals = goals;
 
   return (
     <div
@@ -189,50 +56,17 @@ export default function OrganizationSynchronyPanel() {
           </p>
         </div>
 
-        {/* Synchrony badge */}
+        {/* Synchrony badge — sin métrica real todavía */}
         <div className="flex items-center gap-3 bg-slate-800/80 border border-slate-700/60 rounded-2xl px-4 py-2.5">
           <div className="relative flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-amber-400 animate-pulse" />
+            <Sparkles className="w-5 h-5 text-slate-500" />
           </div>
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="text-lg font-bold text-white">{synchronyRate}%</span>
-              <span className="text-xs text-emerald-400 font-semibold">En sincronía</span>
+              <span className="text-lg font-bold text-slate-400">—</span>
+              <span className="text-xs text-slate-500 font-semibold">Sin datos</span>
             </div>
-            <p className="text-[11px] text-slate-400">Nivel de bienestar compartido</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Synchrony Highlights Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400">
-            <HeartHandshake className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Ambiente armónico</p>
-            <p className="text-white font-bold text-base">Saludable y activo</p>
-          </div>
-        </div>
-
-        <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Metas alcanzadas</p>
-            <p className="text-white font-bold text-base">4 de 5 este mes</p>
-          </div>
-        </div>
-
-        <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Privacidad y respeto</p>
-            <p className="text-white font-bold text-base">100% no invasivo</p>
+            <p className="text-[11px] text-slate-500">Nivel de bienestar compartido</p>
           </div>
         </div>
       </div>
@@ -243,24 +77,17 @@ export default function OrganizationSynchronyPanel() {
           <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">
             Objetivos Compartidos
           </h4>
-          <div className="flex gap-1 bg-slate-800/80 p-1 rounded-xl">
-            {(['all', 'active', 'completed'] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setActiveFilter(f)}
-                className={`px-3 py-1 text-xs rounded-lg font-medium transition-all ${
-                  activeFilter === f
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {f === 'all' ? 'Todos' : f === 'active' ? 'En curso' : 'Logrados'}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="space-y-3">
+          {filteredGoals.length === 0 && (
+            <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-6 text-center">
+              <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+              <p className="text-sm text-slate-400">
+                Todavía no hay objetivos compartidos configurados para este equipo.
+              </p>
+            </div>
+          )}
           {filteredGoals.map((goal, idx) => {
             const percentage = Math.min(100, Math.round((goal.current / goal.target) * 100));
             return (

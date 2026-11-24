@@ -10,7 +10,7 @@
  * - Bedtime mode
  */
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Book,
   Plane,
@@ -23,6 +23,7 @@ import {
   Power,
   Settings,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface SpecialMode {
   id: string;
@@ -46,7 +47,6 @@ interface SpecialMode {
 
 export default function SpecialModesManager({ familyId }: { familyId?: string }) {
   const [modes, setModes] = useState<SpecialMode[]>([]);
-  const [activeMode, setActiveMode] = useState<SpecialMode | null>(null);
 
   const MODE_TYPES = [
     {
@@ -93,48 +93,104 @@ export default function SpecialModesManager({ familyId }: { familyId?: string })
     },
   ];
 
-  // Mock data
-  useState(() => {
-    setModes([
-      {
-        id: '1',
-        mode_type: 'study_mode',
-        mode_config: { focus_apps: ['educational', 'productivity'], break_reminders: true },
-        applies_to_device_ids: ['device-1'],
-        applies_to_child_ids: ['child-1'],
-        start_time: new Date().toISOString(),
-        end_time: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-        is_permanent: false,
-        is_active: true,
-        override_rules: { screen_time: 'blocked_except_educational', curfew: 'extended' },
-      },
-    ]);
-  });
-
-  const activateMode = (modeType: string) => {
-    const newMode: SpecialMode = {
-      id: `mode-${Date.now()}`,
-      mode_type: modeType as any,
-      mode_config: {},
-      applies_to_device_ids: [],
-      applies_to_child_ids: [],
-      start_time: new Date().toISOString(),
-      is_permanent: false,
-      is_active: true,
-      override_rules: {},
-    };
-    setModes([...modes, newMode]);
-    setActiveMode(newMode);
+  // Tailwind no compila clases dinámicas — mapa estático de acentos.
+  const MODE_COLORS: Record<string, { active: string; icon: string; dot: string }> = {
+    blue: {
+      active: 'border-blue-500 bg-blue-500/10',
+      icon: 'bg-blue-500/15 text-blue-300',
+      dot: 'text-blue-300',
+    },
+    green: {
+      active: 'border-emerald-500 bg-emerald-500/10',
+      icon: 'bg-emerald-500/15 text-emerald-300',
+      dot: 'text-emerald-300',
+    },
+    purple: {
+      active: 'border-purple-500 bg-purple-500/10',
+      icon: 'bg-purple-500/15 text-purple-300',
+      dot: 'text-purple-300',
+    },
+    red: {
+      active: 'border-red-500 bg-red-500/10',
+      icon: 'bg-red-500/15 text-red-300',
+      dot: 'text-red-300',
+    },
+    indigo: {
+      active: 'border-indigo-500 bg-indigo-500/10',
+      icon: 'bg-indigo-500/15 text-indigo-300',
+      dot: 'text-indigo-300',
+    },
+    amber: {
+      active: 'border-amber-500 bg-amber-500/10',
+      icon: 'bg-amber-500/15 text-amber-300',
+      dot: 'text-amber-300',
+    },
   };
 
-  const deactivateMode = (modeId: string) => {
-    setModes(modes.map((m) => (m.id === modeId ? { ...m, is_active: false } : m)));
-    if (activeMode?.id === modeId) setActiveMode(null);
+  const fetchModes = useCallback(async () => {
+    try {
+      const res = await authenticatedFetch('/api/v1/special-modes');
+      if (res.ok) {
+        const data = await res.json();
+        setModes(Array.isArray(data?.modes) ? data.modes : []);
+      } else {
+        setModes([]);
+      }
+    } catch {
+      setModes([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchModes();
+  }, [fetchModes]);
+
+  const activeMode = modes.find((m) => m.is_active) ?? null;
+
+  const activateMode = async (modeType: string) => {
+    try {
+      const res = await authenticatedFetch('/api/v1/special-modes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode_type: modeType,
+          mode_config: {},
+          applies_to_device_ids: [],
+          applies_to_child_ids: [],
+          start_time: new Date().toISOString(),
+          is_permanent: false,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.mode) {
+          setModes((prev) => [...prev, data.mode]);
+        } else {
+          await fetchModes();
+        }
+      }
+    } catch {
+      // Error de red: no mostrar un modo activo que no existe en el backend.
+    }
+  };
+
+  const deactivateMode = async (modeId: string) => {
+    try {
+      const res = await authenticatedFetch(`/api/v1/special-modes/${modeId}/deactivate`, {
+        method: 'PUT',
+      });
+      if (res.ok) {
+        // GET /api/v1/special-modes solo devuelve modos activos: lo quitamos de la lista.
+        setModes((prev) => prev.filter((m) => m.id !== modeId));
+      }
+    } catch {
+      // Error de red: no cambiar el estado local.
+    }
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-amber-500 to-orange-600 p-6 text-white">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
+      <div className="bg-gradient-to-r from-amber-600 to-orange-700 p-6 text-white">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <Zap className="w-5 h-5" />
@@ -163,6 +219,7 @@ export default function SpecialModesManager({ familyId }: { familyId?: string })
               key={mode.id}
               mode={mode}
               isActive={modes.some((m) => m.mode_type === mode.id && m.is_active)}
+              colors={MODE_COLORS[mode.color] ?? MODE_COLORS.blue}
               onActivate={() => activateMode(mode.id)}
             />
           ))}
@@ -170,22 +227,22 @@ export default function SpecialModesManager({ familyId }: { familyId?: string })
 
         {/* Active Modes List */}
         {modes.filter((m) => m.is_active).length > 0 && (
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-3">Modos Activos</h4>
+          <div className="mt-6 pt-6 border-t border-white/[0.08]">
+            <h4 className="font-semibold text-white mb-3">Modos Activos</h4>
             <div className="space-y-2">
               {modes
                 .filter((m) => m.is_active)
                 .map((mode) => (
                   <div
                     key={mode.id}
-                    className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg p-3"
+                    className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-lg p-3"
                   >
                     <div className="flex items-center gap-2">
                       {(() => {
                         const Icon = MODE_TYPES.find((t) => t.id === mode.mode_type)?.icon || Zap;
                         return <Icon className="w-4 h-4 text-amber-600" />;
                       })()}
-                      <span className="text-sm font-medium text-gray-900">
+                      <span className="text-sm font-medium text-white">
                         {MODE_TYPES.find((t) => t.id === mode.mode_type)?.label}
                       </span>
                     </div>
@@ -205,31 +262,32 @@ export default function SpecialModesManager({ familyId }: { familyId?: string })
   );
 }
 
-function ModeCard({ mode, isActive, onActivate }: any) {
+function ModeCard({ mode, isActive, colors, onActivate }: any) {
   const Icon = mode.icon;
+  const c = colors ?? {
+    active: 'border-white/[0.08]',
+    icon: 'bg-white/[0.08] text-slate-300',
+    dot: 'text-slate-300',
+  };
 
   return (
     <button
       onClick={onActivate}
       disabled={isActive}
       className={`p-4 rounded-xl border-2 transition-all text-left ${
-        isActive
-          ? `border-${mode.color}-500 bg-${mode.color}-50`
-          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+        isActive ? c.active : 'border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04]'
       }`}
     >
       <div className="flex items-center gap-3 mb-2">
-        <div
-          className={`w-10 h-10 rounded-lg bg-${mode.color}-100 flex items-center justify-center`}
-        >
-          <Icon className={`w-5 h-5 text-${mode.color}-600`} />
+        <div className={`w-10 h-10 rounded-lg ${c.icon} flex items-center justify-center`}>
+          <Icon className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="font-semibold text-gray-900">{mode.label}</h4>
-          {isActive && <span className="text-xs text-green-600 font-medium">● Activo</span>}
+          <h4 className="font-semibold text-white">{mode.label}</h4>
+          {isActive && <span className={`text-xs ${c.dot} font-medium`}>● Activo</span>}
         </div>
       </div>
-      <p className="text-xs text-gray-600">{mode.description}</p>
+      <p className="text-xs text-slate-400">{mode.description}</p>
     </button>
   );
 }

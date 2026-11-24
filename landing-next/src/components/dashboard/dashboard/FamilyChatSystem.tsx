@@ -81,70 +81,15 @@ export default function FamilyChatSystem({
   }, [messages]);
 
   const fetchConversations = async () => {
-    // Mock data for development
-    setConversations([
-      {
-        id: 'conv-1',
-        conversation_name: 'Familia',
-        conversation_type: 'family',
-        participant_user_ids: [userId || 'user-1'],
-        participant_child_ids: ['child-1', 'child-2'],
-        last_message_at: new Date().toISOString(),
-        last_message_preview: '¿Cuándo cenan?',
-        is_pinned: true,
-        unread_count: 2,
-      },
-      {
-        id: 'conv-2',
-        conversation_name: 'Mateo',
-        conversation_type: 'parent_child',
-        participant_user_ids: [userId || 'user-1'],
-        participant_child_ids: ['child-1'],
-        last_message_at: new Date(Date.now() - 3600000).toISOString(),
-        last_message_preview: 'Papá, ¿puedo jugar más 30 min?',
-        is_pinned: false,
-        unread_count: 1,
-      },
-    ]);
+    // NOTA: no existe endpoint real de conversaciones/mensajería familiar en el
+    // backend (server/routes/messages.ts es un sistema de notas de aliento, no
+    // chat). Estado vacío honesto hasta que haya backend.
+    setConversations([]);
   };
 
   const fetchMessages = async (conversationId: string) => {
-    // Mock data
-    setMessages([
-      {
-        id: 'msg-1',
-        conversation_id: conversationId,
-        sender_user_id: userId,
-        content: '¿Cómo estuvo el día en la escuela?',
-        message_type: 'text',
-        attachments: [],
-        is_edited: false,
-        read_by: {},
-        created_at: new Date(Date.now() - 7200000).toISOString(),
-      },
-      {
-        id: 'msg-2',
-        conversation_id: conversationId,
-        sender_child_id: 'child-1',
-        content: '¡Bien! Terminé la tarea de matemáticas',
-        message_type: 'text',
-        attachments: [],
-        is_edited: false,
-        read_by: {},
-        created_at: new Date(Date.now() - 3600000).toISOString(),
-      },
-      {
-        id: 'msg-3',
-        conversation_id: conversationId,
-        sender_child_id: 'child-1',
-        content: '¿Puedo jugar más 30 min?',
-        message_type: 'text',
-        attachments: [],
-        is_edited: false,
-        read_by: {},
-        created_at: new Date(Date.now() - 1800000).toISOString(),
-      },
-    ]);
+    // Sin endpoint real de mensajes por conversación: lista vacía.
+    setMessages([]);
   };
 
   const scrollToBottom = () => {
@@ -173,36 +118,45 @@ export default function FamilyChatSystem({
 
   return (
     <div
-      className="bg-white rounded-2xl border border-gray-200 overflow-hidden flex"
+      className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden flex"
       style={{ height: '600px' }}
     >
       {/* Conversations Sidebar */}
-      <div className="w-80 border-r border-gray-200 flex flex-col">
-        <div className="p-4 border-b border-gray-200">
+      <div className="w-80 border-r border-white/[0.08] flex flex-col">
+        <div className="p-4 border-b border-white/[0.08]">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <MessageSquare className="w-5 h-5" />
               Mensajes
             </h3>
-            <button className="p-2 hover:bg-gray-100 rounded-lg">
-              <MoreVertical className="w-5 h-5 text-gray-600" />
+            <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+              <MoreVertical className="w-5 h-5 text-slate-400" />
             </button>
           </div>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
             <input
               type="text"
               placeholder="Buscar conversaciones..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-10 pr-4 py-2 bg-white/[0.06] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <VirtualList
-            items={conversations}
-            height={400}
-            renderItem={(conversation, index) => (
+          {conversations.length === 0 ? (
+            <div className="p-6 text-center text-slate-500">
+              <MessageSquare className="w-10 h-10 mx-auto mb-2 text-slate-600" />
+              <p className="text-sm font-medium">No hay conversaciones todavía</p>
+              <p className="text-xs mt-1 text-slate-600">
+                El chat familiar estará disponible próximamente.
+              </p>
+            </div>
+          ) : (
+            <VirtualList
+              items={conversations}
+              height={400}
+              renderItem={(conversation, index) => (
               <ConversationItem
                 key={conversation.id}
                 conversation={conversation}
@@ -211,6 +165,7 @@ export default function FamilyChatSystem({
               />
             )}
           />
+          )}
         </div>
       </div>
 
@@ -219,16 +174,16 @@ export default function FamilyChatSystem({
         {activeConversation ? (
           <>
             {/* Chat Header */}
-            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <div className="p-4 border-b border-white/[0.08] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                  <Users className="w-5 h-5 text-indigo-600" />
+                <div className="w-10 h-10 bg-indigo-500/150/15 rounded-full flex items-center justify-center">
+                  <Users className="w-5 h-5 text-indigo-300" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">
+                  <h4 className="font-semibold text-white">
                     {activeConversation.conversation_name}
                   </h4>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-slate-500">
                     {activeConversation.participant_user_ids.length +
                       activeConversation.participant_child_ids.length}{' '}
                     participantes
@@ -236,14 +191,14 @@ export default function FamilyChatSystem({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button className="p-2 hover:bg-gray-100 rounded-lg">
-                  <Phone className="w-5 h-5 text-gray-600" />
+                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                  <Phone className="w-5 h-5 text-slate-400" />
                 </button>
-                <button className="p-2 hover:bg-gray-100 rounded-lg">
-                  <Video className="w-5 h-5 text-gray-600" />
+                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                  <Video className="w-5 h-5 text-slate-400" />
                 </button>
-                <button className="p-2 hover:bg-gray-100 rounded-lg">
-                  <MoreVertical className="w-5 h-5 text-gray-600" />
+                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                  <MoreVertical className="w-5 h-5 text-slate-400" />
                 </button>
               </div>
             </div>
@@ -257,10 +212,10 @@ export default function FamilyChatSystem({
             </div>
 
             {/* Message Input */}
-            <div className="p-4 border-t border-gray-200">
+            <div className="p-4 border-t border-white/[0.08]">
               <div className="flex items-center gap-2">
-                <button className="p-2 hover:bg-gray-100 rounded-lg">
-                  <Paperclip className="w-5 h-5 text-gray-600" />
+                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                  <Paperclip className="w-5 h-5 text-slate-400" />
                 </button>
                 <input
                   type="text"
@@ -271,10 +226,10 @@ export default function FamilyChatSystem({
                   }}
                   onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                   placeholder="Escribe un mensaje..."
-                  className="flex-1 px-4 py-2 bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-4 py-2 bg-white/[0.06] rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <button className="p-2 hover:bg-gray-100 rounded-lg">
-                  <Smile className="w-5 h-5 text-gray-600" />
+                <button className="p-2 hover:bg-white/[0.06] rounded-lg">
+                  <Smile className="w-5 h-5 text-slate-400" />
                 </button>
                 <button
                   onClick={handleSendMessage}
@@ -286,9 +241,9 @@ export default function FamilyChatSystem({
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-500">
+          <div className="flex-1 flex items-center justify-center text-slate-500">
             <div className="text-center">
-              <MessageSquare className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+              <MessageSquare className="w-16 h-16 mx-auto mb-4 text-slate-600" />
               <p className="text-lg font-medium">Selecciona una conversación</p>
               <p className="text-sm mt-2">O comienza una nueva</p>
             </div>
@@ -305,27 +260,27 @@ function ConversationItem({ conversation, isActive, onClick }: any) {
       onClick={onClick}
       className={`w-full p-4 text-left transition-colors ${
         isActive
-          ? 'bg-indigo-50 border-l-4 border-indigo-600'
-          : 'hover:bg-gray-50 border-l-4 border-transparent'
+          ? 'bg-indigo-500/15 border-l-4 border-indigo-400'
+          : 'hover:bg-white/[0.04] border-l-4 border-transparent'
       }`}
     >
       <div className="flex items-start gap-3">
-        <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-          <Users className="w-6 h-6 text-indigo-600" />
+        <div className="w-12 h-12 bg-indigo-500/150/15 rounded-full flex items-center justify-center flex-shrink-0">
+          <Users className="w-6 h-6 text-indigo-300" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
-            <h4 className="font-semibold text-gray-900 truncate">
+            <h4 className="font-semibold text-white truncate">
               {conversation.conversation_name}
             </h4>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-slate-500">
               {new Date(conversation.last_message_at).toLocaleTimeString('es-ES', {
                 hour: '2-digit',
                 minute: '2-digit',
               })}
             </span>
           </div>
-          <p className="text-sm text-gray-600 truncate">{conversation.last_message_preview}</p>
+          <p className="text-sm text-slate-400 truncate">{conversation.last_message_preview}</p>
         </div>
         {conversation.unread_count > 0 && (
           <div className="bg-indigo-600 text-white text-xs font-bold px-2 py-1 rounded-full">
@@ -342,13 +297,13 @@ function MessageBubble({ message, isOwn }: { message: FamilyMessage; isOwn: bool
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
       <div
         className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
-          isOwn ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'
+          isOwn ? 'bg-indigo-600 text-white' : 'bg-white/[0.06] text-white'
         }`}
       >
         <p className="text-sm">{message.content}</p>
         <div
           className={`flex items-center justify-end gap-1 mt-1 text-xs ${
-            isOwn ? 'text-indigo-200' : 'text-gray-500'
+            isOwn ? 'text-indigo-200' : 'text-slate-500'
           }`}
         >
           <span>

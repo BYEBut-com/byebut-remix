@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import QRCode from 'qrcode';
 import { NextResponse } from 'next/server';
 import { resolvePlan, type BillingCycle } from '@/lib/plan-pricing';
 
@@ -53,8 +54,9 @@ export async function POST(request: Request) {
         amountBRL,
         currency: 'BRL (Pix)',
         pixCopiaECola,
-        // QR Code data URL vía standard generator
-        qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixCopiaECola)}`,
+        // QR Code data URL generado localmente (paquete `qrcode`) — antes se
+        // delegaba a api.qrserver.com, filtrando el payload Pix a terceros.
+        qrCodeUrl: await QRCode.toDataURL(pixCopiaECola, { width: 250, margin: 1 }),
         status: 'pending',
         expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
         instructions:

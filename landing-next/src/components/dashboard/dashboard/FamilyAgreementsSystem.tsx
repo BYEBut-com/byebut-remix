@@ -9,7 +9,7 @@
  * - Compliance tracking
  */
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   FileText,
   Clock,
@@ -20,6 +20,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface FamilyAgreement {
   id: string;
@@ -35,7 +36,7 @@ interface FamilyAgreement {
     duration_days: number;
   };
   status: 'draft' | 'proposed' | 'active' | 'paused' | 'completed' | 'cancelled';
-  compliance_score: number;
+  compliance_score?: number;
   effective_date: string;
   expiry_date?: string;
 }
@@ -43,6 +44,15 @@ interface FamilyAgreement {
 export default function FamilyAgreementsSystem({ familyId }: { familyId?: string }) {
   const [agreements, setAgreements] = useState<FamilyAgreement[]>([]);
   const [showNewAgreement, setShowNewAgreement] = useState(false);
+
+  // Tailwind no compila clases dinámicas — mapa estático de acentos.
+  const AGREEMENT_COLORS: Record<string, { icon: string; badge: string }> = {
+    blue: { icon: 'bg-blue-500/15 text-blue-300', badge: 'text-blue-300' },
+    green: { icon: 'bg-emerald-500/15 text-emerald-300', badge: 'text-emerald-300' },
+    purple: { icon: 'bg-purple-500/15 text-purple-300', badge: 'text-purple-300' },
+    orange: { icon: 'bg-amber-500/15 text-amber-300', badge: 'text-amber-300' },
+    gray: { icon: 'bg-white/[0.08] text-slate-300', badge: 'text-slate-300' },
+  };
 
   const AGREEMENT_TYPES = [
     {
@@ -66,43 +76,36 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
     { id: 'chore_exchange', label: 'Intercambio de Tareas', icon: TrendingUp, color: 'orange' },
   ];
 
-  // Mock data
-  useState(() => {
-    setAgreements([
-      {
-        id: 'agreement-1',
-        title: 'Contrato de Tiempo de Pantalla - Mateo',
-        description: 'Acuerdo semanal sobre límites de tiempo de pantalla',
-        agreement_type: 'screen_time_contract',
-        participant_child_ids: ['child-1'],
-        terms: {
-          rules: [
-            { text: 'Máximo 2 horas diarios entre semana' },
-            { text: 'Sin pantallas durante comidas' },
-          ],
-          rewards: [{ text: '30 min extra el fin de semana' }],
-          consequences: [{ text: 'Reducir tiempo al día siguiente' }],
-          duration_days: 7,
-        },
-        status: 'active',
-        compliance_score: 85,
-        effective_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-        expiry_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-    ]);
-  });
+  const fetchAgreements = useCallback(async () => {
+    try {
+      const res = await authenticatedFetch('/api/v1/family-agreements');
+      if (res.ok) {
+        const data = await res.json();
+        setAgreements(Array.isArray(data?.agreements) ? data.agreements : []);
+      } else {
+        setAgreements([]);
+      }
+    } catch {
+      setAgreements([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAgreements();
+  }, [fetchAgreements]);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-teal-500 to-cyan-600 p-6 text-white">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
+      <div className="bg-gradient-to-r from-teal-600 to-cyan-700 p-6 text-white">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <FileText className="w-5 h-5" />
             Acuerdos Familiares
           </h3>
           <button
-            onClick={() => setShowNewAgreement(true)}
-            className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+            disabled
+            title="Próximamente"
+            className="bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2 opacity-60 cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             Nuevo Acuerdo
@@ -112,8 +115,8 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
 
       <div className="p-6 space-y-4">
         {agreements.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <FileText className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="text-center py-8 text-slate-500">
+            <FileText className="w-12 h-12 mx-auto mb-3 text-slate-600" />
             <p>No hay acuerdos activos</p>
           </div>
         ) : (
@@ -122,6 +125,7 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
               key={agreement.id}
               agreement={agreement}
               agreementType={AGREEMENT_TYPES.find((t) => t.id === agreement.agreement_type)}
+              colors={AGREEMENT_COLORS[agreement.agreement_type] ?? AGREEMENT_COLORS.gray}
             />
           ))
         )}
@@ -130,55 +134,69 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
   );
 }
 
-function AgreementCard({ agreement, agreementType }: any) {
+function AgreementCard({ agreement, agreementType, colors }: any) {
   const Icon = agreementType?.icon || FileText;
-  const color = agreementType?.color || 'gray';
+  const c = colors ?? AGREEMENT_COLORS_FALLBACK;
 
   return (
-    <div className="border rounded-xl p-4 hover:shadow-md transition-shadow">
+    <div className="border border-white/[0.08] rounded-xl p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}>
-            <Icon className={`w-5 h-5 text-${color}-600`} />
+          <div className={`w-10 h-10 rounded-lg ${c.icon} flex items-center justify-center`}>
+            <Icon className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="font-semibold text-gray-900">{agreement.title}</h4>
-            <p className="text-xs text-gray-500">{agreementType?.label}</p>
+            <h4 className="font-semibold text-white">{agreement.title}</h4>
+            <p className={`text-xs ${c.badge}`}>{agreementType?.label}</p>
           </div>
         </div>
         <span
           className={`text-xs px-2 py-0.5 rounded-full ${
             agreement.status === 'active'
-              ? 'bg-green-100 text-green-700'
+              ? 'bg-emerald-500/15 text-emerald-300'
               : agreement.status === 'draft'
-                ? 'bg-gray-100 text-gray-700'
-                : 'bg-yellow-100 text-yellow-700'
+                ? 'bg-white/[0.08] text-slate-300'
+                : 'bg-amber-500/15 text-amber-300'
           }`}
         >
           {agreement.status === 'active' ? 'Activo' : agreement.status}
         </span>
       </div>
 
-      <p className="text-sm text-gray-600 mb-3">{agreement.description}</p>
+      <p className="text-sm text-slate-400 mb-3">{agreement.description}</p>
 
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="text-sm">
-            <span className="text-gray-500">Cumplimiento:</span>
-            <span className="font-semibold text-gray-900 ml-1">{agreement.compliance_score}%</span>
+        {typeof agreement.compliance_score === 'number' ? (
+          <div className="flex items-center gap-2">
+            <div className="text-sm">
+              <span className="text-slate-500">Cumplimiento:</span>
+              <span className="font-semibold text-white ml-1">
+                {agreement.compliance_score}%
+              </span>
+            </div>
+            <div className="w-24 h-2 bg-white/[0.08] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all"
+                style={{ width: `${agreement.compliance_score}%` }}
+              />
+            </div>
           </div>
-          <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-green-500 transition-all"
-              style={{ width: `${agreement.compliance_score}%` }}
-            />
-          </div>
-        </div>
+        ) : (
+          <span className="text-xs text-slate-500">Sin datos de cumplimiento</span>
+        )}
         <div className="flex gap-1">
-          <button className="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200">
+          <button
+            disabled
+            title="Próximamente"
+            className="p-2 bg-blue-500/15 text-blue-300 rounded-lg opacity-50 cursor-not-allowed"
+          >
             <Edit className="w-4 h-4" />
           </button>
-          <button className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200">
+          <button
+            disabled
+            title="Próximamente"
+            className="p-2 bg-red-500/15 text-red-300 rounded-lg opacity-50 cursor-not-allowed"
+          >
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
@@ -186,3 +204,8 @@ function AgreementCard({ agreement, agreementType }: any) {
     </div>
   );
 }
+
+const AGREEMENT_COLORS_FALLBACK = {
+  icon: 'bg-white/[0.08] text-slate-300',
+  badge: 'text-slate-300',
+};

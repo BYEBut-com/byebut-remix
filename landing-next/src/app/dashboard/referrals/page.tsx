@@ -346,7 +346,7 @@ export default function ReferralsPage() {
               <h2 className="text-base font-bold text-white mb-4">Referidos Recientes</h2>
               {recentReferrals.length === 0 ? (
                 <div className="text-center py-10">
-                  <Users className="w-12 h-12 text-slate-700 mx-auto mb-4" />
+                  <Users className="w-12 h-12 text-slate-500 mx-auto mb-4" />
                   <p className="text-slate-500 font-semibold">Aún no tienes referidos</p>
                   <p className="text-xs text-slate-600 mt-1">
                     Comparte tu enlace y empieza a ganar recompensas

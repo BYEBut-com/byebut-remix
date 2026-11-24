@@ -106,9 +106,7 @@ export default function CarbonActivitiesPage() {
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Emisiones de la organización
             </h1>
-            <p className="text-sm text-slate-400">
-              Inventario Scope 1/2/3, EACs y reporte ESRS E1
-            </p>
+            <p className="text-sm text-slate-400">Inventario Scope 1/2/3, EACs y reporte ESRS E1</p>
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()}>
@@ -143,7 +141,10 @@ export default function CarbonActivitiesPage() {
         <div className="space-y-6">
           {organizations.length > 1 && (
             <div className="flex items-center gap-3">
-              <label htmlFor="org-select" className="text-xs font-medium uppercase tracking-wider text-slate-400">
+              <label
+                htmlFor="org-select"
+                className="text-xs font-medium uppercase tracking-wider text-slate-400"
+              >
                 Organización
               </label>
               <select

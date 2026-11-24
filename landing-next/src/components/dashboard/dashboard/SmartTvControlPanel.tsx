@@ -61,29 +61,12 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
       if (res && res.ok) {
         const data = await res.json();
         setTvs(data.data || []);
+      } else {
+        setTvs([]);
       }
     } catch (e) {
-      // fallback mock so dashboard isn't empty during dev
-      setTvs([
-        {
-          id: 'demo-tv-1',
-          deviceName: 'Smart TV Salón Principal',
-          brand: 'Samsung',
-          osType: 'Tizen',
-          status: 'online',
-          pairingCode: 'TV-7921',
-          lastHeartbeat: new Date().toISOString(),
-        },
-        {
-          id: 'demo-tv-2',
-          deviceName: 'TV Cuarto Niños',
-          brand: 'LG',
-          osType: 'webOS',
-          status: 'locked',
-          pairingCode: 'TV-4433',
-          lastHeartbeat: new Date(Date.now() - 120000).toISOString(),
-        },
-      ]);
+      console.warn('[SmartTvControlPanel] No se pudieron cargar las TVs:', e);
+      setTvs([]);
     }
   };
 
@@ -276,7 +259,7 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
         <div>
           <p className="text-xs text-amber-300 font-bold mb-0.5">MODO CASINO / COMERCIAL ACTIVO</p>
           <p className="text-lg font-black text-white">
-            $343,820 USD/año de beneficio para hogares y empresas
+            Control parental y ahorro de energía en tiempo real para hogares y empresas
           </p>
           <p className="text-xs text-slate-400 mt-0.5">Protocolo BEDS-2026 · Scope 2 ISO 14064</p>
         </div>

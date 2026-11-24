@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Gem, Leaf, Coins, ArrowUpRight, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface NftSummaryPanelProps {
   tenantId?: string;
@@ -26,8 +27,8 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
     const fetchData = async () => {
       try {
         const [statsRes, minersRes] = await Promise.all([
-          fetch('/api/v1/nft/stats').catch(() => null),
-          fetch('/api/v1/nft/my-miners').catch(() => null),
+          authenticatedFetch('/api/v1/nft/stats').catch(() => null),
+          authenticatedFetch('/api/v1/nft/my-miners').catch(() => null),
         ]);
 
         if (statsRes?.ok) {
@@ -39,13 +40,8 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
           setMiners(d.data || d.miners || []);
         }
       } catch {
-        // Use hardcoded demo values if API unavailable
-        setStats({
-          totalCo2Avoided: 125,
-          totalEnergyKWh: 277,
-          activeMiners: 3,
-          totalYieldUSD: 42.5,
-        });
+        // API no disponible: estado vacío honesto, sin datos demo.
+        setStats(null);
         setMiners([]);
       } finally {
         setLoading(false);

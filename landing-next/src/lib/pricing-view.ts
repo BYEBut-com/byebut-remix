@@ -16,6 +16,7 @@ import {
   HYBRID_PRICING,
   PERFORMANCE_PRICING,
   ESG_PRICING,
+  DATA_PRICING,
   CONSULTING_PRICING,
   getTiersSeatsRange,
   formatPrice,
@@ -346,7 +347,35 @@ function esgPlans(): PricingPlanCard[] {
     mk('basic', 'Certificación Esencial'),
     mk('premium', 'Certificación Pro', true),
     mk('enterprise', 'Certificación Enterprise'),
+    carbonApiPlan(),
   ];
+}
+
+/**
+ * Carbon API — producto B2B vendible: reportes Scope 1/2/3 con factores
+ * trazables y dual reporting location/market vía API key.
+ * Precio/cuota salen de DATA_PRICING.apiAccess (SSOT, mismo valor que usa
+ * dataAnalyticsService para facturar api_calls_used).
+ */
+function carbonApiPlan(): PricingPlanCard {
+  const cfg = DATA_PRICING.apiAccess;
+  return {
+    id: 'carbon-api',
+    name: 'Carbon API',
+    price: `${usd(cfg.monthlyFeeUSD)} / mes`,
+    priceSuffix: '',
+    annualNote: `${(cfg.apiCallsIncluded ?? 0).toLocaleString('en-US')} consultas incluidas${cfg.overagePerCallUSD ? ` • extra ${usd(cfg.overagePerCallUSD)} por llamada` : ''}`,
+    description:
+      'Reportes de huella Scope 1/2/3 para integrar en ERPs, consultoras y reportes CSRD/ESRS.',
+    features: [
+      'API REST con API key por organización',
+      'Factores de emisión con fuente y vigencia',
+      'Dual reporting Scope 2 (location vs market con RECs)',
+      'Export ESRS E1 para compliance europeo',
+    ],
+    cta: 'Conocer la API',
+    ctaHref: '/developers',
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

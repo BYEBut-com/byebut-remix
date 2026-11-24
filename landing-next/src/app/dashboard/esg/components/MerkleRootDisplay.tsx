@@ -32,28 +32,20 @@ export default function MerkleRootDisplay({
   };
 
   return (
-    <div
-      className="rounded-2xl p-6"
-      style={{
-        background: 'rgba(255,255,255,0.85)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.7)',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-      }}
-    >
+    <div className="rounded-2xl p-6 bg-[#151B2E] border border-white/[0.08]">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-700">Verificación Merkle Root</h3>
-            <p className="text-xs text-slate-400">SHA-256 · Auditable por terceros</p>
+            <h3 className="text-sm font-bold text-slate-200">Verificación Merkle Root</h3>
+            <p className="text-xs text-slate-500">SHA-256 · Auditable por terceros</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {is_auditable ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 text-xs font-bold border border-emerald-500/30">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Auditable
             </span>
@@ -67,20 +59,14 @@ export default function MerkleRootDisplay({
       </div>
 
       {/* Hash box */}
-      <div
-        className="flex items-center gap-3 rounded-xl px-4 py-3.5 group"
-        style={{
-          background: 'rgba(15,23,42,0.04)',
-          border: '1px solid rgba(15,23,42,0.08)',
-        }}
-      >
-        <code className="flex-1 text-xs font-mono text-slate-700 break-all leading-relaxed select-all">
+      <div className="flex items-center gap-3 rounded-xl px-4 py-3.5 group bg-white/[0.04] border border-white/[0.08]">
+        <code className="flex-1 text-xs font-mono text-slate-300 break-all leading-relaxed select-all">
           {merkle_root}
         </code>
         <button
           onClick={handleCopy}
           aria-label="Copiar Merkle Root"
-          className="flex-shrink-0 p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
+          className="flex-shrink-0 p-2 rounded-lg hover:bg-white/[0.08] transition-all duration-200"
         >
           {copied ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -93,7 +79,7 @@ export default function MerkleRootDisplay({
       <div className="flex flex-wrap gap-6 mt-4 text-xs">
         <div>
           <p className="text-slate-400 font-medium">Eventos verificados</p>
-          <p className="font-bold text-slate-700 text-base mt-0.5">
+          <p className="font-bold text-slate-200 text-base mt-0.5">
             {events_verified.toLocaleString('es-AR')}
           </p>
         </div>
@@ -107,7 +93,7 @@ export default function MerkleRootDisplay({
         )}
         <div>
           <p className="text-slate-400 font-medium">Protocolo</p>
-          <p className="font-bold text-slate-700 mt-0.5">SHA-256 + ISO 14064</p>
+          <p className="font-bold text-slate-200 mt-0.5">SHA-256 + ISO 14064</p>
         </div>
       </div>
     </div>

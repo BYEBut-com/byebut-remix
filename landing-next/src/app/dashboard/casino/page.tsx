@@ -36,6 +36,11 @@ interface CasinoMetrics {
     cost_forecast: number;
     optimization_opportunities: number;
   };
+  // El sidecar declara qué secciones tienen datos reales vs placeholders.
+  provenance?: {
+    db_backed_sections?: string[];
+    placeholder_sections?: string[];
+  };
 }
 
 type DataSource = 'rust-sidecar' | 'express' | 'local';
@@ -45,15 +50,6 @@ const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').repla
 const RUST_URL = RUST_SIDECAR_BASE ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${CASINO_ID}` : '';
 const EXPRESS_URL = `/api/v1/dashboard/casino/${CASINO_ID}`;
 const REFRESH_MS = 30_000;
-
-const DEMO: CasinoMetrics = {
-  energy: { kwh_saved: 567.8, co2_avoided: 132.1, cost_savings: 85.17 },
-  eco_dimming: { current_level: 45, schedule_status: 'active', compliance_status: 'compliant' },
-  regulatory: { compliance_score: 94, audit_logs: 23, certificate_status: 'certified' },
-  machine_analytics: { energy_per_machine: 125.6, top_consumers: 15, maintenance_alerts: 3 },
-  player_experience: { lighting_quality: 82, player_feedback: 76, optimization_suggestions: 8 },
-  energy_forecast: { predicted_usage: 589.2, cost_forecast: 88.38, optimization_opportunities: 5 },
-};
 
 function fmt(n: number, d = 1) {
   return n.toFixed(d);
@@ -156,7 +152,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function CasinoDashboard() {
-  const [data, setData] = useState<CasinoMetrics>(DEMO);
+  const [data, setData] = useState<CasinoMetrics | null>(null);
   const [src, setSrc] = useState<DataSource>('local');
   const [loading, setLoading] = useState(true);
   const [updated, setUpdated] = useState<Date | null>(null);
@@ -185,10 +181,9 @@ export default function CasinoDashboard() {
         return;
       }
     } catch {}
-    setData(DEMO);
+    setData(null);
     setSrc('local');
-    setUpdated(new Date());
-    setErr('Sin conexión con el servidor — mostrando datos de ejemplo');
+    setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
   }, []);
 
   useEffect(() => {
@@ -203,8 +198,9 @@ export default function CasinoDashboard() {
     setSpinning(false);
   };
 
-  const srcLabel = src === 'local' ? '◌ Datos de ejemplo' : '● En vivo';
+  const srcLabel = src === 'local' ? '◌ Sin datos' : '● En vivo';
   const srcColor = src === 'local' ? '#818cf8' : '#22d3a0';
+  const placeholders = new Set(data?.provenance?.placeholder_sections ?? []);
 
   if (loading)
     return (
@@ -290,6 +286,33 @@ export default function CasinoDashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8 relative">
+        {!data ? (
+          <GlassCard accent="#818cf8" className="text-center py-16">
+            <Monitor size={40} className="mx-auto mb-4 text-white/30" />
+            <h2 className="text-lg font-semibold text-white/80 mb-2">Sin datos del casino</h2>
+            <p className="text-sm text-white/40 max-w-md mx-auto mb-6">
+              No hay métricas disponibles para este casino. Cuando el servicio de monitoreo
+              responda, vas a ver acá energía, eco-dimming, cumplimiento y más.
+            </p>
+            <button
+              onClick={refresh}
+              disabled={spinning}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium border border-white/10 hover:border-white/25 transition-all"
+              style={{ background: 'rgba(255,255,255,0.05)' }}
+            >
+              <RefreshCw size={14} className={spinning ? 'animate-spin' : ''} />
+              Reintentar
+            </button>
+          </GlassCard>
+        ) : (
+          <>
+        {placeholders.size > 0 && (
+          <div className="mb-4 flex items-center gap-2 text-xs text-amber-300/90 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
+            <AlertTriangle size={12} />
+            Secciones sin instrumentar todavía (no hay fuente de datos real):{' '}
+            {[...placeholders].join(', ')}. Solo se muestran métricas medidas.
+          </div>
+        )}
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[
@@ -317,9 +340,9 @@ export default function CasinoDashboard() {
             {
               icon: ShieldCheck,
               label: 'Compliance',
-              val: String(data.regulatory.compliance_score),
-              unit: '/100',
-              color: compColor(data.regulatory.compliance_score),
+              val: placeholders.has('regulatory') ? 'N/D' : String(data.regulatory.compliance_score),
+              unit: placeholders.has('regulatory') ? '' : '/100',
+              color: placeholders.has('regulatory') ? '#64748b' : compColor(data.regulatory.compliance_score),
             },
           ].map(({ icon: Ic, label, val, unit, color }) => (
             <GlassCard key={label} accent={color}>
@@ -342,6 +365,17 @@ export default function CasinoDashboard() {
 
         {/* Gauges row */}
         <div className="grid md:grid-cols-2 gap-4 mb-4">
+          {placeholders.has('eco_dimming') ? (
+            <GlassCard accent="#64748b">
+              <div className="flex items-center gap-2 mb-4">
+                <Clock size={16} style={{ color: '#64748b' }} />
+                <h2 className="text-sm font-semibold text-white/80">Eco-Dimming</h2>
+              </div>
+              <p className="text-sm text-white/40">
+                Sin instrumentar — no hay motor de eco-dimming ni datos de schedule reales.
+              </p>
+            </GlassCard>
+          ) : (
           <GlassCard accent="#a855f7">
             <div className="flex items-center gap-2 mb-4">
               <Clock size={16} style={{ color: '#a855f7' }} />
@@ -380,7 +414,19 @@ export default function CasinoDashboard() {
               </div>
             </div>
           </GlassCard>
+          )}
 
+          {placeholders.has('regulatory') ? (
+            <GlassCard accent="#64748b">
+              <div className="flex items-center gap-2 mb-4">
+                <ShieldCheck size={16} style={{ color: '#64748b' }} />
+                <h2 className="text-sm font-semibold text-white/80">Cumplimiento Regulatorio</h2>
+              </div>
+              <p className="text-sm text-white/40">
+                Sin instrumentar — no hay reportes de auditoría ni certificados reales.
+              </p>
+            </GlassCard>
+          ) : (
           <GlassCard accent="#22d3a0">
             <div className="flex items-center gap-2 mb-4">
               <ShieldCheck size={16} style={{ color: '#22d3a0' }} />
@@ -417,10 +463,22 @@ export default function CasinoDashboard() {
               </div>
             </div>
           </GlassCard>
+          )}
         </div>
 
         {/* Bottom row */}
         <div className="grid md:grid-cols-3 gap-4 mb-4">
+          {placeholders.has('machine_analytics') ? (
+            <GlassCard accent="#64748b">
+              <div className="flex items-center gap-2 mb-4">
+                <Monitor size={16} style={{ color: '#64748b' }} />
+                <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
+              </div>
+              <p className="text-sm text-white/40">
+                Sin instrumentar — se requiere integración con el sistema de gestión del casino.
+              </p>
+            </GlassCard>
+          ) : (
           <GlassCard accent="#f59e0b">
             <div className="flex items-center gap-2 mb-4">
               <Monitor size={16} style={{ color: '#f59e0b' }} />
@@ -456,7 +514,19 @@ export default function CasinoDashboard() {
               </div>
             )}
           </GlassCard>
+          )}
 
+          {placeholders.has('player_experience') ? (
+            <GlassCard accent="#64748b">
+              <div className="flex items-center gap-2 mb-4">
+                <Activity size={16} style={{ color: '#64748b' }} />
+                <h2 className="text-sm font-semibold text-white/80">Experiencia Jugadores</h2>
+              </div>
+              <p className="text-sm text-white/40">
+                Sin instrumentar — no hay encuestas ni feedback de jugadores integrado.
+              </p>
+            </GlassCard>
+          ) : (
           <GlassCard accent="#818cf8">
             <div className="flex items-center gap-2 mb-4">
               <Activity size={16} style={{ color: '#818cf8' }} />
@@ -513,7 +583,19 @@ export default function CasinoDashboard() {
               </div>
             </div>
           </GlassCard>
+          )}
 
+          {placeholders.has('energy_forecast') ? (
+            <GlassCard accent="#64748b">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp size={16} style={{ color: '#64748b' }} />
+                <h2 className="text-sm font-semibold text-white/80">Forecast Energético</h2>
+              </div>
+              <p className="text-sm text-white/40">
+                Sin instrumentar — se necesitan ≥2 meses de historia de consumo para proyectar.
+              </p>
+            </GlassCard>
+          ) : (
           <GlassCard accent="#38bdf8">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp size={16} style={{ color: '#38bdf8' }} />
@@ -553,6 +635,7 @@ export default function CasinoDashboard() {
               </p>
             </div>
           </GlassCard>
+          )}
         </div>
 
         <div className="flex items-center justify-between text-xs text-white/25 pt-2 border-t border-white/5">
@@ -561,6 +644,8 @@ export default function CasinoDashboard() {
           </span>
           <span>Auto-refresh 30s · {srcLabel}</span>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

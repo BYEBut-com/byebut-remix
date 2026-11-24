@@ -250,7 +250,9 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
         body: JSON.stringify({ is_active: next }),
       });
       if (res.ok) {
-        setProfiles((prev) => prev.map((p) => (p.id === profile.id ? { ...p, is_active: next } : p)));
+        setProfiles((prev) =>
+          prev.map((p) => (p.id === profile.id ? { ...p, is_active: next } : p))
+        );
       }
     } catch {
       // Error de red: no cambiar el estado local.

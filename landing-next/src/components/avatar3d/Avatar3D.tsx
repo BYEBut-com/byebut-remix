@@ -48,11 +48,7 @@ import {
   type AvatarVoice,
 } from './avatarChat';
 import { forgeRandomSpec, loadForgeSpec, saveForgeSpec } from './avatarForge';
-import {
-  greetingFor,
-  hydrateAvatarMemory,
-  touchAvatarVisit,
-} from './avatarMemory';
+import { greetingFor, hydrateAvatarMemory, touchAvatarVisit } from './avatarMemory';
 import { avatarSpecHash, registerAvatarMint } from './avatarMint';
 
 const STORAGE_KEY = 'byebut:avatar3d:pos';
@@ -691,9 +687,7 @@ export function Avatar3D() {
               <input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder={
-                  chatLoading ? 'Bye está pensando…' : 'Preguntale a Bye…'
-                }
+                placeholder={chatLoading ? 'Bye está pensando…' : 'Preguntale a Bye…'}
                 maxLength={300}
                 disabled={chatLoading}
                 style={{
@@ -786,10 +780,7 @@ export function Avatar3D() {
               if (b) {
                 b.textContent = `Avatar forjado: ${spec.name}`;
                 b.classList.add('avatar3d-bubble--show');
-                setTimeout(
-                  () => b.classList.remove('avatar3d-bubble--show'),
-                  2600
-                );
+                setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
               }
             }}
           >
@@ -806,10 +797,7 @@ export function Avatar3D() {
                 if (b) {
                   b.textContent = 'Forjá un avatar primero (dados).';
                   b.classList.add('avatar3d-bubble--show');
-                  setTimeout(
-                    () => b.classList.remove('avatar3d-bubble--show'),
-                    2400
-                  );
+                  setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2400);
                 }
                 return;
               }
@@ -822,10 +810,7 @@ export function Avatar3D() {
                       ? `Avatar sellado · ${hash.slice(0, 10)}`
                       : `Mint: ${rec.status}`;
                   b.classList.add('avatar3d-bubble--show');
-                  setTimeout(
-                    () => b.classList.remove('avatar3d-bubble--show'),
-                    2600
-                  );
+                  setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
                 }
               })();
             }}
@@ -870,20 +855,14 @@ export function Avatar3D() {
                       if (b) {
                         b.textContent = `Voz: ${v.name}`;
                         b.classList.add('avatar3d-bubble--show');
-                        setTimeout(
-                          () => b.classList.remove('avatar3d-bubble--show'),
-                          2200
-                        );
+                        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2200);
                       }
                     }}
                     style={{
                       display: 'block',
                       width: '100%',
                       textAlign: 'left',
-                      background:
-                        v.id === voiceId
-                          ? 'rgba(16,185,129,0.22)'
-                          : 'transparent',
+                      background: v.id === voiceId ? 'rgba(16,185,129,0.22)' : 'transparent',
                       border: 'none',
                       color: '#e2e8f0',
                       fontSize: 11,

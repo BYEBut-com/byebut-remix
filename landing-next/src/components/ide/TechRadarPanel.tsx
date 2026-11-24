@@ -48,10 +48,10 @@ interface RadarSector {
 }
 
 interface MarketPulse {
-  techIndex: number;
-  aiAdoption: number;
-  cryptoSentiment: number;
-  regulatoryRisk: number;
+  techIndex: number | null;
+  aiAdoption: number | null;
+  cryptoSentiment: number | null;
+  regulatoryRisk: number | null;
   lastUpdated: Date;
 }
 
@@ -129,155 +129,7 @@ const ENGINE_CONFIG: Record<PredictionEngine, { label: string; color: string }> 
   market: { label: 'Mercado', color: 'bg-orange-900/60 text-orange-300 border-orange-800/60' },
 };
 
-// ─── Synthetic signals ────────────────────────────────────────────────────────
-
-function generateSyntheticSignals(): TechSignal[] {
-  const now = new Date();
-  const minutesAgo = (m: number) => new Date(now.getTime() - m * 60000);
-
-  return [
-    {
-      id: 'sig-001',
-      title: 'Gemini 2.0 Flash Live API ya disponible con audio nativo',
-      source: 'Google DeepMind Blog',
-      category: 'ai-ml',
-      relevance: 97,
-      sentiment: 'bullish',
-      engines: ['technology', 'predictions', 'market'],
-      timestamp: minutesAgo(12),
-      summary:
-        'Google lanza Gemini 2.0 Flash con capacidades multimodales nativas en tiempo real. Alto impacto para ByeBut AI features — streaming bidireccional, audio, video sin conversión.',
-      tags: ['gemini', 'google', 'multimodal', 'live-api'],
-      urgency: 'critical',
-    },
-    {
-      id: 'sig-002',
-      title: 'Rust supera a Go en benchmarks de concurrencia web 2026',
-      source: 'TechBenchmark.io',
-      category: 'frameworks',
-      relevance: 91,
-      sentiment: 'bullish',
-      engines: ['technology', 'code-analysis', 'insights'],
-      timestamp: minutesAgo(28),
-      summary:
-        'Actix-web (Rust) es 3.2x más rápido que Gin (Go) bajo alta carga. Valida arquitectura del Rust Sidecar de ByeBut con Actix-web en puerto 8080.',
-      tags: ['rust', 'actix-web', 'performance', 'concurrencia'],
-      urgency: 'medium',
-    },
-    {
-      id: 'sig-003',
-      title: 'EU AI Act: nuevas obligaciones para sistemas de alto riesgo',
-      source: 'EU Official Journal',
-      category: 'regulations',
-      relevance: 88,
-      sentiment: 'neutral',
-      engines: ['predictions', 'insights', 'market'],
-      timestamp: minutesAgo(45),
-      summary:
-        'La CE activa artículo 13-17 del AI Act para clasificación biométrica e infraestructura crítica. Requiere auditoría ESG adicional en módulos de ByeBut.',
-      tags: ['eu-ai-act', 'compliance', 'biometrics', 'regulation'],
-      urgency: 'high',
-    },
-    {
-      id: 'sig-004',
-      title: 'Solana DeFi TVL supera $15B por primera vez en 2026',
-      source: 'DeFiLlama',
-      category: 'web3-crypto',
-      relevance: 82,
-      sentiment: 'bullish',
-      engines: ['market', 'predictions', 'creativity'],
-      timestamp: minutesAgo(67),
-      summary:
-        'TVL en Solana alcanza máximos históricos. Oportunidad para features de $BYE Token e integración DeFi en ByeBut vertical Web3.',
-      tags: ['solana', 'defi', 'tvl', 'web3', '$bye'],
-      urgency: 'medium',
-    },
-    {
-      id: 'sig-005',
-      title: 'CVE-2026-41247: vulnerabilidad crítica en JWT parsing',
-      source: 'NVD / NIST',
-      category: 'security',
-      relevance: 95,
-      sentiment: 'bearish',
-      engines: ['code-analysis', 'predictions', 'insights'],
-      timestamp: minutesAgo(89),
-      summary:
-        'Vulnerabilidad crítica CVSS 9.8 en jsonwebtoken < 9.1.0 permite bypass de firma. Verificar versión en server/ y landing-next/ urgentemente.',
-      tags: ['jwt', 'cve', 'security', 'critical'],
-      urgency: 'critical',
-    },
-    {
-      id: 'sig-006',
-      title: 'Vercel lanza Edge Config con latencia <1ms globalmente',
-      source: 'Vercel Blog',
-      category: 'cloud',
-      relevance: 76,
-      sentiment: 'bullish',
-      engines: ['workflow', 'technology', 'predictions'],
-      timestamp: minutesAgo(112),
-      summary:
-        'Vercel Edge Config permite leer configuración en <1ms. Aplicable para feature flags y configuración dinámica de verticales en ByeBut.',
-      tags: ['vercel', 'edge', 'latency', 'cdn'],
-      urgency: 'low',
-    },
-    {
-      id: 'sig-007',
-      title: 'Next.js 16: Turbopack ahora default en producción',
-      source: 'Vercel / Next.js GitHub',
-      category: 'frameworks',
-      relevance: 89,
-      sentiment: 'bullish',
-      engines: ['code-analysis', 'workflow', 'technology'],
-      timestamp: minutesAgo(156),
-      summary:
-        'Turbopack se convierte en bundler por defecto en Next.js 16 con compilaciones 83% más rápidas. Migración requerida en landing-next/.',
-      tags: ['nextjs', 'turbopack', 'bundler', 'performance'],
-      urgency: 'medium',
-    },
-    {
-      id: 'sig-008',
-      title: 'ISO 14064-3 actualizado: nuevos estándares Scope 3 CO2',
-      source: 'ISO.org',
-      category: 'esg-sustainability',
-      relevance: 84,
-      sentiment: 'neutral',
-      engines: ['insights', 'market', 'predictions'],
-      timestamp: minutesAgo(203),
-      summary:
-        'ISO actualiza GHG con énfasis en Scope 3 digital. Afecta directamente a co2_tracker.rs y certificados Merkle ESG de ByeBut.',
-      tags: ['iso-14064', 'co2', 'scope3', 'esg', 'merkle'],
-      urgency: 'high',
-    },
-    {
-      id: 'sig-009',
-      title: 'Supabase Vector soporta embeddings Gemini nativos',
-      source: 'Supabase Blog',
-      category: 'cloud',
-      relevance: 79,
-      sentiment: 'bullish',
-      engines: ['technology', 'code-analysis', 'creativity'],
-      timestamp: minutesAgo(241),
-      summary:
-        'Supabase pgvector integra embeddings text-embedding-004 desde SQL. Potencial para búsqueda semántica en marketplace ByeBut.',
-      tags: ['supabase', 'pgvector', 'gemini', 'embeddings'],
-      urgency: 'low',
-    },
-    {
-      id: 'sig-010',
-      title: 'Competidor directo levanta $42M Series B — App parental AI',
-      source: 'Crunchbase',
-      category: 'competitors',
-      relevance: 93,
-      sentiment: 'bearish',
-      engines: ['market', 'predictions', 'creativity'],
-      timestamp: minutesAgo(318),
-      summary:
-        'Startup de control parental con IA recauda $42M en Serie B. Competencia directa con vertical Familias de ByeBut. Revisar ventajas: $BYE Token, ESG, multi-vertical.',
-      tags: ['competencia', 'funding', 'parental-ai', 'startup'],
-      urgency: 'high',
-    },
-  ];
-}
+// ─── Market pulse (solo datos reales del sidecar) ─────────────────────────────
 
 function computeMarketPulse(signals: TechSignal[]): MarketPulse {
   const bullish = signals.filter((s) => s.sentiment === 'bullish').length;
@@ -287,12 +139,12 @@ function computeMarketPulse(signals: TechSignal[]): MarketPulse {
   const cryptoSignals = signals.filter((s) => s.category === 'web3-crypto');
   const regSignals = signals.filter((s) => s.category === 'regulations');
 
+  const avg = (list: TechSignal[]) =>
+    list.length > 0 ? Math.round(list.reduce((a, s) => a + s.relevance, 0) / list.length) : null;
+
   return {
-    techIndex: Math.round(((bullish - bearish + total) / (total * 2)) * 100),
-    aiAdoption:
-      aiSignals.length > 0
-        ? Math.round(aiSignals.reduce((a, s) => a + s.relevance, 0) / aiSignals.length)
-        : 50,
+    techIndex: signals.length > 0 ? Math.round(((bullish - bearish + total) / (total * 2)) * 100) : null,
+    aiAdoption: avg(aiSignals),
     cryptoSentiment:
       cryptoSignals.length > 0
         ? Math.round(
@@ -301,11 +153,8 @@ function computeMarketPulse(signals: TechSignal[]): MarketPulse {
               0
             ) / cryptoSignals.length
           )
-        : 50,
-    regulatoryRisk:
-      regSignals.length > 0
-        ? Math.round(regSignals.reduce((a, s) => a + s.relevance, 0) / regSignals.length)
-        : 30,
+        : null,
+    regulatoryRisk: avg(regSignals),
     lastUpdated: new Date(),
   };
 }
@@ -404,13 +253,13 @@ function GaugeRing({
   label,
   strokeColor,
 }: {
-  value: number;
+  value: number | null;
   label: string;
   strokeColor: string;
 }) {
   const r = 18;
   const circ = 2 * Math.PI * r;
-  const offset = circ - (value / 100) * circ;
+  const offset = value != null ? circ - (value / 100) * circ : circ;
 
   return (
     <div className="flex flex-col items-center">
@@ -437,7 +286,9 @@ function GaugeRing({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center rotate-0">
-          <span className="text-[11px] font-bold text-white font-mono">{value}</span>
+          <span className="text-[11px] font-bold text-white font-mono">
+            {value != null ? value : '—'}
+          </span>
         </div>
       </div>
       <span className="text-[9px] text-slate-500 text-center leading-tight mt-0.5 max-w-[48px]">
@@ -461,6 +312,8 @@ export default function TechRadarPanel() {
   const [filterUrgency, setFilterUrgency] = useState<'all' | 'critical' | 'high'>('all');
   const [sortBy, setSortBy] = useState<'relevance' | 'time' | 'urgency'>('relevance');
   const [rustConnected, setRustConnected] = useState(false);
+  // true cuando el sidecar no responde o devuelve vacío: NO mostrar datos falsos.
+  const [signalsUnavailable, setSignalsUnavailable] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const loadSignals = useCallback(async () => {
@@ -494,10 +347,10 @@ export default function TechRadarPanel() {
           setSignals(mappedSignals);
           if (data.pulse) {
             setPulse({
-              techIndex: data.pulse.tech_index ?? 78,
-              aiAdoption: data.pulse.ai_adoption ?? 85,
-              cryptoSentiment: data.pulse.crypto_sentiment ?? 72,
-              regulatoryRisk: data.pulse.regulatory_risk ?? 42,
+              techIndex: data.pulse.tech_index ?? null,
+              aiAdoption: data.pulse.ai_adoption ?? null,
+              cryptoSentiment: data.pulse.crypto_sentiment ?? null,
+              regulatoryRisk: data.pulse.regulatory_risk ?? null,
               lastUpdated: new Date(data.pulse.last_updated ?? Date.now()),
             });
           } else {
@@ -505,6 +358,7 @@ export default function TechRadarPanel() {
           }
           setSectors(computeRadarSectors(mappedSignals));
           setRustConnected(true);
+          setSignalsUnavailable(false);
           loadedFromRust = true;
         }
       }
@@ -513,10 +367,13 @@ export default function TechRadarPanel() {
     }
 
     if (!loadedFromRust) {
-      const synth = generateSyntheticSignals();
-      setSignals(synth);
-      setPulse(computeMarketPulse(synth));
-      setSectors(computeRadarSectors(synth));
+      // Estado honesto: sin datos del sidecar no mostramos señales ni pulse
+      // fabricados — solo el estado vacío explícito.
+      setSignals([]);
+      setPulse(null);
+      setSectors([]);
+      setRustConnected(false);
+      setSignalsUnavailable(true);
     }
 
     setLastRefresh(new Date());
@@ -579,7 +436,7 @@ export default function TechRadarPanel() {
             <span
               className={`w-1.5 h-1.5 rounded-full ${rustConnected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`}
             />
-            {rustConnected ? 'Rust Live' : 'Demo'}
+            {rustConnected ? 'Rust Live' : 'Sidecar offline'}
           </span>
           <button
             onClick={() => setAutoRefresh((v) => !v)}
@@ -627,7 +484,8 @@ export default function TechRadarPanel() {
         </div>
       )}
 
-      {/* Category filter pills */}
+      {/* Category filter pills — solo si hay datos reales */}
+      {signals.length > 0 && (
       <div className="shrink-0 px-3 py-1.5 border-b border-slate-800/60 overflow-x-auto">
         <div className="flex gap-1 min-w-max">
           <button
@@ -662,6 +520,7 @@ export default function TechRadarPanel() {
             ))}
         </div>
       </div>
+      )}
 
       {/* Controls row */}
       <div className="shrink-0 flex items-center gap-1.5 px-3 py-1 border-b border-slate-800/40 bg-slate-900/20 text-[9px]">
@@ -750,6 +609,16 @@ export default function TechRadarPanel() {
           <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-500">
             <div className="w-5 h-5 border-2 border-slate-700 border-t-sky-400 rounded-full animate-spin" />
             <span className="text-[11px]">Escaneando señales tech...</span>
+          </div>
+        ) : signalsUnavailable && signals.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-500">
+            <span className="text-xl">📡</span>
+            <span className="text-[11px] font-medium text-slate-400">
+              Señales no disponibles — sidecar desconectado
+            </span>
+            <span className="text-[10px] text-slate-600">
+              El Rust sidecar no respondió o devolvió datos vacíos. Usá Refresh para reintentar.
+            </span>
           </div>
         ) : filteredSignals.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-600">

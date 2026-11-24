@@ -125,6 +125,8 @@ export default function UnifiedMonitoringDashboard() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [refreshInterval, setRefreshInterval] = useState(30); // segundos
+  // Timestamp de la última vez que AL MENOS un endpoint respondió OK.
+  const [lastFetchAt, setLastFetchAt] = useState<Date | null>(null);
 
   // Cargar datos iniciales
   useEffect(() => {
@@ -139,10 +141,12 @@ export default function UnifiedMonitoringDashboard() {
   const loadAllMetrics = async () => {
     try {
       setRefreshing(true);
+      let anyEndpointOk = false;
 
       // Cargar health status
       const healthRes = await fetch('/api/v1/monitoring/health');
       if (healthRes.ok) {
+        anyEndpointOk = true;
         const healthData = await healthRes.json();
         setHealthStatus(healthData);
       }
@@ -150,6 +154,7 @@ export default function UnifiedMonitoringDashboard() {
       // Cargar security metrics
       const securityRes = await fetch('/api/v1/monitoring/security');
       if (securityRes.ok) {
+        anyEndpointOk = true;
         const securityData = await securityRes.json();
         setSecurityMetrics(securityData);
       }
@@ -157,6 +162,7 @@ export default function UnifiedMonitoringDashboard() {
       // Cargar compliance metrics (nuevo endpoint)
       const complianceRes = await fetch('/api/v1/compliance/status');
       if (complianceRes.ok) {
+        anyEndpointOk = true;
         const complianceData = await complianceRes.json();
         setComplianceMetrics({
           timestamp: complianceData.timestamp,
@@ -183,18 +189,17 @@ export default function UnifiedMonitoringDashboard() {
       // Cargar Prometheus metrics (si están disponibles)
       const prometheusRes = await fetch('/api/metrics');
       if (prometheusRes.ok) {
+        anyEndpointOk = true;
         // Parsear métricas de Prometheus si existen
         console.log('Prometheus metrics available');
       }
 
-      // Simular system metrics (en producción vendrían de un endpoint real)
-      setSystemMetrics({
-        timestamp: new Date().toISOString(),
-        cpu: { usage: 45, cores: 8 },
-        memory: { used: 8.2, total: 16, usage: 51 },
-        network: { in: 1.2, out: 0.8 },
-        disk: { used: 250, total: 500, usage: 50 },
-      });
+      if (anyEndpointOk) {
+        setLastFetchAt(new Date());
+      }
+
+      // Métricas de sistema (CPU/RAM/disco/red): no hay endpoint real que las
+      // exponga — systemMetrics queda null y la sección no se renderiza.
 
       // Generar alerts basados en el estado
       generateAlerts(healthStatus, securityMetrics, complianceMetrics);
@@ -401,7 +406,10 @@ export default function UnifiedMonitoringDashboard() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-900">Estado General del Sistema</h2>
-              <p className="text-gray-600">Última actualización: {new Date().toLocaleString()}</p>
+              <p className="text-gray-600">
+                Última actualización:{' '}
+                {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca (sin datos del servidor)'}
+              </p>
             </div>
           </div>
           <div
@@ -574,8 +582,12 @@ export default function UnifiedMonitoringDashboard() {
               <Shield className="w-5 h-5 text-red-500" />
               <h3 className="font-semibold text-gray-900">Seguridad</h3>
             </div>
-            <div className="text-green-500">
-              <CheckCircle className="w-5 h-5" />
+            <div className={securityMetrics ? 'text-green-500' : 'text-gray-400'}>
+              {securityMetrics ? (
+                <CheckCircle className="w-5 h-5" />
+              ) : (
+                <Clock className="w-5 h-5" />
+              )}
             </div>
           </div>
           <div className="space-y-2 text-sm">
@@ -587,7 +599,11 @@ export default function UnifiedMonitoringDashboard() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Auth Failure Rate:</span>
-              <span className="font-medium">{securityMetrics?.auth?.authFailureRate || 0}%</span>
+              <span className="font-medium">
+                {securityMetrics?.auth?.authFailureRate != null
+                  ? `${securityMetrics.auth.authFailureRate}%`
+                  : 'N/D'}
+              </span>
             </div>
           </div>
         </div>
@@ -738,7 +754,10 @@ export default function UnifiedMonitoringDashboard() {
       <div className="flex items-center justify-between text-sm text-gray-500">
         <div className="flex items-center gap-4">
           <span>Auto-refresh: {autoRefresh ? `${refreshInterval}s` : 'OFF'}</span>
-          <span>Última actualización: {new Date().toLocaleString()}</span>
+          <span>
+            Última actualización:{' '}
+            {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca'}
+          </span>
         </div>
         <button className="flex items-center gap-2 hover:text-gray-700">
           <Download className="w-4 h-4" />

@@ -399,17 +399,10 @@ function ComparisonsTab({
 
   const fetchComparisonData = async () => {
     try {
-      // In production, fetch from leaderboard API
-      // For now, show placeholder when no data available
-      if (totalCO2Avoided === 0) {
-        setComparisonData([]);
-        return;
-      }
-
-      // Placeholder for future leaderboard integration
-      const placeholderComparisons = [{ name: 'Tu familia', co2: totalCO2Avoided, isUser: true }];
-
-      setComparisonData(placeholderComparisons);
+      // No existe endpoint de leaderboard de CO₂: /api/leaderboard rankea por
+      // family_xp/kid_coins, no por carbono. Sin datos reales la comparación
+      // queda vacía y se muestra el estado honesto.
+      setComparisonData([]);
     } catch (error) {
       console.error('Error fetching comparison data:', error);
       setComparisonData([]);

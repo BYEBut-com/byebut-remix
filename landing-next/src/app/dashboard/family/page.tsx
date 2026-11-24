@@ -8,7 +8,17 @@ import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator'
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 import { useDashboardData } from '@/hooks/dashboard/useDashboardData';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
+import { useAuth } from '@/contexts/AuthContext';
 import { InactiveRewardsPanel } from './components/InactiveRewardsPanel';
+import WellnessHeroPanel from '@/components/dashboard/dashboard/WellnessHeroPanel';
+import GamificationPanel from '@/components/dashboard/dashboard/GamificationPanel';
+import HabitsProgressVisual from '@/components/dashboard/dashboard/HabitsProgressVisual';
+import FamilyAgreementsSystem from '@/components/dashboard/dashboard/FamilyAgreementsSystem';
+import PermissionRequestSystem from '@/components/dashboard/dashboard/PermissionRequestSystem';
+import SpecialModesManager from '@/components/dashboard/dashboard/SpecialModesManager';
+import ChildProfileManager from '@/components/dashboard/dashboard/ChildProfileManager';
+import FamilyCalendarManager from '@/components/dashboard/dashboard/FamilyCalendarManager';
+import FamilyChatSystem from '@/components/dashboard/dashboard/FamilyChatSystem';
 
 interface DrpStatus {
   current_phase: string;
@@ -73,6 +83,11 @@ interface DashboardAccountsResponse {
 }
 
 export default function FamilyDashboard() {
+  const { session } = useAuth();
+  const userName =
+    (session?.user?.user_metadata?.full_name as string | undefined) ??
+    (session?.user?.user_metadata?.name as string | undefined) ??
+    'Familia';
   // devices/challenges requieren account_id: se resuelve desde /api/v1/dashboard/accounts
   const [accountId, setAccountId] = useState<string | null>(null);
   const [accountsLoaded, setAccountsLoaded] = useState(false);
@@ -184,6 +199,9 @@ export default function FamilyDashboard() {
         </div>
       )}
 
+      {/* ── Wellness Hero ────────────────────────────────────── */}
+      <WellnessHeroPanel userName={userName} />
+
       {/* ── Key Metrics Grid ──────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <MetricCard
@@ -224,6 +242,37 @@ export default function FamilyDashboard() {
 
       {/* ── Inactive Rewards & DRP Status ─────────────────────── */}
       <InactiveRewardsPanel />
+
+      {/* ── Gamificación y Hábitos ────────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
+          <GamificationPanel />
+        </div>
+        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
+          <HabitsProgressVisual />
+        </div>
+      </div>
+
+      {/* ── Acuerdos y Permisos ───────────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <FamilyAgreementsSystem />
+        <PermissionRequestSystem />
+      </div>
+
+      {/* ── Modos Especiales y Perfiles ───────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <SpecialModesManager />
+        <ChildProfileManager />
+      </div>
+
+      {/* ── Calendario Familiar ───────────────────────────────── */}
+      <FamilyCalendarManager />
+
+      {/* ── Chat Familiar ─────────────────────────────────────── */}
+      <div>
+        <h2 className="text-lg font-semibold text-white mb-3">Mensajería Familiar</h2>
+        <FamilyChatSystem userId={session?.user?.id} />
+      </div>
 
       {/* ── Device Control Section ────────────────────────────── */}
       <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>

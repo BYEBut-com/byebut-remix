@@ -29,12 +29,9 @@ export default function EsgRadarChart({
 }: EsgRadarChartProps) {
   if (loading) {
     return (
-      <div
-        className="rounded-2xl p-6 h-80 animate-pulse"
-        style={{ background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.7)' }}
-      >
-        <div className="h-4 w-44 bg-slate-200 rounded mb-4" />
-        <div className="h-56 bg-slate-100 rounded-full mx-auto w-56" />
+      <div className="rounded-2xl p-6 h-80 animate-pulse bg-[#151B2E] border border-white/[0.08]">
+        <div className="h-4 w-44 bg-white/[0.08] rounded mb-4" />
+        <div className="h-56 bg-white/[0.05] rounded-full mx-auto w-56" />
       </div>
     );
   }
@@ -50,28 +47,20 @@ export default function EsgRadarChart({
   ];
 
   return (
-    <div
-      className="rounded-2xl p-6"
-      style={{
-        background: 'rgba(255,255,255,0.85)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.7)',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-      }}
-    >
+    <div className="rounded-2xl p-6 bg-[#151B2E] border border-white/[0.08]">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-sm font-bold text-slate-700">Perfil ESG Multidimensional</h3>
-          <p className="text-xs text-slate-400 mt-0.5">Comparativa de indicadores clave</p>
+          <h3 className="text-sm font-bold text-slate-200">Perfil ESG Multidimensional</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Comparativa de indicadores clave</p>
         </div>
-        <span className="text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 px-2.5 py-1 rounded-full">
+        <span className="text-xs font-semibold text-violet-300 bg-violet-500/10 border border-violet-500/30 px-2.5 py-1 rounded-full">
           GRI · SASB · TCFD
         </span>
       </div>
 
       <ResponsiveContainer width="100%" height={260}>
         <RadarChart data={data} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
-          <PolarGrid stroke="#e2e8f0" />
+          <PolarGrid stroke="rgba(255,255,255,0.12)" />
           <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 500 }} />
           <PolarRadiusAxis
             angle={90}

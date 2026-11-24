@@ -19,14 +19,14 @@ export function InactiveRewardsPanel() {
     <div className="bg-[#151B2E] rounded-lg shadow p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-slate-100 flex items-center">
-          <DollarSign className="w-5 h-5 mr-2 text-green-600" />
+          <DollarSign className="w-5 h-5 mr-2 text-emerald-400" />
           Inactive Rewards
         </h2>
         <div className="flex items-center gap-2">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value as 'daily' | 'weekly' | 'monthly')}
-            className="text-sm border border-gray-300 rounded-md px-2 py-1"
+            className="text-sm border border-white/[0.15] bg-[#0F1422] text-slate-200 rounded-md px-2 py-1"
           >
             <option value="daily">Hoy</option>
             <option value="weekly">Esta semana</option>
@@ -45,8 +45,8 @@ export function InactiveRewardsPanel() {
       </div>
 
       {error ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-sm text-red-700">Error: {error}</p>
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+          <p className="text-sm text-red-300">Error: {error}</p>
         </div>
       ) : loading ? (
         <div className="text-center py-8">
@@ -57,47 +57,47 @@ export function InactiveRewardsPanel() {
         <div className="space-y-4">
           {/* Main Metrics */}
           <div className="grid md:grid-cols-3 gap-4">
-            <div className="bg-green-50 rounded-lg p-4">
-              <div className="text-sm text-green-700 mb-1 flex items-center">
+            <div className="bg-emerald-500/10 rounded-lg p-4">
+              <div className="text-sm text-emerald-300 mb-1 flex items-center">
                 <DollarSign className="w-4 h-4 mr-1" />
                 $BYE Ganados
               </div>
-              <div className="text-2xl font-bold text-green-900">
+              <div className="text-2xl font-bold text-emerald-200">
                 {(data.total_bye_earned ?? 0).toFixed(6)}
               </div>
-              <div className="text-xs text-green-600 mt-1">
+              <div className="text-xs text-emerald-400/80 mt-1">
                 {data.transaction_count ?? 0} transacciones
               </div>
             </div>
 
-            <div className="bg-blue-50 rounded-lg p-4">
-              <div className="text-sm text-blue-700 mb-1 flex items-center">
+            <div className="bg-blue-500/10 rounded-lg p-4">
+              <div className="text-sm text-blue-300 mb-1 flex items-center">
                 <Clock className="w-4 h-4 mr-1" />
                 Tiempo Inactivo
               </div>
-              <div className="text-2xl font-bold text-blue-900">
+              <div className="text-2xl font-bold text-blue-200">
                 {formatTime(data.total_inactive_seconds ?? 0)}
               </div>
-              <div className="text-xs text-blue-600 mt-1">
+              <div className="text-xs text-blue-400/80 mt-1">
                 {(data.total_inactive_hours ?? 0).toFixed(2)} horas totales
               </div>
             </div>
 
-            <div className="bg-yellow-50 rounded-lg p-4">
-              <div className="text-sm text-yellow-700 mb-1 flex items-center">
+            <div className="bg-amber-500/10 rounded-lg p-4">
+              <div className="text-sm text-amber-300 mb-1 flex items-center">
                 <TrendingUp className="w-4 h-4 mr-1" />
                 Descuento Estimado
               </div>
-              <div className="text-2xl font-bold text-yellow-900">
+              <div className="text-2xl font-bold text-amber-200">
                 ${(data.estimated_discount_usd ?? 0).toFixed(2)}
               </div>
-              <div className="text-xs text-yellow-600 mt-1">Crédito para próxima factura</div>
+              <div className="text-xs text-amber-400/80 mt-1">Crédito para próxima factura</div>
             </div>
           </div>
 
           {/* Info Message */}
-          <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
-            <p className="text-sm text-indigo-800">
+          <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-lg p-4">
+            <p className="text-sm text-indigo-200/90">
               <strong>¿Cómo funciona?</strong> Cada 30 segundos de inactividad de pantalla genera
               0.00001 $BYE. Estos créditos se aplican como descuento en tu próxima factura.
             </p>
@@ -121,7 +121,7 @@ export function InactiveRewardsPanel() {
                         minute: '2-digit',
                       })}
                     </div>
-                    <div className="font-medium text-green-700">
+                    <div className="font-medium text-emerald-400">
                       +{(tx.amount_bye ?? 0).toFixed(6)} $BYE
                     </div>
                   </div>

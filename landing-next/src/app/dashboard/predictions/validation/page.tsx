@@ -19,18 +19,18 @@ import {
 function driftBadge(drift: string | undefined) {
   if (drift === 'severe')
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/15 text-red-300 border border-red-500/30">
         DRIFT SEVERO
       </span>
     );
   if (drift === 'moderate')
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
         DRIFT MODERADO
       </span>
     );
   return (
-    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
       OK
     </span>
   );
@@ -38,8 +38,8 @@ function driftBadge(drift: string | undefined) {
 
 function calibrationBadge(calibrationError: number) {
   if (calibrationError > 0.15)
-    return <span className="text-red-600 font-semibold">Sobreconfiado</span>;
-  return <span className="text-emerald-600 font-semibold">Calibrado</span>;
+    return <span className="text-red-400 font-semibold">Sobreconfiado</span>;
+  return <span className="text-emerald-400 font-semibold">Calibrado</span>;
 }
 
 function MetricCard({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
@@ -74,7 +74,7 @@ function PredictorRow({
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Activity className="w-5 h-5 text-blue-600" />
+            <Activity className="w-5 h-5 text-blue-400" />
             {name}
           </h3>
           <p className="text-sm text-slate-500 mt-1">
@@ -97,9 +97,9 @@ function PredictorRow({
       </div>
 
       {calibration && (
-        <div className="mb-4 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl text-sm">
-          <span className="font-semibold text-blue-800">Última calibración: </span>
-          <span className="text-blue-700">
+        <div className="mb-4 px-4 py-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-sm">
+          <span className="font-semibold text-blue-300">Última calibración: </span>
+          <span className="text-blue-200/80">
             factor {calibration.confidence_factor}x — {calibration.reason}
           </span>
         </div>
@@ -108,7 +108,7 @@ function PredictorRow({
       <button
         onClick={onCalibrate}
         disabled={calibrating || metrics.total_actualized === 0}
-        className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white rounded-xl transition-colors text-sm font-medium disabled:cursor-not-allowed"
+        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/[0.08] disabled:bg-white/5 text-white rounded-xl transition-colors text-sm font-medium disabled:cursor-not-allowed"
       >
         <Gauge className={`w-4 h-4 ${calibrating ? 'animate-pulse' : ''}`} />
         <span>{calibrating ? 'Calibrando...' : 'Auto-calibrar ahora'}</span>
@@ -192,13 +192,13 @@ export default function PredictionValidationPage() {
 
   if (error) {
     return (
-      <div className="m-6 rounded-2xl p-8 border border-red-200 bg-red-50 flex flex-col items-center gap-4">
+      <div className="m-6 rounded-2xl p-8 border border-red-500/30 bg-red-500/10 flex flex-col items-center gap-4">
         <AlertCircle className="w-12 h-12 text-red-400" />
         <div className="text-center">
-          <h2 className="text-red-800 font-bold text-lg">
+          <h2 className="text-red-300 font-bold text-lg">
             Error al cargar validación de predicciones
           </h2>
-          <p className="text-red-600 text-sm mt-2">{error}</p>
+          <p className="text-red-300/80 text-sm mt-2">{error}</p>
         </div>
         <button
           onClick={() => refetch()}
@@ -318,14 +318,14 @@ export default function PredictionValidationPage() {
                   className="flex items-center justify-between px-4 py-3 bg-[#0B0F19] rounded-xl text-sm"
                 >
                   <div>
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-slate-200">
                       {ex.expected_output?.predictor || 'predictor'}
                     </span>
                     <span className="text-slate-500 ml-2">
                       {ex.input?.query?.match(/cal_err=[^)]*/)?.[0] || ''}
                     </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30">
                     {ex.expected_output?.recommended_action || 'monitor'}
                   </span>
                 </div>

@@ -128,60 +128,19 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
     return true;
   };
 
-  // Simulate upload with progress
-  const simulateUpload = async (): Promise<boolean> => {
-    setIsUploading(true);
-    setUploadStatus('idle');
-    setUploadProgress(0);
+  // No existe endpoint de subida de archivos de video: POST /api/v1/video/upload
+  // solo registra metadatos con un storage_url ya alojado, y ningún router del
+  // backend acepta multipart. Hasta que exista, la subida queda deshabilitada
+  // de forma honesta (sin progreso ni fallos simulados).
+  const uploadUnavailableMessage =
+    'Subida no disponible: el servidor aún no expone un endpoint para subir archivos de video.';
 
-    return new Promise((resolve) => {
-      let progress = 0;
-      const interval = setInterval(() => {
-        progress += Math.random() * 30;
-        if (progress > 100) {
-          progress = 100;
-          clearInterval(interval);
-          setUploadProgress(100);
-          setUploadStatus('success');
-          setIsUploading(false);
-          resolve(true);
-        } else {
-          setUploadProgress(progress);
-        }
-      }, 500);
-
-      // Simulate random failure (10% chance)
-      setTimeout(() => {
-        if (Math.random() < 0.1) {
-          clearInterval(interval);
-          setUploadStatus('error');
-          setErrorMessage('Upload failed: Network error');
-          setIsUploading(false);
-          resolve(false);
-        }
-      }, 3000);
-    });
-  };
-
-  // Handle upload
+  // Handle upload (deshabilitado hasta que exista endpoint real de subida)
   const handleUpload = async () => {
     if (!validateMetadata()) {
       return;
     }
-
-    const success = await simulateUpload();
-
-    if (success) {
-      const newVideo: ScheduledVideo = {
-        id: Date.now().toString(),
-        title: metadata.title,
-        status: 'pending',
-        uploadedAt: new Date(),
-        fileSize: videoFile!.size,
-      };
-
-      onUpload?.(newVideo);
-    }
+    setErrorMessage(uploadUnavailableMessage);
   };
 
   // Handle scheduling
@@ -200,20 +159,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
       return;
     }
 
-    const newVideo: ScheduledVideo = {
-      id: Date.now().toString(),
-      title: metadata.title,
-      status: 'scheduled',
-      scheduledAt: scheduledDateTime,
-      uploadedAt: new Date(),
-      fileSize: videoFile?.size || 0,
-    };
-
-    setScheduledVideos([...scheduledVideos, newVideo]);
-    onSchedule?.(newVideo, scheduledDateTime);
-
-    // Reset form
-    resetForm();
+    // Sin subida real no se puede programar publicación: se informa honestamente.
+    setErrorMessage(uploadUnavailableMessage);
   };
 
   // Reset form
@@ -378,9 +325,15 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
       </div>
 
       {/* Scheduling Section (if video selected) */}
-      {videoFile && uploadStatus === 'success' && (
+      {videoFile && (
         <div className="space-y-4 mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Schedule Publication</h3>
+
+          <div className="flex items-start gap-2 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            {uploadUnavailableMessage} La publicación y la programación quedan deshabilitadas
+            hasta que el backend soporte la subida real del archivo.
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -407,8 +360,9 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
           <div className="flex gap-3">
             <button
               onClick={handleUpload}
-              disabled={isUploading}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors font-medium flex items-center justify-center gap-2"
+              disabled
+              title={uploadUnavailableMessage}
+              className="flex-1 px-4 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed transition-colors font-medium flex items-center justify-center gap-2"
             >
               <Upload className="w-4 h-4" />
               Publish Now
@@ -416,8 +370,9 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
 
             <button
               onClick={handleSchedule}
-              disabled={!scheduledDate || !scheduledTime || isUploading}
-              className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 transition-colors font-medium flex items-center justify-center gap-2"
+              disabled
+              title={uploadUnavailableMessage}
+              className="flex-1 px-4 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed transition-colors font-medium flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4" />
               Schedule for Later

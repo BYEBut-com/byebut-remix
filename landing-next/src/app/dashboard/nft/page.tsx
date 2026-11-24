@@ -23,6 +23,8 @@ import {
   X,
 } from 'lucide-react';
 import { WalletConnectButton } from '@/components/web3/WalletConnectButton';
+import ByeButEcosystemGateway from '@/components/dashboard/dashboard/ByeButEcosystemGateway';
+import NftSummaryPanel from '@/components/dashboard/dashboard/NftSummaryPanel';
 import { useAccount } from 'wagmi';
 import confetti from 'canvas-confetti';
 
@@ -53,7 +55,7 @@ interface Miner {
 export const dynamic = 'force-dynamic';
 
 export default function CarbonNFTDashboardPage() {
-  const { address, isConnected } = useAccount();
+  const { address } = useAccount();
   const [selectedNetwork, setSelectedNetwork] = useState<'solana' | 'polygon'>('solana');
   const [activeTab, setActiveTab] = useState<'miners' | 'market' | 'stats'>('miners');
   const [miners, setMiners] = useState<Miner[]>([]);
@@ -122,7 +124,7 @@ export default function CarbonNFTDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           walletAddress: address || null,
-          claimedAmountUSD: totalAccruedYield > 0 ? totalAccruedYield : 0.24,
+          claimedAmountUSD: totalAccruedYield,
         }),
       });
 
@@ -151,6 +153,10 @@ export default function CarbonNFTDashboardPage() {
 
   const handleMintNFT = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!address) {
+      showToast('Conectá tu wallet para mintear el NFT', 'info');
+      return;
+    }
     setIsMinting(true);
     try {
       const endpoint =
@@ -161,11 +167,7 @@ export default function CarbonNFTDashboardPage() {
         body: JSON.stringify({
           co2Kg: mintCo2Kg,
           hoursDisconnected: Math.round(mintCo2Kg * 2.4),
-          customName:
-            selectedNetwork === 'solana'
-              ? `Solana cNFT #${Math.floor(Math.random() * 9000 + 1000)}`
-              : `Miner #${Math.floor(Math.random() * 9000 + 1000)}`,
-          walletAddress: address || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
+          walletAddress: address,
         }),
       });
 
@@ -186,20 +188,29 @@ export default function CarbonNFTDashboardPage() {
         });
 
         showToast(
-          selectedNetwork === 'solana'
-            ? `⚡ ¡Compressed NFT minteado en Solana en 330ms (Gas: $0.00005 USD)!`
-            : `🎉 ¡Carbon NFT #${newMiner.tokenId} minteado con éxito en Polygon!`,
+          `🎉 ¡Carbon NFT #${newMiner.tokenId} minteado con éxito!`,
           'success'
+        );
+      } else {
+        const err = await res.json().catch(() => null);
+        showToast(
+          err?.message || err?.error || 'No se pudo mintear el NFT. Intentá de nuevo.',
+          'info'
         );
       }
     } catch (err) {
       console.error(err);
+      showToast('Error de red al mintear el NFT', 'info');
     } finally {
       setIsMinting(false);
     }
   };
 
   const handleBuyNFT = async (item: Miner) => {
+    if (!address) {
+      showToast('Conectá tu wallet para comprar el NFT', 'info');
+      return;
+    }
     setBuyingId(item.id);
     try {
       const res = await fetch('/api/v1/nft/marketplace', {
@@ -208,7 +219,7 @@ export default function CarbonNFTDashboardPage() {
         body: JSON.stringify({
           action: 'buy',
           tokenId: item.tokenId,
-          buyerAddress: address || '0x71C...392A',
+          buyerAddress: address,
         }),
       });
 
@@ -229,9 +240,16 @@ export default function CarbonNFTDashboardPage() {
           `🎉 ¡Compraste ${item.name} por $${item.priceUSD} USD! Ya está activo en tu portafolio.`,
           'success'
         );
+      } else {
+        const err = await res.json().catch(() => null);
+        showToast(
+          err?.message || err?.error || 'No se pudo completar la compra',
+          'info'
+        );
       }
     } catch (err) {
       console.error(err);
+      showToast('Error de red al comprar el NFT', 'info');
     } finally {
       setBuyingId(null);
     }
@@ -272,7 +290,7 @@ export default function CarbonNFTDashboardPage() {
   const totalCO2Miners = miners.reduce((acc, m) => acc + (m.co2Kg || 0), 0);
   const totalDailyYieldUSD = miners.reduce((acc, m) => acc + (m.dailyYieldUSD || 0), 0);
   const totalPortfolioUSD = miners.reduce((acc, m) => acc + (m.currentValueUSD || 0), 0);
-  const totalAccruedYield = miners.reduce((acc, m) => acc + (m.accruedYieldUSD || 0.24), 0);
+  const totalAccruedYield = miners.reduce((acc, m) => acc + (m.accruedYieldUSD || 0), 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-50 p-4 md:p-8 relative">
@@ -356,7 +374,11 @@ export default function CarbonNFTDashboardPage() {
             <span className="text-sm font-normal text-emerald-400">kg CO₂</span>
           </div>
           <div className="text-xs text-slate-400 mt-2 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> 100% Verificado Polygon Amoy
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />{' '}
+            {miners.length > 0 &&
+            miners.every((m) => m.verificationHash || m.txHash)
+              ? 'Miners con prueba de existencia verificable'
+              : 'Pruebas de existencia por miner en cada tarjeta'}
           </div>
         </div>
 
@@ -503,8 +525,16 @@ export default function CarbonNFTDashboardPage() {
                               <Leaf className="w-3 h-3 inline" /> {miner.co2Kg} kg CO₂
                             </span>
                           </div>
-                          <span className="text-[10px] bg-slate-950/90 border border-emerald-500/40 text-emerald-300 px-2 py-0.5 rounded-full font-mono shadow-sm">
-                            PoD Verified
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-mono shadow-sm border ${
+                              miner.verificationHash || miner.txHash
+                                ? 'bg-slate-950/90 border-emerald-500/40 text-emerald-300'
+                                : 'bg-slate-950/90 border-slate-600/40 text-slate-400'
+                            }`}
+                          >
+                            {miner.verificationHash || miner.txHash
+                              ? 'PoD Verified'
+                              : 'Sin verificar'}
                           </span>
                         </div>
                       </div>
@@ -713,16 +743,22 @@ export default function CarbonNFTDashboardPage() {
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Comisión del Protocolo</span>
-                  <span className="font-bold text-slate-100">5.0%</span>
+                  <span className="font-bold text-slate-500">A definir</span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Regalías de Impacto</span>
-                  <span className="font-bold text-emerald-400">2.5% a la Familia Creadora</span>
+                  <span className="font-bold text-slate-500">A definir</span>
                 </div>
               </div>
             </div>
           </div>
         )}
+      </div>
+
+      {/* Ecosystem value chain + yield summary */}
+      <div className="max-w-7xl mx-auto mt-10 space-y-6">
+        <ByeButEcosystemGateway />
+        <NftSummaryPanel />
       </div>
 
       {/* MINT MODAL */}
@@ -814,20 +850,24 @@ export default function CarbonNFTDashboardPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Yield Proyectado:</span>
+                  <span className="text-slate-400">Yield Proyectado (est.):</span>
                   <span className="font-bold text-slate-200">
                     +${(mintCo2Kg * 0.0015 * 0.05 * 10).toFixed(4)} USD / día
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Energía Ahorrada:</span>
+                  <span className="text-slate-400">Energía Equivalente (est.):</span>
                   <span className="font-mono text-emerald-400">
                     {(mintCo2Kg * 2.22).toFixed(1)} kWh
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Firma Notarial:</span>
-                  <span className="font-mono text-cyan-400">EIP-712 (Polygon Amoy)</span>
+                  <span className="font-mono text-cyan-400">
+                    {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
+                      ? 'EIP-712 (Polygon Amoy)'
+                      : 'No disponible (blockchain off)'}
+                  </span>
                 </div>
               </div>
 

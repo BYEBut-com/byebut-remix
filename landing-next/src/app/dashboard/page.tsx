@@ -8,7 +8,6 @@ import { Smartphone, Clock, Leaf, Award, Activity } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 import { COLORS } from '@/lib/design-system-v2';
 import Image from 'next/image';
 import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
@@ -335,7 +334,7 @@ export default async function DashboardPage() {
     // Auth read failed — render generic dashboard, do not redirect
   }
   return (
-    <div className="space-y-8 bg-[#070A12] min-h-screen p-6">
+    <div className="space-y-8">
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -358,9 +357,6 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
-
-      {/* Risk Disclaimer - Compliance */}
-      <RiskDisclaimer compact />
 
       {/* Stats Cards - Vertical Layout */}
       <Suspense
@@ -386,60 +382,67 @@ export default async function DashboardPage() {
         </div>
 
         {/* Quick Actions - Takes 1 column */}
-        <div className="space-y-6">
+        <div>
           <Card className="border-white/[0.08] bg-[#151B2E]">
             <CardHeader>
               <CardTitle className="text-white">Acciones Rápidas</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
-                <Smartphone className="h-5 w-5 text-emerald-400" />
+              <Link
+                href="/dashboard/devices"
+                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 group"
+              >
+                <Smartphone className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
                 <span className="font-medium text-white">Agregar Dispositivo</span>
-              </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
-                <Leaf className="h-5 w-5 text-emerald-400" />
+              </Link>
+              <Link
+                href="/dashboard/carbon"
+                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 group"
+              >
+                <Leaf className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
                 <span className="font-medium text-white">Ver Reporte de Carbono</span>
-              </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-amber-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
-                <Award className="h-5 w-5 text-amber-400" />
+              </Link>
+              <Link
+                href="/dashboard/marketplace"
+                className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-amber-500/30 transition-all duration-200 group"
+              >
+                <Award className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
                 <span className="font-medium text-white">Tienda de Puntos Ecológicos</span>
-              </button>
+              </Link>
             </CardContent>
           </Card>
-
-          {/* Anti-Burns Cryptographic Radar & VAI Pillar */}
-          <div className="pt-2">
-            <AntiBurnsRadarCard />
-          </div>
-
-          {/* Widget Grid - Compact */}
-          <section id="widgets" aria-label="Dashboard widgets">
-            <h2 className="text-lg font-semibold mb-3 text-white">Widgets</h2>
-            <WidgetGrid
-              initialWidgets={[
-                {
-                  id: 'device-status-1',
-                  type: 'device_status',
-                  enabled: true,
-                  position: 0,
-                },
-                {
-                  id: 'screen-time-1',
-                  type: 'screen_time',
-                  enabled: true,
-                  position: 1,
-                },
-                {
-                  id: 'carbon-1',
-                  type: 'carbon_footprint',
-                  enabled: true,
-                  position: 2,
-                },
-              ]}
-            />
-          </section>
         </div>
       </div>
+
+      {/* Anti-Burns Cryptographic Radar & VAI Pillar — full width */}
+      <AntiBurnsRadarCard />
+
+      {/* Widget Grid — full width */}
+      <section id="widgets" aria-label="Dashboard widgets">
+        <h2 className="text-lg font-semibold mb-3 text-white">Widgets</h2>
+        <WidgetGrid
+          initialWidgets={[
+            {
+              id: 'device-status-1',
+              type: 'device_status',
+              enabled: true,
+              position: 0,
+            },
+            {
+              id: 'screen-time-1',
+              type: 'screen_time',
+              enabled: true,
+              position: 1,
+            },
+            {
+              id: 'carbon-1',
+              type: 'carbon_footprint',
+              enabled: true,
+              position: 2,
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 }

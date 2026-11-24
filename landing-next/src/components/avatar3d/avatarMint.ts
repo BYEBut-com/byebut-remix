@@ -60,13 +60,8 @@ export async function avatarSpecHash(spec: ForgeSpec): Promise<string> {
   const json = canonicalSpecJson(spec);
   try {
     if (globalThis.crypto?.subtle) {
-      const buf = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(json)
-      );
-      return Array.from(new Uint8Array(buf), (b) =>
-        b.toString(16).padStart(2, '0')
-      ).join('');
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(json));
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
     }
   } catch {
     /* cae al fallback */
@@ -74,8 +69,7 @@ export async function avatarSpecHash(spec: ForgeSpec): Promise<string> {
   return `fnv32:${fnv1a32Hex(json)}`;
 }
 
-const hex = (n: number | undefined) =>
-  `#${(n ?? 0).toString(16).padStart(6, '0')}`;
+const hex = (n: number | undefined) => `#${(n ?? 0).toString(16).padStart(6, '0')}`;
 
 /** Metadata estilo ERC-721 del avatar (image = URI del spec, no render aún). */
 export function avatarMetadata(spec: ForgeSpec, specHash: string) {
@@ -202,9 +196,7 @@ export async function registerAvatarMint(
 }
 
 /** Estado actual del mint de un spec_hash (null si nunca se registró). */
-export async function getAvatarMint(
-  specHash: string
-): Promise<AvatarMintRecord | null> {
+export async function getAvatarMint(specHash: string): Promise<AvatarMintRecord | null> {
   try {
     const supabase = await supabaseClient();
     if (supabase) {

@@ -18,7 +18,7 @@ import { useConcierge } from '@/hooks/useConcierge';
 import { GuideAvatar } from './GuideAvatar';
 import { AVATAR_META, type AvatarId } from './avatars';
 
-const LLM_MODEL = 'byebut-mistral:latest';
+const LLM_MODEL = 'qwen2.5:1.5b-instruct';
 
 const SYSTEM_PROMPT = `Sos un guía de ByeBut, plataforma de bienestar digital.
 Reglas: respondé en español rioplatense, breve (máx 3 líneas), concreto.
@@ -58,7 +58,14 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
       const res = await fetch('/api/v1/speech/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({
+          text,
+          config: {
+            voice_profile: { gender: 'female', accent: 'spanish' },
+            speed: 1.0,
+            pitch: 1.0,
+          },
+        }),
       });
       if (!res.ok) {
         setVoiceAvailable(false);

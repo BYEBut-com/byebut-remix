@@ -119,12 +119,20 @@ export default function EnterpriseDashboard() {
                 className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80"
               >
                 <span className="text-sm text-white">{org.name ?? org.id}</span>
-                <Link
-                  href={`/dashboard/enterprise/employees`}
-                  className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
-                >
-                  Ver empleados →
-                </Link>
+                <span className="flex items-center gap-4">
+                  <Link
+                    href={`/dashboard/enterprise/employees`}
+                    className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
+                  >
+                    Empleados →
+                  </Link>
+                  <Link
+                    href={`/dashboard/carbon/activities`}
+                    className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                  >
+                    Huella de carbono →
+                  </Link>
+                </span>
               </li>
             ))}
           </ul>

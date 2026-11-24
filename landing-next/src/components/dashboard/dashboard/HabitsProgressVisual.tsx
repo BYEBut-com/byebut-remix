@@ -13,9 +13,9 @@
  * Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, Flame, Trophy, TrendingUp, Calendar } from 'lucide-react';
+import { Flame, Trophy, TrendingUp, Calendar } from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -51,125 +51,29 @@ interface HabitsProgressVisualProps {
   weeklyData?: WeeklyData[];
 }
 
-// ── Demo data generator ────────────────────────────────────────────────────────
-function generateDemoHabits(contextType: string): HabitEntry[] {
-  const habitsByContext: Record<string, HabitEntry[]> = {
-    corporate: [
-      {
-        id: '1',
-        name: 'Descanso activo',
-        icon: '🧘',
-        streak: 12,
-        color: '#3B82F6',
-        completedDays: Array.from({ length: 35 }, (_, i) => i % 3 !== 0 && Math.random() > 0.2),
-      },
-      {
-        id: '2',
-        name: 'Hidratación',
-        icon: '💧',
-        streak: 7,
-        color: '#06B6D4',
-        completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.3),
-      },
-      {
-        id: '3',
-        name: 'Sin reuniones al mediodía',
-        icon: '🍃',
-        streak: 5,
-        color: '#10B981',
-        completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.4),
-      },
-      {
-        id: '4',
-        name: 'Pausa digital',
-        icon: '📵',
-        streak: 18,
-        color: '#8B5CF6',
-        completedDays: Array.from({ length: 35 }, (_, i) => i % 4 !== 0),
-      },
-    ],
-    school: [
-      {
-        id: '1',
-        name: 'Pausa de enfoque',
-        icon: '🧠',
-        streak: 9,
-        color: '#10B981',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.25),
-      },
-      {
-        id: '2',
-        name: 'Lectura diaria',
-        icon: '📚',
-        streak: 14,
-        color: '#F59E0B',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),
-      },
-      {
-        id: '3',
-        name: 'Tiempo sin pantalla',
-        icon: '🌿',
-        streak: 6,
-        color: '#06B6D4',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.35),
-      },
-    ],
-    family: [
-      {
-        id: '1',
-        name: 'Cena familiar',
-        icon: '🍽️',
-        streak: 21,
-        color: '#F97316',
-        completedDays: Array.from({ length: 35 }, (_, i) => i % 7 < 5),
-      },
-      {
-        id: '2',
-        name: 'Tiempo sin pantallas',
-        icon: '📵',
-        streak: 8,
-        color: '#EC4899',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),
-      },
-      {
-        id: '3',
-        name: 'Actividad física',
-        icon: '🏃',
-        streak: 5,
-        color: '#10B981',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.4),
-      },
-    ],
-    other: [
-      {
-        id: '1',
-        name: 'Meditación',
-        icon: '🧘',
-        streak: 15,
-        color: '#8B5CF6',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),
-      },
-      {
-        id: '2',
-        name: 'Ejercicio',
-        icon: '💪',
-        streak: 7,
-        color: '#06B6D4',
-        completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),
-      },
-    ],
-  };
-  return habitsByContext[contextType] || habitsByContext.other;
+// ── Weekly data: sin endpoint de historial, se reporta honestamente ──────────
+function generateWeeklyData(): WeeklyData[] {
+  const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  return days.map((day) => ({ day, progreso: 0, objetivo: 100 }));
 }
 
-function generateWeeklyData() {
-  const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  return days.map((day) => ({
-    day,
-    progreso: Math.round(40 + Math.random() * 55),
-    objetivo: 80,
-  }));
-}
+const CATEGORY_ICONS: Record<string, string> = {
+  Lectura: '📚',
+  Salud: '💪',
+  Bienestar: '🧘',
+  Productividad: '🎯',
+  Social: '👨‍👩‍👧',
+  Otros: '🌱',
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  Lectura: '#F59E0B',
+  Salud: '#10B981',
+  Bienestar: '#8B5CF6',
+  Productividad: '#3B82F6',
+  Social: '#EC4899',
+  Otros: '#06B6D4',
+};
 
 // ── Heatmap Cell ───────────────────────────────────────────────────────────────
 function HeatmapCell({ active, color, delay }: { active: boolean; color: string; delay: number }) {
@@ -235,8 +139,45 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
   const { config } = useContextTheme();
   const [activeTab, setActiveTab] = useState<'habits' | 'chart'>('habits');
   const [celebrationHabit, setCelebrationHabit] = useState<string | null>(null);
+  const [fetchedHabits, setFetchedHabits] = useState<HabitEntry[] | null>(null);
 
-  const displayHabits = habits || generateDemoHabits(config.type);
+  // Sin props: datos reales de /api/simulator/habits. La API solo expone
+  // claimed_today/last_claimed_at — no hay historial de 35 días ni racha,
+  // así que el heatmap marca únicamente el día de hoy si fue completado.
+  useEffect(() => {
+    if (habits) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/simulator/habits');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data?.habits) ? data.habits : [];
+        const mapped: HabitEntry[] = list.map((h: any) => {
+          const category = h.category || 'Otros';
+          const completedDays = Array.from({ length: HEATMAP_DAYS }, () => false);
+          if (h.claimed_today) completedDays[HEATMAP_DAYS - 1] = true;
+          return {
+            id: String(h.id),
+            name: h.name || 'Hábito',
+            icon: CATEGORY_ICONS[category] ?? '🌱',
+            streak: 0,
+            color: CATEGORY_COLORS[category] ?? config.option.palette.primary,
+            completedDays,
+          };
+        });
+        if (!cancelled) setFetchedHabits(mapped);
+      } catch {
+        /* sin datos: se muestra estado vacío honesto */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habits]);
+
+  const displayHabits = habits ?? fetchedHabits ?? [];
   const displayWeeklyData = weeklyData || generateWeeklyData();
 
   const handleHabitClick = (habitId: string, streak: number) => {
@@ -262,7 +203,9 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
               <Calendar className="w-5 h-5" style={{ color: config.option.palette.primary }} />
               {config.terminology.progressTitle}
             </h3>
-            <p className="text-slate-400 text-xs mt-0.5">Últimos 35 días de constancia</p>
+            <p className="text-slate-400 text-xs mt-0.5">
+              Constancia diaria — se registra el día de hoy al completarlo
+            </p>
           </div>
           {/* Tab toggle */}
           <div className="flex items-center gap-1 bg-slate-800/80 rounded-xl p-1">
@@ -294,6 +237,12 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
             transition={{ duration: 0.25 }}
             className="px-6 pb-6 space-y-5"
           >
+            {displayHabits.length === 0 && (
+              <div className="text-center py-8 text-slate-500 text-sm">
+                Todavía no hay hábitos registrados. Creá el primero desde tu dashboard de
+                gamificación.
+              </div>
+            )}
             {displayHabits.map((habit, habitIndex) => {
               const isCelebrating = celebrationHabit === habit.id;
               return (
@@ -319,20 +268,29 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
                     </div>
                   </div>
 
-                  {/* Heatmap */}
-                  <div
-                    className="grid gap-1"
-                    style={{ gridTemplateColumns: 'repeat(35, minmax(0, 1fr))' }}
-                  >
-                    {habit.completedDays.map((active, dayIndex) => (
-                      <HeatmapCell
-                        key={dayIndex}
-                        active={active}
-                        color={habit.color}
-                        delay={habitIndex * 0.02 + dayIndex * 0.005}
-                      />
-                    ))}
-                  </div>
+                  {/* Heatmap: solo si hay historial real (días completados o racha).
+                      La API no expone historial de 35 días, así que sin datos
+                      se muestra un estado honesto en lugar de celdas vacías. */}
+                  {habit.streak > 0 || habit.completedDays.some(Boolean) ? (
+                    <div
+                      className="grid gap-1"
+                      style={{ gridTemplateColumns: 'repeat(35, minmax(0, 1fr))' }}
+                    >
+                      {habit.completedDays.map((active, dayIndex) => (
+                        <HeatmapCell
+                          key={dayIndex}
+                          active={active}
+                          color={habit.color}
+                          delay={habitIndex * 0.02 + dayIndex * 0.005}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      Sin historial de constancia todavía — completá el hábito hoy para empezar a
+                      registrar tu racha.
+                    </p>
+                  )}
 
                   {/* Celebration overlay */}
                   <AnimatePresence>

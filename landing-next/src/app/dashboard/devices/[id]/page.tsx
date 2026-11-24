@@ -37,7 +37,7 @@ interface DeviceMetrics {
   device_id: string;
   screen_time: number;
   app_usage: Record<string, number>;
-  last_updated: string;
+  last_updated: string | null;
 }
 
 interface BurnoutAlert {
@@ -133,7 +133,7 @@ export default function DeviceDetailPage() {
           device_id: device.device_id,
           screen_time: device.metadata.screen_time || 0,
           app_usage: device.metadata.app_usage || {},
-          last_updated: device.metadata.last_updated || new Date().toISOString(),
+          last_updated: device.metadata.last_updated || null,
         };
 
         console.log('[DeviceDetailPage] Updating metrics from REST API:', polledMetrics);
@@ -342,25 +342,25 @@ export default function DeviceDetailPage() {
           {status === 'connected' && (
             <>
               <span className="h-3 w-3 rounded-full bg-green-500 animate-pulse"></span>
-              <span className="text-sm text-green-600 font-medium">🟢 Conectado</span>
+              <span className="text-sm text-green-400 font-medium">🟢 Conectado</span>
             </>
           )}
           {status === 'disconnected' && !isPollingMode && (
             <>
               <span className="h-3 w-3 rounded-full bg-red-500"></span>
-              <span className="text-sm text-red-600 font-medium">🔴 Desconectado</span>
+              <span className="text-sm text-red-400 font-medium">🔴 Desconectado</span>
             </>
           )}
           {status === 'reconnecting' && (
             <>
               <span className="h-3 w-3 rounded-full bg-yellow-500 animate-pulse"></span>
-              <span className="text-sm text-yellow-600 font-medium">🟡 Reconectando...</span>
+              <span className="text-sm text-amber-400 font-medium">🟡 Reconectando...</span>
             </>
           )}
           {isPollingMode && (
             <>
               <span className="h-3 w-3 rounded-full bg-orange-500 animate-pulse"></span>
-              <span className="text-sm text-orange-600 font-medium">🟠 Modo sin conexión</span>
+              <span className="text-sm text-orange-400 font-medium">🟠 Modo sin conexión</span>
             </>
           )}
         </div>
@@ -368,9 +368,9 @@ export default function DeviceDetailPage() {
 
       {/* Polling mode warning banner - Task 13 */}
       {isPollingMode && (
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+        <div className="bg-orange-500/10 border border-orange-500/30 rounded-lg p-4">
           <div className="flex items-start gap-3">
-            <div className="text-orange-600 mt-0.5">
+            <div className="text-orange-400 mt-0.5">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
@@ -381,10 +381,10 @@ export default function DeviceDetailPage() {
               </svg>
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-medium text-orange-800">
+              <h3 className="text-sm font-medium text-orange-300">
                 Modo sin conexión — datos se actualizan cada 30s
               </h3>
-              <p className="text-sm text-orange-700 mt-1">
+              <p className="text-sm text-orange-200/80 mt-1">
                 La conexión en tiempo real no está disponible. Los datos se actualizan
                 automáticamente cada 30 segundos desde el servidor. Estamos intentando reconectar en
                 segundo plano.
@@ -422,7 +422,7 @@ export default function DeviceDetailPage() {
                         Confianza: {(lastSentiment.confidence * 100).toFixed(0)}%
                       </p>
                       <p
-                        className={`text-xs font-medium ${lastSentiment.child_safe ? 'text-green-600' : 'text-red-600'}`}
+                        className={`text-xs font-medium ${lastSentiment.child_safe ? 'text-green-400' : 'text-red-400'}`}
                       >
                         {lastSentiment.child_safe ? '✓ Seguro para menores' : '⚠ Revisar contenido'}
                       </p>
@@ -461,8 +461,11 @@ export default function DeviceDetailPage() {
               {metrics.screen_time} <span className="text-xl text-slate-400">minutos</span>
             </div>
             <p className="text-sm text-slate-400 mt-2">
-              Última actualización: {new Date(metrics.last_updated).toLocaleTimeString('es-AR')}
-              {isPollingMode && <span className="ml-2 text-orange-600">(vía polling)</span>}
+              Última actualización:{' '}
+              {metrics.last_updated
+                ? new Date(metrics.last_updated).toLocaleTimeString('es-AR')
+                : 'sin datos'}
+              {isPollingMode && <span className="ml-2 text-orange-400">(vía polling)</span>}
             </p>
           </div>
 
@@ -483,7 +486,7 @@ export default function DeviceDetailPage() {
         </div>
       ) : (
         <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-12 text-center">
-          <div className="text-gray-400 mb-4">
+          <div className="text-slate-400 mb-4">
             <svg
               className="h-16 w-16 mx-auto"
               fill="none"
@@ -509,9 +512,9 @@ export default function DeviceDetailPage() {
 
       {/* WebSocket disconnected info (only when not in polling mode) */}
       {status === 'disconnected' && !isPollingMode && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4">
           <div className="flex items-start gap-3">
-            <div className="text-yellow-600 mt-0.5">
+            <div className="text-amber-400 mt-0.5">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
@@ -522,8 +525,8 @@ export default function DeviceDetailPage() {
               </svg>
             </div>
             <div>
-              <h3 className="text-sm font-medium text-yellow-800">Sin conexión en tiempo real</h3>
-              <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="text-sm font-medium text-amber-300">Sin conexión en tiempo real</h3>
+              <p className="text-sm text-amber-200/80 mt-1">
                 La conexión WebSocket está inactiva. Intentando reconectar automáticamente...
               </p>
             </div>

@@ -129,18 +129,12 @@ function buildChatMessages(message: string, context?: { page?: string }) {
       /* noop */
     }
   }
-  const userContent = context?.page
-    ? `${message} (página actual: ${context.page})`
-    : message;
+  const userContent = context?.page ? `${message} (página actual: ${context.page})` : message;
   const history = loadAvatarMemory()
     .turns.slice(-8)
     .map((t) => ({ role: t.role, content: t.content }));
   const system = SYSTEM_PROMPT + memoryContext(loadAvatarMemory());
-  return [
-    { role: 'system', content: system },
-    ...history,
-    { role: 'user', content: userContent },
-  ];
+  return [{ role: 'system', content: system }, ...history, { role: 'user', content: userContent }];
 }
 
 export async function sendAvatarChat(
@@ -303,9 +297,7 @@ export async function synthesizeAvatarSpeech(
     if (!res.ok) return null;
     const data = await res.json();
     if (!data?.audio_base64) return null;
-    const bytes = Uint8Array.from(atob(data.audio_base64), (c) =>
-      c.charCodeAt(0)
-    );
+    const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
     const blob = new Blob([bytes], {
       type: data.content_type || 'audio/wav',
     });
@@ -324,9 +316,7 @@ const HAPPY_RE = /genial|excelente|buen[ií]simo|feliz|qu[eé] bueno|me alegro|g
 const SAD_RE = /triste|lamento|perd[oó]n|error|problema|no pude|fall[oó]/i;
 const SURPRISED_RE = /sorpresa|no puede ser|en serio|impresionante|inolvidable|wow/i;
 
-export function detectAvatarEmotion(
-  text: string
-): 'happy' | 'sad' | 'surprised' | 'thinking' {
+export function detectAvatarEmotion(text: string): 'happy' | 'sad' | 'surprised' | 'thinking' {
   if (SURPRISED_RE.test(text)) return 'surprised';
   if (SAD_RE.test(text)) return 'sad';
   if (HAPPY_RE.test(text)) return 'happy';

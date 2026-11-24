@@ -46,116 +46,61 @@ export default function RewardNotificationSystem({
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  // Simulate real-time notifications (in production, this would use WebSocket or Server-Sent Events)
+  // Datos reales: mensajes familiares sin leer y recompensas pendientes de
+  // /api/simulator/*. Sin endpoint de eventos en tiempo real, se hace un
+  // único fetch al montar (no se fabrican notificaciones).
   useEffect(() => {
-    const mockNotifications: Notification[] = [
-      {
-        id: '1',
-        type: 'xp_gain',
-        title: '¡XP Ganado!',
-        message: 'Has completado el desafío de tiempo de pantalla',
-        amount: 50,
-        icon: '⭐',
-        timestamp: new Date(Date.now() - 5 * 60 * 1000),
-      },
-      {
-        id: '2',
-        type: 'coin_reward',
-        title: 'GuardTokens Recibidos',
-        message: 'Recompensa por comportamiento positivo',
-        amount: 10,
-        icon: '🪙',
-        timestamp: new Date(Date.now() - 15 * 60 * 1000),
-      },
-      {
-        id: '3',
-        type: 'level_up',
-        title: '¡Nivel Subido!',
-        message: 'Tu familia ha alcanzado el nivel 5',
-        icon: '🎉',
-        timestamp: new Date(Date.now() - 30 * 60 * 1000),
-      },
-    ];
+    let cancelled = false;
+    (async () => {
+      const [messagesRes, rewardsRes] = await Promise.all([
+        fetch('/api/simulator/messages').catch(() => null),
+        fetch('/api/simulator/rewards').catch(() => null),
+      ]);
+      if (cancelled) return;
 
-    setNotifications(mockNotifications);
-    setUnreadCount(mockNotifications.length);
+      const real: Notification[] = [];
 
-    // Simulate real-time updates
-    const interval = setInterval(() => {
-      if (Math.random() > 0.7) {
-        const newNotification = generateRandomNotification();
-        addNotification(newNotification);
+      if (messagesRes?.ok) {
+        const data = await messagesRes.json().catch(() => null);
+        const messages = Array.isArray(data?.messages) ? data.messages : [];
+        for (const m of messages.filter((x: any) => !x.claimed).slice(0, 10)) {
+          real.push({
+            id: `msg-${m.id}`,
+            type: m.coin_bonus ? 'coin_reward' : 'achievement_milestone',
+            title: m.title || 'Mensaje familiar',
+            message: m.text || '',
+            amount: m.coin_bonus || undefined,
+            icon: m.badge || '💬',
+            timestamp: m.created_at ? new Date(m.created_at) : new Date(),
+            read: false,
+          });
+        }
       }
-    }, 30000); // Check every 30 seconds
 
-    return () => clearInterval(interval);
-  }, [userId, deviceId]);
+      if (rewardsRes?.ok) {
+        const data = await rewardsRes.json().catch(() => null);
+        const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
+        for (const r of rewards.filter((x: any) => x.status === 'pending').slice(0, 5)) {
+          real.push({
+            id: `reward-${r.id}`,
+            type: 'reward_approved',
+            title: 'Recompensa pendiente',
+            message: r.title || 'Hay una recompensa esperando aprobación',
+            icon: '🎁',
+            timestamp: new Date(),
+            read: false,
+          });
+        }
+      }
 
-  const generateRandomNotification = (): Notification => {
-    const types: Notification['type'][] = [
-      'xp_gain',
-      'coin_reward',
-      'challenge_complete',
-      'medal_unlock',
-    ];
-    const type = types[Math.floor(Math.random() * types.length)];
-
-    const baseNotification = {
-      id: `notif-${Date.now()}`,
-      timestamp: new Date(),
+      real.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+      setNotifications(real);
+      setUnreadCount(real.length);
+    })();
+    return () => {
+      cancelled = true;
     };
-
-    switch (type) {
-      case 'xp_gain':
-        return {
-          ...baseNotification,
-          type: 'xp_gain',
-          title: '¡XP Ganado!',
-          message: 'Has respetado el tiempo de pantalla hoy',
-          amount: Math.floor(Math.random() * 30) + 10,
-          icon: '⭐',
-        };
-      case 'coin_reward':
-        return {
-          ...baseNotification,
-          type: 'coin_reward',
-          title: 'GuardTokens Recibidos',
-          message: 'Recompensa por cumplir con el toque de queda',
-          amount: Math.floor(Math.random() * 15) + 5,
-          icon: '🪙',
-        };
-      case 'challenge_complete':
-        return {
-          ...baseNotification,
-          type: 'challenge_complete',
-          title: '¡Desafío Completado!',
-          message: 'Has completado el desafío familiar',
-          icon: '🏆',
-        };
-      case 'medal_unlock':
-        return {
-          ...baseNotification,
-          type: 'medal_unlock',
-          title: '¡Medalla Desbloqueada!',
-          message: 'Has desbloqueado una nueva medalla de logro',
-          icon: '🎖️',
-        };
-      default:
-        return baseNotification as any;
-    }
-  };
-
-  const addNotification = useCallback((notification: Notification) => {
-    setNotifications((prev) => [notification, ...prev]);
-    setUnreadCount((prev) => prev + 1);
-
-    // Play sound effect (optional)
-    if (typeof Audio !== 'undefined') {
-      const audio = new Audio('/sounds/notification.mp3');
-      audio.volume = 0.3;
-      audio.play().catch(() => {}); // Ignore autoplay errors
-    }
-  }, []);
+  }, [userId, deviceId]);
 
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));

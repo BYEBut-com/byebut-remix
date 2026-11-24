@@ -333,15 +333,15 @@ export default function BillingContent() {
 
         {/* Current Plan Alert */}
         {!subscriptionLoading && subscriptionStatus && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8 flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-blue-600" />
+          <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-8 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-blue-400" />
             <div>
-              <p className="font-medium text-blue-900">
+              <p className="font-medium text-blue-200">
                 Plan actual: {currentPlan?.name || 'Free'}
                 {subscriptionStatus.trialStatus?.isActive &&
                   ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
               </p>
-              <p className="text-sm text-blue-700">
+              <p className="text-sm text-blue-300/80">
                 {subscriptionStatus.deviceCount} dispositivo
                 {subscriptionStatus.deviceCount !== 1 ? 's' : ''} registrado
                 {subscriptionStatus.deviceCount !== 1 ? 's' : ''}
@@ -443,7 +443,7 @@ export default function BillingContent() {
               </div>
             </div>
           ) : (
-            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+            <div className="border-2 border-dashed border-white/[0.15] rounded-lg p-8 text-center">
               <CreditCard className="w-12 h-12 text-slate-400 mx-auto mb-4" />
               <p className="text-slate-400 mb-2">Todavía no tenés una tarjeta registrada</p>
               <p className="text-xs text-slate-500 mb-4">

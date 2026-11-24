@@ -3,19 +3,12 @@
 import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ScreenTimeData {
   todayMinutes: number;
   weeklyAverageMinutes: number;
-  limitMinutes: number;
 }
-
-// Mock data fallback when API fails
-const MOCK_DATA: ScreenTimeData = {
-  todayMinutes: 145,
-  weeklyAverageMinutes: 168,
-  limitMinutes: 240,
-};
 
 function formatTime(m: number): string {
   const h = Math.floor(m / 60);
@@ -25,74 +18,97 @@ function formatTime(m: number): string {
   return `${h}h ${min}m`;
 }
 
-export function ScreenTimeWidget({ accountId }: { accountId?: string }) {
+/**
+ * ScreenTimeWidget - tiempo de pantalla real del usuario.
+ *
+ * Fuente: GET /api/dashboard/stats → screen_time_logs (user_id, date, minutes).
+ * No hay "límite diario" configurado a nivel cuenta todavía — la barra muestra
+ * el uso de hoy vs el promedio semanal como referencia, sin inventar un tope.
+ * Sin datos o sin sesión → estado vacío honesto.
+ */
+export function ScreenTimeWidget(_props: { accountId?: string }) {
   const [data, setData] = useState<ScreenTimeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const { session } = useAuth();
+  const accessToken = session?.access_token;
 
+  // /api/dashboard/stats es user-scoped (requireAuth) — no necesita account_id.
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!apiUrl || !accountId) {
+    if (!apiUrl || !accessToken) {
       setLoading(false);
       setError(true);
       return;
     }
-    fetch(`${apiUrl}/api/dashboard/stats?account_id=${accountId}`)
+    fetch(`${apiUrl}/api/dashboard/stats`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
       .then((r) => {
         if (!r.ok) throw new Error('API error');
         return r.json();
       })
       .then((d) => {
-        if (d?.screenTime) {
+        if (
+          d?.screenTime &&
+          typeof d.screenTime.todayMinutes === 'number' &&
+          typeof d.screenTime.weeklyAverageMinutes === 'number'
+        ) {
           setData({
-            todayMinutes: d.screenTime.todayMinutes ?? 0,
-            weeklyAverageMinutes: d.screenTime.weeklyAverageMinutes ?? 0,
-            limitMinutes: 240,
+            todayMinutes: d.screenTime.todayMinutes,
+            weeklyAverageMinutes: d.screenTime.weeklyAverageMinutes,
           });
+          setError(false);
         } else {
           setError(true);
-          setData(MOCK_DATA);
         }
       })
       .catch((err) => {
         console.error('[ScreenTimeWidget] Error fetching data:', err);
         setError(true);
-        setData(MOCK_DATA); // Fallback to mock data
       })
       .finally(() => setLoading(false));
-  }, [accountId]);
+  }, [accessToken]);
 
   if (loading) return <Skeleton className="h-24 w-full" />;
 
-  const today = data?.todayMinutes ?? 0;
-  const limit = data?.limitMinutes ?? 240;
-  const pct = Math.min(100, Math.round((today / limit) * 100));
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[80px] text-center gap-2">
+        <AlertCircle className="h-8 w-8 text-slate-500" />
+        <p className="text-sm text-slate-400">
+          {accessToken
+            ? 'Tiempo de pantalla no disponible.'
+            : 'Iniciá sesión para ver tu tiempo de pantalla.'}
+        </p>
+      </div>
+    );
+  }
+
+  const today = data.todayMinutes;
+  const avg = data.weeklyAverageMinutes;
+  // Barra comparativa: hoy vs promedio semanal (100% = igual al promedio).
+  const pct = avg > 0 ? Math.min(100, Math.round((today / avg) * 100)) : today > 0 ? 100 : 0;
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">
-          <AlertCircle className="w-3 h-3" />
-          <span>[DEMO] Datos ilustrativos; sin conexión al backend.</span>
-        </div>
-      )}
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-3xl font-bold text-[#0D1117]">{formatTime(today)}</p>
-          <p className="text-xs text-[#6B7280]">Tiempo de pantalla hoy</p>
+          <p className="text-3xl font-bold text-white">{formatTime(today)}</p>
+          <p className="text-xs text-slate-400">Tiempo de pantalla hoy</p>
         </div>
         <div className="text-right">
-          <p className="text-sm font-medium text-[#6B7280]">Límite</p>
-          <p className="text-sm font-semibold text-[#0D1117]">{formatTime(limit)}</p>
+          <p className="text-sm font-medium text-slate-400">Promedio semanal</p>
+          <p className="text-sm font-semibold text-slate-200">{formatTime(avg)}/día</p>
         </div>
       </div>
       <div>
-        <div className="flex justify-between text-xs text-[#6B7280] mb-1">
-          <span>Usado</span>
+        <div className="flex justify-between text-xs text-slate-400 mb-1">
+          <span>Hoy vs promedio</span>
           <span>{pct}%</span>
         </div>
         <div
-          className="h-2 rounded-full bg-[#E2E8F0]"
+          className="h-2 rounded-full bg-white/[0.08]"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
@@ -100,20 +116,16 @@ export function ScreenTimeWidget({ accountId }: { accountId?: string }) {
         >
           <div
             className={`h-full rounded-full transition-all ${
-              pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-[#C9A227]' : 'bg-[#1A5F1A]'
+              pct >= 150 ? 'bg-red-500' : pct >= 110 ? 'bg-amber-400' : 'bg-emerald-500'
             }`}
-            style={{ width: `${pct}%` }}
+            style={{ width: `${Math.min(pct, 100)}%` }}
           />
         </div>
       </div>
-      {data && (
-        <p className="text-xs text-[#6B7280]">
-          Promedio semanal:{' '}
-          <span className="font-medium text-[#0D1117]">
-            {formatTime(data.weeklyAverageMinutes)}
-          </span>
-        </p>
-      )}
+      <p className="text-xs text-slate-400">
+        Promedio diario (7 días):{' '}
+        <span className="font-medium text-slate-200">{formatTime(avg)}</span>
+      </p>
     </div>
   );
 }

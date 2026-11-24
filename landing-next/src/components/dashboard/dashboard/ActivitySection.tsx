@@ -107,7 +107,9 @@ export default function ActivitySection({
             </div>
             <div>
               <div className="text-base font-bold text-white">
-                {latestDecision?.confidence ? Math.round(latestDecision.confidence * 100) : 95}%
+                {latestDecision?.confidence != null
+                  ? `${Math.round(latestDecision.confidence * 100)}%`
+                  : '—'}
               </div>
               <div className="text-[11px] text-slate-400">Precisión</div>
             </div>

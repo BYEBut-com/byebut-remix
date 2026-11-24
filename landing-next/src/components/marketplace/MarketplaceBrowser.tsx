@@ -277,6 +277,10 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
   // ── Purchase flow ────────────────────────────────────────────────────────
 
   const handleConfirmPurchase = async (nft: MarketplaceNFT) => {
+    // Los listados demo (IDs demo-*) no existen en el backend: no se puede
+    // comprar ni descontar balance de forma real.
+    if (isDemo) return;
+
     const buyer = memberId ?? 'unknown';
     await purchaseNFT(nft.id, buyer);
 
@@ -315,7 +319,10 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
           role="status"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Showing demo listings — marketplace API is not yet connected.</span>
+          <span>
+            Showing demo listings — marketplace API is not yet connected. Purchases are disabled
+            for demo items.
+          </span>
         </div>
       )}
 
@@ -439,7 +446,7 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
                   const full = listings.find((l) => l.id === nft.id);
                   if (full) setSelectedNFT(full);
                 }}
-                disabled={!memberId || !listing.is_tradeable}
+                disabled={!memberId || !listing.is_tradeable || isDemo}
               />
             );
           })}

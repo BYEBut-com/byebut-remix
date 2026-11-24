@@ -83,11 +83,11 @@ export default function PredictionsDashboardPage() {
 
   if (error) {
     return (
-      <div className="m-6 rounded-2xl p-8 border border-red-200 bg-red-50 flex flex-col items-center gap-4">
+      <div className="m-6 rounded-2xl p-8 border border-red-500/30 bg-red-500/10 flex flex-col items-center gap-4">
         <AlertCircle className="w-12 h-12 text-red-400" />
         <div className="text-center">
-          <h2 className="text-red-800 font-bold text-lg">Error al cargar métricas de predicción</h2>
-          <p className="text-red-600 text-sm mt-2">{error}</p>
+          <h2 className="text-red-300 font-bold text-lg">Error al cargar métricas de predicción</h2>
+          <p className="text-red-300/80 text-sm mt-2">{error}</p>
         </div>
         <button
           onClick={() => refetch()}

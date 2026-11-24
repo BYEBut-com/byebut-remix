@@ -31,8 +31,22 @@ export interface ForgeSpec {
 const STORAGE_KEY = 'byebut:avatar3d:forge';
 
 const NAMES = [
-  'Byte', 'Nyx', 'Vex', 'Kip', 'Zed', 'Momo', 'Juno', 'Pip',
-  'Lux', 'Neo', 'Ivy', 'Sol', 'Ash', 'Rue', 'Bo', 'Fen',
+  'Byte',
+  'Nyx',
+  'Vex',
+  'Kip',
+  'Zed',
+  'Momo',
+  'Juno',
+  'Pip',
+  'Lux',
+  'Neo',
+  'Ivy',
+  'Sol',
+  'Ash',
+  'Rue',
+  'Bo',
+  'Fen',
 ];
 
 // PRNG determinista (mulberry32) — mismo seed, misma secuencia.
@@ -61,8 +75,7 @@ function hsl(h: number, s: number, l: number): number {
   const ln = l / 100;
   const k = (n: number) => (n + h / 30) % 12;
   const a = sn * Math.min(ln, 1 - ln);
-  const f = (n: number) =>
-    ln - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const f = (n: number) => ln - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
   const to = (v: number) =>
     Math.round(255 * v)
       .toString(16)
@@ -71,8 +84,7 @@ function hsl(h: number, s: number, l: number): number {
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
-const range = (rng: () => number, min: number, max: number) =>
-  min + rng() * (max - min);
+const range = (rng: () => number, min: number, max: number) => min + rng() * (max - min);
 
 /** Spec del host del casino: paleta vino/dorado/rojo + voz enérgica. */
 export const CASINO_HOST_SPEC: ForgeSpec = {

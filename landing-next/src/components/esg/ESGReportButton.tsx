@@ -65,22 +65,9 @@ function getPeriodLabel(period: 'monthly' | 'quarterly' | 'annual'): string {
   }
 }
 
-const DEFAULT_MINERS: ESGMinerData[] = [
-  {
-    tokenId: '7721',
-    name: 'Family Wellness Miner #7721',
-    rarity: 'Premium',
-    co2Kg: 45.8,
-    dailyYieldUSD: 0.24,
-    totalEarnedUSD: 18.5,
-    certificationLevel: 'Gold',
-    status: 'active',
-  },
-];
-
 export function ESGReportButton({
   companyName = 'Mi Organización',
-  miners = DEFAULT_MINERS,
+  miners = [],
   totalCO2AvoidedKg,
   totalEnergySavedKWh,
   totalYieldEarnedUSD,
@@ -90,9 +77,15 @@ export function ESGReportButton({
   const [reportData, setReportData] = useState<ESGReportData | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
 
+  const hasData = miners.length > 0 || typeof totalCO2AvoidedKg === 'number';
+
   const totalCO2 = totalCO2AvoidedKg ?? miners.reduce((sum, m) => sum + m.co2Kg, 0);
-  const totalEnergy = totalEnergySavedKWh ?? totalCO2 * 2.22;
-  const totalYield = totalYieldEarnedUSD ?? miners.reduce((sum, m) => sum + m.totalEarnedUSD, 0);
+  const totalEnergy = totalEnergySavedKWh ?? null;
+  const totalYield =
+    totalYieldEarnedUSD ??
+    (miners.some((m) => m.totalEarnedUSD !== null)
+      ? miners.reduce((sum, m) => sum + (m.totalEarnedUSD ?? 0), 0)
+      : null);
 
   const prepareReport = async () => {
     setIsPreparing(true);
@@ -122,8 +115,8 @@ export function ESGReportButton({
         generatedAt,
         totalCO2AvoidedKg: totalCO2,
         totalEnergySavedKWh: totalEnergy,
-        equivalentTreesPlanted: totalCO2 / 21,
-        totalMiners: miners.length,
+        equivalentTreesPlanted: null,
+        totalMiners: miners.length > 0 ? miners.length : null,
         totalYieldEarnedUSD: totalYield,
         miners,
         reportHash: reportHash.slice(0, 64),
@@ -135,6 +128,21 @@ export function ESGReportButton({
   };
 
   const fileName = `ByeBut-ESG-${companyName.replace(/\s+/g, '-')}-${getPeriodLabel(period).replace(/\s+/g, '-')}.pdf`;
+
+  // Sin datos reales no se genera un certificado con ceros.
+  if (!hasData) {
+    return (
+      <button
+        className={`esg-btn esg-btn--default ${className}`}
+        disabled
+        id="esg-report-no-data-btn"
+        title="No hay datos de impacto para reportar"
+      >
+        <FileDown size={16} />
+        <span>Sin datos para reportar</span>
+      </button>
+    );
+  }
 
   // Estado: listo para descargar
   if (reportData) {

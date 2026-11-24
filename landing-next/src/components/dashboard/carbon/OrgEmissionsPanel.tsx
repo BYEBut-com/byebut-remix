@@ -145,7 +145,8 @@ const GRID_CATEGORIES = new Set(['grid_electricity', 'cloud_compute']);
 
 function formatCo2e(kg: number): string {
   if (!Number.isFinite(kg)) return '—';
-  if (Math.abs(kg) >= 1000) return `${(kg / 1000).toLocaleString('es-AR', { maximumFractionDigits: 3 })} t CO₂e`;
+  if (Math.abs(kg) >= 1000)
+    return `${(kg / 1000).toLocaleString('es-AR', { maximumFractionDigits: 3 })} t CO₂e`;
   return `${kg.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg CO₂e`;
 }
 
@@ -165,9 +166,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (json as { message?: string; error?: string }).message
-      || (json as { error?: string }).error
-      || `HTTP ${res.status}`;
+    const msg =
+      (json as { message?: string; error?: string }).message ||
+      (json as { error?: string }).error ||
+      `HTTP ${res.status}`;
     throw new ApiError(msg, res.status);
   }
   return json as T;
@@ -453,7 +455,10 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
         return;
       }
 
-      const header = lines[0].toLowerCase().split(/[;,]/).map((h) => h.trim());
+      const header = lines[0]
+        .toLowerCase()
+        .split(/[;,]/)
+        .map((h) => h.trim());
       const col = (names: string[]) => header.findIndex((h) => names.includes(h));
       const iDate = col(['fecha', 'date', 'activity_date']);
       const iScope = col(['scope']);
@@ -463,9 +468,7 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
       const iSource = col(['fuente', 'source']);
       const iNotes = col(['notas', 'notes']);
       if (iDate < 0 || iScope < 0 || iCat < 0 || iVal < 0) {
-        setImportError(
-          'Encabezado inválido. Columnas requeridas: fecha, scope, categoria, valor.'
-        );
+        setImportError('Encabezado inválido. Columnas requeridas: fecha, scope, categoria, valor.');
         return;
       }
 
@@ -557,7 +560,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
         volume_mwh: volume,
       };
       if (eacForm.serial_number.trim()) body.serial_number = eacForm.serial_number.trim();
-      if (eacForm.generation_source.trim()) body.generation_source = eacForm.generation_source.trim();
+      if (eacForm.generation_source.trim())
+        body.generation_source = eacForm.generation_source.trim();
       if (eacForm.country.trim()) body.country = eacForm.country.trim();
       if (eacForm.vintage_year.trim()) body.vintage_year = Number(eacForm.vintage_year);
       if (eacForm.valid_from) body.valid_from = eacForm.valid_from;
@@ -649,7 +653,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                 Inventario de emisiones de la organización
               </CardTitle>
               <CardDescription>
-                Actividades declaradas (Scope 1/2/3), certificados de energía renovable y reporte ESRS E1 — últimos 12 meses
+                Actividades declaradas (Scope 1/2/3), certificados de energía renovable y reporte
+                ESRS E1 — últimos 12 meses
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -689,7 +694,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
           {/* Selector de período: aplica al resumen, al export ESRS y a la atestación */}
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className={labelCls} htmlFor="esrs-start">Desde</label>
+              <label className={labelCls} htmlFor="esrs-start">
+                Desde
+              </label>
               <Input
                 id="esrs-start"
                 type="date"
@@ -699,7 +706,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="esrs-end">Hasta</label>
+              <label className={labelCls} htmlFor="esrs-end">
+                Hasta
+              </label>
               <Input
                 id="esrs-end"
                 type="date"
@@ -711,8 +720,10 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             {report && (
               <p className="text-xs text-slate-400 pb-2">
                 {report.members_instrumented}{' '}
-                {report.members_instrumented === 1 ? 'miembro instrumentado' : 'miembros instrumentados'} ·{' '}
-                Retiros: {report.mitigation.credits_retired_tCO2e.toFixed(2)} t CO₂e
+                {report.members_instrumented === 1
+                  ? 'miembro instrumentado'
+                  : 'miembros instrumentados'}{' '}
+                · Retiros: {report.mitigation.credits_retired_tCO2e.toFixed(2)} t CO₂e
               </p>
             )}
           </div>
@@ -730,15 +741,18 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                 Inventario atestado — {attestResult.gross_total_kg_co2e.toFixed(1)} kg CO₂e
               </p>
               <p className="text-xs text-slate-400 break-all">
-                Hash SHA-256: <span className="font-mono text-slate-300">{attestResult.attestation_hash}</span>
+                Hash SHA-256:{' '}
+                <span className="font-mono text-slate-300">{attestResult.attestation_hash}</span>
               </p>
               {attestResult.anchored_tx_hash && (
                 <p className="text-xs text-slate-400 break-all">
-                  Anclado en L1 (tx): <span className="font-mono text-slate-300">{attestResult.anchored_tx_hash}</span>
+                  Anclado en L1 (tx):{' '}
+                  <span className="font-mono text-slate-300">{attestResult.anchored_tx_hash}</span>
                 </p>
               )}
               <p className="text-xs text-amber-300/80">
-                Atestación propia (self-attestation) — no equivale a verificación acreditada ISO 14065.
+                Atestación propia (self-attestation) — no equivale a verificación acreditada ISO
+                14065.
               </p>
             </div>
           )}
@@ -754,7 +768,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
                 <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_1.badge}`}>
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_1.badge}`}
+                  >
                     {SCOPE_META.scope_1.label}
                   </span>
                   {!report.scopes_gross_tCO2e.scope_1.covered && (
@@ -769,7 +785,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               </div>
               <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
                 <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_2.badge}`}>
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_2.badge}`}
+                  >
                     {SCOPE_META.scope_2.label}
                   </span>
                   {!report.scopes_gross_tCO2e.scope_2.covered && (
@@ -777,21 +795,29 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   )}
                 </div>
                 <p className="text-2xl font-bold text-white mt-2">
-                  {(report.scopes_gross_tCO2e.scope_2.market_based_tCO2e ?? report.scopes_gross_tCO2e.scope_2.location_based_tCO2e).toFixed(3)}
+                  {(
+                    report.scopes_gross_tCO2e.scope_2.market_based_tCO2e ??
+                    report.scopes_gross_tCO2e.scope_2.location_based_tCO2e
+                  ).toFixed(3)}
                   <span className="text-sm font-medium text-slate-400 ml-1">t CO₂e</span>
                 </p>
                 <p className="text-[11px] text-slate-500 mt-1">
                   {report.scopes_gross_tCO2e.scope_2.market_based_tCO2e != null
                     ? 'Market-based (ajustado por EACs)'
-                    : 'Location-based'} · red {report.scopes_gross_tCO2e.scope_2.grid_region}
+                    : 'Location-based'}{' '}
+                  · red {report.scopes_gross_tCO2e.scope_2.grid_region}
                 </p>
                 {report.scopes_gross_tCO2e.scope_2.note && (
-                  <p className="text-[10px] text-amber-400/80 mt-1">{report.scopes_gross_tCO2e.scope_2.note}</p>
+                  <p className="text-[10px] text-amber-400/80 mt-1">
+                    {report.scopes_gross_tCO2e.scope_2.note}
+                  </p>
                 )}
               </div>
               <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4">
                 <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_3.badge}`}>
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${SCOPE_META.scope_3.badge}`}
+                  >
                     {SCOPE_META.scope_3.label}
                   </span>
                   {!report.scopes_gross_tCO2e.scope_3.covered && (
@@ -821,7 +847,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   <span className="text-xs font-medium text-slate-400 ml-1">t CO₂e</span>
                 </p>
                 <p className="text-[10px] text-slate-500 mt-1 leading-snug">
-                  {report.scopes_avoided.note || 'Reducción medida por dispositivos, no inventario gross.'}
+                  {report.scopes_avoided.note ||
+                    'Reducción medida por dispositivos, no inventario gross.'}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-3">
@@ -833,7 +860,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   <span className="text-xs font-medium text-slate-400 ml-1">t CO₂e retirados</span>
                 </p>
                 <p className="text-[10px] text-slate-500 mt-1">
-                  Créditos ganados en el período: {report.mitigation.earned_credits_period.toLocaleString('es-AR')}
+                  Créditos ganados en el período:{' '}
+                  {report.mitigation.earned_credits_period.toLocaleString('es-AR')}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-3">
@@ -852,12 +880,18 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   <>
                     <p className="text-lg font-bold text-white mt-1">
                       {(forecast.trend_kg_per_month ?? 0) >= 0 ? '+' : ''}
-                      {((forecast.trend_kg_per_month ?? 0) / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 })}
+                      {((forecast.trend_kg_per_month ?? 0) / 1000).toLocaleString('es-AR', {
+                        maximumFractionDigits: 2,
+                      })}
                       <span className="text-xs font-medium text-slate-400 ml-1">t CO₂e/mes</span>
                     </p>
                     {forecast.forecast && forecast.forecast.length > 0 && (
                       <p className="text-[10px] text-slate-500 mt-1 truncate">
-                        Próx. {forecast.forecast[0].month}: {((forecast.forecast[0].projected_kg) / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 })} t CO₂e
+                        Próx. {forecast.forecast[0].month}:{' '}
+                        {(forecast.forecast[0].projected_kg / 1000).toLocaleString('es-AR', {
+                          maximumFractionDigits: 2,
+                        })}{' '}
+                        t CO₂e
                       </p>
                     )}
                   </>
@@ -879,7 +913,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             Registrar actividad
           </CardTitle>
           <CardDescription>
-            Las emisiones se calculan con el factor del catálogo según categoría, unidad y región de red.
+            Las emisiones se calculan con el factor del catálogo según categoría, unidad y región de
+            red.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -996,7 +1031,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </span>
                   {GRID_CATEGORIES.has(selectedFactor.category) ? (
                     <span className="text-slate-400">
-                      Categoría de red: el servidor aplica el factor regional real del mix eléctrico.
+                      Categoría de red: el servidor aplica el factor regional real del mix
+                      eléctrico.
                     </span>
                   ) : (
                     selectedFactor.source && (
@@ -1040,15 +1076,21 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             {importOpen && (
               <div className="mt-3 space-y-3">
                 <p className="text-[11px] text-slate-500">
-                  Columnas: <code className="text-slate-400">fecha;scope;categoria;valor[;region][;fuente][;notas]</code>.
-                  La unidad se resuelve del catálogo de factores. Separador <code className="text-slate-400">;</code> o <code className="text-slate-400">,</code>.
-                  Máximo 200 filas por archivo.
+                  Columnas:{' '}
+                  <code className="text-slate-400">
+                    fecha;scope;categoria;valor[;region][;fuente][;notas]
+                  </code>
+                  . La unidad se resuelve del catálogo de factores. Separador{' '}
+                  <code className="text-slate-400">;</code> o{' '}
+                  <code className="text-slate-400">,</code>. Máximo 200 filas por archivo.
                 </p>
                 <textarea
                   value={importCsv}
                   onChange={(e) => setImportCsv(e.target.value)}
                   rows={6}
-                  placeholder={'fecha;scope;categoria;valor;region;fuente\n2026-11-01;scope_1;stationary_combustion_natgas;500;;factura_gas\n2026-11-05;scope_3;business_travel_flight_domestic;300;;;pasajes'}
+                  placeholder={
+                    'fecha;scope;categoria;valor;region;fuente\n2026-11-01;scope_1;stationary_combustion_natgas;500;;factura_gas\n2026-11-05;scope_3;business_travel_flight_domestic;300;;;pasajes'
+                  }
                   className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
                 {importError && (
@@ -1140,7 +1182,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                 <tbody>
                   {activities.map((a) => (
                     <tr key={a.id} className="border-b border-slate-800 last:border-0">
-                      <td className="py-2.5 pr-4 text-slate-300 whitespace-nowrap">{formatDate(a.activity_date)}</td>
+                      <td className="py-2.5 pr-4 text-slate-300 whitespace-nowrap">
+                        {formatDate(a.activity_date)}
+                      </td>
                       <td className="py-2.5 pr-4">
                         <Badge variant="outline" className={SCOPE_META[a.scope]?.badge || ''}>
                           {SCOPE_META[a.scope]?.label || a.scope}
@@ -1302,7 +1346,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                           {e.certificate_type}
                         </Badge>
                       </td>
-                      <td className="py-2.5 pr-4 text-slate-300">{Number(e.volume_mwh).toLocaleString('es-AR')} MWh</td>
+                      <td className="py-2.5 pr-4 text-slate-300">
+                        {Number(e.volume_mwh).toLocaleString('es-AR')} MWh
+                      </td>
                       <td className="py-2.5 pr-4 text-slate-300">{e.vintage_year ?? '—'}</td>
                       <td className="py-2.5 pr-4 text-slate-400 text-xs whitespace-nowrap">
                         {formatDate(e.valid_from)} → {formatDate(e.valid_to)}
@@ -1311,7 +1357,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                         {e.retired ? (
                           <Badge variant="secondary">Retirado</Badge>
                         ) : (
-                          <Badge variant="outline" className="border-cyan-500/40 text-cyan-300">Vigente</Badge>
+                          <Badge variant="outline" className="border-cyan-500/40 text-cyan-300">
+                            Vigente
+                          </Badge>
                         )}
                       </td>
                       <td className="py-2.5 text-slate-500 text-xs">{e.serial_number || '—'}</td>
@@ -1325,8 +1373,12 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
           {report && (
             <p className="text-xs text-slate-500 flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-emerald-400" aria-hidden />
-              EACs registrados: {report.eacs.registered_mwh.toLocaleString('es-AR')} MWh · aplicados al consumo declarado:{' '}
-              {(report.eacs.applied_kwh / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MWh
+              EACs registrados: {report.eacs.registered_mwh.toLocaleString('es-AR')} MWh · aplicados
+              al consumo declarado:{' '}
+              {(report.eacs.applied_kwh / 1000).toLocaleString('es-AR', {
+                maximumFractionDigits: 1,
+              })}{' '}
+              MWh
             </p>
           )}
         </CardContent>
@@ -1347,9 +1399,7 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {apiKeysError && (
-            <p className="text-sm text-rose-400">{apiKeysError}</p>
-          )}
+          {apiKeysError && <p className="text-sm text-rose-400">{apiKeysError}</p>}
 
           {newRawKey && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 space-y-1">
@@ -1397,7 +1447,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                       <p className="text-xs text-slate-500">
                         {active ? 'Activa' : 'Revocada'}
                         {expires ? ` · vence ${new Date(expires).toLocaleDateString('es-AR')}` : ''}
-                        {lastUsed ? ` · último uso ${new Date(lastUsed).toLocaleDateString('es-AR')}` : ' · sin uso'}
+                        {lastUsed
+                          ? ` · último uso ${new Date(lastUsed).toLocaleDateString('es-AR')}`
+                          : ' · sin uso'}
                       </p>
                     </div>
                     {active && (

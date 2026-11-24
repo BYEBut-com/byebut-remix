@@ -94,14 +94,14 @@ export default function DevicesListClient({ userId }: { userId: string }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Cargando dispositivos...</p>
+        <p className="text-slate-400">Cargando dispositivos...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-lg bg-red-50 p-4 text-red-700">
+      <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-4 text-red-300">
         <p className="font-medium">Error</p>
         <p className="text-sm">{error}</p>
       </div>
@@ -110,63 +110,63 @@ export default function DevicesListClient({ userId }: { userId: string }) {
 
   if (devices.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
-        <p className="text-gray-500">No hay dispositivos registrados</p>
+      <div className="rounded-lg border border-white/[0.08] bg-[#151B2E] p-8 text-center">
+        <p className="text-slate-400">No hay dispositivos registrados</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 overflow-hidden">
+    <div className="rounded-lg border border-white/[0.08] bg-[#151B2E] overflow-hidden">
       {/* Header con último refresh */}
-      <div className="bg-gray-50 px-6 py-2 border-b border-gray-200 flex items-center justify-between">
-        <span className="text-xs text-gray-400">
+      <div className="bg-white/[0.03] px-6 py-2 border-b border-white/[0.08] flex items-center justify-between">
+        <span className="text-xs text-slate-500">
           {lastRefresh
             ? `Actualizado ${lastRefresh.toLocaleTimeString('es-ES')} · se refresca cada 30s`
             : 'Cargando...'}
         </span>
       </div>
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+      <table className="min-w-full divide-y divide-white/[0.06]">
+        <thead className="bg-white/[0.03]">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
               Nombre
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
               Plataforma
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
               Último heartbeat
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
               Estado
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
               Registrado
             </th>
           </tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody className="divide-y divide-white/[0.06]">
           {devices.map((device) => (
-            <tr key={device.key || device.device_id} className="hover:bg-gray-50">
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+            <tr key={device.key || device.device_id} className="hover:bg-white/[0.03] transition-colors">
+              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-200">
                 <Link
                   href={`/dashboard/devices/${device.device_id}`}
-                  className="text-emerald-700 hover:text-emerald-800 hover:underline"
+                  className="text-emerald-400 hover:text-emerald-300 hover:underline"
                 >
                   {device.name || device.device_id.substring(0, 8)}
                 </Link>
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
                 {device.device_type || device.platform || 'Desconocido'}
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
                 {formatDate(device.last_heartbeat_at)}
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
                 {getOnlineStatus(device)}
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
                 {formatDate(device.fecha || device.created_at)}
               </td>
             </tr>
