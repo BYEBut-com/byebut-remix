@@ -9,7 +9,7 @@
  * - Profile-specific rules and exceptions
  */
 
-import { useState, useEffect, useCallback, memo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   User,
   Settings,
@@ -25,6 +25,7 @@ import {
   Star,
   Clock,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface ChildProfile {
   id: string;
@@ -98,11 +99,7 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch('/api/v1/child-profiles', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
+      const response = await authenticatedFetch('/api/v1/child-profiles');
 
       if (response.ok) {
         const data = await response.json();
@@ -125,19 +122,19 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+      <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/3" />
-          <div className="h-32 bg-gray-200 rounded" />
+          <div className="h-8 bg-white/[0.08] rounded w-1/3" />
+          <div className="h-32 bg-white/[0.08] rounded" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 text-white">
+      <div className="bg-gradient-to-r from-indigo-600 to-purple-700 p-6 text-white">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <User className="w-5 h-5" />
@@ -160,7 +157,7 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 bg-red-50 px-6 py-4 text-sm text-red-800"
+          className="flex items-center justify-between gap-4 bg-red-500/10 px-6 py-4 text-sm text-red-300"
         >
           <span>{error}</span>
           <button
@@ -174,7 +171,7 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
       )}
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-white/[0.08]">
         <div className="flex">
           {[
             { id: 'profiles', label: 'Perfiles', icon: User },
@@ -186,8 +183,8 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'text-indigo-300 border-b-2 border-indigo-400 bg-indigo-500/10'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -202,9 +199,12 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
         {activeTab === 'profiles' && (
           <ProfilesTab
             profiles={profiles}
-            onEdit={setEditingProfile}
+            onEdit={(p) => {
+              setEditingProfile(p);
+              setShowAddModal(true);
+            }}
             onDelete={handleDeleteProfile}
-            onToggleActive={handleToggleActive}
+            onToggleActive={(p) => void handleToggleActive(p)}
           />
         )}
         {activeTab === 'permissions' && <PermissionsTab profiles={profiles} />}
@@ -225,37 +225,74 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
     </div>
   );
 
-  function handleDeleteProfile(profileId: string) {
-    if (confirm('¿Estás seguro de eliminar este perfil?')) {
-      setProfiles((prev) => prev.filter((p) => p.id !== profileId));
+  async function handleDeleteProfile(profileId: string) {
+    if (!confirm('¿Estás seguro de eliminar este perfil?')) return;
+    try {
+      const res = await authenticatedFetch(`/api/v1/child-profiles/${profileId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setProfiles((prev) => prev.filter((p) => p.id !== profileId));
+      } else {
+        setError('No se pudo eliminar el perfil. Intentá de nuevo.');
+      }
+    } catch {
+      setError('No se pudo eliminar el perfil. Verificá tu conexión.');
     }
   }
 
-  function handleToggleActive(profileId: string) {
-    setProfiles((prev) =>
-      prev.map((p) => (p.id === profileId ? { ...p, is_active: !p.is_active } : p))
-    );
+  async function handleToggleActive(profile: ChildProfile) {
+    const next = !profile.is_active;
+    try {
+      const res = await authenticatedFetch(`/api/v1/child-profiles/${profile.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: next }),
+      });
+      if (res.ok) {
+        setProfiles((prev) => prev.map((p) => (p.id === profile.id ? { ...p, is_active: next } : p)));
+      }
+    } catch {
+      // Error de red: no cambiar el estado local.
+    }
   }
 
-  function handleSaveProfile(profile: Omit<ChildProfile, 'id' | 'created_at'>) {
-    if (editingProfile) {
-      setProfiles((prev) =>
-        prev.map((p) =>
-          p.id === editingProfile.id
-            ? { ...profile, id: editingProfile.id, created_at: editingProfile.created_at }
-            : p
-        )
-      );
-    } else {
-      const newProfile: ChildProfile = {
-        ...profile,
-        id: `profile-${Date.now()}`,
-        created_at: new Date().toISOString(),
-      };
-      setProfiles((prev) => [...prev, newProfile]);
+  async function handleSaveProfile(profile: Omit<ChildProfile, 'id' | 'created_at'>) {
+    try {
+      if (editingProfile) {
+        const res = await authenticatedFetch(`/api/v1/child-profiles/${editingProfile.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(profile),
+        });
+        if (!res.ok) throw new Error('update failed');
+        const data = await res.json();
+        const updated = data?.profile ?? data;
+        setProfiles((prev) =>
+          prev.map((p) =>
+            p.id === editingProfile.id ? { ...p, ...updated, id: editingProfile.id } : p
+          )
+        );
+      } else {
+        const res = await authenticatedFetch('/api/v1/child-profiles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(profile),
+        });
+        if (!res.ok) throw new Error('create failed');
+        const data = await res.json();
+        const created = data?.profile ?? data;
+        if (created?.id) {
+          setProfiles((prev) => [...prev, created as ChildProfile]);
+        } else {
+          await fetchProfiles();
+        }
+      }
+      setShowAddModal(false);
+      setEditingProfile(null);
+    } catch {
+      setError('No se pudo guardar el perfil. Intentá de nuevo.');
     }
-    setShowAddModal(false);
-    setEditingProfile(null);
   }
 }
 
@@ -268,15 +305,15 @@ function ProfilesTab({
   profiles: ChildProfile[];
   onEdit: (profile: ChildProfile) => void;
   onDelete: (id: string) => void;
-  onToggleActive: (id: string) => void;
+  onToggleActive: (profile: ChildProfile) => void;
 }) {
   return (
     <div className="space-y-4">
       {profiles.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          <User className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-lg font-medium">No hay perfiles configurados</p>
-          <p className="text-sm mt-2">Crea el primer perfil para empezar</p>
+        <div className="text-center py-12 text-slate-500">
+          <User className="w-16 h-16 mx-auto mb-4 text-slate-600" />
+          <p className="text-lg font-medium text-slate-300">No hay perfiles configurados</p>
+          <p className="text-sm mt-2 text-slate-500">Crea el primer perfil para empezar</p>
         </div>
       ) : (
         profiles.map((profile) => (
@@ -284,8 +321,8 @@ function ProfilesTab({
             key={profile.id}
             className={`border rounded-xl p-4 transition-all ${
               profile.is_active
-                ? 'border-gray-200 bg-white hover:shadow-md'
-                : 'border-gray-100 bg-gray-50 opacity-60'
+                ? 'border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04]'
+                : 'border-white/[0.05] bg-white/[0.01] opacity-60'
             }`}
           >
             <div className="flex items-start gap-4">
@@ -299,8 +336,8 @@ function ProfilesTab({
               <div className="flex-1">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
-                    <p className="text-sm text-gray-500">
+                    <h4 className="font-semibold text-white">{profile.display_name}</h4>
+                    <p className="text-sm text-slate-500">
                       {profile.grade_level && `${profile.grade_level} • `}
                       {profile.birth_date &&
                         new Date(profile.birth_date).toLocaleDateString('es-ES', {
@@ -313,11 +350,11 @@ function ProfilesTab({
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => onToggleActive(profile.id)}
+                      onClick={() => onToggleActive(profile)}
                       className={`p-2 rounded-lg transition-colors ${
                         profile.is_active
-                          ? 'bg-green-100 text-green-600 hover:bg-green-200'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                          : 'bg-white/[0.08] text-slate-300 hover:bg-white/[0.12]'
                       }`}
                       title={profile.is_active ? 'Desactivar' : 'Activar'}
                     >
@@ -329,14 +366,14 @@ function ProfilesTab({
                     </button>
                     <button
                       onClick={() => onEdit(profile)}
-                      className="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors"
+                      className="p-2 bg-blue-500/15 text-blue-300 rounded-lg hover:bg-blue-500/25 transition-colors"
                       title="Editar"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => onDelete(profile.id)}
-                      className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors"
+                      className="p-2 bg-red-500/15 text-red-300 rounded-lg hover:bg-red-500/25 transition-colors"
                       title="Eliminar"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -346,7 +383,7 @@ function ProfilesTab({
 
                 {/* Quick Stats */}
                 <div className="flex gap-4 mt-3">
-                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
                     <Shield className="w-3 h-3" />
                     <span>
                       {profile.permissions.can_request_extra_time
@@ -354,7 +391,7 @@ function ProfilesTab({
                         : 'Sin tiempo extra'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
                     <Bell className="w-3 h-3" />
                     <span>
                       {Object.values(profile.notification_preferences).filter(Boolean).length}{' '}
@@ -375,10 +412,10 @@ function PermissionsTab({ profiles }: { profiles: ChildProfile[] }) {
   return (
     <div className="space-y-4">
       {profiles.map((profile) => (
-        <div key={profile.id} className="border border-gray-200 rounded-xl p-4">
+        <div key={profile.id} className="border border-white/[0.08] rounded-xl p-4 bg-white/[0.02]">
           <div className="flex items-center gap-3 mb-4">
             <div className="text-2xl">{profile.avatar_emoji}</div>
-            <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
+            <h4 className="font-semibold text-white">{profile.display_name}</h4>
           </div>
 
           <div className="space-y-3">
@@ -397,12 +434,12 @@ function PermissionsTab({ profiles }: { profiles: ChildProfile[] }) {
               value={profile.permissions.can_see_family_stats}
               icon={Star}
             />
-            <div className="flex items-center justify-between py-2 border-b border-gray-100">
-              <div className="flex items-center gap-2 text-sm text-gray-700">
+            <div className="flex items-center justify-between py-2 border-b border-white/[0.05]">
+              <div className="flex items-center gap-2 text-sm text-slate-300">
                 <Clock className="w-4 h-4" />
                 <span>Override máximo de tiempo diario</span>
               </div>
-              <span className="text-sm font-medium text-gray-900">
+              <span className="text-sm font-medium text-white">
                 {profile.permissions.max_daily_screen_time_override} min
               </span>
             </div>
@@ -415,15 +452,15 @@ function PermissionsTab({ profiles }: { profiles: ChildProfile[] }) {
 
 function PermissionItem({ label, value, icon: Icon }: any) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-100">
-      <div className="flex items-center gap-2 text-sm text-gray-700">
+    <div className="flex items-center justify-between py-2 border-b border-white/[0.05]">
+      <div className="flex items-center gap-2 text-sm text-slate-300">
         <Icon className="w-4 h-4" />
         <span>{label}</span>
       </div>
       {value ? (
-        <Check className="w-4 h-4 text-green-600" />
+        <Check className="w-4 h-4 text-emerald-400" />
       ) : (
-        <X className="w-4 h-4 text-gray-400" />
+        <X className="w-4 h-4 text-slate-600" />
       )}
     </div>
   );
@@ -433,10 +470,10 @@ function NotificationsTab({ profiles }: { profiles: ChildProfile[] }) {
   return (
     <div className="space-y-4">
       {profiles.map((profile) => (
-        <div key={profile.id} className="border border-gray-200 rounded-xl p-4">
+        <div key={profile.id} className="border border-white/[0.08] rounded-xl p-4 bg-white/[0.02]">
           <div className="flex items-center gap-3 mb-4">
             <div className="text-2xl">{profile.avatar_emoji}</div>
-            <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
+            <h4 className="font-semibold text-white">{profile.display_name}</h4>
           </div>
 
           <div className="space-y-3">
@@ -465,12 +502,12 @@ function NotificationsTab({ profiles }: { profiles: ChildProfile[] }) {
 
 function NotificationItem({ label, value }: any) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-100">
-      <span className="text-sm text-gray-700">{label}</span>
+    <div className="flex items-center justify-between py-2 border-b border-white/[0.05]">
+      <span className="text-sm text-slate-300">{label}</span>
       {value ? (
-        <Check className="w-4 h-4 text-green-600" />
+        <Check className="w-4 h-4 text-emerald-400" />
       ) : (
-        <X className="w-4 h-4 text-gray-400" />
+        <X className="w-4 h-4 text-slate-600" />
       )}
     </div>
   );
@@ -515,30 +552,30 @@ function ProfileModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
+      <div className="bg-[#151B2E] rounded-2xl p-6 max-w-md w-full mx-4 border border-white/[0.08]">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-gray-900">
+          <h3 className="text-xl font-bold text-white">
             {profile ? 'Editar Perfil' : 'Nuevo Perfil'}
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onClose} className="text-slate-500 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Nombre</label>
             <input
               type="text"
               value={formData.display_name}
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Avatar</label>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Avatar</label>
             <div className="flex gap-2 flex-wrap">
               {AVATAR_OPTIONS.map((avatar) => (
                 <button
@@ -547,8 +584,8 @@ function ProfileModal({
                   onClick={() => setFormData({ ...formData, avatar_emoji: avatar })}
                   className={`w-10 h-10 rounded-lg text-2xl flex items-center justify-center transition-all ${
                     formData.avatar_emoji === avatar
-                      ? 'bg-indigo-100 border-2 border-indigo-500'
-                      : 'bg-gray-100 border border-gray-200 hover:bg-gray-200'
+                      ? 'bg-indigo-500/20 border-2 border-indigo-400'
+                      : 'bg-white/[0.06] border border-white/[0.08] hover:bg-white/[0.1]'
                   }`}
                 >
                   {avatar}
@@ -558,7 +595,7 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Color del Tema</label>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Color del Tema</label>
             <div className="flex gap-2">
               {THEME_COLORS.map((color) => (
                 <button
@@ -577,25 +614,25 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Grado</label>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Grado</label>
             <input
               type="text"
               value={formData.grade_level}
               onChange={(e) => setFormData({ ...formData, grade_level: e.target.value })}
               placeholder="Ej: 6°"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2">
               Fecha de Nacimiento
             </label>
             <input
               type="date"
               value={formData.birth_date}
               onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
@@ -603,7 +640,7 @@ function ProfileModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-2 border border-white/[0.12] rounded-lg text-slate-300 hover:bg-white/[0.03] transition-colors"
             >
               Cancelar
             </button>

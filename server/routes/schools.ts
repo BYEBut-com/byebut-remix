@@ -20,6 +20,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { deviceEnforcementRateLimiter } from '../middleware/rateLimiter.js';
 import { logger } from '../services/logger.js';
+import { getVcBridge, VcUnavailableError, VcTimeoutError } from '../services/vcBridge.js';
+import { anchorOnChainAudited, getAnchor } from '../services/chainAnchor.js';
 
 const router = express.Router();
 
@@ -69,6 +71,8 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
     }
 
     const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+    // Bridge inmediato a organizations para reporting de carbono
+    const carbonOrgId = await ensureOrgForInstitution(account);
     res.status(201).json({
       institution: {
         id: account.id,
@@ -79,6 +83,7 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
         contact_email: tenant.contact_email,
         contact_phone: tenant.contact_phone,
         admin_user_id: account.owner_id,
+        carbon_org_id: carbonOrgId,
         created_at: account.created_at,
       },
     });
@@ -87,6 +92,74 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create institution' });
   }
 });
+
+/**
+ * Bridge escuela → organizations: las instituciones viven en `accounts`
+ * (account_type='school') pero el reporting de carbono (Scope 1/2/3, EACs,
+ * ESRS E1, forecast) opera sobre `organizations`/`organization_members`.
+ * ensureOrgForInstitution crea (o reutiliza) la org espejo de forma
+ * idempotente — settings.institution_account_id es la clave de vínculo.
+ */
+async function ensureOrgForInstitution(account: any): Promise<string | null> {
+  try {
+    const accountId = account?.id;
+    if (!accountId) return null;
+
+    const { data: existing } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .eq('organization_type', 'school')
+      .filter('settings->>institution_account_id', 'eq', accountId)
+      .maybeSingle();
+    if (existing?.id) return existing.id;
+
+    const ownerId = account.owner_id;
+    const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+    const slug = `school-${String(accountId).replace(/-/g, '').slice(0, 12)}`;
+
+    const { data: org, error } = await supabaseAdmin
+      .from('organizations')
+      .insert({
+        name: account.account_name,
+        slug,
+        owner_id: ownerId,
+        owner_user_id: ownerId,
+        organization_type: 'school',
+        country: typeof tenant.country === 'string' ? tenant.country : null,
+        settings: { institution_account_id: accountId },
+      })
+      .select('id')
+      .single();
+
+    if (error || !org) {
+      logger.warn('[Schools] ensureOrgForInstitution insert failed', {
+        account_id: accountId,
+        error: error?.message,
+      });
+      return null;
+    }
+
+    const { error: memberError } = await supabaseAdmin
+      .from('organization_members')
+      .insert({
+        org_id: org.id,
+        user_id: ownerId,
+        role: 'owner',
+        invited_at: new Date().toISOString(),
+        accepted_at: new Date().toISOString(),
+      });
+    if (memberError) {
+      logger.warn('[Schools] ensureOrgForInstitution owner member failed', {
+        org_id: org.id,
+        error: memberError.message,
+      });
+    }
+    return org.id;
+  } catch (e) {
+    logger.warn('[Schools] ensureOrgForInstitution error', { error: String(e) });
+    return null;
+  }
+}
 
 /**
  * GET /api/schools/institutions/mine
@@ -128,10 +201,12 @@ router.get('/institutions/mine', requireAuth, async (req: Request, res: Response
 
     const seen = new Set<string>();
     const institutions: any[] = [];
+    const accountByInstitution = new Map<string, any>();
 
     const pushAccount = (account: any) => {
       if (!account || account.account_type !== 'school' || seen.has(account.id)) return;
       seen.add(account.id);
+      accountByInstitution.set(account.id, account);
       const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
       institutions.push({
         id: account.id,
@@ -149,6 +224,13 @@ router.get('/institutions/mine', requireAuth, async (req: Request, res: Response
     }
     for (const a of ownedAccounts ?? []) {
       pushAccount(a);
+    }
+
+    // Lazy-provisioning del puente a organizations (idempotente): cada
+    // institución expone carbon_org_id para el reporting Scope/ESRS.
+    for (const inst of institutions) {
+      const carbonOrgId = await ensureOrgForInstitution(accountByInstitution.get(inst.id));
+      if (carbonOrgId) inst.carbon_org_id = carbonOrgId;
     }
 
     res.status(200).json({ institutions });
@@ -1025,6 +1107,259 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
   } catch (error) {
     logger.error('[Schools] Weekly report error', { error });
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate weekly report' });
+  }
+});
+
+// ============================================================================
+// SCHOOL CREDENTIALS (diplomas → verifiable credentials + chain anchor)
+// ============================================================================
+
+/**
+ * POST /api/schools/credentials
+ * Emite un diploma como Verifiable Credential (W3C VC) y lo ancla en
+ * ByeBut Chain L1. El solicitante debe ser owner o miembro activo de la
+ * institución (account_type='school').
+ *
+ * Body:
+ *   institution_id  string (required) — cuenta school
+ *   student_ref     string (required) — id/referencia del estudiante
+ *   student_name    string (optional)
+ *   course_id       string (required)
+ *   course_name     string (optional)
+ *   grade           string (optional) — calificación final
+ *   completion_date string (optional, ISO) — default now
+ */
+router.post('/credentials', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const {
+      institution_id,
+      student_ref,
+      student_name,
+      course_id,
+      course_name,
+      grade,
+      completion_date,
+    } = req.body || {};
+
+    if (!institution_id || !student_ref || !course_id) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'institution_id, student_ref and course_id are required',
+      });
+      return;
+    }
+
+    // Verify requester belongs to the institution (owner or active member)
+    const { data: account } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_name, owner_id')
+      .eq('id', institution_id)
+      .eq('account_type', 'school')
+      .maybeSingle();
+
+    if (!account) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'School institution not found' });
+      return;
+    }
+
+    const isOwner = account.owner_id === userId;
+    if (!isOwner) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('id')
+        .eq('account_id', institution_id)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (!membership) {
+        res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Not a member of this institution',
+        });
+        return;
+      }
+    }
+
+    const issuedAt = completion_date || new Date().toISOString();
+    // CredentialSubject (Rust) requiere id/type/issued_date; el resto de los
+    // claims del diploma viajan en `extra` (serde flatten) dentro del VC.
+    const credentialSubject = {
+      id: `did:byebut:student:${student_ref}`,
+      type: 'Diploma',
+      issued_date: issuedAt,
+      student_ref,
+      student_name: student_name || null,
+      course_id,
+      course_name: course_name || null,
+      institution_id,
+      institution_name: account.account_name,
+      grade: grade || null,
+      completion_date: issuedAt,
+      credential_type: 'Diploma',
+      issuer: 'ByeBut School',
+    };
+
+    let vcResult: any;
+    try {
+      // organization_id stays undefined: verifiable_credentials.organization_id
+      // has an FK to `organizations`, while schools live in `accounts`.
+      // The institution is carried inside credentialSubject.institution_id.
+      vcResult = await getVcBridge().issueCredential(
+        userId,
+        undefined,
+        'Diploma',
+        credentialSubject
+      );
+    } catch (vcError) {
+      if (vcError instanceof VcUnavailableError || vcError instanceof VcTimeoutError) {
+        res.status(503).json({
+          error: 'VC_UNAVAILABLE',
+          message: 'Verifiable credential service temporarily unavailable',
+        });
+        return;
+      }
+      throw vcError;
+    }
+
+    const vcId: string = vcResult?.vc_id;
+    if (!vcId) {
+      res.status(502).json({ error: 'VC_ISSUE_FAILED', message: 'VC engine did not return vc_id' });
+      return;
+    }
+
+    // Persist in verifiable_credentials (same shape as /api/vc/carbon).
+    // organization_id is NULL: FK points to `organizations`, schools are
+    // `accounts` — the institution lives in credentialSubject.institution_id.
+    const { error: dbError } = await supabaseAdmin.from('verifiable_credentials').insert({
+      vc_id: vcId,
+      user_id: userId,
+      vc_type: 'Diploma',
+      credential_json: vcResult.verifiable_credential,
+      issuer_did: vcResult.verifiable_credential?.issuer ?? null,
+      issuance_date: vcResult.issued_at ?? issuedAt,
+      expiration_date: vcResult.verifiable_credential?.expiration_date ?? null,
+      status: 'active',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    if (dbError) {
+      logger.error('[Schools] VC persist error', { error: dbError });
+      res.status(500).json({ error: 'DB_ERROR', message: 'Failed to store credential' });
+      return;
+    }
+
+    // Anchor on-chain — best-effort, audited, never blocks the response.
+    const anchor = await anchorOnChainAudited(
+      {
+        kind: 'diploma',
+        ref_id: vcId,
+        userId,
+        payload: {
+          vc_id: vcId,
+          vc_type: 'Diploma',
+          student_ref,
+          student_name: student_name || null,
+          course_id,
+          course_name: course_name || null,
+          institution_id,
+          institution_name: account.account_name,
+          grade: grade || null,
+          completion_date: issuedAt,
+          credential_json: vcResult.verifiable_credential,
+        },
+      },
+      req
+    );
+
+    res.status(201).json({
+      credential: {
+        vc_id: vcId,
+        vc_type: 'Diploma',
+        student_ref,
+        course_id,
+        institution_id,
+        issued_at: vcResult.issued_at ?? issuedAt,
+        verifiable_credential: vcResult.verifiable_credential,
+      },
+      chain_anchor: anchor
+        ? {
+            anchor_id: anchor.attestation.anchor_id,
+            hash: anchor.attestation.hash,
+            verify_url: `/api/v1/blockchain-l1/anchor/diploma/${vcId}`,
+          }
+        : null,
+    });
+  } catch (error) {
+    logger.error('[Schools] Issue credential error', { error });
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to issue credential' });
+  }
+});
+
+/**
+ * GET /api/schools/credentials/:vcId
+ * Devuelve el diploma (VC) + estado de anclaje on-chain.
+ * Acceso: el VC queda visible para el emisor (owner/miembro) — el endpoint
+ * de verificación pública es /api/v1/blockchain-l1/anchor/diploma/:vcId.
+ */
+router.get('/credentials/:vcId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const vcId = String(req.params.vcId);
+
+    const { data: vc, error } = await supabaseAdmin
+      .from('verifiable_credentials')
+      .select('*')
+      .eq('vc_id', vcId)
+      .maybeSingle();
+
+    if (error || !vc) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Credential not found' });
+      return;
+    }
+
+    // Resolve the issuing institution from the VC subject (organization_id
+    // column is NULL for diplomas — schools are `accounts`, not `organizations`).
+    const subject = (vc.credential_json as any)?.credentialSubject ?? {};
+    const institutionId =
+      (subject.institution_id as string | undefined) ?? vc.organization_id;
+
+    const isOwner = vc.user_id === userId;
+    if (!isOwner && institutionId) {
+      const { data: account } = await supabaseAdmin
+        .from('accounts')
+        .select('owner_id')
+        .eq('id', institutionId)
+        .maybeSingle();
+
+      const ownerMatch = account?.owner_id === userId;
+      if (!ownerMatch) {
+        const { data: membership } = await supabaseAdmin
+          .from('account_members')
+          .select('id')
+          .eq('account_id', institutionId)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .maybeSingle();
+        if (!membership) {
+          res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
+          return;
+        }
+      }
+    } else if (!isOwner) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
+      return;
+    }
+
+    const anchor = await getAnchor('diploma', vcId);
+
+    res.status(200).json({
+      credential: vc,
+      chain_anchor: anchor && anchor.count > 0 ? anchor.attestations[0] : null,
+    });
+  } catch (error) {
+    logger.error('[Schools] Get credential error', { error });
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch credential' });
   }
 });
 

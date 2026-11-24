@@ -129,6 +129,12 @@ export default function SchoolDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/carbon/activities"
+            className="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold hover:bg-emerald-500/20 transition-colors"
+          >
+            Huella de carbono
+          </Link>
           <button
             onClick={() => void load()}
             className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"

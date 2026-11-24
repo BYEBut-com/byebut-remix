@@ -26,7 +26,7 @@ export function useSwarmIntelligence() {
       const response = await fetch('/api/v1/autorouter/decisions');
       if (!response.ok) throw new Error('No se pudo consultar el estado de Nexus.');
       const data = await response.json();
-      setMeshStatus(data.decisions);
+      setMeshStatus(data.mesh_status ?? data.decisions);
     } catch (err) {
       console.error('Error fetching mesh status:', err);
       setError(err instanceof Error ? err.message : 'Error desconocido al consultar Nexus.');

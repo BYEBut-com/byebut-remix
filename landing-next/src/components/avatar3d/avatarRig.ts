@@ -1,8 +1,11 @@
 /**
  * avatarRig — construcción procedural del avatar 3D de ByeBut.
  *
- * Robot mascota premium (grafito + esmeralda + dorado). Todo es geometría
- * Three.js generada en código: cero assets externos, cero licencias.
+ * Robot mascota premium (grafito + esmeralda + dorado por defecto).
+ * Todo es geometría Three.js generada en código: cero assets externos.
+ *
+ * `spec.palette` permite re-skinnear el rig (avatar forge por seed,
+ * host del casino, verticales). Sin spec = paleta ByeBut original.
  *
  * El módulo NO importa `three` directamente: recibe el módulo como parámetro
  * (`T`) para que el componente pueda hacer `await import('three')` y mantener
@@ -12,6 +15,27 @@
 import type * as THREE_TYPE from 'three';
 
 export type ThreeModule = typeof THREE_TYPE;
+
+/** Paleta parametrizable del rig — todos los campos son opcionales. */
+export interface AvatarPalette {
+  /** Casco/torso principal. Default 0x232a35 (grafito). */
+  shell?: number;
+  /** Partes oscuras (hombreras, cuello, antebrazo). Default 0x141a22. */
+  shellDark?: number;
+  /** Cara/visera. Default 0x1a2230. */
+  face?: number;
+  /** Acento metálico (visor, cejas, manos, hover ring). Default 0xd4af37 (dorado). */
+  accent?: number;
+  /** Color primario (core, ojos, glow). Default 0x10b981 (esmeralda). */
+  primary?: number;
+  /** Glow aditivo del suelo. Default = primary. */
+  glow?: number;
+}
+
+/** Spec visual del avatar — hoy solo paleta; extensible (sombrero, prop). */
+export interface AvatarSpec {
+  palette?: AvatarPalette;
+}
 
 export interface AvatarRig {
   root: THREE_TYPE.Group;
@@ -42,32 +66,43 @@ export interface AvatarRig {
   hoverRing: THREE_TYPE.Mesh;
 }
 
-export function buildAvatarRig(T: ThreeModule): AvatarRig {
+export function buildAvatarRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  // ---------- Paleta (spec o defaults ByeBut) ----------
+  const pal = spec?.palette ?? {};
+  const col = {
+    shell: pal.shell ?? 0x232a35,
+    shellDark: pal.shellDark ?? 0x141a22,
+    face: pal.face ?? 0x1a2230,
+    accent: pal.accent ?? 0xd4af37,
+    primary: pal.primary ?? 0x10b981,
+    glow: pal.glow ?? pal.primary ?? 0x10b981,
+  };
+
   // ---------- Materiales ----------
   const shellMat = new T.MeshStandardMaterial({
-    color: 0x232a35,
+    color: col.shell,
     metalness: 0.55,
     roughness: 0.32,
   });
   const shellDarkMat = new T.MeshStandardMaterial({
-    color: 0x141a22,
+    color: col.shellDark,
     metalness: 0.6,
     roughness: 0.4,
   });
   const faceMat = new T.MeshStandardMaterial({
-    color: 0x1a2230,
+    color: col.face,
     metalness: 0.7,
     roughness: 0.18,
   });
   const goldMat = new T.MeshStandardMaterial({
-    color: 0xd4af37,
+    color: col.accent,
     metalness: 0.92,
     roughness: 0.24,
     emissive: 0x3a2c05,
     emissiveIntensity: 0.45,
   });
   const emeraldMat = new T.MeshStandardMaterial({
-    color: 0x10b981,
+    color: col.primary,
     metalness: 0.5,
     roughness: 0.3,
     emissive: 0x065f46,
@@ -84,7 +119,7 @@ export function buildAvatarRig(T: ThreeModule): AvatarRig {
     color: 0x0a0f16,
     metalness: 0.4,
     roughness: 0.2,
-    emissive: 0x10b981,
+    emissive: col.primary,
     emissiveIntensity: 0.35,
   });
   const toothMat = new T.MeshStandardMaterial({
@@ -106,7 +141,7 @@ export function buildAvatarRig(T: ThreeModule): AvatarRig {
     depthWrite: false,
   });
   const glowMat = new T.MeshBasicMaterial({
-    color: 0x10b981,
+    color: col.glow,
     transparent: true,
     opacity: 0.28,
     blending: T.AdditiveBlending,

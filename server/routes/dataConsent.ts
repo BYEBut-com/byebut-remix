@@ -57,6 +57,7 @@ const OptOutResponseSchema = z.object({
   success: z.boolean(),
   revoked_at: z.string().datetime(),
   pending_rewards_completed: z.number().nonnegative(),
+  pending_rewards_calculation: z.enum(['computed', 'not_implemented']).optional(),
 });
 
 type OptOutResponse = z.infer<typeof OptOutResponseSchema>;
@@ -216,14 +217,16 @@ router.delete(
       throw new BadRequestError('No active consent to revoke', 'NO_ACTIVE_CONSENT');
     }
 
-    // Calcular rewards pendientes (simplificado - en producción usar lógica real)
-    const pendingRewards = 0; // TODO: implementar cálculo real de rewards pendientes
+    // No existe ledger de rewards pendientes por opt-out: distinguir
+    // "no hay recompensas pendientes" de "cálculo no implementado".
+    const pendingRewards = 0;
+    const pendingRewardsCalculated = false; // TODO: ledger real de rewards pendientes
 
     // Revocar consentimiento
     await revokeDataConsent(userId);
 
     // Completar rewards pendientes (emitir última transacción)
-    if (pendingRewards > 0) {
+    if (pendingRewardsCalculated && pendingRewards > 0) {
       await recordBYETransaction({
         user_id: userId,
         amount_bye: pendingRewards,
@@ -236,6 +239,8 @@ router.delete(
       success: true,
       revoked_at: new Date().toISOString(),
       pending_rewards_completed: pendingRewards,
+      // pending_rewards_calculated=false → el 0 no es un cálculo, es "no implementado".
+      pending_rewards_calculation: pendingRewardsCalculated ? 'computed' : 'not_implemented',
     };
 
     logger.info('[DataConsentRouter] Data opt-out completed', {

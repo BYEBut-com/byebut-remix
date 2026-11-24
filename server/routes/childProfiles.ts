@@ -83,18 +83,21 @@ router.post(
     } = req.body;
 
     try {
-      // Verify child exists and belongs to user
-      const { data: child } = await supabaseAdmin
-        .from('children')
+      // child_id es un identificador libre (text) — no existe tabla `children`.
+      // La unicidad real es (parent_user_id, child_id) dentro de child_profiles.
+      const { data: existing } = await supabaseAdmin
+        .from('child_profiles')
         .select('id')
-        .eq('id', child_id)
         .eq('parent_user_id', userId)
-        .single();
+        .eq('child_id', child_id)
+        .eq('is_active', true)
+        .maybeSingle();
 
-      if (!child) {
-        return res
-          .status(404)
-          .json({ error: 'CHILD_NOT_FOUND', message: 'Child not found or not owned by user' });
+      if (existing) {
+        return res.status(409).json({
+          error: 'PROFILE_EXISTS',
+          message: 'A child profile with this child_id already exists',
+        });
       }
 
       const { data: profile, error } = await supabaseAdmin

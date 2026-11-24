@@ -1,0 +1,57 @@
+# Avatar Mint Contract — ByeBut Avatar Forge
+
+Fecha: 2026-11-24 · Estado: **v1 implementado (registro)**, firma on-chain pendiente.
+
+## Activo
+
+El activo minteable es el **ForgeSpec** (`landing-next/src/components/avatar3d/avatarForge.ts`):
+`{ seed, name, rig: { palette }, voiceDesign }`. Determinista: mismo seed → mismo spec → mismo avatar + misma voz.
+
+## spec_hash (ID del mint)
+
+- `canonicalSpecJson(spec)`: JSON con claves ordenadas recursivamente.
+- `avatarSpecHash(spec)`: **SHA-256** del JSON canónico (hex 64 chars). Fallback `fnv64:` solo en entornos sin WebCrypto.
+- El `spec_hash` es a la vez **ID del activo** y **clave de idempotencia**.
+
+## Metadata (estilo ERC-721)
+
+`avatarMetadata(spec, specHash)` genera:
+
+```json
+{
+  "name": "<spec.name> · ByeBut Avatar",
+  "description": "Avatar procedural forjado por seed ...",
+  "image": "byebut://avatar3d/spec/<hash16>",
+  "attributes": [Seed, Name, Shell, Accent, Primary, Glow, VoiceDesign]
+}
+```
+
+`image` es una URI lógica del spec (no hay renderer off-chain todavía); cuando exista el render PNG del avatar, `image` pasa a la URL del asset sin cambiar el resto del contrato.
+
+## Persistencia
+
+- **Con sesión Supabase**: tabla `public.avatar_mints` (migración `20261124000001_avatar_mints.sql`), RLS owner-only, `unique(user_id, spec_hash)`.
+- **Sin sesión**: `localStorage['byebut:avatar3d:mints']` — registro local transparente.
+
+## Request / Response
+
+`registerAvatarMint(spec, specHash?)` → `AvatarMintRecord`:
+
+```ts
+{ specHash, name, status, chain?, contract?, tokenId?, createdAt }
+```
+
+- `status`: `'registered'` (default) → `'minted'` (firma on-chain OK) | `'failed'`.
+- Idempotente: re-registrar el mismo `(user, spec)` devuelve el registro existente, nunca duplica.
+
+## Separación forge (gratis) vs mint (pagado/futuro)
+
+- **Forge** (`forgeFromSeed`, botón Dices): preview determinista, gratis, sin registro.
+- **Register/mint** (botón Hexágono): crea el registro del activo. Hoy status `registered`; la firma on-chain (`chain`, `contract`, `token_id`) se completa cuando se elija red y contrato — los campos ya existen en schema y record.
+
+## Pendiente para mint real
+
+1. Elegir cadena/contrato autoritativo (ByeBut Chain L1 vs Solana — ya existe infra de ambos).
+2. Endpoint server-side `POST /api/v1/avatars/mint` que firme y actualice `status='minted'` + `token_id` (la firma nunca debe ser client-side).
+3. Render del avatar a imagen para `metadata.image`.
+4. Marketplace/transferencia (secondary sales).

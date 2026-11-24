@@ -20,7 +20,7 @@ import { logger } from '../services/logger.js';
 import sgMail from '@sendgrid/mail';
 import { generateVerificationCode, verifyCode } from '../services/verificationCodeService.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
-import { createClient as createRedisClient } from 'redis';
+import { getRedisClient } from '../lib/redis.js';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { randomInt } from 'node:crypto';
 
@@ -38,12 +38,9 @@ if (!redisUrl) {
   });
 }
 
-// Create Redis client
-const redis = redisUrl
-  ? createRedisClient({
-      url: redisUrl,
-    })
-  : null;
+// Cliente canónico (ioredis, singleton de lib/redis) — lazy via getRedisClient()
+// en cada handler. El cliente node-redis anterior nunca llamaba connect() y
+// estaba roto: setEx/get/del tiraban ClientClosedError en runtime.
 
 // Fallback in-memory store for development
 const emailVerificationStore = new Map<
@@ -108,8 +105,9 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
     // Guardar en Redis con TTL 10 min
     const verificationKey = `email_verification:${email}:${code}`;
 
+    const redis = getRedisClient();
     if (redis) {
-      await redis.setEx(
+      await redis.setex(
         verificationKey,
         600,
         JSON.stringify({
@@ -241,6 +239,7 @@ router.post('/verify-email', async (req: Request, res: Response) => {
     const verificationKey = `email_verification:${email}:${code}`;
     let data: { email: string; consentType: string; createdAt: number } | null = null;
 
+    const redis = getRedisClient();
     if (redis) {
       const cachedData = await redis.get(verificationKey);
       if (cachedData && typeof cachedData === 'string') {
@@ -406,13 +405,17 @@ router.post('/accept', async (req: Request, res: Response) => {
       return;
     }
 
-    // Insert new consent record (trigger will auto-revoke previous)
+    // Insert new consent record (trigger will auto-revoke previous).
+    // is_active debe ser true explícito: la columna no tiene default y
+    // hasRemoteStorageConsent filtra is_active=true — sin esto el consent
+    // queda inactivo y device register responde CONSENT_REQUIRED.
     const { data, error } = await supabaseAdmin
       .from('user_consents')
       .insert({
         user_id: userId,
         consent_type: consentType,
         document_version: documentVersion,
+        is_active: true,
         ip_address: extractIp(req),
         user_agent: req.headers['user-agent'] ?? null,
         additional_metadata: additionalMetadata || {},

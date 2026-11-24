@@ -10,6 +10,9 @@ export default function KYCContent() {
   const [currentTier, setCurrentTier] = useState<KYCTier>(1);
   const [kycStatus, setKycStatus] = useState<KYCStatus>('pending');
   const [loading, setLoading] = useState(true);
+  // Tier para el que el usuario quiere iniciar una NUEVA verificación real.
+  // No modifica currentTier/kycStatus hasta que el backend confirme el envío.
+  const [verificationTier, setVerificationTier] = useState<KYCTier | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -45,8 +48,10 @@ export default function KYCContent() {
   };
 
   const handleKYCComplete = (data: KYCData) => {
-    setCurrentTier(data.tier);
-    setKycStatus(data.status);
+    // El envío ya fue persistido por KYCFlow contra /api/v1/kyc/tier{n}-submit.
+    // Recargamos el estado real desde el backend en vez de confiar en el estado local.
+    setVerificationTier(null);
+    void fetchKYCStatus();
   };
 
   if (!isAuthenticated) {
@@ -74,9 +79,19 @@ export default function KYCContent() {
     );
   }
 
-  // Show status card if KYC is not pending
-  if (kycStatus !== 'pending') {
+  // Si hay una verificación pendiente o el usuario pidió iniciar una nueva
+  // (reintento, upgrade de tier), mostrar el flujo real de KYC.
+  if (kycStatus === 'pending' || verificationTier !== null) {
     return (
+      <KYCFlow
+        currentTier={verificationTier ?? currentTier}
+        onComplete={handleKYCComplete}
+      />
+    );
+  }
+
+  // Tarjeta de estado (kycStatus ya no puede ser 'pending' acá)
+  return (
       <div className="min-h-screen bg-[#0B0F19] py-8">
         <div className="max-w-4xl mx-auto px-4">
           <div className="mb-8">
@@ -90,31 +105,31 @@ export default function KYCContent() {
           <div
             className={`rounded-xl p-6 mb-6 ${
               kycStatus === 'approved'
-                ? 'bg-emerald-50 border-2 border-emerald-200'
+                ? 'bg-emerald-500/10 border-2 border-emerald-500/30'
                 : kycStatus === 'rejected'
-                  ? 'bg-red-50 border-2 border-red-200'
-                  : 'bg-amber-50 border-2 border-amber-200'
+                  ? 'bg-red-500/10 border-2 border-red-500/30'
+                  : 'bg-amber-500/10 border-2 border-amber-500/30'
             }`}
           >
             <div className="flex items-start gap-4">
               {kycStatus === 'approved' && (
-                <CheckCircle className="w-8 h-8 text-emerald-600 flex-shrink-0" />
+                <CheckCircle className="w-8 h-8 text-emerald-400 flex-shrink-0" />
               )}
               {kycStatus === 'rejected' && (
-                <XCircle className="w-8 h-8 text-red-600 flex-shrink-0" />
+                <XCircle className="w-8 h-8 text-red-400 flex-shrink-0" />
               )}
               {kycStatus === 'in_review' && (
-                <Clock className="w-8 h-8 text-amber-600 flex-shrink-0" />
+                <Clock className="w-8 h-8 text-amber-400 flex-shrink-0" />
               )}
 
               <div className="flex-1">
                 <h2
                   className={`text-xl font-semibold mb-2 ${
                     kycStatus === 'approved'
-                      ? 'text-emerald-900'
+                      ? 'text-emerald-300'
                       : kycStatus === 'rejected'
-                        ? 'text-red-900'
-                        : 'text-amber-900'
+                        ? 'text-red-300'
+                        : 'text-amber-300'
                   }`}
                 >
                   {kycStatus === 'approved' && 'Verificación Aprobada'}
@@ -125,10 +140,10 @@ export default function KYCContent() {
                 <p
                   className={`text-sm mb-4 ${
                     kycStatus === 'approved'
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-300/80'
                       : kycStatus === 'rejected'
-                        ? 'text-red-700'
-                        : 'text-amber-700'
+                        ? 'text-red-300/80'
+                        : 'text-amber-300/80'
                   }`}
                 >
                   {kycStatus === 'approved' &&
@@ -150,10 +165,10 @@ export default function KYCContent() {
                       <p
                         className={`text-lg font-semibold ${
                           kycStatus === 'approved'
-                            ? 'text-emerald-600'
+                            ? 'text-emerald-400'
                             : kycStatus === 'rejected'
-                              ? 'text-red-600'
-                              : 'text-amber-600'
+                              ? 'text-red-400'
+                              : 'text-amber-400'
                         }`}
                       >
                         {kycStatus === 'approved' && 'Aprobado'}
@@ -171,9 +186,7 @@ export default function KYCContent() {
           <div className="flex gap-3">
             {kycStatus === 'rejected' && (
               <button
-                onClick={() => {
-                  setKycStatus('pending');
-                }}
+                onClick={() => setVerificationTier(currentTier)}
                 className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
               >
                 Reintentar Verificación
@@ -181,29 +194,20 @@ export default function KYCContent() {
             )}
             {kycStatus === 'approved' && currentTier < 4 && (
               <button
-                onClick={() => {
-                  setKycStatus('pending');
-                  setCurrentTier((currentTier + 1) as KYCTier);
-                }}
+                onClick={() => setVerificationTier((currentTier + 1) as KYCTier)}
                 className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
               >
-                Actualizar a Tier {currentTier + 1}
+                Verificar para Tier {currentTier + 1}
               </button>
             )}
             <button
-              onClick={() => {
-                setKycStatus('pending');
-              }}
-              className="px-6 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-white/[0.04] transition-colors"
+              onClick={() => setVerificationTier(currentTier)}
+              className="px-6 py-3 border border-white/[0.15] text-slate-200 rounded-lg hover:bg-white/[0.05] transition-colors"
             >
               Iniciar Nueva Verificación
             </button>
           </div>
         </div>
       </div>
-    );
-  }
-
-  // Show KYC Flow if status is pending
-  return <KYCFlow currentTier={currentTier} onComplete={handleKYCComplete} />;
+  );
 }
