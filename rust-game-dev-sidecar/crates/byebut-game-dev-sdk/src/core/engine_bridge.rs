@@ -71,17 +71,12 @@ impl SovereignRenderBridge {
     }
 
     pub fn execute(&mut self) -> BridgeResult<Vec<u8>> {
-        // TODO: Call rust-media-sidecar:8083 via Service Bridge
-        // For now, return placeholder
-        
-        tracing::info!(
-            "Executing Sovereign Render: prompt={}, output_type={}, format={}",
-            self.prompt, self.output_type, self.format
-        );
-
-        // Placeholder: Return empty bytes
-        // In production, this would call the actual media generation endpoint
-        Ok(vec![])
+        // NOT IMPLEMENTED: el bridge a rust-media-sidecar:8083 todavía no
+        // existe. Devolvemos error honesto (el FFI lo propaga como -2) en vez
+        // de bytes vacíos que el engine interpretaría como asset válido.
+        Err(BridgeError::ServiceBridgeError(
+            "not implemented: bridge a rust-media-sidecar pendiente".to_string(),
+        ))
     }
 }
 
@@ -102,21 +97,21 @@ impl CharacterConsistencyBridge {
 
     pub fn check_consistency(
         &self,
-        frames_data: *const u8,
+        _frames_data: *const u8,
         frame_count: i32,
         width: i32,
         height: i32,
     ) -> BridgeResult<f32> {
-        // TODO: Implement ML-based consistency checking
-        // For now, return placeholder score
-
+        // NOT IMPLEMENTED: no hay motor ML de consistencia todavía. Un score
+        // hardcodeado (0.95) se presentaría como medición real — error honesto.
         tracing::info!(
-            "Checking character consistency: frames={}, width={}, height={}",
+            "Character consistency check requested: frames={}, width={}, height={}",
             frame_count, width, height
         );
 
-        // Placeholder: Return 0.95 (95% consistency)
-        Ok(0.95)
+        Err(BridgeError::ConsistencyCheckFailed(
+            "not implemented: motor de consistencia de personaje pendiente".to_string(),
+        ))
     }
 }
 
@@ -137,19 +132,17 @@ impl CodeGenBridge {
         }
     }
 
-    pub fn generate(&self, prompt: &str, language: &str, context: &str) -> BridgeResult<String> {
-        // TODO: Implement code generation with game-specific patterns
-        // For now, return placeholder code
-
+    pub fn generate(&self, prompt: &str, language: &str, _context: &str) -> BridgeResult<String> {
+        // NOT IMPLEMENTED: el generador real vive en el sidecar
+        // (/api/v1/game-dev/translate vía LLM); este bridge FFI no tiene
+        // transporte todavía. Error honesto en vez de código plantilla.
         tracing::info!(
-            "Generating code: prompt={}, language={}, context={}",
-            prompt, language, context
+            "Code generation requested via SDK bridge: prompt={}, language={}",
+            prompt, language
         );
 
-        // Placeholder: Return simple C# code
-        Ok(format!(
-            "// Generated code for: {}\n// Language: {}\n// Context: {}\n\npublic class GeneratedScript : MonoBehaviour {{\n    void Start() {{\n        // TODO: Implement based on prompt\n    }}\n}}",
-            prompt, language, context
+        Err(BridgeError::CodeGenerationFailed(
+            "not implemented: bridge FFI a /api/v1/game-dev/translate pendiente".to_string(),
         ))
     }
 }

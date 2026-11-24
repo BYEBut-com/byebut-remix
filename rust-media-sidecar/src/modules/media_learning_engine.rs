@@ -315,6 +315,7 @@ impl MediaLearningBridge {
     pub async fn sync_with_sidecar(&self) -> Result<(), Box<dyn std::error::Error>> {
         let all_metrics = self.engine.get_all_metrics().await;
 
+        rust_shared_modules::power::ensure_url(&self.sidecar_url).await;
         let client = reqwest::Client::new();
         let url = format!("{}/api/v1/learning/sync/media", self.sidecar_url);
 

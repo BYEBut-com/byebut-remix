@@ -117,7 +117,7 @@ impl GitOperations {
         let current_branch = repo
             .head()
             .ok()
-            .and_then(|head| head.shorthand().map(|s| s.to_string()));
+            .and_then(|head| head.shorthand().ok().map(|s| s.to_string()));
 
         Ok(CloneResult {
             repo_url: repo_url.to_string(),
@@ -300,7 +300,7 @@ impl GitOperations {
             let path = entry
                 .path()
                 .map(str::to_string)
-                .unwrap_or_else(|| "<non-utf8-path>".to_string());
+                .unwrap_or_else(|_| "<non-utf8-path>".to_string());
             let entry_status = entry.status();
 
             if entry_status.intersects(

@@ -457,12 +457,16 @@ async fn main() -> std::io::Result<()> {
             // El módulo factcheck_billing.rs queda en el repo como referencia
             // pero no expone rutas (evita dos flujos contradictorios).
             // .configure(rust_prediction_sidecar::api::factcheck_billing::configure_factcheck_billing)
+            // crypto_health va ANTES de configure_ollama_inference: el scope
+            // "/api/v1/predictions" de ollama captura por prefijo todo
+            // /api/v1/predictions/* y devolvía 404 a /crypto/* (actix no
+            // hace fallthrough entre scopes — gana el primero registrado).
+            .configure(rust_prediction_sidecar::api::configure_crypto_health)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
-            .configure(rust_prediction_sidecar::api::configure_crypto_health)
             .app_data(actix_web::web::Data::new(ServiceBridge::new()))
     })
     .bind(format!("{}:{}", host, port))?

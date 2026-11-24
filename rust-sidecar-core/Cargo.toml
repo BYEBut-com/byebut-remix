@@ -52,7 +52,7 @@ regex = { workspace = true }
 dotenvy = { workspace = true }
 
 # Validation
-validator = { version = "0.16", features = ["derive"] }
+validator = { version = "0.21", features = ["derive"] }
 
 # Concurrent data structures
 dashmap = { workspace = true }
@@ -103,11 +103,9 @@ swarm-harness = { path = "crates/swarm-harness" }
 
 # Certificate generation
 rcgen = "0.12"
-rustls-pemfile = "2.1"
 # Temporarily disabled pqcrypto due to Windows assembly compilation error
 # pqcrypto-kyber = "0.5"
 # pqcrypto-dilithium = "0.5"
-tokio-rustls = "0.24"
 
 [dev-dependencies]
 # Testing

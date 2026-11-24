@@ -199,6 +199,9 @@ impl ServiceBridge {
             .ok_or_else(|| ServiceBridgeError::ServiceNotFound(service_name.to_string()))?;
 
         let url = format!("{}{}", service_url, endpoint);
+        // Wake-on-demand: si el servicio destino está asleep (power
+        // governor :8084), ensure lo despierta antes del request.
+        rust_shared_modules::power::ensure_url(&service_url).await;
 
         let response = if let Some(payload) = payload {
             self.client

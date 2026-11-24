@@ -192,6 +192,8 @@ impl ServiceBridge {
         };
 
         let url = format!("{}{}", service_url, endpoint);
+        // Wake-on-demand: servicio destino asleep → ensure vía governor.
+        rust_shared_modules::power::ensure_url(&service_url).await;
         let method = if payload.is_some() { "POST" } else { "GET" };
         let started_at = std::time::Instant::now();
 

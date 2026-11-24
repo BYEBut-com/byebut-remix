@@ -154,6 +154,9 @@ impl OllamaClient {
         max_tokens: usize,
     ) -> Result<GenerateResponse, String> {
         let url = format!("{}/api/generate", self.config.base_url);
+        // Wake-on-demand: si el LLM endpoint es un servicio gobernable
+        // (:8092 llm-sidecar), ensure lo despierta antes de generar.
+        crate::power::ensure_url(&self.config.base_url).await;
 
         let request = GenerateRequest {
             model: self.config.model.clone(),
@@ -205,6 +208,9 @@ impl OllamaClient {
         F: FnMut(String),
     {
         let url = format!("{}/api/generate", self.config.base_url);
+        // Wake-on-demand: si el LLM endpoint es un servicio gobernable
+        // (:8092 llm-sidecar), ensure lo despierta antes de generar.
+        crate::power::ensure_url(&self.config.base_url).await;
 
         let request = GenerateRequest {
             model: self.config.model.clone(),
@@ -358,6 +364,9 @@ impl OllamaClient {
             ));
         }
         let url = format!("{}/api/generate", self.config.base_url);
+        // Wake-on-demand: si el LLM endpoint es un servicio gobernable
+        // (:8092 llm-sidecar), ensure lo despierta antes de generar.
+        crate::power::ensure_url(&self.config.base_url).await;
         let request = GenerateRequest {
             model: self.config.model.clone(),
             prompt: prompt.to_string(),
@@ -504,6 +513,9 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         context: Vec<String>,
     ) -> Result<String, String> {
         let url = format!("{}/api/generate", self.config.base_url);
+        // Wake-on-demand: si el LLM endpoint es un servicio gobernable
+        // (:8092 llm-sidecar), ensure lo despierta antes de generar.
+        crate::power::ensure_url(&self.config.base_url).await;
 
         // Concatenar contexto con el prompt
         let full_prompt = if context.is_empty() {

@@ -1655,6 +1655,115 @@ pub async fn get_value_anchor_index() -> impl Responder {
     HttpResponse::Ok().json(index)
 }
 
+// ============================================================================
+// ATTESTATIONS (generic verifiable anchors)
+// ============================================================================
+// POST /anchor {kind, ref_id, payload} → persists {kind, ref_id, sha256} in
+// StateDb.attestations. Idempotent on payload hash. Kinds in use:
+// esg_certificate, esg_report, factcheck_report, diploma, carbon_nft.
+// Chain is single-node: this is a verifiable private ledger, not a
+// decentralized network — responses say so via "finality": "local".
+
+#[derive(Deserialize)]
+struct AnchorCreateReq {
+    kind: String,
+    ref_id: String,
+    payload: serde_json::Value,
+}
+
+fn attestation_json(rec: &crate::modules::blockchain::state_db::AttestationRecord) -> serde_json::Value {
+    serde_json::json!({
+        "anchor_id": rec.anchor_id,
+        "kind": rec.kind,
+        "ref_id": rec.ref_id,
+        "hash": hex_encode(&rec.hash),
+        "payload": serde_json::from_slice::<serde_json::Value>(&rec.payload).unwrap_or(serde_json::Value::Null),
+        "created_at": rec.created_at,
+        "finality": "local",
+        "note": "Anchored in ByeBut Chain L1 state DB (single-node ledger). Hash is recomput-able via GET /anchor/verify/{hash}.",
+    })
+}
+
+#[actix_web::post("/anchor")]
+async fn anchor_create(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<AnchorCreateReq>,
+) -> impl Responder {
+    let kind = req.kind.trim();
+    let ref_id = req.ref_id.trim();
+    if kind.is_empty() || kind.len() > 64 || ref_id.is_empty() || ref_id.len() > 256 {
+        return bad_req("kind (1-64 chars) and ref_id (1-256 chars) are required");
+    }
+    if !kind
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return bad_req("kind may only contain [a-zA-Z0-9_-]");
+    }
+    let payload_bytes = match serde_json::to_vec(&req.payload) {
+        Ok(b) => b,
+        Err(e) => return bad_req(format!("payload serialization failed: {}", e)),
+    };
+    if payload_bytes.len() > 256 * 1024 {
+        return bad_req("payload exceeds 256KB limit");
+    }
+    match state
+        .state_db
+        .insert_attestation(kind, ref_id, &payload_bytes)
+    {
+        Ok(rec) => HttpResponse::Ok().json(serde_json::json!({
+            "anchored": true,
+            "attestation": attestation_json(&rec),
+        })),
+        Err(e) => err_json(e),
+    }
+}
+
+#[actix_web::get("/anchor/{kind}/{ref_id}")]
+async fn anchor_get(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<(String, String)>,
+) -> impl Responder {
+    let (kind, ref_id) = path.into_inner();
+    match state.state_db.get_attestations(&kind, &ref_id) {
+        Ok(records) => HttpResponse::Ok().json(serde_json::json!({
+            "kind": kind,
+            "ref_id": ref_id,
+            "count": records.len(),
+            "attestations": records.iter().map(attestation_json).collect::<Vec<_>>(),
+        })),
+        Err(e) => err_json(e),
+    }
+}
+
+#[actix_web::get("/anchor/verify/{hash}")]
+async fn anchor_verify(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let hash_hex = path.into_inner();
+    match state.state_db.get_attestation_by_hash(&hash_hex) {
+        Ok(Some(rec)) => {
+            // Recompute hash from stored fields — proof the record wasn't tampered
+            let recomputed = crate::modules::blockchain::state_db::attestation_hash(
+                &rec.kind,
+                &rec.ref_id,
+                &rec.payload,
+            );
+            let valid = recomputed == rec.hash;
+            HttpResponse::Ok().json(serde_json::json!({
+                "valid": valid,
+                "attestation": attestation_json(&rec),
+            }))
+        }
+        Ok(None) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "attestation_not_found",
+            "hash": hash_hex,
+        })),
+        Err(e) => bad_req(e.to_string()),
+    }
+}
+
 pub fn configure_blockchain_l1_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(get_value_anchor_index)
         .service(abi_encode)
@@ -1762,5 +1871,11 @@ pub fn configure_blockchain_l1_routes(cfg: &mut web::ServiceConfig) {
         // Genesis
         .service(genesis_generate)
         .service(genesis_expected_hash)
-        .service(genesis_verify);
+        .service(genesis_verify)
+        // Attestations (generic verifiable anchors).
+        // ORDER MATTERS: /anchor/verify/{hash} must be registered before
+        // /anchor/{kind}/{ref_id} or "verify" matches as a dynamic kind.
+        .service(anchor_create)
+        .service(anchor_verify)
+        .service(anchor_get);
 }

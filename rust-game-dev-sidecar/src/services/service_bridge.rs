@@ -99,6 +99,8 @@ impl ServiceBridge {
             .get_service_url(service_name)
             .ok_or_else(|| ServiceBridgeError::ServiceNotFound(service_name.to_string()))?;
         let url = format!("{}{}", service_url.trim_end_matches('/'), endpoint);
+        // Wake-on-demand: servicio destino asleep → ensure vía governor.
+        rust_shared_modules::power::ensure_url(service_url).await;
 
         // Sidecars del stack exigen x-sidecar-key cuando SIDECAR_API_KEY
         // está seteada — propagarla para llamadas service-to-service.

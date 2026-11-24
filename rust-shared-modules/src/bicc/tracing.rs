@@ -8,18 +8,36 @@ use opentelemetry::global;
 use tracing_opentelemetry::OpenTelemetryLayer;
 use tracing_subscriber::{Registry, layer::SubscriberExt};
 
-/// Initialize OpenTelemetry tracing with Jaeger exporter
+/// Initialize OpenTelemetry tracing with OTLP exporter
 pub fn init_tracing(service_name: &str) -> Result<(), Box<dyn std::error::Error>> {
-    // Create Jaeger exporter (agent pipeline targets Jaeger agent UDP endpoint)
-    let jaeger_endpoint = std::env::var("JAEGER_AGENT_ENDPOINT")
-        .or_else(|_| std::env::var("JAEGER_ENDPOINT"))
-        .unwrap_or_else(|_| "localhost:6831".to_string());
+    use opentelemetry::trace::TracerProvider as _;
+    use opentelemetry_otlp::WithExportConfig;
+    use opentelemetry_sdk::runtime::Tokio;
+    use opentelemetry_sdk::trace::TracerProvider as SdkTracerProvider;
+    use opentelemetry_sdk::Resource;
 
-    #[allow(deprecated)]
-    let tracer = opentelemetry_jaeger::new_agent_pipeline()
-        .with_endpoint(jaeger_endpoint)
-        .with_service_name(service_name)
-        .install_simple()?;
+    // OTLP/HTTP endpoint (Jaeger and the OTel Collector accept OTLP natively)
+    let endpoint = std::env::var("OTEL_EXPORTER_OTLP_ENDPOINT")
+        .or_else(|_| std::env::var("JAEGER_ENDPOINT"))
+        .unwrap_or_else(|_| "http://localhost:4318".to_string());
+
+    let exporter = opentelemetry_otlp::new_exporter()
+        .http()
+        .with_protocol(opentelemetry_otlp::Protocol::HttpBinary)
+        .with_endpoint(endpoint)
+        .build_span_exporter()?;
+
+    let provider = SdkTracerProvider::builder()
+        .with_batch_exporter(exporter, Tokio)
+        .with_config(
+            opentelemetry_sdk::trace::Config::default().with_resource(Resource::new(vec![
+                opentelemetry::KeyValue::new("service.name", service_name.to_string()),
+            ])),
+        )
+        .build();
+
+    global::set_tracer_provider(provider.clone());
+    let tracer = provider.tracer(service_name.to_string());
 
     // Create OpenTelemetry layer
     let otel_layer = OpenTelemetryLayer::new(tracer);

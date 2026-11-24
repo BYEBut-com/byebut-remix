@@ -606,6 +606,38 @@ async fn factcheck_handler(req: HttpRequest, body: web::Json<FactCheckRequest>) 
         }
     }
 
+    // Anchor del reporte en ByeBut Chain L1 (fire-and-forget, best-effort).
+    // ref_id = sha256 del reporte serializado → dedup natural por contenido.
+    // Si :8080 está caído el factcheck no se ve afectado.
+    {
+        use sha2::{Digest, Sha256};
+        let report_bytes = serde_json::to_vec(&report).unwrap_or_default();
+        let report_hash = format!("{:x}", Sha256::digest(&report_bytes));
+        let anchor_payload = report.clone();
+        tokio::spawn(async move {
+            let base = std::env::var("BYEBUT_CHAIN_URL")
+                .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
+            rust_shared_modules::power::ensure_url(&base).await;
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(5))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new());
+            let mut req = client
+                .post(format!("{}/api/v1/blockchain-l1/anchor", base))
+                .json(&serde_json::json!({
+                    "kind": "factcheck_report",
+                    "ref_id": report_hash,
+                    "payload": anchor_payload,
+                }));
+            if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
+                if !key.is_empty() {
+                    req = req.header("x-sidecar-key", key);
+                }
+            }
+            let _ = req.send().await;
+        });
+    }
+
     HttpResponse::Ok().json(report)
 }
 

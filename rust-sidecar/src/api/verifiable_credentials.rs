@@ -261,12 +261,13 @@ async fn health_check() -> impl Responder {
 
 /// Configure VC routes
 pub fn configure_vc_routes(cfg: &mut web::ServiceConfig) {
-    cfg.service(issue_credential)
+    // ORDER MATTERS: /health must precede /{vc_id} or "health" matches as an id.
+    cfg.service(health_check)
+        .service(issue_credential)
         .service(verify_credential)
         .service(get_credential)
         .service(revoke_credential)
         .service(list_user_credentials)
         .service(get_did_document)
-        .service(generate_carbon_vc)
-        .service(health_check);
+        .service(generate_carbon_vc);
 }

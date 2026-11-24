@@ -1,7 +1,6 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Debt Watcher Module
 
-pub mod file_watcher;
 pub mod live_index;
 
 use std::sync::Arc;

@@ -1,8 +1,6 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Response Cache Module
 
-pub mod prefetch;
-
 use dashmap::DashMap;
 
 #[derive(Debug, Clone)]

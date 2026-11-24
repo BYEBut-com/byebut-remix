@@ -418,7 +418,7 @@ async fn main() -> std::io::Result<()> {
     let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for env_path in [manifest_dir.join(".env"), manifest_dir.join("../.env")] {
         if env_path.is_file() {
-            if let Err(error) = dotenv::from_path(&env_path) {
+            if let Err(error) = dotenvy::from_path(&env_path) {
                 tracing::warn!(
                     path = %env_path.display(),
                     %error,

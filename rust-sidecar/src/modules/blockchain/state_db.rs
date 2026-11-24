@@ -31,6 +31,7 @@ use crate::modules::esg_reporting_engine::ReportStandard;
 use chrono::{DateTime, Utc};
 use hex;
 use rusqlite::{params, Connection};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use tracing::info;
@@ -124,6 +125,40 @@ pub struct EsgReportData {
     pub report: EsgReport,
     pub merkle_root: [u8; 32],
     pub created_at: i64,
+}
+
+// ============================================================================
+// ATTESTATION STORAGE (generic verifiable anchors)
+// ============================================================================
+
+/// Generic verifiable attestation anchored on-chain.
+///
+/// `hash` = SHA-256(kind || 0x00 || ref_id || 0x00 || payload_bytes).
+/// Verification recomputes the hash from the stored fields — deterministic
+/// regardless of JSON canonicalization because `payload` stores the exact
+/// bytes that were hashed.
+#[derive(Debug, Clone)]
+pub struct AttestationRecord {
+    pub anchor_id: String,
+    pub kind: String,
+    pub ref_id: String,
+    pub hash: [u8; 32],
+    pub payload: Vec<u8>,
+    pub created_at: i64,
+}
+
+/// Compute the canonical attestation hash.
+pub fn attestation_hash(kind: &str, ref_id: &str, payload: &[u8]) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(kind.as_bytes());
+    hasher.update([0u8]);
+    hasher.update(ref_id.as_bytes());
+    hasher.update([0u8]);
+    hasher.update(payload);
+    let out = hasher.finalize();
+    let mut arr = [0u8; 32];
+    arr.copy_from_slice(&out);
+    arr
 }
 
 // ============================================================================
@@ -367,6 +402,31 @@ impl StateDb {
 
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_bridge_transactions_created_at ON bridge_transactions(created_at)",
+            [],
+        )?;
+
+        // Attestations table (generic verifiable anchors: ESG certs, fact-check
+        // reports, diplomas, carbon NFTs, etc.)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS attestations (
+                anchor_id TEXT PRIMARY KEY,
+                kind TEXT NOT NULL,
+                ref_id TEXT NOT NULL,
+                hash BLOB NOT NULL UNIQUE,
+                payload BLOB NOT NULL,
+                created_at INTEGER NOT NULL
+            )",
+            [],
+        )?;
+
+        // Indexes for attestations
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attestations_kind_ref ON attestations(kind, ref_id)",
+            [],
+        )?;
+
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attestations_created_at ON attestations(created_at)",
             [],
         )?;
 
@@ -1967,5 +2027,140 @@ impl StateDb {
         }
 
         Ok(result)
+    }
+
+    // ============================================================================
+    // ATTESTATION METHODS
+    // ============================================================================
+
+    /// Insert a verifiable attestation. Idempotent: if an attestation with the
+    /// same canonical hash already exists, the existing record is returned.
+    pub fn insert_attestation(
+        &self,
+        kind: &str,
+        ref_id: &str,
+        payload: &[u8],
+    ) -> Result<AttestationRecord, StateDbError> {
+        let hash = attestation_hash(kind, ref_id, payload);
+        let hash_hex = hex::encode(hash);
+        let anchor_id = format!("ant_{}", &hash_hex[..32]);
+        let now = Utc::now().timestamp();
+
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        conn.execute(
+            "INSERT OR IGNORE INTO attestations (anchor_id, kind, ref_id, hash, payload, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![anchor_id, kind, ref_id, hash.as_slice(), payload, now],
+        )?;
+
+        let mut stmt = conn.prepare(
+            "SELECT anchor_id, kind, ref_id, hash, payload, created_at
+             FROM attestations WHERE hash = ?1",
+        )?;
+
+        let record = stmt.query_row(params![hash.as_slice()], |row| {
+            let hash_blob: Vec<u8> = row.get(3)?;
+            let mut hash_arr = [0u8; 32];
+            hash_arr.copy_from_slice(&hash_blob[..32.min(hash_blob.len())]);
+            Ok(AttestationRecord {
+                anchor_id: row.get(0)?,
+                kind: row.get(1)?,
+                ref_id: row.get(2)?,
+                hash: hash_arr,
+                payload: row.get(4)?,
+                created_at: row.get(5)?,
+            })
+        })?;
+
+        info!(anchor_id = %record.anchor_id, kind = %kind, ref_id = %ref_id, "Attestation anchored");
+
+        Ok(record)
+    }
+
+    /// Get attestations for a (kind, ref_id) pair, newest first.
+    pub fn get_attestations(
+        &self,
+        kind: &str,
+        ref_id: &str,
+    ) -> Result<Vec<AttestationRecord>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        let mut stmt = conn.prepare(
+            "SELECT anchor_id, kind, ref_id, hash, payload, created_at
+             FROM attestations WHERE kind = ?1 AND ref_id = ?2 ORDER BY created_at DESC",
+        )?;
+
+        let rows = stmt.query_map(params![kind, ref_id], |row| {
+            let hash_blob: Vec<u8> = row.get(3)?;
+            let mut hash_arr = [0u8; 32];
+            hash_arr.copy_from_slice(&hash_blob[..32.min(hash_blob.len())]);
+            Ok(AttestationRecord {
+                anchor_id: row.get(0)?,
+                kind: row.get(1)?,
+                ref_id: row.get(2)?,
+                hash: hash_arr,
+                payload: row.get(4)?,
+                created_at: row.get(5)?,
+            })
+        })?;
+
+        let mut result = Vec::new();
+        for row in rows {
+            result.push(row?);
+        }
+        Ok(result)
+    }
+
+    /// Get a single attestation by its canonical hash (hex string, with or
+    /// without 0x prefix).
+    pub fn get_attestation_by_hash(
+        &self,
+        hash_hex: &str,
+    ) -> Result<Option<AttestationRecord>, StateDbError> {
+        let bytes = hex::decode(hash_hex.trim_start_matches("0x"))
+            .map_err(|e| StateDbError::SerializationError(format!("invalid hash hex: {}", e)))?;
+        if bytes.len() != 32 {
+            return Err(StateDbError::SerializationError(format!(
+                "hash must be 32 bytes, got {}",
+                bytes.len()
+            )));
+        }
+
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        let mut stmt = conn.prepare(
+            "SELECT anchor_id, kind, ref_id, hash, payload, created_at
+             FROM attestations WHERE hash = ?1",
+        )?;
+
+        let result = stmt.query_row(params![bytes.as_slice()], |row| {
+            let hash_blob: Vec<u8> = row.get(3)?;
+            let mut hash_arr = [0u8; 32];
+            hash_arr.copy_from_slice(&hash_blob[..32.min(hash_blob.len())]);
+            Ok(AttestationRecord {
+                anchor_id: row.get(0)?,
+                kind: row.get(1)?,
+                ref_id: row.get(2)?,
+                hash: hash_arr,
+                payload: row.get(4)?,
+                created_at: row.get(5)?,
+            })
+        });
+
+        match result {
+            Ok(record) => Ok(Some(record)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(StateDbError::DatabaseError(e)),
+        }
     }
 }

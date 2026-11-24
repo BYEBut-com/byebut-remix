@@ -356,6 +356,7 @@ impl SandboxTestExecutor {
     // ─── Implementaciones individuales de smoke tests ───
 
     async fn test_rust_sidecar_alive(&self) -> bool {
+        rust_shared_modules::power::ensure_url("http://localhost:8080").await;
         let client = reqwest::Client::builder()
             .timeout(Duration::from_millis(500))
             .build()
@@ -417,6 +418,7 @@ impl SandboxTestExecutor {
 
     async fn test_heartbeat_endpoint(&self) -> bool {
         // Verifica que el endpoint de heartbeat está montado (responde con 401, no 404)
+        rust_shared_modules::power::ensure_url("http://localhost:8080").await;
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(2))
             .build()

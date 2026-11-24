@@ -53,6 +53,10 @@ pub struct CredentialSubject {
     pub organization_id: Option<String>,
     pub issued_date: DateTime<Utc>,
     pub certificate_id: Option<String>,
+    /// Arbitrary extra claims (diploma data, course info, etc.) preserved
+    /// verbatim in the VC's credentialSubject via serde flatten.
+    #[serde(flatten, default)]
+    pub extra: HashMap<String, serde_json::Value>,
 }
 
 /// Credential status for revocation
@@ -508,6 +512,7 @@ impl VerifiableCredentialsEngine {
             organization_id: organization_id.map(|id| id.to_string()),
             issued_date: Utc::now(),
             certificate_id: Some(certificate_id),
+            extra: HashMap::new(),
         };
 
         let request = VcIssuanceRequest {
@@ -552,6 +557,7 @@ mod tests {
             organization_id: None,
             issued_date: Utc::now(),
             certificate_id: None,
+            extra: HashMap::new(),
         };
 
         let request = VcIssuanceRequest {
@@ -584,6 +590,7 @@ mod tests {
             organization_id: None,
             issued_date: Utc::now(),
             certificate_id: None,
+            extra: HashMap::new(),
         };
 
         let request = VcIssuanceRequest {
@@ -623,6 +630,7 @@ mod tests {
             organization_id: None,
             issued_date: Utc::now(),
             certificate_id: None,
+            extra: HashMap::new(),
         };
 
         let request = VcIssuanceRequest {
@@ -698,6 +706,7 @@ mod tests {
                 organization_id: None,
                 issued_date: Utc::now(),
                 certificate_id: None,
+                extra: HashMap::new(),
             };
 
             let request = VcIssuanceRequest {

@@ -181,7 +181,22 @@ impl CanonicalDataset {
                 }
             }
         }
+        // battery_inbox.jsonl es STAGING (POST /api/v1/battery/record), no
+        // corpus curado: ~60% del total son snapshots de telemetría
+        // volátil ("service X down") que violan la doctrina estado→STATE.md
+        // y ensucian el retrieval (audit 2026-11-22: battery_audit.mjs).
+        // La promoción inbox→curado es trabajo del quality gate
+        // (/api/v1/battery/quality), no del loader. Escape hatch:
+        // BYEBUT_RAG_INCLUDE_INBOX=1 lo re-incluye.
+        let include_inbox = std::env::var("BYEBUT_RAG_INCLUDE_INBOX")
+            .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+            .unwrap_or(false);
         for file in &files {
+            if !include_inbox
+                && file.file_name().and_then(|n| n.to_str()) == Some("battery_inbox.jsonl")
+            {
+                continue;
+            }
             let content = fs::read_to_string(file)
                 .map_err(|e| format!("Error leyendo {}: {}", file.display(), e))?;
             for line in content.lines() {
@@ -902,6 +917,11 @@ pub async fn ollama_embed(
     struct EmbedResp {
         embeddings: Vec<Vec<f32>>,
     }
+    // Wake-on-demand: si el endpoint de embeddings es un servicio
+    // gobernable (:8092 llm-sidecar tras Fase E, u otro :80xx), ensure
+    // lo despierta antes del batch. ~1-3ms en caliente; no-op si el
+    // governor no responde o la URL no es gobernada (:11434 nativo).
+    crate::power::ensure_url(base_url).await;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(300))
         .build()

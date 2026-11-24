@@ -97,10 +97,10 @@ proc-macro2 = "1.0"
 num_cpus = "1.16"
 
 # Environment variables
-dotenv = "0.15"
+dotenvy = "0.15"
 
 # Validation
-validator = { version = "0.16", features = ["derive"] }
+validator = { version = "0.21", features = ["derive"] }
 
 # Caching (future)
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
@@ -111,7 +111,7 @@ zstd = "0.13"
 walkdir = "2.5"
 
 # LRU cache for bounded memory in CO2 tracker
-lru = "0.12"
+lru = "0.19"
 
 # Concurrent data structures (5 new apps)
 dashmap = "5.5"
@@ -133,8 +133,8 @@ num-bigint = "0.4"
 
 # HTTP client for LLM API calls
 reqwest = { version = "0.12", features = ["json"] }
-scraper = "0.13"
-git2 = "0.18"
+scraper = "0.29"
+git2 = "0.21"
 urlencoding = "2.1"
 url = "2.5"
 
@@ -186,17 +186,12 @@ symphonia = { version = "0.5", features = ["all"] }
 tokenizers = "0.22.2"
 
 # File analysis libraries
-pdf-extract = "0.7"
-docx-rs = "0.4"
-lopdf = "0.32"
-zip = "0.6"
+pdf-extract = "0.12"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # SVG rendering for mind maps
 resvg = "0.48"
 usvg = "0.48"
-
-# PPTX export for slide decks
-ppt-rs = "0.2"
 
 # Audio extraction from video (optional - requires FFmpeg)
 # unbundle = { version = "5", features = ["async"], optional = true }
@@ -234,22 +229,15 @@ dirs = "5.0"
 hashbrown = "0.15"
 
 # P2P Networking (ByeBut Chain L1)
-libp2p = { version = "0.54", features = [
+libp2p = { version = "0.57", features = [
     "tokio",
     "tcp",
-    "tls",
-    "identify",
-    "kad",
-    "gossipsub",
-    "ping",
     "noise",
     "yamux",
-    "floodsub",
+    "gossipsub",
+    "ping",
     "macros",
 ] }
-libp2p-core = "0.40"
-libp2p-mplex = "0.44"
-libp2p-yamux = "0.44"
 
 # WASM Runtime (ByeBut Chain L1 - PROMPT 5)
 wasmi = "0.33"
@@ -302,7 +290,6 @@ criterion = { version = "0.5", features = ["html_reports"] }
 proptest = "1.4"
 mockito = "1.2"
 tokio-test = "0.4"
-cargo-llvm-cov = "0.6"
 tempfile = "3"
 
 # Profiling (flamegraph support) - Disabled on Windows due to Unix-only dependencies
