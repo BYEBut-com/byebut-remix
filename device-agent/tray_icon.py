@@ -420,8 +420,20 @@ Para soporte, contacta a support@byebut.com
             
             self.icon_thread = threading.Thread(target=self.icon.run, daemon=True)
             self.icon_thread.start()
-            
+
             logger.info("System tray icon started successfully")
+
+            # First-run UX: si el dispositivo no está vinculado, abrir el
+            # diálogo de código automáticamente (instalar → tipear código → listo)
+            if not getattr(self.agent, 'is_linked', False):
+                def _auto_link_prompt():
+                    time.sleep(3)
+                    try:
+                        self.show_link_dialog()
+                    except Exception as e:
+                        logger.warning(f"Auto link prompt failed: {e}")
+                threading.Thread(target=_auto_link_prompt, daemon=True).start()
+
             return True
             
         except Exception as e:

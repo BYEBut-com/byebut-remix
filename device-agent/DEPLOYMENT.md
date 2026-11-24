@@ -459,3 +459,34 @@ ntpstat  # Verify NTP sync
 - [NaCl Crypto Library](https://nacl.cr.yp.to/)
 - [AWS Secrets Manager Best Practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html)
 - [Device Agent Security Integration Guide](./DEVICE_AGENT_SECURITY_INTEGRATION.md)
+
+---
+
+## Auto-update manifest (producción)
+
+El agente consulta `GET {backend}/api/v1/device-agent/version` (definido en
+`server/routes/deviceAgent.ts`). El manifest se configura 100% por variables de
+entorno del backend — no requiere deploy de código:
+
+| Variable | Descripción |
+|---|---|
+| `BYEBUT_AGENT_LATEST_VERSION` | Versión nueva, ej. `1.1.0` |
+| `BYEBUT_AGENT_DOWNLOAD_URL` | URL del binario/instalador nuevo |
+| `BYEBUT_AGENT_CHECKSUM_SHA256` | SHA-256 del archivo |
+| `BYEBUT_AGENT_SIGNATURE` | Firma Ed25519 del binario |
+| `BYEBUT_AGENT_RELEASE_DATE` | Fecha del release (ISO) |
+| `BYEBUT_AGENT_CHANGELOG` | Texto visible para el usuario |
+| `BYEBUT_AGENT_UPDATE_MANDATORY` | `true` fuerza la actualización |
+| `BYEBUT_AGENT_SIZE_BYTES` | Tamaño del paquete |
+
+### Publicar un release firmado
+
+1. Rebuildear: `python -m PyInstaller ByeButAgent.spec --noconfirm`
+2. Firmar: `python sign_release.py dist/ByeButAgent.exe --private-key-file <private_key.hex>`
+   (la clave privada vive en Railway secrets como `DEVICE_AGENT_PRIVATE_KEY`;
+   la pública está embebida en `auto_updater.py`)
+3. Subir el binario al CDN (R2) y setear las env vars del backend con la
+   versión, URL, checksum y firma que imprime el script.
+4. El agente verifica firma Ed25519 + checksum antes de aplicar; sin
+   `BYEBUT_AGENT_LATEST_VERSION` el manifest devuelve `version: null` y el
+   auto-update queda inerte (seguro por defecto).

@@ -42,7 +42,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\ByeButAgent.exe
 CloseApplications=yes
-; TODO: agregar assets\byebut-icon.ico y descomentar SetupIconFile
+SetupIconFile=..\assets\byebut-icon.ico
 UninstallDisplayName={#AppName}
 
 [Languages]
