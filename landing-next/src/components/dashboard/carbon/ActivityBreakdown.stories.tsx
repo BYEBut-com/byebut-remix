@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ActivityBreakdown } from '@/components/dashboard/carbon/ActivityBreakdown';
 
 const meta: Meta<typeof ActivityBreakdown> = {

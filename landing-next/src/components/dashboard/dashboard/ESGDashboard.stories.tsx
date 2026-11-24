@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ESGDashboard } from '@/components/dashboard/dashboard/ESGDashboard';
 
 const meta: Meta<typeof ESGDashboard> = {

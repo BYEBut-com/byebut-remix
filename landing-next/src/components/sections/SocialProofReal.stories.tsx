@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 
 const meta: Meta<typeof SocialProofReal> = {

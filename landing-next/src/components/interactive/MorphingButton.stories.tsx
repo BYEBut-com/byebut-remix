@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { MorphingButton } from '@/components/interactive/MorphingButton';
 
 const meta: Meta<typeof MorphingButton> = {

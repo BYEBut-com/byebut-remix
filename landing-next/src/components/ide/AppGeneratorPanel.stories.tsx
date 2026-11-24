@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AppGeneratorPanel } from '@/components/ide/AppGeneratorPanel';
 
 const meta: Meta<typeof AppGeneratorPanel> = {

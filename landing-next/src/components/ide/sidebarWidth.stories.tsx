@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { sidebarWidth } from '@/components/ide/sidebarWidth';
 
 const meta: Meta<typeof sidebarWidth> = {

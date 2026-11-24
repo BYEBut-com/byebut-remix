@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ElectroGravitationalTopology3D } from '@/components/ide/ElectroGravitationalTopology3D';
 
 const meta: Meta<typeof ElectroGravitationalTopology3D> = {

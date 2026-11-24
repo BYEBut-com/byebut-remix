@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { EnterpriseOnboardingWizard } from '@/components/onboarding/EnterpriseOnboardingWizard';
 
 const meta: Meta<typeof EnterpriseOnboardingWizard> = {

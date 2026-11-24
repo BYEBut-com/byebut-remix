@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PredictiveIntelligence } from '@/components/sections/PredictiveIntelligence';
 
 const meta: Meta<typeof PredictiveIntelligence> = {

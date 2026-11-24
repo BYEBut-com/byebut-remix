@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ByeButAgentConsole } from '@/components/agent/ByeButAgentConsole';
 
 const meta: Meta<typeof ByeButAgentConsole> = {

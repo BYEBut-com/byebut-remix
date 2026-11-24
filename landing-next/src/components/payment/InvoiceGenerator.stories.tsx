@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { InvoiceGenerator } from '@/components/payment/InvoiceGenerator';
 
 const meta: Meta<typeof InvoiceGenerator> = {

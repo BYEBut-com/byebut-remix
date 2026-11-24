@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { GoogleOauthButton } from '@/components/auth/google-oauth-button';
 
 const meta: Meta<typeof GoogleOauthButton> = {

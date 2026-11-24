@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PanelHeader } from '@/components/molecules/PanelHeader';
 
 const meta: Meta<typeof PanelHeader> = {

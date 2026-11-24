@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DataMetric } from '@/components/molecules/DataMetric';
 
 const meta: Meta<typeof DataMetric> = {

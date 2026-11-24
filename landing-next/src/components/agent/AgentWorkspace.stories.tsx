@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AgentWorkspace } from '@/components/agent/AgentWorkspace';
 
 const meta: Meta<typeof AgentWorkspace> = {

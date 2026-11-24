@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BottomNav } from '@/components/mobile/BottomNav';
 
 const meta: Meta<typeof BottomNav> = {

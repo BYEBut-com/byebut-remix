@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { LocalRustPanel } from '@/components/ide/LocalRustPanel';
 
 const meta: Meta<typeof LocalRustPanel> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CopyLinkButton } from '@/components/blog/CopyLinkButton';
 
 const meta: Meta<typeof CopyLinkButton> = {

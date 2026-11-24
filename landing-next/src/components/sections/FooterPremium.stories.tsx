@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 
 const meta: Meta<typeof FooterPremium> = {

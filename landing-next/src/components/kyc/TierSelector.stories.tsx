@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TierSelector } from '@/components/kyc/TierSelector';
 
 const meta: Meta<typeof TierSelector> = {

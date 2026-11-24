@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Sustainability } from '@/components/sections/Sustainability';
 
 const meta: Meta<typeof Sustainability> = {

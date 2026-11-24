@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AIInsightsPanel } from '@/components/dashboard/dashboard/AIInsightsPanel';
 
 const meta: Meta<typeof AIInsightsPanel> = {

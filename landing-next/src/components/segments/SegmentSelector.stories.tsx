@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SegmentSelector } from '@/components/segments/SegmentSelector';
 
 const meta: Meta<typeof SegmentSelector> = {

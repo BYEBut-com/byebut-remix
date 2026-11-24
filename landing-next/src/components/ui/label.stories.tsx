@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { label } from '@/components/ui/label';
 
 const meta: Meta<typeof label> = {

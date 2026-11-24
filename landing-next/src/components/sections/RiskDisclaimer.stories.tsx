@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 
 const meta: Meta<typeof RiskDisclaimer> = {

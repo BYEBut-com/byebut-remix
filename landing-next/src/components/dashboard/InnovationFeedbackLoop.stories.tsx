@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { InnovationFeedbackLoop } from '@/components/dashboard/InnovationFeedbackLoop';
 
 const meta: Meta<typeof InnovationFeedbackLoop> = {

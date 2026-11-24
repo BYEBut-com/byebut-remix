@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { localRust } from '@/components/ide/localRust';
 
 const meta: Meta<typeof localRust> = {

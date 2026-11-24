@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DRPSmokeTestPanel } from '@/components/ide/DRPSmokeTestPanel';
 
 const meta: Meta<typeof DRPSmokeTestPanel> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DeviceRulesManager } from '@/components/dashboard/dashboard/DeviceRulesManager';
 
 const meta: Meta<typeof DeviceRulesManager> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { LandingComponents } from '@/components/ui/landing-components';
 
 const meta: Meta<typeof LandingComponents> = {

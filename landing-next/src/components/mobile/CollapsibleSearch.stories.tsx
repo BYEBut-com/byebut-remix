@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CollapsibleSearch } from '@/components/mobile/CollapsibleSearch';
 
 const meta: Meta<typeof CollapsibleSearch> = {

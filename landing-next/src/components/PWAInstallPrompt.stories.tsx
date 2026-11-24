@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 
 const meta: Meta<typeof PWAInstallPrompt> = {

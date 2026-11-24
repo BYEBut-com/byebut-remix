@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CodeInspectionPanel } from '@/components/agent/CodeInspectionPanel';
 
 const meta: Meta<typeof CodeInspectionPanel> = {

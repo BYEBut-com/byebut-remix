@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { WheelPhysics } from '@/components/interactive/WheelPhysics';
 
 const meta: Meta<typeof WheelPhysics> = {

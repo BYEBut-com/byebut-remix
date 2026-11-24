@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DataProductPricingCalculator } from '@/components/sections/DataProductPricingCalculator';
 
 const meta: Meta<typeof DataProductPricingCalculator> = {

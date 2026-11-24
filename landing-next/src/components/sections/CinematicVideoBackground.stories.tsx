@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CinematicVideoBackground } from '@/components/sections/CinematicVideoBackground';
 
 const meta: Meta<typeof CinematicVideoBackground> = {

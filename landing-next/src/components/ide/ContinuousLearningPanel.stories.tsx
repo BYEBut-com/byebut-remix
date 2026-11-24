@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ContinuousLearningPanel } from '@/components/ide/ContinuousLearningPanel';
 
 const meta: Meta<typeof ContinuousLearningPanel> = {

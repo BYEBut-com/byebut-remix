@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { GeneratorForm } from '@/components/ide/generator/GeneratorForm';
 
 const meta: Meta<typeof GeneratorForm> = {

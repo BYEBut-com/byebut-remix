@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FullStackPanel } from '@/components/ide/FullStackPanel';
 
 const meta: Meta<typeof FullStackPanel> = {

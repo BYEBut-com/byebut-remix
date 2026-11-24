@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DownloadSecurityReport } from '@/components/security/DownloadSecurityReport';
 
 const meta: Meta<typeof DownloadSecurityReport> = {

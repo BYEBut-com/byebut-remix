@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { progress } from '@/components/ui/progress';
 
 const meta: Meta<typeof progress> = {

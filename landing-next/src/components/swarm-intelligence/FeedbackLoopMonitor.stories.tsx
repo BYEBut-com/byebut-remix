@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FeedbackLoopMonitor } from '@/components/swarm-intelligence/FeedbackLoopMonitor';
 
 const meta: Meta<typeof FeedbackLoopMonitor> = {

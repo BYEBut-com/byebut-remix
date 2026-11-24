@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ResonanceVisualizer } from '@/components/ResonanceVisualizer';
 
 const meta: Meta<typeof ResonanceVisualizer> = {

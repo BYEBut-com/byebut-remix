@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SovereignTimelineAndMotionBrush } from '@/components/video/SovereignTimelineAndMotionBrush';
 
 const meta: Meta<typeof SovereignTimelineAndMotionBrush> = {

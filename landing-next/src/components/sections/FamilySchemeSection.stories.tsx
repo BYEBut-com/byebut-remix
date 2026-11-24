@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FamilySchemeSection } from '@/components/sections/FamilySchemeSection';
 
 const meta: Meta<typeof FamilySchemeSection> = {

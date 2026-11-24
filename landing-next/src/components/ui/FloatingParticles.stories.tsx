@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FloatingParticles } from '@/components/ui/FloatingParticles';
 
 const meta: Meta<typeof FloatingParticles> = {

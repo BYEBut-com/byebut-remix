@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DocumentUpload } from '@/components/kyc/DocumentUpload';
 
 const meta: Meta<typeof DocumentUpload> = {

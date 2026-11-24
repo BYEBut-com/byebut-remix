@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AuthenticationForm } from '@/components/auth/authentication-form';
 
 const meta: Meta<typeof AuthenticationForm> = {

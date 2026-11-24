@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FamilyCalendarManager } from '@/components/dashboard/dashboard/FamilyCalendarManager';
 
 const meta: Meta<typeof FamilyCalendarManager> = {

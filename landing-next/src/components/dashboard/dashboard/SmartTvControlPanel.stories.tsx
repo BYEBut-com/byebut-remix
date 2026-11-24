@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SmartTvControlPanel } from '@/components/dashboard/dashboard/SmartTvControlPanel';
 
 const meta: Meta<typeof SmartTvControlPanel> = {

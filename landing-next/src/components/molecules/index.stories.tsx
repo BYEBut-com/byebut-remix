@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { index } from '@/components/molecules/index';
 
 const meta: Meta<typeof index> = {

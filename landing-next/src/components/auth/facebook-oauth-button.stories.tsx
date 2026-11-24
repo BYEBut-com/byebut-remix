@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { FacebookOauthButton } from '@/components/auth/facebook-oauth-button';
 
 const meta: Meta<typeof FacebookOauthButton> = {

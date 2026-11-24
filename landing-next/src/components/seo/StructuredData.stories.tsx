@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { StructuredData } from '@/components/seo/StructuredData';
 
 const meta: Meta<typeof StructuredData> = {

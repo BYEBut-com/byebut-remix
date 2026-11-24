@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { GlobalUniversalCheckoutModal } from '@/components/payment/GlobalUniversalCheckoutModal';
 
 const meta: Meta<typeof GlobalUniversalCheckoutModal> = {

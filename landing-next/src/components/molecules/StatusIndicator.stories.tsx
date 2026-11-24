@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { StatusIndicator } from '@/components/molecules/StatusIndicator';
 
 const meta: Meta<typeof StatusIndicator> = {

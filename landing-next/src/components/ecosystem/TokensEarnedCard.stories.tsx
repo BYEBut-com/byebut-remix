@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TokensEarnedCard } from '@/components/ecosystem/TokensEarnedCard';
 
 const meta: Meta<typeof TokensEarnedCard> = {

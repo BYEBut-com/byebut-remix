@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SemanticSidebar } from '@/components/ide/SemanticSidebar';
 
 const meta: Meta<typeof SemanticSidebar> = {

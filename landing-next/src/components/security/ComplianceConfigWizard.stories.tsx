@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ComplianceConfigWizard } from '@/components/security/ComplianceConfigWizard';
 
 const meta: Meta<typeof ComplianceConfigWizard> = {

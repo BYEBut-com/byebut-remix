@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BiologicalSystemsPanel } from '@/components/ide/BiologicalSystemsPanel';
 
 const meta: Meta<typeof BiologicalSystemsPanel> = {

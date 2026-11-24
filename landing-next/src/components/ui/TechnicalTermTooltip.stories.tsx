@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TechnicalTermTooltip } from '@/components/ui/TechnicalTermTooltip';
 
 const meta: Meta<typeof TechnicalTermTooltip> = {

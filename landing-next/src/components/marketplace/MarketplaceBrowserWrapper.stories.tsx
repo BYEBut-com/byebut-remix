@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { MarketplaceBrowserWrapper } from '@/components/marketplace/MarketplaceBrowserWrapper';
 
 const meta: Meta<typeof MarketplaceBrowserWrapper> = {

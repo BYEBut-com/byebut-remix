@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { HeroQuantumCanvas } from '@/components/sections/HeroQuantumCanvas';
 
 const meta: Meta<typeof HeroQuantumCanvas> = {

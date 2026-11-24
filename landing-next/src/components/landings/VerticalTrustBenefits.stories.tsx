@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { VerticalTrustBenefits } from '@/components/landings/VerticalTrustBenefits';
 
 const meta: Meta<typeof VerticalTrustBenefits> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TimelineMultiTrack } from '@/components/ide/NeuralMediaStudioPanel/TimelineMultiTrack';
 
 const meta: Meta<typeof TimelineMultiTrack> = {

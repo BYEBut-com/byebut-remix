@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TemplateSelector } from '@/components/ide/generator/TemplateSelector';
 
 const meta: Meta<typeof TemplateSelector> = {

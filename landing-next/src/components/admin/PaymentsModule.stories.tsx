@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PaymentsModule } from '@/components/admin/PaymentsModule';
 
 const meta: Meta<typeof PaymentsModule> = {

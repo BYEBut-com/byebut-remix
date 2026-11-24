@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { dialog } from '@/components/ui/dialog';
 
 const meta: Meta<typeof dialog> = {

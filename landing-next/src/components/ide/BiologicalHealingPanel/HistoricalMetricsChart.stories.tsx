@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { HistoricalMetricsChart } from '@/components/ide/BiologicalHealingPanel/HistoricalMetricsChart';
 
 const meta: Meta<typeof HistoricalMetricsChart> = {

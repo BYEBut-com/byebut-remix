@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DashboardErrorBoundary } from '@/components/dashboard/widgets/DashboardErrorBoundary';
 
 const meta: Meta<typeof DashboardErrorBoundary> = {

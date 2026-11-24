@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TerminalCommandPrediction } from '@/components/ide/TerminalCommandPrediction';
 
 const meta: Meta<typeof TerminalCommandPrediction> = {

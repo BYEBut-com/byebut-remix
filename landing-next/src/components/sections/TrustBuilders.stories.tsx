@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 
 const meta: Meta<typeof TrustBuilders> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 
 const meta: Meta<typeof TableOfContents> = {

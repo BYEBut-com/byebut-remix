@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { RecommendationsSection } from '@/components/dashboard/carbon/RecommendationsSection';
 
 const meta: Meta<typeof RecommendationsSection> = {

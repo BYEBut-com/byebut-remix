@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AgentMeshVisualizer } from '@/components/swarm-intelligence/AgentMeshVisualizer';
 
 const meta: Meta<typeof AgentMeshVisualizer> = {

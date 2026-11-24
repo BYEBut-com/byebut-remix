@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ByeButIcons } from '@/components/brand/icons/ByeButIcons';
 
 const meta: Meta<typeof ByeButIcons> = {

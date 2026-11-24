@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CarbonFootprintWidget } from '@/components/dashboard/widgets/CarbonFootprintWidget';
 
 const meta: Meta<typeof CarbonFootprintWidget> = {

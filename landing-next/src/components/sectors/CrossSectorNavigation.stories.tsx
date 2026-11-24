@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CrossSectorNavigation } from '@/components/sectors/CrossSectorNavigation';
 
 const meta: Meta<typeof CrossSectorNavigation> = {

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
 
 const meta: Meta<typeof QuantumHandAtomLogo> = {

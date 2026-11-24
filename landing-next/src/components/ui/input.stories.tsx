@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { input } from '@/components/ui/input';
 
 const meta: Meta<typeof input> = {

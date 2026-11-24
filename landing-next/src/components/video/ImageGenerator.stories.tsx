@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ImageGenerator } from '@/components/video/ImageGenerator';
 
 const meta: Meta<typeof ImageGenerator> = {

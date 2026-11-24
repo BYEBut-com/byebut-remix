@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { WalletConnectButton } from '@/components/web3/WalletConnectButton';
 
 const meta: Meta<typeof WalletConnectButton> = {

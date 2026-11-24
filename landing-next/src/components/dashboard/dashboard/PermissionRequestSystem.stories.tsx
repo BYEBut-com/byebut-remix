@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PermissionRequestSystem } from '@/components/dashboard/dashboard/PermissionRequestSystem';
 
 const meta: Meta<typeof PermissionRequestSystem> = {

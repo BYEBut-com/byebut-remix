@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AgentActionCard } from '@/components/agent/AgentActionCard';
 
 const meta: Meta<typeof AgentActionCard> = {

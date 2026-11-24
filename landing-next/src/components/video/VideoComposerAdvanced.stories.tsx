@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { VideoComposerAdvanced } from '@/components/video/VideoComposerAdvanced';
 
 const meta: Meta<typeof VideoComposerAdvanced> = {

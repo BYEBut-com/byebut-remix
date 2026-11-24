@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 const meta: Meta<typeof ScrollReveal> = {

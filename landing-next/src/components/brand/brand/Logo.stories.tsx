@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Logo } from '@/components/brand/brand/Logo';
 
 const meta: Meta<typeof Logo> = {

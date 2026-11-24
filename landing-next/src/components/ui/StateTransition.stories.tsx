@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { StateTransition } from '@/components/ui/StateTransition';
 
 const meta: Meta<typeof StateTransition> = {

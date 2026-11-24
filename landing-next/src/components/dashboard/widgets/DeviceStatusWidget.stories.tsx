@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DeviceStatusWidget } from '@/components/dashboard/widgets/DeviceStatusWidget';
 
 const meta: Meta<typeof DeviceStatusWidget> = {

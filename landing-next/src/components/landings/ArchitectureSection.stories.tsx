@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ArchitectureSection } from '@/components/landings/ArchitectureSection';
 
 const meta: Meta<typeof ArchitectureSection> = {

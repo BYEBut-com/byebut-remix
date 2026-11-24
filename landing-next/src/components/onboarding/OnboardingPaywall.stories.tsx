@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { OnboardingPaywall } from '@/components/onboarding/OnboardingPaywall';
 
 const meta: Meta<typeof OnboardingPaywall> = {

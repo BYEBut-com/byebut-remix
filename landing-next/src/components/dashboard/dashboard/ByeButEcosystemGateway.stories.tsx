@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ByeButEcosystemGateway } from '@/components/dashboard/dashboard/ByeButEcosystemGateway';
 
 const meta: Meta<typeof ByeButEcosystemGateway> = {

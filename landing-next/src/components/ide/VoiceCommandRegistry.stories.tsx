@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { VoiceCommandRegistry } from '@/components/ide/VoiceCommandRegistry';
 
 const meta: Meta<typeof VoiceCommandRegistry> = {

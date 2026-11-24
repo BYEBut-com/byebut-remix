@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SecuritySentryBadge } from '@/components/agent/SecuritySentryBadge';
 
 const meta: Meta<typeof SecuritySentryBadge> = {

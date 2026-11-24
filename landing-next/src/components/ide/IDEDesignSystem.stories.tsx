@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { IDEDesignSystem } from '@/components/ide/IDEDesignSystem';
 
 const meta: Meta<typeof IDEDesignSystem> = {
