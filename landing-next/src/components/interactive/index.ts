@@ -12,5 +12,4 @@ export { CursorReactive, CursorGlow } from './CursorReactive';
 export { WheelPhysics, SmoothScroll } from './WheelPhysics';
 export { AdaptiveGrid } from './AdaptiveGrid';
 export { FluidCard } from './FluidCard';
-export { InteractivePanels } from './InteractivePanels';
 export { ThemeSwitcher } from './ThemeSwitcher';

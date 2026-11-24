@@ -1,4 +1,0 @@
-/**
- * @file ResizeHandle.module.css
- * @description Estilos para el divisor de resize
- */\n\n.handle {\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: 4px;\n  height: 100%;\n  cursor: col-resize;\n  background-color: transparent;\n  transition: background-color 200ms ease-in-out;\n  z-index: 100;\n  touch-action: none;\n}\n\n.handle:hover {\n  width: 8px;\n  background-color: var(--color-resize-handle-hover, #0066cc);\n  opacity: 0.5;\n}\n\n.handle:focus {\n  outline: 2px solid var(--color-focus-ring, #0066cc);\n  outline-offset: -2px;\n}\n\n.handle:focus:not(:focus-visible) {\n  outline: none;\n}\n
