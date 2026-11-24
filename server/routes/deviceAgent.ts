@@ -98,9 +98,7 @@ router.get('/rules', requireDeviceAuth, async (req: Request, res: Response) => {
         case 'domain_filter':
         case 'domain_block':
         case 'website_block':
-          out.blocked_domains.push(
-            ...strArray(cfg.domains ?? cfg.blocked_domains ?? cfg.urls)
-          );
+          out.blocked_domains.push(...strArray(cfg.domains ?? cfg.blocked_domains ?? cfg.urls));
           out.allowed_domains.push(...strArray(cfg.allowed_domains ?? cfg.whitelist));
           break;
         case 'app_category_block':

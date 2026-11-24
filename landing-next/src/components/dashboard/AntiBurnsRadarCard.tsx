@@ -145,8 +145,7 @@ export const AntiBurnsRadarCard: React.FC = () => {
 
       <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-slate-500">
         <span>
-          Respaldo Real:{' '}
-          {vai?.token_backing_ratio ?? (vai ? '—' : 'datos no disponibles')}
+          Respaldo Real: {vai?.token_backing_ratio ?? (vai ? '—' : 'datos no disponibles')}
         </span>
         <span className="font-mono truncate max-w-[200px]" title={vai?.audit_hash}>
           Hash: {vai?.audit_hash ? `${vai.audit_hash.slice(0, 16)}...` : 'verificando...'}

@@ -157,14 +157,14 @@ export default function FamilyChatSystem({
               items={conversations}
               height={400}
               renderItem={(conversation, index) => (
-              <ConversationItem
-                key={conversation.id}
-                conversation={conversation}
-                isActive={activeConversation?.id === conversation.id}
-                onClick={() => setActiveConversation(conversation)}
-              />
-            )}
-          />
+                <ConversationItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  isActive={activeConversation?.id === conversation.id}
+                  onClick={() => setActiveConversation(conversation)}
+                />
+              )}
+            />
           )}
         </div>
       </div>
@@ -270,9 +270,7 @@ function ConversationItem({ conversation, isActive, onClick }: any) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
-            <h4 className="font-semibold text-white truncate">
-              {conversation.conversation_name}
-            </h4>
+            <h4 className="font-semibold text-white truncate">{conversation.conversation_name}</h4>
             <span className="text-xs text-slate-500">
               {new Date(conversation.last_message_at).toLocaleTimeString('es-ES', {
                 hour: '2-digit',

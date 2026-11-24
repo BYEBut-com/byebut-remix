@@ -658,9 +658,7 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
       });
     }
 
-    const { error: insertError } = await supabaseAdmin
-      .from('coherence_metrics')
-      .insert([row]);
+    const { error: insertError } = await supabaseAdmin.from('coherence_metrics').insert([row]);
 
     if (insertError) {
       return res.status(500).json({ error: insertError.message });

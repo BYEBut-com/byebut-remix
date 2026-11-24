@@ -537,8 +537,7 @@ router.post(
       // Los reportes demo/simulados (is_auditable=false) NO se anclan —
       // anclar datos sintéticos en un ledger verificable sería deshonesto.
       const reportBody = (response.body as Record<string, unknown>)?.report as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       if (reportBody && reportBody.is_auditable === true) {
         try {
           await axios.post(

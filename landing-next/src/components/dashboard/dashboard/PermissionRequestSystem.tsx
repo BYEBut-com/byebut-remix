@@ -173,9 +173,7 @@ function RequestCard({ request, requestType, iconClass, onApprove, onDeny }: any
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h4 className="font-semibold text-white">
-                {request.child_name || 'Hijo/a'}
-              </h4>
+              <h4 className="font-semibold text-white">{request.child_name || 'Hijo/a'}</h4>
               <span
                 className={`text-xs px-2 py-0.5 rounded-full ${
                   request.status === 'pending'

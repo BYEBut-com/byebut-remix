@@ -15,8 +15,7 @@ import { logger } from '../services/logger';
 
 const router = Router();
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseIds(query: Record<string, string | undefined>) {
   const { member_id, account_id } = query;

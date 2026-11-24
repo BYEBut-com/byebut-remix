@@ -1,0 +1,92 @@
+{
+  "name": "familias-g0-g2",
+  "description": "Post-auditoría wedge Familias: mapear demos públicas sin gate (G0), auditar el admin-gate de /api/agent y el contrato device-agent nuevo, verificar migración de paths legacy del agente Python, y mapear el funnel familiar landing→onboarding→checkout→dashboard (G1). Todo read-only/delegates — los fixes quedan para el orquestador.",
+  "goal": "familias wedge g0 security g1 funnel g2 device enforcement audit",
+  "domain": "families",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "demo|mock|sample[_-]?data|fake[_-]?data|placeholder|hardcod",
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app/dashboard"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": {
+        "file_path": "server/routes/agent.ts"
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": {
+        "file_path": "server/routes/deviceAgent.ts"
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": {
+        "file_path": "server/middleware/deviceAuth.ts"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "/api/(agent|enforcement|download/agent|child-devices)/",
+        "file_glob": "*.py",
+        "paths": ["device-agent"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "api/(family|families|checkout|subscription|onboarding|children|child)",
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src"],
+        "max_results": 50
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": {
+        "target_path": "landing-next/src/app/dashboard/family"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "child_profiles|child_devices|device_rules|enrollment",
+        "file_glob": "*.{ts,tsx,sql}",
+        "paths": ["server", "landing-next/src", "supabase/migrations"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "GuardianBriefingAgent",
+      "task_type": "guardian_briefing",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "RepoInspectorAgent lista archivos del dashboard familiar que renderizan datos demo/mock sin gate",
+    "SecurityAgent audita agent.ts (admin-gate prod), deviceAgent.ts y deviceAuth.ts sin hallazgos críticos",
+    "RepoInspectorAgent confirma que device-agent/ ya no llama paths legacy /api/agent|enforcement|download/agent|child-devices",
+    "RepoInspectorAgent mapea los endpoints reales que toca el funnel familiar en landing-next",
+    "GuardianBriefingAgent produce briefing de estado general"
+  ]
+}

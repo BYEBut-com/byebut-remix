@@ -202,7 +202,6 @@ export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoH
         setPhrase(line);
       });
     }
-
   }, [event, message, tick, gameName]);
 
   const tint = EVENT_TINT[event];
@@ -210,9 +209,7 @@ export function CasinoHost({ event, message, tick = 0, gameName, skin }: CasinoH
   const avatarId = (skin && AVATAR_BY_SKIN[skin.id]) || HOST_AVATAR;
   const hostName = AVATAR_META[avatarId]?.name ?? 'Host';
   // Spec del host por skin (white-label): cada tema forja su paleta 3D.
-  const hostSpec = skin
-    ? forgeFromSeed(`byebut-casino-${skin.id}`)
-    : CASINO_HOST_SPEC;
+  const hostSpec = skin ? forgeFromSeed(`byebut-casino-${skin.id}`) : CASINO_HOST_SPEC;
 
   return (
     <div className="flex items-center gap-2.5" aria-live="polite">

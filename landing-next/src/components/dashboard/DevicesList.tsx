@@ -148,7 +148,10 @@ export default function DevicesListClient({ userId }: { userId: string }) {
         </thead>
         <tbody className="divide-y divide-white/[0.06]">
           {devices.map((device) => (
-            <tr key={device.key || device.device_id} className="hover:bg-white/[0.03] transition-colors">
+            <tr
+              key={device.key || device.device_id}
+              className="hover:bg-white/[0.03] transition-colors"
+            >
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-200">
                 <Link
                   href={`/dashboard/devices/${device.device_id}`}

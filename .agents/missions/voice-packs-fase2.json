@@ -1,0 +1,129 @@
+{
+  "name": "voice-packs-fase2",
+  "description": "Fase 2 voz: cache LRU de WAVs en piperTts, voice_id en contrato, GET /voices, selector de voz en Avatar3D toolbar. Todo determinista (PatchAgent), sin codegen.",
+  "goal": "tts cache lru voice_id voices endpoint avatar voice selector piper",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "server/services/piperTts.ts",
+        "edits": [
+          {
+            "search": "import { promisify } from 'node:util';",
+            "replace": "import { promisify } from 'node:util';\nimport { createHash } from 'node:crypto';"
+          },
+          {
+            "search": "export interface PiperTtsConfig {\n  voice_profile?: { gender?: string; accent?: string };",
+            "replace": "export interface PiperTtsConfig {\n  voice_profile?: { gender?: string; accent?: string; voice_id?: string };"
+          },
+          {
+            "search": "const SPANISH_VOICES: Record<string, string> = {\n  female: 'es_AR-daniela-high',\n  male: 'es_MX-claude-high',\n  neutral: 'es_AR-daniela-high',\n};",
+            "replace": "const SPANISH_VOICES: Record<string, string> = {\n  female: 'es_AR-daniela-high',\n  male: 'es_MX-claude-high',\n  neutral: 'es_AR-daniela-high',\n};\n\n/** Catálogo de voces Piper disponibles (voice packs, fase 2). */\nexport const PIPER_VOICE_CATALOG = [\n  {\n    id: 'es_AR-daniela-high',\n    name: 'Bye — rioplatense',\n    gender: 'female',\n    accent: 'spanish',\n    locale: 'es-AR',\n  },\n  {\n    id: 'es_MX-claude-high',\n    name: 'Claude — México (masculina)',\n    gender: 'male',\n    accent: 'spanish',\n    locale: 'es-MX',\n  },\n  {\n    id: 'es_MX-ald-medium',\n    name: 'Ald — México (masculina, liviana)',\n    gender: 'male',\n    accent: 'spanish',\n    locale: 'es-MX',\n  },\n] as const;\n\n// Cache LRU en memoria de WAVs: las frases de emotes y respuestas cortas\n// se repiten mucho — un hit evita ~1-4s de inferencia Piper por request.\n// BYEBUT_PIPER_CACHE=off desactiva; BYEBUT_PIPER_CACHE_MAX ajusta el tope.\nconst CACHE_ENABLED = process.env.BYEBUT_PIPER_CACHE !== 'off';\nconst CACHE_MAX = Number(process.env.BYEBUT_PIPER_CACHE_MAX || 100);\nconst ttsCache = new Map<string, Buffer>();\n\nfunction cacheKey(\n  text: string,\n  voiceName: string,\n  lengthScale: number,\n  pitch: number\n): string {\n  return createHash('sha1')\n    .update(`${voiceName}|${lengthScale.toFixed(3)}|${pitch}|${text}`)\n    .digest('hex');\n}\n\nfunction cacheGet(key: string): Buffer | undefined {\n  const hit = ttsCache.get(key);\n  if (hit) {\n    ttsCache.delete(key);\n    ttsCache.set(key, hit);\n  }\n  return hit;\n}\n\nfunction cacheSet(key: string, wav: Buffer): void {\n  if (ttsCache.size >= CACHE_MAX) {\n    const oldest = ttsCache.keys().next().value;\n    if (oldest !== undefined) ttsCache.delete(oldest);\n  }\n  ttsCache.set(key, wav);\n}"
+          },
+          {
+            "search": "export function isPiperAvailable(): boolean {\n  return existsSync(PIPER_BIN) && existsSync(VOICES_DIR);\n}",
+            "replace": "export function isPiperAvailable(): boolean {\n  return existsSync(PIPER_BIN) && existsSync(VOICES_DIR);\n}\n\n/** Voces del catálogo que existen en disco (para GET /voices). */\nexport function listPiperVoices(): Array<{\n  id: string;\n  name: string;\n  gender: string;\n  accent: string;\n  locale: string;\n}> {\n  return PIPER_VOICE_CATALOG.filter((v) =>\n    existsSync(join(VOICES_DIR, `${v.id}.onnx`))\n  );\n}"
+          },
+          {
+            "search": "  const gender = config?.voice_profile?.gender ?? 'neutral';\n  const voiceName = SPANISH_VOICES[gender] ?? SPANISH_VOICES.neutral;\n  const modelPath = join(VOICES_DIR, `${voiceName}.onnx`);",
+            "replace": "  const requestedVoice = config?.voice_profile?.voice_id;\n  const catalogHit = PIPER_VOICE_CATALOG.find((v) => v.id === requestedVoice);\n  const gender = config?.voice_profile?.gender ?? 'neutral';\n  const voiceName =\n    catalogHit?.id ??\n    (requestedVoice && existsSync(join(VOICES_DIR, `${requestedVoice}.onnx`))\n      ? requestedVoice\n      : SPANISH_VOICES[gender] ?? SPANISH_VOICES.neutral);\n  const modelPath = join(VOICES_DIR, `${voiceName}.onnx`);"
+          },
+          {
+            "search": "  const lengthScale = 1 / speed;\n\n  const dir = mkdtempSync(join(tmpdir(), 'byebut-piper-'));",
+            "replace": "  const lengthScale = 1 / speed;\n\n  const key = cacheKey(text, voiceName, lengthScale, pitch);\n  if (CACHE_ENABLED) {\n    const hit = cacheGet(key);\n    if (hit) return hit;\n  }\n\n  const dir = mkdtempSync(join(tmpdir(), 'byebut-piper-'));"
+          },
+          {
+            "search": "    if (pitch !== 1) {\n      return await pitchShift(wavPath, pitch);\n    }\n    return readFileSync(wavPath);",
+            "replace": "    const wav =\n      pitch !== 1 ? await pitchShift(wavPath, pitch) : readFileSync(wavPath);\n    if (CACHE_ENABLED) cacheSet(key, wav);\n    return wav;"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "server/routes/speech.ts",
+        "edits": [
+          {
+            "search": "import { isPiperAvailable, synthesizeWithPiper } from '../services/piperTts.js';",
+            "replace": "import {\n  isPiperAvailable,\n  listPiperVoices,\n  synthesizeWithPiper,\n} from '../services/piperTts.js';"
+          },
+          {
+            "search": "          accent: z.enum(['neutral', 'american', 'british', 'spanish']),",
+            "replace": "          accent: z.enum(['neutral', 'american', 'british', 'spanish']),\n          voice_id: z.string().max(80).optional(),"
+          },
+          {
+            "search": "      accent: 'neutral' | 'american' | 'british' | 'spanish';",
+            "replace": "      accent: 'neutral' | 'american' | 'british' | 'spanish';\n      voice_id?: string;"
+          },
+          {
+            "search": "// POST /api/v1/speech/synthesize\nrouter.post('/synthesize', async (req: Request, res: Response) => {",
+            "replace": "// GET /api/v1/speech/voices — catálogo de voces Piper disponibles.\nrouter.get('/voices', (_req: Request, res: Response) => {\n  res.json({\n    contract: 'byebut.speech.voices.v1',\n    voices: listPiperVoices(),\n  });\n});\n\n// POST /api/v1/speech/synthesize\nrouter.post('/synthesize', async (req: Request, res: Response) => {"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/avatarChat.ts",
+        "edits": [
+          {
+            "search": "const CHAT_FALLBACK = 'Perdoná, estoy con la cabeza en otro lado. Probá de nuevo.';",
+            "replace": "const CHAT_FALLBACK = 'Perdoná, estoy con la cabeza en otro lado. Probá de nuevo.';\n\nexport interface AvatarVoice {\n  id: string;\n  name: string;\n  gender: string;\n  accent: string;\n  locale: string;\n}\n\nconst VOICE_STORAGE_KEY = 'byebut:avatar3d:voice';\nconst DEFAULT_VOICE_ID = 'es_AR-daniela-high';\nlet voiceCache: AvatarVoice[] | null = null;\n\nexport async function listAvatarVoices(): Promise<AvatarVoice[]> {\n  if (voiceCache) return voiceCache;\n  try {\n    const res = await fetch('/api/v1/speech/voices');\n    if (res.ok) {\n      const data = await res.json();\n      if (Array.isArray(data?.voices) && data.voices.length > 0) {\n        voiceCache = data.voices as AvatarVoice[];\n        return voiceCache;\n      }\n    }\n  } catch {\n    /* fallback estático */\n  }\n  voiceCache = [\n    {\n      id: DEFAULT_VOICE_ID,\n      name: 'Bye (rioplatense)',\n      gender: 'female',\n      accent: 'spanish',\n      locale: 'es-AR',\n    },\n  ];\n  return voiceCache;\n}\n\nexport function getAvatarVoiceId(): string {\n  try {\n    return localStorage.getItem(VOICE_STORAGE_KEY) || DEFAULT_VOICE_ID;\n  } catch {\n    return DEFAULT_VOICE_ID;\n  }\n}\n\nexport async function cycleAvatarVoice(): Promise<AvatarVoice | null> {\n  const voices = await listAvatarVoices();\n  if (voices.length === 0) return null;\n  const current = getAvatarVoiceId();\n  const idx = voices.findIndex((v) => v.id === current);\n  const next = voices[(idx + 1) % voices.length];\n  try {\n    localStorage.setItem(VOICE_STORAGE_KEY, next.id);\n  } catch {\n    /* noop */\n  }\n  return next;\n}"
+          },
+          {
+            "search": "          voice_profile: { gender: 'female', accent: 'spanish' },",
+            "replace": "          voice_profile: {\n            gender: 'female',\n            accent: 'spanish',\n            voice_id: getAvatarVoiceId(),\n          },"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/Avatar3D.tsx",
+        "edits": [
+          {
+            "search": "import { Hand, MessageCircle, MessageCircleQuestion, PartyPopper, Smile, X } from 'lucide-react';",
+            "replace": "import {\n  Hand,\n  MessageCircle,\n  MessageCircleQuestion,\n  PartyPopper,\n  Smile,\n  Volume2,\n  X,\n} from 'lucide-react';"
+          },
+          {
+            "search": "import { detectAvatarEmotion, sendAvatarChat, synthesizeAvatarSpeech } from './avatarChat';",
+            "replace": "import {\n  cycleAvatarVoice,\n  detectAvatarEmotion,\n  sendAvatarChat,\n  synthesizeAvatarSpeech,\n} from './avatarChat';"
+          },
+          {
+            "search": "            <MessageCircle size={13} strokeWidth={2.4} />\n          </button>\n          <button\n            type=\"button\"\n            title=\"Cerrar\"",
+            "replace": "            <MessageCircle size={13} strokeWidth={2.4} />\n          </button>\n          <button\n            type=\"button\"\n            title=\"Cambiar voz\"\n            aria-label=\"Cambiar voz del avatar\"\n            onClick={() => {\n              void cycleAvatarVoice().then((v) => {\n                const b = bubbleRef.current;\n                if (v && b) {\n                  b.textContent = `Voz: ${v.name}`;\n                  b.classList.add('avatar3d-bubble--show');\n                  setTimeout(\n                    () => b.classList.remove('avatar3d-bubble--show'),\n                    2200\n                  );\n                }\n              });\n            }}\n          >\n            <Volume2 size={13} strokeWidth={2.4} />\n          </button>\n          <button\n            type=\"button\"\n            title=\"Cerrar\""
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "voice-fase2-doc",
+        "file_path": "docs/VOICE_PIPER_2026-11-22.md",
+        "mode": "Append",
+        "description": "Append fase 2: cache + selector de voz",
+        "content": "\n\n## 7. Fase 2 — cache de síntesis + selector de voz (2026-11-22)\n\nImplementado vía misión swarm `voice-packs-fase2` (PatchAgent ×4 + docs):\n\n- **Cache LRU en memoria** en `piperTts.ts`: WAVs sintetizados se guardan\n  por `sha1(voice|length_scale|pitch|text)` — max 100 entradas\n  (`BYEBUT_PIPER_CACHE_MAX`), `BYEBUT_PIPER_CACHE=off` desactiva. Las\n  frases de emotes/respuestas repetidas ahora responden en ~ms en vez de\n  ~1-4s de inferencia.\n- **`voice_id` en el contrato**: `config.voice_profile.voice_id` permite\n  elegir voz explícita (catálogo o cualquier `.onnx` presente en\n  `tools/piper/voices/`). Sin `voice_id` sigue el mapeo por gender.\n- **`GET /api/v1/speech/voices`**: catálogo `byebut.speech.voices.v1` con\n  las voces Piper existentes en disco (es_AR-daniela-high,\n  es_MX-claude-high, es_MX-ald-medium).\n- **Selector en Avatar3D**: botón `Volume2` en el toolbar cicla voces\n  (persistido en `localStorage` `byebut:avatar3d:voice`), muestra el\n  nombre en la burbuja y `synthesizeAvatarSpeech` envía el `voice_id`.\n- Pendiente: persistencia del pack más allá de localStorage (Supabase /\n  voice packs versionados con `design` paramétrico), TTS por usuario\n  logueado, y catálogo navegable en UI (hoy es ciclo, no picker).\n"
+      }
+    }
+  ],
+  "acceptance": [
+    "piperTts.ts tiene cache LRU sha1 + PIPER_VOICE_CATALOG + listPiperVoices + voice_id",
+    "speech.ts acepta voice_id en Zod/TS y expone GET /api/v1/speech/voices",
+    "avatarChat.ts tiene listAvatarVoices/getAvatarVoiceId/cycleAvatarVoice y envía voice_id",
+    "Avatar3D.tsx tiene botón Volume2 que cicla voz y la persiste en localStorage",
+    "docs/VOICE_PIPER_2026-11-22.md tiene sección fase 2 anexada"
+  ]
+}

@@ -42,7 +42,9 @@ export default function PartnersPage() {
               <h1 className="text-2xl font-bold text-gray-900">Portal de Partners</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600">{organization?.name ?? 'Sin organización'}</span>
+              <span className="text-sm text-gray-600">
+                {organization?.name ?? 'Sin organización'}
+              </span>
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
                 {organization?.name?.charAt(0) ?? 'P'}
               </div>
@@ -241,9 +243,8 @@ function ApiKeysTab({ apiKeys }: { apiKeys: ApiKey[] }) {
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <h3 className="text-sm font-medium text-blue-900 mb-2">Nota de seguridad</h3>
         <p className="text-sm text-blue-700">
-          Las claves API son credenciales sensibles. Nunca las compartas públicamente ni las
-          subas a un repositorio de código. Rotá tus claves regularmente por buenas prácticas de
-          seguridad.
+          Las claves API son credenciales sensibles. Nunca las compartas públicamente ni las subas a
+          un repositorio de código. Rotá tus claves regularmente por buenas prácticas de seguridad.
         </p>
       </div>
     </div>
@@ -345,8 +346,8 @@ function AnalyticsTab() {
       <div className="bg-white rounded-lg shadow p-10 text-center">
         <p className="text-sm text-gray-500">Métricas de partners disponibles próximamente</p>
         <p className="text-xs text-gray-400 mt-1">
-          Cuando el servicio de analíticas esté habilitado vas a ver acá el uso de API, la
-          actividad de dispositivos y los endpoints más llamados.
+          Cuando el servicio de analíticas esté habilitado vas a ver acá el uso de API, la actividad
+          de dispositivos y los endpoints más llamados.
         </p>
       </div>
     </div>

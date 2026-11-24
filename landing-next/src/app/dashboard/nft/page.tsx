@@ -187,10 +187,7 @@ export default function CarbonNFTDashboardPage() {
               : ['#10b981', '#06b6d4', '#f59e0b'],
         });
 
-        showToast(
-          `🎉 ¡Carbon NFT #${newMiner.tokenId} minteado con éxito!`,
-          'success'
-        );
+        showToast(`🎉 ¡Carbon NFT #${newMiner.tokenId} minteado con éxito!`, 'success');
       } else {
         const err = await res.json().catch(() => null);
         showToast(
@@ -242,10 +239,7 @@ export default function CarbonNFTDashboardPage() {
         );
       } else {
         const err = await res.json().catch(() => null);
-        showToast(
-          err?.message || err?.error || 'No se pudo completar la compra',
-          'info'
-        );
+        showToast(err?.message || err?.error || 'No se pudo completar la compra', 'info');
       }
     } catch (err) {
       console.error(err);
@@ -375,8 +369,7 @@ export default function CarbonNFTDashboardPage() {
           </div>
           <div className="text-xs text-slate-400 mt-2 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />{' '}
-            {miners.length > 0 &&
-            miners.every((m) => m.verificationHash || m.txHash)
+            {miners.length > 0 && miners.every((m) => m.verificationHash || m.txHash)
               ? 'Miners con prueba de existencia verificable'
               : 'Pruebas de existencia por miner en cada tarjeta'}
           </div>

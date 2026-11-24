@@ -41,7 +41,11 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
 
   // Tailwind no compila clases dinámicas — mapa estático.
   const EVENT_COLORS: Record<string, { border: string; bg: string; badge: string }> = {
-    blue: { border: 'border-blue-500', bg: 'bg-blue-500/10', badge: 'bg-blue-500/20 text-blue-300' },
+    blue: {
+      border: 'border-blue-500',
+      bg: 'bg-blue-500/10',
+      badge: 'bg-blue-500/20 text-blue-300',
+    },
     green: {
       border: 'border-emerald-500',
       bg: 'bg-emerald-500/10',
@@ -57,8 +61,16 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
       bg: 'bg-purple-500/10',
       badge: 'bg-purple-500/20 text-purple-300',
     },
-    pink: { border: 'border-pink-500', bg: 'bg-pink-500/10', badge: 'bg-pink-500/20 text-pink-300' },
-    gray: { border: 'border-slate-500', bg: 'bg-white/[0.04]', badge: 'bg-white/10 text-slate-300' },
+    pink: {
+      border: 'border-pink-500',
+      bg: 'bg-pink-500/10',
+      badge: 'bg-pink-500/20 text-pink-300',
+    },
+    gray: {
+      border: 'border-slate-500',
+      bg: 'bg-white/[0.04]',
+      badge: 'bg-white/10 text-slate-300',
+    },
   };
 
   const fetchEvents = useCallback(async () => {
@@ -142,9 +154,7 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
                 key={v}
                 onClick={() => setView(v as any)}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                  view === v
-                    ? 'bg-white/[0.12] text-white'
-                    : 'text-slate-400 hover:text-white'
+                  view === v ? 'bg-white/[0.12] text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {v === 'month' ? 'Mes' : v === 'week' ? 'Semana' : 'Día'}

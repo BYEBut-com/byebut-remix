@@ -16,9 +16,7 @@
  */
 
 import type Redis from 'ioredis';
-import {
-  getRedisClient as getCanonicalRedisClient,
-} from '../lib/redis.js';
+import { getRedisClient as getCanonicalRedisClient } from '../lib/redis.js';
 import { logger } from '../services/logger.js';
 import { registerRedisCloser } from '../services/redisLifecycle.js';
 

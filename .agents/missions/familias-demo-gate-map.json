@@ -1,0 +1,105 @@
+{
+  "name": "familias-demo-gate-map",
+  "description": "Mapa preciso de datos demo NO etiquetados en dashboards: para cada archivo, qué datos fake renderiza, si hay badge/label 'demo' visible, y qué endpoint real debería consumir. Solo lectura.",
+  "goal": "map unlabeled demo data in dashboards for prod gating",
+  "domain": "families",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "useState\\(|const \\[|fetch\\(|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/casino"
+        ],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "useState\\(|const \\[|fetch\\(|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/esg"
+        ],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "useState\\(|const \\[|fetch\\(|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/zkp"
+        ],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "useState\\(|const \\[|fetch\\(|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/healthcare",
+          "landing-next/src/app/dashboard/retail",
+          "landing-next/src/app/dashboard/government"
+        ],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "Demo|demo|badge|Banner|notice",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard"
+        ],
+        "max_results": 50
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": {
+        "target_path": "landing-next/src/app/dashboard/casino"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "middleware|demo|NODE_ENV|production",
+        "regex_mode": true,
+        "file_glob": "middleware.ts",
+        "paths": [
+          "landing-next/src",
+          "landing-next"
+        ],
+        "max_results": 20
+      }
+    }
+  ],
+  "acceptance": [
+    "Lista file:line de cada render de datos demo sin etiqueta visible",
+    "Confirmar si existe gate de demos en middleware o env",
+    "Endpoints reales disponibles por dashboard para reemplazar demo"
+  ]
+}

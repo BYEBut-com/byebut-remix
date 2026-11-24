@@ -136,7 +136,9 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
-    logger.warn(`[NFTMarketplace] claim-yield requested by ${userId} but yield ledger is not implemented`);
+    logger.warn(
+      `[NFTMarketplace] claim-yield requested by ${userId} but yield ledger is not implemented`
+    );
 
     res.status(501).json({
       success: false,
@@ -224,8 +226,7 @@ router.post(
     const creditId = attrs.carbon_credit_id as string | undefined;
     // Use the owner address recorded at mint time — it may differ from the
     // current user's ref (e.g. minted under member_id).
-    const ownerRef =
-      (attrs.chain_owner_address as string | undefined) ?? `byebut:${userId}`;
+    const ownerRef = (attrs.chain_owner_address as string | undefined) ?? `byebut:${userId}`;
     let chainRetired = false;
     let chainError: string | null = null;
 
@@ -275,7 +276,9 @@ router.post(
       return res.status(500).json({ error: 'Failed to mark NFT as retired' });
     }
 
-    logger.info(`[NFTMarketplace] User ${userId} retired Carbon NFT #${tokenId} (chain=${chainRetired})`);
+    logger.info(
+      `[NFTMarketplace] User ${userId} retired Carbon NFT #${tokenId} (chain=${chainRetired})`
+    );
 
     return res.status(200).json({
       success: true,

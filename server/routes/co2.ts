@@ -68,12 +68,15 @@ router.post(
       req.body;
 
     const emissionFactor = await getEmissionFactor(grid_region || 'global');
-    const result = await getCo2Bridge().calculateCO2({
-      screen_time_hours,
-      device_type: device_type as DeviceType,
-      energy_efficiency: energy_efficiency ?? 0.065,
-      carbon_intensity: carbon_intensity ?? emissionFactor.factor_kg_co2e_per_kwh,
-    }, CO2_SIDECAR_PATH);
+    const result = await getCo2Bridge().calculateCO2(
+      {
+        screen_time_hours,
+        device_type: device_type as DeviceType,
+        energy_efficiency: energy_efficiency ?? 0.065,
+        carbon_intensity: carbon_intensity ?? emissionFactor.factor_kg_co2e_per_kwh,
+      },
+      CO2_SIDECAR_PATH
+    );
 
     res.json({
       ...result,
@@ -146,12 +149,15 @@ router.post(
     // ── Rust sidecar call (fail-closed) ──────────────────────────────────────
     let co2Result;
     try {
-      co2Result = await getCo2Bridge().calculateCO2({
-        screen_time_hours,
-        device_type: device_type as DeviceType,
-        energy_efficiency: energy_efficiency ?? 0.065,
-        carbon_intensity: effectiveIntensity,
-      }, CO2_SIDECAR_PATH);
+      co2Result = await getCo2Bridge().calculateCO2(
+        {
+          screen_time_hours,
+          device_type: device_type as DeviceType,
+          energy_efficiency: energy_efficiency ?? 0.065,
+          carbon_intensity: effectiveIntensity,
+        },
+        CO2_SIDECAR_PATH
+      );
     } catch (err) {
       if (err instanceof SidecarUnavailableError || err instanceof CircuitBreakerOpenError) {
         res.status(503).json({
@@ -180,7 +186,8 @@ router.post(
             carbon_intensity_kg_per_kwh: effectiveIntensity,
             scope: 'scope_2',
             emission_factor_kg_per_kwh: emissionFactor.factor_kg_co2e_per_kwh,
-            emission_factor_source: carbon_intensity != null ? 'client_supplied' : emissionFactor.source,
+            emission_factor_source:
+              carbon_intensity != null ? 'client_supplied' : emissionFactor.source,
             avoided_kg: co2Result.avoided_kg,
             avoided_tons: co2Result.avoided_tons,
             equivalent_trees: co2Result.equivalent_trees_planted,

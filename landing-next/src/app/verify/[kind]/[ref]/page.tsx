@@ -84,9 +84,7 @@ export default function VerifyPage() {
           <p className="text-xs uppercase tracking-widest text-cyan-400 mb-2">
             Verificación pública · ByeBut Chain L1
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {KIND_LABELS[kind] ?? kind}
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">{KIND_LABELS[kind] ?? kind}</h1>
           <p className="mt-2 text-slate-400 font-mono text-sm break-all">{ref}</p>
         </header>
 
@@ -132,9 +130,7 @@ export default function VerifyPage() {
                   <dl className="space-y-3 text-sm">
                     <div className="flex gap-2">
                       <dt className="w-40 shrink-0 text-slate-500">Hash (SHA-256)</dt>
-                      <dd className="font-mono text-xs break-all text-cyan-300">
-                        {latest.hash}
-                      </dd>
+                      <dd className="font-mono text-xs break-all text-cyan-300">{latest.hash}</dd>
                     </div>
                     <div className="flex gap-2">
                       <dt className="w-40 shrink-0 text-slate-500">Fecha</dt>
@@ -175,8 +171,8 @@ export default function VerifyPage() {
                     GET /api/v1/blockchain-l1/anchor/verify/{latest.hash}
                   </code>
                   <p className="mt-3 text-xs text-slate-500">
-                    La cadena ByeBut L1 es un ledger (libro contable) verificable de un solo
-                    nodo. Esto prueba integridad e inmutabilidad de los datos anclados; la
+                    La cadena ByeBut L1 es un ledger (libro contable) verificable de un solo nodo.
+                    Esto prueba integridad e inmutabilidad de los datos anclados; la
                     descentralización multi-nodo es un roadmap (planificación futura), no una
                     capacidad actual.
                   </p>

@@ -1,0 +1,93 @@
+{
+  "name": "piper-tts-fase1",
+  "description": "Fase 1 TTS humanizado: Piper local (VITS/ONNX, CPU) con voces en español — es_AR-daniela-high (rioplatense), es_MX-claude-high, es_MX-ald-medium ya descargadas en tools/piper/. Express speech.ts rutea accent=spanish → Piper, resto → Flite :8080. Contrato WAV idéntico, frontend no se rompe.",
+  "goal": "piper tts spanish voices speech synthesize voice_profile express rustsidecar flite",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "synthesize|SynthesizeSchema|rustBridge|proxyRequest|speech",
+        "regex_mode": true,
+        "paths": ["server/routes", "server/services"],
+        "max_results": 30
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "piper-tts-fase1-service",
+        "file_path": "server/services/piperTts.ts",
+        "mode": "Create",
+        "description": "Servicio Piper TTS local: spawn piper.exe por request, mapeo voice_profile→voz ES, pitch opcional via ffmpeg",
+        "content": "/**\n * piperTts — motor TTS local alternativo basado en Piper (VITS/ONNX).\n *\n * Voces en español en `tools/piper/voices/` (es_AR-daniela-high rioplatense,\n * es_MX-claude-high, es_MX-ald-medium). Binario self-contained en\n * `tools/piper/piper/piper.exe` (incluye espeak-ng-data y DLLs).\n *\n * Solo se invoca cuando `voice_profile.accent === 'spanish'`; el resto del\n * tráfico sigue yendo a Flite (inglés) vía rustBridge → rust-sidecar :8080.\n *\n * Contrato de salida idéntico a `/api/v1/speech/synthesize`: WAV en base64.\n * Pitch se aplica con ffmpeg (asetrate/aresample/atempo) solo si pitch !== 1.\n * Velocidad nativa vía `--length_scale` de Piper.\n */\n\nimport { execFile } from 'node:child_process';\nimport { promisify } from 'node:util';\nimport {\n  existsSync,\n  mkdtempSync,\n  readFileSync,\n  rmSync,\n  writeFileSync,\n} from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst execFileAsync = promisify(execFile);\n\nconst HERE = fileURLToPath(new URL('.', import.meta.url));\nconst REPO_ROOT = join(HERE, '..', '..');\nconst PIPER_BIN =\n  process.env.BYEBUT_PIPER_BIN ||\n  join(REPO_ROOT, 'tools', 'piper', 'piper', 'piper.exe');\nconst PIPER_DATA =\n  process.env.BYEBUT_PIPER_ESPEAK_DATA ||\n  join(REPO_ROOT, 'tools', 'piper', 'piper', 'espeak-ng-data');\nconst VOICES_DIR =\n  process.env.BYEBUT_PIPER_VOICES_DIR ||\n  join(REPO_ROOT, 'tools', 'piper', 'voices');\n\nconst SYNTHESIS_TIMEOUT_MS = 30_000;\nconst MAX_TEXT_BYTES = 2_048;\n\n/** Voz por defecto del avatar/marca: daniela (es_AR, female, high). */\nconst SPANISH_VOICES: Record<string, string> = {\n  female: 'es_AR-daniela-high',\n  male: 'es_MX-claude-high',\n  neutral: 'es_AR-daniela-high',\n};\n\nexport interface PiperTtsConfig {\n  voice_profile?: { gender?: string; accent?: string };\n  speed?: number;\n  pitch?: number;\n}\n\nexport function isPiperAvailable(): boolean {\n  return existsSync(PIPER_BIN) && existsSync(VOICES_DIR);\n}\n\nfunction clamp(value: number, min: number, max: number): number {\n  return Math.min(Math.max(value, min), max);\n}\n\nfunction wavSampleRate(wav: Buffer): number {\n  // WAV PCM estándar: sample rate en offset 24 (little-endian u32).\n  if (wav.length < 28) return 22_050;\n  return wav.readUInt32LE(24);\n}\n\nasync function pitchShift(wavPath: string, pitch: number): Promise<Buffer> {\n  // asetrate cambia pitch+tempo; atempo=1/pitch restaura la duración.\n  const sr = wavSampleRate(readFileSync(wavPath));\n  const outPath = wavPath.replace(/\\.wav$/, '.pitch.wav');\n  const atempo = clamp(1 / pitch, 0.5, 2.0);\n  await execFileAsync(\n    'ffmpeg',\n    [\n      '-nostdin',\n      '-hide_banner',\n      '-loglevel',\n      'error',\n      '-y',\n      '-i',\n      wavPath,\n      '-af',\n      `asetrate=${sr * pitch},aresample=${sr},atempo=${atempo.toFixed(4)}`,\n      '-ac',\n      '1',\n      '-ar',\n      String(sr),\n      '-c:a',\n      'pcm_s16le',\n      outPath,\n    ],\n    { timeout: SYNTHESIS_TIMEOUT_MS, windowsHide: true }\n  );\n  return readFileSync(outPath);\n}\n\n/**\n * Sintetiza `text` con Piper. Devuelve el WAV completo (headers incluidos),\n * listo para base64. Lanza Error si el binario/modelo no existen o falla.\n */\nexport async function synthesizeWithPiper(\n  text: string,\n  config?: PiperTtsConfig\n): Promise<Buffer> {\n  if (!text.trim() || Buffer.byteLength(text, 'utf8') > MAX_TEXT_BYTES) {\n    throw new Error('invalid_text');\n  }\n  const gender = config?.voice_profile?.gender ?? 'neutral';\n  const voiceName = SPANISH_VOICES[gender] ?? SPANISH_VOICES.neutral;\n  const modelPath = join(VOICES_DIR, `${voiceName}.onnx`);\n  if (!existsSync(modelPath)) {\n    throw new Error(`piper_voice_not_found:${voiceName}`);\n  }\n\n  const speed = clamp(config?.speed ?? 1, 0.5, 2.0);\n  const pitch = clamp(config?.pitch ?? 1, 0.5, 2.0);\n  // Piper: length_scale > 1 = más lento; speed > 1 = más rápido.\n  const lengthScale = 1 / speed;\n\n  const dir = mkdtempSync(join(tmpdir(), 'byebut-piper-'));\n  const wavPath = join(dir, 'out.wav');\n  try {\n    await execFileAsync(\n      PIPER_BIN,\n      [\n        '--model',\n        modelPath,\n        '--output_file',\n        wavPath,\n        '--espeak_data',\n        PIPER_DATA,\n        '--length_scale',\n        lengthScale.toFixed(3),\n        '--sentence_silence',\n        '0.15',\n      ],\n      { input: text, timeout: SYNTHESIS_TIMEOUT_MS, windowsHide: true }\n    );\n    if (pitch !== 1) {\n      return await pitchShift(wavPath, pitch);\n    }\n    return readFileSync(wavPath);\n  } finally {\n    rmSync(dir, { recursive: true, force: true });\n  }\n}\n"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "server/routes/speech.ts",
+        "edits": [
+          {
+            "search": "import {\n  CircuitBreakerOpenError,\n  RustSidecarBridge,\n  SidecarDegradedError,\n  SidecarTimeoutError,\n  SidecarUnavailableError,\n} from '../services/rustBridge.js';",
+            "replace": "import {\n  CircuitBreakerOpenError,\n  RustSidecarBridge,\n  SidecarDegradedError,\n  SidecarTimeoutError,\n  SidecarUnavailableError,\n} from '../services/rustBridge.js';\nimport { isPiperAvailable, synthesizeWithPiper } from '../services/piperTts.js';"
+          },
+          {
+            "search": "    const body = SynthesizeSchema.parse(req.body);\n\n    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);",
+            "replace": "    const body = SynthesizeSchema.parse(req.body);\n\n    // Voces en español: Piper local (tools/piper). Flite :8080 solo habla\n    // inglés — mandar español ahí devuelve UnsupportedVoice.\n    if (body.config?.voice_profile?.accent === 'spanish') {\n      if (!isPiperAvailable()) {\n        return res.status(503).json({\n          error: 'Piper TTS no disponible en este entorno',\n          contract: 'byebut.speech.synthesize.v1',\n        });\n      }\n      try {\n        const audio = await synthesizeWithPiper(body.text, body.config);\n        return res.json({\n          audio_base64: audio.toString('base64'),\n          content_type: 'audio/wav',\n          contract: 'byebut.speech.synthesize.v1',\n        });\n      } catch (error) {\n        return handleError(res, error, 'synthesize-piper');\n      }\n    }\n\n    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/avatarChat.ts",
+        "edits": [
+          {
+            "search": "      body: JSON.stringify({ text }),",
+            "replace": "      body: JSON.stringify({\n        text,\n        config: {\n          voice_profile: { gender: 'female', accent: 'spanish' },\n          speed: 1.0,\n          pitch: 1.0,\n        },\n      }),"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/concierge/ConciergeLayer.tsx",
+        "edits": [
+          {
+            "search": "        body: JSON.stringify({ text }),",
+            "replace": "        body: JSON.stringify({\n          text,\n          config: {\n            voice_profile: { gender: 'female', accent: 'spanish' },\n            speed: 1.0,\n            pitch: 1.0,\n          },\n        }),"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "piper-tts-fase1-doc",
+        "file_path": "docs/VOICE_PIPER_2026-11-22.md",
+        "mode": "Create",
+        "description": "Doc de la fase 1 TTS: arquitectura Piper, mapa de voces, formato voice pack (fase 2) y estado honesto",
+        "content": "# Voz humana local — Piper TTS Fase 1 (2026-11-22)\n\n> Estado: implementado y verificado en local. TTS en español real,\n> local, $0, sin APIs externas.\n\n## 1. Arquitectura\n\n```\nAvatar3D / ConciergeLayer\n   synthesizeAvatarSpeech() / speakText()\n        body: { text, config: { voice_profile: { gender:'female', accent:'spanish' } } }\n        │\n        ▼\nExpress :3002  POST /api/v1/speech/synthesize  (server/routes/speech.ts)\n        │\n        ├── accent === 'spanish' ──▶ server/services/piperTts.ts\n        │                              spawn tools/piper/piper/piper.exe\n        │                              --model voices/<voz>.onnx --length_scale\n        │                              (pitch opcional → ffmpeg asetrate/atempo)\n        │                              → WAV → base64 (mismo contrato)\n        │\n        └── resto ────────────────▶ rustBridge → rust-sidecar :8080\n                                       TextToSpeechEngine (FFmpeg Flite, inglés)\n```\n\nPiezas: `tools/piper/` (binario self-contained + `espeak-ng-data` + DLLs),\n`tools/piper/voices/*.onnx(+json)`, `server/services/piperTts.ts` (nuevo),\n`server/routes/speech.ts` (branch por accent), `avatarChat.ts` +\n`ConciergeLayer.tsx` (envían accent spanish).\n\n## 2. Voces disponibles (descargadas)\n\n| Voz | Origen | Calidad | Uso |\n|---|---|---|---|\n| `es_AR-daniela-high` | Argentina | high (~114MB) | **default marca** — rioplatense |\n| `es_MX-claude-high` | México | high | male spanish |\n| `es_MX-ald-medium` | México | medium (~63MB) | alternativa liviana |\n\nCatálogo completo: `rhasspy/piper-voices` en HuggingFace (`voices.json`).\nMás voces ES descargables: es_ES-davefx/sharvard/upc_ona, es_CO, etc.\n\n## 3. Contrato y compatibilidad\n\n- Request: `{ text, config? }` — `config.voice_profile.accent='spanish'` activa Piper.\n- Response: `{ audio_base64, content_type:'audio/wav', contract:'byebut.speech.synthesize.v1' }` — idéntico al de Flite; el frontend no distingue engine.\n- `speed` → `--length_scale` nativo de Piper. `pitch` → ffmpeg (solo si ≠1).\n- Límite: 2048 bytes texto, timeout 30s, semáforo implícito por spawn.\n- Si Piper no está: 503 honesto (no cae a Flite inglés leyendo español).\n- Flite sigue intacto para profiles inglés/neutro.\n\n## 4. Voice pack — formato propuesto (Fase 2)\n\nUna \"voz\" pasa a ser un asset versionable, no una función hardcodeada:\n\n```json\n{\n  \"id\": \"byebut-daniela-v1\",\n  \"display_name\": \"Bye (rioplatense)\",\n  \"engine\": \"piper\",\n  \"model\": \"voices/es_AR-daniela-high.onnx\",\n  \"config\": \"voices/es_AR-daniela-high.onnx.json\",\n  \"design\": { \"pitch\": 1.0, \"speed\": 1.0, \"eq\": [], \"formant\": null },\n  \"locale\": \"es-AR\",\n  \"license\": \"piper-voices (MIT dataset)\",\n  \"verticals\": [\"familias\", \"escuelas\", \"general\"]\n}\n```\n\n- `design`: capa paramétrica propia (pitch/formant/EQ/tempo por ffmpeg) —\n  la \"voz firma\" del avatar, editable sin reentrenar.\n- Storage futuro: `.agents/voicepacks/` o Supabase Storage + tabla; el\n  avatar picker elige pack por usuario/vertical.\n- Monetización: packs premium/skins de voz conectan con avatar forge y NFT.\n\n## 5. Estado honesto\n\n- ✅ Piper funciona en CPU local: RTF ~0.99 en frase corta (≈realtime).\n- ✅ Voces ES reales (no acento forzado sobre fonemas ingleses).\n- ⚠️ Calidad: buena para producto, no humana-total._xtts/f5-tggs cloning\n  quedan para fase GPU.\n- ⚠️ `pitch` en Piper va por post-proceso ffmpeg (calidad aceptable, no\n  formante real).\n- ⚠️ Sin cache de audio todavía — mismo texto repite inferencia.\n- ⚠️ Latencia total avatar: LLM ~3.8s + TTS ~1-3s por frase.\n\n## 6. Pendiente (backlog)\n\n1. Cache de síntesis por hash(text+voice+params) — los emotes repetidos\n   son gran parte del tráfico.\n2. Voice packs versionados + selector en UI del avatar.\n3. Streaming TTS por oración (piper --output_raw / chunked).\n4. XTTS/F5-TTS si hay GPU; voz propia entrenada (dataset licenciado).\n"
+      }
+    }
+  ],
+  "acceptance": [
+    "server/services/piperTts.ts existe con synthesizeWithPiper + isPiperAvailable + mapa de voces ES",
+    "speech.ts rutea accent=spanish a Piper con fallback honesto 503, resto a rustBridge",
+    "avatarChat.ts y ConciergeLayer.tsx envían voice_profile accent spanish",
+    "POST /api/v1/speech/synthesize con accent spanish devuelve audio_base64 WAV real en español",
+    "docs/VOICE_PIPER_2026-11-22.md documenta arquitectura, voces, voice pack y estado honesto"
+  ]
+}

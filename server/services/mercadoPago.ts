@@ -1757,8 +1757,7 @@ export async function createOrder(params: {
     // cargos directos con tarjeta (exige transactions.payments[].payment_method
     // con token) y rechaza este flujo con 400 missing properties.
     const successUrl =
-      params.backUrls?.success ||
-      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`;
+      params.backUrls?.success || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`;
     const body = {
       items: params.items.map((item) => ({
         id: item.title.substring(0, 256),

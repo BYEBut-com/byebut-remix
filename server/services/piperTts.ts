@@ -16,13 +16,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolveVoicePack, type VoiceDesign } from './voicePacks.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,14 +27,12 @@ const execFileAsync = promisify(execFile);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO_ROOT = join(HERE, '..', '..');
 const PIPER_BIN =
-  process.env.BYEBUT_PIPER_BIN ||
-  join(REPO_ROOT, 'tools', 'piper', 'piper', 'piper.exe');
+  process.env.BYEBUT_PIPER_BIN || join(REPO_ROOT, 'tools', 'piper', 'piper', 'piper.exe');
 const PIPER_DATA =
   process.env.BYEBUT_PIPER_ESPEAK_DATA ||
   join(REPO_ROOT, 'tools', 'piper', 'piper', 'espeak-ng-data');
 const VOICES_DIR =
-  process.env.BYEBUT_PIPER_VOICES_DIR ||
-  join(REPO_ROOT, 'tools', 'piper', 'voices');
+  process.env.BYEBUT_PIPER_VOICES_DIR || join(REPO_ROOT, 'tools', 'piper', 'voices');
 
 const SYNTHESIS_TIMEOUT_MS = 30_000;
 const MAX_TEXT_BYTES = 2_048;
@@ -84,12 +76,7 @@ const CACHE_ENABLED = process.env.BYEBUT_PIPER_CACHE !== 'off';
 const CACHE_MAX = Number(process.env.BYEBUT_PIPER_CACHE_MAX || 100);
 const ttsCache = new Map<string, Buffer>();
 
-function cacheKey(
-  text: string,
-  voiceName: string,
-  lengthScale: number,
-  designSig: string
-): string {
+function cacheKey(text: string, voiceName: string, lengthScale: number, designSig: string): string {
   return createHash('sha1')
     .update(`${voiceName}|${lengthScale.toFixed(3)}|${designSig}|${text}`)
     .digest('hex');
@@ -137,9 +124,7 @@ export function listPiperVoices(): Array<{
   accent: string;
   locale: string;
 }> {
-  return PIPER_VOICE_CATALOG.filter((v) =>
-    existsSync(join(VOICES_DIR, `${v.id}.onnx`))
-  );
+  return PIPER_VOICE_CATALOG.filter((v) => existsSync(join(VOICES_DIR, `${v.id}.onnx`)));
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -244,10 +229,7 @@ function runPiper(args: string[], text: string): Promise<void> {
  * Sintetiza `text` con Piper. Devuelve el WAV completo (headers incluidos),
  * listo para base64. Lanza Error si el binario/modelo no existen o falla.
  */
-export async function synthesizeWithPiper(
-  text: string,
-  config?: PiperTtsConfig
-): Promise<Buffer> {
+export async function synthesizeWithPiper(text: string, config?: PiperTtsConfig): Promise<Buffer> {
   if (!text.trim() || Buffer.byteLength(text, 'utf8') > MAX_TEXT_BYTES) {
     throw new Error('invalid_text');
   }
@@ -263,7 +245,7 @@ export async function synthesizeWithPiper(
     catalogHit?.id ??
     (requestedVoice && existsSync(join(VOICES_DIR, `${requestedVoice}.onnx`))
       ? requestedVoice
-      : SPANISH_VOICES[gender] ?? SPANISH_VOICES['neutral']!);
+      : (SPANISH_VOICES[gender] ?? SPANISH_VOICES['neutral']!));
 
   // Capa design: defaults del pack pisados por config.design y por el
   // pitch legacy del contrato (config.pitch sigue funcionando).

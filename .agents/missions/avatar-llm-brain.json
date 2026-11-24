@@ -1,0 +1,66 @@
+{
+  "name": "avatar-llm-brain",
+  "description": "Frente avatar: conectar Avatar3D (mascota procedural Three.js de la landing) al pipeline LLM+TTS existente. Reutiliza /api/llm/chat → :8092 y /api/v1/speech/synthesize → :8080 (ambos ya proxied en next.config). Plan primero, implementación acotada después.",
+  "goal": "avatar3d chat llm tts jaw sync emotion emotes streaming concierge",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "Avatar3D|avatarEmotes|avatarRig|api/llm|speech/synthesize|speech/transcribe|talkingUntil|avatarForSegment",
+        "regex_mode": true,
+        "paths": [
+          "landing-next/src",
+          "server/routes",
+          "docs/GUIDES_AVATARES.md"
+        ],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Plan de integración del avatar 3D con LLM+TTS en ByeBut. Hechos verificados: Avatar3D.tsx (landing-next/src/components/avatar3d/) es Three.js procedural con emotes (happy/wave/thinking/excited/sad/surprised), jaw articulada con talkJaw fake por timer, drag persistido, portal a body. Frases hoy hardcodeadas en avatarEmotes.ts. Endpoints existentes: POST /api/llm/chat → rust-llm-sidecar :8092 (protocolo Ollama, modelo por body), POST /api/v1/speech/synthesize {text} → WAV base64 (Flite :8080), POST /api/v1/speech/transcribe (Whisper). Modelo para chat en vivo: tier FAST qwen2.5:1.5b-instruct (~7s CPU) — evaluar streaming vs completo + cache de respuestas. Decidir: (a) UX del chat (input en burbuja vs toolbar button), (b) jaw sync con duración real del audio, (c) mapeo emoción-de-respuesta → emote, (d) qué NO hacer (no romper drag/emotes/portal/reduced-motion, no exponer IDE). Output: plan por archivo a tocar con contratos concretos, sin escribir código.",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Implementá la integración avatar↔LLM en la landing de ByeBut, mínimo viable y sin romper nada existente. Archivos: (1) NUEVO landing-next/src/components/avatar3d/avatarChat.ts — helper client-side: sendAvatarChat(message, context) → POST /api/llm/chat {model:'qwen2.5:1.5b-instruct', stream:false, messages:[system prompt 'Sos Bye, guía de ByeBut...'], options:{temperature:0.5,num_predict:150}} y devuelve texto; synthesizeAvatarSpeech(text) → POST /api/v1/speech/synthesize {text} → Audio desde audio_base64; detectAvatarEmotion(text) → 'happy'|'sad'|'surprised'|'thinking' por keywords simples. (2) MODIFICAR landing-next/src/components/avatar3d/Avatar3D.tsx: agregar estado de chat — un botón 'Preguntar' (icono lucide MessageCircle) en avatar3d-toolbar que abre un input sobre la burbuja; al enviar: play('thinking'), await sendAvatarChat, mostrar reply en burbuja, play(emote por detectAvatarEmotion), si voice OK reproducir audio y extender talkingUntil a la duración real del audio (jaw sync real en vez del timer fake de 3.4s). PRESERVAR intacto: drag con pointer events + localStorage, portal a body, emotes existentes, toolbar actual, fallback sin WebGL, dispose completo, prefers-reduced-motion donde aplique. Cero emojis, comentarios en español rioplatense, TypeScript strict sin any implícitos.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/avatar3d/avatarChat.ts", "mode": "Create" },
+          { "path": "landing-next/src/components/avatar3d/Avatar3D.tsx", "mode": "Overwrite" }
+        ],
+        "language": "typescript",
+        "natural_language": "es",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá UN ÚNICO archivo markdown: docs/AVATAR_LLM_INTEGRATION_2026-11-22.md — documento de diseño de la integración avatar↔LLM de ByeBut. Contenido: (1) arquitectura del flujo click→chat→TTS→jaw sync con diagrama ASCII; (2) decisión de modelo FAST vs STANDARD y por qué (latencia CPU); (3) backlog de innovaciones priorizado: streaming real, cache de respuestas, memoria por usuario (Supabase), avatar por vertical vía avatarForSegment, expresiones por emoción, CasinoAvatar→rig 3D, avatar forge por seed/NFT; (4) monetización: B2B white-label casino host, vertical Familias, marketplace de skins, avatar-as-a-service; (5) estado: qué quedó implementado hoy vs pendiente. Español rioplatense, sin emojis.",
+        "allowed_files": [
+          { "path": "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md", "mode": "Create" }
+        ],
+        "language": "markdown",
+        "natural_language": "es",
+        "context_from_previous": true
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspectorAgent localiza Avatar3D/avatarEmotes/avatarRig y los endpoints de speech/llm reales",
+    "PlanningAgent entrega plan concreto por archivo con contratos",
+    "avatarChat.ts existe y Avatar3D.tsx compila (exports/drag/emotes preservados — post-gate codegen_verifier)",
+    "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md creado con flujo, modelo y backlog"
+  ]
+}

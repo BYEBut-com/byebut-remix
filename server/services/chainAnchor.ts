@@ -124,7 +124,12 @@ export async function anchorOnChainAudited(
 export async function getAnchor(
   kind: string,
   refId: string
-): Promise<{ kind: string; ref_id: string; count: number; attestations: AnchorAttestation[] } | null> {
+): Promise<{
+  kind: string;
+  ref_id: string;
+  count: number;
+  attestations: AnchorAttestation[];
+} | null> {
   try {
     return await getBridge().proxyRequest(
       'GET',

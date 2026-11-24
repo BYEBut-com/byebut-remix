@@ -82,7 +82,9 @@ export async function processDailyNFTYieldDistribution(): Promise<{
         if (logError) {
           // 23505 = unique violation on the daily dedup index → already logged today
           if ((logError as { code?: string }).code === '23505') {
-            logger.info(`[NFTYieldCron] Yield already logged today for token ${miner.tokenId} (deduplicated)`);
+            logger.info(
+              `[NFTYieldCron] Yield already logged today for token ${miner.tokenId} (deduplicated)`
+            );
           } else {
             logErrors++;
             logger.error(

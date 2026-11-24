@@ -143,7 +143,8 @@ function computeMarketPulse(signals: TechSignal[]): MarketPulse {
     list.length > 0 ? Math.round(list.reduce((a, s) => a + s.relevance, 0) / list.length) : null;
 
   return {
-    techIndex: signals.length > 0 ? Math.round(((bullish - bearish + total) / (total * 2)) * 100) : null,
+    techIndex:
+      signals.length > 0 ? Math.round(((bullish - bearish + total) / (total * 2)) * 100) : null,
     aiAdoption: avg(aiSignals),
     cryptoSentiment:
       cryptoSignals.length > 0
@@ -486,40 +487,40 @@ export default function TechRadarPanel() {
 
       {/* Category filter pills — solo si hay datos reales */}
       {signals.length > 0 && (
-      <div className="shrink-0 px-3 py-1.5 border-b border-slate-800/60 overflow-x-auto">
-        <div className="flex gap-1 min-w-max">
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`text-[9px] px-2 py-0.5 rounded whitespace-nowrap transition-colors ${
-              selectedCategory === 'all'
-                ? 'bg-slate-700 text-white'
-                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/60'
-            }`}
-          >
-            🌐 Todo ({signals.length})
-          </button>
-          {sectors
-            .filter((s) => s.signalCount > 0)
-            .sort((a, b) => b.avgRelevance - a.avgRelevance)
-            .map((sector) => (
-              <button
-                key={sector.id}
-                onClick={() => setSelectedCategory(sector.id)}
-                className={`flex items-center gap-0.5 text-[9px] px-2 py-0.5 rounded whitespace-nowrap transition-colors ${
-                  selectedCategory === sector.id
-                    ? 'bg-slate-700 text-white border border-slate-600'
-                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/60'
-                }`}
-              >
-                {CATEGORY_CONFIG[sector.id].icon}
-                {sector.label}
-                <span className="text-slate-600 ml-0.5">({sector.signalCount})</span>
-                {sector.trend === 'rising' && <span className="text-emerald-400">↑</span>}
-                {sector.trend === 'falling' && <span className="text-red-400">↓</span>}
-              </button>
-            ))}
+        <div className="shrink-0 px-3 py-1.5 border-b border-slate-800/60 overflow-x-auto">
+          <div className="flex gap-1 min-w-max">
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className={`text-[9px] px-2 py-0.5 rounded whitespace-nowrap transition-colors ${
+                selectedCategory === 'all'
+                  ? 'bg-slate-700 text-white'
+                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/60'
+              }`}
+            >
+              🌐 Todo ({signals.length})
+            </button>
+            {sectors
+              .filter((s) => s.signalCount > 0)
+              .sort((a, b) => b.avgRelevance - a.avgRelevance)
+              .map((sector) => (
+                <button
+                  key={sector.id}
+                  onClick={() => setSelectedCategory(sector.id)}
+                  className={`flex items-center gap-0.5 text-[9px] px-2 py-0.5 rounded whitespace-nowrap transition-colors ${
+                    selectedCategory === sector.id
+                      ? 'bg-slate-700 text-white border border-slate-600'
+                      : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/60'
+                  }`}
+                >
+                  {CATEGORY_CONFIG[sector.id].icon}
+                  {sector.label}
+                  <span className="text-slate-600 ml-0.5">({sector.signalCount})</span>
+                  {sector.trend === 'rising' && <span className="text-emerald-400">↑</span>}
+                  {sector.trend === 'falling' && <span className="text-red-400">↓</span>}
+                </button>
+              ))}
+          </div>
         </div>
-      </div>
       )}
 
       {/* Controls row */}

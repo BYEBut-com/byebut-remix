@@ -71,7 +71,7 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
         manual_code: string;
         qr_code_url: string;
         expires_at: string;
-      }>('POST', '/api/devices/enrollment/start', {
+      }>('POST', '/api/v1/devices/enrollment/start', {
         parent_id: parentId,
         platform,
       });
@@ -106,7 +106,7 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
       const response = await request<{
         linked: boolean;
         device_info?: DeviceInfo;
-      }>('POST', '/api/devices/enrollment/verify', {
+      }>('POST', '/api/v1/devices/enrollment/verify', {
         code,
         enrollment_token: enrollmentToken,
       });
@@ -133,7 +133,7 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
       status: string;
       verified: boolean;
       device_info: DeviceInfo | null;
-    }>('GET', `/api/devices/enrollment/status/${encodeURIComponent(token)}`);
+    }>('GET', `/api/v1/devices/enrollment/status/${encodeURIComponent(token)}`);
 
     if (response.error || !response.data) {
       console.error('Error checking device status:', response.error);
@@ -150,7 +150,7 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
     setCurrentStep(5);
     const response = await request<{ success: boolean }>(
       'POST',
-      '/api/devices/enrollment/complete',
+      '/api/v1/devices/enrollment/complete',
       {
         enrollment_token: enrollmentToken,
         parent_id: parentId,

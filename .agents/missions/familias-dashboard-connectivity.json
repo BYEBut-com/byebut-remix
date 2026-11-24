@@ -1,0 +1,115 @@
+{
+  "name": "familias-dashboard-connectivity",
+  "description": "Mapa de conectividad E2E por dashboard: extraer los endpoints que consume cada página (expressEndpoint, sidecarFallbackUrl, fetch /api/*), verificar que existen en server/routes o sidecars, y clasificar: CONECTADO / FALLBACK-DEMO / DESCONECTADO. Prioridad Familias primero.",
+  "goal": "dashboard connectivity audit end to end real endpoints",
+  "domain": "families",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "expressEndpoint|sidecarFallbackUrl|fetch\\(|/api/v1/|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/family",
+          "landing-next/src/app/dashboard/devices",
+          "landing-next/src/app/dashboard/settings",
+          "landing-next/src/app/dashboard/billing"
+        ],
+        "max_results": 100
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "expressEndpoint|sidecarFallbackUrl|fetch\\(|/api/v1/|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard/healthcare",
+          "landing-next/src/app/dashboard/retail",
+          "landing-next/src/app/dashboard/government",
+          "landing-next/src/app/dashboard/esg",
+          "landing-next/src/app/dashboard/wallet",
+          "landing-next/src/app/dashboard/zkp",
+          "landing-next/src/app/dashboard/marketplace",
+          "landing-next/src/app/dashboard/carbon",
+          "landing-next/src/app/dashboard/enterprise"
+        ],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "dashboard/(healthcare|retail|government|esg|casino|family)|/api/v1/dashboard",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": [
+          "server/routes"
+        ],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "/api/v1/dashboard|/api/dashboard",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": [
+          "rust-sidecar/src",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src"
+        ],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "router\\.(get|post|put|delete|patch)\\(['\"]/",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": [
+          "server/routes/dashboard"
+        ],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": {
+        "target_path": "server/routes/dashboard"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "useDashboardData|initialData|DEMO|fallback",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": [
+          "landing-next/src/app/dashboard"
+        ],
+        "max_results": 80
+      }
+    }
+  ],
+  "acceptance": [
+    "Tabla por dashboard: endpoints consumidos vs existentes en backend",
+    "Clasificación CONECTADO/FALLBACK-DEMO/DESCONECTADO por página",
+    "Lista priorizada de conexiones faltantes para cerrar E2E"
+  ]
+}

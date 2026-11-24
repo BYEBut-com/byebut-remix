@@ -416,9 +416,7 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
         </View>
 
         {/* Equivalencias ambientales estimadas (derivadas del CO₂ certificado) */}
-        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>
-          🌱 Equivalencias Estimadas
-        </Text>
+        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>🌱 Equivalencias Estimadas</Text>
         <Text style={{ fontSize: 8, color: COLORS.textMuted, marginBottom: 6 }}>
           Valores de equivalencia calculados con factores estándar — no son mediciones directas.
         </Text>
@@ -426,9 +424,7 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
           <View style={styles.impactCard}>
             <Text style={styles.impactEmoji}>🌳</Text>
             <Text style={styles.impactValue}>
-              {data.equivalentTreesPlanted === null
-                ? '—'
-                : Math.round(data.equivalentTreesPlanted)}
+              {data.equivalentTreesPlanted === null ? '—' : Math.round(data.equivalentTreesPlanted)}
             </Text>
             <Text style={styles.impactLabel}>Árboles Equivalentes{'\n'}Plantados (est.)</Text>
           </View>
@@ -440,9 +436,7 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
           <View style={styles.impactCard}>
             <Text style={styles.impactEmoji}>💡</Text>
             <Text style={styles.impactValue}>
-              {data.totalEnergySavedKWh === null
-                ? '—'
-                : formatNumber(data.totalEnergySavedKWh, 0)}
+              {data.totalEnergySavedKWh === null ? '—' : formatNumber(data.totalEnergySavedKWh, 0)}
             </Text>
             <Text style={styles.impactLabel}>kWh de Energía{'\n'}Ahorrada (est.)</Text>
           </View>
@@ -477,7 +471,7 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
                 <Text style={[styles.tdCellMuted, { fontSize: 8 }]}>#{miner.tokenId}</Text>
               </View>
               <View style={styles.rarityBadge}>
-                <Text style={[styles.rarityText, { color: getRarityColor(miner.rarity ?? '')}]}>
+                <Text style={[styles.rarityText, { color: getRarityColor(miner.rarity ?? '') }]}>
                   {miner.rarity ?? '—'}
                 </Text>
               </View>
@@ -502,9 +496,7 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
                 Merkle Root / Proof: {data.merkleProof}
               </Text>
               <Text style={styles.footerUrl}>Verificar en: {data.verificationUrl}</Text>
-              <Text
-                style={[styles.footerUrl, { marginTop: 4, color: COLORS.textMuted }]}
-              >
+              <Text style={[styles.footerUrl, { marginTop: 4, color: COLORS.textMuted }]}>
                 Este certificado fue generado automáticamente por ByeBut Carbon Platform.{'\n'}
                 El hash SHA-256 y Merkle Tree garantizan que el reporte no ha sido modificado desde
                 su emisión.
@@ -512,9 +504,9 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
             </>
           ) : (
             <Text style={[styles.footerUrl, { color: COLORS.textMuted }]}>
-              Este certificado no incluye prueba de integridad (Merkle proof) — los datos
-              mostrados son los registrados en el momento de la emisión y no son verificables
-              de forma independiente.
+              Este certificado no incluye prueba de integridad (Merkle proof) — los datos mostrados
+              son los registrados en el momento de la emisión y no son verificables de forma
+              independiente.
             </Text>
           )}
         </View>

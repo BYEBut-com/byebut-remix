@@ -134,9 +134,7 @@ router.post(
       await cacheInvalidatePattern(`byebut:members:${account_id}`);
 
       res.status(201).json({
-        message: wasInvited
-          ? `Invitation sent to ${email}`
-          : `Member added for ${email}`,
+        message: wasInvited ? `Invitation sent to ${email}` : `Member added for ${email}`,
         member,
       });
     } catch (error) {

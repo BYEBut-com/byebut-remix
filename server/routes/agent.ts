@@ -10,7 +10,11 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import { type AuthenticatedRequest, optionalAuth, requireAdmin as requireAdminFull } from '../middleware/auth.js';
+import {
+  type AuthenticatedRequest,
+  optionalAuth,
+  requireAdmin as requireAdminFull,
+} from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);

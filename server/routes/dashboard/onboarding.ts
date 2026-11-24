@@ -277,8 +277,7 @@ router.post(
         session_id: session.id,
         account_id: accountId,
         device_agent_download_url:
-          process.env.BYEBUT_AGENT_DOWNLOAD_URL ||
-          `${backendBase}/api/downloads/info`,
+          process.env.BYEBUT_AGENT_DOWNLOAD_URL || `${backendBase}/api/downloads/info`,
         supported_platforms: ['windows'],
         message: 'Onboarding verified. Download device agent and continue setup.',
       });

@@ -320,8 +320,8 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Showing demo listings — marketplace API is not yet connected. Purchases are disabled
-            for demo items.
+            Showing demo listings — marketplace API is not yet connected. Purchases are disabled for
+            demo items.
           </span>
         </div>
       )}

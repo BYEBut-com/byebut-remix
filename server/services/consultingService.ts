@@ -84,10 +84,7 @@ export type CompleteProjectInput = z.infer<typeof CompleteProjectSchema>;
  *
  * Invariant: Hours remaining = estimated_hours - hours_delivered
  */
-export function calculateHoursRemaining(
-  estimatedHours: number,
-  hoursDelivered: number
-): number {
+export function calculateHoursRemaining(estimatedHours: number, hoursDelivered: number): number {
   return Math.max(0, estimatedHours - hoursDelivered);
 }
 
@@ -96,10 +93,7 @@ export function calculateHoursRemaining(
  *
  * Invariant: Cost = hours_delivered * hourly_rate
  */
-export function calculateCostByHours(
-  hoursDelivered: number,
-  hourlyRateUSD: number
-): number {
+export function calculateCostByHours(hoursDelivered: number, hourlyRateUSD: number): number {
   return hoursDelivered * hourlyRateUSD;
 }
 
@@ -108,10 +102,7 @@ export function calculateCostByHours(
  *
  * Invariant: Puede completarse si hours_delivered >= estimated_hours
  */
-export function canCompleteProject(
-  estimatedHours: number,
-  hoursDelivered: number
-): boolean {
+export function canCompleteProject(estimatedHours: number, hoursDelivered: number): boolean {
   return hoursDelivered >= estimatedHours;
 }
 
@@ -192,9 +183,7 @@ export async function createConsultingProject(
 /**
  * Obtiene un proyecto por ID
  */
-export async function getConsultingProject(
-  projectId: string
-): Promise<ConsultingProject> {
+export async function getConsultingProject(projectId: string): Promise<ConsultingProject> {
   const { data, error } = await supabaseAdmin
     .from('consulting_projects')
     .select('*')
@@ -237,9 +226,7 @@ export async function startConsultingProject(projectId: string): Promise<void> {
 /**
  * Track horas entregadas para un proyecto
  */
-export async function trackHoursDelivered(
-  input: TrackHoursInput
-): Promise<ConsultingProject> {
+export async function trackHoursDelivered(input: TrackHoursInput): Promise<ConsultingProject> {
   const validated = TrackHoursSchema.parse(input);
 
   // Primero obtener valor actual
@@ -319,9 +306,7 @@ export async function completeConsultingProject(
 /**
  * Genera invoice por proyecto (marca como facturado)
  */
-export async function generateProjectInvoice(
-  projectId: string
-): Promise<{
+export async function generateProjectInvoice(projectId: string): Promise<{
   projectId: string;
   invoiceId: string;
   amountUSD: number;

@@ -58,14 +58,14 @@ export const r2Config = {
   endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
   isConfigured: Boolean(
     accountId &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      !isPlaceholder(accountId) &&
-      !isPlaceholder(process.env.R2_ACCESS_KEY_ID) &&
-      !isPlaceholder(process.env.R2_SECRET_ACCESS_KEY) &&
-      // Un R2_ENDPOINT placeholder (ej. https://your-endpoint...) también
-      // produce fallos TLS aunque las credenciales sean válidas.
-      (!process.env.R2_ENDPOINT || !isPlaceholder(process.env.R2_ENDPOINT))
+    process.env.R2_ACCESS_KEY_ID &&
+    process.env.R2_SECRET_ACCESS_KEY &&
+    !isPlaceholder(accountId) &&
+    !isPlaceholder(process.env.R2_ACCESS_KEY_ID) &&
+    !isPlaceholder(process.env.R2_SECRET_ACCESS_KEY) &&
+    // Un R2_ENDPOINT placeholder (ej. https://your-endpoint...) también
+    // produce fallos TLS aunque las credenciales sean válidas.
+    (!process.env.R2_ENDPOINT || !isPlaceholder(process.env.R2_ENDPOINT))
   ),
 };
 

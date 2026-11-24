@@ -437,7 +437,9 @@ export class NFTMarketplaceService {
    */
   async claimYield(userId: string): Promise<any> {
     logger.warn(`[NFTMarketplaceService] claimYield called for ${userId} — not implemented`);
-    const err = new Error('YIELD_NOT_IMPLEMENTED: no yield ledger or payout service exists') as Error & {
+    const err = new Error(
+      'YIELD_NOT_IMPLEMENTED: no yield ledger or payout service exists'
+    ) as Error & {
       statusCode?: number;
       code?: string;
     };

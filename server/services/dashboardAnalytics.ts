@@ -92,7 +92,11 @@ interface NormalizedScreenLog {
 async function getOrgMemberIds(organizationId: string): Promise<string[]> {
   const [{ data: members, error: membersError }, { data: org }] = await Promise.all([
     supabaseAdmin.from('organization_members').select('user_id').eq('org_id', organizationId),
-    supabaseAdmin.from('organizations').select('owner_user_id').eq('id', organizationId).maybeSingle(),
+    supabaseAdmin
+      .from('organizations')
+      .select('owner_user_id')
+      .eq('id', organizationId)
+      .maybeSingle(),
   ]);
   if (membersError) {
     console.error('[DashboardAnalytics] Error fetching org members:', membersError);
@@ -406,9 +410,7 @@ export async function calculateESGMetrics(
     const governanceScore = pick(scores.governance ?? scores.g);
     const overallScore =
       pick(scores.overall) ||
-      (esgReport
-        ? Math.round((environmentalScore + socialScore + governanceScore) / 3)
-        : 0);
+      (esgReport ? Math.round((environmentalScore + socialScore + governanceScore) / 3) : 0);
 
     // CO2 real reportado en el período; energySavings no tiene fuente → 0.
     const carbonSavings = pick(esgReport?.total_co2_kg);
@@ -428,9 +430,7 @@ export async function calculateESGMetrics(
             : 'Basic';
 
     // Determine trend
-    const trend = skipTrend
-      ? 'stable'
-      : await calculateTrend(organizationId, 'esg', overallScore);
+    const trend = skipTrend ? 'stable' : await calculateTrend(organizationId, 'esg', overallScore);
 
     const metrics: ESGMetrics = {
       organizationId,
@@ -552,11 +552,7 @@ async function calculateTrend(
     let previousValue: number;
 
     if (metricType === 'productivity') {
-      const previousMetrics = await calculateProductivityMetrics(
-        organizationId,
-        'week',
-        true
-      );
+      const previousMetrics = await calculateProductivityMetrics(organizationId, 'week', true);
       previousValue = previousMetrics.productivityScore;
     } else {
       const previousMetrics = await calculateESGMetrics(organizationId, 'week', true);

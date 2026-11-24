@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Send,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface SmartTvDevice {
   id: string;
@@ -53,10 +54,7 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
   // Fetch paired TVs for this user
   const fetchTvs = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/v1/smart-tv/my-tvs', {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => null);
+      const res = await authenticatedFetch('/api/v1/smart-tv/my-tvs').catch(() => null);
 
       if (res && res.ok) {
         const data = await res.json();
@@ -77,13 +75,9 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
   const sendCommand = async (tvId: string, command: string) => {
     setSendingCommand(`${tvId}-${command}`);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/v1/smart-tv/${tvId}/command`, {
+      const res = await authenticatedFetch(`/api/v1/smart-tv/${tvId}/command`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command }),
       }).catch(() => null);
 
@@ -117,10 +111,8 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
   const scanLan = async () => {
     setScanning(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/v1/smart-tv/scan-lan', {
+      const res = await authenticatedFetch('/api/v1/smart-tv/scan-lan', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
       }).catch(() => null);
 
       if (res && res.ok) {

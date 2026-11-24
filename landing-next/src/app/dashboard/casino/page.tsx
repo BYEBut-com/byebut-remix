@@ -306,344 +306,352 @@ export default function CasinoDashboard() {
           </GlassCard>
         ) : (
           <>
-        {placeholders.size > 0 && (
-          <div className="mb-4 flex items-center gap-2 text-xs text-amber-300/90 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
-            <AlertTriangle size={12} />
-            Secciones sin instrumentar todavía (no hay fuente de datos real):{' '}
-            {[...placeholders].join(', ')}. Solo se muestran métricas medidas.
-          </div>
-        )}
-        {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {[
-            {
-              icon: Zap,
-              label: 'kWh Ahorrados',
-              val: fmt(data.energy.kwh_saved),
-              unit: 'kWh',
-              color: '#22d3a0',
-            },
-            {
-              icon: Activity,
-              label: 'CO₂ Evitado',
-              val: fmt(data.energy.co2_avoided),
-              unit: 'kg',
-              color: '#818cf8',
-            },
-            {
-              icon: TrendingUp,
-              label: 'Ahorro $',
-              val: `$${fmt(data.energy.cost_savings)}`,
-              unit: '/mes',
-              color: '#f59e0b',
-            },
-            {
-              icon: ShieldCheck,
-              label: 'Compliance',
-              val: placeholders.has('regulatory') ? 'N/D' : String(data.regulatory.compliance_score),
-              unit: placeholders.has('regulatory') ? '' : '/100',
-              color: placeholders.has('regulatory') ? '#64748b' : compColor(data.regulatory.compliance_score),
-            },
-          ].map(({ icon: Ic, label, val, unit, color }) => (
-            <GlassCard key={label} accent={color}>
-              <div className="flex items-start justify-between mb-3">
-                <div
-                  className="w-9 h-9 rounded-lg flex items-center justify-center"
-                  style={{ background: `${color}18` }}
-                >
-                  <Ic size={18} style={{ color }} />
-                </div>
-                <span className="text-xs text-white/30">{unit}</span>
-              </div>
-              <div className="text-2xl font-black tracking-tight" style={{ color }}>
-                {val}
-              </div>
-              <div className="text-xs text-white/40 mt-1">{label}</div>
-            </GlassCard>
-          ))}
-        </div>
-
-        {/* Gauges row */}
-        <div className="grid md:grid-cols-2 gap-4 mb-4">
-          {placeholders.has('eco_dimming') ? (
-            <GlassCard accent="#64748b">
-              <div className="flex items-center gap-2 mb-4">
-                <Clock size={16} style={{ color: '#64748b' }} />
-                <h2 className="text-sm font-semibold text-white/80">Eco-Dimming</h2>
-              </div>
-              <p className="text-sm text-white/40">
-                Sin instrumentar — no hay motor de eco-dimming ni datos de schedule reales.
-              </p>
-            </GlassCard>
-          ) : (
-          <GlassCard accent="#a855f7">
-            <div className="flex items-center gap-2 mb-4">
-              <Clock size={16} style={{ color: '#a855f7' }} />
-              <h2 className="text-sm font-semibold text-white/80">Eco-Dimming</h2>
-            </div>
-            <div className="flex items-center gap-6">
-              <div className="relative flex items-center justify-center">
-                <CircleGauge value={data.eco_dimming.current_level} color="#a855f7" />
-                <div className="absolute text-center">
-                  <div className="text-lg font-black" style={{ color: '#a855f7' }}>
-                    {data.eco_dimming.current_level}%
-                  </div>
-                </div>
-              </div>
-              <div className="flex-1 space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-white/40">Schedule</span>
-                  <StatusBadge status={data.eco_dimming.schedule_status} />
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-white/40">Compliance</span>
-                  <StatusBadge status={data.eco_dimming.compliance_status} />
-                </div>
-                <div
-                  className="mt-3 h-1.5 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.07)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-1000"
-                    style={{
-                      width: `${data.eco_dimming.current_level}%`,
-                      background: 'linear-gradient(90deg,#a855f7,#c084fc)',
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </GlassCard>
-          )}
-
-          {placeholders.has('regulatory') ? (
-            <GlassCard accent="#64748b">
-              <div className="flex items-center gap-2 mb-4">
-                <ShieldCheck size={16} style={{ color: '#64748b' }} />
-                <h2 className="text-sm font-semibold text-white/80">Cumplimiento Regulatorio</h2>
-              </div>
-              <p className="text-sm text-white/40">
-                Sin instrumentar — no hay reportes de auditoría ni certificados reales.
-              </p>
-            </GlassCard>
-          ) : (
-          <GlassCard accent="#22d3a0">
-            <div className="flex items-center gap-2 mb-4">
-              <ShieldCheck size={16} style={{ color: '#22d3a0' }} />
-              <h2 className="text-sm font-semibold text-white/80">Cumplimiento Regulatorio</h2>
-            </div>
-            <div className="flex items-center gap-6">
-              <div className="relative flex items-center justify-center">
-                <CircleGauge
-                  value={data.regulatory.compliance_score}
-                  color={compColor(data.regulatory.compliance_score)}
-                />
-                <div className="absolute text-center">
-                  <div
-                    className="text-lg font-black"
-                    style={{ color: compColor(data.regulatory.compliance_score) }}
-                  >
-                    {data.regulatory.compliance_score}
-                  </div>
-                </div>
-              </div>
-              <div className="flex-1 space-y-3">
-                <KpiRow
-                  label="Audit Logs"
-                  value={String(data.regulatory.audit_logs)}
-                  unit="registros"
-                  color="#22d3a0"
-                />
-                <KpiRow
-                  label="Certificado"
-                  value={data.regulatory.certificate_status}
-                  unit=""
-                  color="#22d3a0"
-                />
-              </div>
-            </div>
-          </GlassCard>
-          )}
-        </div>
-
-        {/* Bottom row */}
-        <div className="grid md:grid-cols-3 gap-4 mb-4">
-          {placeholders.has('machine_analytics') ? (
-            <GlassCard accent="#64748b">
-              <div className="flex items-center gap-2 mb-4">
-                <Monitor size={16} style={{ color: '#64748b' }} />
-                <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
-              </div>
-              <p className="text-sm text-white/40">
-                Sin instrumentar — se requiere integración con el sistema de gestión del casino.
-              </p>
-            </GlassCard>
-          ) : (
-          <GlassCard accent="#f59e0b">
-            <div className="flex items-center gap-2 mb-4">
-              <Monitor size={16} style={{ color: '#f59e0b' }} />
-              <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
-            </div>
-            <div className="space-y-0.5">
-              <KpiRow
-                label="Energía/máquina"
-                value={fmt(data.machine_analytics.energy_per_machine)}
-                unit="kWh"
-                color="#f59e0b"
-              />
-              <KpiRow
-                label="Top consumidores"
-                value={String(data.machine_analytics.top_consumers)}
-                unit="máqs"
-                color="#fb923c"
-              />
-              <KpiRow
-                label="Alertas mant."
-                value={String(data.machine_analytics.maintenance_alerts)}
-                unit="alertas"
-                color={data.machine_analytics.maintenance_alerts > 5 ? '#f87171' : '#22d3a0'}
-              />
-            </div>
-            {data.machine_analytics.maintenance_alerts > 0 && (
-              <div
-                className="mt-3 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg"
-                style={{ background: 'rgba(248,113,113,0.12)', color: '#f87171' }}
-              >
-                <AlertTriangle size={11} />
-                {data.machine_analytics.maintenance_alerts} máquinas requieren revisión
+            {placeholders.size > 0 && (
+              <div className="mb-4 flex items-center gap-2 text-xs text-amber-300/90 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
+                <AlertTriangle size={12} />
+                Secciones sin instrumentar todavía (no hay fuente de datos real):{' '}
+                {[...placeholders].join(', ')}. Solo se muestran métricas medidas.
               </div>
             )}
-          </GlassCard>
-          )}
-
-          {placeholders.has('player_experience') ? (
-            <GlassCard accent="#64748b">
-              <div className="flex items-center gap-2 mb-4">
-                <Activity size={16} style={{ color: '#64748b' }} />
-                <h2 className="text-sm font-semibold text-white/80">Experiencia Jugadores</h2>
-              </div>
-              <p className="text-sm text-white/40">
-                Sin instrumentar — no hay encuestas ni feedback de jugadores integrado.
-              </p>
-            </GlassCard>
-          ) : (
-          <GlassCard accent="#818cf8">
-            <div className="flex items-center gap-2 mb-4">
-              <Activity size={16} style={{ color: '#818cf8' }} />
-              <h2 className="text-sm font-semibold text-white/80">Experiencia Jugadores</h2>
+            {/* KPIs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              {[
+                {
+                  icon: Zap,
+                  label: 'kWh Ahorrados',
+                  val: fmt(data.energy.kwh_saved),
+                  unit: 'kWh',
+                  color: '#22d3a0',
+                },
+                {
+                  icon: Activity,
+                  label: 'CO₂ Evitado',
+                  val: fmt(data.energy.co2_avoided),
+                  unit: 'kg',
+                  color: '#818cf8',
+                },
+                {
+                  icon: TrendingUp,
+                  label: 'Ahorro $',
+                  val: `$${fmt(data.energy.cost_savings)}`,
+                  unit: '/mes',
+                  color: '#f59e0b',
+                },
+                {
+                  icon: ShieldCheck,
+                  label: 'Compliance',
+                  val: placeholders.has('regulatory')
+                    ? 'N/D'
+                    : String(data.regulatory.compliance_score),
+                  unit: placeholders.has('regulatory') ? '' : '/100',
+                  color: placeholders.has('regulatory')
+                    ? '#64748b'
+                    : compColor(data.regulatory.compliance_score),
+                },
+              ].map(({ icon: Ic, label, val, unit, color }) => (
+                <GlassCard key={label} accent={color}>
+                  <div className="flex items-start justify-between mb-3">
+                    <div
+                      className="w-9 h-9 rounded-lg flex items-center justify-center"
+                      style={{ background: `${color}18` }}
+                    >
+                      <Ic size={18} style={{ color }} />
+                    </div>
+                    <span className="text-xs text-white/30">{unit}</span>
+                  </div>
+                  <div className="text-2xl font-black tracking-tight" style={{ color }}>
+                    {val}
+                  </div>
+                  <div className="text-xs text-white/40 mt-1">{label}</div>
+                </GlassCard>
+              ))}
             </div>
-            <div className="space-y-3">
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-white/40">Calidad Iluminación</span>
-                  <span style={{ color: '#818cf8' }} className="font-bold">
-                    {data.player_experience.lighting_quality}/100
-                  </span>
-                </div>
-                <div
-                  className="h-1.5 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.07)' }}
-                >
+
+            {/* Gauges row */}
+            <div className="grid md:grid-cols-2 gap-4 mb-4">
+              {placeholders.has('eco_dimming') ? (
+                <GlassCard accent="#64748b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Clock size={16} style={{ color: '#64748b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Eco-Dimming</h2>
+                  </div>
+                  <p className="text-sm text-white/40">
+                    Sin instrumentar — no hay motor de eco-dimming ni datos de schedule reales.
+                  </p>
+                </GlassCard>
+              ) : (
+                <GlassCard accent="#a855f7">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Clock size={16} style={{ color: '#a855f7' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Eco-Dimming</h2>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="relative flex items-center justify-center">
+                      <CircleGauge value={data.eco_dimming.current_level} color="#a855f7" />
+                      <div className="absolute text-center">
+                        <div className="text-lg font-black" style={{ color: '#a855f7' }}>
+                          {data.eco_dimming.current_level}%
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex-1 space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-white/40">Schedule</span>
+                        <StatusBadge status={data.eco_dimming.schedule_status} />
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-white/40">Compliance</span>
+                        <StatusBadge status={data.eco_dimming.compliance_status} />
+                      </div>
+                      <div
+                        className="mt-3 h-1.5 rounded-full overflow-hidden"
+                        style={{ background: 'rgba(255,255,255,0.07)' }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-1000"
+                          style={{
+                            width: `${data.eco_dimming.current_level}%`,
+                            background: 'linear-gradient(90deg,#a855f7,#c084fc)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </GlassCard>
+              )}
+
+              {placeholders.has('regulatory') ? (
+                <GlassCard accent="#64748b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <ShieldCheck size={16} style={{ color: '#64748b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">
+                      Cumplimiento Regulatorio
+                    </h2>
+                  </div>
+                  <p className="text-sm text-white/40">
+                    Sin instrumentar — no hay reportes de auditoría ni certificados reales.
+                  </p>
+                </GlassCard>
+              ) : (
+                <GlassCard accent="#22d3a0">
+                  <div className="flex items-center gap-2 mb-4">
+                    <ShieldCheck size={16} style={{ color: '#22d3a0' }} />
+                    <h2 className="text-sm font-semibold text-white/80">
+                      Cumplimiento Regulatorio
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="relative flex items-center justify-center">
+                      <CircleGauge
+                        value={data.regulatory.compliance_score}
+                        color={compColor(data.regulatory.compliance_score)}
+                      />
+                      <div className="absolute text-center">
+                        <div
+                          className="text-lg font-black"
+                          style={{ color: compColor(data.regulatory.compliance_score) }}
+                        >
+                          {data.regulatory.compliance_score}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex-1 space-y-3">
+                      <KpiRow
+                        label="Audit Logs"
+                        value={String(data.regulatory.audit_logs)}
+                        unit="registros"
+                        color="#22d3a0"
+                      />
+                      <KpiRow
+                        label="Certificado"
+                        value={data.regulatory.certificate_status}
+                        unit=""
+                        color="#22d3a0"
+                      />
+                    </div>
+                  </div>
+                </GlassCard>
+              )}
+            </div>
+
+            {/* Bottom row */}
+            <div className="grid md:grid-cols-3 gap-4 mb-4">
+              {placeholders.has('machine_analytics') ? (
+                <GlassCard accent="#64748b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Monitor size={16} style={{ color: '#64748b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
+                  </div>
+                  <p className="text-sm text-white/40">
+                    Sin instrumentar — se requiere integración con el sistema de gestión del casino.
+                  </p>
+                </GlassCard>
+              ) : (
+                <GlassCard accent="#f59e0b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Monitor size={16} style={{ color: '#f59e0b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
+                  </div>
+                  <div className="space-y-0.5">
+                    <KpiRow
+                      label="Energía/máquina"
+                      value={fmt(data.machine_analytics.energy_per_machine)}
+                      unit="kWh"
+                      color="#f59e0b"
+                    />
+                    <KpiRow
+                      label="Top consumidores"
+                      value={String(data.machine_analytics.top_consumers)}
+                      unit="máqs"
+                      color="#fb923c"
+                    />
+                    <KpiRow
+                      label="Alertas mant."
+                      value={String(data.machine_analytics.maintenance_alerts)}
+                      unit="alertas"
+                      color={data.machine_analytics.maintenance_alerts > 5 ? '#f87171' : '#22d3a0'}
+                    />
+                  </div>
+                  {data.machine_analytics.maintenance_alerts > 0 && (
+                    <div
+                      className="mt-3 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg"
+                      style={{ background: 'rgba(248,113,113,0.12)', color: '#f87171' }}
+                    >
+                      <AlertTriangle size={11} />
+                      {data.machine_analytics.maintenance_alerts} máquinas requieren revisión
+                    </div>
+                  )}
+                </GlassCard>
+              )}
+
+              {placeholders.has('player_experience') ? (
+                <GlassCard accent="#64748b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Activity size={16} style={{ color: '#64748b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Experiencia Jugadores</h2>
+                  </div>
+                  <p className="text-sm text-white/40">
+                    Sin instrumentar — no hay encuestas ni feedback de jugadores integrado.
+                  </p>
+                </GlassCard>
+              ) : (
+                <GlassCard accent="#818cf8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Activity size={16} style={{ color: '#818cf8' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Experiencia Jugadores</h2>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-white/40">Calidad Iluminación</span>
+                        <span style={{ color: '#818cf8' }} className="font-bold">
+                          {data.player_experience.lighting_quality}/100
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 rounded-full overflow-hidden"
+                        style={{ background: 'rgba(255,255,255,0.07)' }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-1000"
+                          style={{
+                            width: `${data.player_experience.lighting_quality}%`,
+                            background: 'linear-gradient(90deg,#818cf8,#a5b4fc)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-white/40">Feedback Jugadores</span>
+                        <span style={{ color: '#c084fc' }} className="font-bold">
+                          {data.player_experience.player_feedback}/100
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 rounded-full overflow-hidden"
+                        style={{ background: 'rgba(255,255,255,0.07)' }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-1000"
+                          style={{
+                            width: `${data.player_experience.player_feedback}%`,
+                            background: 'linear-gradient(90deg,#a855f7,#c084fc)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="pt-1">
+                      <KpiRow
+                        label="Sugerencias optim."
+                        value={String(data.player_experience.optimization_suggestions)}
+                        unit="pendientes"
+                        color="#818cf8"
+                      />
+                    </div>
+                  </div>
+                </GlassCard>
+              )}
+
+              {placeholders.has('energy_forecast') ? (
+                <GlassCard accent="#64748b">
+                  <div className="flex items-center gap-2 mb-4">
+                    <TrendingUp size={16} style={{ color: '#64748b' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Forecast Energético</h2>
+                  </div>
+                  <p className="text-sm text-white/40">
+                    Sin instrumentar — se necesitan ≥2 meses de historia de consumo para proyectar.
+                  </p>
+                </GlassCard>
+              ) : (
+                <GlassCard accent="#38bdf8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <TrendingUp size={16} style={{ color: '#38bdf8' }} />
+                    <h2 className="text-sm font-semibold text-white/80">Forecast Energético</h2>
+                  </div>
+                  <div className="space-y-0.5">
+                    <KpiRow
+                      label="Uso predicho"
+                      value={fmt(data.energy_forecast.predicted_usage)}
+                      unit="kWh"
+                      color="#38bdf8"
+                    />
+                    <KpiRow
+                      label="Costo estimado"
+                      value={`$${fmt(data.energy_forecast.cost_forecast)}`}
+                      unit="/mes"
+                      color="#f59e0b"
+                    />
+                    <KpiRow
+                      label="Oportunidades"
+                      value={String(data.energy_forecast.optimization_opportunities)}
+                      unit="optimiz."
+                      color="#22d3a0"
+                    />
+                  </div>
                   <div
-                    className="h-full rounded-full transition-all duration-1000"
+                    className="mt-4 p-3 rounded-xl text-center"
                     style={{
-                      width: `${data.player_experience.lighting_quality}%`,
-                      background: 'linear-gradient(90deg,#818cf8,#a5b4fc)',
+                      background: 'rgba(56,189,248,0.08)',
+                      border: '1px solid rgba(56,189,248,0.15)',
                     }}
-                  />
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-white/40">Feedback Jugadores</span>
-                  <span style={{ color: '#c084fc' }} className="font-bold">
-                    {data.player_experience.player_feedback}/100
-                  </span>
-                </div>
-                <div
-                  className="h-1.5 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.07)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-1000"
-                    style={{
-                      width: `${data.player_experience.player_feedback}%`,
-                      background: 'linear-gradient(90deg,#a855f7,#c084fc)',
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="pt-1">
-                <KpiRow
-                  label="Sugerencias optim."
-                  value={String(data.player_experience.optimization_suggestions)}
-                  unit="pendientes"
-                  color="#818cf8"
-                />
-              </div>
+                  >
+                    <Gauge size={20} className="mx-auto mb-1" style={{ color: '#38bdf8' }} />
+                    <p className="text-xs text-white/40">Ahorro potencial estimado</p>
+                    <p className="text-sm font-bold" style={{ color: '#38bdf8' }}>
+                      ${fmt(data.energy_forecast.cost_forecast * 0.08)}/mes
+                    </p>
+                  </div>
+                </GlassCard>
+              )}
             </div>
-          </GlassCard>
-          )}
 
-          {placeholders.has('energy_forecast') ? (
-            <GlassCard accent="#64748b">
-              <div className="flex items-center gap-2 mb-4">
-                <TrendingUp size={16} style={{ color: '#64748b' }} />
-                <h2 className="text-sm font-semibold text-white/80">Forecast Energético</h2>
-              </div>
-              <p className="text-sm text-white/40">
-                Sin instrumentar — se necesitan ≥2 meses de historia de consumo para proyectar.
-              </p>
-            </GlassCard>
-          ) : (
-          <GlassCard accent="#38bdf8">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp size={16} style={{ color: '#38bdf8' }} />
-              <h2 className="text-sm font-semibold text-white/80">Forecast Energético</h2>
+            <div className="flex items-center justify-between text-xs text-white/25 pt-2 border-t border-white/5">
+              <span>
+                Casino ID: <code className="text-white/40">{CASINO_ID}</code>
+              </span>
+              <span>Auto-refresh 30s · {srcLabel}</span>
             </div>
-            <div className="space-y-0.5">
-              <KpiRow
-                label="Uso predicho"
-                value={fmt(data.energy_forecast.predicted_usage)}
-                unit="kWh"
-                color="#38bdf8"
-              />
-              <KpiRow
-                label="Costo estimado"
-                value={`$${fmt(data.energy_forecast.cost_forecast)}`}
-                unit="/mes"
-                color="#f59e0b"
-              />
-              <KpiRow
-                label="Oportunidades"
-                value={String(data.energy_forecast.optimization_opportunities)}
-                unit="optimiz."
-                color="#22d3a0"
-              />
-            </div>
-            <div
-              className="mt-4 p-3 rounded-xl text-center"
-              style={{
-                background: 'rgba(56,189,248,0.08)',
-                border: '1px solid rgba(56,189,248,0.15)',
-              }}
-            >
-              <Gauge size={20} className="mx-auto mb-1" style={{ color: '#38bdf8' }} />
-              <p className="text-xs text-white/40">Ahorro potencial estimado</p>
-              <p className="text-sm font-bold" style={{ color: '#38bdf8' }}>
-                ${fmt(data.energy_forecast.cost_forecast * 0.08)}/mes
-              </p>
-            </div>
-          </GlassCard>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-white/25 pt-2 border-t border-white/5">
-          <span>
-            Casino ID: <code className="text-white/40">{CASINO_ID}</code>
-          </span>
-          <span>Auto-refresh 30s · {srcLabel}</span>
-        </div>
           </>
         )}
       </main>

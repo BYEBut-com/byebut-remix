@@ -95,8 +95,7 @@ router.get(
       const earlyStress = avgStress(earlyHalf);
       const lateStress = avgStress(lateHalf);
       if (earlyStress > 0) {
-        burnoutReductionRate =
-          Math.round(((earlyStress - lateStress) / earlyStress) * 1000) / 10;
+        burnoutReductionRate = Math.round(((earlyStress - lateStress) / earlyStress) * 1000) / 10;
       }
     }
 

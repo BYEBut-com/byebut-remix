@@ -10,19 +10,13 @@ const BACKEND_URL =
 
 export async function GET() {
   try {
-    const response = await fetch(
-      `${BACKEND_URL}/api/v1/predictions/tech-radar/signals`,
-      {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
-      }
-    );
+    const response = await fetch(`${BACKEND_URL}/api/v1/predictions/tech-radar/signals`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    });
 
     if (!response.ok) {
-      return NextResponse.json(
-        { error: `Backend respondió ${response.status}` },
-        { status: 502 }
-      );
+      return NextResponse.json({ error: `Backend respondió ${response.status}` }, { status: 502 });
     }
 
     const data = await response.json();

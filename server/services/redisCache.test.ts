@@ -33,7 +33,10 @@ describe('RedisCache', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // scan devuelve [cursor, keys]; cursor '0' cierra el loop
-    mockScan.mockResolvedValue(['0', ['byebut:cache:heartbeat:device-1', 'byebut:cache:heartbeat:device-2']]);
+    mockScan.mockResolvedValue([
+      '0',
+      ['byebut:cache:heartbeat:device-1', 'byebut:cache:heartbeat:device-2'],
+    ]);
     mockMget.mockResolvedValue([
       JSON.stringify({ device_id: 'device-1', user_id: 'user-1', status: 'online' }),
       JSON.stringify({ device_id: 'device-2', user_id: 'user-2', status: 'online' }),

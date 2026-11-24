@@ -13,16 +13,10 @@
 
 import { useEffect, useRef } from 'react';
 import type { Material, Mesh } from 'three';
-import {
-  buildAvatarRig,
-  type AvatarRig,
-} from '@/components/avatar3d/avatarRig';
+import { buildAvatarRig, type AvatarRig } from '@/components/avatar3d/avatarRig';
 import { CASINO_HOST_SPEC, type ForgeSpec } from '@/components/avatar3d/avatarForge';
 import { synthesizeAvatarSpeech } from '@/components/avatar3d/avatarChat';
-import {
-  EMOTES,
-  type Emote,
-} from '@/components/avatar3d/avatarEmotes';
+import { EMOTES, type Emote } from '@/components/avatar3d/avatarEmotes';
 import { PHRASES, type CasinoHostEvent } from './CasinoHost';
 
 const W = 132;

@@ -109,42 +109,42 @@ export default function HealthcareDashboard() {
           </button>
         </div>
       ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <MetricCard
-          title="Satisfacción del Paciente"
-          value={`${data.patientWellbeing.patientSatisfaction}%`}
-          icon={Heart}
-          status="healthy"
-          subtitle="Descanso sin polución de luz azul"
-        />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <MetricCard
+            title="Satisfacción del Paciente"
+            value={`${data.patientWellbeing.patientSatisfaction}%`}
+            icon={Heart}
+            status="healthy"
+            subtitle="Descanso sin polución de luz azul"
+          />
 
-        <MetricCard
-          title="Bienestar del Personal"
-          value={data.staffBurnout.staffWellbeingScore}
-          unit="/ 100"
-          icon={Stethoscope}
-          status={data.staffBurnout.staffWellbeingScore > 70 ? 'healthy' : 'warning'}
-          subtitle="Monitoreo de fatiga de guardia"
-        />
+          <MetricCard
+            title="Bienestar del Personal"
+            value={data.staffBurnout.staffWellbeingScore}
+            unit="/ 100"
+            icon={Stethoscope}
+            status={data.staffBurnout.staffWellbeingScore > 70 ? 'healthy' : 'warning'}
+            subtitle="Monitoreo de fatiga de guardia"
+          />
 
-        <MetricCard
-          title="Alertas de Fatiga"
-          value={data.staffBurnout.burnoutRiskAlerts}
-          unit="médicos"
-          icon={ShieldAlert}
-          status={data.staffBurnout.burnoutRiskAlerts === 0 ? 'healthy' : 'warning'}
-          subtitle="Intervención temprana sugerida"
-        />
+          <MetricCard
+            title="Alertas de Fatiga"
+            value={data.staffBurnout.burnoutRiskAlerts}
+            unit="médicos"
+            icon={ShieldAlert}
+            status={data.staffBurnout.burnoutRiskAlerts === 0 ? 'healthy' : 'warning'}
+            subtitle="Intervención temprana sugerida"
+          />
 
-        <MetricCard
-          title="Mitigación Clínica"
-          value={`$${data.energy.costSavings}`}
-          unit="USD"
-          icon={Zap}
-          status="healthy"
-          subtitle={`${data.energy.kwhSaved} kWh ahorrados`}
-        />
-      </div>
+          <MetricCard
+            title="Mitigación Clínica"
+            value={`$${data.energy.costSavings}`}
+            unit="USD"
+            icon={Zap}
+            status="healthy"
+            subtitle={`${data.energy.kwhSaved} kWh ahorrados`}
+          />
+        </div>
       )}
     </div>
   );

@@ -80,10 +80,12 @@ export const ForecastResultSchema = z.object({
   current_monthly_usd: z.number().nonnegative(),
   forecast_months: z.number(),
   growth_rate_pct: z.number(),
-  forecasted_revenue: z.array(z.object({
-    month: z.number(),
-    revenue_usd: z.number().nonnegative(),
-  })),
+  forecasted_revenue: z.array(
+    z.object({
+      month: z.number(),
+      revenue_usd: z.number().nonnegative(),
+    })
+  ),
   total_forecasted_usd: z.number().nonnegative(),
   calculated_at: z.string().datetime(),
 });
@@ -165,10 +167,7 @@ export function detectStreamDecline(
  *
  * Invariant: Decline % = ((previous - current) / previous) * 100
  */
-export function calculateDeclinePct(
-  currentRevenue: number,
-  previousRevenue: number
-): number {
+export function calculateDeclinePct(currentRevenue: number, previousRevenue: number): number {
   if (previousRevenue <= 0) return 0;
   const decline = ((previousRevenue - currentRevenue) / previousRevenue) * 100;
   return Math.max(0, Math.round(decline * 100) / 100);
@@ -290,10 +289,7 @@ async function getPerformanceRevenue(
 /**
  * Obtiene revenue de ESG stream para un periodo
  */
-async function getESGRevenue(
-  periodStart: string,
-  periodEnd: string
-): Promise<StreamRevenue> {
+async function getESGRevenue(periodStart: string, periodEnd: string): Promise<StreamRevenue> {
   // Placeholder: En implementación real, esto sumaría revenue_share_usd de esg_certifications
   return {
     stream: 'esg_certification',
@@ -402,19 +398,14 @@ export async function consolidateRevenueByStream(
   periodStart: string,
   periodEnd: string
 ): Promise<MultiStreamReport> {
-  const [
-    subscriptionRevenue,
-    performanceRevenue,
-    esgRevenue,
-    dataRevenue,
-    consultingRevenue,
-  ] = await Promise.all([
-    getSubscriptionRevenue(periodStart, periodEnd),
-    getPerformanceRevenue(periodStart, periodEnd),
-    getESGRevenue(periodStart, periodEnd),
-    getDataAnalyticsRevenue(periodStart, periodEnd),
-    getConsultingRevenue(periodStart, periodEnd),
-  ]);
+  const [subscriptionRevenue, performanceRevenue, esgRevenue, dataRevenue, consultingRevenue] =
+    await Promise.all([
+      getSubscriptionRevenue(periodStart, periodEnd),
+      getPerformanceRevenue(periodStart, periodEnd),
+      getESGRevenue(periodStart, periodEnd),
+      getDataAnalyticsRevenue(periodStart, periodEnd),
+      getConsultingRevenue(periodStart, periodEnd),
+    ]);
 
   const allStreams = [
     ...subscriptionRevenue,
@@ -452,19 +443,13 @@ export async function consolidateRevenueByStream(
 /**
  * Forecast revenue para un stream específico
  */
-export async function forecastRevenueByStream(
-  request: ForecastRequest
-): Promise<ForecastResult> {
+export async function forecastRevenueByStream(request: ForecastRequest): Promise<ForecastResult> {
   const validated = ForecastRequestSchema.parse(request);
 
   // Revenue mensual real del stream: consolidar el mes en curso y buscarlo.
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-    .toISOString()
-    .slice(0, 10);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-    .toISOString()
-    .slice(0, 10);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
   const currentReport = await consolidateRevenueByStream(monthStart, monthEnd);
   const currentMonthlyUSD =
     currentReport.streams.find((s) => s.stream === validated.stream)?.amount_usd ?? 0;
@@ -521,27 +506,17 @@ export async function alertOnStreamDecline(
 ): Promise<DeclineAlert> {
   // Revenue real del mes actual vs mes anterior para ese stream.
   const now = new Date();
-  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1)
-    .toISOString()
-    .slice(0, 10);
-  const currentEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-    .toISOString()
-    .slice(0, 10);
-  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-    .toISOString()
-    .slice(0, 10);
-  const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0)
-    .toISOString()
-    .slice(0, 10);
+  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const currentEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 10);
+  const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0, 10);
 
   const [currentReport, prevReport] = await Promise.all([
     consolidateRevenueByStream(currentStart, currentEnd),
     consolidateRevenueByStream(prevStart, prevEnd),
   ]);
-  const currentRevenueUSD =
-    currentReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
-  const previousRevenueUSD =
-    prevReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
+  const currentRevenueUSD = currentReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
+  const previousRevenueUSD = prevReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
 
   const declinePct = calculateDeclinePct(currentRevenueUSD, previousRevenueUSD);
   const alertTriggered = detectStreamDecline(currentRevenueUSD, previousRevenueUSD, thresholdPct);

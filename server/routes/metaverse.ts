@@ -543,7 +543,9 @@ async function executeAllowCommand(
     .in('child_device_id', deviceIds)
     .eq('is_active', true);
 
-  query = isDeviceTarget ? query.in('rule_type', ['block_all', 'pause', 'app_block']) : query.eq('rule_type', 'app_block');
+  query = isDeviceTarget
+    ? query.in('rule_type', ['block_all', 'pause', 'app_block'])
+    : query.eq('rule_type', 'app_block');
 
   const { data: existing, error: fetchError } = await query;
   if (fetchError) {

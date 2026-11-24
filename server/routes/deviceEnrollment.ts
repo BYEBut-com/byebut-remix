@@ -88,9 +88,7 @@ async function finalizeEnrollmentClaim(
     logger.error('[Enrollment] Device claim failed', { error: deviceError?.message, device_id });
     return res.status(deviceError?.code === '23505' ? 409 : 500).json({
       error:
-        deviceError?.code === '23505'
-          ? 'DEVICE_ALREADY_REGISTERED'
-          : 'DEVICE_REGISTRATION_FAILED',
+        deviceError?.code === '23505' ? 'DEVICE_ALREADY_REGISTERED' : 'DEVICE_REGISTRATION_FAILED',
       message: 'Could not register the device',
     });
   }

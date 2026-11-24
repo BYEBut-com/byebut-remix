@@ -17,8 +17,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO_ROOT = join(HERE, '..', '..');
 export const VOICEPACKS_DIR =
-  process.env.BYEBUT_PIPER_VOICEPACKS_DIR ||
-  join(REPO_ROOT, 'tools', 'piper', 'voicepacks');
+  process.env.BYEBUT_PIPER_VOICEPACKS_DIR || join(REPO_ROOT, 'tools', 'piper', 'voicepacks');
 
 /** Parámetros de diseño de voz aplicados con ffmpeg post-Piper. */
 export interface VoiceDesign {
@@ -53,9 +52,7 @@ export function listVoicePacks(): VoicePack[] {
   for (const file of readdirSync(VOICEPACKS_DIR)) {
     if (!file.endsWith('.json')) continue;
     try {
-      const pack = JSON.parse(
-        readFileSync(join(VOICEPACKS_DIR, file), 'utf8')
-      ) as VoicePack;
+      const pack = JSON.parse(readFileSync(join(VOICEPACKS_DIR, file), 'utf8')) as VoicePack;
       if (pack && typeof pack.id === 'string' && typeof pack.base_voice === 'string') {
         cache.push(pack);
       }

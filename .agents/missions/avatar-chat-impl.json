@@ -1,0 +1,52 @@
+{
+  "name": "avatar-chat-impl",
+  "description": "Implementación del frente avatar que falló en avatar-llm-brain por parámetros inválidos: crea avatarChat.ts y cablea Avatar3D.tsx al LLM+TTS existente. Instrucciones compactas (<2KB) por límite de CodeGenerationAgent.",
+  "goal": "avatar3d chat llm tts jaw sync emotion",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá landing-next/src/components/avatar3d/avatarChat.ts (client helper, 'use client' no hace falta en .ts). Exportá: (1) sendAvatarChat(message:string, context?:{page?:string}):Promise<string> — POST /api/llm/chat con body {model:'qwen2.5:1.5b-instruct',stream:false,messages:[{role:'system',content:SYSTEM},{role:'user',content:message}],options:{temperature:0.5,num_predict:150}}; SYSTEM='Sos Bye, guía de ByeBut, plataforma de bienestar digital. Respondé en español rioplatense, máximo 3 líneas, cálido y concreto; nunca inventes precios ni datos.'; devolver message.content trimmed, o texto fallback si falla. (2) synthesizeAvatarSpeech(text:string):Promise<HTMLAudioElement|null> — POST /api/v1/speech/synthesize {text}, decodificar audio_base64 a Blob→Audio, null si falla. (3) detectAvatarEmotion(text:string):'happy'|'sad'|'surprised'|'thinking' — keywords simples en español. TS strict, sin any, comentarios es-UY.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/avatar3d/avatarChat.ts", "mode": "Create" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Modificá Avatar3D.tsx (archivo existente, se adjunta su contenido). Importá {sendAvatarChat,synthesizeAvatarSpeech,detectAvatarEmotion} de './avatarChat'. Agregá estado chatOpen/chatInput/chatLoading/reply. En avatar3d-toolbar agregá botón 'Preguntar' (icono MessageCircle de lucide) que togglea un input sobre la burbuja; al enviar: apiRef.current?.play('thinking'), await sendAvatarChat(msg,{page:location.pathname}), mostrar reply en la burbuja, play(emote de detectAvatarEmotion(reply)), y si synthesizeAvatarSpeech devuelve Audio: reproducirlo y setear talkingUntil=t+audio.duration para jaw sync real. PRESERVAR intacto: drag pointer events+localStorage, portal a body, los 6 emotes, botones existentes, fallback sin WebGL, dispose, reduced-motion. Sin emojis, TS strict.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/avatar3d/Avatar3D.tsx", "mode": "Overwrite" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá docs/AVATAR_LLM_INTEGRATION_2026-11-22.md: diseño de la integración avatar↔LLM de ByeBut. (1) Flujo ASCII click→/api/llm/chat→:8092→/api/v1/speech/synthesize→:8080→jaw sync con audio real. (2) Decisión FAST(qwen2.5:1.5b) vs STANDARD(byebut-mistral) por latencia CPU. (3) Backlog priorizado: streaming, cache de respuestas, memoria Supabase por usuario, avatar por vertical (avatarForSegment), emociones→emotes, CasinoAvatar→rig 3D, avatar forge por seed. (4) Monetización: white-label casino host B2B, vertical Familias, marketplace de skins, avatar-as-a-service. (5) Estado: implementado hoy vs pendiente. Español rioplatense, sin emojis.",
+        "allowed_files": [
+          { "path": "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md", "mode": "Create" }
+        ],
+        "language": "markdown",
+        "natural_language": "es"
+      }
+    }
+  ],
+  "acceptance": [
+    "avatarChat.ts creado con sendAvatarChat/synthesizeAvatarSpeech/detectAvatarEmotion",
+    "Avatar3D.tsx modificado: botón Preguntar + chat LLM + TTS + jaw sync, drag/emotes/portal preservados",
+    "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md creado"
+  ]
+}

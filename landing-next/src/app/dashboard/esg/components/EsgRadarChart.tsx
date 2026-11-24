@@ -61,7 +61,10 @@ export default function EsgRadarChart({
       <ResponsiveContainer width="100%" height={260}>
         <RadarChart data={data} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
           <PolarGrid stroke="rgba(255,255,255,0.12)" />
-          <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 500 }} />
+          <PolarAngleAxis
+            dataKey="metric"
+            tick={{ fontSize: 11, fill: '#64748b', fontWeight: 500 }}
+          />
           <PolarRadiusAxis
             angle={90}
             domain={[0, 100]}
@@ -78,7 +81,10 @@ export default function EsgRadarChart({
             dot={{ r: 4, fill: '#8b5cf6', stroke: '#fff', strokeWidth: 1.5 }}
           />
           <Tooltip
-            formatter={(v: unknown) => [`${typeof v === 'number' ? v.toFixed(1) : v}`, 'Puntuación']}
+            formatter={(v: unknown) => [
+              `${typeof v === 'number' ? v.toFixed(1) : v}`,
+              'Puntuación',
+            ]}
             contentStyle={{
               background: 'rgba(15,23,42,0.92)',
               border: '1px solid rgba(255,255,255,0.1)',

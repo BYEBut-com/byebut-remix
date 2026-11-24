@@ -1,17 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Leaf,
-  Tv,
-  ShieldCheck,
-  Coins,
-  Clock,
-  Lock,
-  QrCode,
-  Radio,
-  DollarSign,
-} from 'lucide-react';
+import { Leaf, Tv, ShieldCheck, Coins, Clock, Lock, QrCode, Radio, DollarSign } from 'lucide-react';
 
 export default function SmartTVAmbientPage() {
   const [time, setTime] = useState<string>('');
@@ -346,12 +336,15 @@ export default function SmartTVAmbientPage() {
             <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
               <div className="flex items-center justify-between text-slate-400 text-sm font-semibold mb-2">
                 <span>
-                  AHORRO ESTIMADO EN FLOTA ({roiScenario ? roiScenario.screenCount.toLocaleString('es-ES') : '—'} PANTALLAS)
+                  AHORRO ESTIMADO EN FLOTA (
+                  {roiScenario ? roiScenario.screenCount.toLocaleString('es-ES') : '—'} PANTALLAS)
                 </span>
                 <DollarSign className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
-                {roiData ? `$${Math.round(roiData.totalCustomerAnnualBenefitUSD).toLocaleString('es-ES')}` : '—'}{' '}
+                {roiData
+                  ? `$${Math.round(roiData.totalCustomerAnnualBenefitUSD).toLocaleString('es-ES')}`
+                  : '—'}{' '}
                 <span className="text-xl text-emerald-300">USD/año</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
@@ -370,7 +363,9 @@ export default function SmartTVAmbientPage() {
                 <Coins className="w-5 h-5 text-amber-400" />
               </div>
               <div className="text-4xl md:text-5xl font-black text-amber-400 font-mono">
-                {roiData ? `+$${Math.round(roiData.byebutAnnualRevenueUSD).toLocaleString('es-ES')}` : '—'}{' '}
+                {roiData
+                  ? `+$${Math.round(roiData.byebutAnnualRevenueUSD).toLocaleString('es-ES')}`
+                  : '—'}{' '}
                 <span className="text-xl text-amber-300">USD/año</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
@@ -392,7 +387,9 @@ export default function SmartTVAmbientPage() {
               <div className="text-right">
                 <span className="text-xs text-slate-400 block mb-1">EQUIVALENCIA</span>
                 <span className="text-xl font-black text-emerald-400">
-                  {roiData ? `${roiData.equivalentTreesPlanted.toLocaleString('es-ES')} Árboles` : '—'}
+                  {roiData
+                    ? `${roiData.equivalentTreesPlanted.toLocaleString('es-ES')} Árboles`
+                    : '—'}
                 </span>
               </div>
             </div>
@@ -418,8 +415,7 @@ export default function SmartTVAmbientPage() {
             </div>
             <div className="text-left text-sm text-slate-400">
               <span className="font-bold text-slate-200 block mb-1">Escanear para desbloquear</span>
-              Código:{' '}
-              <strong className="text-emerald-400 font-mono">{pairingCode || '—'}</strong>.
+              Código: <strong className="text-emerald-400 font-mono">{pairingCode || '—'}</strong>.
               Usa la app de ByeBut para extender el tiempo.
             </div>
           </div>
@@ -436,9 +432,7 @@ export default function SmartTVAmbientPage() {
                 <span className="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold block mb-1">
                   NODO AMBIENT SIN MINERO VINCULADO
                 </span>
-                <h3 className="text-2xl font-black text-slate-100">
-                  Pantalla en modo ambiente
-                </h3>
+                <h3 className="text-2xl font-black text-slate-100">Pantalla en modo ambiente</h3>
                 <p className="text-sm text-slate-400 mt-2 max-w-xs mx-auto">
                   Este televisor no tiene una cuenta emparejada ni un minero asignado. Escanea el
                   código de emparejamiento para vincularlo a tu familia.
@@ -501,9 +495,7 @@ export default function SmartTVAmbientPage() {
                   YIELD GENERADO HOY
                 </span>
                 <span className="text-3xl font-black text-slate-500">—</span>
-                <span className="text-[10px] text-slate-500 block mt-1">
-                  Sin minero vinculado
-                </span>
+                <span className="text-[10px] text-slate-500 block mt-1">Sin minero vinculado</span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-400 block mb-1">RACHA FAMILIAR</span>

@@ -1,0 +1,129 @@
+{
+  "name": "voice-design-sync",
+  "description": "Capa de diseño de voz: voice packs paramétricos (pitch/tempo/EQ ffmpeg) sobre voces Piper base. voice_id o voice_pack resuelven a pack; GET /voices expone voice_packs. Crea la 'voz firma' de Bye.",
+  "goal": "voice pack design parametric pitch tempo eq piper tts signature voice",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_code",
+      "parameters": {
+        "task_id": "voice-design-voicepacks-ts",
+        "file_path": "server/services/voicePacks.ts",
+        "mode": "Create",
+        "description": "Loader de voice packs JSON (tools/piper/voicepacks/): VoiceDesign, VoicePack, listVoicePacks, resolveVoicePack",
+        "content": "/**\n * voicePacks — catálogo de \"voice packs\" paramétricos (capa design).\n *\n * Un voice pack = voz base Piper (.onnx) + diseño de voz (pitch/tempo/EQ)\n * + metadatos (locale, licencia, verticales). Los JSON viven en\n * `tools/piper/voicepacks/<id>.json` y son versionables: una voz = asset.\n *\n * Resolución: `voice_profile.voice_pack` (explícito) o `voice_profile.voice_id`\n * si coincide con un pack. El pack aporta `base_voice` + `design`; el request\n * puede pisar `design` puntualmente vía `config.design`.\n */\n\nimport { existsSync, readFileSync, readdirSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst HERE = fileURLToPath(new URL('.', import.meta.url));\nconst REPO_ROOT = join(HERE, '..', '..');\nexport const VOICEPACKS_DIR =\n  process.env.BYEBUT_PIPER_VOICEPACKS_DIR ||\n  join(REPO_ROOT, 'tools', 'piper', 'voicepacks');\n\n/** Parámetros de diseño de voz aplicados con ffmpeg post-Piper. */\nexport interface VoiceDesign {\n  /** Multiplicador de pitch (0.8–1.3). 1.04 = apenas más agudo. */\n  pitch?: number;\n  /** Multiplicador de tempo (0.8–1.3). >1 = más rápido. */\n  tempo?: number;\n  /** Graves en dB (-12..+12), filtro paso-alto 120Hz. */\n  eq_bass?: number;\n  /** Agudos en dB (-12..+12), filtro paso-alto 7.5kHz. */\n  eq_treble?: number;\n  /** Presencia en dB (-12..+12), realce ~3.2kHz (claridad de consonantes). */\n  presence?: number;\n}\n\nexport interface VoicePack {\n  id: string;\n  name: string;\n  base_voice: string;\n  locale?: string;\n  license?: string;\n  verticals?: string[];\n  design?: VoiceDesign;\n}\n\nlet cache: VoicePack[] | null = null;\n\nexport function listVoicePacks(): VoicePack[] {\n  if (cache) return cache;\n  cache = [];\n  if (!existsSync(VOICEPACKS_DIR)) return cache;\n  for (const file of readdirSync(VOICEPACKS_DIR)) {\n    if (!file.endsWith('.json')) continue;\n    try {\n      const pack = JSON.parse(\n        readFileSync(join(VOICEPACKS_DIR, file), 'utf8')\n      ) as VoicePack;\n      if (pack && typeof pack.id === 'string' && typeof pack.base_voice === 'string') {\n        cache.push(pack);\n      }\n    } catch {\n      /* pack inválido: se saltea, no rompe el catálogo */\n    }\n  }\n  return cache;\n}\n\nexport function resolveVoicePack(id: string | undefined): VoicePack | undefined {\n  if (!id) return undefined;\n  return listVoicePacks().find((p) => p.id === id);\n}\n"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_code",
+      "parameters": {
+        "task_id": "voicepack-bye-signature",
+        "file_path": "tools/piper/voicepacks/bye-signature.json",
+        "mode": "Create",
+        "description": "Voice pack firma ByeBut: daniela base + pitch/tempo/EQ cálido",
+        "content": "{\n  \"id\": \"bye-signature\",\n  \"name\": \"Bye — firma\",\n  \"base_voice\": \"es_AR-daniela-high\",\n  \"locale\": \"es-AR\",\n  \"license\": \"internal\",\n  \"verticals\": [\n    \"default\",\n    \"familias\",\n    \"escuelas\"\n  ],\n  \"design\": {\n    \"pitch\": 1.04,\n    \"tempo\": 1.03,\n    \"eq_bass\": 1.5,\n    \"eq_treble\": 0.5,\n    \"presence\": 1.0\n  }\n}"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_code",
+      "parameters": {
+        "task_id": "voicepack-bye-energia",
+        "file_path": "tools/piper/voicepacks/bye-energia.json",
+        "mode": "Create",
+        "description": "Voice pack energía (vertical casino/gaming): claude base + tempo vivo + presencia",
+        "content": "{\n  \"id\": \"bye-energia\",\n  \"name\": \"Bye — energía\",\n  \"base_voice\": \"es_MX-claude-high\",\n  \"locale\": \"es-MX\",\n  \"license\": \"internal\",\n  \"verticals\": [\n    \"casino\",\n    \"gaming\"\n  ],\n  \"design\": {\n    \"pitch\": 0.97,\n    \"tempo\": 1.06,\n    \"eq_bass\": 0.5,\n    \"eq_treble\": 1.5,\n    \"presence\": 2.0\n  }\n}"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "server/services/piperTts.ts",
+        "edits": [
+          {
+            "search": "import {\n  existsSync,\n  mkdtempSync,\n  readFileSync,\n  rmSync,\n  writeFileSync,\n} from 'node:fs';",
+            "replace": "import {\n  existsSync,\n  mkdtempSync,\n  readFileSync,\n  rmSync,\n  writeFileSync,\n} from 'node:fs';\nimport { resolveVoicePack, type VoiceDesign } from './voicePacks.js';"
+          },
+          {
+            "search": "export interface PiperTtsConfig {\n  voice_profile?: { gender?: string; accent?: string; voice_id?: string };\n  speed?: number;\n  pitch?: number;\n}",
+            "replace": "export interface PiperTtsConfig {\n  voice_profile?: {\n    gender?: string;\n    accent?: string;\n    voice_id?: string;\n    voice_pack?: string;\n  };\n  speed?: number;\n  pitch?: number;\n  /** Diseño paramétrico ad-hoc (pisa al del pack si viene). */\n  design?: VoiceDesign;\n}"
+          },
+          {
+            "search": "function cacheKey(\n  text: string,\n  voiceName: string,\n  lengthScale: number,\n  pitch: number\n): string {\n  return createHash('sha1')\n    .update(`${voiceName}|${lengthScale.toFixed(3)}|${pitch}|${text}`)\n    .digest('hex');\n}",
+            "replace": "function cacheKey(\n  text: string,\n  voiceName: string,\n  lengthScale: number,\n  designSig: string\n): string {\n  return createHash('sha1')\n    .update(`${voiceName}|${lengthScale.toFixed(3)}|${designSig}|${text}`)\n    .digest('hex');\n}"
+          },
+          {
+            "search": "async function pitchShift(wavPath: string, pitch: number): Promise<Buffer> {\n  // asetrate cambia pitch+tempo; atempo=1/pitch restaura la duración.\n  const sr = wavSampleRate(readFileSync(wavPath));\n  const outPath = wavPath.replace(/\\.wav$/, '.pitch.wav');\n  const atempo = clamp(1 / pitch, 0.5, 2.0);\n  await execFileAsync(\n    'ffmpeg',\n    [\n      '-nostdin',\n      '-hide_banner',\n      '-loglevel',\n      'error',\n      '-y',\n      '-i',\n      wavPath,\n      '-af',\n      `asetrate=${sr * pitch},aresample=${sr},atempo=${atempo.toFixed(4)}`,\n      '-ac',\n      '1',\n      '-ar',\n      String(sr),\n      '-c:a',\n      'pcm_s16le',\n      outPath,\n    ],\n    { timeout: SYNTHESIS_TIMEOUT_MS, windowsHide: true }\n  );\n  return readFileSync(outPath);\n}",
+            "replace": "interface DesignParams {\n  pitch: number;\n  tempo: number;\n  eqBass: number;\n  eqTreble: number;\n  presence: number;\n}\n\n/**\n * Aplica la capa design con una sola pasada de ffmpeg:\n * pitch (asetrate+atempo compensado), tempo (atempo), y EQ con\n * equalizer en 120Hz / 3.2kHz / 7.5kHz. Devuelve el WAV procesado.\n */\nasync function applyDesign(wavPath: string, d: DesignParams): Promise<Buffer> {\n  const sr = wavSampleRate(readFileSync(wavPath));\n  const filters: string[] = [];\n  if (d.pitch !== 1) {\n    const atempo = clamp(1 / d.pitch, 0.5, 2.0);\n    filters.push(\n      `asetrate=${(sr * d.pitch).toFixed(1)}`,\n      `aresample=${sr}`,\n      `atempo=${atempo.toFixed(4)}`\n    );\n  }\n  if (d.tempo !== 1) {\n    filters.push(`atempo=${clamp(d.tempo, 0.5, 2.0).toFixed(4)}`);\n  }\n  if (d.eqBass !== 0) {\n    filters.push(`equalizer=f=120:t=h:w=90:g=${d.eqBass.toFixed(2)}`);\n  }\n  if (d.presence !== 0) {\n    filters.push(`equalizer=f=3200:t=h:w=1800:g=${d.presence.toFixed(2)}`);\n  }\n  if (d.eqTreble !== 0) {\n    filters.push(`equalizer=f=7500:t=h:w=2500:g=${d.eqTreble.toFixed(2)}`);\n  }\n  if (filters.length === 0) return readFileSync(wavPath);\n  const outPath = wavPath.replace(/\\.wav$/, '.design.wav');\n  await execFileAsync(\n    'ffmpeg',\n    [\n      '-nostdin',\n      '-hide_banner',\n      '-loglevel',\n      'error',\n      '-y',\n      '-i',\n      wavPath,\n      '-af',\n      filters.join(','),\n      '-ac',\n      '1',\n      '-ar',\n      String(sr),\n      '-c:a',\n      'pcm_s16le',\n      outPath,\n    ],\n    { timeout: SYNTHESIS_TIMEOUT_MS, windowsHide: true }\n  );\n  return readFileSync(outPath);\n}"
+          },
+          {
+            "search": "  const requestedVoice = config?.voice_profile?.voice_id;\n  const catalogHit = PIPER_VOICE_CATALOG.find((v) => v.id === requestedVoice);\n  const gender = config?.voice_profile?.gender ?? 'neutral';\n  const voiceName =\n    catalogHit?.id ??\n    (requestedVoice && existsSync(join(VOICES_DIR, `${requestedVoice}.onnx`))\n      ? requestedVoice\n      : SPANISH_VOICES[gender] ?? SPANISH_VOICES.neutral);",
+            "replace": "  // Voice pack: voice_pack explícito, o voice_id que matchea un pack.\n  const pack =\n    resolveVoicePack(config?.voice_profile?.voice_pack) ??\n    resolveVoicePack(config?.voice_profile?.voice_id);\n  const requestedVoice = config?.voice_profile?.voice_id;\n  const catalogHit = PIPER_VOICE_CATALOG.find((v) => v.id === requestedVoice);\n  const gender = config?.voice_profile?.gender ?? 'neutral';\n  const voiceName =\n    pack?.base_voice ??\n    catalogHit?.id ??\n    (requestedVoice && existsSync(join(VOICES_DIR, `${requestedVoice}.onnx`))\n      ? requestedVoice\n      : SPANISH_VOICES[gender] ?? SPANISH_VOICES.neutral);\n\n  // Capa design: defaults del pack pisados por config.design y por el\n  // pitch legacy del contrato (config.pitch sigue funcionando).\n  const dd = pack?.design ?? {};\n  const ad = config?.design ?? {};\n  const design: DesignParams = {\n    pitch: clamp(ad.pitch ?? dd.pitch ?? config?.pitch ?? 1, 0.8, 1.3),\n    tempo: clamp(ad.tempo ?? dd.tempo ?? 1, 0.8, 1.3),\n    eqBass: clamp(ad.eq_bass ?? dd.eq_bass ?? 0, -12, 12),\n    eqTreble: clamp(ad.eq_treble ?? dd.eq_treble ?? 0, -12, 12),\n    presence: clamp(ad.presence ?? dd.presence ?? 0, -12, 12),\n  };\n  const designSig = JSON.stringify(design);"
+          },
+          {
+            "search": "  const speed = clamp(config?.speed ?? 1, 0.5, 2.0);\n  const pitch = clamp(config?.pitch ?? 1, 0.5, 2.0);\n  // Piper: length_scale > 1 = más lento; speed > 1 = más rápido.",
+            "replace": "  const speed = clamp(config?.speed ?? 1, 0.5, 2.0);\n  // Piper: length_scale > 1 = más lento; speed > 1 = más rápido.\n  // El pitch legacy (config.pitch) se resuelve dentro de design.pitch."
+          },
+          {
+            "search": "  const key = cacheKey(text, voiceName, lengthScale, pitch);",
+            "replace": "  const key = cacheKey(text, voiceName, lengthScale, designSig);"
+          },
+          {
+            "search": "    const wav =\n      pitch !== 1 ? await pitchShift(wavPath, pitch) : readFileSync(wavPath);",
+            "replace": "    const wav = await applyDesign(wavPath, design);"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "server/routes/speech.ts",
+        "edits": [
+          {
+            "search": "import {\n  isPiperAvailable,\n  listPiperVoices,\n  synthesizeWithPiper,\n} from '../services/piperTts.js';",
+            "replace": "import {\n  isPiperAvailable,\n  listPiperVoices,\n  synthesizeWithPiper,\n} from '../services/piperTts.js';\nimport { listVoicePacks } from '../services/voicePacks.js';"
+          },
+          {
+            "search": "          voice_id: z.string().max(80).optional(),\n        })\n        .optional(),\n      speed: z.number().min(0.5).max(2.0).optional(),\n      pitch: z.number().min(0.5).max(2.0).optional(),\n    })\n    .optional(),\n});",
+            "replace": "          voice_id: z.string().max(80).optional(),\n          voice_pack: z.string().max(80).optional(),\n        })\n        .optional(),\n      speed: z.number().min(0.5).max(2.0).optional(),\n      pitch: z.number().min(0.5).max(2.0).optional(),\n      design: z\n        .object({\n          pitch: z.number().min(0.8).max(1.3).optional(),\n          tempo: z.number().min(0.8).max(1.3).optional(),\n          eq_bass: z.number().min(-12).max(12).optional(),\n          eq_treble: z.number().min(-12).max(12).optional(),\n          presence: z.number().min(-12).max(12).optional(),\n        })\n        .optional(),\n    })\n    .optional(),\n});"
+          },
+          {
+            "search": "      voice_id?: string;\n    };\n    speed?: number;\n    pitch?: number;\n  };\n}",
+            "replace": "      voice_id?: string;\n      voice_pack?: string;\n    };\n    speed?: number;\n    pitch?: number;\n    design?: {\n      pitch?: number;\n      tempo?: number;\n      eq_bass?: number;\n      eq_treble?: number;\n      presence?: number;\n    };\n  };\n}"
+          },
+          {
+            "search": "  res.json({\n    contract: 'byebut.speech.voices.v1',\n    voices: listPiperVoices(),\n  });",
+            "replace": "  res.json({\n    contract: 'byebut.speech.voices.v1',\n    voices: listPiperVoices(),\n    voice_packs: listVoicePacks(),\n  });"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "voice-design-doc",
+        "file_path": "docs/VOICE_PIPER_2026-11-22.md",
+        "mode": "Append",
+        "description": "Doc: capa design paramétrica + voice packs (fase 3)",
+        "content": "\n## 8. Fase 3 — capa design paramétrica + voice packs (2026-11-23)\n\nUn **voice pack** es un JSON en `tools/piper/voicepacks/<id>.json`:\n\n```json\n{\n  \"id\": \"bye-signature\",\n  \"name\": \"Bye — firma\",\n  \"base_voice\": \"es_AR-daniela-high\",\n  \"locale\": \"es-AR\",\n  \"license\": \"internal\",\n  \"verticals\": [\"default\", \"familias\", \"escuelas\"],\n  \"design\": { \"pitch\": 1.04, \"tempo\": 1.03, \"eq_bass\": 1.5, \"eq_treble\": 0.5, \"presence\": 1.0 }\n}\n```\n\nResolución en `synthesizeWithPiper`: `voice_profile.voice_pack` explícito, o\n`voice_profile.voice_id` si coincide con un pack → `base_voice` + `design`.\n`config.design` ad-hoc pisa al del pack. `config.pitch` legacy sigue vivo\n(se mapea a `design.pitch`).\n\nCadena ffmpeg (`applyDesign`, una sola pasada): `asetrate+atempo` para pitch,\n`atempo` para tempo, `equalizer` en 120Hz (bass), 3.2kHz (presence) y 7.5kHz\n(treble). El cache LRU hashea el `designSig` completo → packs distintos no\ncolisionan.\n\nPacks iniciales: `bye-signature` (daniela + calidez, default/familias) y\n`bye-energia` (claude MX + tempo vivo, casino/gaming). `GET\n/api/v1/speech/voices` ahora devuelve `voices` + `voice_packs`.\n\nEsto es la base del producto \"voz editable\": una voz = archivo JSON\nversionable + voz base licenciada → skins de voz vendibles, white-label por\nvertical y, a futuro, pack entrenado propio.\n"
+      }
+    }
+  ],
+  "acceptance": [
+    "server/services/voicePacks.ts existe con VoiceDesign/VoicePack/listVoicePacks/resolveVoicePack",
+    "tools/piper/voicepacks/bye-signature.json y bye-energia.json existen y son JSON válido",
+    "piperTts.ts resuelve voice_pack/voice_id→pack, aplica applyDesign ffmpeg y hashea design en cacheKey",
+    "speech.ts acepta voice_pack + design en schema y expone voice_packs en GET /voices",
+    "POST /api/v1/speech/synthesize con voice_id=bye-signature devuelve WAV real",
+    "docs/VOICE_PIPER_2026-11-22.md §8 documenta el formato y la resolución"
+  ]
+}

@@ -155,9 +155,7 @@ export class VcBridge {
         'Content-Type': 'application/json',
         // El sidecar exige x-sidecar-key en todas las rutas no-health
         // cuando SIDECAR_API_KEY está configurada.
-        ...(process.env.SIDECAR_API_KEY
-          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
-          : {}),
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
       },
     });
 

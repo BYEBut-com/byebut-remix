@@ -170,7 +170,7 @@ export function DeviceEnrollmentWizard({
             )}
             <div>
               <h3 className="text-xl font-bold mb-2">Selecciona plataforma del dispositivo</h3>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 Elige el sistema operativo del dispositivo del hijo
               </p>
             </div>
@@ -190,7 +190,7 @@ export function DeviceEnrollmentWizard({
                   >
                     <Icon className="w-8 h-8 mx-auto mb-3 text-indigo-400" />
                     <h4 className="font-semibold mb-1">{platform.name}</h4>
-                    <p className="text-xs text-gray-400">{platform.description}</p>
+                    <p className="text-xs text-slate-400">{platform.description}</p>
                   </button>
                 );
               })}
@@ -203,7 +203,7 @@ export function DeviceEnrollmentWizard({
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-bold mb-2">Descargar e instalar agente</h3>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 Descarga el instalador para {selectedPlatform} e instálalo en el dispositivo del
                 hijo
               </p>
@@ -214,7 +214,7 @@ export function DeviceEnrollmentWizard({
                 <Download className="w-8 h-8 text-indigo-400" />
                 <div>
                   <h4 className="font-semibold">ByeBut Agent para {selectedPlatform}</h4>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-slate-400">
                     {selectedPlatform === 'windows'
                       ? 'Instalador .exe directo'
                       : 'Agente de enforcement local'}
@@ -234,7 +234,7 @@ export function DeviceEnrollmentWizard({
 
               <div className="mt-4 p-4 bg-slate-900/50 rounded-lg">
                 <h5 className="font-medium mb-2 text-sm">Instrucciones:</h5>
-                <ol className="text-xs text-gray-400 space-y-1 list-decimal list-inside">
+                <ol className="text-xs text-slate-400 space-y-1 list-decimal list-inside">
                   <li>
                     Descarga el instalador ({selectedPlatform === 'windows' ? '.exe' : 'paquete'})
                   </li>
@@ -251,7 +251,7 @@ export function DeviceEnrollmentWizard({
             <div className="flex justify-between">
               <button
                 onClick={handleBack}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-slate-400 hover:text-white transition-colors flex items-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Atrás
@@ -272,7 +272,7 @@ export function DeviceEnrollmentWizard({
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-bold mb-2">Vincular dispositivo</h3>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 Escanea el QR code o ingresa el código manual para vincular el dispositivo
               </p>
             </div>
@@ -309,7 +309,7 @@ export function DeviceEnrollmentWizard({
 
                 {manualCode && (
                   <div className="bg-slate-900/50 p-4 rounded-lg mb-3 text-center">
-                    <p className="text-xs text-gray-400 mb-2">Código de vinculación:</p>
+                    <p className="text-xs text-slate-400 mb-2">Código de vinculación:</p>
                     <div className="text-2xl font-mono font-bold text-indigo-400 tracking-wider">
                       {manualCode}
                     </div>
@@ -342,7 +342,7 @@ export function DeviceEnrollmentWizard({
             <div className="flex justify-between">
               <button
                 onClick={handleBack}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-slate-400 hover:text-white transition-colors flex items-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Atrás
@@ -356,7 +356,7 @@ export function DeviceEnrollmentWizard({
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-bold mb-2">Verificando vinculación</h3>
-              <p className="text-sm text-gray-400">Esperando confirmación del dispositivo...</p>
+              <p className="text-sm text-slate-400">Esperando confirmación del dispositivo...</p>
             </div>
 
             <div className="bg-slate-800/50 rounded-xl p-8 text-center">
@@ -364,14 +364,14 @@ export function DeviceEnrollmentWizard({
                 <div className="space-y-4">
                   <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
                   <h4 className="text-xl font-bold text-green-400">¡Dispositivo vinculado!</h4>
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-slate-400">
                     El dispositivo ha sido exitosamente vinculado a tu cuenta
                   </p>
 
                   {deviceInfo && (
                     <div className="bg-slate-900/50 rounded-lg p-4 text-left mt-4">
                       <h5 className="font-medium mb-2 text-sm">Información del dispositivo:</h5>
-                      <div className="text-xs space-y-1 text-gray-400">
+                      <div className="text-xs space-y-1 text-slate-400">
                         <p>Plataforma: {deviceInfo.platform}</p>
                         <p>Versión OS: {deviceInfo.osVersion}</p>
                         <p>Agente: {deviceInfo.agentVersion}</p>
@@ -392,7 +392,7 @@ export function DeviceEnrollmentWizard({
                 <div className="space-y-4">
                   <Loader2 className="w-16 h-16 animate-spin text-indigo-400 mx-auto" />
                   <h4 className="text-xl font-bold">Esperando dispositivo...</h4>
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-slate-400">
                     El dispositivo debe mostrar el código de vinculación
                   </p>
 
@@ -410,7 +410,7 @@ export function DeviceEnrollmentWizard({
             <div className="flex justify-between">
               <button
                 onClick={handleBack}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-slate-400 hover:text-white transition-colors flex items-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Atrás
@@ -424,7 +424,7 @@ export function DeviceEnrollmentWizard({
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-bold mb-2">Verificación final</h3>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 Verificando que el dispositivo esté funcionando correctamente
               </p>
             </div>
@@ -436,7 +436,7 @@ export function DeviceEnrollmentWizard({
                   <h4 className="text-lg font-bold text-green-400 text-center">
                     ¡Dispositivo verificado!
                   </h4>
-                  <p className="text-sm text-gray-400 text-center">
+                  <p className="text-sm text-slate-400 text-center">
                     El agente está funcionando correctamente y listo para enforcement
                   </p>
 
@@ -467,7 +467,7 @@ export function DeviceEnrollmentWizard({
             <div className="flex justify-between">
               <button
                 onClick={handleBack}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-slate-400 hover:text-white transition-colors flex items-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Atrás
@@ -482,7 +482,7 @@ export function DeviceEnrollmentWizard({
             <div className="text-center">
               <CheckCircle className="w-20 h-20 text-green-400 mx-auto mb-4" />
               <h3 className="text-2xl font-bold mb-2">¡Enrollment Completado!</h3>
-              <p className="text-gray-400 mb-6">
+              <p className="text-slate-400 mb-6">
                 El dispositivo del hijo está ahora vinculado y listo para control parental
               </p>
 
@@ -494,23 +494,23 @@ export function DeviceEnrollmentWizard({
                   </h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-400">ID:</span>
+                      <span className="text-slate-400">ID:</span>
                       <span className="font-mono">{deviceInfo.id.substring(0, 12)}...</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-400">Plataforma:</span>
+                      <span className="text-slate-400">Plataforma:</span>
                       <span>{deviceInfo.platform}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-400">Versión OS:</span>
+                      <span className="text-slate-400">Versión OS:</span>
                       <span>{deviceInfo.osVersion}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-400">Agente:</span>
+                      <span className="text-slate-400">Agente:</span>
                       <span>{deviceInfo.agentVersion}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-400">Estado:</span>
+                      <span className="text-slate-400">Estado:</span>
                       <span
                         className={`${
                           deviceInfo.status === 'active'
@@ -550,13 +550,13 @@ export function DeviceEnrollmentWizard({
           <Zap className="w-8 h-8 text-indigo-400" />
           <div>
             <h2 className="text-xl font-bold">Enrollment de Dispositivo</h2>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-slate-400">
               Vincula el dispositivo del hijo para control parental
             </p>
           </div>
         </div>
 
-        <button onClick={handleCancel} className="text-gray-400 hover:text-white transition-colors">
+        <button onClick={handleCancel} className="text-slate-400 hover:text-white transition-colors">
           ✕
         </button>
       </div>

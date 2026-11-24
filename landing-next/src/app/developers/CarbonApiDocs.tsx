@@ -136,31 +136,105 @@ const RESPONSE_EXAMPLE = `{
 }`;
 
 const ENDPOINTS = [
-  { method: 'GET', path: '/', auth: 'Público', desc: 'Catálogo JSON de la API (sin credenciales).' },
-  { method: 'GET', path: '/carbon/report', auth: 'API key', desc: 'Reporte Scope 1/2/3 agregado de la org dueña de la key. Query: period_start, period_end (ISO 8601).' },
-  { method: 'GET', path: '/metrics', auth: 'API key', desc: 'Métricas de la organización. Query: from, to.' },
-  { method: 'GET', path: '/devices', auth: 'API key', desc: 'Lista los dispositivos de la organización.' },
-  { method: 'POST', path: '/devices', auth: 'API key', desc: 'Crea un dispositivo. Body: name, platform, metadata.' },
+  {
+    method: 'GET',
+    path: '/',
+    auth: 'Público',
+    desc: 'Catálogo JSON de la API (sin credenciales).',
+  },
+  {
+    method: 'GET',
+    path: '/carbon/report',
+    auth: 'API key',
+    desc: 'Reporte Scope 1/2/3 agregado de la org dueña de la key. Query: period_start, period_end (ISO 8601).',
+  },
+  {
+    method: 'GET',
+    path: '/metrics',
+    auth: 'API key',
+    desc: 'Métricas de la organización. Query: from, to.',
+  },
+  {
+    method: 'GET',
+    path: '/devices',
+    auth: 'API key',
+    desc: 'Lista los dispositivos de la organización.',
+  },
+  {
+    method: 'POST',
+    path: '/devices',
+    auth: 'API key',
+    desc: 'Crea un dispositivo. Body: name, platform, metadata.',
+  },
   { method: 'GET', path: '/devices/:id', auth: 'API key', desc: 'Detalle de un dispositivo.' },
   { method: 'POST', path: '/devices/:id/pause', auth: 'API key', desc: 'Pausa un dispositivo.' },
   { method: 'POST', path: '/devices/:id/resume', auth: 'API key', desc: 'Reanuda un dispositivo.' },
-  { method: 'GET', path: '/devices/:id/usage', auth: 'API key', desc: 'Uso del dispositivo. Query: date (YYYY-MM-DD).' },
+  {
+    method: 'GET',
+    path: '/devices/:id/usage',
+    auth: 'API key',
+    desc: 'Uso del dispositivo. Query: date (YYYY-MM-DD).',
+  },
   { method: 'GET', path: '/schedules', auth: 'API key', desc: 'Lista schedules. Query: deviceId.' },
-  { method: 'POST', path: '/schedules', auth: 'API key', desc: 'Crea un schedule. Body: deviceId, name, type, startTime, endTime, days.' },
-  { method: 'GET', path: '/branding', auth: 'API key', desc: 'Configuración de branding white-label de la organización.' },
-  { method: 'POST', path: '/api-keys', auth: 'API key', desc: 'Emite una clave read-only para la misma organización.' },
-  { method: 'POST', path: '/api-keys/rotate', auth: 'API key', desc: 'Rota una clave existente de la misma organización. Body: oldApiKey.' },
+  {
+    method: 'POST',
+    path: '/schedules',
+    auth: 'API key',
+    desc: 'Crea un schedule. Body: deviceId, name, type, startTime, endTime, days.',
+  },
+  {
+    method: 'GET',
+    path: '/branding',
+    auth: 'API key',
+    desc: 'Configuración de branding white-label de la organización.',
+  },
+  {
+    method: 'POST',
+    path: '/api-keys',
+    auth: 'API key',
+    desc: 'Emite una clave read-only para la misma organización.',
+  },
+  {
+    method: 'POST',
+    path: '/api-keys/rotate',
+    auth: 'API key',
+    desc: 'Rota una clave existente de la misma organización. Body: oldApiKey.',
+  },
 ];
 
 const ERRORS = [
-  { status: '400', code: 'VALIDATION_ERROR', desc: 'Parámetros inválidos: period_start/period_end malformados o body incompleto.' },
-  { status: '401', code: 'UNAUTHORIZED', desc: 'Falta la API key (header X-API-Key o Authorization: Bearer).' },
+  {
+    status: '400',
+    code: 'VALIDATION_ERROR',
+    desc: 'Parámetros inválidos: period_start/period_end malformados o body incompleto.',
+  },
+  {
+    status: '401',
+    code: 'UNAUTHORIZED',
+    desc: 'Falta la API key (header X-API-Key o Authorization: Bearer).',
+  },
   { status: '401', code: 'INVALID_API_KEY', desc: 'La clave es inválida, expiró o fue revocada.' },
-  { status: '403', code: 'FORBIDDEN', desc: 'La credencial no tiene permiso para la operación u organización.' },
+  {
+    status: '403',
+    code: 'FORBIDDEN',
+    desc: 'La credencial no tiene permiso para la operación u organización.',
+  },
   { status: '404', code: 'NOT_FOUND', desc: 'El recurso pedido no existe para esta organización.' },
-  { status: '429', code: 'TOO_MANY_REQUESTS', desc: 'Rate limit por organización superado. Revisá Retry-After y los headers RateLimit-*.' },
-  { status: '429', code: 'QUOTA_EXCEEDED', desc: 'Cuota mensual de la API key superada. El límite es configurable por plan/organización.' },
-  { status: '500', code: 'INTERNAL_ERROR', desc: 'Error interno del servidor. Reintentá con backoff exponencial.' },
+  {
+    status: '429',
+    code: 'TOO_MANY_REQUESTS',
+    desc: 'Rate limit por organización superado. Revisá Retry-After y los headers RateLimit-*.',
+  },
+  {
+    status: '429',
+    code: 'QUOTA_EXCEEDED',
+    desc: 'Cuota mensual de la API key superada. El límite es configurable por plan/organización.',
+  },
+  {
+    status: '500',
+    code: 'INTERNAL_ERROR',
+    desc: 'Error interno del servidor. Reintentá con backoff exponencial.',
+  },
 ];
 
 const USE_CASES = [
@@ -217,9 +291,11 @@ export default function CarbonApiDocs() {
             Carbon API: emisiones <span className="text-emerald-300">Scope 1/2/3</span>, por API
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            Reporte de carbono agregado de tu organización con <strong>factores de emisión trazables</strong>,{' '}
-            <strong>dual reporting location/market con RECs</strong> y export <strong>ESRS E1</strong> para
-            CSRD. Una API key, un endpoint, JSON listo para tu ERP o consultora.
+            Reporte de carbono agregado de tu organización con{' '}
+            <strong>factores de emisión trazables</strong>,{' '}
+            <strong>dual reporting location/market con RECs</strong> y export{' '}
+            <strong>ESRS E1</strong> para CSRD. Una API key, un endpoint, JSON listo para tu ERP o
+            consultora.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <a
@@ -239,7 +315,8 @@ export default function CarbonApiDocs() {
           </div>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
             <span className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-300" /> API key por organización (aislamiento total)
+              <ShieldCheck className="w-4 h-4 text-emerald-300" /> API key por organización
+              (aislamiento total)
             </span>
             <span className="flex items-center gap-2">
               <FileJson className="w-4 h-4 text-emerald-300" /> JSON REST, sin SDK obligatorio
@@ -262,8 +339,9 @@ export default function CarbonApiDocs() {
               Inventario de carbono de tu organización, servido por HTTP
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
-              La API pública de ByeBut expone el mismo reporte agregado que usa el dashboard, scoped por la
-              organización dueña de la credencial. Sin scraping, sin export manual, sin planillas.
+              La API pública de ByeBut expone el mismo reporte agregado que usa el dashboard, scoped
+              por la organización dueña de la credencial. Sin scraping, sin export manual, sin
+              planillas.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -298,8 +376,9 @@ export default function CarbonApiDocs() {
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
               Base URL canónica:{' '}
-              <code className="text-emerald-300 font-mono text-base">{API_BASE}</code>. Existe un alias
-              legacy en <code className="text-slate-400 font-mono text-base">/api/public/v1</code> que emite
+              <code className="text-emerald-300 font-mono text-base">{API_BASE}</code>. Existe un
+              alias legacy en{' '}
+              <code className="text-slate-400 font-mono text-base">/api/public/v1</code> que emite
               headers de deprecación: usá siempre la ruta versionada.
             </p>
           </div>
@@ -345,10 +424,12 @@ export default function CarbonApiDocs() {
             <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 flex gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-100/90 leading-relaxed">
-                <strong>Cómo leer la respuesta:</strong> los valores de ejemplo son ilustrativos. En producción,
-                cada scope declara <code className="font-mono">covered: true/false</code> — si la organización no
-                registró actividades de un scope, verás <code className="font-mono">value: 0</code> con{' '}
-                <code className="font-mono">covered: false</code> en lugar de un número inventado.
+                <strong>Cómo leer la respuesta:</strong> los valores de ejemplo son ilustrativos. En
+                producción, cada scope declara{' '}
+                <code className="font-mono">covered: true/false</code> — si la organización no
+                registró actividades de un scope, verás <code className="font-mono">value: 0</code>{' '}
+                con <code className="font-mono">covered: false</code> en lugar de un número
+                inventado.
                 <code className="font-mono"> market_based_tCO2e</code> puede ser{' '}
                 <code className="font-mono">null</code> cuando no hay consumo eléctrico declarado.
               </p>
@@ -368,9 +449,10 @@ export default function CarbonApiDocs() {
               Superficie completa de la Public API v1
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
-              Todos los paths son relativos a <code className="font-mono text-emerald-300">{API_BASE}</code>.
-              El catálogo en vivo siempre está disponible en{' '}
-              <code className="font-mono text-emerald-300">GET /</code> sin autenticación.
+              Todos los paths son relativos a{' '}
+              <code className="font-mono text-emerald-300">{API_BASE}</code>. El catálogo en vivo
+              siempre está disponible en <code className="font-mono text-emerald-300">GET /</code>{' '}
+              sin autenticación.
             </p>
           </div>
 
@@ -386,11 +468,16 @@ export default function CarbonApiDocs() {
               </thead>
               <tbody>
                 {ENDPOINTS.map((e) => (
-                  <tr key={e.method + e.path} className="border-t border-white/5 hover:bg-white/[0.03]">
+                  <tr
+                    key={e.method + e.path}
+                    className="border-t border-white/5 hover:bg-white/[0.03]"
+                  >
                     <td className="px-4 py-3">
                       <MethodBadge method={e.method} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-emerald-200 whitespace-nowrap">{e.path}</td>
+                    <td className="px-4 py-3 font-mono text-emerald-200 whitespace-nowrap">
+                      {e.path}
+                    </td>
                     <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{e.auth}</td>
                     <td className="px-4 py-3 text-slate-300">{e.desc}</td>
                   </tr>
@@ -410,16 +497,22 @@ export default function CarbonApiDocs() {
               <CardContent>
                 <ul className="space-y-3 text-sm text-slate-400">
                   <li>
-                    <code className="font-mono text-cyan-300">GET /api/v1/carbon/org/:id/esrs/e1</code> — export
-                    ESRS E1 Climate Change (CSRD). JWT + acceso a la org.
+                    <code className="font-mono text-cyan-300">
+                      GET /api/v1/carbon/org/:id/esrs/e1
+                    </code>{' '}
+                    — export ESRS E1 Climate Change (CSRD). JWT + acceso a la org.
                   </li>
                   <li>
-                    <code className="font-mono text-cyan-300">GET /api/v1/carbon/org/:id/forecast</code> — proyección
-                    OLS de reducción mensual (method: ols_trend, con disclaimer).
+                    <code className="font-mono text-cyan-300">
+                      GET /api/v1/carbon/org/:id/forecast
+                    </code>{' '}
+                    — proyección OLS de reducción mensual (method: ols_trend, con disclaimer).
                   </li>
                   <li>
-                    <code className="font-mono text-cyan-300">GET /api/v1/carbon/org/:id/report</code> — mismo
-                    reporte agregado, autenticado por usuario en lugar de API key.
+                    <code className="font-mono text-cyan-300">
+                      GET /api/v1/carbon/org/:id/report
+                    </code>{' '}
+                    — mismo reporte agregado, autenticado por usuario en lugar de API key.
                   </li>
                 </ul>
               </CardContent>
@@ -433,11 +526,11 @@ export default function CarbonApiDocs() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  La API key define la organización: todos los endpoints devuelven únicamente datos de la org
-                  dueña de la credencial. No hay parámetro de organización en el path — es imposible leer datos
-                  ajenos con una key válida. Las keys emitidas vía{' '}
-                  <code className="font-mono text-cyan-300">POST /api-keys</code> son read-only y quedan
-                  atadas a la misma organización.
+                  La API key define la organización: todos los endpoints devuelven únicamente datos
+                  de la org dueña de la credencial. No hay parámetro de organización en el path — es
+                  imposible leer datos ajenos con una key válida. Las keys emitidas vía{' '}
+                  <code className="font-mono text-cyan-300">POST /api-keys</code> son read-only y
+                  quedan atadas a la misma organización.
                 </p>
               </CardContent>
             </Card>
@@ -458,23 +551,27 @@ export default function CarbonApiDocs() {
               </h2>
               <div className="space-y-4 text-slate-300 font-light leading-relaxed">
                 <p>
-                  Enviá la clave en el header <code className="font-mono text-emerald-300">X-API-Key</code> (también
-                  se acepta <code className="font-mono text-emerald-300">Authorization: Bearer</code>). Las claves
-                  tienen formato <code className="font-mono text-emerald-300">bb_*</code> y se generan con 32 bytes
-                  aleatorios.
+                  Enviá la clave en el header{' '}
+                  <code className="font-mono text-emerald-300">X-API-Key</code> (también se acepta{' '}
+                  <code className="font-mono text-emerald-300">Authorization: Bearer</code>). Las
+                  claves tienen formato <code className="font-mono text-emerald-300">bb_*</code> y
+                  se generan con 32 bytes aleatorios.
                 </p>
                 <p>
-                  <strong className="text-white">Emisión:</strong> desde el dashboard (panel de emisiones → API
-                  keys) o con{' '}
-                  <code className="font-mono text-emerald-300">POST /api/v1/carbon/org/:id/api-keys</code> siendo
-                  owner o admin de la organización. La clave cruda se muestra una sola vez al crearla.
+                  <strong className="text-white">Emisión:</strong> desde el dashboard (panel de
+                  emisiones → API keys) o con{' '}
+                  <code className="font-mono text-emerald-300">
+                    POST /api/v1/carbon/org/:id/api-keys
+                  </code>{' '}
+                  siendo owner o admin de la organización. La clave cruda se muestra una sola vez al
+                  crearla.
                 </p>
                 <p>
-                  <strong className="text-white">Permisos:</strong> las keys creadas vía la API pública son{' '}
-                  <strong>read-only</strong> por diseño (anti-escalación). Permisos superiores se gestionan desde el
-                  panel autenticado. Para rotar una clave usá{' '}
-                  <code className="font-mono text-emerald-300">POST /api-keys/rotate</code>; para revocarla, el
-                  dashboard.
+                  <strong className="text-white">Permisos:</strong> las keys creadas vía la API
+                  pública son <strong>read-only</strong> por diseño (anti-escalación). Permisos
+                  superiores se gestionan desde el panel autenticado. Para rotar una clave usá{' '}
+                  <code className="font-mono text-emerald-300">POST /api-keys/rotate</code>; para
+                  revocarla, el dashboard.
                 </p>
               </div>
             </div>
@@ -488,20 +585,22 @@ export default function CarbonApiDocs() {
               </h2>
               <div className="space-y-4 text-slate-300 font-light leading-relaxed">
                 <p>
-                  El rate limiting es <strong className="text-white">por organización</strong>, no por IP: un ERP
-                  legítimo no compite con el tráfico de otros tenants. Las respuestas incluyen headers estándar{' '}
+                  El rate limiting es <strong className="text-white">por organización</strong>, no
+                  por IP: un ERP legítimo no compite con el tráfico de otros tenants. Las respuestas
+                  incluyen headers estándar{' '}
                   <code className="font-mono text-emerald-300">RateLimit-*</code>.
                 </p>
                 <p>
                   Además de la ventana por minuto, cada API key puede tener una{' '}
-                  <strong className="text-white">cuota mensual configurable</strong>. Al superarla, la API responde{' '}
+                  <strong className="text-white">cuota mensual configurable</strong>. Al superarla,
+                  la API responde{' '}
                   <code className="font-mono text-emerald-300">429 QUOTA_EXCEEDED</code> con{' '}
                   <code className="font-mono text-emerald-300">Retry-After</code>.
                 </p>
                 <p>
-                  <strong className="text-white">Recomendación de integración:</strong> cacheá el reporte por
-                  período (el servidor ya cachea internamente por TTL corto), reintentá los 429 con backoff
-                  exponencial y nunca loguees la API key completa.
+                  <strong className="text-white">Recomendación de integración:</strong> cacheá el
+                  reporte por período (el servidor ya cachea internamente por TTL corto), reintentá
+                  los 429 con backoff exponencial y nunca loguees la API key completa.
                 </p>
               </div>
             </div>
@@ -521,9 +620,16 @@ export default function CarbonApiDocs() {
                 </thead>
                 <tbody>
                   {ERRORS.map((e) => (
-                    <tr key={e.code + e.status} className="border-t border-white/5 hover:bg-white/[0.03]">
-                      <td className="px-4 py-3 font-mono text-amber-300 whitespace-nowrap">{e.status}</td>
-                      <td className="px-4 py-3 font-mono text-cyan-300 whitespace-nowrap">{e.code}</td>
+                    <tr
+                      key={e.code + e.status}
+                      className="border-t border-white/5 hover:bg-white/[0.03]"
+                    >
+                      <td className="px-4 py-3 font-mono text-amber-300 whitespace-nowrap">
+                        {e.status}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-cyan-300 whitespace-nowrap">
+                        {e.code}
+                      </td>
                       <td className="px-4 py-3 text-slate-300">{e.desc}</td>
                     </tr>
                   ))}
@@ -545,8 +651,8 @@ export default function CarbonApiDocs() {
               Pensada para compliance, no para demos
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
-              La Carbon API existe para que el dato de carbono viva donde vive el resto de tus datos:
-              en tus sistemas, no en un portal más.
+              La Carbon API existe para que el dato de carbono viva donde vive el resto de tus
+              datos: en tus sistemas, no en un portal más.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -576,8 +682,8 @@ export default function CarbonApiDocs() {
             ¿Tu stack necesita el inventario de carbono?
           </h2>
           <p className="mt-4 text-lg text-slate-300 font-light max-w-2xl mx-auto">
-            Creá tu organización, registrá tus actividades y EACs, y consumí el reporte desde donde quieras.
-            Para volúmenes, SLA o despliegues soberanos, hablamos.
+            Creá tu organización, registrá tus actividades y EACs, y consumí el reporte desde donde
+            quieras. Para volúmenes, SLA o despliegues soberanos, hablamos.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup">

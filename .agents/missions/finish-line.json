@@ -1,0 +1,120 @@
+{
+  "name": "finish-line",
+  "description": "Cierre de los dos frentes: (1) avatar 3D conectado a LLM+TTS via helper avatarChat.ts + patch quirúrgico en Avatar3D.tsx y migración del concierge a tier FAST; (2) matriz canónica de routing LLM en .harness/steering/llm-routing.md y doc de integración en docs/. Codegen corre con BYEBUT_CODEGEN_MODEL=qwen2.5:1.5b-instruct (FAST) tras los timeouts del 7B en CPU.",
+  "goal": "avatar3d chat llm tts jaw sync emotion emotes concierge fast model llm routing matrix tiers",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "avatarChat|Avatar3D|avatarEmotes|avatarRig|LLM_MODEL|api/llm/chat|speech/synthesize",
+        "regex_mode": true,
+        "paths": [
+          "landing-next/src/components/avatar3d",
+          "landing-next/src/components/concierge"
+        ],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá UN ÚNICO archivo TypeScript: landing-next/src/components/avatar3d/avatarChat.ts — helper client-side para el chat del avatar 3D de ByeBut. Contrato EXACTO de exports (otros archivos lo importan): export async function sendAvatarChat(message: string, context?: { page?: string }): Promise<string>; export async function synthesizeAvatarSpeech(text: string): Promise<HTMLAudioElement | null>; export function detectAvatarEmotion(text: string): 'happy' | 'sad' | 'surprised' | 'thinking'. Implementación: sendAvatarChat hace POST /api/llm/chat con body {model:'qwen2.5:1.5b-instruct', stream:false, messages:[{role:'system',content: SYSTEM_PROMPT},{role:'user',content: message + contexto page si existe}], options:{temperature:0.5,num_predict:150}}; parsea data.message.content ?? data.response; si !res.ok o error devuelve un string fallback corto en español rioplatense ('Perdoná, estoy con la cabeza en otro lado. Probá de nuevo.') — NUNCA tirar excepción al caller. SYSTEM_PROMPT: 'Sos Bye, la mascota 3D de ByeBut, plataforma de bienestar digital. Respondé en español rioplatense, breve (máx 3 líneas), cálido y concreto. Nunca inventes precios ni funciones.' synthesizeAvatarSpeech hace POST /api/v1/speech/synthesize {text} → json {audio_base64, content_type} → bytes → Blob → URL.createObjectURL → new Audio(url); revoca el object URL en audio.onended y audio.onerror; devuelve null si !res.ok o falta audio_base64. detectAvatarEmotion: matching simple por keywords — '!' o 'genial|excelente|buenísimo|feliz' → 'happy'; 'triste|mal|pena|error|problema' → 'sad'; 'sorpresa|no puede ser|en serio|impresionante' → 'surprised'; default → 'thinking'. TypeScript strict, sin any, sin dependencias nuevas, comentarios mínimos en español rioplatense.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/avatar3d/avatarChat.ts", "mode": "Create" }
+        ],
+        "language": "typescript",
+        "natural_language": "es",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/Avatar3D.tsx",
+        "edits": [
+          {
+            "search": "import { Hand, MessageCircleQuestion, PartyPopper, Smile, X } from 'lucide-react';",
+            "replace": "import { Hand, MessageCircle, MessageCircleQuestion, PartyPopper, Smile, X } from 'lucide-react';"
+          },
+          {
+            "search": "} from './avatarEmotes';",
+            "replace": "} from './avatarEmotes';\nimport { detectAvatarEmotion, sendAvatarChat, synthesizeAvatarSpeech } from './avatarChat';"
+          },
+          {
+            "search": "  const [mounted, setMounted] = useState(false);",
+            "replace": "  const [mounted, setMounted] = useState(false);\n  const [chatOpen, setChatOpen] = useState(false);\n  const [chatInput, setChatInput] = useState('');\n  const [chatLoading, setChatLoading] = useState(false);\n  const [chatReply, setChatReply] = useState<string | null>(null);\n  const chatApiRef = useRef<{ ask: (t: string) => Promise<void> } | null>(null);"
+          },
+          {
+            "search": "      apiRef.current = { play: playEmote };",
+            "replace": "      apiRef.current = { play: playEmote };\n      chatApiRef.current = {\n        ask: async (text: string) => {\n          playEmote('thinking');\n          const reply = await sendAvatarChat(text, {\n            page: window.location.pathname,\n          });\n          setChatReply(reply);\n          showBubble(reply.slice(0, 140));\n          activeEmote = detectAvatarEmotion(reply);\n          emoteStart = clock.getElapsedTime();\n          const audio = await synthesizeAvatarSpeech(reply);\n          if (audio) {\n            const dur = Number.isFinite(audio.duration) ? audio.duration : 3;\n            talkingUntil = clock.getElapsedTime() + Math.max(1.5, dur);\n            void audio.play().catch(() => {});\n          }\n        },\n      };"
+          },
+          {
+            "search": "        apiRef.current = null;",
+            "replace": "        apiRef.current = null;\n        chatApiRef.current = null;"
+          },
+          {
+            "search": "  if (!mounted) return null;",
+            "replace": "  const sendChat = () => {\n    const text = chatInput.trim();\n    if (!text || chatLoading) return;\n    setChatInput('');\n    setChatLoading(true);\n    setChatReply(null);\n    const pending = chatApiRef.current?.ask(text);\n    if (pending) {\n      void pending.finally(() => setChatLoading(false));\n    } else {\n      setChatLoading(false);\n    }\n  };\n\n  if (!mounted) return null;"
+          },
+          {
+            "search": "        <div ref={bubbleRef} className=\"avatar3d-bubble\" aria-live=\"polite\" />",
+            "replace": "        <div ref={bubbleRef} className=\"avatar3d-bubble\" aria-live=\"polite\" />\n        {(chatOpen || chatReply) && (\n          <div\n            className=\"avatar3d-chat\"\n            onPointerDown={(e) => e.stopPropagation()}\n            style={{\n              position: 'absolute',\n              bottom: '100%',\n              left: 0,\n              right: 0,\n              marginBottom: 6,\n              display: 'flex',\n              flexDirection: 'column',\n              gap: 6,\n            }}\n          >\n            {chatReply && (\n              <p\n                style={{\n                  margin: 0,\n                  fontSize: 12,\n                  color: '#e2e8f0',\n                  background: 'rgba(11,17,32,0.92)',\n                  border: '1px solid rgba(16,185,129,0.25)',\n                  borderRadius: 12,\n                  padding: '8px 10px',\n                  maxHeight: 90,\n                  overflow: 'auto',\n                }}\n              >\n                {chatReply}\n              </p>\n            )}\n            <form\n              onSubmit={(e) => {\n                e.preventDefault();\n                sendChat();\n              }}\n              style={{ display: 'flex', gap: 6 }}\n            >\n              <input\n                value={chatInput}\n                onChange={(e) => setChatInput(e.target.value)}\n                placeholder={\n                  chatLoading ? 'Bye está pensando…' : 'Preguntale a Bye…'\n                }\n                maxLength={300}\n                disabled={chatLoading}\n                style={{\n                  flex: 1,\n                  minWidth: 0,\n                  fontSize: 12,\n                  padding: '6px 10px',\n                  borderRadius: 10,\n                  border: '1px solid rgba(255,255,255,0.14)',\n                  background: 'rgba(11,17,32,0.92)',\n                  color: '#fff',\n                  outline: 'none',\n                }}\n              />\n              <button\n                type=\"submit\"\n                disabled={chatLoading || !chatInput.trim()}\n                aria-label=\"Enviar\"\n                style={{\n                  borderRadius: 10,\n                  border: 'none',\n                  background: '#10b981',\n                  color: '#04110B',\n                  fontWeight: 700,\n                  fontSize: 12,\n                  padding: '6px 12px',\n                  cursor: 'pointer',\n                }}\n              >\n                →\n              </button>\n            </form>\n          </div>\n        )}"
+          },
+          {
+            "search": "          <button\n            type=\"button\"\n            title=\"Cerrar\"",
+            "replace": "          <button\n            type=\"button\"\n            title=\"Preguntale algo\"\n            aria-label=\"Chat con Bye\"\n            onClick={() => setChatOpen((v) => !v)}\n          >\n            <MessageCircle size={13} strokeWidth={2.4} />\n          </button>\n          <button\n            type=\"button\"\n            title=\"Cerrar\""
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/concierge/ConciergeLayer.tsx",
+        "edits": [
+          {
+            "search": "const LLM_MODEL = 'byebut-mistral:latest';",
+            "replace": "const LLM_MODEL = 'qwen2.5:1.5b-instruct';"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "finish-line-routing-doc",
+        "file_path": ".harness/steering/llm-routing.md",
+        "mode": "Create",
+        "description": "Matriz canónica de routing LLM repo-wide (tiers FAST/STANDARD/CODE/EMBED)",
+        "content": "# Matriz canónica de routing LLM — ByeBut\n\n> Fuente de verdad para qué modelo atiende cada tarea. Actualizado 2026-11-22.\n> Regla de oro: **el tier lo decide la tarea, no el modelo**. Si dudás, bajá de tier.\n\n## Tiers\n\n| Tier | Modelo default | Env var | Uso |\n|---|---|---|---|\n| FAST | `qwen2.5:1.5b-instruct` (~1 GB) | `BYEBUT_FAST_MODEL` | chat en vivo, intents, drafts, resúmenes, respuestas de ≤3 líneas |\n| STANDARD | `byebut-mistral:latest` (~4.4 GB) | `BYEBUT_LLM_MODEL`, `BYEBUT_PLANNING_MODEL` | RAG con contexto, planning, interpretación estratégica |\n| CODE | `qwen2.5-coder:7b` (~4.7 GB) | `BYEBUT_CODEGEN_MODEL`, `BYEBUT_REVIEW_MODEL` | generar/parchar código, reviews de diff |\n| EMBED | `nomic-embed-text` (~0.3 GB) | `BYEBUT_EMBED_MODEL` | solo embeddings, nunca chat |\n\n## Matriz task_type → tier\n\n| task_type / consumidor | Tier | Env var | Notas |\n|---|---|---|---|\n| avatar_chat / concierge chat | FAST | hardcodeado en frontend → `:8092` | nunca subir de tier en vivo |\n| panel_rag_answer | STANDARD | `BYEBUT_LLM_MODEL` | si es chit-chat → FAST |\n| planning / goal_decompose | STANDARD | `BYEBUT_PLANNING_MODEL` | |\n| strategic interpretation | STANDARD, retry FAST | `BYEBUT_STRATEGIC_FAST_MODEL` | |\n| code_generation / code_patch LLM | CODE | `BYEBUT_CODEGEN_MODEL` (+ `_FALLBACK`) | edits → PatchAgent, no codegen |\n| diff_review / surgeon | CODE | `BYEBUT_REVIEW_MODEL`, `SURGEON_MODEL` | |\n| game_dev design | STANDARD | `BYEBUT_GAME_DEV_DESIGN_MODEL` | |\n| game_dev translate | CODE | `BYEBUT_GAME_DEV_TRANSLATE_MODEL` | `\"fast\":true` → FAST |\n| game_dev fast | FAST | `BYEBUT_GAME_DEV_FAST_MODEL` | |\n| embeddings / RAG index | EMBED | `BYEBUT_EMBED_MODEL` | |\n| fusion main / sidekick | CODE / FAST | `BYEBUT_FUSION_MAIN_MODEL` / `_SIDEKICK_MODEL` | sidekick = borrador barato |\n\n## Reglas duras\n\n1. Chat en vivo (avatar, concierge, cualquier UI reactiva) **nunca** usa CODE ni STANDARD por default — FAST siempre.\n2. Respuestas de ≤3 líneas o clasificación → FAST, sin excepción.\n3. Código nuevo completo → CODE. Edits sobre archivos existentes → **PatchAgent** (determinista), no codegen.\n4. Embeddings → EMBED únicamente.\n5. Migración por **canario**: un agente/task_type a la vez; medir `llm_requests` antes de promover. Nunca migrar todo junto.\n\n## Operación\n\n- `BYEBUT_LLM_MAX_RUNNERS`: default 2 → **recomendado 3-4** (evita thrashing del LRU al alternar FAST/STANDARD/CODE).\n- `BYEBUT_LLM_IDLE_SECS`: 1800 default — subir si hay recargas constantes.\n- Benchmark: `python scripts/llm_model_benchmark.py --url http://127.0.0.1:8092 --quick`\n- Telemetría: `GET :8092/api/v1/metrics` + tabla `llm_requests` (task_type + latencia por request).\n- `:8092` (`rust-llm-sidecar`) es la puerta única de inferencia — prohibido bypassear a Ollama `:11434` desde código nuevo.\n\n## Drift conocido (corregir al tocar cada archivo)\n\n- `STUDIO_LLM_MODEL` / `STUDIO_REPAIR_MODEL` / `SURGEON_MODEL`: defaults inconsistentes con la matriz.\n- `BYEBUT_EMBED_OLLAMA_URL` apunta a `:11434` — bypasea `:8092`.\n- Algunos binarios tienen `:11434` hardcodeado.\n- `ConciergeLayer` usaba `byebut-mistral` para chat en vivo → migrado a FAST (`qwen2.5:1.5b-instruct`) el 2026-11-22.\n"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "finish-line-avatar-doc",
+        "file_path": "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md",
+        "mode": "Create",
+        "description": "Doc de diseño de la integración avatar 3D ↔ LLM + TTS + roadmap de monetización",
+        "content": "# Integración Avatar 3D ↔ LLM + TTS — ByeBut\n\n> Estado al 2026-11-22. Documento de diseño + backlog priorizado.\n\n## 1. Arquitectura del flujo\n\n```\nUsuario clickea/escribe en Avatar3D (landing)\n        │\n        ▼\nsendAvatarChat() ──POST /api/llm/chat──▶ rust-llm-sidecar :8092\n        │                                  model: qwen2.5:1.5b-instruct (tier FAST)\n        │                                  system: 'Sos Bye, la mascota 3D de ByeBut…'\n        ▼\n   texto de respuesta\n        │\n        ├──▶ burbuja de diálogo + emote por emoción (detectAvatarEmotion)\n        │\n        └──▶ synthesizeAvatarSpeech() ──POST /api/v1/speech/synthesize──▶ :8080 Flite\n                     │                                                     WAV base64\n                     ▼\n              <audio> en el browser → talkingUntil = duración real\n                     │\n                     ▼\n              mandíbula articulada (jaw sync REAL, no timer fake)\n```\n\nPiezas: `landing-next/src/components/avatar3d/avatarChat.ts` (helper),\n`Avatar3D.tsx` (estado chat + botón Preguntar + jaw sync),\n`ConciergeLayer.tsx` (mismo pipeline, tier FAST).\n\n## 2. Decisión de modelo: FAST vs STANDARD\n\n- Chat en vivo del avatar → **FAST** (`qwen2.5:1.5b-instruct`, ~7s CPU).\n- El 7B (`byebut-mistral`, `qwen2.5-coder:7b`) tarda minutos en CPU y\n  los codegen tasks con 7B ya timeoutearon (402s/923s, 2026-11-22).\n- STANDARD queda para RAG/planning del backend, nunca para UI reactiva.\n- Ver `.harness/steering/llm-routing.md` para la matriz completa.\n\n## 3. Backlog priorizado\n\n| # | Feature | Impacto | Esfuerzo | Estado |\n|---|---|---|---|---|\n| 1 | Chat avatar↔LLM + TTS + jaw sync | Alto | Hecho hoy | ✅ MVP |\n| 2 | Emotes por emoción de la respuesta | Medio | Hecho hoy (keywords) | ✅ MVP |\n| 3 | Streaming token-a-token (SSE en :8092) | Alto (latencia percibida ~1s) | Medio | Pendiente |\n| 4 | Cache de respuestas por hash de prompt | Alto (preguntas repetidas → ms) | Bajo | Pendiente |\n| 5 | Templates deterministas para idle/saludos | Medio | Bajo | Parcial (ya hay frases) |\n| 6 | Memoria por usuario/vertical (Supabase) | Alto (retención) | Medio | Pendiente |\n| 7 | Avatar por segmento vía `avatarForSegment` en el rig 3D | Medio | Medio | Pendiente |\n| 8 | CasinoAvatar → rig 3D compartido (host B2B) | Alto (monetización) | Alto | Pendiente |\n| 9 | Avatar Forge: variantes por seed → minting NFT | Diferenciador | Alto | Pendiente |\n\n## 4. Monetización\n\n- **B2B white-label**: host avatar licenciable por tenant de casino (playbook existente).\n- **Vertical Familias/Escuelas**: compañero persistente del hijo + skins premium.\n- **Marketplace de skins/emotes**: IP 100% procedural, costo marginal cero.\n- **Avatar-as-a-Service**: embed del rig + pipeline de voz en sitios de clientes.\n\n## 5. Honestidad de estado\n\n- TTS = Flite local: funcional pero voz robótica. Piper (local, mejor) o\n  ElevenLabs (mejor, pero rompe local-first) son upgrades futuros.\n- `detectAvatarEmotion` es keyword-matching, no clasificación neural.\n- No hay streaming todavía: la respuesta llega completa (~7s FAST).\n- No hay memoria entre sesiones (solo posición en localStorage).\n"
+      }
+    }
+  ],
+  "acceptance": [
+    "avatarChat.ts existe con exports sendAvatarChat/synthesizeAvatarSpeech/detectAvatarEmotion",
+    "Avatar3D.tsx tiene botón Preguntar, input de chat, jaw sync con duración real de audio y emote por emoción — drag/emotes/portal intactos",
+    "ConciergeLayer usa tier FAST (qwen2.5:1.5b-instruct) para chat en vivo",
+    ".harness/steering/llm-routing.md existe con tiers, matriz task_type→tier y reglas duras",
+    "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md existe con flujo, decisión FAST, backlog y monetización"
+  ]
+}

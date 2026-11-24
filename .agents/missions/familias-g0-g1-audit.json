@@ -1,0 +1,111 @@
+{
+  "name": "familias-g0-g1-audit",
+  "description": "Auditoría pesada G0/G1 wedge Familias: datos demo/mock reales en dashboards no-family, endpoints que toca el funnel familiar (landing→onboarding→checkout→dashboard), y verificación de cobertura device-agent vs backend. Todo read-only.",
+  "goal": "familias wedge audit demo data funnel endpoints device coverage",
+  "domain": "families",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "demo|mock|sampleData|fakeData|hardcoded|lorem",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app/dashboard/casino", "landing-next/src/app/dashboard/esg", "landing-next/src/app/dashboard/wallet", "landing-next/src/app/dashboard/zkp", "landing-next/src/app/dashboard/enterprise", "landing-next/src/app/dashboard/carbon", "landing-next/src/app/dashboard/marketplace", "landing-next/src/app/dashboard/org-admin", "landing-next/src/app/dashboard/settings", "landing-next/src/app/dashboard/government", "landing-next/src/app/dashboard/healthcare", "landing-next/src/app/dashboard/retail"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "fetch\\(|axios|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app/dashboard/family", "landing-next/src/app/onboarding", "landing-next/src/app/family"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "FAMILY_PRICING|subscription-plan|preapproval|checkout|mercadopago|mercado-pago",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src", "server/routes"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "child_profiles|from\\(['\"]children|\\.from\\(\"children",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server", "landing-next/src", "supabase/migrations"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "device-token|deviceAgent|device_agent|enrollment",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server/routes", "server/middleware", "landing-next/src"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": {
+        "target_path": "landing-next/src/app/onboarding"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "gamification|screen.time|curfew|device",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app/dashboard/family", "landing-next/src/components/family"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": {
+        "file_path": "server/routes/payments.ts"
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": {
+        "file_path": "server/routes/dlocal.ts"
+      }
+    },
+    {
+      "agent_name": "ObservabilityAgent",
+      "task_type": "observability",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Lista concreta de archivos/dashboards que renderizan datos demo o mock como reales",
+    "Mapa de endpoints reales consumidos por el funnel familiar (onboarding→checkout→dashboard)",
+    "Verificación de que child_profiles no depende de tabla children vacía o confirmación del gap",
+    "SecurityAgent audita payments.ts y dlocal.ts post-fixes sin críticos",
+    "ObservabilityAgent reporta salud del swarm/sidecars"
+  ]
+}

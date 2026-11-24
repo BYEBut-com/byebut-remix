@@ -59,7 +59,12 @@ function normalizeMonthlyLimit(monthlyRequestLimit) {
  * @param {string[]} permissions
  * @param {number|null} [monthlyRequestLimit] - tope de requests/mes (null = ilimitado)
  */
-export async function createApiKey(organizationId, name, permissions = ['read', 'write'], monthlyRequestLimit = null) {
+export async function createApiKey(
+  organizationId,
+  name,
+  permissions = ['read', 'write'],
+  monthlyRequestLimit = null
+) {
   const limit = normalizeMonthlyLimit(monthlyRequestLimit);
   const apiKey = generateApiKey();
   const keyHash = hashApiKey(apiKey);
@@ -147,8 +152,7 @@ export async function validateApiKey(apiKey) {
   // Reset lazy: si el ciclo vigente arrancó antes del mes UTC actual, el
   // contador se considera 0 y se re-ancla usage_reset_at al día 1 de este mes.
   const monthStart = currentMonthStartISO();
-  const resetDue =
-    !data.usage_reset_at || new Date(data.usage_reset_at) < new Date(monthStart);
+  const resetDue = !data.usage_reset_at || new Date(data.usage_reset_at) < new Date(monthStart);
   const requestsThisMonth = resetDue ? 0 : Number(data.requests_this_month || 0);
   const limit = data.monthly_request_limit;
 

@@ -30,11 +30,11 @@ Piezas: `tools/piper/` (binario self-contained + `espeak-ng-data` + DLLs),
 
 ## 2. Voces disponibles (descargadas)
 
-| Voz | Origen | Calidad | Uso |
-|---|---|---|---|
-| `es_AR-daniela-high` | Argentina | high (~114MB) | **default marca** — rioplatense |
-| `es_MX-claude-high` | México | high | male spanish |
-| `es_MX-ald-medium` | México | medium (~63MB) | alternativa liviana |
+| Voz                  | Origen    | Calidad        | Uso                             |
+| -------------------- | --------- | -------------- | ------------------------------- |
+| `es_AR-daniela-high` | Argentina | high (~114MB)  | **default marca** — rioplatense |
+| `es_MX-claude-high`  | México    | high           | male spanish                    |
+| `es_MX-ald-medium`   | México    | medium (~63MB) | alternativa liviana             |
 
 Catálogo completo: `rhasspy/piper-voices` en HuggingFace (`voices.json`).
 Más voces ES descargables: es_ES-davefx/sharvard/upc_ona, es_CO, etc.
@@ -90,7 +90,6 @@ Una "voz" pasa a ser un asset versionable, no una función hardcodeada:
 2. Voice packs versionados + selector en UI del avatar.
 3. Streaming TTS por oración (piper --output_raw / chunked).
 4. XTTS/F5-TTS si hay GPU; voz propia entrenada (dataset licenciado).
-
 
 ## 7. Fase 2 — cache de síntesis + selector de voz (2026-11-22)
 

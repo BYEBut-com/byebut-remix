@@ -1,0 +1,36 @@
+{
+  "name": "llm-avatar-docs",
+  "description": "Reintento de los dos steps de documentación que fallaron por language:'markdown' (parse_language no lo soporta). Sin campo language — detect_language cae a TypeScript por default y el modelo igual genera markdown.",
+  "goal": "create llm routing doc and avatar integration doc",
+  "domain": "docs",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá .harness/steering/llm-routing.md: matriz canónica de routing LLM de ByeBut. (1) Tiers: FAST=qwen2.5:1.5b-instruct (chat en vivo, drafts, intents, respuestas <3 líneas), STANDARD=byebut-mistral (RAG, planning, respuestas con contexto), CODE=qwen2.5-coder:7b (generar/parchar código, reviews), EMBED=nomic-embed-text. (2) Tabla task_type→tier→env var→default: BYEBUT_LLM_MODEL, BYEBUT_FAST_MODEL, BYEBUT_CODEGEN_MODEL(+FALLBACK), BYEBUT_REVIEW_MODEL, BYEBUT_PLANNING_MODEL, BYEBUT_EMBED_MODEL, BYEBUT_GAME_DEV_{DESIGN,TRANSLATE,FAST}_MODEL, BYEBUT_STRATEGIC_FAST_MODEL, BYEBUT_OLLAMA_MODEL, STUDIO_LLM_MODEL, STUDIO_REPAIR_MODEL, SURGEON_MODEL, BYEBUT_FUSION_MAIN/SIDEKICK_MODEL. (3) Reglas duras: chat en vivo nunca sube de FAST; código nuevo→CODE; edits→PatchAgent; embeddings→EMBED. (4) Ops: BYEBUT_LLM_MAX_RUNNERS recomendado 3-4 (default 2 hace thrashing), scripts/llm_model_benchmark.py, canario por agente, nunca migrar todo a la vez. (5) Drift conocido: STUDIO_LLM_MODEL doble default, BYEBUT_EMBED_OLLAMA_URL bypasea :8092, bins con :11434 hardcodeado. Español rioplatense, markdown limpio, sin emojis.",
+        "allowed_files": [
+          { "path": ".harness/steering/llm-routing.md", "mode": "Create" }
+        ],
+        "natural_language": "es"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá docs/AVATAR_LLM_INTEGRATION_2026-11-22.md: diseño de la integración avatar↔LLM de ByeBut. (1) Flujo ASCII click→/api/llm/chat→:8092→/api/v1/speech/synthesize→:8080→jaw sync con audio real. (2) Decisión FAST(qwen2.5:1.5b) vs STANDARD(byebut-mistral) por latencia CPU. (3) Backlog priorizado: streaming, cache de respuestas, memoria Supabase por usuario, avatar por vertical (avatarForSegment), emociones→emotes, CasinoAvatar→rig 3D, avatar forge por seed. (4) Monetización: white-label casino host B2B, vertical Familias, marketplace de skins, avatar-as-a-service. (5) Estado: implementado hoy vs pendiente. Español rioplatense, sin emojis.",
+        "allowed_files": [
+          { "path": "docs/AVATAR_LLM_INTEGRATION_2026-11-22.md", "mode": "Create" }
+        ],
+        "natural_language": "es"
+      }
+    }
+  ],
+  "acceptance": [
+    ".harness/steering/llm-routing.md y docs/AVATAR_LLM_INTEGRATION_2026-11-22.md existen con el contenido especificado"
+  ]
+}

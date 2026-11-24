@@ -765,7 +765,8 @@ async function startServer() {
       }
 
       try {
-        const { startNFTYieldDistributionCron } = await import('./cron/nftYieldDistributionCron.js');
+        const { startNFTYieldDistributionCron } =
+          await import('./cron/nftYieldDistributionCron.js');
         startNFTYieldDistributionCron();
         logger.info('🌿 NFT yield distribution cron job initialized (every 24h)');
       } catch (nftYieldError) {

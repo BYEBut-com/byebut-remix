@@ -222,7 +222,9 @@ router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) 
           message: 'dLocal is not configured on this environment',
         });
       }
-      logger.warn('[dLocal] Webhook accepted WITHOUT signature (dev mode, provider not configured)');
+      logger.warn(
+        '[dLocal] Webhook accepted WITHOUT signature (dev mode, provider not configured)'
+      );
     } else if (!signatureHeader) {
       logger.warn('[dLocal] Webhook missing Authorization signature header', {
         paymentId: webhookData.id,
@@ -235,8 +237,7 @@ router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) 
 
     if (signatureHeader) {
       // dLocal firma con la fecha que envía en X-Date; si falta, se usa la actual.
-      const signedDate =
-        (req.headers['x-date'] as string) || new Date().toISOString();
+      const signedDate = (req.headers['x-date'] as string) || new Date().toISOString();
       const isValid = validateWebhookSignature(
         signatureHeader,
         webhookData.id,

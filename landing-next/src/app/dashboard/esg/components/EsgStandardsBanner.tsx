@@ -16,7 +16,8 @@ const STANDARDS = [
     bg: 'bg-emerald-500/10',
     border: 'border-emerald-500/30',
     badge: 'text-emerald-300',
-    description: 'Emisiones directas e indirectas de gases de efecto invernadero conforme al estándar GRI 305 e ISO 14064.',
+    description:
+      'Emisiones directas e indirectas de gases de efecto invernadero conforme al estándar GRI 305 e ISO 14064.',
   },
   {
     id: 'sasb',
@@ -26,7 +27,8 @@ const STANDARDS = [
     bg: 'bg-blue-500/10',
     border: 'border-blue-500/30',
     badge: 'text-blue-300',
-    description: 'Indicadores de uptime, incidentes de seguridad y tiempo de recuperación alineados con SASB TC-SI.',
+    description:
+      'Indicadores de uptime, incidentes de seguridad y tiempo de recuperación alineados con SASB TC-SI.',
   },
   {
     id: 'tcfd',
@@ -36,7 +38,8 @@ const STANDARDS = [
     bg: 'bg-sky-500/10',
     border: 'border-sky-500/30',
     badge: 'text-sky-300',
-    description: 'Divulgación de riesgos y oportunidades relacionados con el clima según el marco TCFD.',
+    description:
+      'Divulgación de riesgos y oportunidades relacionados con el clima según el marco TCFD.',
   },
   {
     id: 'consolidated',
@@ -46,7 +49,8 @@ const STANDARDS = [
     bg: 'bg-violet-500/10',
     border: 'border-violet-500/30',
     badge: 'text-violet-300',
-    description: 'Reporte consolidado que integra los tres estándares con Merkle Root auditable y score ESG ponderado.',
+    description:
+      'Reporte consolidado que integra los tres estándares con Merkle Root auditable y score ESG ponderado.',
   },
 ];
 
@@ -56,7 +60,9 @@ export default function EsgStandardsBanner({ esg_rating, esg_score }: EsgStandar
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h3 className="text-sm font-bold text-slate-200">Estándares de Reporting</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Marcos internacionales aplicados en este reporte</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Marcos internacionales aplicados en este reporte
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">

@@ -170,9 +170,7 @@ function AgreementCard({ agreement, agreementType, colors }: any) {
           <div className="flex items-center gap-2">
             <div className="text-sm">
               <span className="text-slate-500">Cumplimiento:</span>
-              <span className="font-semibold text-white ml-1">
-                {agreement.compliance_score}%
-              </span>
+              <span className="font-semibold text-white ml-1">{agreement.compliance_score}%</span>
             </div>
             <div className="w-24 h-2 bg-white/[0.08] rounded-full overflow-hidden">
               <div

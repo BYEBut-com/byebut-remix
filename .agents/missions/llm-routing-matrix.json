@@ -1,0 +1,76 @@
+{
+  "name": "llm-routing-matrix",
+  "description": "Orquestación repo-wide de modelos LLM: matriz canónica de tiers (FAST/STANDARD/CODE/EMBED) por task_type, auditoría de env vars y documento fuente de verdad en .harness/steering/llm-routing.md. Decisión del humano 2026-11-22: muchos modelos simples bien organizados en vez de 7B para todo; el avatar/chat en vivo va a tier FAST.",
+  "goal": "llm routing matrix tiers fast standard code embed task_type env vars audit",
+  "domain": "code",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "BYEBUT_\\w*MODEL\\w*|OLLAMA_URL|STUDIO_\\w*MODEL|SURGEON_MODEL|BYEBUT_FUSION_\\w*",
+        "regex_mode": true,
+        "paths": [
+          "rust-autonomous-sidecar/src",
+          "rust-llm-sidecar/src",
+          "rust-game-dev-sidecar/src",
+          "rust-prediction-sidecar/src",
+          "rust-shared-modules/src",
+          "server",
+          "envs",
+          ".harness"
+        ],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "LLM routing tiers modelos ollama gguf byebut-mistral qwen2.5 task_type llm_requests benchmark canario sidekick",
+        "web": false,
+        "semantic": true,
+        "k": 6
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Diseñar la matriz de routing LLM repo-wide de ByeBut. Contexto: rust-llm-sidecar :8092 sirve todos los .gguf de Ollama con runners LRU (BYEBUT_LLM_MAX_RUNNERS default 2 — riesgo de thrashing con muchos modelos). Tiers propuestos: FAST=qwen2.5:1.5b-instruct (chat en vivo, drafts, intents), STANDARD=byebut-mistral (RAG, planning, respuestas con contexto), CODE=qwen2.5-coder:7b (generar/parchar código, reviews), EMBED=nomic-embed-text. Task_types conocidos: avatar_chat/concierge (FAST), panel_rag, planning, code_generation, diff_review, game_dev design/translate/fast, strategic, embeddings, fusion main/sidekick. Output: tabla task_type→tier→env var→default, riesgos (runner thrashing, drift STUDIO_LLM_MODEL, BYEBUT_EMBED_OLLAMA_URL sigue en :11434) y plan de migración por canario. Sin escribir código.",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Creá UN ÚNICO archivo markdown: .harness/steering/llm-routing.md — la matriz canónica de routing LLM del repo ByeBut. Contenido requerido: (1) tabla de tiers FAST/STANDARD/CODE/EMBED con modelo default y caso de uso; (2) tabla task_type → tier → env var → default actual → destino propuesto; (3) sección 'Reglas duras': chat en vivo y respuestas <3 líneas NUNCA suben de FAST; código completo nuevo → CODE; edits sobre archivos existentes → PatchAgent no codegen; embeddings siempre EMBED; (4) sección 'Operación': BYEBUT_LLM_MAX_RUNNERS recomendado 3-4, idle_secs, benchmark scripts/llm_model_benchmark.py, canario por agente antes de promover modelo, nunca migrar todos a la vez; (5) sección 'Drift conocido': STUDIO_LLM_MODEL tiene dos defaults, BYEBUT_EMBED_OLLAMA_URL bypasea :8092, binarios con :11434 hardcodeado. Español rioplatense, markdown limpio, sin emojis.",
+        "allowed_files": [
+          { "path": ".harness/steering/llm-routing.md", "mode": "Create" }
+        ],
+        "language": "markdown",
+        "natural_language": "es",
+        "context_from_previous": true
+      }
+    },
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_audit",
+      "parameters": {
+        "scope": "local",
+        "focus": "BYEBUT_*_MODEL, OLLAMA_URL, BYEBUT_OLLAMA_URL, BYEBUT_LLM_*, BYEBUT_FUSION_*",
+        "targets": ["local-root"]
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspectorAgent lista los env vars de modelo reales en código (no memoria)",
+    "PlanningAgent produce matriz task_type→tier concreta",
+    ".harness/steering/llm-routing.md existe con tiers, matriz y reglas duras",
+    "EnvMeshAgent reporta drift de las vars de modelo (read-only, sin tocar .env)"
+  ]
+}

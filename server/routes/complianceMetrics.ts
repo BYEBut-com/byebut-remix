@@ -90,8 +90,7 @@ router.get('/status', async (_req: Request, res: Response) => {
       }))
     );
 
-    const pendingDeletions =
-      (deletionCounts['pending'] ?? 0) + (deletionCounts['processing'] ?? 0);
+    const pendingDeletions = (deletionCounts['pending'] ?? 0) + (deletionCounts['processing'] ?? 0);
 
     res.json({
       timestamp: new Date().toISOString(),
@@ -152,8 +151,10 @@ router.get('/retention-report', async (_req: Request, res: Response) => {
           recommendations:
             total === null
               ? ['No se pudo contar la tabla (verificar permisos/schema).']
-              : ['No hay política de retención configurada para esta tabla.',
-                 'Definir retention_policy y job de purga antes de declarar compliance.'],
+              : [
+                  'No hay política de retención configurada para esta tabla.',
+                  'Definir retention_policy y job de purga antes de declarar compliance.',
+                ],
         };
       })
     );
@@ -288,10 +289,7 @@ router.post('/download-report', async (req: Request, res: Response) => {
       organization_id: organization_id || null,
       requested_format: format || 'json',
       format_supported: format !== 'pdf',
-      note:
-        format === 'pdf'
-          ? 'PDF export not implemented; returning JSON report'
-          : undefined,
+      note: format === 'pdf' ? 'PDF export not implemented; returning JSON report' : undefined,
       report: {
         generated_at: new Date().toISOString(),
         assessment: 'structural_inventory_only',

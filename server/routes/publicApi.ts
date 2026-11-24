@@ -154,16 +154,56 @@ router.get('/', (_req: Request, res: Response): void => {
       { method: 'GET', path: '/branding', auth: 'api_key', description: 'Organización branding' },
       { method: 'GET', path: '/devices', auth: 'api_key', description: 'Listar dispositivos' },
       { method: 'POST', path: '/devices', auth: 'api_key', description: 'Crear dispositivo' },
-      { method: 'GET', path: '/devices/:id', auth: 'api_key', description: 'Detalle de dispositivo' },
-      { method: 'POST', path: '/devices/:id/pause', auth: 'api_key', description: 'Pausar dispositivo' },
-      { method: 'POST', path: '/devices/:id/resume', auth: 'api_key', description: 'Reanudar dispositivo' },
-      { method: 'GET', path: '/devices/:id/usage', auth: 'api_key', description: 'Uso del dispositivo' },
+      {
+        method: 'GET',
+        path: '/devices/:id',
+        auth: 'api_key',
+        description: 'Detalle de dispositivo',
+      },
+      {
+        method: 'POST',
+        path: '/devices/:id/pause',
+        auth: 'api_key',
+        description: 'Pausar dispositivo',
+      },
+      {
+        method: 'POST',
+        path: '/devices/:id/resume',
+        auth: 'api_key',
+        description: 'Reanudar dispositivo',
+      },
+      {
+        method: 'GET',
+        path: '/devices/:id/usage',
+        auth: 'api_key',
+        description: 'Uso del dispositivo',
+      },
       { method: 'GET', path: '/schedules', auth: 'api_key', description: 'Listar schedules' },
       { method: 'POST', path: '/schedules', auth: 'api_key', description: 'Crear schedule' },
-      { method: 'GET', path: '/metrics', auth: 'api_key', description: 'Métricas de la organización' },
-      { method: 'GET', path: '/carbon/report', auth: 'api_key', description: 'Reporte Scope 1/2/3 (Carbon API)' },
-      { method: 'POST', path: '/api-keys', auth: 'api_key', description: 'Emitir clave read-only para la misma org' },
-      { method: 'POST', path: '/api-keys/rotate', auth: 'api_key', description: 'Rotar una clave de la misma org' },
+      {
+        method: 'GET',
+        path: '/metrics',
+        auth: 'api_key',
+        description: 'Métricas de la organización',
+      },
+      {
+        method: 'GET',
+        path: '/carbon/report',
+        auth: 'api_key',
+        description: 'Reporte Scope 1/2/3 (Carbon API)',
+      },
+      {
+        method: 'POST',
+        path: '/api-keys',
+        auth: 'api_key',
+        description: 'Emitir clave read-only para la misma org',
+      },
+      {
+        method: 'POST',
+        path: '/api-keys/rotate',
+        auth: 'api_key',
+        description: 'Rotar una clave de la misma org',
+      },
     ],
   });
 });
@@ -609,10 +649,14 @@ router.get('/carbon/report', async (req: Request, res: Response): Promise<void> 
     );
     const defaultStart = new Date(defaultEnd.getTime() - 365 * 864e5);
     defaultStart.setUTCHours(0, 0, 0, 0);
-    const start = req.query.period_start ? new Date(req.query.period_start as string) : defaultStart;
+    const start = req.query.period_start
+      ? new Date(req.query.period_start as string)
+      : defaultStart;
     const end = req.query.period_end ? new Date(req.query.period_end as string) : defaultEnd;
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid period_start/period_end' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'Invalid period_start/period_end' });
       return;
     }
 

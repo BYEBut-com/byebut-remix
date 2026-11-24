@@ -17,11 +17,7 @@ import {
   SidecarTimeoutError,
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
-import {
-  isPiperAvailable,
-  listPiperVoices,
-  synthesizeWithPiper,
-} from '../services/piperTts.js';
+import { isPiperAvailable, listPiperVoices, synthesizeWithPiper } from '../services/piperTts.js';
 import { listVoicePacks } from '../services/voicePacks.js';
 
 const router = Router();

@@ -181,10 +181,10 @@ export default function MarketplacePage() {
           <div>
             <h3 className="text-sm font-bold text-white">Catálogo en preparación</h3>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              El catálogo de módulos, extensiones y plugins todavía no está conectado a un
-              servicio. No mostramos métricas de descargas ni calificaciones porque no existen
-              datos reales. La sección de créditos de carbono (filtro «Carbon credits») sí consulta
-              el servicio en vivo, aunque los créditos siguen sin verificar.
+              El catálogo de módulos, extensiones y plugins todavía no está conectado a un servicio.
+              No mostramos métricas de descargas ni calificaciones porque no existen datos reales.
+              La sección de créditos de carbono (filtro «Carbon credits») sí consulta el servicio en
+              vivo, aunque los créditos siguen sin verificar.
             </p>
           </div>
         </div>
@@ -217,11 +217,7 @@ export default function MarketplacePage() {
                     : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                {cat === 'carbon_credits'
-                  ? '🌱 Carbon credits'
-                  : cat === 'all'
-                    ? 'Todos'
-                    : cat}
+                {cat === 'carbon_credits' ? '🌱 Carbon credits' : cat === 'all' ? 'Todos' : cat}
               </button>
             )
           )}

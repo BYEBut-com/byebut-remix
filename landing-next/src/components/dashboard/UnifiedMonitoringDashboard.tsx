@@ -754,10 +754,7 @@ export default function UnifiedMonitoringDashboard() {
       <div className="flex items-center justify-between text-sm text-gray-500">
         <div className="flex items-center gap-4">
           <span>Auto-refresh: {autoRefresh ? `${refreshInterval}s` : 'OFF'}</span>
-          <span>
-            Última actualización:{' '}
-            {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca'}
-          </span>
+          <span>Última actualización: {lastFetchAt ? lastFetchAt.toLocaleString() : 'nunca'}</span>
         </div>
         <button className="flex items-center gap-2 hover:text-gray-700">
           <Download className="w-4 h-4" />

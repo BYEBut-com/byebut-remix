@@ -166,9 +166,7 @@ export default function SystemPulsePanel() {
     async (path: string, init?: RequestInit) => {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...(session?.access_token
-          ? { Authorization: `Bearer ${session.access_token}` }
-          : {}),
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         ...(init?.headers as Record<string, string>),
       };
       const res = await fetch(path, { ...init, headers, credentials: 'include' });
@@ -194,9 +192,7 @@ export default function SystemPulsePanel() {
       if (cRes.status === 'fulfilled' && cRes.value.ok) {
         setCapacity(await cRes.value.json());
       }
-      const anyOk = [vRes, pRes, cRes].some(
-        (r) => r.status === 'fulfilled' && r.value.ok
-      );
+      const anyOk = [vRes, pRes, cRes].some((r) => r.status === 'fulfilled' && r.value.ok);
       if (anyOk) setLastFetchAt(new Date());
     } finally {
       setLoading(false);
@@ -243,9 +239,7 @@ export default function SystemPulsePanel() {
   }
 
   const vs = verdictStyle(verdict?.verdict);
-  const agents = [...(capacity?.agents ?? [])].sort(
-    (a, b) => b.executions - a.executions
-  );
+  const agents = [...(capacity?.agents ?? [])].sort((a, b) => b.executions - a.executions);
 
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
@@ -260,7 +254,8 @@ export default function SystemPulsePanel() {
             Salud unificada del stack: veredicto, energía y rendimiento de agentes
             {lastFetchAt && (
               <span className="text-slate-500">
-                {' '}· actualizado {lastFetchAt.toLocaleTimeString()}
+                {' '}
+                · actualizado {lastFetchAt.toLocaleTimeString()}
               </span>
             )}
           </p>
@@ -407,9 +402,7 @@ export default function SystemPulsePanel() {
                   className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-slate-200 truncate">
-                      {s.service}
-                    </span>
+                    <span className="text-sm font-medium text-slate-200 truncate">{s.service}</span>
                     <span className={`flex items-center gap-1.5 text-xs ${st.text}`}>
                       <span className={`w-2 h-2 rounded-full ${st.dot}`} />
                       {st.label}
@@ -428,7 +421,8 @@ export default function SystemPulsePanel() {
                       idle hace {humanizeSecs(s.idle_for_secs)}
                       {s.healthy !== undefined && (
                         <span className={s.healthy ? 'text-emerald-400' : 'text-red-400'}>
-                          {' '}· health {s.healthy ? 'ok' : 'falló'}
+                          {' '}
+                          · health {s.healthy ? 'ok' : 'falló'}
                         </span>
                       )}
                     </div>
@@ -478,12 +472,11 @@ export default function SystemPulsePanel() {
                 registrados
               </span>
               <span>
-                <span className="text-slate-200 font-medium">{capacity.agents_with_data}</span>{' '}
-                con datos
+                <span className="text-slate-200 font-medium">{capacity.agents_with_data}</span> con
+                datos
               </span>
               <span>
-                <span className="text-slate-200 font-medium">{capacity.total_events}</span>{' '}
-                eventos
+                <span className="text-slate-200 font-medium">{capacity.total_events}</span> eventos
               </span>
             </div>
           )}
@@ -514,9 +507,7 @@ export default function SystemPulsePanel() {
                     title={a.contract?.purpose ?? ''}
                   >
                     <td className="py-2.5 pr-4 text-slate-200 font-medium">{a.agent}</td>
-                    <td className="py-2.5 pr-4 text-right text-slate-300">
-                      {a.executions}
-                    </td>
+                    <td className="py-2.5 pr-4 text-right text-slate-300">{a.executions}</td>
                     <td className="py-2.5 pr-4 text-right">
                       <span
                         className={
@@ -537,9 +528,7 @@ export default function SystemPulsePanel() {
                       {a.p95_ms ? `${(a.p95_ms / 1000).toFixed(1)}s` : '—'}
                     </td>
                     <td className="py-2.5 pr-4 text-right text-slate-400">
-                      {a.prediction?.mae !== undefined
-                        ? a.prediction.mae.toFixed(3)
-                        : '—'}
+                      {a.prediction?.mae !== undefined ? a.prediction.mae.toFixed(3) : '—'}
                     </td>
                   </tr>
                 ))}
@@ -558,8 +547,8 @@ export default function SystemPulsePanel() {
       <div className="text-xs text-slate-500 flex items-center gap-2 pb-4">
         <Server className="w-3.5 h-3.5" />
         Datos: sidecar :8084 (verdict + power) y event bus (capacity). El modo{' '}
-        <span className="text-slate-300">{power?.mode ?? 'monitor'}</span> del Power
-        Governor define si "dormir" actúa de verdad o solo observa.
+        <span className="text-slate-300">{power?.mode ?? 'monitor'}</span> del Power Governor define
+        si "dormir" actúa de verdad o solo observa.
       </div>
     </div>
   );

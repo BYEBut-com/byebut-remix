@@ -331,8 +331,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
 
           <div className="flex items-start gap-2 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
             <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-            {uploadUnavailableMessage} La publicación y la programación quedan deshabilitadas
-            hasta que el backend soporte la subida real del archivo.
+            {uploadUnavailableMessage} La publicación y la programación quedan deshabilitadas hasta
+            que el backend soporte la subida real del archivo.
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
