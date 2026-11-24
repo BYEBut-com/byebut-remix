@@ -31,6 +31,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import { authenticatedFetch } from '@/lib/api';
 
 interface CO2Data {
   date: string;
@@ -60,11 +61,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
       setLoading(true);
 
       // Fetch CO₂ data from backend
-      const response = await fetch(`/api/carbon/report?period=${timeRange}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
+      const response = await authenticatedFetch(`/api/v1/carbon/report?period=${timeRange}`);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch CO₂ data: ${response.status} ${response.statusText}`);
@@ -108,10 +105,10 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+      <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/3" />
-          <div className="h-32 bg-gray-200 rounded" />
+          <div className="h-8 bg-white/[0.08] rounded w-1/3" />
+          <div className="h-32 bg-white/[0.08] rounded" />
         </div>
       </div>
     );
@@ -119,11 +116,11 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
 
   if (co2Data.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+      <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
         <div className="text-center py-8">
-          <Leaf className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-600 mb-2">Sin datos de CO₂</h3>
-          <p className="text-sm text-gray-500">
+          <Leaf className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-slate-400 mb-2">Sin datos de CO₂</h3>
+          <p className="text-sm text-slate-500">
             No hay datos de impacto ambiental disponibles para este período. Comienza a reducir tu
             tiempo de pantalla para ver el impacto aquí.
           </p>
@@ -133,7 +130,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
       {/* Header */}
       <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
         <div className="flex items-center justify-between mb-4">
@@ -188,7 +185,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-white/[0.08]">
         <div className="flex">
           {[
             { id: 'overview', label: 'Resumen', icon: BarChart3 },
@@ -200,8 +197,8 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-green-600 border-b-2 border-green-600 bg-green-50'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'text-emerald-300 border-b-2 border-emerald-400 bg-emerald-500/10'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'
               }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -242,37 +239,37 @@ function OverviewTab({
     <div className="space-y-6">
       {/* Environmental Equivalents */}
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Tu impacto equivale a:</h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Tu impacto equivale a:</h4>
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-            <TreePine className="w-8 h-8 text-green-600 mb-2" />
-            <p className="text-2xl font-bold text-green-700">{equivalents.trees}</p>
-            <p className="text-xs text-green-600">árboles plantados/año</p>
+          <div className="bg-emerald-500/10 rounded-lg p-4 border border-emerald-500/30">
+            <TreePine className="w-8 h-8 text-green-400 mb-2" />
+            <p className="text-2xl font-bold text-green-300">{equivalents.trees}</p>
+            <p className="text-xs text-green-400">árboles plantados/año</p>
           </div>
 
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-            <Car className="w-8 h-8 text-blue-600 mb-2" />
-            <p className="text-2xl font-bold text-blue-700">{equivalents.carKm}</p>
-            <p className="text-xs text-blue-600">km no conducidos</p>
+          <div className="bg-blue-500/10 rounded-lg p-4 border border-blue-500/30">
+            <Car className="w-8 h-8 text-blue-400 mb-2" />
+            <p className="text-2xl font-bold text-blue-300">{equivalents.carKm}</p>
+            <p className="text-xs text-blue-400">km no conducidos</p>
           </div>
 
-          <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-            <Zap className="w-8 h-8 text-yellow-600 mb-2" />
-            <p className="text-2xl font-bold text-yellow-700">{equivalents.lightBulbHours}</p>
-            <p className="text-xs text-yellow-600">horas de luz LED</p>
+          <div className="bg-amber-500/10 rounded-lg p-4 border border-amber-500/30">
+            <Zap className="w-8 h-8 text-yellow-400 mb-2" />
+            <p className="text-2xl font-bold text-yellow-300">{equivalents.lightBulbHours}</p>
+            <p className="text-xs text-yellow-400">horas de luz LED</p>
           </div>
 
-          <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-            <Leaf className="w-8 h-8 text-purple-600 mb-2" />
-            <p className="text-2xl font-bold text-purple-700">{equivalents.smartphonesCharged}</p>
-            <p className="text-xs text-purple-600">cargas de smartphone</p>
+          <div className="bg-purple-500/10 rounded-lg p-4 border border-purple-500/30">
+            <Leaf className="w-8 h-8 text-purple-400 mb-2" />
+            <p className="text-2xl font-bold text-purple-300">{equivalents.smartphonesCharged}</p>
+            <p className="text-xs text-purple-400">cargas de smartphone</p>
           </div>
         </div>
       </div>
 
       {/* Recent Activity */}
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Actividad Reciente</h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Actividad Reciente</h4>
         <div className="space-y-2">
           {co2Data
             .slice(-5)
@@ -280,18 +277,18 @@ function OverviewTab({
             .map((day, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between bg-gray-50 rounded-lg p-3"
+                className="flex items-center justify-between bg-white/[0.03] rounded-lg p-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 rounded-full bg-green-500" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{day.date}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-medium text-white">{day.date}</p>
+                    <p className="text-xs text-slate-500">
                       {day.screen_time_hours.toFixed(1)}h reducidas
                     </p>
                   </div>
                 </div>
-                <p className="text-sm font-semibold text-green-600">
+                <p className="text-sm font-semibold text-green-400">
                   {day.co2_avoided_kg.toFixed(2)} kg CO₂
                 </p>
               </div>
@@ -306,7 +303,7 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
   return (
     <div className="space-y-6">
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Tendencia de CO₂ Evitado</h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Tendencia de CO₂ Evitado</h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={co2Data}>
@@ -342,7 +339,7 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">
+        <h4 className="text-sm font-semibold text-white mb-3">
           Relación: Tiempo Pantalla vs CO₂
         </h4>
         <div className="h-64">
@@ -412,14 +409,14 @@ function ComparisonsTab({
   };
 
   if (loading) {
-    return <div className="text-center py-8 text-gray-500">Cargando comparaciones...</div>;
+    return <div className="text-center py-8 text-slate-500">Cargando comparaciones...</div>;
   }
 
   if (comparisonData.length === 0) {
     return (
       <div className="text-center py-8">
-        <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-        <p className="text-sm text-gray-500">
+        <Calendar className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+        <p className="text-sm text-slate-500">
           Las comparaciones estarán disponibles cuando tengas datos de CO₂ acumulados.
         </p>
       </div>
@@ -431,39 +428,39 @@ function ComparisonsTab({
   return (
     <div className="space-y-6">
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Comparación con otras familias</h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Comparación con otras familias</h4>
         <div className="space-y-3">
           {comparisonData.map((family, index) => (
             <div
               key={index}
-              className={`flex items-center gap-3 ${family.isUser ? 'bg-green-50 border-2 border-green-300' : 'bg-gray-50'} rounded-lg p-3`}
+              className={`flex items-center gap-3 ${family.isUser ? 'bg-emerald-500/10 border-2 border-emerald-400/50' : 'bg-white/[0.03]'} rounded-lg p-3`}
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
                 {index + 1}
               </div>
               <div className="flex-1">
                 <p
-                  className={`text-sm font-medium ${family.isUser ? 'text-green-700' : 'text-gray-900'}`}
+                  className={`text-sm font-medium ${family.isUser ? 'text-green-300' : 'text-white'}`}
                 >
                   {family.name}
                   {family.isUser && ' (Tú)'}
                 </p>
-                <div className="mt-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div className="mt-1 h-2 bg-white/[0.08] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500"
                     style={{ width: `${(family.co2 / maxCO2) * 100}%` }}
                   />
                 </div>
               </div>
-              <p className="text-sm font-semibold text-gray-700">{family.co2.toFixed(2)} kg</p>
+              <p className="text-sm font-semibold text-slate-300">{family.co2.toFixed(2)} kg</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-        <h4 className="text-sm font-semibold text-blue-900 mb-2">Impacto Regional</h4>
-        <p className="text-sm text-blue-700">
+      <div className="bg-blue-500/10 rounded-lg p-4 border border-blue-500/30">
+        <h4 className="text-sm font-semibold text-blue-300 mb-2">Impacto Regional</h4>
+        <p className="text-sm text-blue-300">
           Tu familia está en el top{' '}
           <span className="font-bold">
             {Math.round(

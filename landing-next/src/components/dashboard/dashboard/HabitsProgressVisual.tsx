@@ -26,6 +26,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useContextTheme } from '@/contexts/context-theme';
+import { authenticatedFetch } from '@/lib/api';
 
 // Constants
 const HEATMAP_DAYS = 35;
@@ -149,7 +150,7 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/simulator/habits');
+        const res = await authenticatedFetch('/api/v1/simulator/habits');
         if (!res.ok) return;
         const data = await res.json();
         const list = Array.isArray(data?.habits) ? data.habits : [];
@@ -174,7 +175,7 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [habits]);
 
   const displayHabits = habits ?? fetchedHabits ?? [];

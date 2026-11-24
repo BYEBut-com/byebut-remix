@@ -77,8 +77,8 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
     setError(null);
     try {
       const url = organizationId
-        ? `/api/reports?organization_id=${organizationId}`
-        : '/api/reports';
+        ? `/api/v1/reports?organization_id=${organizationId}`
+        : '/api/v1/reports';
 
       const response = await authenticatedFetch(url);
       if (!response.ok) {
@@ -96,7 +96,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
 
   const handleGenerateReport = async (reportId: string) => {
     try {
-      const response = await authenticatedFetch(`/api/reports/${reportId}/generate`, {
+      const response = await authenticatedFetch(`/api/v1/reports/${reportId}/generate`, {
         method: 'POST',
       });
       if (!response.ok) {
@@ -113,7 +113,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
     if (!confirm('¿Estás seguro de eliminar este reporte?')) return;
 
     try {
-      const response = await authenticatedFetch(`/api/reports/${reportId}`, {
+      const response = await authenticatedFetch(`/api/v1/reports/${reportId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {

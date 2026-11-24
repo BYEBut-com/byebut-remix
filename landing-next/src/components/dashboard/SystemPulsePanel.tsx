@@ -419,10 +419,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
               <ShieldAlert className="w-5 h-5" />
               Aprobaciones pendientes ({approvals.length})
             </h2>
-            <a
-              href="/ide/repairs"
-              className="text-xs text-sky-400 hover:text-sky-300 underline"
-            >
+            <a href="/ide/repairs" className="text-xs text-sky-400 hover:text-sky-300 underline">
               Ver cola completa →
             </a>
           </div>
@@ -553,24 +550,24 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
                     {s.note && <div className="text-amber-400/80">{s.note}</div>}
                   </div>
                   {!readOnly && (
-                  <div className="mt-3 flex gap-2">
-                    {(s.state === 'asleep' || s.state === 'waking') && (
-                      <button
-                        onClick={() => powerAction('ensure', s.service)}
-                        className="text-xs px-2.5 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20"
-                      >
-                        Despertar
-                      </button>
-                    )}
-                    {s.dormible && s.state === 'active' && power.mode === 'on' && (
-                      <button
-                        onClick={() => powerAction('sleep', s.service)}
-                        className="text-xs px-2.5 py-1 rounded bg-slate-700/60 text-slate-300 border border-slate-600 hover:bg-slate-700"
-                      >
-                        Dormir
-                      </button>
-                    )}
-                  </div>
+                    <div className="mt-3 flex gap-2">
+                      {(s.state === 'asleep' || s.state === 'waking') && (
+                        <button
+                          onClick={() => powerAction('ensure', s.service)}
+                          className="text-xs px-2.5 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20"
+                        >
+                          Despertar
+                        </button>
+                      )}
+                      {s.dormible && s.state === 'active' && power.mode === 'on' && (
+                        <button
+                          onClick={() => powerAction('sleep', s.service)}
+                          className="text-xs px-2.5 py-1 rounded bg-slate-700/60 text-slate-300 border border-slate-600 hover:bg-slate-700"
+                        >
+                          Dormir
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               );

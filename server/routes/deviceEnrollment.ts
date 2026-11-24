@@ -227,7 +227,10 @@ router.post(
     const enrollmentToken = `enroll_${crypto.randomBytes(32).toString('hex')}`;
     const manualCode = generateManualCode();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const qrPayload = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/enroll?token=${encodeURIComponent(enrollmentToken)}`;
+    // El QR codifica /enroll?code=<manual_code>: el padre lo muestra en su
+    // pantalla, el hijo lo escanea con el celu y la página /enroll muestra
+    // el código de 6 dígitos en grande para tipearlo en el agente.
+    const qrPayload = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/enroll?code=${encodeURIComponent(manualCode)}`;
     // QR generado localmente (paquete `qrcode`) — antes se delegaba a
     // api.qrserver.com, que recibe el enrollment_token en la URL (fuga a
     // terceros) y depende de un servicio externo.

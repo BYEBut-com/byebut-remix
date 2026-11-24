@@ -3,6 +3,8 @@
 import { useAuthStore } from '@/contexts/auth-store';
 import Link from 'next/link';
 import UnifiedMonitoringDashboard from '@/components/dashboard/UnifiedMonitoringDashboard';
+import AnalyticsReports from '@/components/dashboard/dashboard/AnalyticsReports';
+import AIInsightsPanel from '@/components/dashboard/dashboard/AIInsightsPanel';
 
 export default function MonitoringPage() {
   const { user, isAuthenticated } = useAuthStore();
@@ -48,6 +50,10 @@ export default function MonitoringPage() {
   return (
     <div className="min-h-screen bg-[#0B0F19]">
       <UnifiedMonitoringDashboard />
+      <div className="max-w-7xl mx-auto px-6 pb-16 space-y-8">
+        <AnalyticsReports />
+        <AIInsightsPanel contextType="monitoring" />
+      </div>
     </div>
   );
 }

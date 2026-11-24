@@ -22,6 +22,7 @@ import { CarbonChart } from '@/components/dashboard/carbon/CarbonChart';
 import { ActivityBreakdown } from '@/components/dashboard/carbon/ActivityBreakdown';
 import { DeviceBreakdown } from '@/components/dashboard/carbon/DeviceBreakdown';
 import { RecommendationsSection } from '@/components/dashboard/carbon/RecommendationsSection';
+import CO2TrackingPanel from '@/components/dashboard/dashboard/CO2TrackingPanel';
 import {
   Select,
   SelectContent,
@@ -156,6 +157,9 @@ function CarbonDashboardContent() {
 
       {/* Recommendations */}
       <RecommendationsSection stats={stats} isLoading={isLoading} />
+
+      {/* CO₂ Tracking Panel (tendencias, equivalencias, comparaciones) */}
+      <CO2TrackingPanel />
 
       {/* Info Box */}
       <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">

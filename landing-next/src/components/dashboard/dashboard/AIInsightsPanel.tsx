@@ -59,14 +59,14 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
         ];
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6">
+    <div className="bg-[#151B2E] rounded-xl border border-white/[0.08] p-6">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg">
           <Sparkles className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-gray-900">AI Insights</h3>
-          <p className="text-sm text-gray-600">Preguntas sobre bienestar digital</p>
+          <h3 className="text-xl font-bold text-white">AI Insights</h3>
+          <p className="text-sm text-slate-400">Preguntas sobre bienestar digital</p>
         </div>
       </div>
 
@@ -77,7 +77,7 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Escribe tu pregunta..."
-            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="flex-1 px-4 py-3 border border-white/[0.12] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             disabled={loading}
           />
           <button
@@ -92,21 +92,21 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
       </form>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-          <p className="text-sm text-red-800">{error}</p>
+        <div className="mb-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-red-400 mt-0.5 flex-shrink-0" />
+          <p className="text-sm text-red-300">{error}</p>
         </div>
       )}
 
       {!response && !loading && !error && (
         <div className="mb-6">
-          <p className="text-sm text-gray-600 mb-3">Preguntas sugeridas:</p>
+          <p className="text-sm text-slate-400 mb-3">Preguntas sugeridas:</p>
           <div className="flex flex-wrap gap-2">
             {exampleQueries.map((example, index) => (
               <button
                 key={index}
                 onClick={() => setQuery(example)}
-                className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm text-gray-700 transition-colors"
+                className="px-3 py-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-lg text-sm text-slate-300 transition-colors"
               >
                 {example}
               </button>
@@ -117,27 +117,27 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
 
       {response && (
         <div className="space-y-4">
-          <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg">
-            <h4 className="font-semibold text-gray-900 mb-2">Contexto Relevante</h4>
-            <p className="text-sm text-gray-700">{response.context}</p>
+          <div className="p-4 bg-gradient-to-r from-blue-500/10 to-indigo-500/10 rounded-lg">
+            <h4 className="font-semibold text-white mb-2">Contexto Relevante</h4>
+            <p className="text-sm text-slate-300">{response.context}</p>
           </div>
 
           <div>
-            <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <h4 className="font-semibold text-white mb-3 flex items-center gap-2">
               <FileText className="w-5 h-5" />
               Documentos Relevantes
             </h4>
             <div className="space-y-3">
               {response.documents.map((doc, index) => (
-                <div key={index} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div key={index} className="p-4 bg-white/[0.03] rounded-lg border border-white/[0.06]">
                   <div className="flex items-start justify-between mb-2">
-                    <h5 className="font-medium text-gray-900">{doc.title}</h5>
-                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                    <h5 className="font-medium text-white">{doc.title}</h5>
+                    <span className="text-xs bg-blue-500/15 text-blue-300 px-2 py-1 rounded-full">
                       {(doc.relevance_score * 100).toFixed(0)}% relevante
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600 mb-2">{doc.content}</p>
-                  <span className="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded">
+                  <p className="text-sm text-slate-400 mb-2">{doc.content}</p>
+                  <span className="text-xs text-slate-500 bg-white/[0.08] px-2 py-1 rounded">
                     {doc.category}
                   </span>
                 </div>
@@ -145,12 +145,12 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
             </div>
           </div>
 
-          <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
-            <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-green-600" />
+          <div className="p-4 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 rounded-lg border border-emerald-500/30">
+            <h4 className="font-semibold text-white mb-2 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-emerald-400" />
               Insights
             </h4>
-            <p className="text-sm text-gray-700">{response.insights}</p>
+            <p className="text-sm text-slate-300">{response.insights}</p>
           </div>
         </div>
       )}

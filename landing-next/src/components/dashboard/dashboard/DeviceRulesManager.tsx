@@ -24,6 +24,7 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 const RULE_TYPES = [
   { id: 'screen_time_limit', label: 'Límite de Tiempo', icon: Clock, color: 'blue' },
@@ -32,6 +33,15 @@ const RULE_TYPES = [
   { id: 'time_based_restriction', label: 'Restricción Horaria', icon: Clock, color: 'orange' },
   { id: 'content_filtering', label: 'Filtro de Contenido', icon: AlertTriangle, color: 'yellow' },
 ] as const;
+
+const RULE_COLOR_STYLES: Record<string, { bg: string; text: string }> = {
+  blue: { bg: 'bg-blue-500/15', text: 'text-blue-400' },
+  red: { bg: 'bg-red-500/15', text: 'text-red-400' },
+  purple: { bg: 'bg-purple-500/15', text: 'text-purple-400' },
+  orange: { bg: 'bg-orange-500/15', text: 'text-orange-400' },
+  yellow: { bg: 'bg-amber-500/15', text: 'text-amber-400' },
+  gray: { bg: 'bg-white/[0.08]', text: 'text-slate-400' },
+};
 
 interface DeviceRule {
   id: string;
@@ -50,27 +60,55 @@ interface DeviceRule {
   is_enforced: boolean;
 }
 
-export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) {
+interface DeviceOption {
+  device_id: string;
+  device_name?: string;
+}
+
+export default function DeviceRulesManager({ deviceId: initialDeviceId }: { deviceId?: string }) {
   const [rules, setRules] = useState<DeviceRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedRule, setExpandedRule] = useState<string | null>(null);
+  const [devices, setDevices] = useState<DeviceOption[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(initialDeviceId);
+
+  // Sin deviceId: cargar dispositivos del usuario para elegir
+  useEffect(() => {
+    if (initialDeviceId) return;
+    (async () => {
+      try {
+        const res = await authenticatedFetch('/api/v1/devices/list?limit=50');
+        if (res.ok) {
+          const json = await res.json();
+          const list: DeviceOption[] = json?.devices ?? json?.data ?? [];
+          setDevices(list);
+          if (list.length > 0) setSelectedDeviceId(list[0].device_id);
+        }
+      } catch {
+        setError('No se pudieron cargar los dispositivos');
+      } finally {
+        if (!initialDeviceId) setLoading(false);
+      }
+    })();
+     
+  }, []);
 
   // Load rules from backend
   useEffect(() => {
-    if (deviceId) {
+    if (selectedDeviceId) {
       loadRules();
-    } else {
+    } else if (!initialDeviceId && devices.length === 0) {
       setLoading(false);
-      setError('No device ID provided');
     }
-  }, [deviceId]);
+     
+  }, [selectedDeviceId]);
 
   const loadRules = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/device-rules/${deviceId}`);
+      const response = await authenticatedFetch(`/api/v1/device-rules/${selectedDeviceId}`);
       if (!response.ok) {
         throw new Error('Failed to load device rules');
       }
@@ -87,7 +125,7 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
   const handleToggleActive = async (ruleId: string, currentState: boolean) => {
     const endpoint = currentState ? 'deactivate' : 'activate';
     try {
-      const response = await fetch(`/api/device-rules/${ruleId}/${endpoint}`, {
+      const response = await authenticatedFetch(`/api/v1/device-rules/${ruleId}/${endpoint}`, {
         method: 'POST',
       });
       if (!response.ok) {
@@ -104,7 +142,7 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
     if (!confirm('¿Estás seguro de eliminar esta regla?')) return;
 
     try {
-      const response = await fetch(`/api/device-rules/${ruleId}`, {
+      const response = await authenticatedFetch(`/api/v1/device-rules/${ruleId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
@@ -126,36 +164,52 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
+      <div className="bg-gradient-to-r from-blue-600/80 to-indigo-600/80 p-6 text-white border-b border-white/[0.08]">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <Settings className="w-5 h-5" />
             Reglas de Dispositivo
           </h3>
-          <button className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+          <button className="bg-white/10 hover:bg-white/20 rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Nueva Regla
           </button>
         </div>
       </div>
 
+      {!initialDeviceId && devices.length > 0 && (
+        <div className="px-6 pt-4">
+          <select
+            value={selectedDeviceId ?? ''}
+            onChange={(e) => setSelectedDeviceId(e.target.value)}
+            className="w-full bg-[#0F1422] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-slate-200"
+          >
+            {devices.map((d) => (
+              <option key={d.device_id} value={d.device_id}>
+                {d.device_name ?? d.device_id}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="p-6 space-y-3">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+            <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
           </div>
         ) : error ? (
-          <div className="text-center py-8 text-red-500">
+          <div className="text-center py-8 text-red-400">
             <AlertCircle className="w-12 h-12 mx-auto mb-3" />
             <p>Error: {error}</p>
-            <button onClick={loadRules} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
+            <button onClick={loadRules} className="mt-3 text-sm text-blue-400 hover:text-blue-300">
               Reintentar
             </button>
           </div>
         ) : rules.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Settings className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="text-center py-8 text-slate-500">
+            <Settings className="w-12 h-12 mx-auto mb-3 text-slate-600" />
             <p>No hay reglas configuradas</p>
           </div>
         ) : (
@@ -198,54 +252,54 @@ function RuleCard({
 
   return (
     <div
-      className={`border rounded-xl overflow-hidden transition-all ${rule.is_active ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}
+      className={`border rounded-xl overflow-hidden transition-all ${rule.is_active ? 'border-white/[0.08]' : 'border-white/[0.05] opacity-60'}`}
     >
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}
+              className={`w-10 h-10 rounded-lg ${RULE_COLOR_STYLES[color]?.bg ?? RULE_COLOR_STYLES.gray.bg} flex items-center justify-center`}
             >
-              <Icon className={`w-5 h-5 text-${color}-600`} />
+              <Icon className={`w-5 h-5 ${RULE_COLOR_STYLES[color]?.text ?? RULE_COLOR_STYLES.gray.text}`} />
             </div>
             <div>
-              <h4 className="font-semibold text-gray-900">
+              <h4 className="font-semibold text-white">
                 {RULE_TYPES.find((t) => t.id === rule.rule_type)?.label}
               </h4>
-              <p className="text-xs text-gray-500">Prioridad: {rule.priority}</p>
+              <p className="text-xs text-slate-500">Prioridad: {rule.priority}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={onToggleActive}
-              className={`p-2 rounded-lg ${rule.is_active ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-2 rounded-lg ${rule.is_active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/[0.08] text-slate-400'}`}
             >
               {rule.is_active ? '✓' : '○'}
             </button>
-            <button onClick={onEdit} className="p-2 bg-blue-100 text-blue-600 rounded-lg">
+            <button onClick={onEdit} className="p-2 bg-blue-500/15 text-blue-400 rounded-lg">
               <Edit className="w-4 h-4" />
             </button>
-            <button onClick={onDelete} className="p-2 bg-red-100 text-red-600 rounded-lg">
+            <button onClick={onDelete} className="p-2 bg-red-500/15 text-red-400 rounded-lg">
               <Trash2 className="w-4 h-4" />
             </button>
-            <button onClick={onToggle} className="p-2 bg-gray-100 text-gray-600 rounded-lg">
+            <button onClick={onToggle} className="p-2 bg-white/[0.08] text-slate-400 rounded-lg">
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
         {isExpanded && (
-          <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
+          <div className="mt-4 pt-4 border-t border-white/[0.05] space-y-2">
             <div className="text-sm">
-              <span className="font-medium text-gray-700">Configuración:</span>
-              <pre className="mt-1 bg-gray-50 p-2 rounded text-xs overflow-auto">
+              <span className="font-medium text-slate-300">Configuración:</span>
+              <pre className="mt-1 bg-white/[0.04] p-2 rounded text-xs overflow-auto">
                 {JSON.stringify(rule.rule_config, null, 2)}
               </pre>
             </div>
             <div className="text-sm">
-              <span className="font-medium text-gray-700">Horario:</span>
-              <p className="text-gray-600">
+              <span className="font-medium text-slate-300">Horario:</span>
+              <p className="text-slate-400">
                 {rule.schedule.days_of_week?.join(', ')} | {rule.schedule.start_time} -{' '}
                 {rule.schedule.end_time}
               </p>

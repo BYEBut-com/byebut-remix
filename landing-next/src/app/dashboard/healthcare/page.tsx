@@ -16,6 +16,7 @@ import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator'
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 import { useDashboardData } from '@/hooks/dashboard/useDashboardData';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
+import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
 
 interface HealthcareMetrics {
   patientWellbeing: {
@@ -146,6 +147,8 @@ export default function HealthcareDashboard() {
           />
         </div>
       )}
+
+      <VerticalSpecificsPanel vertical="healthcare" />
     </div>
   );
 }

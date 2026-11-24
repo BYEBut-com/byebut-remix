@@ -18,6 +18,15 @@ async function createApp() {
   const { default: subagentsRouter } = await import('./subagents.js');
   const app = express();
   app.use(express.json());
+  // El router exige admin en mutaciones (requireAdmin lee req.user,
+  // que en producción puebla authenticateUser). Inyectamos admin acá.
+  app.use((req, _res, next) => {
+    (req as express.Request & { user?: unknown }).user = {
+      id: 'test-admin',
+      app_metadata: { role: 'admin' },
+    };
+    next();
+  });
   app.use('/api/v1/subagents', subagentsRouter);
   return app;
 }
@@ -131,6 +140,26 @@ describe('Subagents proxy contract', () => {
       expect(mocks.request).toHaveBeenCalledOnce();
     }
   );
+
+  it('rejects mutations from non-admin users with 403', async () => {
+    vi.resetModules();
+    const { default: subagentsRouter } = await import('./subagents.js');
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+      (req as express.Request & { user?: unknown }).user = {
+        id: 'test-user',
+        app_metadata: { role: 'user' },
+      };
+      next();
+    });
+    app.use('/api/v1/subagents', subagentsRouter);
+
+    const res = await request(app).post('/api/v1/subagents/execute').send({});
+
+    expect(res.status).toBe(403);
+    expect(mocks.request).not.toHaveBeenCalled();
+  });
 
   it('reports sidecar transport failures as 502 instead of an internal server error', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

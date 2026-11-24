@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Building2, RefreshCw, ArrowRight } from 'lucide-react';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
+import EnterpriseDashboardPanel from '@/components/dashboard/dashboard/EnterpriseDashboard';
+import ESGDashboardPanel from '@/components/dashboard/dashboard/ESGDashboard';
+import DataAnalyticsDashboardPanel from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
+import OrganizationSynchronyPanel from '@/components/dashboard/dashboard/OrganizationSynchronyPanel';
 
 interface Organization {
   id: string;
@@ -139,6 +143,17 @@ export default function EnterpriseDashboard() {
           <p className="mt-4 text-xs text-slate-500">
             Las métricas de bienestar, burnout y ESG se habilitan por organización.
           </p>
+        </div>
+      )}
+
+      {state === 'ready' && organizations.length > 0 && (
+        <div className="space-y-8">
+          <EnterpriseDashboardPanel organizationId={organizations[0]?.id} />
+          <DataAnalyticsDashboardPanel organizationId={organizations[0]?.id} />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <ESGDashboardPanel organizationId={organizations[0]?.id} />
+            <OrganizationSynchronyPanel />
+          </div>
         </div>
       )}
     </div>

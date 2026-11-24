@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { COLORS } from '@/lib/design-system-v2';
 import Image from 'next/image';
 import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
+import { CommandHub } from '@/components/dashboard/CommandHub';
+import { ClientVerticals } from '@/components/dashboard/ClientVerticals';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
@@ -291,6 +293,7 @@ export default async function DashboardPage() {
   // ── Smart routing by account type ────────────────────────────────────────
   // The layout already verified the session. We re-read the user here to
   // derive the account_type for routing without prop drilling through the layout.
+  let userAccountType: string | undefined;
   try {
     const cookieStore = await cookies();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -322,6 +325,7 @@ export default async function DashboardPage() {
         };
 
         const accountType = user.user_metadata?.account_type as string | undefined;
+        userAccountType = accountType;
         const targetRoute = accountType ? accountTypeRoutes[accountType] : undefined;
 
         if (targetRoute) {
@@ -371,6 +375,12 @@ export default async function DashboardPage() {
       >
         <StatsGrid />
       </Suspense>
+
+      {/* Command Hub — herramientas personales */}
+      <CommandHub />
+
+      {/* Verticales B2B — bloque separado, no mezclar con lo personal */}
+      <ClientVerticals currentAccountType={userAccountType} />
 
       {/* Main Content Grid */}
       <div className="grid gap-6 lg:grid-cols-3">

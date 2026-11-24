@@ -7,8 +7,20 @@
 
 import { Router, Request, Response } from 'express';
 import logger from '../services/logger.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const router = Router();
+
+// Controles de agentes = internos (IDE / Control Center). Los GETs quedan
+// autenticados porque el Pulso del sistema los consume read-only; toda
+// mutación (POST/PUT/DELETE — execute, decisions, power, dataset, tasks)
+// exige rol admin/owner verificado server-side.
+router.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  return requireAdmin(req, res, next);
+});
 
 const RUST_AUTONOMOUS_SIDECAR_URL =
   process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';

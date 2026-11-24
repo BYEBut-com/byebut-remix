@@ -36,7 +36,7 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
 
       try {
         const response = await authenticatedFetch(
-          `/api/dashboard-analytics/${organizationId}/summary`
+          `/api/v1/dashboard-analytics/${organizationId}/summary`
         );
         if (!response.ok) throw new Error('No se pudieron cargar las métricas');
 

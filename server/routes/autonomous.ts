@@ -18,6 +18,7 @@ import { autonomousBridge } from '../services/autonomousBridge.js';
 import { autonomousAgent } from '../services/autonomousAgent.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 export const autonomousRouter = Router();
 
@@ -37,6 +38,15 @@ const requireAuth = (req: Request, res: Response, next: Function) => {
 };
 
 autonomousRouter.use(requireAuth);
+
+// Ejecución de agentes = interno (IDE / Control Center). Los GETs quedan
+// autenticados; toda mutación exige rol admin/owner server-side.
+autonomousRouter.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  return requireAdmin(req, res, next);
+});
 
 // ============================================================================
 // ENDPOINTS

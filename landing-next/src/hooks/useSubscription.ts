@@ -73,6 +73,21 @@ export function useSubscription() {
           return;
         }
 
+        // Admin bypass: roles admin/super_admin ven todos los módulos sin
+        // paywall (mismo criterio que isInternalIDEUser en lib/ide-access.ts).
+        const role = user.app_metadata?.role;
+        if (role === 'admin' || role === 'super_admin') {
+          if (!cancelled) {
+            setSubscription({
+              hasActiveSubscription: true,
+              plan: 'admin',
+              status: 'active',
+              expiresAt: null,
+            });
+          }
+          return;
+        }
+
         const meta = user.user_metadata?.subscription as
           | {
               status?: string;

@@ -23,6 +23,7 @@ import {
 } from './editorPreferences';
 import type { IDEEditorPreferences } from './editorPreferences';
 import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
+import { Avatar3D } from '@/components/avatar3d/Avatar3D';
 // IDE Excellence Components
 import { InlineHints } from './InlineHints';
 import { CommandSuggestions } from './TerminalCommandPrediction';
@@ -5386,6 +5387,10 @@ export function IDEDashboard() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      {/* Espíritu del repo: avatar 3D consciente del estado del código.
+          Flota por toda la pantalla (portal a body), arrastrable. */}
+      <Avatar3D soul="code" storageKey="byebut:avatar3d:code-pos" />
     </div>
   );
 }

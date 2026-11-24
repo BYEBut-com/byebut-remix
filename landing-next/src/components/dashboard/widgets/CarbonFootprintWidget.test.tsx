@@ -39,7 +39,7 @@ describe('CarbonFootprintWidget', () => {
       headers: { Authorization: 'Bearer session-token' },
     };
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.example.test/api/dashboard/config/stats?account_id=account-1',
+      'https://api.example.test/api/v1/dashboard/stats',
       requestOptions
     );
 

@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import DevicesListClient from '@/components/dashboard/DevicesList';
-import { Download, Link2, Tv } from 'lucide-react';
+import { Download, Link2, Tv, Settings2 } from 'lucide-react';
 import { DeviceEnrollmentWizard } from '@/components/dashboard/dashboard/DeviceEnrollmentWizard';
 import SmartTvControlPanel from '@/components/dashboard/dashboard/SmartTvControlPanel';
+import DeviceRulesManager from '@/components/dashboard/dashboard/DeviceRulesManager';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 
 export default function DevicesPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [showTvPanel, setShowTvPanel] = useState(false);
+  const [showRules, setShowRules] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -60,6 +62,17 @@ export default function DevicesPage() {
             {showTvPanel ? 'Ocultar Smart TVs' : 'Smart TVs'}
           </button>
           <button
+            onClick={() => setShowRules((v) => !v)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors whitespace-nowrap ${
+              showRules
+                ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                : 'bg-[#151B2E] hover:bg-white/[0.06] border border-white/[0.08] text-slate-200'
+            }`}
+          >
+            <Settings2 className="w-4 h-4" />
+            {showRules ? 'Ocultar reglas' : 'Reglas'}
+          </button>
+          <button
             onClick={() => (window.location.href = '/api/download/agent/windows')}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors shadow-sm whitespace-nowrap"
           >
@@ -93,6 +106,8 @@ export default function DevicesPage() {
           <SmartTvControlPanel />
         </div>
       )}
+
+      {showRules && <DeviceRulesManager />}
     </div>
   );
 }

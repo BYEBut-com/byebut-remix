@@ -13,7 +13,7 @@
 export * from './admin';
 export * from './auth';
 export * from './brand';
-export * from './dashboard';
+// export * from './dashboard'; // barrel movido a _attic/dashboard-components (2026-… código muerto rescatado a páginas)
 export * from './onboarding';
 export * from './payment';
 export * from './privacy';

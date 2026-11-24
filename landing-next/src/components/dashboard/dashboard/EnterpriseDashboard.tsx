@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { useOrganization } from '../../../hooks/useOrganization';
-import { type Organization } from '../../../lib/api';
+import { authenticatedFetch, type Organization } from '../../../lib/api';
 
 export default function EnterpriseDashboard({ organizationId }: { organizationId?: string }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'members' | 'billing' | 'branding'>(
@@ -46,7 +46,7 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
   }, [organizations, selectedOrgId]);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] overflow-hidden">
       <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 text-white">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold flex items-center gap-2">
@@ -60,7 +60,7 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
         </div>
       </div>
 
-      <div className="border-b border-gray-200">
+      <div className="border-b border-white/[0.08]">
         <div className="flex">
           {[
             { id: 'overview', label: 'Resumen', icon: BarChart3 },
@@ -73,8 +73,8 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-slate-800 border-b-2 border-slate-800 bg-slate-50'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'text-slate-300 border-b-2 border-slate-800 bg-slate-50'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'
               }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -87,7 +87,7 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
       <div className="p-6">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+            <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
           </div>
         ) : error ? (
           <div className="text-center py-8 text-red-500">
@@ -114,31 +114,31 @@ function OverviewTab({ organizations }: { organizations: Organization[] }) {
         <div key={org.id} className="border rounded-xl p-4">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h4 className="font-semibold text-gray-900">{org.name}</h4>
-              <p className="text-sm text-gray-500">{org.slug}</p>
+              <h4 className="font-semibold text-white">{org.name}</h4>
+              <p className="text-sm text-slate-500">{org.slug}</p>
             </div>
             <span
               className={`text-xs px-2 py-0.5 rounded-full ${
                 org.subscription_status === 'active'
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-yellow-100 text-yellow-700'
+                  ? 'bg-emerald-500/15 text-green-300'
+                  : 'bg-amber-500/15 text-yellow-300'
               }`}
             >
               {org.subscription_status}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{org.total_members}</div>
-              <div className="text-xs text-gray-500">Miembros</div>
+            <div className="text-center p-3 bg-white/[0.03] rounded-lg">
+              <div className="text-2xl font-bold text-white">{org.total_members}</div>
+              <div className="text-xs text-slate-500">Miembros</div>
             </div>
-            <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{org.active_users_30d}</div>
-              <div className="text-xs text-gray-500">Activos 30d</div>
+            <div className="text-center p-3 bg-white/[0.03] rounded-lg">
+              <div className="text-2xl font-bold text-white">{org.active_users_30d}</div>
+              <div className="text-xs text-slate-500">Activos 30d</div>
             </div>
-            <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900 capitalize">{org.plan_type}</div>
-              <div className="text-xs text-gray-500">Plan</div>
+            <div className="text-center p-3 bg-white/[0.03] rounded-lg">
+              <div className="text-2xl font-bold text-white capitalize">{org.plan_type}</div>
+              <div className="text-xs text-slate-500">Plan</div>
             </div>
           </div>
         </div>
@@ -164,7 +164,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/organizations/${orgId}/members`);
+      const response = await authenticatedFetch(`/api/v1/organizations/${orgId}/members`);
       if (!response.ok) {
         throw new Error('Failed to load members');
       }
@@ -181,7 +181,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
     if (!confirm('¿Estás seguro de eliminar este miembro?')) return;
 
     try {
-      const response = await fetch(`/api/organizations/${orgId}/members/${userId}`, {
+      const response = await authenticatedFetch(`/api/v1/organizations/${orgId}/members/${userId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
@@ -197,7 +197,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
       </div>
     );
   }
@@ -207,7 +207,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
       <div className="text-center py-8 text-red-500">
         <AlertCircle className="w-12 h-12 mx-auto mb-3" />
         <p>Error: {error}</p>
-        <button onClick={loadMembers} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
+        <button onClick={loadMembers} className="mt-3 text-sm text-blue-400 hover:text-blue-300">
           Reintentar
         </button>
       </div>
@@ -217,7 +217,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-gray-900">Miembros de la Organización</h4>
+        <h4 className="font-semibold text-white">Miembros de la Organización</h4>
         <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
           <Plus className="w-4 h-4" />
           Invitar Miembro
@@ -225,8 +225,8 @@ function MembersTab({ orgId }: { orgId: string | null }) {
       </div>
 
       {members.length === 0 ? (
-        <div className="text-center py-8 text-gray-500">
-          <Users className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+        <div className="text-center py-8 text-slate-500">
+          <Users className="w-12 h-12 mx-auto mb-3 text-slate-400" />
           <p>No hay miembros en la organización</p>
         </div>
       ) : (
@@ -237,22 +237,22 @@ function MembersTab({ orgId }: { orgId: string | null }) {
               className="border rounded-xl p-4 flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                  <Users className="w-5 h-5 text-gray-600" />
+                <div className="w-10 h-10 rounded-full bg-white/[0.08] flex items-center justify-center">
+                  <Users className="w-5 h-5 text-slate-400" />
                 </div>
                 <div>
-                  <h5 className="font-medium text-gray-900">{member.name || 'Usuario'}</h5>
-                  <p className="text-sm text-gray-500">{member.email}</p>
+                  <h5 className="font-medium text-white">{member.name || 'Usuario'}</h5>
+                  <p className="text-sm text-slate-500">{member.email}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full ${
                     member.role === 'owner'
-                      ? 'bg-purple-100 text-purple-700'
+                      ? 'bg-purple-500/15 text-purple-300'
                       : member.role === 'admin'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-700'
+                        ? 'bg-blue-500/15 text-blue-300'
+                        : 'bg-white/[0.08] text-slate-300'
                   }`}
                 >
                   {member.role === 'owner' && <Crown className="w-3 h-3 inline mr-1" />}
@@ -261,10 +261,10 @@ function MembersTab({ orgId }: { orgId: string | null }) {
                 {member.role !== 'owner' && (
                   <button
                     onClick={() => handleRemoveMember(member.id)}
-                    className="p-2 hover:bg-red-100 rounded-lg"
+                    className="p-2 hover:bg-red-500/15 rounded-lg"
                     title="Eliminar miembro"
                   >
-                    <UserMinus className="w-4 h-4 text-gray-600" />
+                    <UserMinus className="w-4 h-4 text-slate-400" />
                   </button>
                 )}
               </div>
@@ -293,7 +293,7 @@ function BillingTab({ orgId }: { orgId: string | null }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/organizations/${orgId}/billing`);
+      const response = await authenticatedFetch(`/api/v1/organizations/${orgId}/billing`);
       if (!response.ok) {
         throw new Error('Failed to load billing info');
       }
@@ -309,7 +309,7 @@ function BillingTab({ orgId }: { orgId: string | null }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
       </div>
     );
   }
@@ -321,7 +321,7 @@ function BillingTab({ orgId }: { orgId: string | null }) {
         <p>Error: {error}</p>
         <button
           onClick={loadBillingInfo}
-          className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+          className="mt-3 text-sm text-blue-400 hover:text-blue-300"
         >
           Reintentar
         </button>
@@ -332,7 +332,7 @@ function BillingTab({ orgId }: { orgId: string | null }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-gray-900">Información de Facturación</h4>
+        <h4 className="font-semibold text-white">Información de Facturación</h4>
         <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
           <Edit className="w-4 h-4" />
           Actualizar
@@ -342,21 +342,21 @@ function BillingTab({ orgId }: { orgId: string | null }) {
       {billingInfo ? (
         <div className="space-y-4">
           <div className="border rounded-xl p-4">
-            <h5 className="font-medium text-gray-900 mb-3">Plan Actual</h5>
+            <h5 className="font-medium text-white mb-3">Plan Actual</h5>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-lg font-bold text-gray-900 capitalize">
+                <p className="text-lg font-bold text-white capitalize">
                   {billingInfo.plan_type || 'Free'}
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-slate-500">
                   {billingInfo.subscription_status || 'active'}
                 </p>
               </div>
               <span
                 className={`text-xs px-2 py-0.5 rounded-full ${
                   billingInfo.subscription_status === 'active'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-yellow-100 text-yellow-700'
+                    ? 'bg-emerald-500/15 text-green-300'
+                    : 'bg-amber-500/15 text-yellow-300'
                 }`}
               >
                 {billingInfo.subscription_status || 'Active'}
@@ -365,14 +365,14 @@ function BillingTab({ orgId }: { orgId: string | null }) {
           </div>
 
           <div className="border rounded-xl p-4">
-            <h5 className="font-medium text-gray-900 mb-3">Método de Pago</h5>
+            <h5 className="font-medium text-white mb-3">Método de Pago</h5>
             <div className="flex items-center gap-3">
-              <CreditCard className="w-8 h-8 text-gray-400" />
+              <CreditCard className="w-8 h-8 text-slate-500" />
               <div>
-                <p className="text-sm font-medium text-gray-900">
+                <p className="text-sm font-medium text-white">
                   **** **** **** {billingInfo.last4 || '****'}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-slate-500">
                   Expira: {billingInfo.expiry_date || 'MM/YY'}
                 </p>
               </div>
@@ -380,20 +380,20 @@ function BillingTab({ orgId }: { orgId: string | null }) {
           </div>
 
           <div className="border rounded-xl p-4">
-            <h5 className="font-medium text-gray-900 mb-3">Historial de Pagos</h5>
+            <h5 className="font-medium text-white mb-3">Historial de Pagos</h5>
             <div className="space-y-2">
               {(billingInfo.payments || []).map((payment: any) => (
                 <div key={payment.id} className="flex items-center justify-between text-sm">
                   <div>
-                    <p className="font-medium text-gray-900">{payment.description}</p>
-                    <p className="text-xs text-gray-500">{payment.date}</p>
+                    <p className="font-medium text-white">{payment.description}</p>
+                    <p className="text-xs text-slate-500">{payment.date}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-gray-900">${payment.amount}</span>
+                    <span className="font-medium text-white">${payment.amount}</span>
                     {payment.status === 'paid' ? (
-                      <Check className="w-4 h-4 text-green-600" />
+                      <Check className="w-4 h-4 text-green-400" />
                     ) : (
-                      <X className="w-4 h-4 text-red-600" />
+                      <X className="w-4 h-4 text-red-400" />
                     )}
                   </div>
                 </div>
@@ -402,8 +402,8 @@ function BillingTab({ orgId }: { orgId: string | null }) {
           </div>
         </div>
       ) : (
-        <div className="text-center py-8 text-gray-500">
-          <CreditCard className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+        <div className="text-center py-8 text-slate-500">
+          <CreditCard className="w-12 h-12 mx-auto mb-3 text-slate-400" />
           <p>No hay información de facturación disponible</p>
         </div>
       )}
@@ -424,7 +424,7 @@ function BrandingTab() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/white-label');
+      const response = await authenticatedFetch('/api/v1/white-label/config');
       if (!response.ok) {
         throw new Error('Failed to load branding');
       }
@@ -439,7 +439,7 @@ function BrandingTab() {
 
   const handleSaveBranding = async () => {
     try {
-      const response = await fetch('/api/white-label', {
+      const response = await authenticatedFetch('/api/v1/white-label/config', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(branding),
@@ -457,7 +457,7 @@ function BrandingTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
       </div>
     );
   }
@@ -467,7 +467,7 @@ function BrandingTab() {
       <div className="text-center py-8 text-red-500">
         <AlertCircle className="w-12 h-12 mx-auto mb-3" />
         <p>Error: {error}</p>
-        <button onClick={loadBranding} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
+        <button onClick={loadBranding} className="mt-3 text-sm text-blue-400 hover:text-blue-300">
           Reintentar
         </button>
       </div>
@@ -477,7 +477,7 @@ function BrandingTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-gray-900">Configuración de Branding White-Label</h4>
+        <h4 className="font-semibold text-white">Configuración de Branding White-Label</h4>
         <button
           onClick={handleSaveBranding}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
@@ -489,10 +489,10 @@ function BrandingTab() {
 
       <div className="space-y-4">
         <div className="border rounded-xl p-4">
-          <h5 className="font-medium text-gray-900 mb-3">Identidad Visual</h5>
+          <h5 className="font-medium text-white mb-3">Identidad Visual</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-300 mb-1">
                 Nombre de la Marca
               </label>
               <input
@@ -504,7 +504,7 @@ function BrandingTab() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Color Primario</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">Color Primario</label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
@@ -521,7 +521,7 @@ function BrandingTab() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Logo URL</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">Logo URL</label>
               <input
                 type="url"
                 value={branding?.logo_url || ''}
@@ -534,10 +534,10 @@ function BrandingTab() {
         </div>
 
         <div className="border rounded-xl p-4">
-          <h5 className="font-medium text-gray-900 mb-3">Dominio Personalizado</h5>
+          <h5 className="font-medium text-white mb-3">Dominio Personalizado</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Dominio</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">Dominio</label>
               <input
                 type="text"
                 value={branding?.custom_domain || ''}
@@ -546,7 +546,7 @@ function BrandingTab() {
                 placeholder="app.tuempresa.com"
               />
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
               <Globe className="w-4 h-4" />
               <span>Requiere configuración DNS adicional</span>
             </div>
@@ -554,10 +554,10 @@ function BrandingTab() {
         </div>
 
         <div className="border rounded-xl p-4">
-          <h5 className="font-medium text-gray-900 mb-3">Email Personalizado</h5>
+          <h5 className="font-medium text-white mb-3">Email Personalizado</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email Sender</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">Email Sender</label>
               <input
                 type="email"
                 value={branding?.email_sender || ''}
@@ -566,8 +566,8 @@ function BrandingTab() {
                 placeholder="noreply@tuempresa.com"
               />
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <Check className="w-4 h-4 text-green-600" />
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <Check className="w-4 h-4 text-green-400" />
               <span>Requiere verificación de dominio</span>
             </div>
           </div>

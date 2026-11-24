@@ -7,8 +7,19 @@
 
 import * as express from 'express';
 import axios, { AxiosError } from 'axios';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const router = express.Router();
+
+// Controles de agentes = internos (IDE / Control Center). Los GETs quedan
+// autenticados porque el Pulso del sistema los consume read-only; toda
+// mutación (POST/PUT/DELETE) exige rol admin/owner verificado server-side.
+router.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  return requireAdmin(req, res, next);
+});
 
 const normalizeSidecarUrl = (value?: string): string | undefined => {
   if (!value || !value.trim()) return undefined;

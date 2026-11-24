@@ -73,6 +73,9 @@ import permissionRequestsRoutes from './permissionRequests.js';
 import specialModesRoutes from './specialModes.js';
 import familyCalendarRoutes from './familyCalendar.js';
 import familyAgreementsRoutes from './familyAgreements.js';
+import verticalStatusRoutes from './verticalStatus.js';
+import officeMetricsRoutes from './officeMetrics.js';
+import verticalSpecificsRoutes from './verticalSpecifics.js';
 import storageRoutes from './storage.js';
 import qualityMetricsRoutes from './qualityMetrics.js';
 import deviceEnrollmentRoutes from './deviceEnrollment.js';
@@ -115,6 +118,7 @@ import predictionRoutes from './predictions.js';
 import predictionLearningRoutes from './prediction-learning.js';
 import predictionRustRoutes from './predictions-rust.js';
 import autonomousRustRoutes from './autonomous-rust.js';
+import systemRoutes from './system.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
@@ -159,6 +163,7 @@ import blockchainRoutes from './blockchain.js';
 import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
 import { gameDevRoutes } from './game_dev.js';
 import speechRoutes from './speech.js';
+import avatarCodeRoutes from './avatarCode.js';
 import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
 import marketingRoutes from './marketing.js';
@@ -384,6 +389,14 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/child-profiles', childProfilesRoutes);
   apiV1Router.use('/family-calendar', familyCalendarRoutes);
   apiV1Router.use('/family-agreements', familyAgreementsRoutes);
+  apiV1Router.use('/verticals', verticalStatusRoutes);
+  apiV1Router.use('/office', officeMetricsRoutes);
+  apiV1Router.use('/retail', officeMetricsRoutes);
+  apiV1Router.use('/government', officeMetricsRoutes);
+  apiV1Router.use('/healthcare', officeMetricsRoutes);
+  apiV1Router.use('/retail', verticalSpecificsRoutes);
+  apiV1Router.use('/government', verticalSpecificsRoutes);
+  apiV1Router.use('/healthcare', verticalSpecificsRoutes);
   apiV1Router.use('/storage', storageRoutes);
   apiV1Router.use('/metaverse', metaverseRoutes);
   apiV1Router.use('/webhooks', webhookRoutes);
@@ -396,6 +409,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/predictions', predictionLearningRoutes);
   // Autonomous Sidecar - Proxy to rust-autonomous-sidecar (2026-10-28)
   apiV1Router.use('/autonomous-rust', extractJWT(), authenticateUser(), autonomousRustRoutes);
+  // Control Center interno — telemetría viva (eventos, logs, battery).
+  // requireAdmin va dentro del router: TODO el surface es admin-only.
+  apiV1Router.use('/system', extractJWT(), authenticateUser(), systemRoutes);
   apiV1Router.use('/audit', auditRoutes);
   // Detector de wiriado real (2026-11-13): auditoría estática de todas las
   // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.
@@ -416,6 +432,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/voice', voiceRoutes);
   // Speech-to-Text (Whisper local, zero-egress)
   apiV1Router.use('/speech', speechRoutes);
+  // Avatar 3D "code soul": estado del repo + chat narrado por LLM sidecar.
+  // Herramienta interna (IDE/dashboard system); sin auth como /speech.
+  apiV1Router.use('/avatar', avatarCodeRoutes);
   // GIF Generator (GIF explicativos)
   apiV1Router.use('/gif', gifRoutes);
 
