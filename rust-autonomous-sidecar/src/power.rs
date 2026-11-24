@@ -719,11 +719,11 @@ async fn eval_once() {
 /// CreateProcess no resuelve sin shell → `cmd /c pm2 ...`.
 async fn pm2(args: &[&str]) -> Result<String, String> {
     let output = if cfg!(windows) {
-        let mut cmd = tokio::process::Command::new("cmd");
+        let mut cmd = crate::hidden_command::hidden_tokio_command("cmd");
         cmd.arg("/c").arg("pm2").args(args);
         cmd.output().await
     } else {
-        let mut cmd = tokio::process::Command::new("pm2");
+        let mut cmd = crate::hidden_command::hidden_tokio_command("pm2");
         cmd.args(args);
         cmd.output().await
     }

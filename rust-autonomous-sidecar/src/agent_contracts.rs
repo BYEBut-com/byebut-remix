@@ -291,6 +291,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "ImprovementDiscoveryAgent",
+        purpose: "Motor de descubrimiento de mejoras determinístico: señales del workspace + catálogo de patrones + stats de outcomes → proposal cards rankeadas con predicted_effect verificable. Sin LLM.",
+        task_types: &["improvement", "improvements", "code_improvement", "innovation_scan", "proposals", "suggest_improvements", "enhancement_scan", "improvement_discovery"],
+        inputs: &["mode (scan|catalog|record_outcome)", "max_files", "max_proposals", "min_score", "include_reports", "dirs", "pattern_id", "outcome"],
+        outputs: &["proposals", "top_proposals", "files_scanned", "report"],
+        limits: &[
+            "Determinista: regex/walkdir/git reports — sin LLM, sin ejecución de fixes",
+            "Solo propone: la ejecución va por suggested_executor (PatchAgent, UnitTestAgent, etc.)",
+            "Consume reports/{semantic-review,orphan-analysis,doc-freshness}-*.json si existen",
+            "Stats de outcomes en reports/improvement-pattern-stats.json — mode=record_outcome las actualiza",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("CodeAnalysisAgent para métricas puntuales, SemanticReviewAgent para dead-code"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
         agent: "IntegrationTestAgent",
         purpose: "Tests de integración con runners reales (APIs, DB, servicios).",
         task_types: &["integration", "api_tests", "db_tests", "integration_tests"],
@@ -807,6 +823,11 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         agent: "InsightsAgent",
         task_type: "insight",
         parameters: r#"{"topic":"arquitectura del monorepo"}"#,
+    },
+    SmokeProbe {
+        agent: "ImprovementDiscoveryAgent",
+        task_type: "improvement",
+        parameters: r#"{"mode":"scan","max_files":300,"max_proposals":5,"include_reports":false}"#,
     },
     SmokeProbe {
         agent: "MarketAgent",

@@ -2,7 +2,7 @@ use serde_json;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use crate::hidden_command::hidden_command;
 
 /// Verifies files written by CodeGenerationAgent
 pub fn verify_written_files(written: &[(String, String)]) -> Result<(), String> {
@@ -78,7 +78,7 @@ pub fn verify_written_files_with_baseline(
 }
 
 fn run_cmd(prog: &str, args: &[&str], cwd: &Path) -> Result<(), String> {
-    let output = Command::new(prog)
+    let output = hidden_command(prog)
         .args(args)
         .current_dir(cwd)
         .output()
@@ -109,7 +109,7 @@ try {
 "#;
     let script_path = cwd.join("ts_check.js");
     fs::write(&script_path, script).map_err(|e| e.to_string())?;
-    let output = Command::new("node")
+    let output = hidden_command("node")
         .arg(&script_path)
         .arg(file)
         .current_dir(cwd)

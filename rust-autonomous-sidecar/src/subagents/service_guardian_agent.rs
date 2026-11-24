@@ -29,7 +29,7 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use crate::hidden_command::{hidden_command, hidden_tokio_command};
 use std::time::{Duration, Instant};
 
 /// Servicios reiniciables: nombre → (puerto, env del puerto, binario).
@@ -224,9 +224,9 @@ async fn health_ok(port: u16) -> bool {
 /// None si no hay nadie escuchando (servicio ya muerto del todo).
 fn pid_listening(port: u16) -> Option<u32> {
     let output = if cfg!(windows) {
-        Command::new("netstat").args(["-ano", "-p", "tcp"]).output().ok()?
+        hidden_command("netstat").args(["-ano", "-p", "tcp"]).output().ok()?
     } else {
-        Command::new("netstat").args(["-tlnp"]).output().ok()?
+        hidden_command("netstat").args(["-tlnp"]).output().ok()?
     };
     let text = String::from_utf8_lossy(&output.stdout);
     let suffix = format!(":{}", port);
@@ -267,11 +267,11 @@ fn pid_listening(port: u16) -> Option<u32> {
 
 fn kill_pid(pid: u32) -> bool {
     let status = if cfg!(windows) {
-        Command::new("taskkill")
+        hidden_command("taskkill")
             .args(["/PID", &pid.to_string(), "/F"])
             .status()
     } else {
-        Command::new("kill").args(["-9", &pid.to_string()]).status()
+        hidden_command("kill").args(["-9", &pid.to_string()]).status()
     };
     status.map(|s| s.success()).unwrap_or(false)
 }
@@ -282,7 +282,7 @@ fn spawn_service(name: &str, port_env: &str, port: u16, binary: &str) -> std::io
     } else {
         workspace_root().join("target/debug").join(binary)
     };
-    let mut cmd = Command::new(&exe);
+    let mut cmd = hidden_command(&exe);
     cmd.env("HOST", "127.0.0.1")
         .env(port_env, port.to_string())
         .env("RUST_LOG", "info")
@@ -792,7 +792,7 @@ fn env_u64(name: &str, default: u64) -> u64 {
 /// salida para diagnóstico.
 async fn cargo_build(crate_name: &str) -> Result<(), String> {
     let timeout_secs = env_u64("BYEBUT_GUARDIAN_BUILD_TIMEOUT_SECS", 900);
-    let mut child = tokio::process::Command::new("cargo")
+    let mut child = hidden_tokio_command("cargo")
         .args(["build", "-p", crate_name])
         .current_dir(workspace_root())
         .env("CARGO_TERM_COLOR", "never")
@@ -991,7 +991,7 @@ async fn disk_cleanup(threshold_gb: Option<f64>) -> Value {
     }
 
     let timeout_secs = env_u64("BYEBUT_GUARDIAN_CLEANUP_TIMEOUT_SECS", 900);
-    let mut child = match tokio::process::Command::new("node")
+    let mut child = match hidden_tokio_command("node")
         .arg(&script)
         .arg("--threshold-gb")
         .arg(threshold.to_string())

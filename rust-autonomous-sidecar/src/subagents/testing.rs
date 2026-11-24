@@ -17,7 +17,8 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use crate::hidden_command::hidden_command;
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 use walkdir::WalkDir;
 
@@ -100,7 +101,7 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
     let log_file = std::fs::File::create(&out_path)
         .map_err(|e| format!("No se pudo crear log temporal: {e}"))?;
 
-    let mut child = Command::new(prog)
+    let mut child = hidden_command(prog)
         .args(args)
         .current_dir(dir)
         .stdin(Stdio::null())
@@ -973,7 +974,7 @@ impl SecurityTestAgent {
     /// falsos positivos masivos). `None` → audit corre sin `--file`
     /// (comportamiento default: ./Cargo.lock).
     fn audit_lockfile(dir: &Path) -> Option<PathBuf> {
-        let out = std::process::Command::new("cargo")
+        let out = hidden_command("cargo")
             .args(["locate-project", "--workspace", "--message-format", "plain"])
             .current_dir(dir)
             .output()
@@ -1054,14 +1055,14 @@ impl SecurityTestAgent {
                 dir: None,
             };
         };
-        // En Windows `Command::new("npm")` no resuelve npm.cmd via PATHEXT
+        // En Windows `hidden_command("npm")` no resuelve npm.cmd via PATHEXT
         // — hay que invocar el .cmd explícito (era la causa del "program
         // not found" permanente del npm audit en este sidecar).
         #[cfg(windows)]
         let npm_bin = "npm.cmd";
         #[cfg(not(windows))]
         let npm_bin = "npm";
-        let output = match std::process::Command::new(npm_bin)
+        let output = match hidden_command(npm_bin)
             .args(&["audit", "--json"])
             .current_dir(&root)
             .output()

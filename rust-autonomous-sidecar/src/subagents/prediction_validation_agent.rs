@@ -126,7 +126,7 @@ impl PredictionValidationAgent {
             .unwrap_or_else(|| PathBuf::from("."));
 
         // Intentar compilar rust-prediction-sidecar (miembro activo del workspace Cargo)
-        let result = std::process::Command::new("cargo")
+        let result = crate::hidden_command::hidden_command("cargo")
             .args(["check", "-p", "rust-prediction-sidecar"])
             .current_dir(workspace_root)
             .output();

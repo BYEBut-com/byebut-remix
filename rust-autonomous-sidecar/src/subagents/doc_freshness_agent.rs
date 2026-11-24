@@ -38,7 +38,7 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use crate::hidden_command::hidden_command;
 use std::time::Instant;
 
 const REPORTS_DIR: &str = "reports";
@@ -152,7 +152,7 @@ fn days_between(a: chrono::NaiveDate, b: chrono::NaiveDate) -> i64 {
 /// `git log -1 --format=%cs -- <path>` → fecha del último commit que tocó
 /// el archivo. None si git falla o el archivo no está trackeado.
 fn git_last_commit_date(workspace: &Path, rel_path: &str) -> Option<chrono::NaiveDate> {
-    let out = Command::new("git")
+    let out = hidden_command("git")
         .args(["log", "-1", "--format=%cs", "--", rel_path])
         .current_dir(workspace)
         .output()
@@ -167,7 +167,7 @@ fn git_last_commit_date(workspace: &Path, rel_path: &str) -> Option<chrono::Naiv
 /// Cantidad de commits en los últimos `days` días (actividad del repo).
 fn git_commits_since(workspace: &Path, days: i64) -> Option<i64> {
     let since = (today_utc() - chrono::Duration::days(days)).to_string();
-    let out = Command::new("git")
+    let out = hidden_command("git")
         .args(["rev-list", "--count", &format!("--since={}", since), "HEAD"])
         .current_dir(workspace)
         .output()

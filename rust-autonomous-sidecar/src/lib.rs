@@ -56,6 +56,7 @@ pub mod security_practices;
 pub mod testing_patterns;
 pub mod testing_strategies;
 pub mod training_data;
+pub mod hidden_command; // Spawn de CLI sin ventana negra en Windows (2026-11-24)
 pub mod modules;
 pub mod pipelines;
 pub mod services;

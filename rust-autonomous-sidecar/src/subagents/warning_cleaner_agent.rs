@@ -6,7 +6,7 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+use crate::hidden_command::hidden_command;
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -41,7 +41,7 @@ impl WarningCleanerAgent {
     }
 
     fn run_rustfmt(&self, file_path: &str) -> Result<String, String> {
-        let output = Command::new("rustfmt")
+        let output = hidden_command("rustfmt")
             .arg(file_path)
             .current_dir(&self.workspace_path)
             .output()
@@ -51,7 +51,7 @@ impl WarningCleanerAgent {
     }
 
     fn run_clippy_fix(&self) -> Result<String, String> {
-        let output = Command::new("cargo")
+        let output = hidden_command("cargo")
             .args(["clippy", "--fix", "--allow-dirty", "--allow-staged"])
             .current_dir(&self.workspace_path)
             .output()
@@ -63,7 +63,7 @@ impl WarningCleanerAgent {
     /// Cuenta warnings de `cargo clippy` en el workspace (stdout+stderr).
     /// Devuelve None si clippy no está disponible o falla al ejecutarse.
     fn count_clippy_warnings(&self) -> Option<usize> {
-        let output = Command::new("cargo")
+        let output = hidden_command("cargo")
             .args(["clippy", "--message-format=short", "--all-targets"])
             .current_dir(&self.workspace_path)
             .output()

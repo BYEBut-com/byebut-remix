@@ -31,7 +31,7 @@ use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
 use async_trait::async_trait;
 use serde_json::json;
 use std::path::PathBuf;
-use std::process::Command;
+use crate::hidden_command::hidden_command;
 use std::time::Instant;
 
 const DEFAULT_MAX_DIFF_BYTES: usize = 48 * 1024;
@@ -127,7 +127,7 @@ impl DiffReviewAgent {
             .unwrap_or("HEAD")
             .to_string();
 
-        let mut cmd = Command::new("git");
+        let mut cmd = hidden_command("git");
         cmd.arg("-C").arg(&root).arg("diff").arg(&range).arg("--");
         if files.is_empty() {
             // Sin files ni diff: diff completo del rango (cap después).

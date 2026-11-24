@@ -65,6 +65,10 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         ("ServiceGuardianAgent", "disk_cleanup") => RiskLevel::Destructive,
         // DocFreshnessAgent — append-only con snapshot+rollback.
         ("DocFreshnessAgent", _) => RiskLevel::SafeWrite,
+        // ImprovementDiscoveryAgent — solo escribe reports/*.json y
+        // improvement-pattern-stats.json (auditoría, no toca código).
+        // Misma clase que DocFreshnessAgent: safe_write auto-ejecutable.
+        ("ImprovementDiscoveryAgent", _) => RiskLevel::SafeWrite,
         // Escritores del workspace y control de servicios: aprobación
         // humana por defecto (process_control — BYEBUT_REPAIR_REQUIRE_APPROVAL
         // =off la saltea en dev). El gate central de execute_for_agent
@@ -333,6 +337,9 @@ mod tests {
         assert_eq!(classify("ServiceGuardianAgent", "restart_sidecar"), RiskLevel::ProcessControl);
         assert_eq!(classify("UnknownAgent", "anything"), RiskLevel::Destructive);
         assert_eq!(classify("DocFreshnessAgent", "apply_addendums"), RiskLevel::SafeWrite);
+        // Auditor determinista: solo escribe reports/ → safe_write.
+        assert_eq!(classify("ImprovementDiscoveryAgent", "workflow"), RiskLevel::SafeWrite);
+        assert_eq!(classify("ImprovementDiscoveryAgent", "improvement"), RiskLevel::SafeWrite);
     }
 
     #[test]

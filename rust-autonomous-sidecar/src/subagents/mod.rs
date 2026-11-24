@@ -32,6 +32,7 @@ pub mod env_mesh_agent;
 pub mod fusion_delegate_agent;
 pub mod goal_pipeline;
 pub mod guardian_briefing_agent;
+pub mod improvement_discovery_agent;
 pub mod migration_validator_agent;
 pub mod mission_deducer;
 pub mod nexus_agent;
@@ -286,6 +287,10 @@ impl AgentRegistry {
         agents.insert(
             "DocFreshnessAgent".to_string(),
             vec!["doc_freshness".to_string(), "docs_audit".to_string(), "stale_docs".to_string(), "doc_drift".to_string(), "docs_outdated".to_string(), "documentation_freshness".to_string(), "learnings_dormant".to_string(), "forgotten_learnings".to_string(), "knowledge_resurface".to_string(), "agents_md".to_string()],
+        );
+        agents.insert(
+            "ImprovementDiscoveryAgent".to_string(),
+            vec!["improvement".to_string(), "improvements".to_string(), "code_improvement".to_string(), "innovation_scan".to_string(), "proposals".to_string(), "suggest_improvements".to_string(), "enhancement_scan".to_string(), "improvement_discovery".to_string()],
         );
         // GuardianBriefingAgent — el "socio" del operador: agrega el
         // estado de TODO el sistema (approvals, event bus, reportes de
@@ -547,6 +552,17 @@ impl AgentRegistry {
             return Some("CodeGenerationAgent".to_string());
         }
 
+        // ImprovementDiscoveryAgent — antes de los branches genéricos:
+        // "improvement"/"innovation"/"proposals" no deben caer en
+        // InsightsAgent ("insight"/"pattern") ni CreativityAgent.
+        if normalized.contains("improvement") || normalized.contains("code_improvement")
+            || normalized.contains("innovation_scan") || normalized.contains("proposals")
+            || normalized.contains("suggest_improvements") || normalized.contains("enhancement_scan")
+            || normalized == "innovate"
+        {
+            return Some("ImprovementDiscoveryAgent".to_string());
+        }
+
         // WiringAuditAgent / SemanticReviewAgent — ANTES del branch
         // genérico "audit"→SecurityAgent: "wiring_audit" contiene "audit"
         // y antes caía en SecurityAgent (bug detectado por agent_contracts
@@ -696,6 +712,17 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
         "PredictionValidationAgent" => {
             push(&mut steps, "Revisar changes_made y aplicar validación", "ver result.changes_made por predictor", "Política NO ESPECULACIÓN: solo datos reales");
         }
+        "ImprovementDiscoveryAgent" => {
+            if let Some(props) = result.get("top_proposals").and_then(|v| v.as_array()) {
+                if let Some(top) = props.first() {
+                    let pid = top.get("pattern_id").and_then(|v| v.as_str()).unwrap_or("?");
+                    let exec = top.get("suggested_executor").and_then(|v| v.as_str()).unwrap_or("?");
+                    push(&mut steps, &format!("Ejecutar la propuesta top ({pid}) con {}", exec), "POST /api/v1/subagents/execute", "La card incluye files/evidence/predicted_effect — verificar antes de actuar");
+                    push(&mut steps, "Tras ejecutar, registrar outcome para aprender", "mode=record_outcome con pattern_id + outcome", "Cierra el loop: el score del patrón se pondera por éxito histórico");
+                    push(&mut steps, "Re-correr el scan para ver el ranking actualizado", "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\"}", "reports/improvements-latest.json se regenera");
+                }
+            }
+        }
         "DocFreshnessAgent" => {
             push(&mut steps, "Para cada doc stale: agregar ADDENDUM fechado (nunca reescribir)", "editar docs/*.md + AGENTS.md", "Convención del repo: disco > AGENTS.md > memoria");
             push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/regulate o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
@@ -781,6 +808,14 @@ impl SubagentOrchestrator {
         agents.insert(
             "SemanticReviewAgent".to_string(),
             Box::new(semantic_review_agent::SemanticReviewAgent),
+        );
+        // ImprovementDiscoveryAgent: motor de descubrimiento de mejoras
+        // determinístico — señales del workspace + catálogo de patrones +
+        // stats de outcomes → proposal cards rankeadas con predicted_effect
+        // verificable. Sin LLM; alimenta el loop predict→execute→learn.
+        agents.insert(
+            "ImprovementDiscoveryAgent".to_string(),
+            Box::new(improvement_discovery_agent::ImprovementDiscoveryAgent),
         );
         // DiffReviewAgent: review de diffs reales vía Ollama local —
         // cubre el rol "review these changes" que SemanticReviewAgent

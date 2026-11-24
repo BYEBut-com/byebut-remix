@@ -1,0 +1,1061 @@
+//! ImprovementDiscoveryAgent — motor de descubrimiento de mejoras
+//! determinístico (sin LLM) sobre el propio código del repo.
+//!
+//! Responde la pregunta "iterá sobre el código y decime qué mejorar" con
+//! evidencia, no con texto plausible: escanea el workspace, detecta
+//! señales objetivas (smells, deuda, wiring, docs stale) y las cruza con
+//! un catálogo de patrones de mejora conocidos → proposal cards
+//! rankeadas por un score determinístico.
+//!
+//! Señales locales (scan propio, acotado por `max_files`):
+//! - archivos grandes (>800 líneas), nesting profundo (>12 espacios),
+//!   `unwrap()`/`unsafe`/`todo!`/`unimplemented!` en código de producción
+//! - módulos `#[deprecated]`/"DEPRECATED" que SIGUEN referenciados
+//! - variables de entorno leídas en código pero ausentes de `.env.example`
+//! - módulos `pub` con >=5 `pub fn` y sin tests (heurística)
+//!
+//! Señales de reportes previos (si existen — los consumen, no los duplican):
+//! - `reports/semantic-review-latest.json` (veredictos wire_*/prune_*)
+//! - `reports/orphan-analysis-latest.json` (buckets muertos)
+//! - `reports/doc-freshness-latest.json` (docs stale / learnings dormidos)
+//!
+//! Aprendizaje sin LLM: `reports/improvement-pattern-stats.json` acumula
+//! outcomes por patrón (`record_outcome` mode). El score de cada patrón
+//! se pondera por su tasa de éxito histórica — el ranking mejora solo.
+//!
+//! Predictor: cada proposal top-N lleva `predicted_effect` +
+//! `verify_with` (agente real que puede verificarla) → cierra el loop
+//! predict→execute→learn vía PredictionValidationAgent :8087.
+//!
+//! Config:
+//! - `IMPROVEMENT_MAX_FILES` (default 1500) — tope de archivos escaneados.
+//! - `IMPROVEMENT_MAX_PROPOSALS` (default 25) — tope de cards emitidas.
+//! - `IMPROVEMENT_STATS_PATH` — override del archivo de stats.
+//! - Parámetros del task: `mode` (scan|catalog|record_outcome),
+//!   `max_files`, `max_proposals`, `min_score`, `include_reports` (bool),
+//!   `dirs` (array de subdirs a escanear, default repos fuente),
+//!   `pattern_id` + `outcome` (implemented|rejected|failed) para
+//!   record_outcome.
+
+use super::{Subagent, SubagentResult, Task};
+use async_trait::async_trait;
+use regex::Regex;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const REPORTS_DIR: &str = "reports";
+const DEFAULT_MAX_FILES: usize = 1500;
+const DEFAULT_MAX_PROPOSALS: usize = 25;
+const LARGE_FILE_LINES: usize = 800;
+const DEEP_NEST_THRESHOLD: usize = 12;
+const MAX_FILE_BYTES: u64 = 512 * 1024;
+
+/// Raíces de código escaneadas por default (relativas al workspace).
+const DEFAULT_SCAN_DIRS: &[&str] = &[
+    "rust-sidecar/src",
+    "rust-sidecar-core/src",
+    "rust-autonomous-sidecar/src",
+    "rust-shared-modules/src",
+    "server",
+    "landing-next/src",
+    "device-agent",
+];
+
+const SOURCE_EXTS: &[&str] = &["rs", "ts", "tsx", "py"];
+
+fn workspace_root() -> PathBuf {
+    std::env::var("BYEBUT_WORKSPACE_ROOT")
+        .map(PathBuf::from)
+        .ok()
+        .or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .map(|p| p.to_path_buf())
+        })
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn env_usize(name: &str, default: usize) -> usize {
+    std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(default)
+}
+
+fn param_usize(task: &Task, name: &str, default: usize) -> usize {
+    task.parameters
+        .get(name)
+        .and_then(|v| v.as_u64())
+        .map(|v| v as usize)
+        .unwrap_or(default)
+}
+
+fn param_bool(task: &Task, name: &str, default: bool) -> bool {
+    task.parameters
+        .get(name)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(default)
+}
+
+// ─── Catálogo de patrones de mejora ────────────────────────────────────
+//
+// Cada patrón: firma detectable + receta + esfuerzo/riesgo base.
+// `executor_hint` sugiere el agente real que puede verificar/ejecutar.
+
+struct Pattern {
+    id: &'static str,
+    title: &'static str,
+    impact: f64,      // 0..100 — peso base de la mejora
+    effort: &'static str, // S | M | L
+    risk: &'static str,   // low | medium | high
+    executor: &'static str,
+    description: &'static str,
+}
+
+const PATTERNS: &[Pattern] = &[
+    Pattern {
+        id: "deprecated_module_referenced",
+        title: "Módulo deprecado aún referenciado",
+        impact: 80.0,
+        effort: "M",
+        risk: "medium",
+        executor: "PatchAgent",
+        description: "Un módulo marcado DEPRECATED sigue siendo importado/usado. Migrar consumidores al reemplazo canónico o eliminar el módulo — reduce confusión arquitectónica y superficie duplicada.",
+    },
+    Pattern {
+        id: "large_file_split",
+        title: "Archivo sobredimensionado",
+        impact: 70.0,
+        effort: "L",
+        risk: "medium",
+        executor: "CodeAnalysisAgent",
+        description: "Archivo >800 líneas: candidato a split por responsabilidad. Reduce costo de review y merge conflicts.",
+    },
+    Pattern {
+        id: "deep_nesting_refactor",
+        title: "Nesting profundo",
+        impact: 65.0,
+        effort: "M",
+        risk: "low",
+        executor: "WarningCleanerAgent",
+        description: "Muchas líneas con indentación >=12 espacios: refactor a early-returns/guard clauses. Baja complejidad ciclomática.",
+    },
+    Pattern {
+        id: "unwrap_in_production",
+        title: "unwrap()/expect() en código de producción",
+        impact: 75.0,
+        effort: "M",
+        risk: "low",
+        executor: "AutoRepairAgent",
+        description: "Panics potenciales en paths no-test. Reemplazar por ?/map_err según el error type del módulo.",
+    },
+    Pattern {
+        id: "todo_fixme_density",
+        title: "Densidad alta de TODO/FIXME/HACK",
+        impact: 55.0,
+        effort: "S",
+        risk: "low",
+        executor: "PlanningAgent",
+        description: "Deuda explícita acumulada. Triar: convertir en issues/AGENTS.md o resolver los triviales.",
+    },
+    Pattern {
+        id: "missing_tests",
+        title: "Módulos pub sin cobertura de tests",
+        impact: 70.0,
+        effort: "M",
+        risk: "low",
+        executor: "UnitTestAgent",
+        description: "Archivos con >=5 funciones públicas y sin #[cfg(test)] ni tests/ hermano. Scaffold de tests unitarios.",
+    },
+    Pattern {
+        id: "env_var_undeclared",
+        title: "Env vars leídas pero no declaradas en .env.example",
+        impact: 60.0,
+        effort: "S",
+        risk: "low",
+        executor: "EnvMeshAgent",
+        description: "Variables usadas en código ausentes de los .env.example: rompe onboarding y despliegues. Documentar o eliminar.",
+    },
+    Pattern {
+        id: "dead_code_action",
+        title: "Código muerto accionable (semantic review)",
+        impact: 65.0,
+        effort: "S",
+        risk: "low",
+        executor: "SemanticReviewAgent",
+        description: "Veredictos wire_*/prune_* del último semantic-review: conectar capacidades huérfanas o podar residuos.",
+    },
+    Pattern {
+        id: "orphan_module",
+        title: "Módulos huérfanos del orphan-analysis",
+        impact: 60.0,
+        effort: "M",
+        risk: "medium",
+        executor: "SemanticReviewAgent",
+        description: "Buckets unreachable/dead_island del último orphan-analysis: wirear o eliminar.",
+    },
+    Pattern {
+        id: "stale_docs",
+        title: "Documentación canónica desactualizada",
+        impact: 50.0,
+        effort: "S",
+        risk: "low",
+        executor: "DocFreshnessAgent",
+        description: "Docs con fecha de revisión vieja vs actividad real del repo + learnings dormidos en la battery.",
+    },
+];
+
+fn pattern_by_id(id: &str) -> Option<&'static Pattern> {
+    PATTERNS.iter().find(|p| p.id == id)
+}
+
+// ─── Stats históricas (aprendizaje sin LLM) ────────────────────────────
+
+fn stats_path(workspace: &Path) -> PathBuf {
+    std::env::var("IMPROVEMENT_STATS_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| workspace.join(REPORTS_DIR).join("improvement-pattern-stats.json"))
+}
+
+fn load_stats(workspace: &Path) -> HashMap<String, (u32, u32, u32)> {
+    // pattern_id -> (implemented, rejected, failed)
+    let path = stats_path(workspace);
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .and_then(|v| v.get("patterns").and_then(|p| p.as_object()).cloned())
+        .map(|obj| {
+            obj.iter()
+                .filter_map(|(k, v)| {
+                    Some((
+                        k.clone(),
+                        (
+                            v.get("implemented").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+                            v.get("rejected").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+                            v.get("failed").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+                        ),
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn success_multiplier(stats: &HashMap<String, (u32, u32, u32)>, pattern_id: &str) -> f64 {
+    // Beta(1,1) suavizado: (implemented+1) / (total+2) → 0.5 sin historia.
+    match stats.get(pattern_id) {
+        Some(&(imp, rej, fail)) => {
+            (imp as f64 + 1.0) / ((imp + rej + fail) as f64 + 2.0)
+        }
+        None => 0.5,
+    }
+}
+
+fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<Value, String> {
+    if pattern_by_id(pattern_id).is_none() {
+        return Err(format!("pattern_id desconocido: {pattern_id}"));
+    }
+    let key = match outcome {
+        "implemented" | "rejected" | "failed" => outcome,
+        other => return Err(format!("outcome inválido: {other} (implemented|rejected|failed)")),
+    };
+    let path = stats_path(workspace);
+    let mut stats = load_stats(workspace);
+    let entry = stats.entry(pattern_id.to_string()).or_insert((0, 0, 0));
+    match key {
+        "implemented" => entry.0 += 1,
+        "rejected" => entry.1 += 1,
+        _ => entry.2 += 1,
+    }
+    let patterns_json: serde_json::Map<String, Value> = stats
+        .iter()
+        .map(|(k, (i, r, f))| {
+            (
+                k.clone(),
+                json!({"implemented": i, "rejected": r, "failed": f}),
+            )
+        })
+        .collect();
+    let payload = json!({
+        "schema": "improvement-pattern-stats/v1",
+        "updated_at": chrono::Utc::now().to_rfc3339(),
+        "patterns": patterns_json,
+    });
+    if let Some(dir) = path.parent() {
+        let _ = fs::create_dir_all(dir);
+    }
+    fs::write(&path, serde_json::to_string_pretty(&payload).unwrap_or_default())
+        .map_err(|e| format!("no se pudo escribir stats: {e}"))?;
+    Ok(json!({
+        "recorded": true,
+        "pattern_id": pattern_id,
+        "outcome": key,
+        "stats_path": path.display().to_string(),
+    }))
+}
+
+// ─── Scaneo del workspace ──────────────────────────────────────────────
+
+fn collect_source_files(root: &Path, dirs: &[String], max_files: usize) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let skip_dirs: HashSet<&str> = [
+        "node_modules", "target", "dist", "build", ".git", "_attic", "__pycache__",
+        "coverage", "htmlcov", "vendor", ".next", "out",
+    ]
+    .into_iter()
+    .collect();
+    for dir in dirs {
+        let base = root.join(dir);
+        if !base.is_dir() {
+            continue;
+        }
+        for entry in walkdir::WalkDir::new(&base)
+            .into_iter()
+            .filter_entry(|e| {
+                !(e.file_type().is_dir()
+                    && e.file_name()
+                        .to_str()
+                        .map(|n| skip_dirs.contains(n))
+                        .unwrap_or(false))
+            })
+            .filter_map(|e| e.ok())
+        {
+            if files.len() >= max_files {
+                break;
+            }
+            let p = entry.path();
+            if !p.is_file() {
+                continue;
+            }
+            let ext_ok = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| SOURCE_EXTS.contains(&e))
+                .unwrap_or(false);
+            if ext_ok {
+                files.push(p.to_path_buf());
+            }
+        }
+        if files.len() >= max_files {
+            break;
+        }
+    }
+    files
+}
+
+fn is_test_path(rel: &str) -> bool {
+    let r = rel.to_lowercase();
+    r.contains("/tests/") || r.contains("\\tests\\") || r.contains("_test.") || r.contains(".test.") || r.contains(".spec.")
+}
+
+struct FileSignals {
+    lines: usize,
+    deep_nesting: usize,
+    unwraps: usize,
+    unsafe_count: usize,
+    todo_markers: usize,
+    pub_fns: usize,
+    has_tests: bool,
+}
+
+fn analyze_file(_path: &Path, rel: &str, content: &str) -> FileSignals {
+    let test_file = is_test_path(rel);
+    let mut sig = FileSignals {
+        lines: content.lines().count(),
+        deep_nesting: 0,
+        unwraps: 0,
+        unsafe_count: 0,
+        todo_markers: 0,
+        pub_fns: 0,
+        has_tests: test_file,
+    };
+    let in_test_cfg = Regex::new(r"#\[cfg\(test\)\]").unwrap();
+    let mut seen_test_cfg = false;
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        // TODO/FIXME/HACK viven en comentarios — contarlos ANTES del skip.
+        if trimmed.contains("TODO") || trimmed.contains("FIXME") || trimmed.contains("HACK") {
+            sig.todo_markers += 1;
+        }
+        if trimmed.starts_with("//") {
+            continue;
+        }
+        let indent = line.len() - trimmed.len();
+        if indent >= DEEP_NEST_THRESHOLD * 4 {
+            sig.deep_nesting += 1;
+        }
+        if trimmed.contains(".unwrap()") || trimmed.contains(".expect(") {
+            sig.unwraps += 1;
+        }
+        if trimmed.contains("unsafe ") || trimmed.contains("unsafe{") || trimmed.contains("unsafe {") {
+            sig.unsafe_count += 1;
+        }
+        if trimmed.contains("todo!") || trimmed.contains("unimplemented!") {
+            sig.todo_markers += 1;
+        }
+        if trimmed.starts_with("pub fn ") || trimmed.starts_with("pub async fn ") {
+            sig.pub_fns += 1;
+        }
+        if in_test_cfg.is_match(trimmed) {
+            seen_test_cfg = true;
+        }
+        if trimmed.starts_with("#") && trimmed.contains("[test]") {
+            seen_test_cfg = true;
+        }
+    }
+    if seen_test_cfg {
+        sig.has_tests = true;
+    }
+    sig
+}
+
+// ─── Detección de env vars ─────────────────────────────────────────────
+
+fn scan_env_vars(root: &Path, dirs: &[String], max_files: usize) -> (HashSet<String>, HashSet<String>) {
+    // (usadas_en_codigo, definidas_en_env_example)
+    let files = collect_source_files(root, dirs, max_files);
+    // Un solo regex con alternativas; el nombre de la var cae en el grupo
+    // que matcheó (1=env::var/std::env::var arg, 2=process.env.X,
+    // 3=process.env["X"], 4=os.environ).
+    let env_var_re = Regex::new(
+        r#"(?:std::env::var|env::var)\(\s*["']([A-Z_][A-Z0-9_]*)["']|process\.env\.([A-Z_][A-Z0-9_]*)|process\.env\[\s*["']([A-Z_][A-Z0-9_]*)["']\s*\]|os\.environ(?:\.get)?\(\s*["']([A-Z_][A-Z0-9_]*)["']"#,
+    )
+    .unwrap();
+    let mut used = HashSet::new();
+    for f in &files {
+        let Ok(content) = fs::read_to_string(f) else { continue };
+        for cap in env_var_re.captures_iter(&content) {
+            for i in 1..=4 {
+                if let Some(m) = cap.get(i) {
+                    used.insert(m.as_str().to_string());
+                }
+            }
+        }
+    }
+    let mut defined = HashSet::new();
+    for example in [".env.example", "server/.env.example", "landing-next/.env.example"] {
+        let p = root.join(example);
+        if let Ok(content) = fs::read_to_string(p) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if let Some((k, _)) = line.split_once('=') {
+                    let k = k.trim();
+                    if !k.is_empty() && k.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
+                        defined.insert(k.to_string());
+                    }
+                }
+            }
+        }
+    }
+    (used, defined)
+}
+
+// ─── Consumo de reportes previos ───────────────────────────────────────
+
+fn read_latest_report(workspace: &Path, name: &str) -> Option<Value> {
+    let dir = workspace.join(REPORTS_DIR);
+    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+        .ok()?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with(name) && n.ends_with(".json"))
+                .unwrap_or(false)
+        })
+        .collect();
+    files.sort();
+    files.pop().and_then(|p| {
+        fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok())
+    })
+}
+
+fn read_fixed_report(workspace: &Path, name: &str) -> Option<Value> {
+    fs::read_to_string(workspace.join(REPORTS_DIR).join(name))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+}
+
+// ─── Scoring ───────────────────────────────────────────────────────────
+
+fn effort_weight(effort: &str) -> f64 {
+    match effort {
+        "S" => 1.0,
+        "M" => 0.75,
+        _ => 0.5,
+    }
+}
+
+fn risk_penalty(risk: &str) -> f64 {
+    match risk {
+        "low" => 1.0,
+        "medium" => 0.85,
+        _ => 0.7,
+    }
+}
+
+fn make_proposal(
+    pattern: &'static Pattern,
+    evidence_count: usize,
+    files: Vec<String>,
+    evidence: Value,
+    stats: &HashMap<String, (u32, u32, u32)>,
+) -> Value {
+    let evidence_factor = (1.0 + (evidence_count as f64).ln_1p() / 3.0).min(1.5);
+    let score = (pattern.impact
+        * success_multiplier(stats, pattern.id)
+        * effort_weight(pattern.effort)
+        * risk_penalty(pattern.risk)
+        * evidence_factor)
+        .round() as u32;
+    let predicted = match pattern.id {
+        "deprecated_module_referenced" => format!("Eliminar/migrar {} referencias → -{} imports, -1 módulo duplicado", evidence_count, evidence_count),
+        "large_file_split" => format!("Dividir {} archivos >800 líneas → menor costo de review/merge", evidence_count),
+        "deep_nesting_refactor" => format!("{} archivos con nesting profundo → complejidad ciclomática menor", evidence_count),
+        "unwrap_in_production" => format!("Reemplazar ~{} unwrap/expect/unsafe → menos panic paths", evidence_count),
+        "todo_fixme_density" => format!("Triar {} archivos con TODO/FIXME → deuda explícita bajo control", evidence_count),
+        "missing_tests" => format!("Scaffold de tests para {} módulos → cobertura pub fn", evidence_count),
+        "env_var_undeclared" => format!("Documentar {} env vars → onboarding/deploy sin sorpresas", evidence_count),
+        "dead_code_action" => format!("Accionar {} veredictos → capacidades wireadas o podadas", evidence_count),
+        "orphan_module" => format!("Resolver {} módulos huérfanos → wiring u orphan count -N", evidence_count),
+        "stale_docs" => format!("Actualizar {} docs/learnings → sin drift con el repo", evidence_count),
+        _ => "Mejora verificable post-ejecución".to_string(),
+    };
+    json!({
+        "id": format!("{}-{}", pattern.id, evidence_count),
+        "pattern_id": pattern.id,
+        "title": pattern.title,
+        "description": pattern.description,
+        "score": score,
+        "impact": pattern.impact,
+        "effort": pattern.effort,
+        "risk": pattern.risk,
+        "evidence_count": evidence_count,
+        "files": files.iter().take(20).cloned().collect::<Vec<_>>(),
+        "files_total": files.len(),
+        "evidence": evidence,
+        "suggested_executor": pattern.executor,
+        "predicted_effect": predicted,
+        "verify_with": match pattern.id {
+            "unwrap_in_production" | "todo_fixme_density" | "deep_nesting_refactor" => "CompilerFixAgent",
+            "missing_tests" => "UnitTestAgent",
+            "env_var_undeclared" => "EnvMeshAgent",
+            "dead_code_action" | "orphan_module" => "SemanticReviewAgent",
+            "stale_docs" => "DocFreshnessAgent",
+            "deprecated_module_referenced" | "large_file_split" => "PatchAgent",
+            _ => "RepoInspectorAgent",
+        },
+        "record_outcome": format!("POST /api/v1/subagents/execute {{\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{{\"mode\":\"record_outcome\",\"pattern_id\":\"{}\",\"outcome\":\"implemented|rejected|failed\"}}}}", pattern.id),
+    })
+}
+
+// ─── Agente ────────────────────────────────────────────────────────────
+
+pub struct ImprovementDiscoveryAgent;
+
+#[async_trait]
+impl Subagent for ImprovementDiscoveryAgent {
+    async fn execute(&self, task: &Task) -> SubagentResult {
+        let start = std::time::Instant::now();
+        let workspace = workspace_root();
+        let mode = task
+            .parameters
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("scan")
+            .to_string();
+
+        // mode=catalog: solo el catálogo + stats, sin scan.
+        if mode == "catalog" {
+            let stats = load_stats(&workspace);
+            let catalog: Vec<Value> = PATTERNS
+                .iter()
+                .map(|p| {
+                    json!({
+                        "id": p.id,
+                        "title": p.title,
+                        "impact": p.impact,
+                        "effort": p.effort,
+                        "risk": p.risk,
+                        "executor": p.executor,
+                        "success_rate": success_multiplier(&stats, p.id),
+                        "history": stats.get(p.id),
+                    })
+                })
+                .collect();
+            return SubagentResult::success(
+                task.task_id.clone(),
+                self.name(),
+                json!({"catalog": catalog, "patterns": PATTERNS.len()}),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+
+        // mode=record_outcome: aprendizaje — registrar resultado de una
+        // propuesta previa para ponderar el ranking futuro.
+        if mode == "record_outcome" {
+            let pattern_id = task
+                .parameters
+                .get("pattern_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let outcome = task
+                .parameters
+                .get("outcome")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            return match record_outcome(&workspace, pattern_id, outcome) {
+                Ok(v) => SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    v,
+                    start.elapsed().as_millis() as u64,
+                ),
+                Err(e) => SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    e,
+                    start.elapsed().as_millis() as u64,
+                ),
+            };
+        }
+
+        // ── mode=scan (default): señales → propuestas rankeadas ──
+        let max_files = param_usize(
+            task,
+            "max_files",
+            env_usize("IMPROVEMENT_MAX_FILES", DEFAULT_MAX_FILES),
+        );
+        let max_proposals = param_usize(
+            task,
+            "max_proposals",
+            env_usize("IMPROVEMENT_MAX_PROPOSALS", DEFAULT_MAX_PROPOSALS),
+        );
+        let min_score = task
+            .parameters
+            .get("min_score")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as u32;
+        let include_reports = param_bool(task, "include_reports", true);
+        let dirs: Vec<String> = task
+            .parameters
+            .get("dirs")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_else(|| DEFAULT_SCAN_DIRS.iter().map(|s| s.to_string()).collect());
+
+        let stats = load_stats(&workspace);
+        let files = collect_source_files(&workspace, &dirs, max_files);
+        let mut proposals: Vec<Value> = Vec::new();
+
+        // Acumuladores por patrón
+        let mut dep_files: Vec<String> = Vec::new();      // deprecated_module_referenced
+        let mut large_files: Vec<String> = Vec::new();
+        let mut deep_files: Vec<String> = Vec::new();
+        let mut unwrap_files: Vec<String> = Vec::new();
+        let mut unsafe_files: Vec<String> = Vec::new();
+        let mut todo_files: Vec<String> = Vec::new();
+        let mut notest_files: Vec<String> = Vec::new();
+        let mut env_gaps: Vec<String> = Vec::new();
+
+        // 1) Módulos deprecados referenciados (necesita dos pasadas:
+        //    primero juntar nombres de módulos DEPRECATED, después contar
+        //    referencias en el resto del código).
+        let mut deprecated_mods: Vec<String> = Vec::new();
+        let mut file_contents: HashMap<PathBuf, String> = HashMap::new();
+        for f in &files {
+            let Ok(content) = fs::read_to_string(f) else { continue };
+            if content.len() as u64 > MAX_FILE_BYTES {
+                continue;
+            }
+            let header: String = content.lines().take(40).collect::<Vec<_>>().join("\n");
+            if header.contains("DEPRECATED") || header.contains("deprecated") {
+                if let Some(stem) = f.file_stem().and_then(|s| s.to_str()) {
+                    // Stems cortos ("mod", "agent", "main") matchean por
+                    // word-boundary en medio repo → ruido puro en refs.
+                    if stem.len() >= 6 {
+                        deprecated_mods.push(stem.to_string());
+                    }
+                }
+            }
+            file_contents.insert(f.clone(), content);
+        }
+
+        // 2) Conteo de referencias a cada módulo deprecado (barato:
+        //    substring del stem en otros archivos). Regex compilado una
+        //    vez por módulo deprecado, no por par archivo×módulo.
+        let dep_res: Vec<(String, Regex)> = deprecated_mods
+            .iter()
+            .map(|dm| {
+                (
+                    dm.clone(),
+                    Regex::new(&format!(r"\b{}\b", regex::escape(dm))).unwrap(),
+                )
+            })
+            .collect();
+        let mut dep_ref_counts: HashMap<String, usize> = HashMap::new();
+        for (path, content) in &file_contents {
+            for (dm, re) in &dep_res {
+                // No contar la declaración del propio módulo.
+                if path.file_stem().and_then(|s| s.to_str()) == Some(dm.as_str()) {
+                    continue;
+                }
+                if re.is_match(content) {
+                    *dep_ref_counts.entry(dm.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+        for (dm, count) in &dep_ref_counts {
+            if *count > 0 {
+                dep_files.push(format!("{} ({} refs)", dm, count));
+            }
+        }
+
+        // 3) Señales por archivo.
+        for (path, content) in &file_contents {
+            let rel = path
+                .strip_prefix(&workspace)
+                .unwrap_or(path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let sig = analyze_file(path, &rel, content);
+            if sig.lines > LARGE_FILE_LINES {
+                large_files.push(format!("{} ({} líneas)", rel, sig.lines));
+            }
+            if sig.deep_nesting > 20 {
+                deep_files.push(format!("{} ({} líneas nesting)", rel, sig.deep_nesting));
+            }
+            if sig.unwraps > 3 && !is_test_path(&rel) {
+                unwrap_files.push(format!("{} ({} unwrap/expect)", rel, sig.unwraps));
+            }
+            if sig.unsafe_count > 0 {
+                unsafe_files.push(format!("{} ({} unsafe)", rel, sig.unsafe_count));
+            }
+            if sig.todo_markers >= 5 {
+                todo_files.push(format!("{} ({} marcadores)", rel, sig.todo_markers));
+            }
+            let in_src = rel.contains("/src/") || rel.starts_with("src/");
+            if sig.pub_fns >= 5 && !sig.has_tests && in_src && rel.ends_with(".rs") {
+                notest_files.push(rel.clone());
+            }
+        }
+
+        // 4) Env vars usadas vs declaradas.
+        let (used_env, defined_env) = scan_env_vars(&workspace, &dirs, max_files);
+        for var in used_env.difference(&defined_env) {
+            env_gaps.push(var.clone());
+        }
+        env_gaps.sort();
+
+        // 5) Propuestas desde señales locales.
+        if !dep_files.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("deprecated_module_referenced").unwrap(),
+                dep_files.len(),
+                dep_files.clone(),
+                json!({"modules": dep_ref_counts}),
+                &stats,
+            ));
+        }
+        if !large_files.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("large_file_split").unwrap(),
+                large_files.len(),
+                large_files.clone(),
+                json!({"threshold_lines": LARGE_FILE_LINES}),
+                &stats,
+            ));
+        }
+        if !deep_files.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("deep_nesting_refactor").unwrap(),
+                deep_files.len(),
+                deep_files.clone(),
+                json!({"min_deep_lines": 20}),
+                &stats,
+            ));
+        }
+        if !unwrap_files.is_empty() || !unsafe_files.is_empty() {
+            let mut ev = unwrap_files.clone();
+            ev.extend(unsafe_files.iter().cloned());
+            proposals.push(make_proposal(
+                pattern_by_id("unwrap_in_production").unwrap(),
+                ev.len(),
+                ev,
+                json!({"note": "unsafe también reportado en evidence"}),
+                &stats,
+            ));
+        }
+        if !todo_files.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("todo_fixme_density").unwrap(),
+                todo_files.len(),
+                todo_files.clone(),
+                json!({"min_markers": 5}),
+                &stats,
+            ));
+        }
+        if !notest_files.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("missing_tests").unwrap(),
+                notest_files.len(),
+                notest_files.clone(),
+                json!({"min_pub_fns": 5}),
+                &stats,
+            ));
+        }
+        if !env_gaps.is_empty() {
+            proposals.push(make_proposal(
+                pattern_by_id("env_var_undeclared").unwrap(),
+                env_gaps.len(),
+                env_gaps.clone(),
+                json!({"vars": env_gaps.iter().take(50).cloned().collect::<Vec<_>>()}),
+                &stats,
+            ));
+        }
+
+        // 6) Señales de reportes previos (consume, no duplica sensores).
+        if include_reports {
+            if let Some(review) = read_fixed_report(&workspace, "semantic-review-latest.json")
+                .or_else(|| read_latest_report(&workspace, "semantic-review-"))
+            {
+                let mut actionable = Vec::new();
+                if let Some(verdicts) = review.get("verdicts").and_then(|v| v.as_array()) {
+                    for v in verdicts {
+                        let verdict = v.get("verdict").and_then(|x| x.as_str()).unwrap_or("");
+                        if verdict.starts_with("wire_") || verdict.starts_with("prune_") {
+                            if let Some(f) = v.get("file").and_then(|x| x.as_str()) {
+                                actionable.push(format!("{} → {}", f, verdict));
+                            }
+                        }
+                    }
+                }
+                if !actionable.is_empty() {
+                    proposals.push(make_proposal(
+                        pattern_by_id("dead_code_action").unwrap(),
+                        actionable.len(),
+                        actionable.clone(),
+                        json!({"source": "semantic-review-latest.json"}),
+                        &stats,
+                    ));
+                }
+            }
+            if let Some(orphan) = read_latest_report(&workspace, "orphan-analysis-") {
+                let mut orphan_files = Vec::new();
+                if let Some(tfb) = orphan.get("top_files_by_bucket").and_then(|v| v.as_object()) {
+                    for bucket in ["unreachable", "dead_island", "dead_undeclared_module"] {
+                        if let Some(arr) = tfb.get(bucket).and_then(|v| v.as_array()) {
+                            for f in arr.iter().take(20) {
+                                if let Some(file) = f.get("file").and_then(|v| v.as_str()) {
+                                    orphan_files.push(format!("{} ({})", file, bucket));
+                                }
+                            }
+                        }
+                    }
+                }
+                if !orphan_files.is_empty() {
+                    proposals.push(make_proposal(
+                        pattern_by_id("orphan_module").unwrap(),
+                        orphan_files.len(),
+                        orphan_files,
+                        json!({"source": "orphan-analysis-latest.json"}),
+                        &stats,
+                    ));
+                }
+            }
+            if let Some(fresh) = read_fixed_report(&workspace, "doc-freshness-latest.json")
+                .or_else(|| read_latest_report(&workspace, "doc-freshness-"))
+            {
+                let stale = fresh
+                    .get("docs_stale")
+                    .or_else(|| fresh.get("stale_docs"))
+                    .and_then(|v| v.as_array())
+                    .map(|a| a.len())
+                    .unwrap_or(0);
+                let dormant = fresh
+                    .get("dormant_learnings")
+                    .and_then(|v| v.as_array())
+                    .map(|a| a.len())
+                    .unwrap_or(0);
+                if stale + dormant > 0 {
+                    proposals.push(make_proposal(
+                        pattern_by_id("stale_docs").unwrap(),
+                        stale + dormant,
+                        vec![format!("{} docs stale + {} learnings dormidos", stale, dormant)],
+                        json!({"source": "doc-freshness-latest.json", "docs_stale": stale, "dormant_learnings": dormant}),
+                        &stats,
+                    ));
+                }
+            }
+        }
+
+        // 7) Rankear, filtrar, cap.
+        proposals.sort_by(|a, b| {
+            b.get("score")
+                .and_then(|v| v.as_u64())
+                .cmp(&a.get("score").and_then(|v| v.as_u64()))
+        });
+        proposals.retain(|p| {
+            p.get("score").and_then(|v| v.as_u64()).unwrap_or(0) >= min_score as u64
+        });
+        proposals.truncate(max_proposals);
+
+        // 8) Reporte + resultado.
+        let ts = chrono::Utc::now().to_rfc3339();
+        let out = json!({
+            "schema": "improvement-discovery/v1",
+            "generated_at": ts,
+            "agent": "ImprovementDiscoveryAgent",
+            "method": "deterministic: file signals + pattern catalog + historical outcome stats — sin LLM",
+            "files_scanned": file_contents.len(),
+            "deprecated_modules_found": deprecated_mods.len(),
+            "env_vars_used": used_env.len(),
+            "env_vars_declared": defined_env.len(),
+            "proposals_total": proposals.len(),
+            "proposals": proposals,
+            "stats_path": stats_path(&workspace).display().to_string(),
+            "predictor_hint": "Cada proposal.top lleva predicted_effect + verify_with: ejecutar el verify_with y luego record_outcome para cerrar el loop predict→execute→learn.",
+        });
+
+        let reports_dir = workspace.join(REPORTS_DIR);
+        let _ = fs::create_dir_all(&reports_dir);
+        let stamp = ts.replace([':', '.'], "-");
+        let _ = fs::write(
+            reports_dir.join("improvements-latest.json"),
+            serde_json::to_string_pretty(&out).unwrap_or_default(),
+        );
+        let _ = fs::write(
+            reports_dir.join(format!("improvements-{}.json", stamp)),
+            serde_json::to_string_pretty(&out).unwrap_or_default(),
+        );
+
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            json!({
+                "files_scanned": file_contents.len(),
+                "proposals_total": out["proposals_total"],
+                "top_proposals": out["proposals"].as_array().map(|a| {
+                    a.iter().take(10).cloned().collect::<Vec<_>>()
+                }).unwrap_or_default(),
+                "report": "reports/improvements-latest.json",
+            }),
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
+    fn name(&self) -> String {
+        "ImprovementDiscoveryAgent".to_string()
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        vec![
+            "improvement_discovery".to_string(),
+            "code_smells".to_string(),
+            "proposal_generation".to_string(),
+            "pattern_scoring".to_string(),
+            "outcome_learning".to_string(),
+            "deterministic_audit".to_string(),
+        ]
+    }
+
+    fn priority(&self) -> u32 {
+        4
+    }
+
+    fn clone_box(&self) -> Box<dyn Subagent> {
+        Box::new(ImprovementDiscoveryAgent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_has_unique_patterns() {
+        let mut seen = HashSet::new();
+        for p in PATTERNS {
+            assert!(seen.insert(p.id), "patrón duplicado: {}", p.id);
+        }
+    }
+
+    #[test]
+    fn success_multiplier_is_bounded() {
+        let mut stats = HashMap::new();
+        assert_eq!(success_multiplier(&stats, "x"), 0.5);
+        stats.insert("x".to_string(), (10, 0, 0));
+        let m = success_multiplier(&stats, "x");
+        assert!(m > 0.5 && m <= 1.0, "multiplier fuera de rango: {m}");
+        stats.insert("y".to_string(), (0, 10, 10));
+        let m2 = success_multiplier(&stats, "y");
+        assert!(m2 < 0.5, "patrón fallido no debería premiarse: {m2}");
+    }
+
+    #[test]
+    fn record_outcome_rejects_unknown_pattern() {
+        let tmp = std::env::temp_dir().join(format!("imp-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&tmp);
+        std::env::set_var("IMPROVEMENT_STATS_PATH", tmp.join("stats.json"));
+        assert!(record_outcome(&tmp, "no_existe", "implemented").is_err());
+        std::env::remove_var("IMPROVEMENT_STATS_PATH");
+    }
+
+    #[tokio::test]
+    async fn scan_produces_ranked_proposals_on_fixture() {
+        let tmp = std::env::temp_dir().join(format!("imp-e2e-{}", std::process::id()));
+        let src = tmp.join("src");
+        fs::create_dir_all(&src).unwrap();
+        // Fixture: unwraps + TODOs densos + env var no declarada +
+        // pub fns sin tests → debe disparar >=3 patrones.
+        let mut body = String::new();
+        for i in 0..6 {
+            body.push_str(&format!("pub fn f{i}() -> i32 {{ let x = std::env::var(\"MISSING_VAR_XYZ_{i}\").unwrap(); x.parse().unwrap() }}\n"));
+        }
+        for _ in 0..6 {
+            body.push_str("// TODO: arreglar\n");
+        }
+        fs::write(src.join("foo.rs"), body).unwrap();
+        fs::write(tmp.join(".env.example"), "OTHER_VAR=1\n").unwrap();
+
+        std::env::set_var("BYEBUT_WORKSPACE_ROOT", &tmp);
+        std::env::set_var("IMPROVEMENT_STATS_PATH", tmp.join("stats.json"));
+
+        let task = Task {
+            task_id: "t-e2e".to_string(),
+            task_type: "improvement".to_string(),
+            parameters: HashMap::from([
+                ("mode".to_string(), json!("scan")),
+                ("dirs".to_string(), json!(["src"])),
+                ("include_reports".to_string(), json!(false)),
+                ("max_files".to_string(), json!(100)),
+            ]),
+            context: None,
+            required_capability: None,
+            agent_name: None,
+        };
+
+        let res = ImprovementDiscoveryAgent.execute(&task).await;
+        std::env::remove_var("BYEBUT_WORKSPACE_ROOT");
+        std::env::remove_var("IMPROVEMENT_STATS_PATH");
+        let _ = fs::remove_dir_all(&tmp);
+
+        assert!(res.success, "scan falló: {:?}", res.error);
+        let total = res.result["proposals_total"].as_u64().unwrap_or(0);
+        assert!(total >= 3, "esperaba >=3 propuestas, got {total}: {}", res.result);
+        let top = res.result["top_proposals"].as_array().unwrap();
+        assert!(!top.is_empty());
+        assert!(top[0].get("pattern_id").is_some());
+        assert!(top[0].get("predicted_effect").is_some());
+        assert!(tmp.join("reports").exists() || !res.result["report"].is_null());
+    }
+}
