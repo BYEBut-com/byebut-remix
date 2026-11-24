@@ -60,6 +60,9 @@ export interface AvatarRig {
   elbowR: THREE_TYPE.Group;
   /** Posición base del jaw (la apertura traslada hacia abajo). */
   jawBaseY: number;
+  /** Core esmeralda del pecho — en soul='code' refleja la salud del
+   *  sidecar autónomo (cerebro del sistema). */
+  core: THREE_TYPE.Mesh;
   /** Sombra fake (AO) bajo el hover ring. */
   shadow: THREE_TYPE.Mesh;
   /** Anillo de hover dorado. */
@@ -325,6 +328,7 @@ export function buildAvatarRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
     elbowL: armL.elbow,
     elbowR: armR.elbow,
     jawBaseY,
+    core,
     shadow,
     hoverRing,
   };

@@ -164,6 +164,40 @@ export async function sendAvatarChat(
   }
 }
 
+const CODE_CHAT_FALLBACK =
+  'No pude hablar con el sistema ahora. Revisá que los sidecars estén levantados.';
+
+/**
+ * Chat del "espíritu del repo": POST /api/v1/avatar/chat (Express :3002).
+ * El backend agrega el estado real del sistema (sidecars, agentes, git)
+ * y se lo pasa al LLM sidecar — el modelo narra, no analiza.
+ * No-streaming por ahora (el endpoint devuelve la respuesta completa).
+ */
+export async function sendCodeAvatarChat(
+  message: string,
+  context?: { page?: string }
+): Promise<string> {
+  try {
+    const history = loadAvatarMemory()
+      .turns.slice(-8)
+      .map((t) => ({ role: t.role, content: t.content }));
+    const res = await fetch('/api/v1/avatar/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, page: context?.page, history }),
+    });
+    if (!res.ok) return CODE_CHAT_FALLBACK;
+    const data = (await res.json()) as { reply?: string };
+    const reply =
+      typeof data?.reply === 'string' && data.reply.trim() ? data.reply.trim() : CODE_CHAT_FALLBACK;
+    rememberTurn(message, reply);
+    void syncAvatarMemory();
+    return reply;
+  } catch {
+    return CODE_CHAT_FALLBACK;
+  }
+}
+
 export interface AvatarStreamHandlers {
   /** Texto acumulado parcial (para burbuja incremental). */
   onPartial?: (text: string) => void;
@@ -181,6 +215,63 @@ function takeSentence(buffer: string): { sentence: string; rest: string } | null
   const m = /^([\s\S]*?[.!?…]+["')\]]*)(\s+|$)/.exec(buffer);
   if (!m) return null;
   return { sentence: m[1].trim(), rest: buffer.slice(m[0].length) };
+}
+
+/**
+ * Lee un body NDJSON (protocolo Ollama: una línea JSON por token,
+ * done:true al final) y reporta parciales/oraciones. Compartido por
+ * el chat mascota (/api/llm/chat) y el chat del espíritu del repo
+ * (/api/v1/avatar/chat?stream).
+ */
+async function pumpNdjsonStream(
+  res: Response,
+  handlers: AvatarStreamHandlers
+): Promise<string> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let pending = '';
+  let full = '';
+  let done = false;
+
+  const emitReady = () => {
+    for (;;) {
+      const hit = takeSentence(pending);
+      if (!hit || !hit.sentence) return;
+      pending = hit.rest;
+      handlers.onSentence?.(hit.sentence);
+    }
+  };
+
+  while (!done) {
+    const { value, done: streamDone } = await reader.read();
+    if (streamDone) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      let chunk: OllamaChunk;
+      try {
+        chunk = JSON.parse(trimmed) as OllamaChunk;
+      } catch {
+        continue;
+      }
+      const piece = chunk.message?.content ?? '';
+      if (piece) {
+        full += piece;
+        pending += piece;
+        handlers.onPartial?.(full);
+        emitReady();
+      }
+      if (chunk.done) done = true;
+    }
+  }
+
+  const tail = pending.trim();
+  if (tail) handlers.onSentence?.(tail);
+  return full.trim();
 }
 
 /**
@@ -207,55 +298,46 @@ export async function sendAvatarChatStream(
       }),
     });
     if (!res.ok || !res.body) return '';
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let pending = '';
-    let full = '';
-    let done = false;
-
-    const emitReady = () => {
-      for (;;) {
-        const hit = takeSentence(pending);
-        if (!hit || !hit.sentence) return;
-        pending = hit.rest;
-        handlers.onSentence?.(hit.sentence);
-      }
-    };
-
-    while (!done) {
-      const { value, done: streamDone } = await reader.read();
-      if (streamDone) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        let chunk: OllamaChunk;
-        try {
-          chunk = JSON.parse(trimmed) as OllamaChunk;
-        } catch {
-          continue;
-        }
-        const piece = chunk.message?.content ?? '';
-        if (piece) {
-          full += piece;
-          pending += piece;
-          handlers.onPartial?.(full);
-          emitReady();
-        }
-        if (chunk.done) done = true;
-      }
-    }
-
-    const tail = pending.trim();
-    if (tail) handlers.onSentence?.(tail);
-    if (!full.trim()) return '';
-    rememberTurn(message, full.trim());
+    const full = await pumpNdjsonStream(res, handlers);
+    if (!full) return '';
+    rememberTurn(message, full);
     void syncAvatarMemory();
-    return full.trim();
+    return full;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Streaming del espíritu del repo: POST /api/v1/avatar/chat con
+ * stream:true — Express proxea el NDJSON crudo del LLM sidecar.
+ * Mismo parser Ollama; el backend ya inyectó el estado del sistema.
+ */
+export async function sendCodeAvatarChatStream(
+  message: string,
+  context: { page?: string } | undefined,
+  handlers: AvatarStreamHandlers
+): Promise<string> {
+  try {
+    const history = loadAvatarMemory()
+      .turns.slice(-8)
+      .map((t) => ({ role: t.role, content: t.content }));
+    const res = await fetch('/api/v1/avatar/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        page: context?.page,
+        history,
+        stream: true,
+      }),
+    });
+    if (!res.ok || !res.body) return '';
+    const full = await pumpNdjsonStream(res, handlers);
+    if (!full) return '';
+    rememberTurn(message, full);
+    void syncAvatarMemory();
+    return full;
   } catch {
     return '';
   }

@@ -25,9 +25,10 @@ import {
   PartyPopper,
   Smile,
   Volume2,
+  Wrench,
   X,
 } from 'lucide-react';
-import type { Material, Mesh } from 'three';
+import type { Material, Mesh, MeshStandardMaterial } from 'three';
 import { buildAvatarRig, type AvatarRig } from './avatarRig';
 import {
   EMOTES,
@@ -43,11 +44,27 @@ import {
   listAvatarVoices,
   sendAvatarChat,
   sendAvatarChatStream,
+  sendCodeAvatarChat,
+  sendCodeAvatarChatStream,
   setAvatarVoiceId,
   synthesizeAvatarSpeech,
   type AvatarVoice,
 } from './avatarChat';
 import { forgeRandomSpec, loadForgeSpec, saveForgeSpec } from './avatarForge';
+import {
+  briefingProactiveMessage,
+  deriveCodeMood,
+  deriveSubsystemMoods,
+  fetchCodeAvatarState,
+  fetchGuardianBriefing,
+  getLastBriefing,
+  getLastCodeState,
+  moodRecoveredMessage,
+  moodWorsenedMessage,
+  runSmartCheckup,
+  suggestCodeAction,
+  type CodeSubsystemMoods,
+} from './avatarCodeState';
 import { greetingFor, hydrateAvatarMemory, touchAvatarVisit } from './avatarMemory';
 import { avatarSpecHash, registerAvatarMint } from './avatarMint';
 
@@ -69,11 +86,24 @@ function clampPos(p: Vec2): Vec2 {
   };
 }
 
-export function Avatar3D() {
+interface Avatar3DProps {
+  /**
+   * 'mascot' (default): chat genérico de ByeBut vía /api/llm/chat.
+   * 'code': "espíritu del repo" — el backend agrega estado real del
+   * sistema (sidecars, agentes, git) y el LLM narra. Usado en /ide y
+   * /dashboard/system.
+   */
+  soul?: 'mascot' | 'code';
+  /** localStorage key para persistir la posición (default: landing). */
+  storageKey?: string;
+}
+
+export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
+  const posStorageKey = storageKey ?? STORAGE_KEY;
   const wrapRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  const apiRef = useRef<{ play: (e: Emote) => void } | null>(null);
+  const apiRef = useRef<{ play: (e: Emote) => void; act?: () => Promise<void> } | null>(null);
   const posRef = useRef<Vec2>({ x: 16, y: 16 });
   const [closed, setClosed] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -100,7 +130,7 @@ export function Avatar3D() {
   useEffect(() => {
     let p: Vec2 | null = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(posStorageKey);
       if (raw) p = JSON.parse(raw) as Vec2;
     } catch {
       /* ignore */
@@ -249,6 +279,43 @@ export function Avatar3D() {
       chatApiRef.current = {
         ask: async (text: string) => {
           playEmote('thinking');
+          if (soul === 'code') {
+            // Espíritu del repo: streaming NDJSON con TTS por oración
+            // (mismo pipeline que la mascota); fallback no-stream.
+            let reply = await sendCodeAvatarChatStream(
+              text,
+              { page: window.location.pathname },
+              {
+                onPartial: (t) => {
+                  setChatReply(t);
+                  showBubble(t.slice(0, 140));
+                },
+                onSentence: (s) => {
+                  void enqueueSpeech(s);
+                },
+              }
+            );
+            if (!reply) {
+              speechQueue.length = 0;
+              reply = await sendCodeAvatarChat(text, {
+                page: window.location.pathname,
+              });
+              setChatReply(reply);
+              showBubble(reply.slice(0, 140));
+              const audio = await synthesizeAvatarSpeech(reply);
+              if (audio) {
+                const dur = Number.isFinite(audio.duration) ? audio.duration : 3;
+                talkingUntil = clock.getElapsedTime() + Math.max(1.5, dur);
+                void audio.play().catch(() => {});
+              }
+            } else {
+              setChatReply(reply);
+              showBubble(reply.slice(0, 140));
+            }
+            activeEmote = detectAvatarEmotion(reply);
+            emoteStart = clock.getElapsedTime();
+            return;
+          }
           let reply = await sendAvatarChatStream(
             text,
             { page: window.location.pathname },
@@ -284,6 +351,106 @@ export function Avatar3D() {
           emoteStart = clock.getElapsedTime();
         },
       };
+
+      // ── Latido del código (solo soul='code') ──────────────────────────
+      // El avatar percibe el repo vía /api/v1/avatar/state y habla SOLO
+      // en transiciones de mood (empeora/mejora); el primer poll es
+      // baseline silencioso. El briefing del GuardianBriefingAgent se
+      // mira cada 10min y habla una vez por versión si hay pendientes.
+      let codeMoodLevel = 0;
+      const codeMoodColor = new THREE.Color(0x10b981);
+      // Moods por subsistema (cerebro/voz/memoria) + colores target
+      // para los órganos del rig.
+      let codeSubsystems: CodeSubsystemMoods = { core: 0, voice: 0, memory: 0 };
+      const subColors = {
+        core: new THREE.Color(0x10b981),
+        voice: new THREE.Color(0x10b981),
+        memory: new THREE.Color(0x10b981),
+      };
+      const moodHex = (m: number) => (m >= 2 ? 0xef4444 : m === 1 ? 0xf59e0b : 0x10b981);
+      let lastCodeMood = -1;
+      let lastBriefingKey = '';
+      let briefingSpoke = false;
+
+      const speakProactively = (text: string, emote: Emote) => {
+        showBubble(text.slice(0, 140));
+        playEmote(emote);
+        talkingUntil = clock.getElapsedTime() + Math.min(3.2, 1 + text.length / 18);
+      };
+
+      const heartbeat = async () => {
+        const state = await fetchCodeAvatarState();
+        const mood = deriveCodeMood(state);
+        codeMoodLevel = mood;
+        codeMoodColor.setHex(moodHex(mood));
+        if (state) {
+          codeSubsystems = deriveSubsystemMoods(state);
+          subColors.core.setHex(moodHex(codeSubsystems.core));
+          subColors.voice.setHex(moodHex(codeSubsystems.voice));
+          subColors.memory.setHex(moodHex(codeSubsystems.memory));
+        }
+        if (lastCodeMood === -1) {
+          lastCodeMood = mood;
+        } else if (mood > lastCodeMood) {
+          speakProactively(moodWorsenedMessage(state, mood), 'sad');
+        } else if (mood < lastCodeMood) {
+          speakProactively(moodRecoveredMessage(), 'excited');
+        }
+        lastCodeMood = mood;
+      };
+
+      const briefingTick = async () => {
+        const b = await fetchGuardianBriefing();
+        if (!b?.status || b.status === 'ok') return;
+        const key = `${b.generated_at ?? ''}:${b.status}`;
+        if (key === lastBriefingKey) return;
+        lastBriefingKey = key;
+        const msg = briefingProactiveMessage(b);
+        if (msg && (b.status === 'critical' || !briefingSpoke)) {
+          briefingSpoke = true;
+          speakProactively(msg, b.status === 'critical' ? 'sad' : 'thinking');
+        }
+      };
+
+      // "Actuar": el avatar elige el agente correcto según el estado
+      // real conocido (sidecar caído → ServiceGuardian, verdict rojo →
+      // WiringAudit, briefing crítico → GuardianBriefing, etc.) y pide
+      // confirmación antes de lanzar nada.
+      if (apiRef.current) {
+        apiRef.current.act = async () => {
+          const sug = suggestCodeAction(getLastCodeState(), getLastBriefing());
+          const go = window.confirm(
+            `El espíritu del repo sugiere:\n\n${sug.label}\n\n${sug.description}\n\n¿Lo lanzo?`
+          );
+          if (!go) {
+            showBubble('Dale, queda pendiente entonces.');
+            return;
+          }
+          playEmote('thinking');
+          showBubble(`Lanzando ${sug.label.split(' ·')[0]}…`);
+          const r = await runSmartCheckup(sug);
+          showBubble(r.text.slice(0, 140));
+          setChatReply(r.text);
+          talkingUntil = clock.getElapsedTime() + Math.min(4, 1.2 + r.text.length / 16);
+          activeEmote = r.ok ? 'happy' : 'sad';
+          emoteStart = clock.getElapsedTime();
+        };
+      }
+
+      let hbInitial: ReturnType<typeof setTimeout> | null = null;
+      let hbBriefingInitial: ReturnType<typeof setTimeout> | null = null;
+      let hbTimer: ReturnType<typeof setInterval> | null = null;
+      let briefingTimer: ReturnType<typeof setInterval> | null = null;
+      if (soul === 'code') {
+        hbInitial = setTimeout(() => void heartbeat(), 20_000);
+        hbTimer = setInterval(() => {
+          if (!document.hidden) void heartbeat();
+        }, 60_000);
+        hbBriefingInitial = setTimeout(() => void briefingTick(), 45_000);
+        briefingTimer = setInterval(() => {
+          if (!document.hidden) void briefingTick();
+        }, 10 * 60_000);
+      }
 
       // Memoria: hidrata desde Supabase si hay sesión, cuenta la
       // visita y saluda personalizado si el usuario ya es conocido.
@@ -438,6 +605,18 @@ export function Avatar3D() {
             break;
         }
 
+        // Órganos por subsistema (solo soul='code'): memoria caída →
+        // brazo derecho caído; voz caída → cabeza gacha.
+        if (soul === 'code') {
+          if (codeSubsystems.memory > 0) {
+            d.elR += 0.5;
+            d.shRX += 0.12;
+          }
+          if (codeSubsystems.voice > 0) {
+            d.headX += 0.12;
+          }
+        }
+
         // Lerp suave hacia targets.
         const k = 1 - Math.exp(-dt * 9);
         const L = (a: number, b: number) => a + (b - a) * k;
@@ -506,6 +685,24 @@ export function Avatar3D() {
         (rig.shadow.material as Material).opacity = 0.38 - h * 0.12;
         rig.hoverRing.rotation.z = t * 0.8;
 
+        // El espíritu del repo "siente" el mood: el rim light deriva
+        // hacia verde/ámbar/rojo y baja de intensidad según la salud.
+        rim.color.lerp(codeMoodColor, 1 - Math.exp(-dt * 2.5));
+        rim.intensity = codeMoodLevel >= 2 ? 4 : codeMoodLevel === 1 ? 8 : 12;
+
+        // Órganos del espíritu del repo: el core del pecho late con la
+        // salud del sidecar autónomo; las pupilas se apagan si el LLM
+        // sidecar (la voz) está caído.
+        if (soul === 'code') {
+          const coreMat = rig.core.material as MeshStandardMaterial;
+          coreMat.color.lerp(subColors.core, 1 - Math.exp(-dt * 2.5));
+          coreMat.emissive.lerp(subColors.core, 1 - Math.exp(-dt * 2.5));
+          coreMat.emissiveIntensity = 0.55 + Math.sin(t * 4) * 0.15;
+          const pupilMat = rig.pupilL.material as MeshStandardMaterial;
+          pupilMat.emissive.lerp(subColors.voice, 1 - Math.exp(-dt * 2.5));
+          pupilMat.emissiveIntensity = codeSubsystems.voice > 0 ? 0.06 : 0.35;
+        }
+
         renderer.render(scene, camera);
       };
       tick();
@@ -521,6 +718,10 @@ export function Avatar3D() {
 
       cleanup = () => {
         cancelAnimationFrame(raf);
+        if (hbInitial) clearTimeout(hbInitial);
+        if (hbBriefingInitial) clearTimeout(hbBriefingInitial);
+        if (hbTimer) clearInterval(hbTimer);
+        if (briefingTimer) clearInterval(briefingTimer);
         window.removeEventListener('pointermove', onMouse);
         document.removeEventListener('visibilitychange', onVis);
         if (bubbleTimer) clearTimeout(bubbleTimer);
@@ -601,7 +802,7 @@ export function Avatar3D() {
       apiRef.current?.play(randomItem(NON_IDLE_EMOTES));
     } else {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(posRef.current));
+        localStorage.setItem(posStorageKey, JSON.stringify(posRef.current));
       } catch {
         /* noop */
       }
@@ -687,7 +888,15 @@ export function Avatar3D() {
               <input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder={chatLoading ? 'Bye está pensando…' : 'Preguntale a Bye…'}
+                placeholder={
+                  chatLoading
+                    ? soul === 'code'
+                      ? 'El espíritu está pensando…'
+                      : 'Bye está pensando…'
+                    : soul === 'code'
+                      ? 'Preguntale sobre el código…'
+                      : 'Preguntale a Bye…'
+                }
                 maxLength={300}
                 disabled={chatLoading}
                 style={{
@@ -817,6 +1026,18 @@ export function Avatar3D() {
           >
             <Hexagon size={13} strokeWidth={2.4} />
           </button>
+          {soul === 'code' && (
+            <button
+              type="button"
+              title="Pedir un chequeo de código al sistema"
+              aria-label="Lanzar chequeo de código"
+              onClick={() => {
+                void apiRef.current?.act?.();
+              }}
+            >
+              <Wrench size={13} strokeWidth={2.4} />
+            </button>
+          )}
           <div style={{ position: 'relative' }}>
             <button
               type="button"

@@ -4,7 +4,7 @@
 
 ## 1. Arquitectura del flujo
 
-```
+```text
 Usuario clickea/escribe en Avatar3D (landing)
         │
         ▼
@@ -116,3 +116,89 @@ menú con todas las voces y packs; `voice_id` acepta id de pack (el
 server resuelve base_voice+design). `synthesizeAvatarSpeech(text, opts)`
 acepta `voiceId` y `design` ad-hoc; el forge inyecta su voiceDesign
 automáticamente.
+
+## Addendum v4 — alma del código (2026-11-24)
+
+`Avatar3D` acepta `soul="code"` + `storageKey`: el chat deja de pegarle a
+`/api/llm/chat` y va a `POST /api/v1/avatar/chat` (Express, nuevo
+`server/routes/avatarCode.ts`). El backend agrega el estado real del
+sistema — health/agentes/verdict/power del sidecar :8084, health de
+predicción :8087, git branch/dirty/last-commit — con cache de 45s y
+timeouts de 2.5s por fuente (degrada honesto si un sidecar cae), y se lo
+inyecta al LLM (:8092) como "ESTADO DEL SISTEMA" en el system prompt.
+El modelo narra; el razonamiento queda en Rust. `GET
+/api/v1/avatar/state` expone el snapshot crudo. Montado en `/ide`
+(incluye `/dashboard/ide`, mismo `IDEDashboard`) y `/dashboard/system`
+(System Pulse). Sin auth, igual que `/speech` — herramienta interna.
+Streaming y heartbeat proactivo quedan como fases siguientes.
+
+## Addendum v5 — latido, actuar y cuerpo que siente (2026-11-24)
+
+**Latido (heartbeat)**: con `soul="code"` el avatar pollea
+`GET /api/v1/avatar/state` cada 60s (primer chequeo a los 20s, baseline
+silencioso) y `GET /api/v1/avatar/briefing` cada 10min (primer chequeo
+a los 45s). Habla SOLO en transiciones: mood empeora → emote sad +
+frase con la causa real (sidecar caído, verdict rojo, agentes
+fallando); mejora → excited + "me siento mejor". El briefing del
+GuardianBriefingAgent (autogenerado cada 6h por el sidecar, persistido
+en `.agents/guardian/briefing-latest.json`) habla una vez por versión
+si status ≠ ok. Todo en `avatarCodeState.ts` — moods 0/1/2, mensajes
+deterministas rioplatenses, cero costo de LLM.
+
+**Cuerpo que siente**: el rim light del rig deriva por lerp hacia
+esmeralda (#10b981, ok) / ámbar (#f59e0b, attention) / rojo (#ef4444,
+critical) y baja intensidad 12→8→4 según `codeMoodLevel`.
+
+**Actuar**: botón Wrench en el toolbar (solo soul='code') →
+`apiRef.act()` → `runCodeCheckup()` → `authenticatedFetch POST
+/api/v1/subagents/execute {description, priority:1}` (mismo contrato
+que ByeButAgentConsole) → burbuja + chat panel con
+`subagent_name` + resultado truncado. Requiere sesión (la ruta
+/subagents tiene extractJWT+authenticateUser).
+
+**Backend**: `GET /api/v1/avatar/briefing` proxea
+`/api/v1/subagents/guardian/briefing` del sidecar con x-sidecar-key
+(server-side). Typecheck limpio (server y landing-next).
+
+## Addendum v6 — siguiente nivel (2026-11-24)
+
+**Streaming**: `POST /api/v1/avatar/chat` acepta `stream:true` y proxea
+el NDJSON crudo de :8092 (fetch + ReadableStream → res.write, timeout
+120s, cancel on close). Frontend: `pumpNdjsonStream()` extraído como
+parser compartido Ollama; `sendCodeAvatarChatStream()` postea al
+endpoint nuevo. El ask() de soul='code' ahora streamea con TTS por
+oración igual que la mascota; fallback no-stream si falla.
+
+**Actuar inteligente**: `suggestCodeAction(state, briefing)` elige el
+agente según el problema real — sidecar :8084 caído →
+ServiceGuardianAgent, predicción offline → PredictionValidationAgent,
+LLM offline → UptimeSentryAgent, verdict rojo → WiringAuditAgent,
+briefing crítico → GuardianBriefingAgent, >30 dirty files →
+AutoRepairAgent, si no → chequeo genérico AUTO. `runSmartCheckup()`
+manda `agent_name` explícito en AgentExecutionRequest. El botón 🔧
+abre `confirm()` con la sugerencia antes de lanzar. Estado y briefing
+se cachean en `avatarCodeState.ts` (`getLastCodeState`/`getLastBriefing`)
+— el heartbeat los mantiene frescos.
+
+**Cuerpo por subsistema** (`deriveSubsystemMoods`): core del pecho =
+sidecar autónomo (color+emissive lerp + pulso), pupilas/ojos = LLM
+sidecar (emissiveIntensity 0.35→0.06 si cae), brazo derecho =
+predicción (cae 0.5 rad si offline), cabeza gacha si no puede hablar.
+`AvatarRig` ahora expone `core` (mesh del octaedro pectoral).
+`/state` suma `llm_sidecar` al snapshot.
+
+## Addendum v7 — modo sin LLM (2026-11-24)
+
+El avatar puede vivir 100% sin modelo de lenguaje: los sentidos ya son
+datos reales. `deterministicReply()` en `avatarCode.ts` arma respuestas
+con reglas + templates rioplatenses sobre el mismo estado (saludo,
+estado del sistema, agentes, predicción, voz, git, briefing, "qué
+mejorar", "actuar"). Se fuerza con `AVATAR_CODE_LLM=off` o
+`body.deterministic:true`; si el LLM sidecar falla, el catch cae al
+determinista (`mode:'deterministic_fallback'`) — nunca queda mudo.
+`emitNdjson()` emite el texto oración por oración en protocolo Ollama
+→ el frontend hace TTS por oración igual que con LLM. Verificado en
+vivo: respuestas instantáneas con datos reales (45 agentes, verdict
+yellow, 182 dirty files, briefing crítico). Fix de parseo: `agents`
+viene como array de strings (no objetos con status) y el verdict usa
+`green/yellow/red` (+`pending_approvals`) → `verdictLevel()` 0/1/2.
