@@ -76,6 +76,7 @@ class TrayIcon:
         menu_items = [
             pystray.MenuItem("Ver Estado", self.show_status, default=True),
             pystray.MenuItem("Dashboard Local", self.open_local_dashboard),
+            pystray.MenuItem("Vincular Dispositivo", self.show_link_dialog),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Código de Registro", self.show_registration_code),
         ]
@@ -95,6 +96,67 @@ class TrayIcon:
         
         return pystray.Menu(*menu_items)
     
+    def show_link_dialog(self, icon=None, item=None) -> None:
+        """Dialog to link this device using the 6-digit code from the parent dashboard"""
+        def show_dialog():
+            root = tk.Tk()
+            root.title("Vincular Dispositivo - ByeBut")
+            root.geometry("380x220")
+            root.resizable(False, False)
+
+            if getattr(self.agent, 'is_linked', False):
+                tk.Label(
+                    root,
+                    text="Este dispositivo ya está vinculado a una cuenta.",
+                    font=('Arial', 11),
+                    wraplength=340,
+                    justify='center'
+                ).pack(pady=30)
+                tk.Button(root, text="Cerrar", command=root.destroy).pack()
+                root.mainloop()
+                return
+
+            tk.Label(
+                root,
+                text="Ingresá el código de vinculación de 6 dígitos\nque te dio tu mamá en el dashboard de ByeBut:",
+                font=('Arial', 10),
+                wraplength=340,
+                justify='center'
+            ).pack(pady=(20, 10))
+
+            code_var = tk.StringVar()
+            entry = tk.Entry(root, textvariable=code_var, font=('Arial', 18),
+                             justify='center', width=10, relief='solid', bd=1)
+            entry.pack(pady=5)
+            entry.focus_set()
+
+            status_var = tk.StringVar()
+            tk.Label(root, textvariable=status_var, fg='#b91c1c',
+                     font=('Arial', 9), wraplength=340, justify='center').pack(pady=5)
+
+            def do_link():
+                code = code_var.get()
+                status_var.set('Vinculando...')
+                root.update_idletasks()
+                ok, message = self.agent.claim_with_code(code)
+                if ok:
+                    messagebox.showinfo("Vinculación Exitosa", message)
+                    root.destroy()
+                else:
+                    status_var.set(message)
+
+            button_frame = tk.Frame(root)
+            button_frame.pack(pady=10)
+            tk.Button(button_frame, text="Vincular", width=12,
+                      command=do_link, bg='#0d9488', fg='white').pack(side=tk.LEFT, padx=5)
+            tk.Button(button_frame, text="Cancelar", width=12,
+                      command=root.destroy).pack(side=tk.LEFT, padx=5)
+
+            root.bind('<Return>', lambda e: do_link())
+            root.mainloop()
+
+        threading.Thread(target=show_dialog, daemon=True).start()
+
     def show_status(self, icon=None, item=None) -> None:
         """Show current device status"""
         status = self._get_status_text()

@@ -112,13 +112,16 @@ class AutoUpdater:
             
             logger.info("Checking for updates...")
             
-            # Fetch version info from server - support /version, .json or /api/download/agent/windows/version
+            # Fetch version info from server - support /version, .json or the
+            # canonical device-agent manifest endpoint.
             if self.update_server.endswith('/version') or self.update_server.endswith('.json'):
+                version_url = self.update_server
+            elif '/api/v1/device-agent' in self.update_server:
                 version_url = self.update_server
             elif '/api/download/agent' in self.update_server:
                 version_url = f"{self.update_server}/version"
             elif "localhost" in self.update_server or ":3000" in self.update_server or ":3002" in self.update_server:
-                version_url = f"{self.update_server}/api/download/agent/windows/version"
+                version_url = f"{self.update_server}/api/v1/device-agent/version"
             else:
                 version_url = f"{self.update_server}/version.json"
                 

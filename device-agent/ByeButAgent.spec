@@ -16,8 +16,14 @@ FIXED: Added cffi hidden import to resolve PyNaCl _cffi_backend error
 
 import os
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_all
 
 block_cipher = None
+
+# cffi ships _cffi_backend as a compiled extension that PyNaCl loads
+# dynamically. Hidden imports alone do NOT guarantee the .pyd is bundled —
+# collect_all grabs binaries, datas and hiddenimports for the whole package.
+cffi_datas, cffi_binaries, cffi_hiddenimports = collect_all('cffi')
 
 # Base path for the device-agent directory
 base_path = Path('.')
@@ -47,20 +53,35 @@ if assets_dir.exists():
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
-    datas=datas,
+    binaries=cffi_binaries,
+    datas=datas + cffi_datas,
     hiddenimports=[
         # CRITICAL: cffi backend for PyNaCl (fixes _cffi_backend error)
+        '_cffi_backend',
         'cffi',
+        'cffi.backend_ctypes',
+        'nacl',
         'nacl.signing',
         'nacl.encoding',
-    ],
+        'nacl.bindings',
+        'nacl.bindings.crypto_aead',
+        'nacl.bindings.crypto_box',
+        'nacl.bindings.crypto_secretbox',
+        'nacl.bindings.crypto_sign',
+        'nacl.bindings.crypto_core',
+        'nacl.bindings.crypto_hash',
+        'nacl.bindings.crypto_kx',
+        'nacl.bindings.crypto_scalarmult',
+        'nacl.bindings.randombytes',
+    ] + cffi_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
         # Exclude unnecessary modules to reduce size
-        'tkinter',
+        # NOTE: tkinter is NOT excluded — tray_icon.py needs it for the
+        # system tray UI (messagebox/simpledialog) and the spec ships
+        # console=False, so the tray is the only user-facing UI.
         'matplotlib',
         'numpy',
         'pandas',

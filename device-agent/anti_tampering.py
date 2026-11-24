@@ -410,7 +410,7 @@ class AntiTampering:
             return False
         
         try:
-            url = f"{self.backend_url.rstrip('/')}/api/agent/tampering-report"
+            url = f"{self.backend_url.rstrip('/')}/api/v1/device-agent/tampering-report"
             
             headers = {
                 'Authorization': f'Bearer {self.device_token}',

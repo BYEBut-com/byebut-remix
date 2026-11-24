@@ -111,6 +111,61 @@ except ImportError:
     logger.warning("Tray icon module not available")
 
 
+def _registry_backend_url() -> Optional[str]:
+    """
+    Backend URL written by the installer in the Windows registry
+    (HKLM/HKCU\\Software\\ByeBut\\BackendUrl). Returns None on non-Windows
+    or when the value is absent.
+    """
+    if sys_platform.system() != 'Windows':
+        return None
+    try:
+        import winreg
+    except ImportError:
+        return None
+
+    for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        try:
+            with winreg.OpenKey(root, r'Software\ByeBut') as key:
+                value, _ = winreg.QueryValueEx(key, 'BackendUrl')
+                if isinstance(value, str) and value.strip():
+                    return value.strip().rstrip('/')
+        except OSError:
+            continue
+    return None
+
+
+def _default_backend_url() -> str:
+    """Resolution order: env var > registry (installer) > localhost (dev)."""
+    env_url = os.getenv('BYEBUT_BACKEND_URL')
+    if env_url:
+        return env_url
+    registry_url = _registry_backend_url()
+    if registry_url:
+        return registry_url
+    return 'http://localhost:3002'
+
+
+def _agent_state_dir() -> str:
+    """
+    Directorio estable para agent_state.json.
+
+    En el exe frozen de PyInstaller, __file__ apunta al temp _MEI* que cambia
+    en cada ejecución — guardar ahí perdería device_token/device_id en cada
+    arranque. En frozen usamos %LOCALAPPDATA%\\ByeBut (sobrevive reinstalls
+    y reboots). En desarrollo se mantiene junto a main.py.
+    """
+    if getattr(sys, 'frozen', False):
+        base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
+        state_dir = os.path.join(base, 'ByeBut')
+        try:
+            os.makedirs(state_dir, exist_ok=True)
+        except OSError:
+            pass
+        return state_dir
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 def load_env_file(env_path: str = None) -> None:
     """Load environment variables from .env file if it exists"""
     if env_path is None:
@@ -194,11 +249,8 @@ class DeviceAgent:
         self.private_key_hex: Optional[str] = None
         self.public_key_hex: Optional[str] = None
         
-        # State file for persistence
-        self.state_file = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)),
-            'agent_state.json'
-        )
+        # State file for persistence (stable dir when frozen — see _agent_state_dir)
+        self.state_file = os.path.join(_agent_state_dir(), 'agent_state.json')
         
         # Initialize encrypted state file handler (uses DPAPI on Windows)
         self.encrypted_state = None
@@ -241,9 +293,9 @@ class DeviceAgent:
         self.auto_updater = None
         if AUTO_UPDATER_AVAILABLE:
             try:
-                # Resolve update server: BYEBUT_UPDATE_SERVER or default landing-next version endpoint
-                landing_url = self.backend_url.replace(':3002', ':3000') if ':3002' in self.backend_url else 'http://localhost:3000'
-                default_update_server = f"{landing_url}/api/download/agent/windows/version"
+                # Update manifest vive en el backend Express bajo el namespace
+                # canónico del device-agent (no en /api/agent/* que es IDE interno).
+                default_update_server = f"{self.backend_url}/api/v1/device-agent/version"
                 update_server = os.getenv('BYEBUT_UPDATE_SERVER', default_update_server)
                 self.auto_updater = AutoUpdater(
                     current_version=self.current_version,
@@ -259,11 +311,13 @@ class DeviceAgent:
         if ANTI_TAMPERING_AVAILABLE:
             try:
                 # Define critical files to monitor
+                # NOTE: agent_state.json NO va acá — el propio agente lo
+                # reescribe en cada save_state() y el watchdog lo reportaría
+                # como "file_modified" (falso positivo de tampering).
                 critical_files = [
                     __file__,  # Main agent file
                     os.path.join(os.path.dirname(__file__), 'windows_enforcement.py'),
                     os.path.join(os.path.dirname(__file__), 'screen_time_tracker.py'),
-                    os.path.join(os.path.dirname(__file__), 'agent_state.json')
                 ]
                 
                 self.anti_tampering = AntiTampering(
@@ -523,6 +577,85 @@ class DeviceAgent:
             logger.error("Device cannot operate without successful registration. Exiting.")
             return False
     
+    def claim_with_code(self, code: str):
+        """
+        Vincular el dispositivo usando el código manual de 6 dígitos que el
+        padre ve en el dashboard (POST /api/v1/devices/enrollment/claim-by-code).
+
+        Returns:
+            tuple[bool, str]: (exito, mensaje para mostrar al usuario)
+        """
+        digits = ''.join(ch for ch in str(code or '') if ch.isdigit())
+        if len(digits) != 6:
+            return False, 'El código de vinculación debe tener 6 dígitos.'
+
+        if self.is_linked and self.device_token:
+            return True, 'Este dispositivo ya está vinculado.'
+
+        # Ed25519 keys are mandatory for heartbeats — generate if missing
+        if not self.private_key_hex or not self.public_key_hex:
+            if not ED25519_AVAILABLE or not self.generate_ed25519_keypair():
+                return False, 'No se pudieron generar las claves de firma del dispositivo.'
+
+        if not self.device_id:
+            self.device_id = f"{self.platform}-{uuid.uuid4().hex}"
+
+        url = f"{self.backend_url}/api/v1/devices/enrollment/claim-by-code"
+        payload = {
+            'manual_code': digits,
+            'device_id': self.device_id,
+            'device_name': self.device_name,
+            'agent_version': self.current_version,
+            'os_info': sys_platform.platform(),
+            'metadata': {'public_key': self.public_key_hex},
+        }
+
+        try:
+            response = requests.post(url, json=payload, timeout=15)
+        except requests.exceptions.RequestException as e:
+            logger.error(f"[DeviceAgent] claim-by-code network error: {e}")
+            return False, 'No se pudo contactar al servidor. Revisá la conexión a internet.'
+
+        if response.status_code == 201:
+            data = response.json()
+            claimed_device = data.get('device') or {}
+            self.device_id = claimed_device.get('device_id') or self.device_id
+            self.device_token = data.get('device_token')
+            if not self.device_token:
+                logger.error("[DeviceAgent] claim-by-code response missing device_token")
+                return False, 'El servidor no devolvió credenciales del dispositivo.'
+
+            self.is_linked = True
+            self.enrollment_token = None
+
+            if self.anti_tampering:
+                self.anti_tampering.device_id = self.device_id
+                self.anti_tampering.device_token = self.device_token
+
+            self._init_storage_manager()
+            self.save_state()
+            logger.info("[DeviceAgent] Device claimed via manual code")
+            return True, '¡Dispositivo vinculado! El control parental ya está activo.'
+
+        try:
+            error_code = response.json().get('error', '')
+        except ValueError:
+            error_code = ''
+
+        if response.status_code == 404 or error_code == 'CODE_NOT_FOUND':
+            return False, 'Código incorrecto. Verificá los 6 dígitos con tu mamá.'
+        if response.status_code == 410 or error_code == 'ENROLLMENT_EXPIRED':
+            return False, 'El código expiró. Pedile a tu mamá que genere uno nuevo.'
+        if response.status_code == 429:
+            return False, 'Demasiados intentos. Esperá 15 minutos y probá de nuevo.'
+        if response.status_code == 409:
+            return False, 'Este dispositivo ya fue registrado anteriormente.'
+        if response.status_code == 400:
+            return False, 'Datos inválidos. Volvé a intentar.'
+
+        logger.error(f"[DeviceAgent] claim-by-code failed: HTTP {response.status_code}")
+        return False, f'Error del servidor (HTTP {response.status_code}). Intentá más tarde.'
+
     def hash_token(self, token: str) -> str:
         """Hash token using SHA-256"""
         return hashlib.sha256(token.encode()).hexdigest()
@@ -802,7 +935,8 @@ class DeviceAgent:
             logger.warning("Cannot fetch rules: device not registered")
             return None
         
-        url = f"{self.backend_url}/api/enforcement/rules?device_id={self.device_id}"
+        # device_id viaja en el device JWT — el server lo toma de ahí.
+        url = f"{self.backend_url}/api/v1/device-agent/rules"
         headers = {
             'Authorization': f'Bearer {self.device_token}'
         }
@@ -1226,7 +1360,7 @@ class DeviceAgent:
         
         self.last_update_check = current_time
         
-        url = f"{self.backend_url}/api/agent/version"
+        url = f"{self.backend_url}/api/v1/device-agent/version"
         headers = {
             'Authorization': f'Bearer {self.device_token}',
             'X-Device-ID': self.device_id,
@@ -1739,8 +1873,8 @@ def main():
     parser.add_argument(
         '--backend-url',
         type=str,
-        default=os.getenv('BYEBUT_BACKEND_URL', 'http://localhost:3002'),
-        help='Backend API URL (default: http://localhost:3002 or BYEBUT_BACKEND_URL env var)'
+        default=_default_backend_url(),
+        help='Backend API URL (default: BYEBUT_BACKEND_URL env, registry value written by the installer, or http://localhost:3002)'
     )
     parser.add_argument(
         '--parent-user-id',
