@@ -67,6 +67,15 @@ router.get('/health', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/v1/predictions/tech-radar/signals
+ * Proxy al sidecar :8087 — el header x-sidecar-key lo agrega proxyToSidecar.
+ * Usado por el proxy Next /api/ide/tech-radar (TechRadarPanel del IDE).
+ */
+router.get('/tech-radar/signals', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/tech-radar/signals', req, res);
+});
+
+/**
  * GET /api/v1/predictions/crypto/health-score
  * Get cryptographic health and quantum risk assessment score (Pilar 3: Anti-Burns)
  */

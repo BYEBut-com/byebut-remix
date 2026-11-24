@@ -25,7 +25,9 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { logger } from './logger.js';
 
 const accountId = process.env.R2_ACCOUNT_ID || '';
-const bucket = process.env.R2_BUCKET || 'byebut';
+// Canonical: R2_BUCKET (ver server/README.md). R2_BUCKET_NAME se acepta
+// por compatibilidad con configs legacy que solo definen esa var.
+const bucket = process.env.R2_BUCKET || process.env.R2_BUCKET_NAME || 'byebut';
 
 const s3Client = new S3Client({
   region: 'auto',
@@ -36,12 +38,34 @@ const s3Client = new S3Client({
   },
 });
 
+function isPlaceholder(value: string | undefined): boolean {
+  if (!value) return true;
+  const v = value.trim().toLowerCase();
+  return (
+    v.startsWith('your-') ||
+    v.startsWith('your_') ||
+    v === 'xxx' ||
+    v === 'changeme' ||
+    v === 'todo' ||
+    v === 'placeholder' ||
+    v.includes('example')
+  );
+}
+
 export const r2Config = {
   accountId,
   bucket,
   endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
   isConfigured: Boolean(
-    accountId && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
+    accountId &&
+      process.env.R2_ACCESS_KEY_ID &&
+      process.env.R2_SECRET_ACCESS_KEY &&
+      !isPlaceholder(accountId) &&
+      !isPlaceholder(process.env.R2_ACCESS_KEY_ID) &&
+      !isPlaceholder(process.env.R2_SECRET_ACCESS_KEY) &&
+      // Un R2_ENDPOINT placeholder (ej. https://your-endpoint...) también
+      // produce fallos TLS aunque las credenciales sean válidas.
+      (!process.env.R2_ENDPOINT || !isPlaceholder(process.env.R2_ENDPOINT))
   ),
 };
 
@@ -137,10 +161,63 @@ export async function fileExists(key: string): Promise<boolean> {
   }
 }
 
+/**
+ * Clasifica el error del health check (tls_handshake / auth / dns / timeout / unknown).
+ * Un endpoint con account id placeholder (ej. "your-r2-account-id") produce
+ * SSL alert 40 / EPROTO antes de autenticación — la causa raíz típica del
+ * "R2 unhealthy" críptico.
+ */
+function classifyR2Error(error: any): string {
+  const msg = String(error?.message || error || '').toLowerCase();
+  const code = String(error?.code || error?.name || error?.Code || '').toLowerCase();
+  const httpStatus = error?.$metadata?.httpStatusCode;
+  if (httpStatus === 401 || httpStatus === 403) {
+    return 'auth';
+  }
+  if (
+    msg.includes('eproto') ||
+    msg.includes('ssl') ||
+    msg.includes('tls') ||
+    msg.includes('certificate') ||
+    msg.includes('alert number') ||
+    code.includes('eproto') ||
+    code.includes('cert_') ||
+    code.includes('depth_zero')
+  ) {
+    return 'tls_handshake';
+  }
+  if (
+    msg.includes('accessdenied') ||
+    msg.includes('access denied') ||
+    msg.includes('signaturedoesnotmatch') ||
+    msg.includes('invalidaccesskey') ||
+    msg.includes('invalid token') ||
+    msg.includes('credential') ||
+    code.includes('forbidden') ||
+    code.includes('unauthorized') ||
+    code.includes('accessdenied') ||
+    code.includes('signaturedoesnotmatch') ||
+    code.includes('invalidaccesskey')
+  ) {
+    return 'auth';
+  }
+  if (msg.includes('enotfound') || msg.includes('getaddrinfo') || msg.includes('dns')) {
+    return 'dns';
+  }
+  if (msg.includes('timeout') || msg.includes('etimedout') || code.includes('abort')) {
+    return 'timeout';
+  }
+  return 'unknown';
+}
+
 /** Health check simple: verifica credenciales y acceso al bucket. */
 export async function checkR2Health() {
   if (!r2Config.isConfigured) {
-    return { status: 'unconfigured', message: 'R2 variables not set' };
+    return {
+      status: 'unconfigured',
+      reason: 'not_configured',
+      message: 'R2 variables not set or still placeholder values',
+    };
   }
   try {
     const files = await listFiles('', 1);
@@ -158,8 +235,10 @@ export async function checkR2Health() {
     });
     return {
       status: 'error',
+      reason: classifyR2Error(error),
       bucket,
       accountId,
+      endpoint: r2Config.endpoint,
       error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
@@ -222,7 +301,10 @@ export async function uploadBinary(
   );
 
   // Generate CDN URL (assuming custom domain or R2 public URL)
-  const publicUrl = process.env.R2_PUBLIC_BASE_URL || `${process.env.R2_ENDPOINT}/${bucket}/${key}`;
+  const publicUrl =
+    process.env.R2_PUBLIC_BASE_URL ||
+    process.env.R2_PUBLIC_URL ||
+    `${process.env.R2_ENDPOINT}/${bucket}/${key}`;
 
   const binaryVersion: BinaryVersion = {
     version,
@@ -274,7 +356,9 @@ export async function getLatestBinary(
       return null;
     }
     const publicUrl =
-      process.env.R2_PUBLIC_BASE_URL || `${process.env.R2_ENDPOINT}/${bucket}/${latestFile.key}`;
+      process.env.R2_PUBLIC_BASE_URL ||
+      process.env.R2_PUBLIC_URL ||
+      `${process.env.R2_ENDPOINT}/${bucket}/${latestFile.key}`;
 
     // Extract version from filename
     const versionMatch = latestFile.key.match(/byebut-agent-([0-9.]+)/);

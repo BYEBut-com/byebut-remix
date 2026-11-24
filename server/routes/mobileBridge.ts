@@ -10,7 +10,8 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
+import { getEmissionFactor } from '../services/emissionFactors.js';
 
 const router = express.Router();
 
@@ -20,9 +21,9 @@ router.use(requireAuth);
 /**
  * CONSTANTS FOR CONVERSION
  */
-const CARBON_INTENSITY = 0.45; // kg CO2 per kWh (global average)
 const MOBILE_POWER_KW = 0.005; // Average power consumption of a smartphone active screen (5W = 0.005 kW)
 const SHIELDED_HOURS_BASELINE = 8.0; // Standard daily mobile screen time baseline for calculation
+const MAX_SCREEN_TIME_HOURS = 24;
 
 /**
  * POST /api/v1/mobile-bridge/telemetry
@@ -37,9 +38,13 @@ router.post(
     if (
       screen_time_hours === undefined ||
       typeof screen_time_hours !== 'number' ||
-      screen_time_hours < 0
+      screen_time_hours < 0 ||
+      screen_time_hours > MAX_SCREEN_TIME_HOURS
     ) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid screen time hours' });
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: `Invalid screen time hours (0-${MAX_SCREEN_TIME_HOURS})`,
+      });
       return;
     }
 
@@ -57,18 +62,23 @@ router.post(
       return;
     }
 
-    // Calculate energy saved & CO2 avoided compared to baseline
+    // Calculate energy saved & CO2 avoided compared to baseline.
+    // Factor de emisión real con provenance (emission_factors / fallback
+    // documentado) — reemplaza el 0.45 hardcodeado.
     const hoursAvoided = Math.max(0, SHIELDED_HOURS_BASELINE - screen_time_hours);
     const energySavedKwh = hoursAvoided * MOBILE_POWER_KW;
-    const co2AvoidedKg = energySavedKwh * CARBON_INTENSITY;
+    const factor = await getEmissionFactor('global');
+    const co2AvoidedKg = energySavedKwh * factor.factor_kg_co2e_per_kwh;
+    const creditsEarned = Math.floor(co2AvoidedKg); // 1 crédito = 1 kg CO2e
 
-    // Record the simulation session
+    // Record the simulation session — mismo contrato que /api/carbon/earn:
+    // status 'pending' hasta atestación, scope/methodology/vintage trazables.
     const { data: transaction, error: txError } = await supabaseAdmin
       .from('carbon_transactions')
       .insert({
         organization_id: org.id,
         type: 'earned',
-        amount: Math.max(1, Math.round(co2AvoidedKg * 1000)), // Grams of CO2 avoided as credits
+        amount: creditsEarned,
         co2_avoided_kg: co2AvoidedKg,
         source: 'mobile_telemetry_simulation',
         verification_data: {
@@ -78,8 +88,18 @@ router.post(
           energy_saved_kwh: energySavedKwh,
           simulated_at: new Date().toISOString(),
           reported_date: date || new Date().toISOString().split('T')[0],
+          data_source: 'self_reported_simulation',
+          emission_factor: {
+            value: factor.factor_kg_co2e_per_kwh,
+            source: factor.source,
+            methodology: factor.methodology,
+            region: factor.region,
+          },
         },
-        status: 'completed',
+        status: 'pending',
+        scope: 'scope_2',
+        methodology: 'device_telemetry_location_based',
+        vintage_year: new Date().getFullYear(),
       })
       .select()
       .single();
@@ -121,12 +141,15 @@ router.post(
     }
 
     if (creds) {
+      // Telemetría simulada → créditos quedan pending (no available) hasta
+      // una atestación. co2_avoided_kg solo acumula lo reportado; la
+      // fuente 'mobile_telemetry_simulation' queda en la transacción.
       const { error: updateError } = await supabaseAdmin
         .from('carbon_credentials')
         .update({
-          total_credits: creds.total_credits + Math.round(co2AvoidedKg * 1000),
-          available_credits: creds.available_credits + Math.round(co2AvoidedKg * 1000),
-          co2_avoided_kg: creds.co2_avoided_kg + co2AvoidedKg,
+          total_credits: (creds.total_credits || 0) + creditsEarned,
+          pending_credits: (creds.pending_credits || 0) + creditsEarned,
+          co2_avoided_kg: (creds.co2_avoided_kg || 0) + co2AvoidedKg,
         })
         .eq('id', creds.id);
 
@@ -322,11 +345,13 @@ router.get(
 
     if (payoutTriggered) {
       metadata.active_miners = updatedMiners;
+      // El yield de miners es gamificado (simulado): se guarda en metadata
+      // pero NUNCA se suma a co2_avoided_kg, que solo refleja ahorro real
+      // medido por telemetría/dispositivos.
       await supabaseAdmin
         .from('carbon_credentials')
         .update({
           metadata,
-          co2_avoided_kg: (creds.co2_avoided_kg || 0) + totalUpdatedYield,
         })
         .eq('id', creds.id);
     }

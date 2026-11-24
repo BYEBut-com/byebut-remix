@@ -153,6 +153,11 @@ export class VcBridge {
       timeout: finalConfig.timeout,
       headers: {
         'Content-Type': 'application/json',
+        // El sidecar exige x-sidecar-key en todas las rutas no-health
+        // cuando SIDECAR_API_KEY está configurada.
+        ...(process.env.SIDECAR_API_KEY
+          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+          : {}),
       },
     });
 
@@ -202,7 +207,7 @@ export class VcBridge {
     expirationDays?: number
   ): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.post('/vc/issue', {
+      const response = await this.axiosInstance.post('/api/vc/issue', {
         user_id: userId,
         organization_id: organizationId,
         vc_type: vcType,
@@ -218,7 +223,7 @@ export class VcBridge {
    */
   async verifyCredential(verifiableCredential: any): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.post('/vc/verify', {
+      const response = await this.axiosInstance.post('/api/vc/verify', {
         verifiable_credential: verifiableCredential,
       });
       return response.data;
@@ -230,7 +235,7 @@ export class VcBridge {
    */
   async getCredential(vcId: string): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.get(`/vc/${vcId}`);
+      const response = await this.axiosInstance.get(`/api/vc/${vcId}`);
       return response.data;
     });
   }
@@ -240,7 +245,7 @@ export class VcBridge {
    */
   async revokeCredential(vcId: string, reason?: string): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.post('/vc/revoke', {
+      const response = await this.axiosInstance.post('/api/vc/revoke', {
         vc_id: vcId,
         reason: reason,
       });
@@ -253,7 +258,7 @@ export class VcBridge {
    */
   async listUserCredentials(userId: string): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.get(`/vc/user/${userId}`);
+      const response = await this.axiosInstance.get(`/api/vc/user/${userId}`);
       return response.data;
     });
   }
@@ -263,7 +268,7 @@ export class VcBridge {
    */
   async getDidDocument(): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.get('/vc/did/document');
+      const response = await this.axiosInstance.get('/api/vc/did/document');
       return response.data;
     });
   }
@@ -280,7 +285,7 @@ export class VcBridge {
     certificateId: string
   ): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.post('/vc/carbon', {
+      const response = await this.axiosInstance.post('/api/vc/carbon', {
         user_id: userId,
         organization_id: organizationId,
         co2_saved_kg: co2SavedKg,
@@ -297,7 +302,7 @@ export class VcBridge {
    */
   async healthCheck(): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.get('/vc/health');
+      const response = await this.axiosInstance.get('/api/vc/health');
       return response.data;
     });
   }

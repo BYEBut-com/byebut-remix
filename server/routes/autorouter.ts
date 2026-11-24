@@ -231,6 +231,9 @@ router.get(
 
       return res.json({
         success: true,
+        // `decisions` se mantiene por compatibilidad — en realidad es el estado
+        // del mesh, no un historial de decisiones (no existe ese registro).
+        mesh_status: meshStatus,
         decisions: meshStatus,
       });
     } catch (error) {

@@ -26,6 +26,7 @@ import { auditLog, extractIp } from '../services/auditLogger.js';
 import crypto from 'crypto';
 import axios from 'axios';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
+import { anchorOnChainAudited } from '../services/chainAnchor.js';
 
 const router = Router();
 
@@ -266,6 +267,27 @@ router.post(
 
     const certificate_id = persistedCertificateId ?? `ESG-${crypto.randomUUID()}`;
 
+    // Anchor the certificate claim on ByeBut Chain L1 (verifiable ledger).
+    // anchorOnChainAudited never throws — null if the sidecar is down.
+    const anchor = await anchorOnChainAudited(
+      {
+        kind: 'esg_certificate',
+        ref_id: certificate_id,
+        userId: user_id,
+        payload: {
+          merkle_root: merkle_proof,
+          user_id,
+          period,
+          region,
+          co2_claimed_g: totalCo2G,
+          issued_date: now.toISOString(),
+          valid_until: validUntil.toISOString(),
+          data_source: 'IPCC_2023_AR6_ByeBut',
+        },
+      },
+      req
+    );
+
     return res.status(201).json({
       certificate_id,
       co2_claimed_g: totalCo2G,
@@ -283,6 +305,14 @@ router.post(
           'Carbon intensity based on IPCC 2023 AR6 Synthesis Report; regional grid data per ENTSOE (EU) and EIA (US)',
       },
       records_sampled: sampledRecords,
+      chain_anchor: anchor
+        ? {
+            anchor_id: anchor.attestation.anchor_id,
+            hash: anchor.attestation.hash,
+            kind: anchor.attestation.kind,
+            verify_url: `/api/v1/blockchain-l1/anchor/esg_certificate/${certificate_id}`,
+          }
+        : null,
       recommendation:
         totalCo2G > 0
           ? `ESG certificate claimed: ${(totalCo2G / 1000).toFixed(2)}kg CO2. Use Merkle proof for audit verification.`
@@ -503,6 +533,29 @@ router.post(
         });
       }
 
+      // Publish on-chain solo si el reporte es auditable (telemetría real).
+      // Los reportes demo/simulados (is_auditable=false) NO se anclan —
+      // anclar datos sintéticos en un ledger verificable sería deshonesto.
+      const reportBody = (response.body as Record<string, unknown>)?.report as
+        | Record<string, unknown>
+        | undefined;
+      if (reportBody && reportBody.is_auditable === true) {
+        try {
+          await axios.post(
+            `${RUST_SIDECAR_URL}/api/v1/esg-onchain/report`,
+            { Consolidated: reportBody },
+            {
+              headers: process.env.SIDECAR_API_KEY
+                ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+                : {},
+              timeout: 10000,
+            }
+          );
+        } catch (publishError) {
+          logger.warn(`ESG on-chain publish failed (non-fatal): ${String(publishError)}`);
+        }
+      }
+
       return res.json({
         ...(response.body as Record<string, unknown>),
         authenticated_user: authUser.id,
@@ -633,65 +686,63 @@ router.get(
         }
       }
 
-      // Calculate ESG score based on credentials
+      // Scores ESG realmente evaluados: vienen de esg_reports (reportes
+      // generados), NO de constantes por tier de certificación.
+      const { data: esgReports, error: esgReportsError } = await supabaseAdmin
+        .from('esg_reports')
+        .select('e_score, s_score, g_score, overall_score, co2_avoided_tons, period_end')
+        .eq('org_id', organizationId)
+        .order('period_end', { ascending: false })
+        .limit(1);
+
+      if (esgReportsError) {
+        logger.warn(`ESG score reports query error: ${esgReportsError.message}`);
+      }
+      const latestReport = esgReports?.[0] ?? null;
+
       const certificationLevel = credentials?.certification_level || 'basic';
-      let score = 65; // Base score
-      let environmental = 65;
-      let social = 65;
-      let governance = 65;
 
-      switch (certificationLevel) {
-        case 'platinum':
-          score = 95;
-          environmental = 95;
-          social = 90;
-          governance = 95;
-          break;
-        case 'gold':
-          score = 85;
-          environmental = 85;
-          social = 80;
-          governance = 85;
-          break;
-        case 'silver':
-          score = 75;
-          environmental = 75;
-          social = 70;
-          governance = 75;
-          break;
-        case 'bronze':
-          score = 65;
-          environmental = 65;
-          social = 60;
-          governance = 65;
-          break;
-        default:
-          score = 60;
-          environmental = 60;
-          social = 55;
-          governance = 60;
-      }
+      // Componentes: solo se devuelven los que tienen score real medido.
+      // Los no evaluados van como null y se listan en unassessed_components.
+      const assessedComponents: Record<string, number> = {};
+      const unassessedComponents: string[] = [];
+      const assignComponent = (name: string, value: unknown) => {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          assessedComponents[name] = Math.min(100, Math.max(0, value));
+        } else {
+          unassessedComponents.push(name);
+        }
+      };
+      assignComponent('environmental', latestReport?.e_score);
+      assignComponent('social', latestReport?.s_score);
+      assignComponent('governance', latestReport?.g_score);
 
-      // Adjust based on CO2 savings (real telemetry or credentials)
-      if (co2AvoidedKg > 0) {
-        const co2Bonus = Math.min(10, co2AvoidedKg / 1000); // Max 10 points bonus
-        score += co2Bonus;
-        environmental += co2Bonus;
-      }
-
-      // Ensure score is within 0-100
-      score = Math.min(100, Math.max(0, score));
-      environmental = Math.min(100, Math.max(0, environmental));
-      social = Math.min(100, Math.max(0, social));
-      governance = Math.min(100, Math.max(0, governance));
+      // Score global: overall_score del reporte si existe; si no, promedio de
+      // los componentes realmente evaluados (marcado como parcial).
+      const assessedValues = Object.values(assessedComponents);
+      const score =
+        typeof latestReport?.overall_score === 'number' &&
+        Number.isFinite(latestReport.overall_score)
+          ? Math.min(100, Math.max(0, latestReport.overall_score))
+          : assessedValues.length > 0
+            ? Math.round(
+                (assessedValues.reduce((sum, v) => sum + v, 0) / assessedValues.length) * 10
+              ) / 10
+            : null;
 
       return res.json({
         score,
-        environmental,
-        social,
-        governance,
+        environmental: assessedComponents.environmental ?? null,
+        social: assessedComponents.social ?? null,
+        governance: assessedComponents.governance ?? null,
+        assessed_components: Object.keys(assessedComponents),
+        unassessed_components: unassessedComponents,
+        has_data: assessedValues.length > 0 || score !== null,
+        data_source: latestReport ? 'esg_reports' : null,
+        last_report_period_end: latestReport?.period_end ?? null,
+        co2_avoided_kg: co2AvoidedKg > 0 ? co2AvoidedKg : null,
         certification_level: certificationLevel,
-        esg_compliance: score >= 70,
+        esg_compliance: score !== null ? score >= 70 : null,
       });
     } catch (error) {
       logger.error(`ESG score error: ${String(error)}`);

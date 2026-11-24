@@ -81,13 +81,33 @@ router.get(
         ? Math.round((wellbeingMetrics.avgWellbeingScore / metrics.length) * 10) / 10
         : 0;
 
+    // Burnout reduction rate: real trend of avg stress_level between the first
+    // and second half of the fetched period (metrics come DESC by date).
+    // null cuando no hay datos suficientes para comparar.
+    let burnoutReductionRate: number | null = null;
+    if (metrics && metrics.length >= 2) {
+      const chronological = [...metrics].reverse(); // ASC por fecha
+      const mid = Math.floor(chronological.length / 2);
+      const earlyHalf = chronological.slice(0, mid);
+      const lateHalf = chronological.slice(mid);
+      const avgStress = (rows: any[]) =>
+        rows.reduce((sum: number, m: any) => sum + (m.stress_level || 0), 0) / (rows.length || 1);
+      const earlyStress = avgStress(earlyHalf);
+      const lateStress = avgStress(lateHalf);
+      if (earlyStress > 0) {
+        burnoutReductionRate =
+          Math.round(((earlyStress - lateStress) / earlyStress) * 1000) / 10;
+      }
+    }
+
     const responsePayload = {
       organization_id: organizationId,
       activeFocusHours: wellbeingMetrics.totalFocusHours || 0,
       ergonomicPausasCompleted: wellbeingMetrics.totalErgonomicPausas || 0,
       avgWellbeingScore,
       totalEmployees: wellbeingMetrics.totalEmployees || 0,
-      burnoutReductionRate: 0, // Calculated from historical data
+      burnoutReductionRate,
+      burnoutReductionAssessed: burnoutReductionRate !== null,
       historicalData: metrics || [],
     };
 
@@ -314,13 +334,14 @@ router.get(
 
     const responsePayload = {
       organization_id: organizationId,
-      complianceIndex: latestMetrics?.compliance_score || 95,
-      dataRetentionCompliance: latestMetrics?.data_retention_compliance || true,
-      securityScore: latestMetrics?.security_score || 90,
-      privacyScore: latestMetrics?.privacy_score || 92,
+      has_data: (metrics?.length ?? 0) > 0,
+      complianceIndex: latestMetrics?.compliance_score ?? null,
+      dataRetentionCompliance: latestMetrics?.data_retention_compliance ?? null,
+      securityScore: latestMetrics?.security_score ?? null,
+      privacyScore: latestMetrics?.privacy_score ?? null,
       lastAuditDate: latestMetrics?.last_audit_date || null,
-      openIssues: latestMetrics?.open_compliance_issues || 0,
-      resolvedIssues: latestMetrics?.resolved_compliance_issues || 0,
+      openIssues: latestMetrics?.open_compliance_issues ?? 0,
+      resolvedIssues: latestMetrics?.resolved_compliance_issues ?? 0,
     };
 
     await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);

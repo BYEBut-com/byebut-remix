@@ -32,6 +32,7 @@ const SPONSORED_CHALLENGES = [
     coins_reward: 100,
     reward_description: 'Cupón de 20% de descuento en Nike Store',
     terms: 'Válido para compras online en Uruguay.',
+    demo: true,
   },
   {
     id: 'samsung-sleep-well',
@@ -45,6 +46,7 @@ const SPONSORED_CHALLENGES = [
     coins_reward: 150,
     reward_description: 'Participación en el sorteo mensual de unos Galaxy Buds',
     terms: 'Sorteo válido para usuarios registrados en LatAm.',
+    demo: true,
   },
   {
     id: 'ceibal-digital-balance',
@@ -58,6 +60,7 @@ const SPONSORED_CHALLENGES = [
     coins_reward: 250,
     reward_description: 'Certificado de Bienestar Digital Oficial Ceibal',
     terms: 'Exclusivo para escuelas y estudiantes de Ceibal/ANEP.',
+    demo: true,
   },
 ];
 
@@ -139,7 +142,7 @@ router.post(
       challenge_id: challengeId,
       status: 'active',
       enrolled_at: new Date().toISOString(),
-      progress_percentage: 10,
+      progress_percentage: 0,
     });
 
     metadata.enrolled_sponsored_challenges = enrolledList;
@@ -209,14 +212,10 @@ router.post(
     enrolledList[index].progress_percentage = 100;
     enrolledList[index].completed_at = new Date().toISOString();
 
-    // Generate reward mock code
-    const mockPromoCodes: Record<string, string> = {
-      'nike-active-weekend': 'NIKE-BYEBUT-ACTIVE20',
-      'samsung-sleep-well': 'SAMSUNG-BUDS-RAFFLE-ENTRY-BB',
-      'ceibal-digital-balance': 'CEIBAL-CERT-WELLNESS-2026',
-    };
-    const promoKey: string = typeof challengeId === 'string' ? challengeId : String(challengeId);
-    enrolledList[index].promo_code = mockPromoCodes[promoKey] || 'BYEBUT-REWARD';
+    // Sin integración real con sponsors: no se emiten promo codes. El XP/coins
+    // tampoco se acredita — queda registrado como completado en el enrollment.
+    enrolledList[index].promo_code = null;
+    enrolledList[index].reward_status = 'pending_sponsor_fulfillment';
 
     metadata.enrolled_sponsored_challenges = enrolledList;
 
@@ -230,17 +229,18 @@ router.post(
       return;
     }
 
-    // Award XP/Coins to the profile (using gamification system)
     logger.info(
-      `[SponsoredChallenge] User completed challenge ${challengeId}, awarding ${challenge.xp_reward} XP`
+      `[SponsoredChallenge] User completed demo challenge ${challengeId} (no sponsor fulfillment, no XP awarded)`
     );
 
     res.status(200).json({
       success: true,
-      message: `Congratulations! Challenge completed.`,
+      demo: true,
+      message: `Desafío completado. ${challenge.reward_description} — la recompensa está pendiente de integración real con el sponsor.`,
       reward: {
         description: challenge.reward_description,
-        promo_code: enrolledList[index].promo_code,
+        promo_code: null,
+        status: 'pending_sponsor_fulfillment',
       },
     });
   })

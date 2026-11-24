@@ -40,6 +40,7 @@ export const RevenueStreamSchema = z.enum([
   'consulting_optimization',
   'consulting_esg',
   'consulting_training',
+  'consulting_retainer',
 ]);
 
 export type RevenueStream = z.infer<typeof RevenueStreamSchema>;
@@ -186,7 +187,7 @@ async function getSubscriptionRevenue(
 ): Promise<StreamRevenue[]> {
   const { data, error } = await supabaseAdmin
     .from('billing_ledger')
-    .select('amount_usd, status, created_at')
+    .select('amount_usd, subscription_id')
     .in('status', ['approved', 'paid', 'active'])
     .gte('created_at', periodStart)
     .lte('created_at', periodEnd)
@@ -197,10 +198,35 @@ async function getSubscriptionRevenue(
     throw new Error(`Failed to get subscription revenue: ${error.message}`);
   }
 
-  // Agrupar por tipo de subscription (simplificado - en implementación real necesitaría join con subscriptions table)
-  const familyRevenue = (data || []).reduce((sum, row) => sum + (row.amount_usd || 0), 0);
-  const enterpriseRevenue = 0; // Placeholder - necesitaría identificación de subscription type
-  const schoolRevenue = 0; // Placeholder
+  // Segmentar por plan_type real: billing_ledger no tiene columna de
+  // segmento, pero subscription_id → subscriptions.plan_type sí
+  // (family*, enterprise, school). Filas sin suscripción resoluble no se
+  // atribuyen a ningún segmento en vez de inflar family.
+  const rows = data || [];
+  const subIds = [...new Set(rows.map((r) => r.subscription_id).filter(Boolean))] as string[];
+  const planBySub = new Map<string, string>();
+  if (subIds.length > 0) {
+    const { data: subs, error: subsError } = await supabaseAdmin
+      .from('subscriptions')
+      .select('id, plan_type')
+      .in('id', subIds);
+    if (subsError) {
+      logger.error('[MultiModelRevenueService] Failed to resolve subscription plans', subsError);
+      throw new Error(`Failed to resolve subscription plans: ${subsError.message}`);
+    }
+    for (const s of subs || []) planBySub.set(s.id, s.plan_type);
+  }
+
+  let familyRevenue = 0;
+  let enterpriseRevenue = 0;
+  let schoolRevenue = 0;
+  for (const row of rows) {
+    const planType = row.subscription_id ? planBySub.get(row.subscription_id) : undefined;
+    const amount = row.amount_usd || 0;
+    if (planType === 'enterprise') enterpriseRevenue += amount;
+    else if (planType === 'school') schoolRevenue += amount;
+    else if (planType && planType.startsWith('family')) familyRevenue += amount;
+  }
 
   return [
     {
@@ -285,36 +311,38 @@ async function getDataAnalyticsRevenue(
   periodStart: string,
   periodEnd: string
 ): Promise<StreamRevenue[]> {
-  // Placeholder: En implementación real, esto sumaría monthly_fee_usd + overage_fee
+  // Suma monthly_fee_usd de suscripciones activas durante el periodo,
+  // agrupado por service_type (analytics/benchmarking/insights/api).
+  const { data, error } = await supabaseAdmin
+    .from('data_analytics_subscriptions')
+    .select('service_type, monthly_fee_usd')
+    .eq('status', 'active')
+    .lte('subscription_start', periodEnd)
+    .or(`subscription_end.is.null,subscription_end.gte.${periodStart}`);
+
+  if (error) {
+    logger.error('[MultiModelRevenueService] Failed to get data analytics revenue', error);
+    throw new Error(`Failed to get data analytics revenue: ${error.message}`);
+  }
+
+  const sums: Record<string, number> = { analytics: 0, benchmarking: 0, insights: 0, api: 0 };
+  for (const row of data || []) {
+    if (row.service_type in sums) sums[row.service_type] += row.monthly_fee_usd || 0;
+  }
+
+  const mk = (stream: RevenueStream, amount: number): StreamRevenue => ({
+    stream,
+    amount_usd: amount,
+    period_start: periodStart,
+    period_end: periodEnd,
+    calculated_at: new Date().toISOString(),
+  });
+
   return [
-    {
-      stream: 'data_analytics',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'data_benchmarking',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'data_insights',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'data_api',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
+    mk('data_analytics', sums.analytics ?? 0),
+    mk('data_benchmarking', sums.benchmarking ?? 0),
+    mk('data_insights', sums.insights ?? 0),
+    mk('data_api', sums.api ?? 0),
   ];
 }
 
@@ -325,36 +353,45 @@ async function getConsultingRevenue(
   periodStart: string,
   periodEnd: string
 ): Promise<StreamRevenue[]> {
-  // Placeholder: En implementación real, esto sumaría agreed_fee_usd de proyectos completados
+  // Suma agreed_fee_usd de proyectos completados en el periodo, agrupado
+  // por project_type (implementation/optimization/esg/training/retainer).
+  const { data, error } = await supabaseAdmin
+    .from('consulting_projects')
+    .select('project_type, agreed_fee_usd')
+    .eq('status', 'completed')
+    .gte('completion_date', periodStart)
+    .lte('completion_date', periodEnd);
+
+  if (error) {
+    logger.error('[MultiModelRevenueService] Failed to get consulting revenue', error);
+    throw new Error(`Failed to get consulting revenue: ${error.message}`);
+  }
+
+  const sums: Record<string, number> = {
+    implementation: 0,
+    optimization: 0,
+    esg: 0,
+    training: 0,
+    retainer: 0,
+  };
+  for (const row of data || []) {
+    if (row.project_type in sums) sums[row.project_type] += row.agreed_fee_usd || 0;
+  }
+
+  const mk = (stream: RevenueStream, amount: number): StreamRevenue => ({
+    stream,
+    amount_usd: amount,
+    period_start: periodStart,
+    period_end: periodEnd,
+    calculated_at: new Date().toISOString(),
+  });
+
   return [
-    {
-      stream: 'consulting_implementation',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'consulting_optimization',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'consulting_esg',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
-    {
-      stream: 'consulting_training',
-      amount_usd: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      calculated_at: new Date().toISOString(),
-    },
+    mk('consulting_implementation', sums.implementation ?? 0),
+    mk('consulting_optimization', sums.optimization ?? 0),
+    mk('consulting_esg', sums.esg ?? 0),
+    mk('consulting_training', sums.training ?? 0),
+    mk('consulting_retainer', sums.retainer ?? 0),
   ];
 }
 
@@ -420,8 +457,17 @@ export async function forecastRevenueByStream(
 ): Promise<ForecastResult> {
   const validated = ForecastRequestSchema.parse(request);
 
-  // Obtener revenue actual del stream (placeholder)
-  const currentMonthlyUSD = 0; // Placeholder - necesitaría implementación real
+  // Revenue mensual real del stream: consolidar el mes en curso y buscarlo.
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    .toISOString()
+    .slice(0, 10);
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    .toISOString()
+    .slice(0, 10);
+  const currentReport = await consolidateRevenueByStream(monthStart, monthEnd);
+  const currentMonthlyUSD =
+    currentReport.streams.find((s) => s.stream === validated.stream)?.amount_usd ?? 0;
 
   const forecastedRevenue = [];
   let forecastedAmount = currentMonthlyUSD;
@@ -473,9 +519,29 @@ export async function alertOnStreamDecline(
   stream: RevenueStream,
   thresholdPct: number = 10
 ): Promise<DeclineAlert> {
-  // Obtener revenue actual y anterior (placeholder)
-  const currentRevenueUSD = 0;
-  const previousRevenueUSD = 0;
+  // Revenue real del mes actual vs mes anterior para ese stream.
+  const now = new Date();
+  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    .toISOString()
+    .slice(0, 10);
+  const currentEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    .toISOString()
+    .slice(0, 10);
+  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    .toISOString()
+    .slice(0, 10);
+  const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0)
+    .toISOString()
+    .slice(0, 10);
+
+  const [currentReport, prevReport] = await Promise.all([
+    consolidateRevenueByStream(currentStart, currentEnd),
+    consolidateRevenueByStream(prevStart, prevEnd),
+  ]);
+  const currentRevenueUSD =
+    currentReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
+  const previousRevenueUSD =
+    prevReport.streams.find((s) => s.stream === stream)?.amount_usd ?? 0;
 
   const declinePct = calculateDeclinePct(currentRevenueUSD, previousRevenueUSD);
   const alertTriggered = detectStreamDecline(currentRevenueUSD, previousRevenueUSD, thresholdPct);

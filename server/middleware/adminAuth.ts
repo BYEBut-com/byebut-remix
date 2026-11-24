@@ -23,7 +23,12 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
     return;
   }
 
-  if (user.role !== 'admin' && user.role !== 'owner') {
+  // Mismo criterio que requireAdmin de auth.ts: el rol admin/owner puede vivir
+  // en app_metadata.role (claim de Supabase), user.role o user_metadata.role.
+  const rawRole =
+    user.app_metadata?.role ?? user.role ?? user.metadata?.role ?? user.user_metadata?.role;
+  const role = typeof rawRole === 'string' ? rawRole : undefined;
+  if (role !== 'admin' && role !== 'owner') {
     res.status(403).json({ error: 'Forbidden: Admin or owner role required' });
     return;
   }
@@ -46,10 +51,13 @@ export function requireRole(...allowedRoles: string[]) {
       return;
     }
 
-    if (!user.role || !allowedRoles.includes(user.role)) {
+    const rawRole =
+      user.app_metadata?.role ?? user.role ?? user.metadata?.role ?? user.user_metadata?.role;
+    const role = typeof rawRole === 'string' ? rawRole : undefined;
+    if (!role || !allowedRoles.includes(role)) {
       res.status(403).json({
         error: 'Forbidden',
-        message: `Role '${user.role ?? 'unknown'}' is not allowed. Required: ${allowedRoles.join(', ')}`,
+        message: `Role '${role ?? 'unknown'}' is not allowed. Required: ${allowedRoles.join(', ')}`,
       });
       return;
     }

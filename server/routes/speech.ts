@@ -17,6 +17,12 @@ import {
   SidecarTimeoutError,
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
+import {
+  isPiperAvailable,
+  listPiperVoices,
+  synthesizeWithPiper,
+} from '../services/piperTts.js';
+import { listVoicePacks } from '../services/voicePacks.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL || 'http://localhost:8080');
@@ -37,12 +43,23 @@ const SynthesizeSchema = z.object({
     .object({
       voice_profile: z
         .object({
-          gender: z.enum(['male', 'female', 'neutral']),
+          gender: z.enum(['male', 'female', 'neutral']).optional(),
           accent: z.enum(['neutral', 'american', 'british', 'spanish']),
+          voice_id: z.string().max(80).optional(),
+          voice_pack: z.string().max(80).optional(),
         })
         .optional(),
       speed: z.number().min(0.5).max(2.0).optional(),
       pitch: z.number().min(0.5).max(2.0).optional(),
+      design: z
+        .object({
+          pitch: z.number().min(0.8).max(1.3).optional(),
+          tempo: z.number().min(0.8).max(1.3).optional(),
+          eq_bass: z.number().min(-12).max(12).optional(),
+          eq_treble: z.number().min(-12).max(12).optional(),
+          presence: z.number().min(-12).max(12).optional(),
+        })
+        .optional(),
     })
     .optional(),
 });
@@ -67,11 +84,20 @@ export interface SynthesizeRequest {
   text: string;
   config?: {
     voice_profile?: {
-      gender: 'male' | 'female' | 'neutral';
+      gender?: 'male' | 'female' | 'neutral';
       accent: 'neutral' | 'american' | 'british' | 'spanish';
+      voice_id?: string;
+      voice_pack?: string;
     };
     speed?: number;
     pitch?: number;
+    design?: {
+      pitch?: number;
+      tempo?: number;
+      eq_bass?: number;
+      eq_treble?: number;
+      presence?: number;
+    };
   };
 }
 
@@ -153,16 +179,46 @@ router.post('/transcribe', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/v1/speech/voices — catálogo de voces Piper disponibles.
+router.get('/voices', (_req: Request, res: Response) => {
+  res.json({
+    contract: 'byebut.speech.voices.v1',
+    voices: listPiperVoices(),
+    voice_packs: listVoicePacks(),
+  });
+});
+
 // POST /api/v1/speech/synthesize
 router.post('/synthesize', async (req: Request, res: Response) => {
   try {
     const body = SynthesizeSchema.parse(req.body);
 
+    // Voces en español: Piper local (tools/piper). Flite :8080 solo habla
+    // inglés — mandar español ahí devuelve UnsupportedVoice.
+    if (body.config?.voice_profile?.accent === 'spanish') {
+      if (!isPiperAvailable()) {
+        return res.status(503).json({
+          error: 'Piper TTS no disponible en este entorno',
+          contract: 'byebut.speech.synthesize.v1',
+        });
+      }
+      try {
+        const audio = await synthesizeWithPiper(body.text, body.config);
+        return res.json({
+          audio_base64: audio.toString('base64'),
+          content_type: 'audio/wav',
+          contract: 'byebut.speech.synthesize.v1',
+        });
+      } catch (error) {
+        return handleError(res, error, 'synthesize-piper');
+      }
+    }
+
     const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);
 
-    res.json(data);
+    return res.json(data);
   } catch (error: any) {
-    handleError(res, error, 'synthesize');
+    return handleError(res, error, 'synthesize');
   }
 });
 

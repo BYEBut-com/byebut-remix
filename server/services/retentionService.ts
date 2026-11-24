@@ -418,12 +418,14 @@ async function calculateUsageDecline(userId: string): Promise<number> {
 }
 
 /**
- * Calculate competitor activity (simulated)
+ * Calculate competitor activity
+ *
+ * No existe fuente de señal real de actividad de competidores — antes
+ * devolvía Math.random()*20, lo que metía ruido aleatorio en el risk score
+ * persistido. Se devuelve 0 hasta tener una señal real.
  */
-async function calculateCompetitorActivity(userId: string): Promise<number> {
-  // In production, this would analyze user behavior patterns
-  // For now, return a random low value
-  return Math.random() * 20;
+async function calculateCompetitorActivity(_userId: string): Promise<number> {
+  return 0;
 }
 
 /**

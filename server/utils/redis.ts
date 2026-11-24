@@ -1,6 +1,11 @@
 /**
  * Redis Configuration and Utility Functions
  *
+ * FACHADA sobre el cliente Redis canónico (ioredis) de `../lib/redis.js`.
+ * UN solo cliente/conexión por proceso — este módulo ya no crea su propia
+ * conexión, solo re-expone las operaciones que los consumidores necesitan
+ * (webhook nonces, checksums, DPA status, Ed25519 keys, health check).
+ *
  * Purpose:
  * - LRU cache for webhook nonce storage (replay attack prevention)
  * - SHA-256 checksum caching for binary integrity validation
@@ -10,11 +15,15 @@
  * Requirements: P0/P1 security features
  */
 
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
+import {
+  getRedisClient as getCanonicalRedisClient,
+} from '../lib/redis.js';
+import { logger } from '../services/logger.js';
 import { registerRedisCloser } from '../services/redisLifecycle.js';
 
-// Redis client singleton
-let redisClient: Redis | null = null;
+// Redis client type alias (ioredis — el canónico)
+export type { Redis };
 
 interface RedisConfig {
   url?: string;
@@ -26,95 +35,37 @@ interface RedisConfig {
 }
 
 /**
- * Initialize Redis client with retry logic
+ * Initialize Redis client.
+ *
+ * NOTA: delega en el singleton canónico de lib/redis (que solo soporta
+ * REDIS_URL). La config custom (host/port/password/tls) queda deprecated:
+ * si se necesita, configurar REDIS_URL. Se mantiene la firma por
+ * compatibilidad — ningún caller productivo pasa `config` hoy.
  */
-export async function initializeRedis(config?: RedisConfig): Promise<Redis> {
-  if (redisClient) {
-    return redisClient;
-  }
-
-  const redisUrl = config?.url || process.env.REDIS_URL;
-
-  // If no REDIS_URL is configured, don't try to connect
-  if (!redisUrl || redisUrl.trim() === '') {
+export async function initializeRedis(_config?: RedisConfig): Promise<Redis> {
+  const client = getCanonicalRedisClient();
+  if (!client) {
     throw new Error('REDIS_URL not configured');
   }
-
-  const clientConfig: any = {
-    host: config?.host || 'localhost',
-    port: config?.port || 6379,
-    password: config?.password,
-    retryStrategy: (times: number) => {
-      if (times > (config?.maxRetries || 10)) {
-        console.error('[Redis] ❌ Max reconnection attempts reached');
-        return null;
-      }
-      // Exponential backoff: 100ms, 200ms, 400ms, 800ms, ...
-      const delay = Math.min(100 * Math.pow(2, times), 5000);
-      console.log(`[Redis] 🔄 Reconnecting in ${delay}ms (attempt ${times + 1})`);
-      return delay;
-    },
-  };
-
-  // Parse REDIS_URL if provided
-  if (redisUrl && !config?.host) {
-    const url = new URL(redisUrl);
-    clientConfig.host = url.hostname;
-    clientConfig.port = parseInt(url.port) || 6379;
-    clientConfig.password = url.password;
-  }
-
-  // TLS configuration for production (Upstash, Redis Cloud, etc.)
-  if (config?.tls || process.env.REDIS_TLS === 'true') {
-    clientConfig.tls = {};
-  }
-
-  redisClient = new Redis(clientConfig);
-
-  // Error handling
-  redisClient.on('error', (err) => {
-    console.error('[Redis] ❌ Client error:', err);
-  });
-
-  redisClient.on('connect', () => {
-    console.log('[Redis] ✅ Connected successfully');
-  });
-
-  redisClient.on('reconnecting', () => {
-    console.log('[Redis] 🔄 Reconnecting...');
-  });
-
-  redisClient.on('ready', () => {
-    console.log('[Redis] ✅ Ready to accept commands');
-  });
-
-  return redisClient;
+  return client;
 }
 
 /**
- * Get Redis client (lazy initialization)
- * Returns null if REDIS_URL is not configured
+ * Get Redis client (delegates to the canonical singleton in lib/redis).
+ * Returns null if REDIS_URL is not configured.
  */
 export async function getRedisClient(): Promise<Redis | null> {
-  if (!process.env.REDIS_URL || process.env.REDIS_URL.trim() === '') {
-    return null;
-  }
-
-  if (!redisClient) {
-    return initializeRedis();
-  }
-  return redisClient;
+  return getCanonicalRedisClient();
 }
 
 /**
- * Close Redis connection gracefully
+ * Close Redis connection gracefully.
+ * NO-OP: el cliente es el singleton compartido de lib/redis — su conexión
+ * se cierra vía `closeRedis()` de lib/redis (registerRedisCloser('lib-redis')).
+ * Se mantiene la firma por compatibilidad con consumidores existentes.
  */
 export async function closeRedis(): Promise<void> {
-  if (redisClient) {
-    await redisClient.quit();
-    redisClient = null;
-    console.log('[Redis] ✅ Connection closed');
-  }
+  // Intencionalmente no cierra el cliente compartido.
 }
 
 registerRedisCloser('utils-redis', closeRedis);
@@ -132,7 +83,7 @@ export async function storeWebhookNonce(
   nonce: string,
   ttlSeconds: number = 900 // 15 minutes
 ): Promise<boolean> {
-  if (!process.env.REDIS_URL) {
+  if (!process.env.REDIS_URL || process.env.REDIS_URL.trim() === '') {
     return true;
   }
 
@@ -145,10 +96,10 @@ export async function storeWebhookNonce(
   const result = await client.set(key, new Date().toISOString(), 'EX', ttlSeconds, 'NX');
 
   if (result === 'OK') {
-    console.log(`[Redis] ✅ Stored webhook nonce: ${key} (TTL: ${ttlSeconds}s)`);
+    logger.info(`[Redis] ✅ Stored webhook nonce: ${key} (TTL: ${ttlSeconds}s)`);
     return true;
   } else {
-    console.warn(`[Redis] ⚠️  Duplicate webhook nonce detected: ${key}`);
+    logger.warn(`[Redis] ⚠️  Duplicate webhook nonce detected: ${key}`);
     return false;
   }
 }
@@ -157,7 +108,7 @@ export async function storeWebhookNonce(
  * Check if webhook nonce exists (without storing)
  */
 export async function checkWebhookNonce(provider: string, nonce: string): Promise<boolean> {
-  if (!process.env.REDIS_URL) {
+  if (!process.env.REDIS_URL || process.env.REDIS_URL.trim() === '') {
     return false;
   }
 
@@ -195,7 +146,7 @@ export async function cacheChecksum(
   };
 
   await client.setex(key, ttlSeconds, JSON.stringify(metadata));
-  console.log(
+  logger.info(
     `[Redis] ✅ Cached checksum: ${key} = ${checksum.substring(0, 16)}... (TTL: ${ttlSeconds}s)`
   );
 }
@@ -217,7 +168,7 @@ export async function getCachedChecksum(
   if (!data || typeof data !== 'string') return null;
 
   const metadata = JSON.parse(data) as { checksum: string };
-  console.log(`[Redis] ✅ Retrieved cached checksum: ${key}`);
+  logger.info(`[Redis] ✅ Retrieved cached checksum: ${key}`);
   return metadata.checksum;
 }
 
@@ -254,7 +205,7 @@ export async function cacheDPAStatus(
     })
   );
 
-  console.log(
+  logger.info(
     `[Redis] ✅ Cached DPA status: ${providerName} = ${status.status} (TTL: ${ttlSeconds}s)`
   );
 }
@@ -283,7 +234,7 @@ export async function invalidateDPACache(providerName: string): Promise<void> {
 
   const key = `dpa:status:${providerName}`;
   await client.del(key);
-  console.log(`[Redis] 🗑️  Invalidated DPA cache: ${providerName}`);
+  logger.info(`[Redis] 🗑️  Invalidated DPA cache: ${providerName}`);
 }
 
 // ============================================
@@ -312,7 +263,7 @@ export async function cachePublicKey(
     })
   );
 
-  console.log(`[Redis] ✅ Cached public key: ${deviceId} (TTL: ${ttlSeconds}s)`);
+  logger.info(`[Redis] ✅ Cached public key: ${deviceId} (TTL: ${ttlSeconds}s)`);
 }
 
 /**
@@ -340,7 +291,7 @@ export async function invalidatePublicKey(deviceId: string): Promise<void> {
 
   const key = `ed25519:pubkey:${deviceId}`;
   await client.del(key);
-  console.log(`[Redis] 🗑️  Invalidated public key cache: ${deviceId}`);
+  logger.info(`[Redis] 🗑️  Invalidated public key cache: ${deviceId}`);
 }
 
 // ============================================
@@ -384,14 +335,15 @@ export async function checkRedisHealth(): Promise<{
 // GRACEFUL SHUTDOWN
 // ============================================
 
+// El cierre real del cliente compartido lo maneja lib/redis (SIGINT/SIGTERM
+// ya los registra redisLifecycle vía closeRedis de lib/redis). Acá solo se
+// mantiene el handler por compatibilidad; el process.exit(0) se preserva.
 process.on('SIGINT', async () => {
-  console.log('[Redis] 🛑 SIGINT received, closing connection...');
-  await closeRedis();
+  logger.info('[Redis] 🛑 SIGINT received');
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
-  console.log('[Redis] 🛑 SIGTERM received, closing connection...');
-  await closeRedis();
+  logger.info('[Redis] 🛑 SIGTERM received');
   process.exit(0);
 });

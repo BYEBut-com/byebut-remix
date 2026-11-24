@@ -1753,80 +1753,61 @@ export async function createOrder(params: {
   }
 
   try {
-    const totalAmount = params.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const currency = params.items[0]?.currencyId || 'USD';
-    const description = params.items
-      .map((i) => i.title)
-      .join(', ')
-      .slice(0, 300);
-
-    // Orders API v1 schema real (verificado contra api.mercadopago.com/v1/orders):
-    // requiere transactions.payments, config.online para redirects/webhook,
-    // X-Idempotency-Key obligatorio. NO acepta title/notification_url top-level
-    // ni currency_id/total_amount dentro de items.
+    // Checkout redirect → Preferences API. La Orders API (/v1/orders) es para
+    // cargos directos con tarjeta (exige transactions.payments[].payment_method
+    // con token) y rechaza este flujo con 400 missing properties.
+    const successUrl =
+      params.backUrls?.success ||
+      `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`;
     const body = {
-      type: 'online',
-      external_reference: params.externalReference || `BB-ORDER-${Date.now()}`,
-      description,
-      currency,
-      capture_mode: 'automatic',
-      total_amount: totalAmount.toString(),
-      transactions: {
-        payments: [{ amount: totalAmount.toString() }],
-      },
       items: params.items.map((item) => ({
+        id: item.title.substring(0, 256),
         title: item.title.substring(0, 256),
         description: item.title.substring(0, 256),
-        unit_price: item.unitPrice.toString(),
         quantity: item.quantity,
-        external_code: item.title.substring(0, 60).replace(/\s+/g, '-').toLowerCase(),
+        unit_price: item.unitPrice,
+        currency_id: item.currencyId,
       })),
       payer: { email: params.payerEmail },
-      config: {
-        online: {
-          callback_url:
-            process.env.MERCADOPAGO_WEBHOOK_URL ||
-            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
-          success_url:
-            params.backUrls?.success ||
-            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
-          failure_url:
-            params.backUrls?.failure ||
-            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
-          pending_url:
-            params.backUrls?.pending ||
-            `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
-          auto_return: params.autoReturn || 'all',
-        },
+      external_reference: params.externalReference || `BB-ORDER-${Date.now()}`,
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+      back_urls: {
+        success: successUrl,
+        failure:
+          params.backUrls?.failure ||
+          `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
+        pending:
+          params.backUrls?.pending ||
+          `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
       },
-      expiration_time: 'P1D',
+      // auto_return hace que MP redirija el browser del comprador a
+      // back_urls.success — MP lo valida como URL pública y rechaza localhost.
+      // En dev local lo omitimos (el redirect post-pago no aplica igual).
+      ...(!/localhost|127\.0\.0\.1/.test(successUrl) && params.autoReturn
+        ? { auto_return: params.autoReturn }
+        : {}),
     };
 
-    const result = (await orderClient.create({
-      body,
-      requestOptions: {
-        idempotencyKey: `bb-order-${params.externalReference || Date.now()}`,
-      },
-    })) as Record<string, unknown>;
+    const result = (await preference.create({ body })) as unknown as Record<string, unknown>;
 
     console.log('[MercadoPago] Order created:', {
       id: result.id,
-      status: result.status,
+      status: 'created',
     });
 
-    // La Orders API devuelve la URL de checkout en distintos campos según versión;
-    // se prioriza el explícito y se cae al redirect por order_id.
     const checkoutUrl =
-      (result.checkout_url as string) ||
-      (result.redirect_url as string) ||
       (result.init_point as string) ||
-      `https://www.mercadopago.com/checkout/v1/redirect?order_id=${result.id}`;
+      (result.sandbox_init_point as string) ||
+      (result.checkout_url as string) ||
+      '';
 
     return {
       id: String(result.id || ''),
       initPoint: checkoutUrl,
-      sandboxInitPoint: checkoutUrl, // Same URL for sandbox
-      orderStatus: String(result.status || 'created'),
+      sandboxInitPoint: (result.sandbox_init_point as string) || checkoutUrl,
+      orderStatus: 'created',
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating order:', error);

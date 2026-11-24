@@ -19,6 +19,10 @@
  */
 
 import 'dotenv/config';
+// Power wake patch: DEBE ser el primer import de side-effects — envuelve
+// fetch/axios.create/axios default para wake-on-demand de sidecars
+// dormibles (ver services/powerWakePatch.ts).
+import './services/powerWakePatch.js';
 import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -352,10 +356,16 @@ app.get('/api/health/admin', async (req: Request, res: Response) => {
 
 app.get('/api/health/r2', async (_req: Request, res: Response) => {
   const health = await checkR2Health();
+  // Estado honesto: 'ok' | 'unconfigured' (not_configured) | 'error' (unhealthy + reason).
   const normalized = {
     ...health,
     service: 'r2-storage',
-    status: health.status === 'ok' ? 'ok' : 'degraded',
+    status:
+      health.status === 'ok'
+        ? 'ok'
+        : health.status === 'unconfigured'
+          ? 'not_configured'
+          : 'unhealthy',
   };
 
   res.status(200).json(normalized);
@@ -755,6 +765,16 @@ async function startServer() {
       }
 
       try {
+        const { startNFTYieldDistributionCron } = await import('./cron/nftYieldDistributionCron.js');
+        startNFTYieldDistributionCron();
+        logger.info('🌿 NFT yield distribution cron job initialized (every 24h)');
+      } catch (nftYieldError) {
+        logger.warn(
+          '⚠️  NFT yield cron job initialization failed - continuing without automated yield distribution'
+        );
+      }
+
+      try {
         startPaymentReconciliationCron();
         logger.info('💰 Payment reconciliation cron job initialized');
       } catch (reconciliationError) {
@@ -835,3 +855,5 @@ async function startServer() {
 startServer();
 
 export default app;
+
+// env-reload-probe

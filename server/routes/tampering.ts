@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
+import { notificationService } from '../services/notificationService.js';
 
 const router = express.Router();
 
@@ -170,15 +171,28 @@ router.post(
           details: report.details,
         });
 
-        // TODO: Send alert to organization admins
-        // - Email notification to organization owners
-        // - In-app notification
-        // - SMS/push notification if configured
-        // - Webhook to external alerting system
-
+        // Alerta real vía notificationService (Slack webhook / SMTP si están
+        // configurados; devuelve false honesto si no hay canal activo).
         try {
-          // Send alert notifications (placeholder)
-          // await sendTamperingAlerts(device.organization_id, report);
+          const alertResult = await notificationService.sendMonitoringAlert(
+            'security',
+            report.severity === 'critical' ? 'critical' : 'warning',
+            `Tampering detectado: ${report.event_type}`,
+            `Dispositivo ${device.device_name} (${deviceId}) reportó ${report.severity}: ${report.details}`,
+            {
+              device_id: deviceId,
+              device_name: device.device_name,
+              event_type: report.event_type,
+              severity: report.severity,
+              correlation_id: correlationId,
+            }
+          );
+          if (!alertResult.slack && !alertResult.email) {
+            logger.warn('Tampering alert: no notification channel configured', {
+              correlationId,
+              deviceId,
+            });
+          }
         } catch (alertError) {
           logger.error('Failed to send tampering alerts', {
             correlationId,

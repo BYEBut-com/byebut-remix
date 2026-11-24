@@ -9,6 +9,8 @@
  * Requirements: Fase 2 - Alertas reales para dashboard unificado
  */
 
+import nodemailer from 'nodemailer';
+
 interface SlackMessage {
   text: string;
   attachments?: Array<{
@@ -148,13 +150,22 @@ class NotificationService {
       return false;
     }
 
-    try {
-      // En producción, aquí usarías nodemailer o similar
-      // Por ahora, simulamos el envío
-      console.log(`[Notification] 📧 Email alert would be sent to:`, this.config.email.recipients);
-      console.log(`[Notification] Subject: ${subject}`);
+    const { host, port, secure, auth } = this.config.email.smtpConfig;
+    if (!auth.user || !auth.pass) {
+      console.log('[Notification] Email SMTP credentials not configured (SMTP_USER/SMTP_PASS)');
+      return false;
+    }
 
-      // Simulación de éxito
+    try {
+      const transporter = nodemailer.createTransport({ host, port, secure, auth });
+      await transporter.sendMail({
+        from: auth.user,
+        to: this.config.email.recipients.join(','),
+        subject,
+        html: htmlContent,
+        text: textContent,
+      });
+
       console.log(`[Notification] ✅ Email alert sent: ${subject}`);
       return true;
     } catch (error) {
@@ -228,7 +239,10 @@ class NotificationService {
       },
       email: {
         enabled: this.config.email.enabled,
-        configured: this.config.email.recipients.length > 0,
+        configured:
+          this.config.email.recipients.length > 0 &&
+          !!this.config.email.smtpConfig.auth.user &&
+          !!this.config.email.smtpConfig.auth.pass,
       },
     };
 
@@ -268,7 +282,10 @@ class NotificationService {
       },
       email: {
         enabled: this.config.email.enabled,
-        configured: this.config.email.recipients.length > 0,
+        configured:
+          this.config.email.recipients.length > 0 &&
+          !!this.config.email.smtpConfig.auth.user &&
+          !!this.config.email.smtpConfig.auth.pass,
         recipientCount: this.config.email.recipients.length,
       },
     };

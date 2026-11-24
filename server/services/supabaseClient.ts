@@ -49,9 +49,6 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     autoRefreshToken: false,
     persistSession: false,
   },
-  db: {
-    schema: PUBLIC_SCHEMA,
-  },
 });
 
 /**

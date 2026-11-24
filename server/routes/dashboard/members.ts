@@ -49,6 +49,7 @@ router.post(
       // 1. Find user by email (or create placeholder if not registered yet)
       let targetUserId: string;
       let authUser: any = null;
+      let wasInvited = false;
 
       // Try to find user in Supabase Auth
       try {
@@ -66,10 +67,24 @@ router.post(
       if (authUser) {
         targetUserId = authUser.id;
       } else {
-        // User not yet registered - we'll create a placeholder member record
-        // User will be linked when they register
-        targetUserId = `pending:${email}`;
-        logger.debug(`User not yet registered for email=${email}, creating pending member`);
+        // account_members.user_id es UUID con FK a auth.users — no se puede
+        // guardar un placeholder "pending:email". La vía real es invitar por
+        // email: Supabase crea el usuario auth y envía el mail de invitación.
+        const { data: invited, error: inviteError } =
+          await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+            data: { account_id, member_role, invited_by: userId },
+          });
+        if (inviteError || !invited?.user) {
+          logger.error('Member invitation email failed:', inviteError);
+          return res.status(500).json({
+            error: 'Internal Server Error',
+            message: 'Failed to send invitation email',
+          });
+        }
+        authUser = invited.user;
+        targetUserId = invited.user.id;
+        wasInvited = true;
+        logger.debug(`Invitation email sent for email=${email}, auth user created`);
       }
 
       // 2. Check if member already exists in account
@@ -110,14 +125,18 @@ router.post(
         });
       }
 
-      // 4. Send invitation email (TODO: implement email service)
-      logger.debug(`✓ Member invitation created for email=${email}`);
+      // 4. Confirmar membresía (el email de invitación ya se envió arriba para
+      //    usuarios nuevos vía Supabase Auth; usuarios existentes quedan
+      //    activos directamente)
+      logger.debug(`✓ Member added for email=${email}`);
 
       // Invalidate account members cache
       await cacheInvalidatePattern(`byebut:members:${account_id}`);
 
       res.status(201).json({
-        message: `Invitation sent to ${email}`,
+        message: wasInvited
+          ? `Invitation sent to ${email}`
+          : `Member added for ${email}`,
         member,
       });
     } catch (error) {

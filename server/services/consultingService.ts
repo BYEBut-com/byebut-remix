@@ -18,7 +18,7 @@
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { CONSULTING_PRICING, type ConsultingProjectType } from '../config/pricingMultiModel.js';
+import { CONSULTING_PRICING } from '../config/pricingMultiModel.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
@@ -28,7 +28,7 @@ export const ConsultingProjectSchema = z.object({
   id: z.string().uuid(),
   customer_id: z.string().uuid(),
   organization_id: z.string().uuid().nullable(),
-  project_type: z.enum(['implementation', 'optimization', 'esg', 'training']),
+  project_type: z.enum(['implementation', 'optimization', 'esg', 'training', 'retainer']),
   agreed_fee_usd: z.number().nonnegative(),
   estimated_hours: z.number().nonnegative(),
   hourly_rate_usd: z.number().nonnegative(),
@@ -49,7 +49,7 @@ export type ConsultingProject = z.infer<typeof ConsultingProjectSchema>;
 export const CreateProjectSchema = z.object({
   customer_id: z.string().uuid(),
   organization_id: z.string().uuid().optional(),
-  project_type: z.enum(['implementation', 'optimization', 'esg', 'training']),
+  project_type: z.enum(['implementation', 'optimization', 'esg', 'training', 'retainer']),
   agreed_fee_usd: z.number().nonnegative().optional(),
   estimated_hours: z.number().nonnegative().optional(),
   start_date: z.string().date().optional(),
@@ -142,7 +142,11 @@ export async function createConsultingProject(
   const validated = CreateProjectSchema.parse(input);
 
   // Obtener pricing config del tipo de proyecto
-  const pricing = CONSULTING_PRICING[validated.project_type as ConsultingProjectType];
+  // Las keys de CONSULTING_PRICING son nombres de paquete (esgConsulting,
+  // trainingPerDay…), no project_type — matchear por el campo projectType.
+  const pricing = Object.values(CONSULTING_PRICING).find(
+    (p) => p.projectType === validated.project_type
+  );
   if (!pricing) {
     throw new Error(`No pricing configuration found for project type: ${validated.project_type}`);
   }
@@ -372,10 +376,10 @@ export async function manageRetainerSchedule(
   hoursPerMonth: number,
   monthlyFeeUSD: number
 ): Promise<ConsultingProject> {
-  // Crear proyecto de tipo retainer (usando 'training' como placeholder)
+  // Crear proyecto de tipo retainer (project_type propio, no 'training')
   const project = await createConsultingProject({
     customer_id: customerId,
-    project_type: 'training',
+    project_type: 'retainer',
     agreed_fee_usd: monthlyFeeUSD,
     estimated_hours: hoursPerMonth,
     notes: 'Retainer schedule - recurring monthly',

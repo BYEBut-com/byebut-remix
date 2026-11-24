@@ -29,6 +29,20 @@ interface R2Config {
   bucket: string;
 }
 
+function isPlaceholder(value: string | undefined): boolean {
+  if (!value) return true;
+  const v = value.trim().toLowerCase();
+  return (
+    v.startsWith('your-') ||
+    v.startsWith('your_') ||
+    v === 'xxx' ||
+    v === 'changeme' ||
+    v === 'todo' ||
+    v === 'placeholder' ||
+    v.includes('example')
+  );
+}
+
 /**
  * Initialize R2 client
  */
@@ -47,9 +61,21 @@ export function initializeR2(config?: R2Config): S3Client {
     );
   }
 
+  // Placeholder values (ej. "your-r2-account-id") producen un endpoint
+  // https://your-r2-account-id.r2.cloudflarestorage.com que falla el handshake
+  // TLS con SSL alert 40 (EPROTO) antes de llegar a autenticación.
+  if (isPlaceholder(accountId) || isPlaceholder(accessKeyId) || isPlaceholder(secretAccessKey)) {
+    throw new Error('R2 credentials are placeholder values. Set real Cloudflare R2 credentials.');
+  }
+
+  const endpoint =
+    process.env.R2_ENDPOINT && !isPlaceholder(process.env.R2_ENDPOINT)
+      ? process.env.R2_ENDPOINT
+      : `https://${accountId}.r2.cloudflarestorage.com`;
+
   r2Client = new S3Client({
     region: 'auto',
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    endpoint,
     credentials: {
       accessKeyId,
       secretAccessKey,
@@ -74,7 +100,9 @@ export function getR2Client(): S3Client {
  * Get bucket name from environment
  */
 function getBucketName(): string {
-  const bucket = process.env.R2_BUCKET_NAME || 'byebut-storage';
+  // Canonical: R2_BUCKET (ver server/README.md). R2_BUCKET_NAME se acepta
+  // por compatibilidad con configs legacy que solo definen esa var.
+  const bucket = process.env.R2_BUCKET || process.env.R2_BUCKET_NAME || 'byebut-storage';
   return bucket;
 }
 
@@ -266,19 +294,82 @@ export async function deleteDataExport(
 // HEALTH CHECK
 // ============================================
 
+export function isR2Configured(): boolean {
+  return !(
+    isPlaceholder(process.env.R2_ACCOUNT_ID) ||
+    isPlaceholder(process.env.R2_ACCESS_KEY_ID) ||
+    isPlaceholder(process.env.R2_SECRET_ACCESS_KEY)
+  );
+}
+
+/**
+ * Clasifica el error del health check para distinguir "configurado pero
+ * fallando" de problemas de infraestructura vs credenciales.
+ */
+export function classifyR2Error(error: any): string {
+  const msg = String(error?.message || error || '').toLowerCase();
+  const code = String(error?.code || error?.name || error?.Code || '').toLowerCase();
+  const httpStatus = error?.$metadata?.httpStatusCode;
+  // AWS SDK v3 a veces envuelve el error real en UnknownError — el status
+  // HTTP de la response es la señal más confiable para auth.
+  if (httpStatus === 401 || httpStatus === 403) {
+    return 'auth';
+  }
+  if (
+    msg.includes('eproto') ||
+    msg.includes('ssl') ||
+    msg.includes('tls') ||
+    msg.includes('certificate') ||
+    msg.includes('alert number') ||
+    code.includes('eproto') ||
+    code.includes('cert_') ||
+    code.includes('depth_zero')
+  ) {
+    return 'tls_handshake';
+  }
+  if (
+    msg.includes('accessdenied') ||
+    msg.includes('access denied') ||
+    msg.includes('signaturedoesnotmatch') ||
+    msg.includes('invalidaccesskey') ||
+    msg.includes('invalid token') ||
+    msg.includes('credential') ||
+    code.includes('forbidden') ||
+    code.includes('unauthorized') ||
+    code.includes('accessdenied') ||
+    code.includes('signaturedoesnotmatch') ||
+    code.includes('invalidaccesskey')
+  ) {
+    return 'auth';
+  }
+  if (msg.includes('enotfound') || msg.includes('getaddrinfo') || msg.includes('dns')) {
+    return 'dns';
+  }
+  if (msg.includes('timeout') || msg.includes('etimedout') || code.includes('abort')) {
+    return 'timeout';
+  }
+  return 'unknown';
+}
+
 /**
  * Check R2 connection health
  */
 export async function checkR2Health(): Promise<{
-  status: 'healthy' | 'unhealthy';
+  status: 'healthy' | 'unhealthy' | 'not_configured';
   bucket?: string;
+  reason?: string;
   error?: string;
 }> {
+  if (!isR2Configured()) {
+    return {
+      status: 'not_configured',
+      error: 'R2 credentials missing or still placeholder values',
+    };
+  }
   try {
     const client = getR2Client();
     const bucket = getBucketName();
 
-    // Try to list objects (HEAD operation)
     const command = new HeadObjectCommand({
       Bucket: bucket,
       Key: '.health-check',
@@ -301,6 +392,7 @@ export async function checkR2Health(): Promise<{
 
     return {
       status: 'unhealthy',
+      reason: classifyR2Error(error),
       error: error.message,
     };
   }

@@ -208,6 +208,7 @@ router.get('/r2', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
       status: health.status,
       bucket: health.bucket,
+      reason: health.reason,
       error: health.error,
     });
   } catch (error: any) {

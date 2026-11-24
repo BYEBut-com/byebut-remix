@@ -139,15 +139,13 @@ async function ensureOrgForInstitution(account: any): Promise<string | null> {
       return null;
     }
 
-    const { error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .insert({
-        org_id: org.id,
-        user_id: ownerId,
-        role: 'owner',
-        invited_at: new Date().toISOString(),
-        accepted_at: new Date().toISOString(),
-      });
+    const { error: memberError } = await supabaseAdmin.from('organization_members').insert({
+      org_id: org.id,
+      user_id: ownerId,
+      role: 'owner',
+      invited_at: new Date().toISOString(),
+      accepted_at: new Date().toISOString(),
+    });
     if (memberError) {
       logger.warn('[Schools] ensureOrgForInstitution owner member failed', {
         org_id: org.id,
@@ -1321,8 +1319,7 @@ router.get('/credentials/:vcId', requireAuth, async (req: Request, res: Response
     // Resolve the issuing institution from the VC subject (organization_id
     // column is NULL for diplomas — schools are `accounts`, not `organizations`).
     const subject = (vc.credential_json as any)?.credentialSubject ?? {};
-    const institutionId =
-      (subject.institution_id as string | undefined) ?? vc.organization_id;
+    const institutionId = (subject.institution_id as string | undefined) ?? vc.organization_id;
 
     const isOwner = vc.user_id === userId;
     if (!isOwner && institutionId) {

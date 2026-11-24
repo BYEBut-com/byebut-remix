@@ -110,6 +110,8 @@ export interface LearningResponse {
   latency_ms: number;
   metadata: Record<string, string>;
   cached?: boolean;
+  simulated?: boolean;
+  fallback_used?: boolean;
 }
 
 export interface LearningRecord {
@@ -534,14 +536,15 @@ export function extractSources(response: any): Source[] {
   ];
 }
 
-export function calculateConfidence(response: any): number {
+export function calculateConfidence(response: any): number | null {
   if (typeof response?.confidence === 'number') {
     return Math.min(Math.max(response.confidence, 0), 1.0);
   }
   if (typeof response?.score === 'number') {
     return Math.min(Math.max(response.score, 0), 1.0);
   }
-  return 0.88;
+  // Sin señal de confianza del modelo: null honesto (el caller decide el default).
+  return null;
 }
 
 // ============================================================================
@@ -559,6 +562,8 @@ export function fallbackToMockResponse(request: {
   sources: Source[];
   reasoning: string[];
   action_items: ActionItem[];
+  simulated: true;
+  source: 'fallback';
 } {
   const { prompt, domain, context } = request;
   let answer = '';
@@ -575,16 +580,18 @@ export function fallbackToMockResponse(request: {
 
   return {
     text: answer,
-    confidence: 0.85,
+    // Confianza baja y honesta: es una guía estática, no un análisis del modelo.
+    confidence: 0.3,
+    simulated: true,
+    source: 'fallback',
     sources: [
-      { name: 'AGENTS.md', relevance: 0.9 },
-      { name: 'rust-sidecar/src/modules/blockchain', relevance: 0.88 },
-      { name: 'Offline Knowledge Base', relevance: 0.8 },
+      { name: 'AGENTS.md (referencia estática)', relevance: 0.5 },
+      { name: 'rust-sidecar/src/modules/blockchain (referencia estática)', relevance: 0.4 },
+      { name: 'Offline Fallback Guidance', relevance: 0.3 },
     ],
     reasoning: [
-      'Analizado el contexto del roadmap actual',
-      'Identificados patrones de código existentes en ByeBut',
-      'Aplicada arquitectura offline-first con fallback automático',
+      'DeepSeek Local / Rust sidecar no disponible: respuesta generada por fallback offline',
+      'NO es un análisis del modelo — es orientación estática basada en templates del codebase',
     ],
     action_items: [
       {
@@ -658,6 +665,8 @@ async function invokeAgentCore(request: {
   sources: Source[];
   reasoning: string[];
   action_items: ActionItem[];
+  simulated?: boolean;
+  source?: string;
 }> {
   const config = getDeepSeekLocalConfig();
   const controller = new AbortController();
@@ -704,7 +713,8 @@ async function invokeAgentCore(request: {
     const reasoning = extractReasoning(data);
     const action_items = extractActionItems(data);
     const sources = extractSources(data);
-    const confidence = calculateConfidence(data);
+    // null = el modelo no reportó confianza → 0 honesto ("sin señal")
+    const confidence = calculateConfidence(data) ?? 0;
 
     return {
       text,
@@ -739,6 +749,8 @@ export async function invokeAgentWithLearning(request: {
   reasoning: string[];
   action_items: ActionItem[];
   cached?: boolean;
+  simulated?: boolean;
+  source?: string;
 }> {
   const startTime = Date.now();
 
@@ -781,8 +793,12 @@ export async function invokeAgentWithLearning(request: {
   const response = await invokeAgentCore(request);
   const latency = Date.now() - startTime;
 
-  // 3. Guardar para aprendizaje futuro
-  await recordLearning(request, response);
+  // 3. Guardar para aprendizaje futuro — SOLO respuestas reales del modelo.
+  //    Los fallbacks simulados no deben contaminar la memoria de aprendizaje
+  //    ni ser reusados después como si fueran análisis reales.
+  if (!response.simulated) {
+    await recordLearning(request, response);
+  }
 
   // 4. Enviar métricas al Rust sidecar para entrenamiento del ML Model
   sendMetricsToRust({
@@ -790,7 +806,7 @@ export async function invokeAgentWithLearning(request: {
     confidence: response.confidence,
     domain: request.domain || LearningDomain.TechnicalKnowledge,
     modality: Modality.Http,
-    success: true,
+    success: !response.simulated,
   }).catch(() => {});
 
   return response;
@@ -811,6 +827,8 @@ export async function invokeAgent(request: {
   reasoning: string[];
   action_items: ActionItem[];
   cached?: boolean;
+  simulated?: boolean;
+  source?: string;
 }> {
   return invokeAgentWithLearning(request);
 }
@@ -850,10 +868,12 @@ router.post('/learn', async (req, res) => {
       latency_ms: latency,
       metadata: metadata || {},
       cached: agentResponse.cached,
+      // simulated/fallback_used solo aparecen cuando la respuesta NO es análisis real
+      ...(agentResponse.simulated ? { simulated: true, fallback_used: true } : {}),
     };
 
     console.log(
-      `[AgentLearning] Request ${response.request_id} completed in ${latency}ms (cached: ${Boolean(agentResponse.cached)})`
+      `[AgentLearning] Request ${response.request_id} completed in ${latency}ms (cached: ${Boolean(agentResponse.cached)}, simulated: ${Boolean(agentResponse.simulated)})`
     );
 
     res.json(response);
@@ -894,6 +914,7 @@ router.post('/learn-batch', async (req, res) => {
           latency_ms: Date.now() - itemStartTime,
           metadata: request.metadata || {},
           cached: agentResponse.cached,
+          ...(agentResponse.simulated ? { simulated: true, fallback_used: true } : {}),
         } as LearningResponse;
       })
     );

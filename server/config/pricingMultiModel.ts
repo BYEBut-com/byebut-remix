@@ -302,7 +302,7 @@ export type DataServiceType = keyof typeof DATA_PRICING;
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ConsultingPricingConfig {
-  projectType: 'implementation' | 'optimization' | 'esg' | 'training';
+  projectType: 'implementation' | 'optimization' | 'esg' | 'training' | 'retainer';
   agreedFeeUSD: number;
   estimatedHours: number;
   hourlyRateUSD: number;
@@ -337,6 +337,13 @@ export const CONSULTING_PRICING = {
     estimatedHours: 8,
     hourlyRateUSD: 250,
     description: 'Training de equipo (1 día)',
+  },
+  retainerMonthly: {
+    projectType: 'retainer' as const,
+    agreedFeeUSD: 4000,
+    estimatedHours: 20,
+    hourlyRateUSD: 200,
+    description: 'Retainer mensual de consultoría',
   },
 } as const;
 

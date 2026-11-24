@@ -42,10 +42,7 @@ const CACHE_TTL_FACTORS_S = 600;
  * o EACs. El TTL corto ya acota la obsolescencia; esto solo acelera la coherencia.
  */
 function invalidateOrgCarbonCache(orgId: string): void {
-  const patterns = [
-    `byebut:carbon:orgreport:${orgId}:*`,
-    `byebut:carbon:esrs:${orgId}:*`,
-  ];
+  const patterns = [`byebut:carbon:orgreport:${orgId}:*`, `byebut:carbon:esrs:${orgId}:*`];
   for (const pattern of patterns) {
     cacheInvalidatePattern(pattern).catch((err) =>
       logger.warn('Carbon org cache invalidation failed', { pattern, error: String(err) })
@@ -214,7 +211,11 @@ router.post('/org/:id/activities', async (req: Request, res: Response) => {
     res.status(201).json({ activity });
   } catch (error: any) {
     const msg = String(error?.message || error);
-    if (msg.startsWith('FACTOR_NOT_FOUND') || msg.startsWith('SCOPE_2_REQUIRES') || msg.startsWith('INVALID_')) {
+    if (
+      msg.startsWith('FACTOR_NOT_FOUND') ||
+      msg.startsWith('SCOPE_2_REQUIRES') ||
+      msg.startsWith('INVALID_')
+    ) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: msg });
       return;
     }
@@ -260,8 +261,16 @@ router.post('/org/:id/activities/import', async (req: Request, res: Response) =>
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i] || {};
-      const { scope, category, activity_value, activity_unit, activity_date, region, source, notes } =
-        row;
+      const {
+        scope,
+        category,
+        activity_value,
+        activity_unit,
+        activity_date,
+        region,
+        source,
+        notes,
+      } = row;
       if (!scope || !category || activity_value === undefined || !activity_unit || !activity_date) {
         results.push({ index: i, ok: false, error: 'missing required fields' });
         failed++;
@@ -463,7 +472,9 @@ router.get('/org/:id/api-keys', async (req: Request, res: Response) => {
     const org = await guardOrg(req, res);
     if (!org) return;
     if (!(await isOrgAdmin(org, req.user!.id))) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
       return;
     }
     const keys = await listApiKeys(String(req.params.id));
@@ -479,12 +490,16 @@ router.post('/org/:id/api-keys', async (req: Request, res: Response) => {
     const org = await guardOrg(req, res);
     if (!org) return;
     if (!(await isOrgAdmin(org, req.user!.id))) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
       return;
     }
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!name || name.length > 120) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'name is required (max 120 chars)' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'name is required (max 120 chars)' });
       return;
     }
     const permissions = Array.isArray(req.body?.permissions)
@@ -523,7 +538,9 @@ router.delete('/org/:id/api-keys/:keyId', async (req: Request, res: Response) =>
     const org = await guardOrg(req, res);
     if (!org) return;
     if (!(await isOrgAdmin(org, req.user!.id))) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only org owner or admin can manage API keys' });
       return;
     }
     const { error } = await supabaseAdmin

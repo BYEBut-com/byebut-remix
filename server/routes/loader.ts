@@ -13,6 +13,7 @@ import kycRoutes from './kyc.js';
 import relayRoutes from './relay.js';
 import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
+import carbonOrgRoutes from './carbonOrg.js';
 import carbonLogRoutes from './carbon-log.js';
 import agentRoutes from './agent.js';
 import agentLearningRoutes from './agent_learning.js';
@@ -51,6 +52,7 @@ import enterpriseSSORoutes from './enterpriseSSO.js';
 import carbonCreditsRoutes from './carbonCredits.js';
 import downloadRoutes from './downloads.js';
 import tamperingRoutes from './tampering.js';
+import deviceAgentRoutes from './deviceAgent.js';
 import schoolsRoutes from './schools.js';
 import whiteLabelRoutes from './whiteLabel.js';
 import analyticsRoutes from './analytics.js';
@@ -217,6 +219,11 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/agent', agentRoutes);
   apiV1Router.use('/agent', tamperingRoutes);
   apiV1Router.use('/agent', agentLearningRoutes);
+  // Device-agent contract (screen-time enforcement): namespace propio —
+  // /api/agent/* es superficie IDE admin en producción; los agentes
+  // instalados autentican con device JWT, no con usuario admin.
+  apiV1Router.use('/device-agent', deviceAgentRoutes);
+  apiV1Router.use('/device-agent', tamperingRoutes);
 
   // 3. Sidecar & Swarm
   apiV1Router.use('/relay', relayRoutes);
@@ -298,6 +305,8 @@ export function loadRoutes(app: Express) {
   // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
   apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
+  // Org-level carbon reporting (School/Enterprise): scopes, EACs, forecast
+  apiV1Router.use('/carbon', carbonOrgRoutes);
   // carbon offset marketplace (task 3.7) — POST /api/carbon/offset/purchase
   apiV1Router.use('/carbon/offset', carbonOffsetRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);

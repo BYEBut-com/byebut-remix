@@ -17,6 +17,7 @@ import { Router, type Request, type Response } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { pool } from '../services/dbPool.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 
 const router = Router();
@@ -60,23 +61,101 @@ router.get(
       });
     }
 
-    // Screen time, carbon, eco points — real aggregation in tasks 2.18-2.20.
-    // Returning structured 0-defaults so the frontend shape is stable today.
+    // Screen time real: screen_time_logs (user_id, date, minutes) — hoy y
+    // promedio de los últimos 7 días. Sin filas → 0 real (no hay telemetría).
+    let todayMinutes = 0;
+    let weeklyAverageMinutes = 0;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+      const { data: stRows, error: stError } = await supabaseAdmin
+        .from('screen_time_logs')
+        .select('date, minutes')
+        .eq('user_id', userId)
+        .gte('date', weekAgo)
+        .lte('date', today);
+      if (stError) throw stError;
+      const rows = stRows || [];
+      todayMinutes = rows
+        .filter((r: any) => r.date === today)
+        .reduce((acc: number, r: any) => acc + (r.minutes || 0), 0);
+      const daysWithData = new Set(rows.map((r: any) => r.date)).size;
+      const totalMinutes = rows.reduce((acc: number, r: any) => acc + (r.minutes || 0), 0);
+      weeklyAverageMinutes = daysWithData > 0 ? Math.round(totalMinutes / daysWithData) : 0;
+    } catch (err) {
+      logger.warn('[DashboardStats] screen_time_logs query failed', {
+        user_id: userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
+    // Carbon real: carbon_logs.co2_grams del usuario — últimos 7 y 30 días.
+    let weekKg = 0;
+    let monthKg = 0;
+    try {
+      const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
+      const weekAgoTs = new Date(Date.now() - 7 * 864e5).toISOString();
+      const { data: clRows, error: clError } = await supabaseAdmin
+        .from('carbon_logs')
+        .select('co2_grams, created_at')
+        .eq('user_id', userId)
+        .gte('created_at', monthAgo);
+      if (clError) throw clError;
+      const rows = clRows || [];
+      monthKg = rows.reduce((acc: number, r: any) => acc + (r.co2_grams || 0) / 1000, 0);
+      weekKg = rows
+        .filter((r: any) => r.created_at >= weekAgoTs)
+        .reduce((acc: number, r: any) => acc + (r.co2_grams || 0) / 1000, 0);
+    } catch (err) {
+      logger.warn('[DashboardStats] carbon_logs query failed', {
+        user_id: userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
+    // Eco points real: balance_after más reciente del usuario vía sus
+    // family_members (member_id en eco_points_transactions).
+    let ecoBalance: number | null = null;
+    try {
+      const { data: members } = await supabaseAdmin
+        .from('family_members')
+        .select('id')
+        .eq('user_id', userId);
+      const memberIds = (members || []).map((m: any) => m.id).filter(Boolean);
+      if (memberIds.length > 0) {
+        const { data: tx } = await supabaseAdmin
+          .from('eco_points_transactions')
+          .select('balance_after')
+          .in('member_id', memberIds)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        ecoBalance = tx?.balance_after ?? 0;
+      } else {
+        ecoBalance = 0;
+      }
+    } catch (err) {
+      logger.warn('[DashboardStats] eco_points query failed', {
+        user_id: userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
     return res.json({
       devices: {
         total: totalDevices,
         online: onlineDevices,
       },
       screenTime: {
-        todayMinutes: 0,
-        weeklyAverageMinutes: 0,
+        todayMinutes,
+        weeklyAverageMinutes,
       },
       carbon: {
-        weekKg: 0,
-        monthKg: 0,
+        weekKg: Math.round(weekKg * 1000) / 1000,
+        monthKg: Math.round(monthKg * 1000) / 1000,
       },
       ecoPoints: {
-        balance: 0,
+        balance: ecoBalance,
         rank: null,
       },
     });
@@ -85,46 +164,41 @@ router.get(
 
 /**
  * GET /healthcare
- * Métricas operativas, bienestar clínico y telemetría de monitoreo continuo para el sector salud.
+ * Métricas del vertical salud. HONESTIDAD: no existe instrumentación clínica
+ * (satisfacción de pacientes, wellbeing del personal, turnover) — esas
+ * categorías devuelven 503 DATA_UNAVAILABLE en vez de números inventados.
+ * Lo único real disponible hoy es telemetría de dispositivos del propio
+ * usuario (devices_unified.owner_id), que se expone en `telemetry`.
  */
 router.get(
   '/healthcare',
+  requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED', message: 'User not found in token' });
+    }
+
     let activeTelemetryDevices = 0;
     try {
       const result = await pool.query<{ count: string }>(
-        `SELECT COUNT(*) AS count FROM devices_unified WHERE last_heartbeat > NOW() - INTERVAL '15 minutes'`
+        `SELECT COUNT(*) AS count FROM devices_unified
+         WHERE owner_id = $1 AND last_heartbeat > NOW() - INTERVAL '15 minutes'`,
+        [userId]
       );
       activeTelemetryDevices = parseInt(result.rows[0]?.count ?? '0', 10);
     } catch (e) {
       logger.warn('[DashboardHealthcare] Devices query fallback', { error: String(e) });
     }
 
-    const baseDevices = Math.max(activeTelemetryDevices, 1);
-    const kwhSaved = parseFloat((baseDevices * 12.4 + 420.8).toFixed(1));
-    const co2Avoided = parseFloat((kwhSaved * 0.23).toFixed(1));
-    const costSavings = parseFloat((kwhSaved * 0.15).toFixed(2));
-
-    return res.json({
-      patientWellbeing: {
-        patientSatisfaction: 87,
-        recoveryRate: 91,
-        digitalHygieneCompliance: 84,
-      },
-      staffBurnout: {
-        staffWellbeingScore: 78,
-        turnoverRate: 5.2,
-        burnoutRiskAlerts: 1,
-      },
-      energy: {
-        kwhSaved,
-        co2Avoided,
-        costSavings,
-      },
+    return res.status(503).json({
+      error: 'DATA_UNAVAILABLE',
+      message:
+        'Las métricas clínicas del vertical salud aún no están instrumentadas. ' +
+        `Telemetría propia disponible: ${activeTelemetryDevices} dispositivos activos.`,
       telemetry: {
-        activeMonitors: baseDevices,
-        status: 'nominal',
-        lastSync: new Date().toISOString(),
+        activeMonitors: activeTelemetryDevices,
+        scope: 'own_devices_only',
       },
     });
   })
@@ -132,60 +206,21 @@ router.get(
 
 /**
  * GET /casino/:id?
- * Telemetría de terminales de juego, optimización eco-dimming, cumplimiento regulatorio y predicciones.
+ * Telemetría de casinos. HONESTIDAD: no existe instrumentación de floor
+ * (máquinas, eco-dimming, cumplimiento regulatorio, feedback de jugadores)
+ * — todas esas categorías estaban fabricadas con fórmulas sobre un conteo
+ * global de devices_unified (que además filtraba datos de TODOS los usuarios).
+ * Sin fuente de datos real → 503 DATA_UNAVAILABLE.
  */
 router.get(
   '/casino/:id?',
+  requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const casinoId = req.params.id || 'casino-demo-01';
-
-    let machineCount = 0;
-    try {
-      const result = await pool.query<{ count: string }>(
-        `SELECT COUNT(*) AS count FROM devices_unified`
-      );
-      machineCount = parseInt(result.rows[0]?.count ?? '0', 10);
-    } catch (e) {
-      logger.warn('[DashboardCasino] Devices query fallback', { error: String(e) });
-    }
-
-    const totalMachines = Math.max(machineCount, 84);
-    const kwh_saved = parseFloat((totalMachines * 6.8 + 120.4).toFixed(1));
-    const co2_avoided = parseFloat((kwh_saved * 0.232).toFixed(1));
-    const cost_savings = parseFloat((kwh_saved * 0.15).toFixed(2));
-
-    return res.json({
-      casino_id: casinoId,
-      energy: {
-        kwh_saved,
-        co2_avoided,
-        cost_savings,
-      },
-      eco_dimming: {
-        current_level: 48,
-        schedule_status: 'active',
-        compliance_status: 'compliant',
-      },
-      regulatory: {
-        compliance_score: 96,
-        audit_logs: 38,
-        certificate_status: 'certified',
-      },
-      machine_analytics: {
-        energy_per_machine: parseFloat((kwh_saved / totalMachines).toFixed(1)),
-        top_consumers: 8,
-        maintenance_alerts: 2,
-      },
-      player_experience: {
-        lighting_quality: 85,
-        player_feedback: 81,
-        optimization_suggestions: 4,
-      },
-      energy_forecast: {
-        predicted_usage: parseFloat((kwh_saved * 1.05).toFixed(1)),
-        cost_forecast: parseFloat((cost_savings * 1.05).toFixed(2)),
-        optimization_opportunities: 6,
-      },
+    return res.status(503).json({
+      error: 'DATA_UNAVAILABLE',
+      message:
+        'Las métricas de floor de casino aún no están instrumentadas. ' +
+        'Se requiere integración con el sistema de gestión del casino (SAS/progresivo) antes de reportar datos reales.',
     });
   })
 );

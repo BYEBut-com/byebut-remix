@@ -1,88 +1,128 @@
 /**
  * Compliance Metrics Routes - GDPR/LGPD Compliance Monitoring
  *
- * Purpose:
- * - Expose compliance metrics for GDPR and LGPD
- * - Data retention status monitoring
- * - Audit trail tracking
- * - Automated compliance reporting
+ * Propósito:
+ * - Exponer métricas de compliance GDPR/LGPD basadas en datos REALES.
+ * - Estado de solicitudes de eliminación (derecho al olvido, Art. 17).
+ * - Inventario de tablas con datos personales y su política de retención.
+ * - Audit trail de eventos de compliance desde `audit_log`.
  *
- * Requirements: Fase 2 - Data Retention Automation
+ * IMPORTANTE (honestidad): NO existe un motor de retención automática
+ * (pg_cron / jobs de purga) implementado. Por eso el estado general se
+ * reporta como `not_assessed` — nunca `compliant` — hasta que exista
+ * una política de retención configurada y verificable.
  */
 
 import { Router, Request, Response } from 'express';
-import { Pool } from 'pg';
+import { supabaseAdmin } from '../services/supabaseClient.js';
+import { logger } from '../services/logger.js';
 
 const router = Router();
 
-// Database pool (debería estar configurado en dbPool.ts)
-// Para este ejemplo, usamos una conexión básica
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+// Tablas con datos personales relevantes para retención/GDPR.
+// retention_policy refleja lo que EXISTE hoy: no hay políticas configuradas.
+const PII_TABLES = [
+  'profiles',
+  'screen_time_logs',
+  'carbon_logs',
+  'carbon_metrics',
+  'deletion_requests',
+  'audit_log',
+] as const;
+
+// Eventos de audit_log relevantes para cumplimiento (tipos reales de AuditEventType).
+const COMPLIANCE_EVENT_TYPES = [
+  'minor_data_deletion_requested',
+  'minor_data_deletion_cancelled',
+  'admin_processed_minor_deletions',
+  'minor_retention_policy_updated',
+  'parental_consent',
+  'age_verification',
+  'rls_compliance_audit',
+  'dpa_compliance',
+];
+
+async function countRows(table: string): Promise<number | null> {
+  const { count, error } = await supabaseAdmin
+    .from(table)
+    .select('*', { count: 'exact', head: true });
+  if (error) {
+    logger.warn('[Compliance] count failed', { table, error: error.message });
+    return null;
+  }
+  return count ?? 0;
+}
 
 // ============================================
 // GET /api/compliance/status
-// Overall compliance status
+// Estado general — honesto: sin motor de retención → not_assessed.
 // ============================================
 
-router.get('/status', async (req: Request, res: Response) => {
+router.get('/status', async (_req: Request, res: Response) => {
   try {
-    const client = await pool.connect();
+    // Solicitudes de eliminación (derecho al oludo GDPR Art. 17)
+    const { data: deletionRows, error: delError } = await supabaseAdmin
+      .from('deletion_requests')
+      .select('status');
 
-    try {
-      // Obtener reporte de retención de datos
-      const complianceQuery = `
-        SELECT * FROM generate_retention_compliance_report();
-      `;
-
-      const complianceResult = await client.query(complianceQuery);
-
-      // Calcular estado general
-      const allCompliant = complianceResult.rows.every(
-        (row: any) => row.compliance_status === 'compliant'
-      );
-
-      const overallStatus = allCompliant
-        ? 'compliant'
-        : complianceResult.rows.some((row: any) => row.compliance_status === 'action_required')
-          ? 'action_required'
-          : 'non_compliant';
-
-      res.json({
-        timestamp: new Date().toISOString(),
-        overall_status: overallStatus,
-        framework: {
-          gdpr: {
-            status: overallStatus,
-            articles: [
-              'Art. 5(1)(e) - Storage Limitation',
-              'Art. 8 - Child Data Protection',
-              'Art. 17 - Right to Erasure',
-            ],
-            last_audit: new Date().toISOString(),
-          },
-          lgpd: {
-            status: overallStatus,
-            articles: ['Art. 7 - Data Processing Principles', 'Art. 9 - Data Retention'],
-            last_audit: new Date().toISOString(),
-          },
-        },
-        data_retention: complianceResult.rows.map((row: any) => ({
-          table_name: row.table_name,
-          total_records: row.total_records,
-          records_subject_to_retention: row.records_subject_to_retention,
-          retention_policy: row.retention_policy,
-          cutoff_date: row.cutoff_date,
-          last_cleanup: row.last_cleanup,
-          compliance_status: row.compliance_status,
-        })),
-      });
-    } finally {
-      client.release();
+    const deletionCounts: Record<string, number> = {};
+    if (!delError && deletionRows) {
+      for (const row of deletionRows as Array<{ status: string }>) {
+        deletionCounts[row.status] = (deletionCounts[row.status] ?? 0) + 1;
+      }
     }
+
+    // Eventos de compliance en audit_log (últimos 30 días)
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { count: complianceEvents30d } = await supabaseAdmin
+      .from('audit_log')
+      .select('*', { count: 'exact', head: true })
+      .in('event_type', COMPLIANCE_EVENT_TYPES)
+      .gte('event_timestamp', since);
+
+    // Inventario de tablas con datos personales
+    const inventory = await Promise.all(
+      PII_TABLES.map(async (table) => ({
+        table_name: table,
+        total_records: await countRows(table),
+        retention_policy: 'not_configured',
+        compliance_status: 'not_assessed',
+      }))
+    );
+
+    const pendingDeletions =
+      (deletionCounts['pending'] ?? 0) + (deletionCounts['processing'] ?? 0);
+
+    res.json({
+      timestamp: new Date().toISOString(),
+      // Sin retención automática implementada no podemos declarar compliance.
+      overall_status: 'not_assessed',
+      assessment_basis: 'structural_inventory_only',
+      note: 'No hay motor de retención automática (jobs de purga) implementado. Este reporte es un inventario estructural, no una certificación de compliance.',
+      deletion_requests: {
+        available: !delError,
+        by_status: deletionCounts,
+        pending_or_processing: pendingDeletions,
+      },
+      compliance_events_last_30d: complianceEvents30d ?? 0,
+      frameworks: {
+        gdpr: {
+          status: 'not_assessed',
+          articles: [
+            'Art. 5(1)(e) - Storage Limitation',
+            'Art. 17 - Right to Erasure (deletion_requests implementado)',
+          ],
+          note: ' deletion_requests + minorDataDeletionService cubren el flujo de solicitud; falta retención automática.',
+        },
+        lgpd: {
+          status: 'not_assessed',
+          articles: ['Art. 7 - Data Processing Principles', 'Art. 9 - Data Retention'],
+        },
+      },
+      data_retention: inventory,
+    });
   } catch (error: any) {
-    console.error('[Compliance Metrics] ❌ Error:', error);
+    logger.error('[Compliance Metrics] Error en /status', error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -93,40 +133,39 @@ router.get('/status', async (req: Request, res: Response) => {
 
 // ============================================
 // GET /api/compliance/retention-report
-// Detailed retention report
+// Inventario detallado — honesto: sin políticas configuradas.
 // ============================================
 
-router.get('/retention-report', async (req: Request, res: Response) => {
+router.get('/retention-report', async (_req: Request, res: Response) => {
   try {
-    const client = await pool.connect();
+    const tables = await Promise.all(
+      PII_TABLES.map(async (table) => {
+        const total = await countRows(table);
+        return {
+          table_name: table,
+          total_records: total,
+          records_subject_to_retention: null,
+          retention_policy: 'not_configured',
+          cutoff_date: null,
+          last_cleanup: null,
+          compliance_status: 'not_assessed',
+          recommendations:
+            total === null
+              ? ['No se pudo contar la tabla (verificar permisos/schema).']
+              : ['No hay política de retención configurada para esta tabla.',
+                 'Definir retention_policy y job de purga antes de declarar compliance.'],
+        };
+      })
+    );
 
-    try {
-      // Ejecutar el reporte de retención
-      const reportQuery = `
-        SELECT * FROM generate_retention_compliance_report();
-      `;
-
-      const reportResult = await client.query(reportQuery);
-
-      res.json({
-        timestamp: new Date().toISOString(),
-        report_generated: true,
-        tables: reportResult.rows.map((row: any) => ({
-          table_name: row.table_name,
-          total_records: parseInt(row.total_records),
-          records_subject_to_retention: parseInt(row.records_subject_to_retention),
-          retention_policy: row.retention_policy,
-          cutoff_date: row.cutoff_date,
-          last_cleanup: row.last_cleanup,
-          compliance_status: row.compliance_status,
-          recommendations: getComplianceRecommendations(row),
-        })),
-      });
-    } finally {
-      client.release();
-    }
+    res.json({
+      timestamp: new Date().toISOString(),
+      report_generated: true,
+      assessment: 'structural_inventory_only',
+      tables,
+    });
   } catch (error: any) {
-    console.error('[Compliance Metrics] ❌ Error generating retention report:', error);
+    logger.error('[Compliance Metrics] Error en /retention-report', error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -137,66 +176,38 @@ router.get('/retention-report', async (req: Request, res: Response) => {
 
 // ============================================
 // GET /api/compliance/audit-trail
-// Recent compliance audit trail
+// Eventos de compliance reales desde audit_log.
 // ============================================
 
 router.get('/audit-trail', async (req: Request, res: Response) => {
   try {
-    const { limit = '50', offset = '0' } = req.query;
+    const limit = Math.min(parseInt(String(req.query.limit ?? '50'), 10) || 50, 200);
+    const offset = Math.max(parseInt(String(req.query.offset ?? '0'), 10) || 0, 0);
 
-    const client = await pool.connect();
+    const { data, error, count } = await supabaseAdmin
+      .from('audit_log')
+      .select('*', { count: 'exact' })
+      .in('event_type', COMPLIANCE_EVENT_TYPES)
+      .order('event_timestamp', { ascending: false })
+      .range(offset, offset + limit - 1);
 
-    try {
-      const auditQuery = `
-        SELECT 
-          event_type,
-          event_timestamp,
-          actor_type,
-          actor_id,
-          resource_type,
-          resource_id,
-          action,
-          additional_metadata
-        FROM audit_log
-        WHERE event_type IN (
-          'child_data_anonymized',
-          'device_telemetry_purged',
-          'carbon_logs_purged',
-          'consent_records_retention_check',
-          'deletion_request_status_changed'
-        )
-        ORDER BY event_timestamp DESC
-        LIMIT $1 OFFSET $2
-      `;
+    if (error) throw error;
 
-      const auditResult = await client.query(auditQuery, [
-        parseInt(limit as string),
-        parseInt(offset as string),
-      ]);
-
-      res.json({
-        timestamp: new Date().toISOString(),
-        total_count: auditResult.rowCount,
-        events: auditResult.rows.map((row: any) => ({
-          event_type: row.event_type,
-          timestamp: row.event_timestamp,
-          actor: {
-            type: row.actor_type,
-            id: row.actor_id,
-          },
-          resource: {
-            type: row.resource_type,
-            id: row.resource_id,
-          },
-          action: row.action,
-          metadata: row.additional_metadata,
-        })),
-      });
-    } finally {
-      client.release();
-    }
+    res.json({
+      timestamp: new Date().toISOString(),
+      total_count: count ?? 0,
+      events: (data ?? []).map((row: any) => ({
+        event_type: row.event_type,
+        timestamp: row.event_timestamp,
+        actor: { type: 'user', id: row.user_id ?? null },
+        device_id: row.device_id ?? null,
+        success: row.success,
+        ip_address: row.ip_address ?? null,
+        metadata: row.additional_metadata ?? null,
+      })),
+    });
   } catch (error: any) {
-    console.error('[Compliance Metrics] ❌ Error fetching audit trail:', error);
+    logger.error('[Compliance Metrics] Error en /audit-trail', error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -207,122 +218,32 @@ router.get('/audit-trail', async (req: Request, res: Response) => {
 
 // ============================================
 // POST /api/compliance/force-cleanup
-// Force immediate cleanup (admin only)
+// No existen funciones de purga en la base — 501 honesto.
 // ============================================
 
-router.post('/force-cleanup', async (req: Request, res: Response) => {
-  try {
-    // Verificar permisos de admin (debería venir del middleware de auth)
-    const { table } = req.body;
-
-    if (!table) {
-      return res.status(400).json({
-        success: false,
-        error: 'Table name is required',
-      });
-    }
-
-    const client = await pool.connect();
-
-    try {
-      let result;
-
-      switch (table) {
-        case 'children':
-          result = await client.query('SELECT * FROM purge_expired_children_data()');
-          break;
-        case 'device_telemetry':
-          result = await client.query('SELECT purge_old_device_telemetry()');
-          break;
-        case 'carbon_logs':
-          result = await client.query('SELECT * FROM archive_old_carbon_logs()');
-          break;
-        case 'consent_records':
-          result = await client.query('SELECT archive_old_consent_records()');
-          break;
-        default:
-          return res.status(400).json({
-            success: false,
-            error: `Unknown table: ${table}`,
-          });
-      }
-
-      res.json({
-        success: true,
-        timestamp: new Date().toISOString(),
-        table: table,
-        result: result.rows[0],
-      });
-    } finally {
-      client.release();
-    }
-  } catch (error: any) {
-    console.error('[Compliance Metrics] ❌ Error forcing cleanup:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message,
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  return;
+router.post('/force-cleanup', (_req: Request, res: Response) => {
+  res.status(501).json({
+    success: false,
+    error: 'retention_jobs_not_implemented',
+    note: 'No hay jobs de purga/retención implementados. Las funciones purge_*/archive_* referenciadas por la versión anterior no existen en la base de datos.',
+  });
 });
-
-// ============================================
-// Helper function for compliance recommendations
-// ============================================
-
-function getComplianceRecommendations(row: any): string[] {
-  const recommendations: string[] = [];
-
-  if (row.compliance_status === 'action_required') {
-    recommendations.push(
-      `Hay ${row.records_subject_to_retention} registros que requieren atención inmediata`
-    );
-    recommendations.push('Considere ejecutar el job de limpieza manualmente');
-  }
-
-  if (row.compliance_status === 'non_compliant') {
-    recommendations.push('CRÍTICO: La tabla está en estado de no compliance');
-    recommendations.push('Ejecute inmediatamente el cleanup manual');
-    recommendations.push('Revise la configuración de pg_cron');
-  }
-
-  if (
-    row.last_cleanup &&
-    new Date(row.last_cleanup) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-  ) {
-    recommendations.push('El último cleanup fue hace más de 7 días');
-    recommendations.push('Verifique que los jobs de pg_cron están activos');
-  }
-
-  return recommendations;
-}
 
 // ============================================
 // GET /api/compliance/levels?org=
 // Niveles de compliance para SecurityCompliancePanel /
-// DownloadSecurityReport / SecurityDashboard (wiring fix 2026-11-13).
-// Deriva el nivel de la actividad de audit_log disponible — honesto:
-// no hay scoring de compliance por-organización implementado.
+// DownloadSecurityReport / SecurityDashboard.
+// Deriva el nivel de la evidencia real en audit_log — sin scores inventados.
 // ============================================
 
 router.get('/levels', async (req: Request, res: Response) => {
   const org = (req.query.org as string) || (req.query.organization_id as string) || null;
   try {
-    const client = await pool.connect();
-    let auditEvents = 0;
-    try {
-      const r = await client.query(`SELECT COUNT(*)::int AS c FROM audit_log`);
-      auditEvents = r.rows[0]?.c ?? 0;
-    } catch {
-      // audit_log puede no existir en algunos entornos — nivel base igual
-    } finally {
-      client.release();
-    }
+    const { count } = await supabaseAdmin
+      .from('audit_log')
+      .select('*', { count: 'exact', head: true });
+    const auditEvents = count ?? 0;
 
-    // Nivel derivado de evidencia real: con audit trail activo → 'standard',
-    // sin datos → 'basic'. No inventamos scores.
     const level = auditEvents > 0 ? 'standard' : 'basic';
     res.json({
       organization_id: org,
@@ -334,7 +255,7 @@ router.get('/levels', async (req: Request, res: Response) => {
           id: 'advanced',
           label: 'Avanzado',
           audit_trail_active: false,
-          note: 'requires DPA + retention automation',
+          note: 'requires DPA + retention automation (not implemented)',
         },
       ],
       evidence: { audit_events_total: auditEvents },
@@ -347,38 +268,37 @@ router.get('/levels', async (req: Request, res: Response) => {
 
 // ============================================
 // POST /api/compliance/download-report
-// Reporte de compliance en JSON (wiring fix 2026-11-13).
-// format=pdf NO está soportado todavía — responde JSON honesto con
-// `format_supported: false` para que el caller pueda degradar.
+// Reporte de compliance en JSON. format=pdf NO soportado — honesto.
 // ============================================
 
 router.post('/download-report', async (req: Request, res: Response) => {
   try {
     const { organization_id, format } = req.body || {};
-    const client = await pool.connect();
-    try {
-      const auditResult = await client.query(
-        `SELECT event_type, event_timestamp, actor_type, actor_id,
-                resource_type, resource_id, action, additional_metadata
-         FROM audit_log
-         ORDER BY event_timestamp DESC
-         LIMIT 500`
-      );
-      res.json({
-        success: true,
-        organization_id: organization_id || null,
-        requested_format: format || 'json',
-        format_supported: format !== 'pdf',
-        note: format === 'pdf' ? 'PDF export not implemented; returning JSON report' : undefined,
-        report: {
-          generated_at: new Date().toISOString(),
-          total_events: auditResult.rowCount,
-          events: auditResult.rows,
-        },
-      });
-    } finally {
-      client.release();
-    }
+
+    const { data, error, count } = await supabaseAdmin
+      .from('audit_log')
+      .select('*', { count: 'exact' })
+      .order('event_timestamp', { ascending: false })
+      .limit(500);
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      organization_id: organization_id || null,
+      requested_format: format || 'json',
+      format_supported: format !== 'pdf',
+      note:
+        format === 'pdf'
+          ? 'PDF export not implemented; returning JSON report'
+          : undefined,
+      report: {
+        generated_at: new Date().toISOString(),
+        assessment: 'structural_inventory_only',
+        total_events: count ?? 0,
+        events: data ?? [],
+      },
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -386,8 +306,7 @@ router.post('/download-report', async (req: Request, res: Response) => {
 
 // ============================================
 // POST /api/compliance/wizard/submit
-// El wizard de configuración de compliance aún no tiene backend de
-// persistencia — 501 honesto en vez de 404 (wiring fix 2026-11-13).
+// Sin persistencia de configuración de compliance — 501 honesto.
 // ============================================
 
 router.post('/wizard/submit', (_req: Request, res: Response) => {

@@ -77,6 +77,14 @@ export function getRedisClient(): Redis | null {
       logger.info('✅ Redis connected');
     });
 
+    redisClient.on('ready', () => {
+      logger.info('✅ Redis ready (handshake completo)');
+    });
+
+    redisClient.on('reconnecting', (delay: number) => {
+      logger.warn(`⚠️ Redis reconnecting in ${delay}ms`);
+    });
+
     redisClient.on('error', (err) => {
       redisConnected = false;
       logger.error('❌ Redis error:', err);

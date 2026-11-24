@@ -137,6 +137,22 @@ router.post('/query', async (req: Request, res: Response) => {
 
     const upstreamData = upstreamRes.ok ? await upstreamRes.json() : null;
 
+    // Si el sidecar no respondió OK, upstreamData queda null: NO se inventa
+    // una predicción y NO se factura ni se cuenta como inferencia exitosa.
+    if (!upstreamData) {
+      logger.warn('[PredictionSaaS] Upstream prediction sidecar returned no data', {
+        tenant_id,
+        domain,
+        status: upstreamRes.status,
+      });
+      return res.status(502).json({
+        success: false,
+        error_code: 'UPSTREAM_UNAVAILABLE',
+        error: 'rust-prediction-sidecar did not return a valid prediction',
+        upstream_status: upstreamRes.status,
+      });
+    }
+
     record.predictions_used++;
     record.tokens_evaluated += query.length * 2;
     record.successful_inferences++;
@@ -145,17 +161,17 @@ router.post('/query', async (req: Request, res: Response) => {
       success: true,
       tenant_id,
       domain,
-      prediction: upstreamData ?? {
-        confidence: 0.85,
-        domain,
-        risk_assessment: { overall_risk: 0.22, level: 'low' },
-        impact_assessment: { overall_score: 82.5 },
-        recommendation: 'Strategy aligned with optimum trade-off curve',
-      },
+      // El metering es 100% in-memory (sin persistencia): marcarlo explícito
+      // para que nadie lo tome como billing real. tenant_demo es seed de ejemplo.
+      simulated: true,
+      demo: tenant_id === 'tenant_demo',
+      prediction: upstreamData,
       metering: {
         total_queries_billed: record.predictions_used,
         plan: record.plan_id,
-        accuracy_verified: true,
+        // No hay verificación de accuracy real contra ground truth — no afirmar.
+        accuracy_verified: false,
+        storage: 'in_memory',
       },
     });
   } catch (err: unknown) {
@@ -190,6 +206,9 @@ router.get('/billing/:tenantId', (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     tenant_id: tenantId,
+    // Billing preview sobre metering in-memory: NO es una factura real.
+    simulated: true,
+    demo: tenantId === 'tenant_demo',
     plan: {
       id: plan.id,
       name: plan.name,

@@ -22,6 +22,7 @@ import { generateDeviceJWT } from '../../lib/device-jwt';
 import { cacheInvalidatePattern } from '../../lib/redis';
 import { logger } from '../../services/logger';
 import { randomBytes, randomInt, createHash } from 'crypto';
+import QRCode from 'qrcode';
 
 const router = Router();
 
@@ -84,9 +85,9 @@ router.post('/qr', validate(GenerateQRSchema), requireAccountAccess(), async (re
       version: '1.0',
     });
 
-    // TODO: Generate actual QR code image using qrcode library
-    // For now, we'll return the payload as base64
-    const qrDataUri = `data:text/plain;base64,${Buffer.from(qrPayload).toString('base64')}`;
+    // QR real (imagen PNG en data URI) — antes devolvía el payload en
+    // base64 plano, que no es escaneable como QR.
+    const qrDataUri = await QRCode.toDataURL(qrPayload, { width: 300, margin: 1 });
 
     logger.info(`✓ QR code generated for account=${accountId}`);
 
@@ -268,12 +269,17 @@ router.post(
 
       logger.info(`✓ Onboarding verified for session=${session.id}`);
 
-      // 4. Return download URL + account info
+      // 4. Return download URL + account info.
+      // URL real: manifest de releases del device-agent (env override).
+      // Solo Windows tiene enforcement verificado — no anunciar otras plataformas.
+      const backendBase = process.env.BACKEND_URL || process.env.API_URL || '';
       res.status(200).json({
         session_id: session.id,
         account_id: accountId,
-        device_agent_download_url: 'https://github.com/byebut/device-agent/releases/latest',
-        supported_platforms: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv'],
+        device_agent_download_url:
+          process.env.BYEBUT_AGENT_DOWNLOAD_URL ||
+          `${backendBase}/api/downloads/info`,
+        supported_platforms: ['windows'],
         message: 'Onboarding verified. Download device agent and continue setup.',
       });
     } catch (error) {

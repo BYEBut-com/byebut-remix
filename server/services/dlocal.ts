@@ -285,7 +285,7 @@ export function validateWebhookSignature(
       return false;
     }
 
-    const receivedSignature = match[1];
+    const receivedSignature = match[1]!.trim();
 
     // Reconstruct the message that was signed
     // dLocal signs: paymentId + status + date
@@ -294,7 +294,10 @@ export function validateWebhookSignature(
     hmac.update(message, 'utf-8');
     const calculatedSignature = hmac.digest('hex');
 
-    const isValid = receivedSignature === calculatedSignature;
+    // timingSafeEqual: comparación en tiempo constante (anti timing-attack).
+    const a = Buffer.from(receivedSignature, 'utf8');
+    const b = Buffer.from(calculatedSignature, 'utf8');
+    const isValid = a.length === b.length && crypto.timingSafeEqual(a, b);
 
     if (!isValid) {
       logger.warn('[dLocal] Signature validation failed', {

@@ -17,7 +17,8 @@
  * - Atomic check-and-set operations
  */
 
-import { createClient, RedisClientType } from 'redis';
+import type Redis from 'ioredis';
+import { getRedisClient } from '../lib/redis.js';
 import { logger } from './logger.js';
 import { registerRedisCloser } from './redisLifecycle.js';
 
@@ -47,13 +48,15 @@ interface CacheEntry {
 }
 
 // ─── Redis Client ───────────────────────────────────────────────────────────
+// Usa el cliente canónico (ioredis) de lib/redis — UN solo cliente por proceso.
 
-let redisClient: RedisClientType | null = null;
+let redisClient: Redis | null = null;
 let redisAvailable = false;
 let redisInitialized = false;
 
 /**
- * Initialize Redis client (lazy initialization)
+ * Initialize Redis client (lazy initialization).
+ * Delega en el singleton canónico de lib/redis (REDIS_URL).
  */
 async function initRedis(): Promise<void> {
   if (redisInitialized) return;
@@ -65,40 +68,14 @@ async function initRedis(): Promise<void> {
   }
 
   try {
-    redisClient = createClient({
-      url: REDIS_URL,
-      socket: {
-        connectTimeout: 5000,
-        reconnectStrategy: (retries) => {
-          if (retries > 10) {
-            logger.warn('[Idempotency] Redis max retries reached, using in-memory fallback');
-            redisAvailable = false;
-            return false; // Stop reconnecting
-          }
-          return Math.min(retries * 100, 3000);
-        },
-      },
-    });
+    redisClient = getRedisClient();
+    redisAvailable = redisClient !== null;
 
-    redisClient.on('error', (err) => {
-      logger.warn('[Idempotency] Redis error:', err.message);
-      redisAvailable = false;
-    });
-
-    redisClient.on('connect', () => {
-      logger.info('[Idempotency] Redis connected');
-      redisAvailable = true;
-    });
-
-    redisClient.on('disconnect', () => {
-      logger.warn('[Idempotency] Redis disconnected');
-      redisAvailable = false;
-    });
-
-    await redisClient.connect();
-    redisAvailable = true;
-
-    logger.info('[Idempotency] Redis initialized successfully');
+    if (redisAvailable) {
+      logger.info('[Idempotency] Redis client initialized (canonical lib/redis)');
+    } else {
+      logger.warn('[Idempotency] Redis client unavailable, using in-memory fallback');
+    }
   } catch (error) {
     logger.warn('[Idempotency] Failed to initialize Redis, using in-memory fallback', {
       error: error instanceof Error ? error.message : 'Unknown error',
@@ -109,17 +86,12 @@ async function initRedis(): Promise<void> {
 }
 
 /**
- * Gracefully close Redis connection
+ * Gracefully close Redis connection.
+ * NO-OP: el cliente es el singleton compartido de lib/redis, que se cierra
+ * vía registerRedisCloser('lib-redis'). Se mantiene la firma por compatibilidad.
  */
 export async function closeRedis(): Promise<void> {
-  if (redisClient) {
-    try {
-      await redisClient.quit();
-      logger.info('[Idempotency] Redis connection closed');
-    } catch (error) {
-      logger.error('[Idempotency] Error closing Redis:', error);
-    }
-  }
+  // Intencionalmente no cierra el cliente compartido.
 }
 
 registerRedisCloser('webhook-idempotency', closeRedis);
@@ -253,7 +225,7 @@ export class WebhookIdempotencyService {
     // Try Redis first
     if (redisAvailable && redisClient) {
       try {
-        await redisClient.setEx(key, IDEMPOTENCY_TTL_SECONDS, serialized);
+        await redisClient.setex(key, IDEMPOTENCY_TTL_SECONDS, serialized);
         logger.debug(`[Idempotency] Event marked as processed (Redis): ${key}`);
       } catch (error) {
         logger.warn('[Idempotency] Redis write error, falling back to memory', {
@@ -360,16 +332,13 @@ export class WebhookIdempotencyService {
         let totalDeleted = 0;
 
         do {
-          const reply = await redisClient.scan(cursor, {
-            MATCH: pattern,
-            COUNT: 100,
-          });
+          // ioredis: scan(cursor, 'MATCH', pattern, 'COUNT', n) → [nextCursor, keys]
+          const [nextCursor, keys] = await redisClient.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
 
-          cursor = reply.cursor.toString();
-          const keys = reply.keys;
+          cursor = nextCursor;
 
           if (keys.length > 0) {
-            await redisClient.del(keys);
+            await redisClient.del(...keys);
             totalDeleted += keys.length;
           }
         } while (cursor !== '0');

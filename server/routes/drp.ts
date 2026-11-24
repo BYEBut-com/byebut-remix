@@ -47,6 +47,9 @@ router.get(
     try {
       const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.DRP}/status`, {
         timeout: SIDECAR_TIMEOUTS.DEFAULT,
+        headers: process.env.SIDECAR_API_KEY
+          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+          : {},
       });
 
       logger.info('DRP_STATUS_FORWARDED', {
@@ -166,6 +169,9 @@ router.post(
         payload,
         {
           timeout: SIDECAR_TIMEOUTS.SMOKE_TEST,
+          headers: process.env.SIDECAR_API_KEY
+            ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+            : {},
         }
       );
 

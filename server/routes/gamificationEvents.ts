@@ -385,4 +385,55 @@ router.get(
   })
 );
 
+/**
+ * GET /api/gamification/xp-history?days=30
+ * Serie diaria REAL de XP ganada por el usuario (excluye coins).
+ * Dos writers conviven en xp_transactions: simulatorService usa
+ * transaction_type ('xp_earned'|'coins_earned'|'coins_spent') y
+ * gamificationEvents usa category (event_type | 'coins_earned').
+ * Se filtra en JS para cubrir ambos esquemas.
+ */
+router.get(
+  '/xp-history',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const days = Math.min(90, Math.max(1, parseInt(req.query.days as string) || 30));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+    const { data, error } = await supabaseAdmin
+      .from('xp_transactions')
+      .select('amount, transaction_type, category, created_at')
+      .eq('user_id', req.user!.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      throw new BadRequestError('Failed to fetch xp history');
+    }
+
+    const isCoins = (r: { transaction_type?: string | null; category?: string | null }) =>
+      r.transaction_type === 'coins_earned' ||
+      r.transaction_type === 'coins_spent' ||
+      r.category === 'coins_earned';
+
+    const byDay = new Map<string, number>();
+    for (const r of data || []) {
+      const amount = Number((r as { amount?: number | string }).amount ?? 0);
+      if (!Number.isFinite(amount) || amount <= 0 || isCoins(r as never)) continue;
+      const day = String((r as { created_at: string }).created_at).slice(0, 10);
+      byDay.set(day, (byDay.get(day) ?? 0) + amount);
+    }
+
+    // Buckets completos: días sin eventos reportan 0 (historia honesta).
+    const series: { date: string; xp: number }[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const key = d.toISOString().slice(0, 10);
+      series.push({ date: key, xp: byDay.get(key) ?? 0 });
+    }
+
+    res.json({ days, series });
+  })
+);
+
 export default router;

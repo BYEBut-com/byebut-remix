@@ -37,10 +37,7 @@ const CACHE_TTL_CARBON_S = 60;
  * los usuarios con acceso (la identidad del usuario va dentro de la clave).
  */
 function invalidateCarbonOrgCache(orgId: string, userId?: string): void {
-  const patterns = [
-    `byebut:carbon:orgmetrics:${orgId}:*`,
-    `byebut:carbon:userreport:${orgId}:*`,
-  ];
+  const patterns = [`byebut:carbon:orgmetrics:${orgId}:*`, `byebut:carbon:userreport:${orgId}:*`];
   // La exportación ESRS user-level se indexa por userId (orgId puede ser null).
   if (userId) patterns.push(`byebut:carbon:esrsuser:${userId}:*`);
   for (const pattern of patterns) {
@@ -333,8 +330,7 @@ router.get('/report', async (req: Request, res: Response) => {
         // Calculate period stats
         const periodCredits =
           transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
-        const periodCO2 =
-          transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
+        const periodCO2 = transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
 
         return {
           report: {
@@ -549,9 +545,7 @@ router.post('/verify', async (req: Request, res: Response) => {
       },
     };
 
-    const attestationHash = createHash('sha256')
-      .update(JSON.stringify(snapshot))
-      .digest('hex');
+    const attestationHash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 
     // Promover créditos pending → available (la atestación los respalda)
     const pending = credentials.pending_credits || 0;
@@ -839,8 +833,7 @@ router.get('/credits/organization/:id', async (req: Request, res: Response) => {
           energy_saved_kwh: co2Kg * 0.5,
           issued_at: nft.created_at,
           expires_at:
-            nft.expires_at ||
-            new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+            nft.expires_at || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
           status: nft.is_retired ? 'retired' : 'active',
           certification_level: nft.certification_level || 'basic',
         };
@@ -896,7 +889,9 @@ router.get('/certifications/:id', async (req: Request, res: Response) => {
     // Atestaciones reales emitidas para la organización
     const { data: verifications } = await supabaseAdmin
       .from('carbon_verifications')
-      .select('id, attestation_hash, credits_attested, co2_attested_kg, anchored_tx_hash, verification_type, accredited, created_at')
+      .select(
+        'id, attestation_hash, credits_attested, co2_attested_kg, anchored_tx_hash, verification_type, accredited, created_at'
+      )
       .eq('organization_id', organizationId)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -914,7 +909,8 @@ router.get('/certifications/:id', async (req: Request, res: Response) => {
             credits_verified: credentials.verified_credits,
             issued_at: credentials.created_at || new Date().toISOString(),
             last_attested_at: credentials.last_verified_at,
-            verification_status: verifications && verifications.length > 0 ? 'attested' : 'unverified',
+            verification_status:
+              verifications && verifications.length > 0 ? 'attested' : 'unverified',
             attestations: verifications || [],
           },
         ]
@@ -1075,7 +1071,9 @@ router.get('/esrs/e1', async (req: Request, res: Response) => {
     const start = period_start ? new Date(period_start as string) : defaultStart;
     const end = period_end ? new Date(period_end as string) : defaultEnd;
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid period_start/period_end' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'Invalid period_start/period_end' });
       return;
     }
 
@@ -1111,8 +1109,10 @@ router.get('/esrs/e1', async (req: Request, res: Response) => {
           .gte('created_at', start.toISOString())
           .lte('created_at', end.toISOString());
 
-        const logsKg =
-          (logs || []).reduce((s: number, l: any) => s + Number(l.co2_grams || 0) / 1000, 0);
+        const logsKg = (logs || []).reduce(
+          (s: number, l: any) => s + Number(l.co2_grams || 0) / 1000,
+          0
+        );
 
         // Retiros reales
         let retiredTons = 0;

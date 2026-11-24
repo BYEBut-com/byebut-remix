@@ -19,7 +19,7 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin } from '../services/supabaseClient.js';
+import { supabaseAdmin, supabaseAnon } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { logger } from '../services/logger.js';
@@ -533,7 +533,7 @@ router.post('/change-password', async (req: Request, res: Response) => {
     }
 
     // Verify current password by attempting to sign in
-    const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+    const { data: signInData, error: signInError } = await supabaseAnon.auth.signInWithPassword({
       email: req.user!.email,
       password: currentPassword,
     });

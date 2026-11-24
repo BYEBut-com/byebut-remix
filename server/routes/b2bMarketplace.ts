@@ -9,7 +9,12 @@
 
 import express, { Request, Response } from 'express';
 import { z, ZodError } from 'zod';
-import { asyncHandler, BadRequestError, ForbiddenError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  BadRequestError,
+  ForbiddenError,
+  ServiceUnavailableError,
+} from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import {
   validateB2BAccess,
@@ -126,18 +131,22 @@ router.get(
     const priceResult = calculatePackagePrice(dataType, cohortSize, 'tier1'); // default tier1
     const accessPrice = priceResult.finalPriceUSD;
 
-    // Generar data package de ejemplo (en producción: consultar DB real)
+    // Generar data package desde agregados REALES anonimizados de la DB.
+    // Nunca servir datos de ejemplo como si fueran el pedido pago.
+    const aggregatedData = await buildAnonymizedDataPackage(dataType);
+    if (!aggregatedData) {
+      throw new ServiceUnavailableError(
+        `No hay datos agregados disponibles para data_type '${dataType}'`,
+        'DATA_PACKAGE_NOT_AVAILABLE'
+      );
+    }
+
     const dataPackage = {
       package_id: packageId,
       cohort_size: cohortSize,
       granularity,
       data_type: dataType,
-      data: {
-        // Datos anonimizados de ejemplo
-        avg_screen_time_hours: 4.5,
-        avg_carbon_saved_grams: 250,
-        wellness_score_avg: 0.75,
-      },
+      data: aggregatedData,
     };
 
     // Verificar anonimización (sin PII)
@@ -182,6 +191,110 @@ router.get(
     res.status(200).json(response);
   })
 );
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AGREGACIÓN REAL DE DATA PACKAGES (anonimizada, sin PII)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/** Máximo de filas sampleadas por request para el cálculo de agregados. */
+const AGGREGATION_SAMPLE_LIMIT = 5000;
+
+const roundN = (value: number, decimals: number): number => {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+};
+
+/**
+ * Construye los agregados anonimizados de un Data Package desde tablas reales.
+ * Devuelve null si no hay fuente de datos para el data_type o si la query falla
+ * (el caller responde 503 DATA_PACKAGE_NOT_AVAILABLE — nunca datos de ejemplo).
+ *
+ * Fuentes (schema remoto verificado):
+ *  - engagement_metrics → public.screen_time_logs (user_id, minutes, date)
+ *  - carbon_impact      → public.carbon_logs (user_id, co2_grams, created_at)
+ *  - wellness_cohort    → sin fuente de datos agregada de wellness → null
+ */
+async function buildAnonymizedDataPackage(
+  dataType: string
+): Promise<Record<string, unknown> | null> {
+  try {
+    if (dataType === 'engagement_metrics') {
+      const { data, error } = await supabaseAdmin
+        .from('screen_time_logs')
+        .select('user_id, minutes, date')
+        .order('date', { ascending: false })
+        .limit(AGGREGATION_SAMPLE_LIMIT);
+
+      if (error) {
+        logger.error('[B2BMarketplaceRouter] screen_time_logs aggregation failed', {
+          error: error.message,
+        });
+        return null;
+      }
+      if (!data || data.length === 0) {
+        logger.warn('[B2BMarketplaceRouter] screen_time_logs aggregation returned 0 rows');
+        return null;
+      }
+
+      const totalMinutes = data.reduce((sum, row) => sum + (Number(row.minutes) || 0), 0);
+      const distinctUsers = new Set(data.map((row) => row.user_id)).size;
+
+      return {
+        aggregation: 'global_anonymized',
+        data_source: 'screen_time_logs',
+        sample_size: data.length,
+        sample_limited: data.length === AGGREGATION_SAMPLE_LIMIT,
+        distinct_users_in_sample: distinctUsers,
+        avg_screen_time_hours: roundN(totalMinutes / 60 / data.length, 4),
+        total_screen_time_hours: roundN(totalMinutes / 60, 2),
+        period: 'latest_entries',
+      };
+    }
+
+    if (dataType === 'carbon_impact') {
+      const { data, error } = await supabaseAdmin
+        .from('carbon_logs')
+        .select('user_id, co2_grams, created_at')
+        .order('created_at', { ascending: false })
+        .limit(AGGREGATION_SAMPLE_LIMIT);
+
+      if (error) {
+        logger.error('[B2BMarketplaceRouter] carbon_logs aggregation failed', {
+          error: error.message,
+        });
+        return null;
+      }
+      if (!data || data.length === 0) {
+        logger.warn('[B2BMarketplaceRouter] carbon_logs aggregation returned 0 rows');
+        return null;
+      }
+
+      const totalGrams = data.reduce((sum, row) => sum + (Number(row.co2_grams) || 0), 0);
+      const distinctUsers = new Set(data.map((row) => row.user_id).filter(Boolean)).size;
+
+      return {
+        aggregation: 'global_anonymized',
+        data_source: 'carbon_logs',
+        sample_size: data.length,
+        sample_limited: data.length === AGGREGATION_SAMPLE_LIMIT,
+        distinct_users_in_sample: distinctUsers,
+        avg_carbon_saved_grams: roundN(totalGrams / data.length, 2),
+        total_carbon_saved_kg: roundN(totalGrams / 1000, 3),
+        period: 'latest_entries',
+      };
+    }
+
+    // wellness_cohort u otro data_type sin fuente real de datos agregados.
+    logger.warn('[B2BMarketplaceRouter] No data source for data_type', { dataType });
+    return null;
+  } catch (err) {
+    logger.error('[B2BMarketplaceRouter] buildAnonymizedDataPackage exception', {
+      dataType,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // EXPORTS

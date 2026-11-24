@@ -5,14 +5,23 @@ export interface CreatedApiKey {
   key: string;
   keyHash: string;
   organizationId: string;
+  requestCount?: number;
+  requestsThisMonth?: number;
+  monthlyRequestLimit?: number | null;
+  usageResetAt?: string | null;
   [key: string]: unknown;
 }
 
 export interface ApiKeyValidation {
   valid: boolean;
+  quotaExceeded?: boolean;
   organizationId?: string;
   organization?: unknown;
   permissions?: string[];
+  apiKeyId?: string;
+  requestsThisMonth?: number;
+  monthlyRequestLimit?: number | null;
+  usageResetsAt?: string | null;
 }
 
 export interface ApiKeyListItem {
@@ -23,13 +32,18 @@ export interface ApiKeyListItem {
   isActive: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
+  requestCount?: number;
+  requestsThisMonth?: number;
+  monthlyRequestLimit?: number | null;
+  usageResetAt?: string | null;
   createdAt: string;
 }
 
 export function createApiKey(
   organizationId: string,
   name: string,
-  permissions?: string[]
+  permissions?: string[],
+  monthlyRequestLimit?: number | null
 ): Promise<CreatedApiKey>;
 
 export function validateApiKey(apiKey: string): Promise<ApiKeyValidation>;

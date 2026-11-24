@@ -108,7 +108,10 @@ async function saveSubmission(userId: string, tier: number, body: KYCSubmission)
   }
 }
 
-function tierHandler(tier: number, extraValidation?: (body: KYCSubmission, res: Response) => boolean) {
+function tierHandler(
+  tier: number,
+  extraValidation?: (body: KYCSubmission, res: Response) => boolean
+) {
   return asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     const body: KYCSubmission = req.body;
@@ -129,7 +132,10 @@ function tierHandler(tier: number, extraValidation?: (body: KYCSubmission, res: 
       if (!body.businessDocuments?.registrationUrl) {
         return res.status(400).json({ error: 'Documentos de registro corporativo requeridos' });
       }
-      if (!body.businessDocuments?.uboDocuments || body.businessDocuments.uboDocuments.length === 0) {
+      if (
+        !body.businessDocuments?.uboDocuments ||
+        body.businessDocuments.uboDocuments.length === 0
+      ) {
         return res.status(400).json({ error: 'Documentos UBO requeridos' });
       }
       if (!body.businessDocuments?.legalOpinionUrl) {

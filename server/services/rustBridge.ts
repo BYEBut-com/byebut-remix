@@ -13,6 +13,7 @@
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { logger } from './logger.js';
+import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 import { randomInt, randomUUID } from 'crypto';
 
 // Constants
@@ -579,6 +580,17 @@ export class RustSidecarBridge {
       },
     });
 
+    // Wake-on-demand: si el sidecar destino está asleep (power governor
+    // en :8084), ensure lo despierta antes de cada request. ~1-3ms en
+    // caliente; si el governor no responde, degrada sin efecto.
+    const powerService = powerServiceForUrl(resolveSidecarUrl(rustUrl));
+    if (powerService) {
+      this.client.interceptors.request.use(async (config) => {
+        await powerEnsure(powerService);
+        return config;
+      });
+    }
+
     this.metrics = {
       totalRequests: 0,
       successfulRequests: 0,
@@ -662,7 +674,10 @@ export class RustSidecarBridge {
   // CO2 CALCULATIONS
   // ==========================================================================
 
-  async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
+  async calculateCO2(
+    params: Co2CalculationParams,
+    endpoint = '/api/co2/calculate-savings'
+  ): Promise<Co2Savings> {
     const startTime = Date.now();
 
     // Check circuit breaker before making request
@@ -676,7 +691,7 @@ export class RustSidecarBridge {
       // Use exponential backoff retry
       const response = await retryWithBackoff(
         async () => {
-          return await this.client.post<Co2Savings>('/api/co2/calculate-savings', params);
+          return await this.client.post<Co2Savings>(endpoint, params);
         },
         3, // max retries
         1000, // base delay 1s

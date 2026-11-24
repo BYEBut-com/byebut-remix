@@ -187,12 +187,11 @@ describe('Carbon NFT Marketplace & Minting', () => {
   });
 
   describe('POST /api/v1/nft/claim-yield', () => {
-    it('should claim yield and return tx hash', async () => {
+    it('should return 501 YIELD_NOT_IMPLEMENTED (no yield ledger exists)', async () => {
       const res = await request(app).post('/api/v1/nft/claim-yield').send();
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.claimedUSD).toBeDefined();
-      expect(res.body.txHash).toBeDefined();
+      expect(res.status).toBe(501);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBe('YIELD_NOT_IMPLEMENTED');
     });
   });
 

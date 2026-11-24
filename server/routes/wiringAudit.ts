@@ -66,6 +66,7 @@ async function runAudit(force = false): Promise<AuditReport> {
     const child = spawn(process.execPath, [script, '--json'], {
       cwd: path.resolve(script, '..', '..', '..'),
       timeout: 120_000,
+      windowsHide: true,
     });
     let out = '';
     let err = '';

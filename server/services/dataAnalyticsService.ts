@@ -35,12 +35,14 @@ export const DataAnalyticsSubscriptionSchema = z.object({
   api_calls_used: z.number().nonnegative().default(0),
   overage_per_call_usd: z.number().nonnegative().default(0),
   status: z.enum(['pending', 'active', 'suspended', 'cancelled']),
-  subscription_start: z.string().datetime(),
-  subscription_end: z.string().datetime().nullable(),
+  // Postgres/PostgREST devuelve timestamptz como ISO con offset (+00:00),
+  // no con 'Z' — z.string().datetime() rechazaba toda fila real de la DB.
+  subscription_start: z.string(),
+  subscription_end: z.string().nullable(),
   auto_renew: z.boolean().default(true),
   notes: z.string().nullable(),
-  created_at: z.string().datetime(),
-  updated_at: z.string().datetime(),
+  created_at: z.string(),
+  updated_at: z.string(),
 });
 
 export type DataAnalyticsSubscription = z.infer<typeof DataAnalyticsSubscriptionSchema>;
@@ -129,8 +131,18 @@ export async function createDataAnalyticsSubscription(
 ): Promise<DataAnalyticsSubscription> {
   const validated = CreateSubscriptionSchema.parse(input);
 
-  // Obtener pricing config del servicio
-  const pricing = DATA_PRICING[validated.service_type as DataServiceType];
+  // service_type ('analytics'|'benchmarking'|'insights'|'api') → key de
+  // DATA_PRICING. Antes se indexaba directo con service_type y NUNCA matcheaba
+  // (keys: analyticsDashboard/benchmarkingReport/customInsights/apiAccess) →
+  // toda suscripción data-analytics fallaba con "No pricing configuration".
+  const PRICING_KEY_BY_SERVICE_TYPE: Record<string, DataServiceType> = {
+    analytics: 'analyticsDashboard',
+    benchmarking: 'benchmarkingReport',
+    insights: 'customInsights',
+    api: 'apiAccess',
+  };
+  const pricingKey = PRICING_KEY_BY_SERVICE_TYPE[validated.service_type];
+  const pricing = pricingKey ? DATA_PRICING[pricingKey] : undefined;
   if (!pricing) {
     throw new Error(`No pricing configuration found for service type: ${validated.service_type}`);
   }

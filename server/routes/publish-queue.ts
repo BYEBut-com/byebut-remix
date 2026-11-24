@@ -13,6 +13,7 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
+import { resolveInternalToken } from '../middleware/internalToken.js';
 import logger from '../services/logger.js';
 
 const router = Router();
@@ -188,8 +189,11 @@ router.get('/queue/status', requireAuth, async (req: Request, res: Response) => 
  */
 router.post('/queue/process', async (req: Request, res: Response) => {
   const internalToken = req.headers['x-internal-token'];
-  const expectedToken = process.env.INTERNAL_QUEUE_TOKEN || 'change-me';
+  const expectedToken = resolveInternalToken();
 
+  if (!expectedToken) {
+    return res.status(503).json({ error: 'Internal token not configured' });
+  }
   if (internalToken !== expectedToken) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -319,13 +323,33 @@ router.post('/queue/process', async (req: Request, res: Response) => {
 });
 
 /**
- * Stub: publicar via PlatformConnector
- * En producción, llamaría al sidecar Rust
+ * Publica vía PlatformConnector.
+ *
+ * Los conectores reales (X/LinkedIn/Instagram/YouTube/Email) viven en
+ * rust-shared-modules pero todavía no exponen un endpoint HTTP. Hasta que
+ * exista uno configurado vía MARKETING_CONNECTOR_URL, este stub falla de
+ * forma honesta: el item reintenta y termina en dead_letter con un error
+ * explícito, en lugar de marcarse "published" con una URL inventada.
  */
 async function publishToConnector(item: any): Promise<any> {
-  // TODO: Integrar con PlatformConnector real vía rust-shared-modules
-  // Por ahora, simulamos éxito
-  return { post_id: uuidv4(), url: 'https://platform.com/post/123' };
+  const connectorUrl = process.env.MARKETING_CONNECTOR_URL;
+  if (!connectorUrl) {
+    throw new Error(
+      'PLATFORM_CONNECTOR_NOT_CONFIGURED: los PlatformConnector de rust-shared-modules no tienen endpoint HTTP ni credenciales OAuth'
+    );
+  }
+
+  const response = await fetch(`${connectorUrl.replace(/\/$/, '')}/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform: item.platform, brief: item.brief_json }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Platform connector HTTP ${response.status}`);
+  }
+
+  return response.json();
 }
 
 export default router;

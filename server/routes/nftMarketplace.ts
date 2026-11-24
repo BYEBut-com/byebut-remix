@@ -6,11 +6,14 @@
  */
 
 import express, { Request, Response } from 'express';
+import axios from 'axios';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 import { nftMarketplaceService } from '../services/nftMarketplaceService.js';
+
+const SIDECAR_URL = (process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
 const router = express.Router();
 
@@ -121,46 +124,170 @@ router.post(
 
 /**
  * POST /api/v1/nft/claim-yield
- * Claim accumulated daily yield into user's wallet/balance
+ * Claim accumulated daily yield into user's wallet/balance.
+ *
+ * NOT IMPLEMENTED: no existe ledger de yield acumulado (la tabla
+ * carbon_nft_yield_logs no está en el schema remoto) ni un servicio de
+ * payout/wallet que acredite USD/CO2. Devolver montos o txHash inventados
+ * sería datos fabricados, así que el endpoint responde 501 honesto.
  */
 router.post(
   '/claim-yield',
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
-    logger.info(`[NFTMarketplace] User ${userId} claimed accumulated yield`);
+    logger.warn(`[NFTMarketplace] claim-yield requested by ${userId} but yield ledger is not implemented`);
 
-    res.status(200).json({
-      success: true,
-      claimedUSD: 14.5,
-      claimedCO2Kg: 2.9,
-      txHash: `0x${Buffer.from(`tx-yield-${Date.now()}`).toString('hex')}`,
-      message: 'Yield successfully claimed into your balance!',
+    res.status(501).json({
+      success: false,
+      error: 'YIELD_NOT_IMPLEMENTED',
+      message:
+        'Yield claiming is not implemented yet: there is no persisted yield ledger or payout service. No funds were moved.',
     });
   })
 );
 
 /**
- * POST /api/v1/nft/retire
- * Burn / Retire Carbon NFT to receive an official ESG Certificate of Offset
+ * POST /api/v1/nft/:tokenId/retire
+ * Retire / Burn a Carbon NFT: retires the on-chain carbon credit (L1
+ * /esg-onchain/carbon/retire) when the NFT was minted with one, and marks
+ * the NFT as retired in Supabase.
  */
 router.post(
   '/:tokenId/retire',
   asyncHandler(async (req: Request, res: Response) => {
-    const { tokenId } = req.params;
+    const tokenId = String(req.params.tokenId);
     const userId = req.user!.id;
 
-    logger.info(`[NFTMarketplace] User ${userId} retired Carbon NFT #${tokenId}`);
+    // Resolve the user's accounts to locate the NFT (nft_collection is
+    // account-scoped; tokenId matches nft_id).
+    const { data: memberships, error: memberError } = await supabaseAdmin
+      .from('account_members')
+      .select('account_id, id')
+      .eq('user_id', userId)
+      .eq('status', 'active');
 
-    res.status(200).json({
+    if (memberError) {
+      return res.status(500).json({ error: 'Failed to resolve user accounts' });
+    }
+    const accountIds = (memberships ?? []).map((m: any) => m.account_id);
+    if (accountIds.length === 0) {
+      return res.status(404).json({ error: 'NFT_NOT_FOUND', message: 'No account found for user' });
+    }
+
+    // tokenId may be the NFT uuid (nft_id) or the carbon certificate id
+    // (certificate_id, e.g. carbon-cert-*) — try certificate_id first since
+    // that's what public verify URLs expose.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let nft: any = null;
+    let nftError: any = null;
+
+    const byCert = await supabaseAdmin
+      .from('nft_collection')
+      .select('id, nft_id, account_id, owner_member_id, attributes, name, certificate_id')
+      .eq('certificate_id', tokenId)
+      .in('account_id', accountIds)
+      .maybeSingle();
+    nft = byCert.data;
+    nftError = byCert.error;
+
+    if (!nft && !nftError && UUID_RE.test(tokenId)) {
+      const byNftId = await supabaseAdmin
+        .from('nft_collection')
+        .select('id, nft_id, account_id, owner_member_id, attributes, name, certificate_id')
+        .eq('nft_id', tokenId)
+        .in('account_id', accountIds)
+        .maybeSingle();
+      nft = byNftId.data;
+      nftError = byNftId.error;
+    }
+
+    if (nftError) {
+      logger.error('[NFTMarketplace] retire lookup failed', nftError);
+      return res.status(500).json({ error: 'Failed to lookup NFT' });
+    }
+    if (!nft) {
+      return res
+        .status(404)
+        .json({ error: 'NFT_NOT_FOUND', message: `Carbon NFT #${tokenId} not found` });
+    }
+
+    const attrs = (nft.attributes as Record<string, unknown>) ?? {};
+    if (attrs.retired === true) {
+      return res.status(409).json({
+        error: 'ALREADY_RETIRED',
+        message: `Carbon NFT #${tokenId} was already retired.`,
+      });
+    }
+
+    // Retire the on-chain carbon credit when the NFT was minted with one.
+    const creditId = attrs.carbon_credit_id as string | undefined;
+    // Use the owner address recorded at mint time — it may differ from the
+    // current user's ref (e.g. minted under member_id).
+    const ownerRef =
+      (attrs.chain_owner_address as string | undefined) ?? `byebut:${userId}`;
+    let chainRetired = false;
+    let chainError: string | null = null;
+
+    if (creditId) {
+      try {
+        await axios.post(
+          `${SIDECAR_URL}/api/v1/esg-onchain/carbon/retire`,
+          {
+            credit_id: creditId,
+            owner_address: ownerRef,
+            reason: `Carbon NFT ${tokenId} retired via marketplace`,
+          },
+          {
+            timeout: 8000,
+            headers: process.env.SIDECAR_API_KEY
+              ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+              : {},
+          }
+        );
+        chainRetired = true;
+      } catch (error: any) {
+        chainError = error?.response?.data?.message || error?.message || 'retire_failed';
+        logger.warn('[NFTMarketplace] on-chain retire failed (non-fatal)', {
+          creditId,
+          error: chainError,
+        });
+      }
+    }
+
+    const retiredAt = new Date().toISOString();
+    const { error: updateError } = await supabaseAdmin
+      .from('nft_collection')
+      .update({
+        attributes: {
+          ...attrs,
+          retired: true,
+          retired_at: retiredAt,
+          retired_by: userId,
+          chain_retired: chainRetired,
+          chain_retire_error: chainError,
+        },
+      })
+      .eq('id', nft.id);
+
+    if (updateError) {
+      logger.error('[NFTMarketplace] retire update failed', updateError);
+      return res.status(500).json({ error: 'Failed to mark NFT as retired' });
+    }
+
+    logger.info(`[NFTMarketplace] User ${userId} retired Carbon NFT #${tokenId} (chain=${chainRetired})`);
+
+    return res.status(200).json({
       success: true,
       message: `Carbon NFT #${tokenId} has been permanently retired.`,
+      retired_on_chain: chainRetired,
+      carbon_credit_id: creditId ?? null,
       certificate: {
-        certificateId: `ESG-BYEBUT-${tokenId}-${Date.now().toString().slice(-4)}`,
+        certificateId: `ESG-BYEBUT-${tokenId}`,
         retiredBy: userId,
-        co2OffsetKg: 45.0,
-        retiredAt: new Date().toISOString(),
-        verificationUrl: `https://byebut.com/verify/esg/${tokenId}`,
+        co2OffsetKg: Number(attrs.co2_offset_kg ?? 0),
+        retiredAt,
+        verificationUrl: `/verify/carbon_nft/${tokenId}`,
       },
     });
   })

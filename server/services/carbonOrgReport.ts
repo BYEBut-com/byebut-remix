@@ -56,12 +56,57 @@ async function getOrgMemberIds(orgId: string): Promise<string[]> {
 // ─── País → región de grid ───────────────────────────────────────────────────
 
 const LATAM = new Set([
-  'ar', 'bo', 'br', 'cl', 'co', 'cr', 'cu', 'do', 'ec', 'sv', 'gt', 'hn', 'mx', 'ni', 'pa',
-  'py', 'pe', 'uy', 've',
+  'ar',
+  'bo',
+  'br',
+  'cl',
+  'co',
+  'cr',
+  'cu',
+  'do',
+  'ec',
+  'sv',
+  'gt',
+  'hn',
+  'mx',
+  'ni',
+  'pa',
+  'py',
+  'pe',
+  'uy',
+  've',
 ]);
 const EUROPE = new Set([
-  'at', 'be', 'bg', 'hr', 'cy', 'cz', 'dk', 'ee', 'fi', 'fr', 'de', 'gr', 'hu', 'ie', 'it',
-  'lv', 'lt', 'lu', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'si', 'es', 'se', 'gb', 'no', 'ch',
+  'at',
+  'be',
+  'bg',
+  'hr',
+  'cy',
+  'cz',
+  'dk',
+  'ee',
+  'fi',
+  'fr',
+  'de',
+  'gr',
+  'hu',
+  'ie',
+  'it',
+  'lv',
+  'lt',
+  'lu',
+  'mt',
+  'nl',
+  'pl',
+  'pt',
+  'ro',
+  'sk',
+  'si',
+  'es',
+  'se',
+  'gb',
+  'no',
+  'ch',
 ]);
 const NA = new Set(['us', 'ca']);
 
@@ -283,9 +328,7 @@ export async function buildOrgCarbonReport(orgId: string, startISO: string, endI
   const scope2LocationT = (scope2Kwh * grid.factor_kg_co2e_per_kwh) / 1000;
   const coveredKwh = Math.min(eacKwh, scope2Kwh);
   const scope2MarketT =
-    scope2Kwh > 0
-      ? ((scope2Kwh - coveredKwh) * grid.factor_kg_co2e_per_kwh) / 1000
-      : null;
+    scope2Kwh > 0 ? ((scope2Kwh - coveredKwh) * grid.factor_kg_co2e_per_kwh) / 1000 : null;
 
   // ── Retiros ──
   const retiredTons = (purchasesRes.data || []).reduce(
@@ -304,7 +347,11 @@ export async function buildOrgCarbonReport(orgId: string, startISO: string, endI
     period: { start: startISO, end: endISO },
     members_instrumented: memberIds.length,
     scopes_gross_tCO2e: {
-      scope_1: { covered: (activities as any[]).some((a) => a.scope === 'scope_1'), value: (grossByScope.scope_1 ?? 0) / 1000, categories: pickCategories(grossByCategory, 'scope_1', activities) },
+      scope_1: {
+        covered: (activities as any[]).some((a) => a.scope === 'scope_1'),
+        value: (grossByScope.scope_1 ?? 0) / 1000,
+        categories: pickCategories(grossByCategory, 'scope_1', activities),
+      },
       scope_2: {
         covered: scope2Kwh > 0,
         location_based_tCO2e: scope2LocationT,
@@ -314,9 +361,14 @@ export async function buildOrgCarbonReport(orgId: string, startISO: string, endI
         grid_factor_source: grid.source,
         consumption_kwh: scope2Kwh,
         eac_covered_kwh: coveredKwh,
-        note: scope2Kwh === 0 ? 'Sin consumo eléctrico declarado en emission_activities' : undefined,
+        note:
+          scope2Kwh === 0 ? 'Sin consumo eléctrico declarado en emission_activities' : undefined,
       },
-      scope_3: { covered: (activities as any[]).some((a) => a.scope === 'scope_3'), value: (grossByScope.scope_3 ?? 0) / 1000, categories: pickCategories(grossByCategory, 'scope_3', activities) },
+      scope_3: {
+        covered: (activities as any[]).some((a) => a.scope === 'scope_3'),
+        value: (grossByScope.scope_3 ?? 0) / 1000,
+        categories: pickCategories(grossByCategory, 'scope_3', activities),
+      },
     },
     scopes_avoided: {
       scope_2_device_telemetry_tCO2e: avoidedKg / 1000,
@@ -327,7 +379,10 @@ export async function buildOrgCarbonReport(orgId: string, startISO: string, endI
       earned_credits_period: earnedCredits,
     },
     eacs: {
-      registered_mwh: (eacs as any[]).reduce((s: number, e: any) => s + Number(e.volume_mwh || 0), 0),
+      registered_mwh: (eacs as any[]).reduce(
+        (s: number, e: any) => s + Number(e.volume_mwh || 0),
+        0
+      ),
       applied_kwh: coveredKwh,
     },
     generated_at: new Date().toISOString(),
@@ -390,9 +445,15 @@ export async function buildCarbonForecast(orgId: string, months = 12) {
 
   // OLS: kg = a + b*monthIndex
   const n = points.length;
-  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  let sx = 0,
+    sy = 0,
+    sxy = 0,
+    sxx = 0;
   points.forEach((p, i) => {
-    sx += i; sy += p.kg; sxy += i * p.kg; sxx += i * i;
+    sx += i;
+    sy += p.kg;
+    sxy += i * p.kg;
+    sxx += i * i;
   });
   const denom = n * sxx - sx * sx;
   const b = denom === 0 ? 0 : (n * sxy - sx * sy) / denom;
@@ -413,6 +474,7 @@ export async function buildCarbonForecast(orgId: string, months = 12) {
     historical_monthly_kg: points,
     trend_kg_per_month: b,
     forecast,
-    disclaimer: 'Proyección estadística sobre datos propios; no es predicción del motor de predicción ni garantía.',
+    disclaimer:
+      'Proyección estadística sobre datos propios; no es predicción del motor de predicción ni garantía.',
   };
 }

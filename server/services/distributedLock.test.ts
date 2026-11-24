@@ -52,10 +52,13 @@ describe('DistributedLock', () => {
       const acquired = await acquireLock('test-lock');
 
       expect(acquired).toBe(true);
-      expect((redisCache as any).client.set).toHaveBeenCalledWith('lock:test-lock', '1', {
-        NX: true,
-        EX: 10,
-      });
+      expect((redisCache as any).client.set).toHaveBeenCalledWith(
+        'lock:test-lock',
+        '1',
+        'EX',
+        10,
+        'NX'
+      );
     });
 
     it('should retry when lock is busy', async () => {
@@ -89,10 +92,13 @@ describe('DistributedLock', () => {
 
       await acquireLock('test-lock', { ttl: 30 });
 
-      expect((redisCache as any).client.set).toHaveBeenCalledWith('lock:test-lock', '1', {
-        NX: true,
-        EX: 30,
-      });
+      expect((redisCache as any).client.set).toHaveBeenCalledWith(
+        'lock:test-lock',
+        '1',
+        'EX',
+        30,
+        'NX'
+      );
     });
 
     it('should handle Redis errors gracefully', async () => {
@@ -176,10 +182,13 @@ describe('DistributedLock', () => {
 
       await withLock('test-lock', mockFn, { ttl: 20, maxRetries: 5 });
 
-      expect((redisCache as any).client.set).toHaveBeenCalledWith('lock:test-lock', '1', {
-        NX: true,
-        EX: 20,
-      });
+      expect((redisCache as any).client.set).toHaveBeenCalledWith(
+        'lock:test-lock',
+        '1',
+        'EX',
+        20,
+        'NX'
+      );
     });
   });
 

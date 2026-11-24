@@ -7,14 +7,26 @@
  */
 
 import crypto from 'node:crypto';
+import QRCode from 'qrcode';
 import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { generateDeviceJWT } from '../lib/device-jwt.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { createLimiter, keyGeneratorIP } from '../middleware/rate-limit.js';
 
 const router = express.Router();
+
+// Brute-force guard para el código de vinculación de 6 dígitos:
+// 10 intentos cada 15 minutos por IP (el enrollment expira a los 15 min,
+// así que la ventana coincide con la vida útil del código).
+const enrollmentCodeLimiter = createLimiter(
+  10,
+  15,
+  keyGeneratorIP(),
+  'Demasiados intentos de vinculación. Esperá 15 minutos y probá de nuevo.'
+);
 const SUPPORTED_PLATFORMS = ['windows', 'macos', 'linux'] as const;
 type EnrollmentPlatform = (typeof SUPPORTED_PLATFORMS)[number];
 
@@ -30,7 +42,93 @@ function validPlatform(value: unknown): value is EnrollmentPlatform {
   return typeof value === 'string' && SUPPORTED_PLATFORMS.includes(value as EnrollmentPlatform);
 }
 
-// The agent uses this endpoint. It must not be behind the parent's auth middleware.
+interface ClaimBody {
+  device_id?: unknown;
+  device_name?: unknown;
+  agent_version?: unknown;
+  os_info?: unknown;
+  metadata?: unknown;
+}
+
+/**
+ * Shared tail of both claim flows: register the device row, mint the device
+ * JWT and consume the enrollment. `enrollment` must already be validated
+ * (pending + not expired).
+ */
+async function finalizeEnrollmentClaim(
+  enrollment: { id: string; owner_id: string },
+  body: ClaimBody,
+  res: Response
+) {
+  const { device_id, device_name, agent_version, os_info, metadata } = body;
+
+  const { data: device, error: deviceError } = await supabaseAdmin
+    .from('devices_unified')
+    .insert({
+      device_id,
+      device_type: 'laptop',
+      device_name:
+        typeof device_name === 'string' && device_name.trim()
+          ? device_name.trim()
+          : `laptop-${String(device_id).slice(0, 8)}`,
+      owner_id: enrollment.owner_id,
+      storage_mode: 'local',
+      status: 'offline',
+      metadata: {
+        ...(metadata && typeof metadata === 'object' ? metadata : {}),
+        enrollment_id: enrollment.id,
+      },
+      agent_version: typeof agent_version === 'string' ? agent_version : null,
+      os_info: typeof os_info === 'string' ? os_info : null,
+    })
+    .select('id, device_id, device_type, owner_id')
+    .single();
+
+  if (deviceError || !device) {
+    logger.error('[Enrollment] Device claim failed', { error: deviceError?.message, device_id });
+    return res.status(deviceError?.code === '23505' ? 409 : 500).json({
+      error:
+        deviceError?.code === '23505'
+          ? 'DEVICE_ALREADY_REGISTERED'
+          : 'DEVICE_REGISTRATION_FAILED',
+      message: 'Could not register the device',
+    });
+  }
+
+  const deviceToken = generateDeviceJWT({
+    device_id: device.device_id,
+    user_id: device.owner_id,
+    device_uuid: device.id,
+    device_type: device.device_type,
+  });
+
+  const { error: updateError } = await supabaseAdmin
+    .from('device_enrollments')
+    .update({
+      status: 'claimed',
+      device_id: device.device_id,
+      claimed_at: new Date().toISOString(),
+    })
+    .eq('id', enrollment.id)
+    .eq('status', 'pending');
+
+  if (updateError) {
+    logger.error('[Enrollment] Failed to consume enrollment', {
+      error: updateError.message,
+      enrollmentId: enrollment.id,
+    });
+    return res
+      .status(500)
+      .json({ error: 'ENROLLMENT_CONSUME_FAILED', message: 'Could not finalize enrollment' });
+  }
+
+  return res.status(201).json({
+    device_token: deviceToken,
+    device: { id: device.id, device_id: device.device_id, device_type: device.device_type },
+  });
+}
+
+// The agent uses these endpoints. They must not be behind the parent's auth middleware.
 router.post(
   '/claim',
   asyncHandler(async (req: Request, res: Response) => {
@@ -65,70 +163,54 @@ router.post(
         .json({ error: 'ENROLLMENT_EXPIRED', message: 'Enrollment token is no longer valid' });
     }
 
-    const { data: device, error: deviceError } = await supabaseAdmin
-      .from('devices_unified')
-      .insert({
-        device_id,
-        device_type: 'laptop',
-        device_name:
-          typeof device_name === 'string' && device_name.trim()
-            ? device_name.trim()
-            : `laptop-${device_id.slice(0, 8)}`,
-        owner_id: enrollment.owner_id,
-        storage_mode: 'local',
-        status: 'offline',
-        metadata: {
-          ...(metadata && typeof metadata === 'object' ? metadata : {}),
-          enrollment_id: enrollment.id,
-        },
-        agent_version: typeof agent_version === 'string' ? agent_version : null,
-        os_info: typeof os_info === 'string' ? os_info : null,
-      })
-      .select('id, device_id, device_type, owner_id')
-      .single();
+    return finalizeEnrollmentClaim(enrollment, req.body ?? {}, res);
+  })
+);
 
-    if (deviceError || !device) {
-      logger.error('[Enrollment] Device claim failed', { error: deviceError?.message, device_id });
-      return res.status(deviceError?.code === '23505' ? 409 : 500).json({
-        error:
-          deviceError?.code === '23505'
-            ? 'DEVICE_ALREADY_REGISTERED'
-            : 'DEVICE_REGISTRATION_FAILED',
-        message: 'Could not register the device',
+/**
+ * POST /api/v1/devices/enrollment/claim-by-code
+ *
+ * Alternative claim flow for end users: the agent asks for the 6-digit
+ * manual code shown in the parent dashboard instead of the long token.
+ * Rate-limited per IP — a 6-digit code is brute-forceable otherwise.
+ */
+router.post(
+  '/claim-by-code',
+  enrollmentCodeLimiter,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { manual_code, device_id, device_name, agent_version, os_info, metadata } =
+      req.body ?? {};
+
+    const code = typeof manual_code === 'string' ? manual_code.trim() : '';
+    if (!/^\d{6}$/.test(code) || typeof device_id !== 'string' || !device_id) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'manual_code (6 dígitos) and device_id are required',
       });
     }
 
-    const deviceToken = generateDeviceJWT({
-      device_id: device.device_id,
-      user_id: device.owner_id,
-      device_uuid: device.id,
-      device_type: device.device_type,
-    });
-
-    const { error: updateError } = await supabaseAdmin
+    const { data: enrollment, error: enrollmentError } = await supabaseAdmin
       .from('device_enrollments')
-      .update({
-        status: 'claimed',
-        device_id: device.device_id,
-        claimed_at: new Date().toISOString(),
-      })
-      .eq('id', enrollment.id)
-      .eq('status', 'pending');
+      .select('id, owner_id, platform, status, expires_at')
+      .eq('manual_code_hash', hashSecret(code))
+      .maybeSingle();
 
-    if (updateError) {
-      logger.error('[Enrollment] Failed to consume enrollment', {
-        error: updateError.message,
-        enrollmentId: enrollment.id,
-      });
+    if (enrollmentError || !enrollment) {
       return res
-        .status(500)
-        .json({ error: 'ENROLLMENT_CONSUME_FAILED', message: 'Could not finalize enrollment' });
+        .status(404)
+        .json({ error: 'CODE_NOT_FOUND', message: 'Vinculation code is invalid' });
+    }
+    if (enrollment.status !== 'pending' || new Date(enrollment.expires_at) <= new Date()) {
+      return res
+        .status(410)
+        .json({ error: 'ENROLLMENT_EXPIRED', message: 'Vinculation code is no longer valid' });
     }
 
-    return res.status(201).json({
-      device_token: deviceToken,
-      device: { id: device.id, device_id: device.device_id, device_type: device.device_type },
-    });
+    return finalizeEnrollmentClaim(
+      enrollment,
+      { device_id, device_name, agent_version, os_info, metadata },
+      res
+    );
   })
 );
 
@@ -148,7 +230,10 @@ router.post(
     const manualCode = generateManualCode();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     const qrPayload = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/enroll?token=${encodeURIComponent(enrollmentToken)}`;
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(qrPayload)}&size=300`;
+    // QR generado localmente (paquete `qrcode`) — antes se delegaba a
+    // api.qrserver.com, que recibe el enrollment_token en la URL (fuga a
+    // terceros) y depende de un servicio externo.
+    const qrCodeUrl = await QRCode.toDataURL(qrPayload, { width: 300, margin: 1 });
 
     const { data, error } = await supabaseAdmin
       .from('device_enrollments')

@@ -111,12 +111,14 @@ router.post(
       });
     }
 
-    // In production, this would save to database
-    // For now, we'll just return success (experiments are in code)
-    res.json({
-      success: true,
-      message: 'Experiment created (Note: Current implementation uses code-based experiments)',
-      data: newExperiment,
+    // Los experimentos viven en código (abTestingService.DEFAULT_EXPERIMENTS) y no
+    // hay tabla `experiments` para persistirlos — responder 501 honesto en vez de
+    // fingir que se creó algo.
+    res.status(501).json({
+      success: false,
+      error: 'experiment_persistence_not_implemented',
+      message:
+        'Experiment creation requires an experiments table; current experiments are code-defined and read-only.',
     });
 
     return;
@@ -142,11 +144,12 @@ router.put(
       });
     }
 
-    // In production, this would update in database
-    // For now, we'll just return success
-    res.json({
-      success: true,
-      message: `Experiment status updated to ${status}`,
+    // Los estados de experimentos son estáticos en código — no hay persistencia.
+    res.status(501).json({
+      success: false,
+      error: 'experiment_status_update_not_implemented',
+      message:
+        'Experiment status updates require an experiments table; statuses are currently code-defined.',
     });
 
     return;

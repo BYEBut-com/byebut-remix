@@ -36,6 +36,8 @@ interface CopyVariant {
   tone: string;
   text: string;
   readability_score?: number;
+  // true cuando el LLM falló y se usó copy genérico — no evaluado por readability.
+  is_fallback?: boolean;
 }
 
 interface MediaAsset {
@@ -202,11 +204,12 @@ Copy (sin explicaciones, solo el texto):`;
           tone,
           error: (error as any).message,
         });
-        // Fallback: generic copy
+        // Fallback: copy genérico — marcado como fallback, sin score de
+        // readability inventado (no pasó por el evaluador).
         copyVariants.push({
           tone,
           text: `Join ByeBut and ${brief.cta}. ${brief.topic}. Get started: https://byebut.com/?ref=CAMPAIGN_${segment.toUpperCase()}`,
-          readability_score: 50,
+          is_fallback: true,
         });
       }
     }
@@ -236,7 +239,10 @@ Copy (sin explicaciones, solo el texto):`;
           width: mediaRes.data.width,
           height: mediaRes.data.height,
           size_bytes: mediaRes.data.size_bytes || 0,
-          quality_score: mediaRes.data.quality_score || 0.8,
+          // Sin score del sidecar → no inventar uno (quality check lo trata como no evaluado).
+          ...(typeof mediaRes.data.quality_score === 'number'
+            ? { quality_score: mediaRes.data.quality_score }
+            : {}),
         });
       } catch (error) {
         logger.warn('[Content Generation] Media generation failed for platform', {

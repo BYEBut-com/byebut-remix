@@ -17,8 +17,15 @@ import {
   calculateESGMetrics,
   getRealTimeMetrics,
 } from '../services/dashboardAnalytics.js';
+import { cacheGetOrSet } from '../lib/redis.js';
 
 const router = express.Router();
+
+// TTLs de caché (segundos). Las métricas son por-organización y se comparten
+// entre miembros (la membresía ya se verificó antes del cache).
+const CACHE_TTL_ANALYTICS_S = 120;
+const CACHE_TTL_ANALYTICS_REALTIME_S = 30;
+const CACHE_TTL_ANALYTICS_SUMMARY_S = 60;
 
 // All routes require authentication
 router.use(requireAuth);
@@ -47,7 +54,12 @@ router.get('/:organizationId/productivity', async (req: Request, res: Response) 
       return;
     }
 
-    const metrics = await calculateProductivityMetrics(orgId, period || 'week');
+    const effectivePeriod = period || 'week';
+    const metrics = await cacheGetOrSet(
+      `byebut:dashanalytics:productivity:${orgId}:${effectivePeriod}`,
+      () => calculateProductivityMetrics(orgId, effectivePeriod),
+      CACHE_TTL_ANALYTICS_S
+    );
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -90,7 +102,13 @@ router.get('/:organizationId/burnout', async (req: Request, res: Response) => {
       return;
     }
 
-    const metrics = await calculateBurnoutMetrics(orgId, userId, period || 'week');
+    const effectivePeriod = period || 'week';
+    // userId discrimina: un admin puede pedir métricas de otro miembro.
+    const metrics = await cacheGetOrSet(
+      `byebut:dashanalytics:burnout:${orgId}:${userId || 'all'}:${effectivePeriod}`,
+      () => calculateBurnoutMetrics(orgId, userId, effectivePeriod),
+      CACHE_TTL_ANALYTICS_S
+    );
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -123,7 +141,12 @@ router.get('/:organizationId/esg', async (req: Request, res: Response) => {
       return;
     }
 
-    const metrics = await calculateESGMetrics(orgId, period || 'month');
+    const effectivePeriod = period || 'month';
+    const metrics = await cacheGetOrSet(
+      `byebut:dashanalytics:esg:${orgId}:${effectivePeriod}`,
+      () => calculateESGMetrics(orgId, effectivePeriod),
+      CACHE_TTL_ANALYTICS_S
+    );
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -155,7 +178,12 @@ router.get('/:organizationId/realtime', async (req: Request, res: Response) => {
       return;
     }
 
-    const metrics = await getRealTimeMetrics(orgId);
+    // TTL más corto: es la vista "en vivo" del dashboard.
+    const metrics = await cacheGetOrSet(
+      `byebut:dashanalytics:realtime:${orgId}`,
+      () => getRealTimeMetrics(orgId),
+      CACHE_TTL_ANALYTICS_REALTIME_S
+    );
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -187,20 +215,22 @@ router.get('/:organizationId/summary', async (req: Request, res: Response) => {
       return;
     }
 
-    // Get all metrics in parallel
-    const [productivity, burnout, esg, realtime] = await Promise.all([
-      calculateProductivityMetrics(orgId, 'week'),
-      calculateBurnoutMetrics(orgId, undefined, 'week'),
-      calculateESGMetrics(orgId, 'month'),
-      getRealTimeMetrics(orgId),
-    ]);
+    // Get all metrics in parallel (cacheado como agregado por organización)
+    const summary = await cacheGetOrSet(
+      `byebut:dashanalytics:summary:${orgId}`,
+      async () => {
+        const [productivity, burnout, esg, realtime] = await Promise.all([
+          calculateProductivityMetrics(orgId, 'week'),
+          calculateBurnoutMetrics(orgId, undefined, 'week'),
+          calculateESGMetrics(orgId, 'month'),
+          getRealTimeMetrics(orgId),
+        ]);
+        return { productivity, burnout, esg, realtime };
+      },
+      CACHE_TTL_ANALYTICS_SUMMARY_S
+    );
 
-    res.status(200).json({
-      productivity,
-      burnout,
-      esg,
-      realtime,
-    });
+    res.status(200).json(summary);
   } catch (error) {
     console.error('[DashboardAnalytics] Summary error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get metrics summary' });

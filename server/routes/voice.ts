@@ -22,7 +22,7 @@ export interface PendingDecision {
   risk_score: number;
   confidence: number;
   summary: string;
-  status: 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'EXECUTED';
+  status: 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'EXECUTING' | 'EXECUTED' | 'FAILED';
   created_at: string;
 }
 
@@ -291,14 +291,38 @@ async function executeDecisionInBackground(decision: PendingDecision) {
       { timeout: 60000 }
     );
 
+    const sidecarResult = executionRes.data;
+    const sidecarOk =
+      sidecarResult &&
+      sidecarResult.success !== false &&
+      sidecarResult.status !== 'error' &&
+      sidecarResult.status !== 'failed';
+
+    if (!sidecarOk) {
+      decision.status = 'FAILED';
+      broadcastVoiceEvent('task_error', {
+        decision_id: decision.decision_id,
+        agent_name: decision.target_agent,
+        error:
+          sidecarResult?.error ||
+          sidecarResult?.message ||
+          'El sidecar reportó la tarea como fallida',
+      });
+      return;
+    }
+
     decision.status = 'EXECUTED';
 
     broadcastVoiceEvent('task_completed', {
       decision_id: decision.decision_id,
       agent_name: decision.target_agent,
-      result: executionRes.data?.result,
-      execution_time_ms: executionRes.data?.execution_time_ms,
-      agent_summary: `Andrés, ${decision.target_agent} completó la tarea exitosamente. Todos los sistemas se encuentran estables.`,
+      result: sidecarResult?.result,
+      execution_time_ms: sidecarResult?.execution_time_ms,
+      agent_summary: `Andrés, ${decision.target_agent} completó la tarea. Resultado: ${
+        typeof sidecarResult?.result === 'string'
+          ? sidecarResult.result.slice(0, 200)
+          : JSON.stringify(sidecarResult?.result ?? {}).slice(0, 200)
+      }`,
     });
   } catch (err: any) {
     logger.error(`[VoiceGateway] Execution failed for ${decision.target_agent}:`, err);

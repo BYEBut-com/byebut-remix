@@ -14,7 +14,7 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin } from '../services/supabaseClient.js';
+import { supabaseAdmin, supabaseAnon } from '../services/supabaseClient.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
@@ -171,8 +171,11 @@ router.post(
       success: true,
     } satisfies AuditLogEntry);
 
-    // Sign in to get a session token for immediate use
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
+    // Sign in to get a session token for immediate use.
+    // OJO: usar supabaseAnon — signIn* setea sesión en el cliente; sobre
+    // supabaseAdmin envenena todas las queries PostgREST posteriores (RLS del
+    // último usuario logueado en vez de service_role).
+    const { data: sessionData, error: sessionError } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password: password.trim(),
     });
@@ -230,7 +233,7 @@ router.post(
       throw new Error('Email and password are required');
     }
 
-    const { data, error } = await supabaseAdmin.auth.signInWithPassword({
+    const { data, error } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password: password.trim(),
     });
@@ -377,7 +380,7 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { refreshToken } = req.body;
 
-    const { data, error } = await supabaseAdmin.auth.refreshSession({
+    const { data, error } = await supabaseAnon.auth.refreshSession({
       refresh_token: refreshToken,
     });
 
@@ -625,7 +628,7 @@ router.get(
 
     try {
       // Exchange code for session with Supabase
-      const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code as string);
+      const { data, error } = await supabaseAnon.auth.exchangeCodeForSession(code as string);
 
       if (error) {
         console.error('[Auth] OAuth callback error:', error);

@@ -10,7 +10,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import { type AuthenticatedRequest, optionalAuth } from '../middleware/auth.js';
+import { type AuthenticatedRequest, optionalAuth, requireAdmin as requireAdminFull } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,10 +18,12 @@ const __dirname = dirname(__filename);
 
 const router = express.Router();
 
-// The agent is an internal development surface; in development, use optional auth for local IDE access.
-// In production, this should be changed back to requireAuth.
+// The agent is an internal development surface. In development, optional auth
+// allows local IDE access. In production the whole router requires admin:
+// every endpoint proxies to the Rust sidecar (file ops, shell, chat-build,
+// internal ledgers) and must never be public.
 const isDevelopment = process.env.NODE_ENV === 'development';
-router.use(optionalAuth);
+router.use(isDevelopment ? optionalAuth : requireAdminFull);
 
 function requireScanAccess(req: Request, res: Response, next: express.NextFunction): void {
   if (isDevelopment) {
@@ -39,9 +41,12 @@ router.get('/capabilities', async (req: Request, res: Response) => {
     try {
       result = await rustBridge.proxyAgentRequest('GET', '/api/agent/capabilities', jwt);
     } catch (error) {
-      // Fallback mock response if sidecar doesn't have the endpoint
+      // [SIMULATED] Fallback estático si el sidecar no responde — la lista
+      // incluye agentes que pueden no existir en el registry vivo. El flag
+      // `simulated: true` permite al consumidor distinguirlo de datos reales.
       result = {
         success: true,
+        simulated: true,
         capabilities: {
           autonomous: [
             'AutoDiscoveryAgent',

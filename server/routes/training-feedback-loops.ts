@@ -570,18 +570,22 @@ router.get('/coherence-metrics', async (req: Request, res: Response) => {
       .limit(1);
 
     if (!latestMetrics || latestMetrics.length === 0) {
-      // Valores default si no hay métricas
+      // Sin datos medidos: no inventar defaults. has_data=false y métricas null.
       return res.json({
-        dataset_coherence_score: 0.6,
-        cross_agent_alignment: 0.65,
-        feedback_loop_latency_secs: 3600,
-        unknown_unknowns_rate: 0.0,
-        training_data_currency: 0.0,
-        measured_at: new Date().toISOString(),
-      } as CoherenceMetricsResponse);
+        has_data: false,
+        dataset_coherence_score: null,
+        cross_agent_alignment: null,
+        feedback_loop_latency_secs: null,
+        unknown_unknowns_rate: null,
+        training_data_currency: null,
+        measured_at: null,
+      } as unknown as CoherenceMetricsResponse);
     }
 
-    res.json(latestMetrics[0] as CoherenceMetricsResponse);
+    return res.json({
+      has_data: true,
+      ...(latestMetrics[0] as CoherenceMetricsResponse),
+    } as CoherenceMetricsResponse);
   } catch (error) {
     console.error('[CoherenceMetrics] Error:', error);
     res.status(500).json({ error: String(error) });
@@ -624,20 +628,47 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
 
     const metrics = rustResponse.data;
 
-    // Persistir en Supabase
-    await supabaseAdmin.from('coherence_metrics').insert([
-      {
-        dataset_coherence_score: metrics.dataset_coherence_score || 0.6,
-        cross_agent_alignment: metrics.cross_agent_alignment || 0.65,
-        feedback_loop_latency_secs: metrics.feedback_loop_latency_secs || 3600,
-        unknown_unknowns_rate: metrics.unknown_unknowns_rate || 0.0,
-        training_data_currency: metrics.training_data_currency || 0.0,
-        measured_at: new Date().toISOString(),
-      },
-    ]);
+    // Solo persistir campos que el sidecar realmente reportó.
+    // NO rellenar con defaults: una métrica ausente no es una métrica medida.
+    const row: Record<string, number | string> = {
+      measured_at: new Date().toISOString(),
+    };
+    const metricFields = [
+      'dataset_coherence_score',
+      'cross_agent_alignment',
+      'feedback_loop_latency_secs',
+      'unknown_unknowns_rate',
+      'training_data_currency',
+    ] as const;
+    let persistedFields = 0;
+    for (const field of metricFields) {
+      const value = metrics?.[field];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        row[field] = value;
+        persistedFields += 1;
+      }
+    }
+
+    if (persistedFields === 0) {
+      return res.status(502).json({
+        error: 'SIDECAR_METRICS_INCOMPLETE',
+        message:
+          'El sidecar no devolvió ninguna métrica numérica válida; no se persistió nada en coherence_metrics.',
+        metrics,
+      });
+    }
+
+    const { error: insertError } = await supabaseAdmin
+      .from('coherence_metrics')
+      .insert([row]);
+
+    if (insertError) {
+      return res.status(500).json({ error: insertError.message });
+    }
 
     res.json({
       message: 'Metrics consolidated',
+      persisted_fields: persistedFields,
       metrics,
     });
   } catch (error) {

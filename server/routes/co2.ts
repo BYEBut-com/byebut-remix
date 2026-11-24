@@ -16,6 +16,8 @@ import { validateBody, rules } from '../middleware/validation.js';
 import { rustBridge as defaultRustBridge } from '../index.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { SidecarUnavailableError, CircuitBreakerOpenError } from '../services/rustBridge.js';
+import { RustSidecarBridge } from '../services/rustBridge.js';
+import { getEmissionFactor } from '../services/emissionFactors.js';
 
 const router = express.Router();
 
@@ -23,6 +25,21 @@ const router = express.Router();
 let customRustBridge: any = null;
 function getRustBridge() {
   return customRustBridge || defaultRustBridge;
+}
+
+// El cálculo CO2 vive en rust-sidecar-core (:8091, scope /api/v1/co2),
+// NO en el L1 (:8080) donde el handler existe pero el tracker no está
+// inicializado (500 "application data is not configured").
+const CO2_SIDECAR_PATH = '/api/v1/co2/calculate-savings';
+let coreBridge: RustSidecarBridge | null = null;
+function getCo2Bridge() {
+  if (customRustBridge) return customRustBridge;
+  if (!coreBridge) {
+    coreBridge = new RustSidecarBridge(
+      process.env.RUST_SIDECAR_CORE_URL || 'http://127.0.0.1:8091'
+    );
+  }
+  return coreBridge;
 }
 
 // Allowed device types (mirrors Rust DeviceType enum)
@@ -44,18 +61,30 @@ router.post(
     rules.enum('device_type', [...DEVICE_TYPES], true),
     rules.number('energy_efficiency', false, 0, 1),
     rules.number('carbon_intensity', false, 0, 2),
+    rules.string('grid_region', false, 1, 64),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
-    const { screen_time_hours, device_type, energy_efficiency, carbon_intensity } = req.body;
+    const { screen_time_hours, device_type, energy_efficiency, carbon_intensity, grid_region } =
+      req.body;
 
-    const result = await getRustBridge().calculateCO2({
+    const emissionFactor = await getEmissionFactor(grid_region || 'global');
+    const result = await getCo2Bridge().calculateCO2({
       screen_time_hours,
       device_type: device_type as DeviceType,
       energy_efficiency: energy_efficiency ?? 0.065,
-      carbon_intensity: carbon_intensity ?? 0.5,
-    });
+      carbon_intensity: carbon_intensity ?? emissionFactor.factor_kg_co2e_per_kwh,
+    }, CO2_SIDECAR_PATH);
 
-    res.json(result);
+    res.json({
+      ...result,
+      emission_factor: {
+        kg_co2e_per_kwh: emissionFactor.factor_kg_co2e_per_kwh,
+        region: emissionFactor.region,
+        source: emissionFactor.source,
+        methodology: emissionFactor.methodology,
+        scope: emissionFactor.scope,
+      },
+    });
   })
 );
 
@@ -87,6 +116,9 @@ router.post(
     rules.number('energy_efficiency', false, 0, 1),
     rules.number('carbon_intensity', false, 0, 2),
     rules.string('user_id', false, 1, 128),
+    rules.string('grid_region', false, 1, 64),
+    // Idempotency key opcional por evento — evita doble conteo en retries.
+    rules.string('dedup_key', false, 8, 128),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const {
@@ -96,6 +128,8 @@ router.post(
       energy_efficiency,
       carbon_intensity,
       user_id: bodyUserId,
+      grid_region,
+      dedup_key,
     } = req.body;
 
     // Prefer user_id from verified auth token (set by auth middleware), fallback to body
@@ -105,15 +139,19 @@ router.post(
     // Convert seconds to hours for the sidecar
     const screen_time_hours = session_duration_seconds / 3600;
 
+    // ── Factor de emisión con procedencia (emission_factors / fallback doc.) ──
+    const emissionFactor = await getEmissionFactor(grid_region || 'global');
+    const effectiveIntensity = carbon_intensity ?? emissionFactor.factor_kg_co2e_per_kwh;
+
     // ── Rust sidecar call (fail-closed) ──────────────────────────────────────
     let co2Result;
     try {
-      co2Result = await getRustBridge().calculateCO2({
+      co2Result = await getCo2Bridge().calculateCO2({
         screen_time_hours,
         device_type: device_type as DeviceType,
         energy_efficiency: energy_efficiency ?? 0.065,
-        carbon_intensity: carbon_intensity ?? 0.5,
-      });
+        carbon_intensity: effectiveIntensity,
+      }, CO2_SIDECAR_PATH);
     } catch (err) {
       if (err instanceof SidecarUnavailableError || err instanceof CircuitBreakerOpenError) {
         res.status(503).json({
@@ -139,17 +177,53 @@ router.post(
             device_type,
             screen_time_hours,
             energy_efficiency_kwh: energy_efficiency ?? 0.065,
-            carbon_intensity_kg_per_kwh: carbon_intensity ?? 0.5,
+            carbon_intensity_kg_per_kwh: effectiveIntensity,
+            scope: 'scope_2',
+            emission_factor_kg_per_kwh: emissionFactor.factor_kg_co2e_per_kwh,
+            emission_factor_source: carbon_intensity != null ? 'client_supplied' : emissionFactor.source,
             avoided_kg: co2Result.avoided_kg,
             avoided_tons: co2Result.avoided_tons,
             equivalent_trees: co2Result.equivalent_trees_planted,
             equivalent_car_km: co2Result.equivalent_car_km,
             calculation_method: co2Result.calculation_method,
+            dedup_key: dedup_key ?? null,
           })
           .select('id')
           .single();
 
         if (error) {
+          // 23505 = dedup_key duplicada → evento ya registrado: responder
+          // éxito idempotente sin re-contar la reducción ni re-emitir alertas.
+          if ((error as { code?: string }).code === '23505' && dedup_key) {
+            console.info('[co2/telemetry] dedup hit:', dedup_key);
+            const { data: existing } = await supabaseAdmin
+              .from('carbon_metrics')
+              .select('id, avoided_kg, avoided_tons')
+              .eq('dedup_key', dedup_key)
+              .maybeSingle();
+            res.json({
+              device_id,
+              session_duration_seconds,
+              screen_time_hours,
+              device_type,
+              co2_savings: {
+                avoided_kg: existing?.avoided_kg ?? 0,
+                avoided_tons: existing?.avoided_tons ?? 0,
+                calculation_method: 'deduplicated',
+              },
+              metric_id: existing?.id ?? null,
+              deduplicated: true,
+              emission_factor: {
+                kg_co2e_per_kwh: emissionFactor.factor_kg_co2e_per_kwh,
+                region: emissionFactor.region,
+                source: carbon_intensity != null ? 'client_supplied' : emissionFactor.source,
+                methodology: emissionFactor.methodology,
+                scope: 'scope_2',
+              },
+              timestamp: new Date().toISOString(),
+            });
+            return;
+          }
           console.warn('[co2/telemetry] DB insert warning (non-fatal):', error.message);
         } else {
           persistedId = data?.id ?? null;
@@ -183,6 +257,13 @@ router.post(
       device_type,
       co2_savings: co2Result,
       metric_id: persistedId,
+      emission_factor: {
+        kg_co2e_per_kwh: emissionFactor.factor_kg_co2e_per_kwh,
+        region: emissionFactor.region,
+        source: carbon_intensity != null ? 'client_supplied' : emissionFactor.source,
+        methodology: emissionFactor.methodology,
+        scope: 'scope_2',
+      },
       timestamp: new Date().toISOString(),
     });
   })

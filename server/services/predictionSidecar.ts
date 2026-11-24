@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { logger } from './logger.js';
+import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 
 export function getPredictionSidecarUrls(): string[] {
   const urls = [
@@ -24,6 +25,10 @@ export async function requestPredictionSidecar<T = unknown>(
   for (const baseUrl of urls) {
     try {
       const url = `${baseUrl}${path}`;
+      // Wake-on-demand: despierta el sidecar si el power governor lo
+      // durmió (asleep). ~1-3ms en caliente; null si no gobernado.
+      const powerService = powerServiceForUrl(baseUrl);
+      if (powerService) await powerEnsure(powerService);
       const response =
         method === 'get'
           ? await axios.get<T>(url, { timeout, validateStatus: () => true })

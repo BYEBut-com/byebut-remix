@@ -116,7 +116,9 @@ export type AuditEventType =
   | 'storage_mode_changed'
   | 'device_heartbeat_received'
   | 'device_registration_success'
-  | 'device_registration_failure';
+  | 'device_registration_failure'
+  | 'chain_anchor_success'
+  | 'chain_anchor_failed';
 
 export interface AuditLogEntry {
   userId?: string | null;

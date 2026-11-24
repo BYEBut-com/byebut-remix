@@ -352,12 +352,21 @@ router.post(
         return res.status(404).json({ error: 'REPORT_NOT_FOUND', message: 'Report not found' });
       }
 
-      // Generate report data based on type
+      // Generate report data based on type. Tipos sin generador real
+      // devuelven null → 501, nunca se persiste un reporte vacío.
       const reportData = await generateReportData(
         existing.report_type,
         existing.report_config,
         userId
       );
+
+      if (reportData === null) {
+        return res.status(501).json({
+          error: 'REPORT_TYPE_NOT_SUPPORTED',
+          message: `No hay generador real implementado para report_type='${existing.report_type}'. No se persistió nada.`,
+          report_type: existing.report_type,
+        });
+      }
 
       // Update last generated timestamp
       const { data: report, error } = await supabaseAdmin
@@ -463,20 +472,23 @@ router.post(
 /**
  * Helper function to generate report data based on type
  */
-async function generateReportData(reportType: string, config: any, userId: string): Promise<any> {
+async function generateReportData(
+  reportType: string,
+  config: any,
+  userId: string
+): Promise<any | null> {
   switch (reportType) {
     case 'usage_summary':
       return generateUsageSummary(config, userId);
+    // Los siguientes tipos no tienen generador real: devolver null para que
+    // el endpoint responda 501 en vez de persistir estructuras vacías.
     case 'screen_time_analysis':
-      return generateScreenTimeAnalysis(config, userId);
     case 'compliance_report':
-      return generateComplianceReport(config, userId);
     case 'performance_report':
-      return generatePerformanceReport(config, userId);
     case 'custom_report':
-      return generateCustomReport(config, userId);
+      return null;
     default:
-      return {};
+      return null;
   }
 }
 
@@ -490,41 +502,6 @@ async function generateUsageSummary(config: any, userId: string): Promise<any> {
   return {
     total_devices: devices?.length || 0,
     devices: devices || [],
-    generated_at: new Date().toISOString(),
-  };
-}
-
-async function generateScreenTimeAnalysis(config: any, userId: string): Promise<any> {
-  // Generate screen time analysis data
-  return {
-    total_screen_time: 0,
-    by_device: [],
-    by_app: [],
-    generated_at: new Date().toISOString(),
-  };
-}
-
-async function generateComplianceReport(config: any, userId: string): Promise<any> {
-  // Generate compliance report data
-  return {
-    compliance_score: 0,
-    violations: [],
-    generated_at: new Date().toISOString(),
-  };
-}
-
-async function generatePerformanceReport(config: any, userId: string): Promise<any> {
-  // Generate performance report data
-  return {
-    performance_metrics: {},
-    generated_at: new Date().toISOString(),
-  };
-}
-
-async function generateCustomReport(config: any, userId: string): Promise<any> {
-  // Generate custom report data based on config
-  return {
-    custom_data: {},
     generated_at: new Date().toISOString(),
   };
 }

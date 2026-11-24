@@ -68,7 +68,7 @@ import {
   getCorporateTier,
   getFamilyPlanPrice,
 } from '../config/pricing.js';
-import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
 
 // Constants
 const PAYMENTS_API_PREFIX = '/api/payments';
@@ -199,7 +199,9 @@ router.get('/config', (_req: Request, res: Response) => {
  * Creates a recurring subscription plan in Mercado Pago
  * Body: { reason, payerEmail, seats, amountPerSeat, totalAmount, currency, billingCycle, clientName, segment, taxId }
  */
-router.post('/subscription-plan', optionalAuth, async (req: Request, res: Response) => {
+// Creación de planes de suscripción con monto arbitrario = herramienta interna
+// de ventas. Nunca pública: requireAdmin (en dev bypasea como el resto del admin).
+router.post('/subscription-plan', requireAdmin, async (req: Request, res: Response) => {
   try {
     const {
       reason,
@@ -219,6 +221,32 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Missing required fields: payerEmail, seats, totalAmount, currency',
+      });
+      return;
+    }
+
+    // Server-side coherence checks: el monto lo define ventas pero debe ser
+    // internamente consistente (seats × amountPerSeat ≈ totalAmount).
+    const seatsNum = Number(seats);
+    const totalNum = Number(totalAmount);
+    const perSeatNum = Number(amountPerSeat);
+    const SUPPORTED_CURRENCIES = new Set(['UYU', 'USD', 'ARS', 'BRL', 'MXN', 'COP', 'CLP', 'PEN']);
+    if (
+      !Number.isInteger(seatsNum) ||
+      seatsNum <= 0 ||
+      seatsNum > 10000 ||
+      !Number.isFinite(totalNum) ||
+      totalNum <= 0 ||
+      !SUPPORTED_CURRENCIES.has(String(currency).toUpperCase()) ||
+      !['monthly', 'annual'].includes(String(billingCycle || 'monthly')) ||
+      (Number.isFinite(perSeatNum) &&
+        perSeatNum > 0 &&
+        Math.abs(totalNum - seatsNum * perSeatNum) > Math.max(1, totalNum * 0.01))
+    ) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message:
+          'Invalid plan parameters: seats must be a positive integer, totalAmount positive, currency supported, billingCycle monthly|annual, and totalAmount must match seats × amountPerSeat.',
       });
       return;
     }

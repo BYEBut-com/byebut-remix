@@ -29,15 +29,27 @@ export async function requireOrganizationMembership(
     .eq('user_id', userId)
     .single();
 
-  if (error || !data) {
-    return null;
+  if (!error && data) {
+    if (!allowedRoles.includes(data.role as OrganizationMembershipRole)) {
+      return null;
+    }
+    return { role: data.role as OrganizationMembershipRole };
   }
 
-  if (!allowedRoles.includes(data.role as OrganizationMembershipRole)) {
-    return null;
+  // Fallback: el owner_user_id de la organización tiene rol 'owner' implícito
+  // aunque no exista fila en organization_members (mismo criterio que
+  // assertOrgAccess en carbonOrgReport).
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('owner_user_id')
+    .eq('id', orgId)
+    .maybeSingle();
+
+  if (org?.owner_user_id === userId && allowedRoles.includes('owner')) {
+    return { role: 'owner' };
   }
 
-  return { role: data.role as OrganizationMembershipRole };
+  return null;
 }
 
 export async function requireChildDeviceOwnership(

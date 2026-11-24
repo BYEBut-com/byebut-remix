@@ -40,10 +40,8 @@ export async function acquireLock(lockKey: string, options: LockOptions = {}): P
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       // Usar SET NX (SET if Not eXists) para adquirir lock atómicamente
-      const acquired = await redisCache['client']?.set(fullKey, '1', {
-        NX: true,
-        EX: ttl,
-      });
+      // API ioredis (cliente canónico lib/redis): set(key, value, 'EX', ttl, 'NX')
+      const acquired = await redisCache.client?.set(fullKey, '1', 'EX', ttl, 'NX');
 
       if (acquired === 'OK') {
         logger.debug(`[DistributedLock] Lock acquired: ${lockKey}`);
@@ -78,7 +76,7 @@ export async function releaseLock(lockKey: string): Promise<boolean> {
   const fullKey = `lock:${lockKey}`;
 
   try {
-    const result = await redisCache['client']?.del(fullKey);
+    const result = await redisCache.client?.del(fullKey);
     const released = result === 1;
 
     if (released) {
@@ -141,7 +139,7 @@ export async function detectRaceCondition(lockKey: string): Promise<boolean> {
 
   try {
     // Verificar si el lock existe sin adquirirlo
-    const exists = await redisCache['client']?.exists(fullKey);
+    const exists = await redisCache.client?.exists(fullKey);
 
     if (exists === 1) {
       logger.warn(`[DistributedLock] Race condition detected: ${lockKey}`);

@@ -304,37 +304,72 @@ router.get('/stats', async (req, res) => {
     const total = devices?.length ?? 0;
     const online = devices?.filter((d: { status: string }) => d.status === 'online').length ?? 0;
 
-    // 3. Carbon stats — latest weekly aggregate
-    const { data: carbonWeek, error: carbonWeekError } = await supabaseAdmin
-      .from('carbon_stats')
-      .select('total_co2_saved_kg')
+    // Miembros activos de la cuenta → user_ids para agregados user-keyed.
+    // (screen_time_logs y carbon_logs son user_id-keyed; carbon_stats no
+    // tiene account_id/period_type en el schema real — drift histórico.)
+    const { data: acctMembers } = await supabaseAdmin
+      .from('account_members')
+      .select('user_id')
       .eq('account_id', accountId)
-      .eq('period_type', 'weekly')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (carbonWeekError) {
-      logger.error('Failed to query weekly carbon stats:', carbonWeekError);
-      return res.status(500).json({
-        error: 'Internal Server Error',
-        message: 'Failed to retrieve carbon statistics',
-      });
+      .eq('status', 'active');
+    const memberUserIds = (acctMembers || []).map((m: any) => m.user_id).filter(Boolean);
+
+    // 3-4. Carbon real: carbon_logs.co2_grams de los user_ids de la cuenta —
+    // últimos 7 y 30 días (antes consultaba carbon_stats.account_id/
+    // period_type, columnas que no existen → endpoint 500).
+    let weekKg = 0;
+    let monthKg = 0;
+    if (memberUserIds.length > 0) {
+      try {
+        const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
+        const weekAgoTs = new Date(Date.now() - 7 * 864e5).toISOString();
+        const { data: clRows, error: clError } = await supabaseAdmin
+          .from('carbon_logs')
+          .select('co2_grams, created_at')
+          .in('user_id', memberUserIds)
+          .gte('created_at', monthAgo);
+        if (clError) throw clError;
+        const rows = clRows || [];
+        monthKg = rows.reduce((acc: number, r: any) => acc + (r.co2_grams || 0) / 1000, 0);
+        weekKg = rows
+          .filter((r: any) => r.created_at >= weekAgoTs)
+          .reduce((acc: number, r: any) => acc + (r.co2_grams || 0) / 1000, 0);
+      } catch (err) {
+        logger.warn('carbon_logs aggregation failed (non-fatal):', {
+          accountId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
 
-    // 4. Carbon stats — latest monthly aggregate
-    const { data: carbonMonth, error: carbonMonthError } = await supabaseAdmin
-      .from('carbon_stats')
-      .select('total_co2_saved_kg')
-      .eq('account_id', accountId)
-      .eq('period_type', 'monthly')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (carbonMonthError) {
-      logger.error('Failed to query monthly carbon stats:', carbonMonthError);
-      return res.status(500).json({
-        error: 'Internal Server Error',
-        message: 'Failed to retrieve carbon statistics',
+    // 4b. Screen time real: screen_time_logs es user_id-keyed → agregar
+    // minutos de hoy y promedio diario de los últimos 7 días para los
+    // user_ids activos de la cuenta.
+    let todayMinutes = 0;
+    let weeklyAverageMinutes = 0;
+    try {
+      if (memberUserIds.length > 0) {
+        const today = new Date().toISOString().slice(0, 10);
+        const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+        const { data: stRows, error: stError } = await supabaseAdmin
+          .from('screen_time_logs')
+          .select('date, minutes')
+          .in('user_id', memberUserIds)
+          .gte('date', weekAgo)
+          .lte('date', today);
+        if (stError) throw stError;
+        const rows = stRows || [];
+        todayMinutes = rows
+          .filter((r: any) => r.date === today)
+          .reduce((acc: number, r: any) => acc + (r.minutes || 0), 0);
+        const daysWithData = new Set(rows.map((r: any) => r.date)).size;
+        const totalMinutes = rows.reduce((acc: number, r: any) => acc + (r.minutes || 0), 0);
+        weeklyAverageMinutes = daysWithData > 0 ? Math.round(totalMinutes / daysWithData) : 0;
+      }
+    } catch (err) {
+      logger.warn('screen_time aggregation failed (non-fatal):', {
+        accountId,
+        error: err instanceof Error ? err.message : String(err),
       });
     }
 
@@ -350,11 +385,10 @@ router.get('/stats', async (req, res) => {
     // 6. Build response
     const stats = {
       devices: { total, online, offline: total - online },
-      // Will be populated when device telemetry is fully implemented
-      screenTime: { todayMinutes: 0, weeklyAverageMinutes: 0 },
+      screenTime: { todayMinutes, weeklyAverageMinutes },
       carbon: {
-        weekKg: (carbonWeek as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
-        monthKg: (carbonMonth as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
+        weekKg: Math.round(weekKg * 1000) / 1000,
+        monthKg: Math.round(monthKg * 1000) / 1000,
       },
       ecoPoints: {
         balance: (ecoPointsRow as { balance_after: number } | null)?.balance_after ?? 0,

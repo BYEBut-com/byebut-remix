@@ -207,14 +207,41 @@ router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) 
       });
     }
 
-    // Validate signature if provided
+    // Validate signature. Reglas:
+    // - dLocal configurado (keys presentes) → firma OBLIGATORIA (fail-closed).
+    // - dLocal NO configurado → solo aceptable en desarrollo/local; en
+    //   producción se rechaza porque no hay forma de verificar al provider.
     const signatureHeader = req.headers['authorization'] as string;
+    const dlocalConfigured = isDLocalConfigured();
+
+    if (!dlocalConfigured) {
+      if (process.env.NODE_ENV === 'production') {
+        logger.error('[dLocal] Webhook received but dLocal is not configured');
+        return res.status(503).json({
+          error: 'PROVIDER_NOT_CONFIGURED',
+          message: 'dLocal is not configured on this environment',
+        });
+      }
+      logger.warn('[dLocal] Webhook accepted WITHOUT signature (dev mode, provider not configured)');
+    } else if (!signatureHeader) {
+      logger.warn('[dLocal] Webhook missing Authorization signature header', {
+        paymentId: webhookData.id,
+      });
+      return res.status(401).json({
+        error: 'MISSING_SIGNATURE',
+        message: 'Webhook signature is required',
+      });
+    }
+
     if (signatureHeader) {
+      // dLocal firma con la fecha que envía en X-Date; si falta, se usa la actual.
+      const signedDate =
+        (req.headers['x-date'] as string) || new Date().toISOString();
       const isValid = validateWebhookSignature(
         signatureHeader,
         webhookData.id,
         webhookData.status,
-        new Date().toISOString()
+        signedDate
       );
 
       if (!isValid) {

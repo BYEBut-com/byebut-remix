@@ -11,7 +11,7 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
+import { supabaseAdmin, supabaseAnon, verifySupabaseToken } from '../services/supabaseClient.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import {
   asyncHandler,
@@ -196,7 +196,7 @@ router.post(
 
     // ─── Get Session Token ──────────────────────────────────────────────────
 
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
+    const { data: sessionData, error: sessionError } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password: password.trim(),
     });

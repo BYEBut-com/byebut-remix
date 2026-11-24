@@ -430,25 +430,20 @@ export class NFTMarketplaceService {
 
   /**
    * Claim yield acumulado
+   *
+   * NOT IMPLEMENTED: no hay ledger de yield persistido (carbon_nft_yield_logs
+   * no existe en el schema remoto) ni servicio de payout que acredite fondos.
+   * Lanza error en vez de devolver montos/txHash fabricados.
    */
   async claimYield(userId: string): Promise<any> {
-    try {
-      logger.info(`[NFTMarketplaceService] User ${userId} claimed accumulated yield`);
-
-      // En una implementación real, esto calcularía el yield real
-      // y lo depositaría en el balance del usuario
-
-      return {
-        success: true,
-        claimedUSD: 14.5,
-        claimedCO2Kg: 2.9,
-        txHash: `0x${Buffer.from(`tx-yield-${Date.now()}`).toString('hex')}`,
-        message: 'Yield successfully claimed into your balance!',
-      };
-    } catch (error) {
-      logger.error('[NFTMarketplaceService] Error in claimYield:', error);
-      throw error;
-    }
+    logger.warn(`[NFTMarketplaceService] claimYield called for ${userId} — not implemented`);
+    const err = new Error('YIELD_NOT_IMPLEMENTED: no yield ledger or payout service exists') as Error & {
+      statusCode?: number;
+      code?: string;
+    };
+    err.statusCode = 501;
+    err.code = 'YIELD_NOT_IMPLEMENTED';
+    throw err;
   }
 
   /**

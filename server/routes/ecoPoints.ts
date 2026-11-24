@@ -15,17 +15,34 @@ import { logger } from '../services/logger';
 
 const router = Router();
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseIds(query: Record<string, string | undefined>) {
+  const { member_id, account_id } = query;
+  if (!member_id || !account_id) return null;
+  if (!UUID_RE.test(member_id) || !UUID_RE.test(account_id)) return 'invalid';
+  return { member_id, account_id };
+}
+
 // ── GET /api/eco-points/balance?member_id=&account_id= ────────────────────────
 
 router.get('/balance', async (req, res) => {
   try {
-    const { member_id, account_id } = req.query as Record<string, string>;
-    if (!member_id || !account_id) {
+    const ids = parseIds(req.query as Record<string, string | undefined>);
+    if (ids === 'invalid') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'member_id and account_id must be valid UUIDs',
+      });
+    }
+    if (!ids) {
       return res.status(400).json({
         error: 'Bad Request',
         message: 'member_id and account_id required',
       });
     }
+    const { member_id, account_id } = ids;
 
     const { data, error } = await supabaseAdmin
       .from('eco_points_transactions')
@@ -57,17 +74,24 @@ router.get('/balance', async (req, res) => {
 
 router.get('/transactions', async (req, res) => {
   try {
-    const { member_id, account_id } = req.query as Record<string, string>;
+    const ids = parseIds(req.query as Record<string, string | undefined>);
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
     const offset = (page - 1) * limit;
 
-    if (!member_id || !account_id) {
+    if (ids === 'invalid') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'member_id and account_id must be valid UUIDs',
+      });
+    }
+    if (!ids) {
       return res.status(400).json({
         error: 'Bad Request',
         message: 'member_id and account_id required',
       });
     }
+    const { member_id, account_id } = ids;
 
     const { data, error, count } = await supabaseAdmin
       .from('eco_points_transactions')

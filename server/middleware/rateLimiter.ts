@@ -26,16 +26,21 @@
  */
 
 import rateLimit, { Options, ipKeyGenerator } from 'express-rate-limit';
-import { createClient } from 'redis';
 import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
+import type { Redis } from 'ioredis';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { registerRedisCloser } from '../services/redisLifecycle.js';
+import { getRedisClient } from '../lib/redis.js';
 
 // Constants
 const REDIS_ENV_VAR = 'REDIS_URL';
-const MAX_RECONNECTION_ATTEMPTS = 10;
-const BASE_RECONNECTION_DELAY = 50;
+// Redis en esta máquina responde pero LENTO bajo carga. El comando tiene
+// timeout propio (ioredis commandTimeout:5000) + race de seguridad +
+// circuit breaker para fail-open instantáneo si Redis está caído.
+const COMMAND_TIMEOUT_MS = 5000;
+const CIRCUIT_FAILURE_THRESHOLD = 3;
+const CIRCUIT_COOLDOWN_MS = 30_000;
 const AUTH_RATE_LIMIT = 10;
 const AUTH_RATE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 const GENERAL_RATE_LIMIT = 100;
@@ -48,116 +53,78 @@ const USER_RATE_LIMIT = 200;
 const USER_RATE_WINDOW_MS = 60 * 1000; // 1 minute
 
 // Type definitions
-type RedisClient = ReturnType<typeof createClient>;
 type RateLimitStore = RedisStore | undefined;
-
-let redisClient: RedisClient | null = null;
-let redisReady: Promise<void> | null = null;
-let store: RateLimitStore = undefined;
 
 const redisUrl = process.env[REDIS_ENV_VAR];
 
+// Circuit breaker: si Redis falla N veces seguidas, se abre el circuito y los
+// comandos fallan instantáneo durante COOLSelections — evita que cada request
+// pague el timeout completo cuando Redis está caído o reconectando.
+let consecutiveFailures = 0;
+let circuitOpenUntil = 0;
+
+// Cliente Redis: el canónico ioredis de lib/redis (probado healthy en este
+// proceso). El node-redis dedicado nunca lograba conectar bajo carga del
+// event loop — connect() quedaba pendiente y cada request pagaba el timeout.
+// ioredis encola comandos offline hasta 'ready', así que basta con obtener
+// el cliente; si Redis está caído, el circuit breaker + commandTimeout actúan.
+function getRateLimitRedis(): Redis {
+  const client = getRedisClient();
+  if (!client) {
+    throw new Error('[RateLimit] Redis client unavailable (REDIS_URL not configured)');
+  }
+  return client;
+}
+
 function createRedisStore(prefix: string): RateLimitStore {
-  if (!redisClient || !redisUrl) {
+  if (!redisUrl) {
     return undefined;
   }
 
   return new RedisStore({
-    // Await the connect promise before issuing commands: node-redis leaves the
-    // client unusable if commands are sent while the initial connect() is still
-    // in flight or has rejected.
-    sendCommand: async (...args: string[]) => {
-      if (redisReady) {
-        await Promise.race([
-          redisReady,
+    // ioredis encola comandos mientras reconecta (enableOfflineQueue);
+    // el race acota la espera para no colgar el request.
+    sendCommand: async (...args: (string | number)[]) => {
+      if (Date.now() < circuitOpenUntil) {
+        throw new Error('[RateLimit] Redis circuit open');
+      }
+      try {
+        const client = getRateLimitRedis();
+        // rate-limit-redis invoca sendCommand(...command) — args llega
+        // spread. ioredis: call(command, ...args).
+        const result = (await Promise.race([
+          client.call(args[0] as string, ...(args.slice(1) as any[])),
           new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('[RateLimit] Redis connect timeout')), 4000)
+            setTimeout(
+              () => reject(new Error('[RateLimit] Redis command timeout')),
+              COMMAND_TIMEOUT_MS
+            )
           ),
-        ]);
+        ])) as any;
+        consecutiveFailures = 0;
+        return result;
+      } catch (err) {
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= CIRCUIT_FAILURE_THRESHOLD) {
+          circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS;
+          console.warn(
+            `[RateLimit] Redis circuit opened for ${CIRCUIT_COOLDOWN_MS}ms after ${consecutiveFailures} failures`
+          );
+        }
+        throw err;
       }
-      if (!redisClient) {
-        throw new Error('[RateLimit] Redis client unavailable');
-      }
-      // Timeout: si el socket quedó en reconnect-loop, node-redis encola el
-      // comando indefinidamente y el request HTTP cuelga para siempre.
-      // passOnStoreError convierte este throw en fail-open.
-      const COMMAND_TIMEOUT_MS = 4000;
-      const result = await Promise.race([
-        (redisClient as any).sendCommand(args),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error('[RateLimit] Redis command timeout')),
-            COMMAND_TIMEOUT_MS
-          )
-        ),
-      ]);
-      return result;
     },
     prefix: `rl:${prefix}:`,
   });
 }
 
 if (redisUrl) {
-  try {
-    console.log('[RateLimit] Initializing Redis connection from REDIS_URL...');
-
-    redisClient = createClient({
-      url: redisUrl,
-      socket: {
-        reconnectStrategy: (retries: number) => {
-          if (retries > MAX_RECONNECTION_ATTEMPTS) {
-            console.error('[RateLimit] Max Redis reconnection attempts reached');
-            return new Error('Redis max retries reached');
-          }
-          return retries * BASE_RECONNECTION_DELAY;
-        },
-      },
-    });
-
-    redisClient.on('error', (err: Error) => {
-      console.error('[RateLimit] Redis connection error:', err.message);
-    });
-
-    redisClient.on('connect', () => {
-      console.log('[RateLimit] ✅ Redis connected successfully');
-    });
-
-    // Track the connect promise so store commands wait for readiness instead of
-    // hitting a half-open client. On failure we null the client and every store
-    // command rejects, which express-rate-limit surfaces as a 500 — matching
-    // previous behavior — while 'error'/'end' handlers keep logging state.
-    redisReady = redisClient
-      .connect()
-      .then(() => {
-        console.log('[RateLimit] ✅ Redis connected successfully');
-      })
-      .catch((err: any) => {
-        console.warn(
-          '[RateLimit] Redis background connection failed, falling back to in-memory store:',
-          err.message
-        );
-        redisClient = null;
-        redisReady = null;
-      });
-
-    // Create a shared base RedisStore for compatibility, but each limiter must
-    // receive its own instance to avoid express-rate-limit reuse validation.
-    store = createRedisStore('shared');
-
-    console.log(
-      '[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)'
-    );
-  } catch (err) {
-    console.error(
-      '[RateLimit] Failed to initialize Redis:',
-      err instanceof Error ? err.message : err
-    );
-    console.warn(
-      '[RateLimit] Falling back to in-memory store. This is NOT suitable for production clusters.'
-    );
-    redisClient = null;
-    store = undefined;
-  }
+  // Sin warm-up en module-load: conectar acá (durante la compilación tsx)
+  // colgaba el connect() para siempre. La conexión se abre lazy en el primer
+  // request, cuando el event loop ya está libre — mismo patrón que RedisCache.
+  console.log(
+    '[RateLimit] ✅ RedisStore initialized (ioredis canonical client, distributed rate limiting enabled)'
+  );
 } else {
   emitServiceWarning(
     'RateLimit',
@@ -331,17 +298,15 @@ export function createApiKeyRateLimiter(redisClient?: any) {
 }
 
 /**
- * Cleanup function for graceful shutdown
+ * Cleanup function for graceful shutdown.
+ * El cliente Redis es el singleton compartido de lib/redis — se cierra ahí;
+ * acá solo reseteamos el circuit breaker por si el módulo se reusa.
  */
 export async function closeRedisConnection(): Promise<void> {
-  if (redisClient) {
-    try {
-      await redisClient.quit();
-      console.log('[RateLimit] Redis connection closed');
-    } catch (err) {
-      console.error('[RateLimit] Error closing Redis connection:', err);
-    }
-  }
+  // El cliente es el singleton compartido de lib/redis — NO se cierra acá
+  // (lo cierra registerRedisCloser('lib-redis')). Solo reseteamos el breaker.
+  consecutiveFailures = 0;
+  circuitOpenUntil = 0;
 }
 
 registerRedisCloser('rate-limiter', closeRedisConnection);

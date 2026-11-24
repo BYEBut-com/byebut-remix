@@ -293,7 +293,9 @@ async function getGoldStandardCredits(params: {
     }));
 
     console.info(`[CarbonCredits] Gold Standard: fetched ${credits.length} live credits`);
-    return credits.length > 0 ? live(credits) : curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
+    return credits.length > 0
+      ? live(credits)
+      : curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
   } catch (error) {
     console.error(
       '[CarbonCredits] Gold Standard API error — using fallback:',
@@ -348,7 +350,9 @@ async function getClimateTradeCredits(params: {
     }));
 
     console.info(`[CarbonCredits] ClimateTrade: fetched ${credits.length} live credits`);
-    return credits.length > 0 ? live(credits) : curated(filterCredits(CLIMATETRADE_FALLBACK, params));
+    return credits.length > 0
+      ? live(credits)
+      : curated(filterCredits(CLIMATETRADE_FALLBACK, params));
   } catch (error) {
     console.error(
       '[CarbonCredits] ClimateTrade API error — using fallback:',
@@ -542,7 +546,11 @@ export async function purchaseCarbonCredits(
   // contra un registry real. Sin API keys → queda 'pending' (nunca se
   // reporta una compra como completada sin retiro verificado).
   const allRetired = credits.length > 0 && retirementCertificates.length === credits.length;
-  const finalStatus = allRetired ? 'completed' : retirementCertificates.length > 0 ? 'partial' : 'pending';
+  const finalStatus = allRetired
+    ? 'completed'
+    : retirementCertificates.length > 0
+      ? 'partial'
+      : 'pending';
 
   await supabaseAdmin
     .from('carbon_purchases')

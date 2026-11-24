@@ -144,8 +144,10 @@ router.put('/password', requireAuth, async (req: Request, res: Response) => {
 
     const validatedData = updatePasswordSchema.parse(req.body);
 
-    // Update password via Supabase Auth
-    const { error: updateError } = await supabaseAdmin.auth.updateUser({
+    // Update password via Supabase Auth (admin API — no requiere sesión de
+    // usuario en el cliente; updateUser() sobre supabaseAdmin usaría la sesión
+    // del último login y podría tocar al usuario equivocado).
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
       password: validatedData.newPassword,
     });
 

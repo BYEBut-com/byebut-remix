@@ -5,11 +5,16 @@
 
 import axios from 'axios';
 import logger from '../services/logger.js';
+import { resolveInternalToken } from '../middleware/internalToken.js';
 
-const INTERNAL_QUEUE_TOKEN = process.env.INTERNAL_QUEUE_TOKEN || 'change-me';
+const INTERNAL_QUEUE_TOKEN = resolveInternalToken();
 const API_URL = process.env.API_URL || 'http://localhost:3002';
 
 export async function processMarketingQueue() {
+  if (!INTERNAL_QUEUE_TOKEN) {
+    logger.error('[Queue Processor] INTERNAL_QUEUE_TOKEN not configured — job skipped');
+    return;
+  }
   try {
     await axios.post(
       `${API_URL}/api/v1/marketing/queue/process`,
