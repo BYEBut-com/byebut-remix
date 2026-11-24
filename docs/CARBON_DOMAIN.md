@@ -6,8 +6,8 @@
 
 ### Contabilidad (cómo se mide)
 
-- **GHG Protocol Corporate Standard** — el estándar global de inventario de emisiones. Define **Scope 1** (directas, fuentes propias), **Scope 2** (energía comprada: electricidad, vapor) y **Scope 3** (15 categorías upstream/downstream). Scope 2 exige *dual reporting*: location-based (factor de red promedio) vs market-based (instrumentos contractuales).
-- **ISO 14064-1** — verificación de inventarios organizacionales GHG. **ISO 14067** — huella de carbono de producto (ciclo de vida). **ISO 14065** — acreditación de organismos de verificación. No existe "certificado ISO 14064" como tal: lo que se emite es un *statement de verificación* por período.
+- **GHG Protocol Corporate Standard** — el estándar global de inventario de emisiones. Define **Scope 1** (directas, fuentes propias), **Scope 2** (energía comprada: electricidad, vapor) y **Scope 3** (15 categorías upstream/downstream). Scope 2 exige _dual reporting_: location-based (factor de red promedio) vs market-based (instrumentos contractuales).
+- **ISO 14064-1** — verificación de inventarios organizacionales GHG. **ISO 14067** — huella de carbono de producto (ciclo de vida). **ISO 14065** — acreditación de organismos de verificación. No existe "certificado ISO 14064" como tal: lo que se emite es un _statement de verificación_ por período.
 - **PAS 2050 / GHG Protocol Product Standard** — huella de producto.
 
 ### Mercado de créditos (cómo se monetiza)
@@ -15,18 +15,18 @@
 - **Voluntary Carbon Market (VCM)**: estándares dominantes **Verra VCS** (~1.2Gt reducidas) y **Gold Standard** (~348Mt). Otros: ClimateTrade, Puro.earth (CDR).
 - **Paris Agreement Art. 6**: 6.2 (acuerdos bilaterales entre países,.corresponding adjustments) y 6.4 (mecanismo centralizado, ya emitió primeros créditos en 2026). Protocolo Art. 6.2 de Singapur/GS/Verra (nov-2025) estandariza etiquetado y retiros.
 - **CBAM (UE)**: desde 2026 los importadores declaran emisiones embebidas; solo **precios de carbono explícitos y efectivamente pagados** deducen la obligación (ETS, impuestos — no offsets voluntarios; draft rule may-2026 limitaba offsets Art.6 al 10% de emisiones embebidas).
-- **Integridad**: créditos deben ser *real, verified, additional*; el retiro (retirement) es lo que evita doble conteo. Un NFT de carbono sin retiro registrado no compensa nada.
+- **Integridad**: créditos deben ser _real, verified, additional_; el retiro (retirement) es lo que evita doble conteo. Un NFT de carbono sin retiro registrado no compensa nada.
 
 ## 2. Qué tenemos implementado (mapa real)
 
 ### Medición
 
-| Pieza | Archivo | Estado |
-|---|---|---|
-| Cálculo CO2 por telemetría | `server/routes/co2.ts` → rustBridge → `co2_tracker.rs` | Real, fail-closed (503 si sidecar cae). Persiste en `carbon_metrics`. |
-| Factores de red por región | `co2_tracker.rs` `RegionalGridIntensity` | Latam/Europe/NorthAmerica/Global con factores fijos documentados (~0.45 kg/kWh global). |
-| Carbon logging por dispositivo | `server/routes/carbon-log.ts` | JWT de dispositivo, `carbonCalculator` (factores por actividad), `carbon_logs` con `co2_grams`, eco_points, auto-emisión de certificado ESG al cruzar 1kg + anclaje L1. |
-| Savings por uso | `carbonCredits.ts::calculateCarbonSavings` | `usage_logs` real (device_id/user_id). |
+| Pieza                          | Archivo                                                | Estado                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cálculo CO2 por telemetría     | `server/routes/co2.ts` → rustBridge → `co2_tracker.rs` | Real, fail-closed (503 si sidecar cae). Persiste en `carbon_metrics`.                                                                                                   |
+| Factores de red por región     | `co2_tracker.rs` `RegionalGridIntensity`               | Latam/Europe/NorthAmerica/Global con factores fijos documentados (~0.45 kg/kWh global).                                                                                 |
+| Carbon logging por dispositivo | `server/routes/carbon-log.ts`                          | JWT de dispositivo, `carbonCalculator` (factores por actividad), `carbon_logs` con `co2_grams`, eco_points, auto-emisión de certificado ESG al cruzar 1kg + anclaje L1. |
+| Savings por uso                | `carbonCredits.ts::calculateCarbonSavings`             | `usage_logs` real (device_id/user_id).                                                                                                                                  |
 
 ### Créditos y balances
 
@@ -89,15 +89,15 @@ Verificado EN VIVO (org E2E): diesel 500L→1.34t (DEFRA), electricidad 2000kWh�
 
 ## 4. Gaps y roadmap (por prioridad de mercado)
 
-| # | Gap | Impacto | Camino |
-|---|---|---|---|
-| 1 | ~~Sin distinción Scope 1/2/3~~ → **parcial**: scope_2 instrumentado con provenance; scope 1/3 declarados gap | No se puede reportar inventario completo GHGProtocol | Conectores Scope 1 (flota/computación propia) y Scope 3 (compras, nube, desplazamientos) |
-| 2 | ~~Factores hardcodeados~~ → **resuelto**: `emission_factors` con fuente/vigencia | Claims débiles ante verificador | Actualización periódica de factores; market-based factors (RECs) para dual reporting Scope 2 |
-| 3 | **Sin verificación tercera** | `accredited:false` siempre | Partner con verificador ISO 14065 o alinear con programa de verificación propio + auditorías muestreadas |
-| 4 | **Sin retiro real por defecto** | Los offsets Eco Points no retiran créditos VCS | Integrar registry APIs (ClimateTrade/GS) con keys; mientras tanto estado `pending` honesto |
-| 5 | ~~Doble conteo potencial~~ → **resuelto (idempotencia)**: `dedup_key` opcional en `/api/carbon/log` y `/api/co2/telemetry` + índice único parcial (migración `20261123000012`). Retry del mismo evento → 200 `deduplicated:true` con el registro original, sin re-contar. Pendiente: que device-agents generen la key por evento | Misma reducción podía contar en carbon_logs y carbon_metrics | Reconciliación por evento canónico cuando los device-agents emitan `dedup_key` |
-| 6 | **CBAM readiness** | Exportadores UE pedirán evidencia | Reporte por producto con factor location+market based (ISO 14067 lite) |
-| 7 | **carbon_credentials dual-purpose** | Confusión provider/balance | Separar tabla `carbon_provider_credentials` cuando se integren providers reales |
+| #   | Gap                                                                                                                                                                                                                                                                                                                              | Impacto                                                      | Camino                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 1   | ~~Sin distinción Scope 1/2/3~~ → **parcial**: scope_2 instrumentado con provenance; scope 1/3 declarados gap                                                                                                                                                                                                                     | No se puede reportar inventario completo GHGProtocol         | Conectores Scope 1 (flota/computación propia) y Scope 3 (compras, nube, desplazamientos)                 |
+| 2   | ~~Factores hardcodeados~~ → **resuelto**: `emission_factors` con fuente/vigencia                                                                                                                                                                                                                                                 | Claims débiles ante verificador                              | Actualización periódica de factores; market-based factors (RECs) para dual reporting Scope 2             |
+| 3   | **Sin verificación tercera**                                                                                                                                                                                                                                                                                                     | `accredited:false` siempre                                   | Partner con verificador ISO 14065 o alinear con programa de verificación propio + auditorías muestreadas |
+| 4   | **Sin retiro real por defecto**                                                                                                                                                                                                                                                                                                  | Los offsets Eco Points no retiran créditos VCS               | Integrar registry APIs (ClimateTrade/GS) con keys; mientras tanto estado `pending` honesto               |
+| 5   | ~~Doble conteo potencial~~ → **resuelto (idempotencia)**: `dedup_key` opcional en `/api/carbon/log` y `/api/co2/telemetry` + índice único parcial (migración `20261123000012`). Retry del mismo evento → 200 `deduplicated:true` con el registro original, sin re-contar. Pendiente: que device-agents generen la key por evento | Misma reducción podía contar en carbon_logs y carbon_metrics | Reconciliación por evento canónico cuando los device-agents emitan `dedup_key`                           |
+| 6   | **CBAM readiness**                                                                                                                                                                                                                                                                                                               | Exportadores UE pedirán evidencia                            | Reporte por producto con factor location+market based (ISO 14067 lite)                                   |
+| 7   | **carbon_credentials dual-purpose**                                                                                                                                                                                                                                                                                              | Confusión provider/balance                                   | Separar tabla `carbon_provider_credentials` cuando se integren providers reales                          |
 
 ## 4b. Carbon API — producto vendible (cuarta iteración, 2026-11-24)
 

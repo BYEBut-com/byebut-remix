@@ -39,17 +39,17 @@ Piezas: `landing-next/src/components/avatar3d/avatarChat.ts` (helper),
 
 ## 3. Backlog priorizado
 
-| # | Feature | Impacto | Esfuerzo | Estado |
-|---|---|---|---|---|
-| 1 | Chat avatar↔LLM + TTS + jaw sync | Alto | Hecho hoy | ✅ MVP |
-| 2 | Emotes por emoción de la respuesta | Medio | Hecho hoy (keywords) | ✅ MVP |
-| 3 | Streaming token-a-token (SSE en :8092) | Alto (latencia percibida ~1s) | Medio | Pendiente |
-| 4 | Cache de respuestas por hash de prompt | Alto (preguntas repetidas → ms) | Bajo | Pendiente |
-| 5 | Templates deterministas para idle/saludos | Medio | Bajo | Parcial (ya hay frases) |
-| 6 | Memoria por usuario/vertical (Supabase) | Alto (retención) | Medio | Pendiente |
-| 7 | Avatar por segmento vía `avatarForSegment` en el rig 3D | Medio | Medio | Pendiente |
-| 8 | CasinoAvatar → rig 3D compartido (host B2B) | Alto (monetización) | Alto | Pendiente |
-| 9 | Avatar Forge: variantes por seed → minting NFT | Diferenciador | Alto | Pendiente |
+| #   | Feature                                                 | Impacto                         | Esfuerzo             | Estado                  |
+| --- | ------------------------------------------------------- | ------------------------------- | -------------------- | ----------------------- |
+| 1   | Chat avatar↔LLM + TTS + jaw sync                        | Alto                            | Hecho hoy            | ✅ MVP                  |
+| 2   | Emotes por emoción de la respuesta                      | Medio                           | Hecho hoy (keywords) | ✅ MVP                  |
+| 3   | Streaming token-a-token (SSE en :8092)                  | Alto (latencia percibida ~1s)   | Medio                | Pendiente               |
+| 4   | Cache de respuestas por hash de prompt                  | Alto (preguntas repetidas → ms) | Bajo                 | Pendiente               |
+| 5   | Templates deterministas para idle/saludos               | Medio                           | Bajo                 | Parcial (ya hay frases) |
+| 6   | Memoria por usuario/vertical (Supabase)                 | Alto (retención)                | Medio                | Pendiente               |
+| 7   | Avatar por segmento vía `avatarForSegment` en el rig 3D | Medio                           | Medio                | Pendiente               |
+| 8   | CasinoAvatar → rig 3D compartido (host B2B)             | Alto (monetización)             | Alto                 | Pendiente               |
+| 9   | Avatar Forge: variantes por seed → minting NFT          | Diferenciador                   | Alto                 | Pendiente               |
 
 ## 4. Monetización
 

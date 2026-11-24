@@ -2,9 +2,9 @@ name: Rust CI Matrix
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
@@ -15,49 +15,49 @@ jobs:
         rust-version: [1.56, 1.60, 1.64, 1.68, 1.72, 1.76]
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v3
 
-    - name: Set up Rust
-      uses: actions-rs/toolchain@v1
-      with:
-        toolchain: ${{ matrix.rust-version }}
-        override: true
+      - name: Set up Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: ${{ matrix.rust-version }}
+          override: true
 
-    - name: Build and test
-      run: cargo build --verbose && cargo test --verbose
+      - name: Build and test
+        run: cargo build --verbose && cargo test --verbose
 
-    - name: Cache Cargo
-      uses: actions/cache@v2
-      with:
-        path: ~/.cargo
-        key: ${{ runner.os }}-cargo-${{ matrix.rust-version }}-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-cargo-${{ matrix.rust-version }}-
-          ${{ runner.os }}-cargo-
+      - name: Cache Cargo
+        uses: actions/cache@v2
+        with:
+          path: ~/.cargo
+          key: ${{ runner.os }}-cargo-${{ matrix.rust-version }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.rust-version }}-
+            ${{ runner.os }}-cargo-
 
-    - name: Pyright check
-      run: |
-        pip install pyright
-        pyright .
+      - name: Pyright check
+        run: |
+          pip install pyright
+          pyright .
 
-    - name: Device agent check
-      run: |
-        cargo run --bin device-agent -- --check
+      - name: Device agent check
+        run: |
+          cargo run --bin device-agent -- --check
 
-    - name: Consolidate workflows
-      run: |
-        # Aquí se agregan los scripts para consolidar workflows
-        echo "Consolidando workflows..."
+      - name: Consolidate workflows
+        run: |
+          # Aquí se agregan los scripts para consolidar workflows
+          echo "Consolidando workflows..."
 
-    - name: Notify on success
-      if: success()
-      run: |
-        echo "CI pipeline succeeded!"
-        # Aquí se agregan los scripts para notificar sobre el éxito
+      - name: Notify on success
+        if: success()
+        run: |
+          echo "CI pipeline succeeded!"
+          # Aquí se agregan los scripts para notificar sobre el éxito
 
-    - name: Notify on failure
-      if: failure()
-      run: |
-        echo "CI pipeline failed!"
-        # Aquí se agregan los scripts para notificar sobre el fallo
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "CI pipeline failed!"
+          # Aquí se agregan los scripts para notificar sobre el fallo

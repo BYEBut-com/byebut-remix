@@ -93,3 +93,15 @@ ese primer contrato sea fácil de firmar y difícil de irse.
 
 _Play-money/B2B. No operamos casino real ni apostamos dinero real._
 _Para real-money se requiere operador licenciatario + PSP del cliente._
+
+## Addendum — CasinoHost3D (2026-11-23)
+
+El host del casino ahora tiene cuerpo 3D: `CasinoHost3D.tsx` monta el
+mismo rig procedural de Avatar3D con `CASINO_HOST_SPEC` (paleta
+vino/dorado/rojo de `avatarForge.ts`) y voz `bye-energia` (voice pack).
+Cada `CasinoHostEvent` mapea a un emote (win→happy, bigwin→excited,
+jackpot→surprised, bust→sad, spin→thinking, bonus/cashout→wave/happy)
+y habla la frase con TTS real + jaw sync por duración de audio.
+Montado en `CasinoPanel` junto al CasinoHost SVG (que se conserva).
+`CasinoHost.LLM_MODEL` migrado a tier FAST `qwen2.5:1.5b-instruct`
+(fórmulas de una línea — regla llm-routing).

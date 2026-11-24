@@ -23,6 +23,7 @@
 **Objetivo**: que sea seguro exponer el funnel familiar (registra datos de menores — superficie sensible por COPPA/GDPR-K).
 
 **Tareas**:
+
 1. `POST /payments/subscription-plan` → `requireAuth` + precio validado server-side contra `config/pricing.ts` (cerrar vector de abuso).
 2. `/api/agent` y `/api/v1/agent` → auth real en endpoints no-admin; eliminar `'dev-mode-jwt'`.
 3. Unificar `requireAdmin`: elegir `middleware/auth.ts` (app_metadata) y migrar/deprecar `adminAuth.ts`.
@@ -31,7 +32,7 @@
 6. Quitar datos fake de dashboards (`healthcare` fallback, `casino` DEMO, `esg` `/demo`) o etiquetarlos "demo" visiblemente.
 7. `INTERNAL_QUEUE_TOKEN`/`INTERNAL_BROADCAST_SECRET` sin default `'change-me'`; revisar `render.yaml` (URL Supabase expuesta).
 8. `DISABLE_RATE_LIMITING=false` en cualquier entorno expuesto.
-9. Commit de los 107 archivos pendientes; limpieza de raíz (tmp_*, videos, test_*.db).
+9. Commit de los 107 archivos pendientes; limpieza de raíz (tmp__, videos, test__.db).
 
 **Gate G0**: los 5 vectores de seguridad de la auditoría §6 verificados cerrados (test o revisión), rate limit activo en staging, demos no indexables en prod, repo commiteado limpio.
 
@@ -42,6 +43,7 @@
 **Objetivo**: una familia real puede descubrir → registrarse → hacer onboarding → pagar → ver su dashboard con datos propios. Sin datos demo en el camino.
 
 **Tareas**:
+
 1. **Unificar la landing familiar**: elegir `/families` (standalone, más completa) como canónica; `/family` redirige o se elimina. Igual auth: un solo flujo `/signup`+`/auth` (deprecar duplicados).
 2. **Onboarding que persista**: `/onboarding/family` hoy es wizard con fetch parcial — que escriba `profiles`, `family_state`, `child_profiles`, `device_rules` de verdad (las tablas ya existen post-migración 20261122).
 3. **OJO conocido**: `child_profiles` POST requiere `children` row previa y `children` está vacía — cerrar ese eslabón o migrar al schema unión ya creado.
@@ -59,6 +61,7 @@
 **Objetivo**: la familia abre la app todos los días porque el sistema le ahorra trabajo real. Sin esto no hay suscripción que retener.
 
 **Tareas**:
+
 1. **Devices reales**: enrollment + `device-rules` + `screen-time-logs` + `schedules` + `curfew` + `special-modes` ya tienen API — falta el agente de dispositivo (`device-agent` Python legacy / `rust-device-agent` existe como crate). Decidir: terminar `rust-device-agent` o scope MVP = dashboard-only con reglas declarativas.
 2. **Challenges/simulator**: `simulator/*` (challenges, habits, rewards, messages, quests, medals) ya responde 200 — conectar con datos reales de la familia y notificaciones.
 3. **Push/email digest**: resumen semanal (pantallas por hijo, pactos cumplidos, recompensas). SendGrid + notifications router existen.
@@ -75,6 +78,7 @@
 **Objetivo**: el funnel familiar cobra de forma recurrente, predecible y recuperable.
 
 **Tareas**:
+
 1. **Billing familiar robusto**: `change-cycle` hoy es 503 — implementar prorrateo real (el servicio `calculateProrating`/`changeFamilyPlanWithProrating` ya existe, solo falta encender el endpoint con verificación de cobro MP).
 2. **Dunning**: `dunningService` existe — cablear emails de retry/cancelación para preapprovals fallidos.
 3. **Planes**: FREE (1 hijo, features base) → FAMILY (multi-hijo) → FAMILY PRO (devices ilimitados, reports). Precios de `FAMILY_PRICING_MULTI` ya son SSOT — validar contra mercado.
@@ -91,6 +95,7 @@
 **Objetivo**: el wedge sobrevive contacto con usuarios reales y tráfico real.
 
 **Tareas**:
+
 1. **Deploy decidido**: UNA plataforma (la que ya corre Railway+Vercel según staging env), borrar los ~25 workflows rotos/solapados, `ci.yml` arreglado (puerto 3002, artefacto Next no `dist/`, deploy steps reales o eliminados).
 2. **Docker compose arreglado** o eliminado (Dockerfile.backend inexistente).
 3. **CI verde real**: lint+typecheck+tests+build en cada PR; `audit:wiring` y `env:audit` en CI (hoy son manuales).

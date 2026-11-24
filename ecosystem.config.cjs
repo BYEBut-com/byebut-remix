@@ -1,0 +1,186 @@
+// PM2 ecosystem — servicios ByeBut que deben sobrevivir al cierre de sesión.
+// Uso:
+//   pm2 start ecosystem.config.cjs
+//   pm2 save                       # guardar lista para resurrect
+//   pm2-startup install && pm2 save # auto-arranque en login de Windows
+// Logs: logs/pm2-<name>.log
+
+const path = require('path');
+const fs = require('fs');
+const ROOT = __dirname;
+
+// Lee una var del .env raíz sin exponerla en logs.
+function envFromFile(key) {
+  try {
+    const env = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+    const line = env.split(/\r?\n/).find((l) => l.startsWith(key + '='));
+    return line ? line.slice(key.length + 1).trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const SIDECAR_API_KEY = envFromFile('SIDECAR_API_KEY');
+
+const base = {
+  autorestart: true,
+  max_restarts: 10,
+  restart_delay: 3000,
+  exp_backoff_restart_delay: 500,
+  merge_logs: true,
+};
+
+const logs = (name) => ({
+  out_file: path.join(ROOT, 'logs', `pm2-${name}.out.log`),
+  error_file: path.join(ROOT, 'logs', `pm2-${name}.err.log`),
+});
+
+module.exports = {
+  apps: [
+    {
+      name: 'byebut-landing',
+      cwd: path.join(ROOT, 'landing-next'),
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3000',
+      interpreter: 'none',
+      env: {
+        NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
+        NODE_ENV: 'development',
+      },
+      ...base,
+      ...logs('landing'),
+    },
+    {
+      name: 'byebut-api',
+      cwd: ROOT,
+      // script=node.exe (binario) en vez de .js: pm2 lo spawnea como exe con
+      // windowsHide → sin ventana negra. Como .js usaba fork() y mostraba consola.
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      // node + loader tsx directo = UN solo proceso (sin el hijo que spawnea
+      // `tsx` cli) → pm2 lo oculta con windowsHide y no hay ventana negra.
+      args: '--require ./node_modules/tsx/dist/preflight.cjs --import file:///C:/Users/byebu/Desktop/ByeBut%20Remix/node_modules/tsx/dist/loader.mjs server/index.ts',
+      interpreter: 'none',
+      env: {
+        // dotenv no pisa vars ya presentes en el entorno del daemon PM2 —
+        // inyectar explícito garantiza que el server use las keys de .env.
+        ...(envFromFile('SUPABASE_URL') ? { SUPABASE_URL: envFromFile('SUPABASE_URL') } : {}),
+        ...(envFromFile('SUPABASE_SERVICE_ROLE_KEY')
+          ? { SUPABASE_SERVICE_ROLE_KEY: envFromFile('SUPABASE_SERVICE_ROLE_KEY') }
+          : {}),
+        ...(envFromFile('SUPABASE_ANON_KEY')
+          ? { SUPABASE_ANON_KEY: envFromFile('SUPABASE_ANON_KEY') }
+          : {}),
+        ...(envFromFile('NEXT_PUBLIC_SUPABASE_URL')
+          ? { NEXT_PUBLIC_SUPABASE_URL: envFromFile('NEXT_PUBLIC_SUPABASE_URL') }
+          : {}),
+        ...(envFromFile('NEXT_PUBLIC_SUPABASE_ANON_KEY')
+          ? { NEXT_PUBLIC_SUPABASE_ANON_KEY: envFromFile('NEXT_PUBLIC_SUPABASE_ANON_KEY') }
+          : {}),
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('api'),
+    },
+    {
+      name: 'byebut-sidecar-l1',
+      cwd: path.join(ROOT, 'rust-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'byebut-sidecar.exe'),
+      env: { RUST_LOG: 'info' },
+      ...base,
+      ...logs('sidecar-l1'),
+    },
+    {
+      name: 'byebut-prediction-sidecar',
+      cwd: path.join(ROOT, 'rust-prediction-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-prediction-sidecar.exe'),
+      env: { HOST: '127.0.0.1', RUST_LOG: 'info' },
+      ...base,
+      ...logs('prediction'),
+    },
+    {
+      name: 'byebut-media-sidecar',
+      cwd: path.join(ROOT, 'rust-media-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-media-sidecar.exe'),
+      env: {
+        RUST_MEDIA_SIDECAR_HOST: '127.0.0.1',
+        RUST_MEDIA_SIDECAR_PORT: '8083',
+        RUST_LOG: 'info',
+      },
+      ...base,
+      ...logs('media'),
+    },
+    {
+      name: 'byebut-autonomous-sidecar',
+      cwd: path.join(ROOT, 'rust-autonomous-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-autonomous-sidecar.exe'),
+      env: {
+        HOST: '127.0.0.1',
+        RUST_LOG: 'info',
+        BATTERY_VERIFIER_INTERVAL_SECS: '600',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('autonomous'),
+    },
+    {
+      name: 'byebut-ws-server',
+      cwd: path.join(ROOT, 'rust-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'ws-server.exe'),
+      env: {
+        WS_HOST: '127.0.0.1',
+        WS_PORT: '8085',
+        RUST_LOG: 'info',
+      },
+      ...base,
+      ...logs('ws-server'),
+    },
+    {
+      name: 'byebut-llm-sidecar',
+      // cwd=ROOT a propósito: su DB viva es ./llm_sidecar.db (1.3MB,_usage/api keys).
+      // Si se corre desde rust-llm-sidecar crearía una DB vacía nueva.
+      cwd: ROOT,
+      script: path.join(ROOT, 'target', 'debug', 'rust-llm-sidecar.exe'),
+      env: {
+        BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
+        BYEBUT_LLM_SIDECAR_PORT: '8092',
+        RUST_LOG: 'info',
+      },
+      ...base,
+      ...logs('llm'),
+    },
+    {
+      name: 'byebut-sidecar-core',
+      cwd: path.join(ROOT, 'rust-sidecar-core'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-sidecar-core.exe'),
+      env: {
+        HOST: '127.0.0.1',
+        RUST_SIDECAR_CORE_PORT: '8091',
+        RUST_MEDIA_SIDECAR_URL: 'http://127.0.0.1:8083',
+        RUST_LOG: 'info',
+      },
+      ...base,
+      ...logs('sidecar-core'),
+    },
+    {
+      name: 'byebut-game-dev-sidecar',
+      cwd: path.join(ROOT, 'rust-game-dev-sidecar'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-game-dev-sidecar.exe'),
+      env: {
+        GAME_DEV_SIDECAR_HOST: '127.0.0.1',
+        GAME_DEV_SIDECAR_PORT: '8090',
+        RUST_LOG: 'info',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('game-dev'),
+    },
+    {
+      name: 'byebut-dev-gateway',
+      cwd: path.join(ROOT, 'rust-dev-core-gateway'),
+      script: path.join(ROOT, 'target', 'debug', 'rust-dev-core-gateway.exe'),
+      env: { GATEWAY_PORT: '4040', RUST_LOG: 'info' },
+      ...base,
+      ...logs('dev-gateway'),
+    },
+  ],
+};
