@@ -515,7 +515,19 @@ async fn health_sweep() -> Value {
     let mut services = Vec::new();
     for (name, port, _, _) in SERVICES {
         let ok = health_ok(*port).await;
-        services.push(json!({ "service": name, "port": port, "healthy": ok }));
+        // Power governor: asleep NO es falla — es estado energético.
+        // Se reporta aparte para que el consumidor no dispare restart
+        // sobre un servicio dormido intencionalmente.
+        let power_state = crate::power::state_of(name)
+            .map(|s| s.as_str().to_string());
+        let asleep = power_state.as_deref() == Some("asleep");
+        services.push(json!({
+            "service": name,
+            "port": port,
+            "healthy": ok,
+            "power_state": power_state,
+            "asleep": asleep,
+        }));
     }
     json!({
         "action": "health_sweep",
@@ -608,23 +620,47 @@ async fn restart_execute(
         });
     };
 
-    // Matar PID que escucha el puerto (si hay).
-    let killed_pid = pid_listening(port);
-    let kill_ok = match killed_pid {
-        Some(pid) => kill_pid(pid),
-        None => true, // nadie escuchando — spawn directo
-    };
-    if !kill_ok {
-        release_lease(&lease);
-        return json!({
-            "action": action,
-            "target": name,
-            "result": "kill_failed",
-            "pid": killed_pid,
-        });
+    // Ownership del lifecycle: los servicios gobernados por PM2 (todos
+    // los de SERVICES tienen pm2_app) se reinician vía `pm2 restart` —
+    // PM2 es el único dueño del proceso. Kill+spawn binario suelto
+    // duplicaría el servicio (pm2 autorestart lo revive igual) y
+    // rompería el sleep/wake del power governor.
+    let pm2_managed = crate::power::is_pm2_managed(name);
+
+    // Matar PID que escucha el puerto (si hay) — solo unmanaged.
+    let mut killed_pid = None;
+    if pm2_managed {
+        // rebuild necesita el .exe libre en Windows → stop antes del build.
+        if build_crate.is_some() {
+            if let Err(e) = crate::power::pm2_stop(name).await {
+                release_lease(&lease);
+                return json!({
+                    "action": action,
+                    "target": name,
+                    "result": "pm2_stop_failed",
+                    "error": e,
+                });
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    } else {
+        killed_pid = pid_listening(port);
+        let kill_ok = match killed_pid {
+            Some(pid) => kill_pid(pid),
+            None => true, // nadie escuchando — spawn directo
+        };
+        if !kill_ok {
+            release_lease(&lease);
+            return json!({
+                "action": action,
+                "target": name,
+                "result": "kill_failed",
+                "pid": killed_pid,
+            });
+        }
+        // Dar unos segundos al puerto para liberarse.
+        tokio::time::sleep(Duration::from_secs(2)).await;
     }
-    // Dar unos segundos al puerto para liberarse.
-    tokio::time::sleep(Duration::from_secs(2)).await;
 
     // Build opcional (rebuild_sidecar): con el proceso muerto el .exe
     // se puede reemplazar. Si falla, se intenta levantar el binario
@@ -640,19 +676,40 @@ async fn restart_execute(
     }
     let build_failed = build.get("status").and_then(|s| s.as_str()) == Some("failed");
 
-    // Relanzar binario con su env.
-    let spawn = spawn_service(name, port_env, port, binary);
-    let new_pid = match spawn {
-        Ok(pid) => pid,
-        Err(e) => {
-            release_lease(&lease);
-            return json!({
-                "action": action,
-                "target": name,
-                "result": "spawn_failed",
-                "error": e.to_string(),
-                "killed_pid": killed_pid,
-            });
+    // Relanzar: PM2 (restart si no hubo build, start si el build dejó
+    // el servicio detenido) o spawn binario para unmanaged.
+    let new_pid = if pm2_managed {
+        let res = if build_crate.is_some() {
+            crate::power::pm2_start(name).await
+        } else {
+            crate::power::pm2_restart(name).await
+        };
+        match res {
+            Ok(_) => 0, // pid gestionado por PM2 — no aplica
+            Err(e) => {
+                release_lease(&lease);
+                return json!({
+                    "action": action,
+                    "target": name,
+                    "result": "pm2_restart_failed",
+                    "error": e,
+                    "killed_pid": killed_pid,
+                });
+            }
+        }
+    } else {
+        match spawn_service(name, port_env, port, binary) {
+            Ok(pid) => pid,
+            Err(e) => {
+                release_lease(&lease);
+                return json!({
+                    "action": action,
+                    "target": name,
+                    "result": "spawn_failed",
+                    "error": e.to_string(),
+                    "killed_pid": killed_pid,
+                });
+            }
         }
     };
 

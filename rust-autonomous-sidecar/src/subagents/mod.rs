@@ -1497,10 +1497,32 @@ impl SubagentOrchestrator {
             );
         }
 
-        // 4. Ejecutar agente
+        // 4. Ejecutar agente — con wall_budget del energy packet:
+        // el orchestrator corta al agente que excede su presupuesto de
+        // wall-clock (default por write_scope, overrides en
+        // agent_contracts::ENERGY_BUDGETS, global en
+        // BYEBUT_AGENT_WALL_BUDGET_MS). Sin contrato → sin timeout.
         let agent_start = std::time::Instant::now();
         let result = if let Some(agent) = self.agents.get(&agent_name) {
-            agent.execute(task).await
+            match crate::agent_contracts::wall_budget_ms(&agent_name) {
+                Some(budget_ms) => {
+                    match tokio::time::timeout(
+                        std::time::Duration::from_millis(budget_ms),
+                        agent.execute(task),
+                    )
+                    .await
+                    {
+                        Ok(r) => r,
+                        Err(_) => SubagentResult::failure(
+                            task.task_id.clone(),
+                            agent_name.clone(),
+                            format!("wall_budget exceeded: {}ms", budget_ms),
+                            start.elapsed().as_millis() as u64,
+                        ),
+                    }
+                }
+                None => agent.execute(task).await,
+            }
         } else {
             SubagentResult::failure(
                 task.task_id.clone(),

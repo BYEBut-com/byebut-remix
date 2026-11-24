@@ -761,6 +761,7 @@ fn contract_fields_for(agent_name: &str) -> serde_json::Value {
             "outputs": c.outputs,
             "limits": c.limits,
             "write_scope": c.write_scope,
+            "wall_budget_ms": rust_autonomous_sidecar::agent_contracts::wall_budget_ms(agent_name),
             "fallback": c.fallback,
             "references": c.references,
         }))
@@ -905,14 +906,62 @@ static SMOKE_LAST_RUN_TS: AtomicI64 = AtomicI64::new(0);
 
 /// Corre todas las SMOKE_PROBES en paralelo y devuelve el reporte JSON
 /// ({total, passed, failed, results[], wall_ms}). Lo usan el endpoint
+/// Puertos gobernados que cada agente `delegates_http` necesita vivo
+/// para su sonda. Agentes sin mapeo (ObservabilityAgent → Alertmanager
+/// :9093, WiringAuditAgent → Express :3002) no se skipean: esos
+/// servicios no son dormibles por diseño.
+fn delegate_probe_ports(agent: &str) -> &'static [u16] {
+    match agent {
+        "CasinoGameAgent" => &[8090],
+        "ContextBrokerAgent" | "DocumentationAgent" | "PredictionsAgent" | "WebSearchAgent" => {
+            &[8087]
+        }
+        "FusionDelegateAgent" => &[8092],
+        _ => &[],
+    }
+}
+
 /// POST /smoke y el scheduler periódico.
 async fn run_smoke_report() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES;
     const SMOKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(50);
     let started = std::time::Instant::now();
 
+    // Sondas skip-asleep: si el Power Governor tiene dormido el sidecar
+    // que la sonda necesita, la sonda reporta `skipped_asleep` (ok=true —
+    // asleep es un estado válido, no una falla) en vez de despertarlo.
+    // Un probe no es demanda real: si lo dejáramos, el smoke de 15min
+    // mantendría despiertos a todos los delegates para siempre.
+    let asleep_ports: std::collections::HashSet<u16> = {
+        let status = rust_autonomous_sidecar::power::status_json(false).await;
+        status
+            .get("services")
+            .and_then(|s| s.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter(|s| s.get("state").and_then(|v| v.as_str()) == Some("asleep"))
+                    .filter_map(|s| s.get("port").and_then(|p| p.as_u64()).map(|p| p as u16))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+
+    let mut results = Vec::new();
     let mut set = tokio::task::JoinSet::new();
     for probe in SMOKE_PROBES {
+        let needs = delegate_probe_ports(probe.agent);
+        if !needs.is_empty() && needs.iter().any(|p| asleep_ports.contains(p)) {
+            results.push(serde_json::json!({
+                "agent": probe.agent,
+                "task_type": probe.task_type,
+                "ok": true,
+                "skipped_asleep": true,
+                "wall_ms": 0,
+                "error": null,
+                "result_preview": null,
+            }));
+            continue;
+        }
         let agent = probe.agent.to_string();
         let task_type = probe.task_type.to_string();
         let params_json = probe.parameters.to_string();
@@ -969,7 +1018,6 @@ async fn run_smoke_report() -> serde_json::Value {
         });
     }
 
-    let mut results = Vec::new();
     while let Some(joined) = set.join_next().await {
         match joined {
             Ok(v) => results.push(v),
@@ -986,10 +1034,16 @@ async fn run_smoke_report() -> serde_json::Value {
         .filter(|r| r["ok"].as_bool() == Some(true))
         .count();
 
+    let skipped_asleep = results
+        .iter()
+        .filter(|r| r["skipped_asleep"].as_bool() == Some(true))
+        .count();
+
     serde_json::json!({
         "total": results.len(),
         "passed": passed,
         "failed": results.len() - passed,
+        "skipped_asleep": skipped_asleep,
         "wall_ms": started.elapsed().as_millis() as u64,
         "results": results,
         "timestamp": chrono::Utc::now().to_rfc3339(),
@@ -1076,6 +1130,50 @@ fn publish_smoke_report(report: &serde_json::Value) {
             report["failed"], failed_agents
         );
     }
+}
+
+/// Evento `power.wake` → smoke debounced: cuando el governor despierta
+/// un sidecar, la demanda real ya está llegando; correr las sondas
+/// ~15s después verifica que el path delegate funciona de punta a
+/// punta (no solo /health). Debounce: wakes en ráfaga colapsan en una
+/// corrida y mínimo 120s entre corridas. `BYEBUT_POWER_WAKE_SMOKE=0`
+/// lo desactiva.
+fn spawn_power_wake_probe_trigger() {
+    if env::var("BYEBUT_POWER_WAKE_SMOKE").map(|v| v == "0").unwrap_or(false) {
+        tracing::info!("power.wake → smoke trigger: desactivado (BYEBUT_POWER_WAKE_SMOKE=0)");
+        return;
+    }
+    let hub = rust_autonomous_sidecar::event_hub::init().hub.clone();
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<()>(8);
+    hub.subscribe(
+        "power.wake",
+        std::sync::Arc::new(move |_ev: &rust_shared_modules::events::AgentEvent| {
+            let _ = tx.try_send(());
+        }),
+    );
+    tokio::spawn(async move {
+        let mut last_run: Option<std::time::Instant> = None;
+        while rx.recv().await.is_some() {
+            while rx.try_recv().is_ok() {} // drain: ráfaga → una sola corrida
+            tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+            if last_run
+                .map(|t| t.elapsed() < std::time::Duration::from_secs(120))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            last_run = Some(std::time::Instant::now());
+            let report = run_smoke_report().await;
+            publish_smoke_report(&report);
+            tracing::info!(
+                "smoke post-wake: {}/{} OK, {} skipped_asleep",
+                report["passed"].as_u64().unwrap_or(0),
+                report["total"].as_u64().unwrap_or(0),
+                report["skipped_asleep"].as_u64().unwrap_or(0),
+            );
+        }
+    });
+    tracing::info!("power.wake → smoke trigger: ON (delay 15s, debounce 120s)");
 }
 
 /// Scheduler del smoke runner: corre `run_smoke_report` cada
@@ -1348,6 +1446,210 @@ async fn maintenance_last() -> HttpResponse {
             "error": "no maintenance report yet — POST /api/v1/subagents/maintenance/sweep o esperar al scheduler"
         })),
     }
+}
+
+// ─── Power Governor endpoints (2026-11-24) ─────────────────────────────
+//
+// `/power/status`      — tabla de servicios + modo + métricas (?probe=1
+//                        agrega health check real por servicio).
+// `/power/touch`       — registra actividad (lo llaman proxies/agentes).
+// `/power/ensure`      — wake-on-demand idempotente (~1ms en caliente).
+// `/power/sleep`       — sleep manual, gated por repair_policy
+//                        (PowerGovernor/sleep_service → process_control).
+
+#[derive(Deserialize)]
+struct PowerServiceBody {
+    service: String,
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    approval_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PowerStatusQuery {
+    probe: Option<String>,
+}
+
+async fn power_status(query: web::Query<PowerStatusQuery>) -> HttpResponse {
+    let probe = query
+        .probe
+        .as_deref()
+        .map(|v| matches!(v, "1" | "true" | "yes"))
+        .unwrap_or(false);
+    HttpResponse::Ok()
+        .json(rust_autonomous_sidecar::power::status_json(probe).await)
+}
+
+async fn power_touch(body: web::Json<PowerServiceBody>) -> HttpResponse {
+    let ok = rust_autonomous_sidecar::power::touch(&body.service);
+    if ok {
+        HttpResponse::Ok().json(serde_json::json!({ "ok": true }))
+    } else {
+        HttpResponse::BadRequest().json(serde_json::json!({
+            "ok": false,
+            "error": "unknown_service",
+            "service": body.service,
+        }))
+    }
+}
+
+async fn power_ensure(body: web::Json<PowerServiceBody>) -> HttpResponse {
+    let result = rust_autonomous_sidecar::power::ensure(&body.service).await;
+    let status = if result["ok"].as_bool() == Some(true) {
+        actix_web::http::StatusCode::OK
+    } else {
+        actix_web::http::StatusCode::SERVICE_UNAVAILABLE
+    };
+    HttpResponse::build(status).json(result)
+}
+
+async fn power_sleep(body: web::Json<PowerServiceBody>) -> HttpResponse {
+    let reason = body
+        .reason
+        .clone()
+        .unwrap_or_else(|| "manual".to_string());
+    // Capability gate: dormir un servicio es process_control —
+    // aprobación humana por defecto (bypass dev: BYEBUT_REPAIR_REQUIRE_APPROVAL=off).
+    let mut params = serde_json::json!({
+        "action": "sleep_service",
+        "service": body.service,
+        "reason": reason,
+    });
+    if let Some(aid) = &body.approval_id {
+        params["approval_id"] = serde_json::json!(aid);
+    }
+    match rust_autonomous_sidecar::repair_policy::gate(
+        "PowerGovernor",
+        "sleep_service",
+        &params,
+        None,
+    ) {
+        rust_autonomous_sidecar::repair_policy::GateOutcome::Allow => {
+            let result = rust_autonomous_sidecar::power::sleep_now(&body.service, &reason).await;
+            let status = if result["ok"].as_bool() == Some(true) {
+                actix_web::http::StatusCode::OK
+            } else {
+                actix_web::http::StatusCode::BAD_REQUEST
+            };
+            HttpResponse::build(status).json(result)
+        }
+        rust_autonomous_sidecar::repair_policy::GateOutcome::Pending { approval_id } => {
+            HttpResponse::Accepted().json(serde_json::json!({
+                "status": "pending_approval",
+                "approval_id": approval_id,
+                "hint": "POST /api/v1/subagents/repair-approvals/{id}/decision {\"decision\":\"approve\"} y reintentar con approval_id",
+            }))
+        }
+        rust_autonomous_sidecar::repair_policy::GateOutcome::Denied { reason } => {
+            HttpResponse::Forbidden().json(serde_json::json!({
+                "status": "denied",
+                "reason": reason,
+            }))
+        }
+    }
+}
+
+/// GET /api/v1/subagents/verdict — la sonda del verificador determinista:
+/// agrega smoke + maintenance + power + approvals pendientes en UN
+/// veredicto green|yellow|red. Distingue `asleep` de `down` — un
+/// servicio dormido NO es una falla.
+async fn subagents_verdict() -> HttpResponse {
+    let smoke = {
+        let guard = last_smoke_store().read().unwrap_or_else(|e| e.into_inner());
+        guard.clone()
+    };
+    let maintenance = {
+        let guard = last_maintenance_store()
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+        guard.clone()
+    };
+    let power = rust_autonomous_sidecar::power::status_json(false).await;
+    let pending_approvals = rust_autonomous_sidecar::repair_policy::list(Some("pending"))
+        .get("pending")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+
+    let mut reasons: Vec<String> = Vec::new();
+    let mut verdict = "green";
+
+    // Smoke: failed>0 → red; sin reporte → yellow (nunca corrió).
+    if let Some(s) = &smoke {
+        let failed = s["failed"].as_u64().unwrap_or(0);
+        let passed = s["passed"].as_u64().unwrap_or(0);
+        if failed > 0 {
+            verdict = "red";
+            reasons.push(format!("smoke: {} sondas fallaron", failed));
+        } else if passed == 0 {
+            verdict = "yellow";
+            reasons.push("smoke: 0 sondas pasaron".to_string());
+        }
+    } else {
+        if verdict == "green" {
+            verdict = "yellow";
+        }
+        reasons.push("smoke: nunca corrió".to_string());
+    }
+
+    // Maintenance: solo cuenta si hay reporte y falló algo.
+    if let Some(m) = &maintenance {
+        let failed = m["failed"].as_u64().unwrap_or(0);
+        if failed > 0 {
+            if verdict == "green" {
+                verdict = "yellow";
+            }
+            reasons.push(format!("maintenance: {} agentes fallaron", failed));
+        }
+    }
+
+    // Power: waking = yellow; asleep se reporta pero NO es falla.
+    let asleep: Vec<String> = power["services"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter(|s| s["state"].as_str() == Some("asleep"))
+                .filter_map(|s| s["service"].as_str().map(|x| x.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let waking: Vec<String> = power["services"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter(|s| s["state"].as_str() == Some("waking"))
+                .filter_map(|s| s["service"].as_str().map(|x| x.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if !waking.is_empty() && verdict == "green" {
+        verdict = "yellow";
+        reasons.push(format!("power: {} servicios despertando", waking.len()));
+    }
+    if !asleep.is_empty() {
+        reasons.push(format!("power: {} servicios dormidos (no es falla)", asleep.len()));
+    }
+
+    if pending_approvals > 0 && verdict == "green" {
+        verdict = "yellow";
+        reasons.push(format!("{} aprobaciones pendientes", pending_approvals));
+    }
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "verdict": verdict,
+        "reasons": reasons,
+        "asleep": asleep,
+        "waking": waking,
+        "pending_approvals": pending_approvals,
+        "smoke": smoke.map(|s| serde_json::json!({
+            "passed": s["passed"], "failed": s["failed"], "total": s["total"],
+        })),
+        "maintenance": maintenance.map(|m| serde_json::json!({
+            "passed": m["passed"], "failed": m["failed"], "total": m["total"],
+        })),
+        "power_mode": power["mode"],
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
 }
 
 /// Persiste el último reporte y publica `maintenance.completed` al event bus.
@@ -3099,6 +3401,9 @@ async fn main() -> std::io::Result<()> {
     // Smoke runner periódico: wiring agente→sidecar cada
     // BYEBUT_SMOKE_INTERVAL_SECS (default 15min) → evento smoke.completed.
     spawn_smoke_scheduler();
+    // power.wake → smoke debounced (verificación post-wake del path
+    // delegate completo, no solo /health).
+    spawn_power_wake_probe_trigger();
     spawn_rag_eval_scheduler();
     // BYEBUT_MAINTENANCE_INTERVAL_SECS (default 0=off) → maintenance.completed.
     spawn_maintenance_scheduler();
@@ -3109,6 +3414,9 @@ async fn main() -> std::io::Result<()> {
     // evento uptime.check al bus.
     rust_autonomous_sidecar::subagents::uptime_sentry_agent::spawn_uptime_scheduler();
     rust_autonomous_sidecar::calibration_monitor::spawn();
+    // Power Governor: sleep/wake por demanda (BYEBUT_POWER_MODE
+    // off|monitor|on, default monitor — observe-only hasta calibrar).
+    rust_autonomous_sidecar::power::spawn_governor();
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
     rust_autonomous_sidecar::event_hub::init();
@@ -3206,6 +3514,12 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/maintenance/last",
                 web::get().to(maintenance_last),
             )
+            // Power Governor — sleep/wake por demanda (2026-11-24)
+            .route("/api/v1/power/status", web::get().to(power_status))
+            .route("/api/v1/power/touch", web::post().to(power_touch))
+            .route("/api/v1/power/ensure", web::post().to(power_ensure))
+            .route("/api/v1/power/sleep", web::post().to(power_sleep))
+            .route("/api/v1/subagents/verdict", web::get().to(subagents_verdict))
             // Architecture Patterns API (system_architecture, wired 2026-11-18)
             .route(
                 "/api/v1/architecture/patterns",

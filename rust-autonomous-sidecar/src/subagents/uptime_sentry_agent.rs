@@ -191,11 +191,32 @@ async fn store_last_hash(redis_url: &str, hash: &str) {
         .await;
 }
 
+/// Check sintético para un servicio dormido por el Power Governor:
+/// status `asleep`, sin probe de red. Se firma y encadena igual que
+/// cualquier otro check — la cadena de proof no se rompe.
+async fn asleep_check(name: &str) -> Value {
+    json!({
+        "service_name": name,
+        "status": "asleep",
+        "latency_ms": Value::Null,
+        "http_status": Value::Null,
+        "error": Value::Null,
+    })
+}
+
 /// Sweep completo: probea todos los servicios en paralelo.
+/// Servicios `asleep` (Power Governor) se reportan como tales SIN
+/// probe de red — dormir no es una falla y no debe despertar a nadie.
 pub async fn sweep() -> Vec<Value> {
-    let mut futs = Vec::new();
+    let mut futs: Vec<
+        std::pin::Pin<Box<dyn std::future::Future<Output = Value> + Send>>,
+    > = Vec::new();
     for (name, port, path) in SERVICES {
-        futs.push(probe_service(name, *port, path));
+        if crate::power::is_asleep(name) {
+            futs.push(Box::pin(asleep_check(name)));
+        } else {
+            futs.push(Box::pin(probe_service(name, *port, path)));
+        }
     }
     futures_util::future::join_all(futs).await
 }
@@ -304,6 +325,7 @@ async fn publish_sweep_event(checks: &[Value]) {
     }
     let up = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("up")).count();
     let down = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("down")).count();
+    let asleep = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("asleep")).count();
     let mut ev = rust_shared_modules::events::AgentEvent::new("uptime.check", "uptime-sentry");
     ev.task_type = Some("uptime_sentry".to_string());
     ev.repo = Some(rust_shared_modules::learning::repo_tag());
@@ -311,7 +333,8 @@ async fn publish_sweep_event(checks: &[Value]) {
         "services_total": checks.len(),
         "up": up,
         "down": down,
-        "degraded": checks.len() - up - down,
+        "asleep": asleep,
+        "degraded": checks.len() - up - down - asleep,
     });
     let _ = tokio::time::timeout(
         Duration::from_secs(5),

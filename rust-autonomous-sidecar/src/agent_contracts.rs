@@ -692,6 +692,77 @@ pub fn smoke_probe_for(agent: &str) -> Option<&'static SmokeProbe> {
     SMOKE_PROBES.iter().find(|p| p.agent == agent)
 }
 
+// ─── Energy packet ─────────────────────────────────────────────────────
+//
+// Presupuesto de "energía" por ejecución: wall-clock máximo que el
+// orchestrator le da a un agente antes de cortarlo con timeout. Es el
+// packet que convierte al enjambre en un organismo con recursos
+// asignables — un agente LLM no puede comerse el slot de los demás.
+//
+// Reglas:
+// - `ENERGY_BUDGETS` pisa al default por `write_scope` (agentes con
+//   contratos conocidos y costos medidos).
+// - `BYEBUT_AGENT_WALL_BUDGET_MS` pisa TODO (kill-switch operativo,
+//   p.ej. forzar 0 = sin budgets durante incidentes — NO recomendado).
+// - El timeout dropea el future: agentes con writes parciales pueden
+//   quedar a mitad — por eso los defaults son generosos y los
+//   overrides solo bajan donde hay evidencia de holgura.
+//
+// `artifact_write`: los artefactos de infraestructura (battery records,
+// eventos del bus, reportes en .agents/data, snapshots de docs) son
+// ESCRITURAS AUTO-APROBADAS para todos los agentes — los hooks los
+// hacen fuera del write_scope del agente y el capability gate solo
+// frena `workspace_write`/`service_control`. Un scope `artifact_write`
+// futuro pasaría el gate igual que `read_only` (no está en el match).
+
+/// Override por agente (ms de wall-clock).
+pub struct EnergyBudget {
+    pub agent: &'static str,
+    pub wall_budget_ms: u64,
+}
+
+/// Defaults por write_scope cuando no hay override. Calibrados contra
+/// los timeouts internos reales de los agentes (research 180s, LLM
+/// CPU ~minutos, tests con runners).
+fn scope_default_wall_ms(scope: &str) -> u64 {
+    match scope {
+        "read_only" => 120_000,
+        "service_control" => 60_000,
+        "workspace_write" => 180_000,
+        "delegates_http" => 300_000,
+        "llm_generate" => 600_000,
+        _ => 180_000,
+    }
+}
+
+/// Overrides con evidencia: agentes cuyo costo real medido difiere del
+/// default de su scope.
+pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
+    // FusionDelegateAgent: turnos LLM main↔sidekick, timeout interno 600s.
+    EnergyBudget { agent: "FusionDelegateAgent", wall_budget_ms: 620_000 },
+    // PanelRagAgent ×5: modo LLM con dataset canónico + Ollama CPU.
+    EnergyBudget { agent: "PanelRagAgent", wall_budget_ms: 600_000 },
+    // DocumentationAgent/WebSearchAgent: research/query hasta 19
+    // providers en paralelo, timeout param default 180s + margen.
+    EnergyBudget { agent: "DocumentationAgent", wall_budget_ms: 300_000 },
+    EnergyBudget { agent: "WebSearchAgent", wall_budget_ms: 300_000 },
+    EnergyBudget { agent: "ContextBrokerAgent", wall_budget_ms: 300_000 },
+];
+
+/// Wall-clock budget efectivo para un agente (ms). None = sin budget
+/// (agente sin contrato y sin default — no debería pasar).
+pub fn wall_budget_ms(agent: &str) -> Option<u64> {
+    if let Ok(v) = std::env::var("BYEBUT_AGENT_WALL_BUDGET_MS") {
+        if let Ok(ms) = v.trim().parse::<u64>() {
+            return Some(ms);
+        }
+    }
+    if let Some(b) = ENERGY_BUDGETS.iter().find(|b| b.agent == agent) {
+        return Some(b.wall_budget_ms);
+    }
+    contract_for(agent).map(|c| scope_default_wall_ms(c.write_scope))
+}
+
 /// Sondas de mantenimiento — una por agente subutilizado (0 exec en el
 /// último swarm calibration). Tasks read_only/análisis: NUNCA write_scope
 /// (workspace_write/service_control) ni runners pesados de browser/load.

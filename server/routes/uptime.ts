@@ -15,13 +15,16 @@
 
 import { Router, Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { resolveInternalToken } from '../middleware/internalToken.js';
 import { logger } from '../services/logger.js';
 
 const router = Router();
 
 interface UptimeCheck {
   service_name: string;
-  status: 'up' | 'down' | 'degraded';
+  // 'asleep' = servicio dormido por el Power Governor — no es falla
+  // y queda fuera del denominador de uptime_pct.
+  status: 'up' | 'down' | 'degraded' | 'asleep';
   latency_ms?: number | null;
   http_status?: number | null;
   error?: string | null;
@@ -34,7 +37,11 @@ interface UptimeCheck {
 
 function internalAuth(req: Request, res: Response): boolean {
   const token = req.headers['x-internal-token'];
-  const expected = process.env.INTERNAL_QUEUE_TOKEN || 'change-me';
+  const expected = resolveInternalToken();
+  if (!expected) {
+    res.status(503).json({ error: 'Internal token not configured' });
+    return false;
+  }
   if (token !== expected) {
     res.status(403).json({ error: 'Forbidden' });
     return false;
@@ -54,7 +61,9 @@ router.post('/internal/uptime/checks', async (req: Request, res: Response) => {
   const rows = checks
     .filter(
       (c): c is UptimeCheck =>
-        c && typeof c.service_name === 'string' && ['up', 'down', 'degraded'].includes(c.status)
+        c &&
+        typeof c.service_name === 'string' &&
+        ['up', 'down', 'degraded', 'asleep'].includes(c.status)
     )
     .map((c) => ({
       service_name: c.service_name.slice(0, 100),
@@ -82,16 +91,14 @@ router.post('/internal/uptime/checks', async (req: Request, res: Response) => {
   // La pubkey viaja una vez por batch (sobre del POST), no por check.
   const pubkey = req.body?.public_key;
   if (typeof pubkey === 'string' && /^[0-9a-f]{64}$/i.test(pubkey)) {
-    const { error: metaErr } = await supabaseAdmin
-      .from('uptime_proof_meta')
-      .upsert(
-        {
-          key: 'signing_public_key',
-          value: pubkey.toLowerCase(),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'key' }
-      );
+    const { error: metaErr } = await supabaseAdmin.from('uptime_proof_meta').upsert(
+      {
+        key: 'signing_public_key',
+        value: pubkey.toLowerCase(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
     if (metaErr) logger.warn('[Uptime] pubkey meta upsert failed', { error: metaErr.message });
   }
 
@@ -102,6 +109,7 @@ interface WindowStats {
   checks_total: number;
   checks_up: number;
   checks_down: number;
+  checks_asleep: number;
   uptime_pct: number | null;
   avg_latency_ms: number | null;
   last_status: string | null;
@@ -122,6 +130,7 @@ async function windowStats(service: string, sinceIso: string): Promise<WindowSta
       checks_total: 0,
       checks_up: 0,
       checks_down: 0,
+      checks_asleep: 0,
       uptime_pct: null,
       avg_latency_ms: null,
       last_status: null,
@@ -132,21 +141,26 @@ async function windowStats(service: string, sinceIso: string): Promise<WindowSta
 
   const up = data.filter((r) => r.status === 'up').length;
   const down = data.filter((r) => r.status === 'down').length;
+  const asleep = data.filter((r) => r.status === 'asleep').length;
   const latencies = data.map((r) => r.latency_ms).filter((v): v is number => typeof v === 'number');
   const latest = data[0];
+  // uptime_pct = disponibilidad MIENTRAS ESTÁ DESPIERTO: los checks
+  // 'asleep' no cuentan ni como up ni como down (dormir no es falla).
+  const awakeChecks = data.length - asleep;
 
   return {
     checks_total: data.length,
     checks_up: up,
     checks_down: down,
-    uptime_pct: Math.round((up / data.length) * 10000) / 100,
+    checks_asleep: asleep,
+    uptime_pct: awakeChecks > 0 ? Math.round((up / awakeChecks) * 10000) / 100 : null,
     avg_latency_ms:
       latencies.length > 0
         ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
         : null,
-    last_status: latest.status,
-    last_checked_at: latest.checked_at,
-    last_latency_ms: latest.latency_ms,
+    last_status: latest?.status ?? null,
+    last_checked_at: latest?.checked_at ?? null,
+    last_latency_ms: latest?.latency_ms ?? null,
   };
 }
 

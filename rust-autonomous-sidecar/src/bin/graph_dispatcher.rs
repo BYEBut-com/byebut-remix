@@ -3,11 +3,16 @@
 //! Cierra el loop que faltaba: la médula (nervio) registra tasks con
 //! owner/dependencias, pero nadie las tomaba. Este binario:
 //!
-//! 1. Cada `GRAPH_DISPATCH_INTERVAL_SECS` lee `.nervio/graph.json`.
-//! 2. Toma nodos `open` cuyos `depends_on` están `done`/`cancelled`.
+//! 1. Evento-driven: consumer del bus `byebut:agent_events` (Redis) —
+//!    `agent.completed` resuelve nodos in-flight al instante; un tick de
+//!    1s detecta cambios en graph.json (mtime) y despierta el dispatch.
+//!    Fallback: poll HTTP de in-flight cada `GRAPH_DISPATCH_INTERVAL_SECS`
+//!    (reconciliación — cubre eventos perdidos y sidecar restart).
+//! 2. Toma nodos `open`/`spec_needed` cuyos `depends_on` están
+//!    `done`/`cancelled`.
 //! 3. Elige agente por keywords del título/nota + owner (célula nervio).
 //! 4. Marca el nodo `doing` y POSTea a `:8084/api/v1/autonomous/execute`
-//!    (background → 202 + task_id, se pollea `/tasks/{id}`).
+//!    (background → 202 + task_id; el resultado llega por evento).
 //! 5. Al completar: nodo → `done` (con nota del agente). Al fallar:
 //!    reintenta hasta `GRAPH_MAX_ATTEMPTS` y luego `blocked`.
 //!
@@ -22,7 +27,8 @@
 //!   SIDECAR_URL=http://127.0.0.1:8084
 //!   SIDECAR_API_KEY=...            (fallback: parsear .env raíz / server/.env)
 //!   GRAPH_PATH=<abs path>          (default: <repo>/.nervio/graph.json)
-//!   GRAPH_DISPATCH_INTERVAL_SECS=30
+//!   GRAPH_DISPATCH_INTERVAL_SECS=30   (fallback poll de in-flight)
+//!   GRAPH_EVENT_DRIVEN=0           desactiva el consumer del bus
 //!   GRAPH_MAX_PARALLEL=3
 //!   GRAPH_MAX_ATTEMPTS=3
 //!   GRAPH_DRY_RUN=1                log sin despachar
@@ -420,54 +426,163 @@ async fn main() -> anyhow::Result<()> {
         "[GraphDispatcher] iniciado"
     );
 
+    // ── Event-driven: consumer del bus `byebut:agent_events` ─────────
+    // `agent.completed` resuelve nodos in-flight al instante (~ms) en
+    // vez de esperar el próximo poll. Canal acotado con try_send: si se
+    // llena se descarta el evento — el fallback HTTP cada `interval`
+    // siempre reconcilia, así que ningún nodo se pierde.
+    let (event_tx, mut event_rx) =
+        tokio::sync::mpsc::channel::<(String, bool, Option<String>)>(256);
+    let redis_url = std::env::var("REDIS_URL").unwrap_or_default();
+    let event_driven = env_or("GRAPH_EVENT_DRIVEN", "1") != "0"
+        && !redis_url.trim().is_empty();
+    if event_driven {
+        let hub = std::sync::Arc::new(rust_shared_modules::events::EventHub::new());
+        {
+            let tx = event_tx.clone();
+            hub.subscribe(
+                "agent.completed",
+                std::sync::Arc::new(
+                    move |ev: &rust_shared_modules::events::AgentEvent| {
+                        if let (Some(tid), Some(ok)) = (ev.task_id.clone(), ev.success) {
+                            let _ = tx.try_send((tid, ok, ev.agent_name.clone()));
+                        }
+                    },
+                ),
+            );
+        }
+        rust_shared_modules::events::spawn_redis_consumer(redis_url, hub);
+        tracing::info!("[GraphDispatcher] event-driven ON: agent.completed vía Redis stream");
+    }
+    drop(event_tx);
+
+    let mut last_graph_mtime: Option<std::time::SystemTime> = None;
+    let mut fallback_ticks: u64 = 0;
+    let fallback_every = interval.as_secs().max(1);
+    let mut pending_events: Vec<(String, bool, Option<String>)> = Vec::new();
+
     loop {
-        // Kill switch de la médula.
+        // Wake reactivo: evento del bus o tick de 1s (mtime/kill/fallback).
+        tokio::select! {
+            maybe = event_rx.recv() => {
+                if let Some(ev) = maybe {
+                    pending_events.push(ev);
+                    while let Ok(ev) = event_rx.try_recv() {
+                        pending_events.push(ev);
+                    }
+                }
+            }
+            _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+        }
+        fallback_ticks += 1;
+
+        // Kill switch de la médula (barato, en cada wake).
         if kill_halted(&root) {
+            pending_events.clear(); // eventos durante halt se descartan
             tracing::warn!("kill switch activo — no se despacha");
-            tokio::time::sleep(interval).await;
             continue;
         }
 
-        // 1) Poll de tasks in-flight.
-        let mut resolved: Vec<(String, bool, String)> = Vec::new(); // (node_id, ok, detail)
-        let inflight_ids: Vec<(String, String)> = state
+        // ¿Cambió graph.json en disco? (nodos nuevos, edits externos)
+        let mtime = std::fs::metadata(&graph_path)
+            .and_then(|m| m.modified())
+            .ok();
+        let graph_dirty_disk = mtime != last_graph_mtime;
+        last_graph_mtime = mtime;
+
+        let fallback_due = fallback_ticks >= fallback_every;
+        if fallback_due {
+            fallback_ticks = 0;
+        }
+
+        // Resolver eventos → mismo formato que el poll HTTP.
+        // (node_id, ok, detail). Los fallos fetchean el error real una vez.
+        let mut resolved: Vec<(String, bool, String)> = Vec::new();
+        let tid_to_node: HashMap<String, String> = state
             .inflight
             .iter()
-            .map(|(n, i)| (n.clone(), i.task_id.clone()))
+            .map(|(n, i)| (i.task_id.clone(), n.clone()))
             .collect();
-        for (node_id, task_id) in inflight_ids {
-            match get_task(&client, &sidecar, &key, &task_id).await {
-                Ok(task) => {
-                    let status = task
-                        .get("status")
-                        .and_then(|s| s.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    match status.as_str() {
-                        "completed" => {
-                            let agent = task
-                                .pointer("/response/agent_name")
-                                .and_then(|a| a.as_str())
-                                .unwrap_or("?");
-                            resolved.push((node_id, true, format!("completed by {}", agent)));
-                        }
-                        "failed" => {
-                            let err = task
-                                .pointer("/response/error")
-                                .and_then(|e| e.as_str())
-                                .unwrap_or("failed")
-                                .to_string();
-                            resolved.push((node_id, false, err));
-                        }
-                        _ => {} // running/pending → sigue
+        for (tid, ok, agent) in pending_events.drain(..) {
+            let Some(node_id) = tid_to_node.get(&tid) else {
+                continue;
+            };
+            if ok {
+                resolved.push((
+                    node_id.clone(),
+                    true,
+                    format!("completed by {}", agent.as_deref().unwrap_or("?")),
+                ));
+            } else {
+                // El evento no trae el error — un GET puntual lo busca.
+                match get_task(&client, &sidecar, &key, &tid).await {
+                    Ok(task) => {
+                        let err = task
+                            .pointer("/response/error")
+                            .and_then(|e| e.as_str())
+                            .unwrap_or("failed")
+                            .to_string();
+                        resolved.push((node_id.clone(), false, err));
                     }
+                    Err(_) => resolved.push((
+                        node_id.clone(),
+                        false,
+                        "agent event failed".to_string(),
+                    )),
                 }
-                Err(e) if e == "not_found" => {
-                    // Sidecar reiniciado: la task en memoria murió.
-                    resolved.push((node_id, false, "task_lost_sidecar_restart".to_string()));
-                }
-                Err(_) => {} // sidecar caído → reintentar próximo tick
             }
+        }
+
+        // Fallback: poll HTTP completo de in-flight (reconciliación —
+        // eventos perdidos, sidecar restart → 404). Solo cada `interval`.
+        if fallback_due {
+            let inflight_ids: Vec<(String, String)> = state
+                .inflight
+                .iter()
+                .map(|(n, i)| (n.clone(), i.task_id.clone()))
+                .collect();
+            for (node_id, task_id) in inflight_ids {
+                if resolved.iter().any(|(n, _, _)| n == &node_id) {
+                    continue; // un evento ya lo resolvió este wake
+                }
+                match get_task(&client, &sidecar, &key, &task_id).await {
+                    Ok(task) => {
+                        let status = task
+                            .get("status")
+                            .and_then(|s| s.as_str())
+                            .unwrap_or("")
+                            .to_string();
+                        match status.as_str() {
+                            "completed" => {
+                                let agent = task
+                                    .pointer("/response/agent_name")
+                                    .and_then(|a| a.as_str())
+                                    .unwrap_or("?");
+                                resolved.push((node_id, true, format!("completed by {}", agent)));
+                            }
+                            "failed" => {
+                                let err = task
+                                    .pointer("/response/error")
+                                    .and_then(|e| e.as_str())
+                                    .unwrap_or("failed")
+                                    .to_string();
+                                resolved.push((node_id, false, err));
+                            }
+                            _ => {} // running/pending → sigue
+                        }
+                    }
+                    Err(e) if e == "not_found" => {
+                        // Sidecar reiniciado: la task en memoria murió.
+                        resolved.push((node_id, false, "task_lost_sidecar_restart".to_string()));
+                    }
+                    Err(_) => {} // sidecar caído → reintenta próximo fallback
+                }
+            }
+        }
+
+        // Sin trabajo este wake: nada resuelto, graph igual, no fallback.
+        if resolved.is_empty() && !graph_dirty_disk && !fallback_due {
+            continue;
         }
 
         // 2) Aplicar resoluciones al graph + state.
@@ -525,8 +640,7 @@ async fn main() -> anyhow::Result<()> {
 
         // 3) Despachar nuevos nodos listos.
         let Some(mut graph) = load_json(&graph_path) else {
-            tokio::time::sleep(interval).await;
-            continue;
+            continue; // sin graph → próximo wake reactivo
         };
 
         // Reconciliación: nodos "doing" sin task in-flight (state perdido
@@ -562,8 +676,7 @@ async fn main() -> anyhow::Result<()> {
             "[GraphDispatcher] tick"
         );
         if slots == 0 {
-            tokio::time::sleep(interval).await;
-            continue;
+            continue; // sin slots → eventos/mtime/fallback despiertan
         }
 
         let empty: Vec<Value> = Vec::new();
@@ -965,7 +1078,7 @@ async fn main() -> anyhow::Result<()> {
             save_json_atomic(&graph_path, &graph);
             save_json_atomic(&state_path, &json!(state));
         }
-
-        tokio::time::sleep(interval).await;
+        // Sin sleep acá: el select del tope del loop despierta por
+        // evento del bus, cambio de mtime o tick de 1s.
     }
 }

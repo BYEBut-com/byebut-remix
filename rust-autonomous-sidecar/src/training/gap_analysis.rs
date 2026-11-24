@@ -169,10 +169,9 @@ fn collect_jsonl(dir: &Path, out: &mut Vec<PathBuf>) {
 // ─── Unknown unknowns del prediction engine ─────────────────────────────
 
 async fn fetch_unknown_unknowns() -> Vec<serde_json::Value> {
-    let url = format!(
-        "{}/api/v1/predictions/learning/unknown-unknowns",
-        prediction_base_url()
-    );
+    let base = prediction_base_url();
+    let url = format!("{}/api/v1/predictions/learning/unknown-unknowns", base);
+    crate::power::ensure_url(&base).await;
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(4))
         .build()

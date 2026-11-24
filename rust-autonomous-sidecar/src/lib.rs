@@ -49,6 +49,7 @@ pub mod mobile_patterns;
 pub mod networking_patterns;
 pub mod performance_optimization;
 pub mod performance_patterns;
+pub mod power; // Power Governor — sleep/wake por demanda (2026-11-24)
 pub mod repair_policy;
 pub mod security_patterns;
 pub mod security_practices;

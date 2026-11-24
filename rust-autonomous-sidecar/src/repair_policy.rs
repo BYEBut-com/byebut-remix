@@ -78,6 +78,12 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         | ("UptimeSentryAgent", _) => RiskLevel::ProcessControl,
         // AutoRepairAgent hoy es solo análisis — read_only.
         ("AutoRepairAgent", _) => RiskLevel::ReadOnly,
+        // PowerGovernor — dormir un servicio es process_control (puede
+        // tumbar tráfico); despertarlo es safe_write (restaurativo).
+        ("PowerGovernor", "sleep_service") => RiskLevel::ProcessControl,
+        ("PowerGovernor", "wake_service") | ("PowerGovernor", "ensure_service") => {
+            RiskLevel::SafeWrite
+        }
         _ => RiskLevel::Destructive,
     }
 }

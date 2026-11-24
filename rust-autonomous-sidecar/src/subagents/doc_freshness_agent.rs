@@ -641,7 +641,9 @@ async fn record_battery_freshness(report_summary: Value) {
     let url = std::env::var("BYEBUT_BATTERY_URL")
         .or_else(|_| std::env::var("RUST_PREDICTION_SIDECAR_URL"))
         .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
-    let url = format!("{}/api/v1/battery/record", url.trim_end_matches('/'));
+    let base = url.trim_end_matches('/').to_string();
+    let url = format!("{}/api/v1/battery/record", base);
+    crate::power::ensure_url(&base).await;
     let payload = json!({
         "query": "doc freshness audit: docs canonicos vs actividad del repo + learnings dormidos",
         "output": report_summary,

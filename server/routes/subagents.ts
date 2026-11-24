@@ -79,6 +79,13 @@ setInterval(updateSidecarHealth, 30000);
 const getSubagentClient = () =>
   axios.create({
     timeout: 30000,
+    headers: {
+      // El sidecar exige x-sidecar-key en /api/v1/subagents/* y /api/v1/power/*.
+      // Se inyecta server-side; nunca viaja desde el browser.
+      ...(process.env.SIDECAR_API_KEY && {
+        'x-sidecar-key': process.env.SIDECAR_API_KEY,
+      }),
+    },
   });
 
 async function proxySubagentRequest<T = any>(
@@ -460,6 +467,66 @@ router.get('/supervisor/status', (_req, res) => {
         ? Math.round((Date.now() - new Date(supervisorStartedAt).getTime()) / 1000)
         : null,
   });
+});
+
+/**
+ * GET /api/v1/subagents/verdict
+ * Veredicto unificado del sistema (green|yellow|red): agrega smoke +
+ * maintenance + power governor + aprobaciones pendientes. Distingue
+ * servicios dormidos (asleep) de caídos (down).
+ */
+router.get('/verdict', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/subagents/verdict');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get verdict', error);
+  }
+});
+
+/**
+ * GET /api/v1/subagents/power/status
+ * Tabla energética del Power Governor: estado por servicio
+ * (active/standby/asleep/waking), contadores y segundos ahorrados.
+ * `?probe=1` agrega health check real por servicio.
+ */
+router.get('/power/status', async (req, res) => {
+  try {
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const response = await proxySubagentRequest('get', `/api/v1/power/status${qs}`);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get power status', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/power/ensure
+ * Wake-on-demand idempotente: despierta un servicio dormido y espera
+ * su /health. Body: { service: string }.
+ */
+router.post('/power/ensure', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/power/ensure', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'ensure power', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/power/sleep
+ * Sleep manual de un servicio dormible. Gateado por repair_policy en el
+ * sidecar (process_control → aprobación humana salvo bypass dev).
+ * Body: { service: string, reason?: string, approval_id?: string }.
+ */
+router.post('/power/sleep', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/power/sleep', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'sleep power', error);
+  }
 });
 
 /**

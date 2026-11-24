@@ -73,6 +73,7 @@ impl Subagent for CasinoGameAgent {
         let action = infer_action(task);
         let timeout = param_u64(task, "timeout_secs").unwrap_or(60);
         let base = format!("{}/api/v1/game-dev/casino", sidecar_url());
+        crate::power::ensure_url(&base).await;
 
         let result = async {
             let client = build_client(timeout)?;

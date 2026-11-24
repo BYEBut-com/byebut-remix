@@ -85,13 +85,18 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
         payload["repo"] = json!(repo);
     }
 
+    // Wake-on-demand: si :8087 está asleep (power governor), ensure lo
+    // despierta antes del request. En caliente cuesta ~1ms.
+    let base = sidecar_url();
+    crate::power::ensure_url(&base).await;
+
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs(task)))
         .build()
         .map_err(|e| format!("HTTP client: {e}"))?;
 
     let mut req = client
-        .post(format!("{}/api/v1/predictions/research/query", sidecar_url()))
+        .post(format!("{}/api/v1/predictions/research/query", base))
         .json(&payload);
     // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
     if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {

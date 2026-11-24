@@ -34,6 +34,7 @@ pub mod marketing;
 pub mod meta_orchestrator; // NEW: Wave 3 Tasks 5.1-5.6 - Unified Meta-Orchestrator with 5 plugins
 pub mod nexus;
 pub mod omni_test;
+pub mod power;
 pub mod prediction;
 pub mod prometheus;
 pub mod spark;

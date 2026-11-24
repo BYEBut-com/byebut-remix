@@ -224,6 +224,7 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
     // multi-repo: learnings de ssgrok no se mezclan con los de ByeBut.
     let repo = crate::repo_scope::resolved_repo(task);
     let url = format!("{}/api/v1/battery/record", battery_url());
+    let base = battery_url();
 
     // Agentes verificadores: si el output trae evidencia objetiva, el record
     // sube a confidence>=0.7 y source "verified:*" → cuenta como
@@ -262,7 +263,16 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
                 return;
             }
         };
-        match client.post(&url).json(&payload).send().await {
+        // Un record de batería ES uso real de :8087 → wake-on-demand:
+        // si está asleep, ensure lo despierta y reintenta una vez.
+        // En caliente ensure cuesta ~1ms.
+        crate::power::ensure_url(&base).await;
+        let mut resp_result = client.post(&url).json(&payload).send().await;
+        if matches!(&resp_result, Err(e) if e.is_connect()) {
+            crate::power::ensure_url(&base).await;
+            resp_result = client.post(&url).json(&payload).send().await;
+        }
+        match resp_result {
             Ok(resp) if resp.status().is_success() => {
                 tracing::debug!("battery hook: recorded {} execution", agent);
             }

@@ -350,6 +350,9 @@ impl PredictionBridge {
             .timeout(std::time::Duration::from_secs(5))
             .build()?;
         let url = format!("{}/api/v1/predictions/agent-performance", self.prediction_url);
+        // Hot-path de cada agent.execute: ensure es ~1ms en caliente y
+        // despierta :8087 si el power governor lo durmió.
+        crate::power::ensure_url(&self.prediction_url).await;
 
         let mut req = client.post(&url).json(&serde_json::json!({
             "agent_name": agent_name,

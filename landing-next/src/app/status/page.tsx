@@ -11,6 +11,7 @@ interface WindowStats {
   checks_total: number;
   checks_up: number;
   checks_down: number;
+  checks_asleep?: number;
   uptime_pct: number | null;
   avg_latency_ms: number | null;
   last_status: string | null;
@@ -33,6 +34,7 @@ const STATUS_STYLE: Record<string, { dot: string; label: string }> = {
   up: { dot: 'bg-emerald-400', label: 'Operativo' },
   degraded: { dot: 'bg-amber-400', label: 'Degradado' },
   down: { dot: 'bg-red-400', label: 'Caído' },
+  asleep: { dot: 'bg-sky-400', label: 'En reposo' },
 };
 
 export default function StatusPage() {
@@ -59,7 +61,12 @@ export default function StatusPage() {
   }, []);
 
   const services = data ? Object.entries(data.services) : [];
-  const allUp = services.every(([, w]) => w['24h']?.last_status === 'up');
+  // 'asleep' no es falla: un servicio dormido por el Power Governor
+  // está bien — cuenta como operativo para el banner general.
+  const allUp = services.every(([, w]) => {
+    const s = w['24h']?.last_status;
+    return s === 'up' || s === 'asleep';
+  });
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">

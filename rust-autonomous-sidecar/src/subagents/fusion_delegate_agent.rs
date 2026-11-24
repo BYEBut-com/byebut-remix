@@ -82,6 +82,7 @@ async fn post_json(
 ) -> Result<serde_json::Value, String> {
     let client = client(timeout_secs(task))?;
     let url = format!("{}{}", fusion_url(), path);
+    crate::power::ensure_url(&fusion_url()).await;
     let resp = authed(client, &url)
         .json(&payload)
         .send()

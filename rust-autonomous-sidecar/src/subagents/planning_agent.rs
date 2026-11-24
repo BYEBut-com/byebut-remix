@@ -178,6 +178,7 @@ impl PlanningAgent {
             "analysis_depth": "standard"
         });
 
+        crate::power::ensure_url(&self.prediction_sidecar_url).await;
         let mut req = client.post(&url).json(&body);
         // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
         if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {

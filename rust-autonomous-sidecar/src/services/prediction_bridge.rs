@@ -231,6 +231,7 @@ pub async fn fetch_predictions_for_domain(
         .and_then(|v| v.parse().ok())
         .unwrap_or(30);
 
+    crate::power::ensure_url(&client.base_url).await;
     let start = Instant::now();
     let mut req = client
         .client

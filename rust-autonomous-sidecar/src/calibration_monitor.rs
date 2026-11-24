@@ -57,6 +57,7 @@ pub struct MonitorReport {
 /// Una pasada: fetch metrics + drift, detectar predictors descalibrados,
 /// ingestar ejemplos SFT deduplicados al dataset canónico.
 pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport {
+    crate::power::ensure_url(base_url).await;
     let mut report = MonitorReport {
         checked: 0,
         flagged: Vec::new(),
