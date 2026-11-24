@@ -326,7 +326,8 @@ async fn execute_rag_agent(
     if !want_llm {
         // Mismo ensamblado que ContextAgent (assemble_context) — una sola
         // implementación de retrieval+formato para todo el sidecar.
-        let pack = super::context_agent::assemble_context(&dataset, &query, 3, false).await;
+        let pack =
+            super::context_agent::assemble_context(&dataset, &query, 3, false, agent_name).await;
         let examples = &pack.examples;
         let synthesis = if examples.is_empty() {
             format!(

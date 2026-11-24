@@ -43,7 +43,9 @@ impl DebtTrackerAgent {
             target_path,
             priorities_json.chars().take(3000).collect::<String>()
         );
-        self.ollama.generate_with_rag(&dataset, &query, 3, 512).await
+        self.ollama
+            .generate_with_rag_for(&dataset, &query, 3, 512, Some("DebtTrackerAgent"))
+            .await
     }
 }
 

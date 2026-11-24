@@ -44,9 +44,6 @@ htmlcov/
 # Rust target directories (extremely large)
 **/target/
 **/Cargo.lock
-!rust-sidecar/Cargo.lock
-!rust-sidecar-core/Cargo.lock
-!rust-media-sidecar/Cargo.lock
 **/*.pdb
 **/*.o
 **/*.a

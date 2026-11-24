@@ -60,7 +60,9 @@ impl Subagent for ContextBrokerAgent {
         let canonical_fut = async {
             let t = std::time::Instant::now();
             let dataset = predictions::canonical_dataset()?;
-            let pack = context_agent::assemble_context(&dataset, &query, k, semantic).await;
+            let pack =
+                context_agent::assemble_context(&dataset, &query, k, semantic, "ContextBrokerAgent")
+                    .await;
             Ok::<_, String>((pack, t.elapsed().as_millis() as u64))
         };
         let web_fut = async {

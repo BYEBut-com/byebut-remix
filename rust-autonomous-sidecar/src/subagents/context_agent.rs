@@ -60,8 +60,9 @@ pub(crate) async fn assemble_context(
     query: &str,
     k: usize,
     semantic: bool,
+    caller: &str,
 ) -> ContextPack {
-    assemble_context_scored(dataset, query, k, semantic, None).await
+    assemble_context_scored(dataset, query, k, semantic, None, Some(caller)).await
 }
 
 /// Igual que `assemble_context` pero con `domain_filter` (prefijo de
@@ -76,6 +77,7 @@ pub(crate) async fn assemble_context_scored(
     k: usize,
     semantic: bool,
     domain_filter: Option<&str>,
+    caller: Option<&str>,
 ) -> ContextPack {
     let mut semantic_used = false;
     let mut query_vec: Option<Vec<f32>> = None;
@@ -140,10 +142,7 @@ pub(crate) async fn assemble_context_scored(
         .iter()
         .map(|(_, ex)| (*ex).clone())
         .collect();
-    let few_shot = dataset.format_few_shot_for(
-        &examples.iter().collect::<Vec<_>>(),
-        Some("ContextAgent"),
-    );
+    let few_shot = dataset.format_few_shot_for(&examples.iter().collect::<Vec<_>>(), caller);
 
     let mut context = String::new();
     if !few_shot.is_empty() {
@@ -233,6 +232,7 @@ impl Subagent for ContextAgent {
             k,
             semantic,
             domain_filter.as_deref(),
+            Some("ContextAgent"),
         )
         .await;
 

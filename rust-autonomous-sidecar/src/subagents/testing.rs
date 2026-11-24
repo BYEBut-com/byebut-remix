@@ -967,6 +967,25 @@ impl SecurityTestAgent {
         }
     }
 
+    /// Lockfile que `cargo audit` debe inspeccionar para `dir`: el del
+    /// workspace raíz si el crate es miembro de uno (los Cargo.lock
+    /// propios de miembros quedan stale y cargo audit los lee igual →
+    /// falsos positivos masivos). `None` → audit corre sin `--file`
+    /// (comportamiento default: ./Cargo.lock).
+    fn audit_lockfile(dir: &Path) -> Option<PathBuf> {
+        let out = std::process::Command::new("cargo")
+            .args(["locate-project", "--workspace", "--message-format", "plain"])
+            .current_dir(dir)
+            .output()
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let manifest = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
+        let lock = manifest.parent()?.join("Cargo.lock");
+        lock.exists().then_some(lock)
+    }
+
     /// Ejecuta auditoría de dependencias Rust (cargo audit) en el
     /// Cargo.toml más cercano hacia arriba. `cargo audit` sale !=0 si hay
     /// vulnerabilidades — sin `--deny warnings` (un warning no es una
@@ -980,10 +999,21 @@ impl SecurityTestAgent {
                 dir: None,
             };
         };
+        // Auditar el lockfile del workspace raíz cuando exista: un
+        // Cargo.lock stale dentro de un crate miembro reporta vulns de
+        // versiones que el build real no usa (fue la causa del 2% de
+        // éxito histórico de este agente).
+        let (args, cwd) = match Self::audit_lockfile(&root) {
+            Some(lock) => (
+                vec!["audit".to_string(), "--file".to_string(), lock.display().to_string()],
+                root.clone(),
+            ),
+            None => (vec!["audit".to_string()], root.clone()),
+        };
         match run_test_command(
-            &root,
+            &cwd,
             "cargo",
-            &["audit".to_string()],
+            &args,
             Duration::from_secs(DEFAULT_TIMEOUT_SECS),
         ) {
             Ok(run) => {
@@ -1024,7 +1054,14 @@ impl SecurityTestAgent {
                 dir: None,
             };
         };
-        let output = match std::process::Command::new("npm")
+        // En Windows `Command::new("npm")` no resuelve npm.cmd via PATHEXT
+        // — hay que invocar el .cmd explícito (era la causa del "program
+        // not found" permanente del npm audit en este sidecar).
+        #[cfg(windows)]
+        let npm_bin = "npm.cmd";
+        #[cfg(not(windows))]
+        let npm_bin = "npm";
+        let output = match std::process::Command::new(npm_bin)
             .args(&["audit", "--json"])
             .current_dir(&root)
             .output()
@@ -1087,11 +1124,15 @@ impl Subagent for SecurityTestAgent {
         let mut audits = Vec::new();
         let mut vulnerabilities_found = 0;
         let mut tool_errors = 0;
+        let mut audits_executed = 0u32;
         let mut all_passed = true;
 
         // Auditoría Rust — resuelve el Cargo.toml más cercano hacia arriba
         // (un target_path de subdirectorio ya no produce un pass vacuo).
         let rust_audit = Self::audit_rust_deps(&dir);
+        if matches!(rust_audit.status, "pass" | "fail") {
+            audits_executed += 1;
+        }
         if rust_audit.status == "fail" {
             all_passed = false;
             vulnerabilities_found += 1;
@@ -1109,6 +1150,9 @@ impl Subagent for SecurityTestAgent {
         // Auditoría npm — mismo resolve hacia package.json + conteo real
         // de vulnerabilidades desde el JSON de `npm audit`.
         let npm_audit = Self::audit_npm_deps(&dir);
+        if matches!(npm_audit.status, "pass" | "fail") {
+            audits_executed += 1;
+        }
         if npm_audit.status == "fail" {
             all_passed = false;
             vulnerabilities_found += 1;
@@ -1129,11 +1173,21 @@ impl Subagent for SecurityTestAgent {
             "security_audits": audits,
             "vulnerabilities_found": vulnerabilities_found,
             "tool_errors": tool_errors,
+            // `clean` = las auditorías corrieron y no hay vulns. Las vulns
+            // son hallazgos del repo, no un fallo del agente: `success`
+            // mide que la auditoría se ejecutó. `all_passed` se mantiene
+            // por compatibilidad con consumidores (battery_hook).
+            "clean": all_passed,
             "all_passed": all_passed,
+            "audits_executed": audits_executed,
             "tools": ["cargo_audit", "npm_audit"],
         });
 
-        if all_passed {
+        // Success = al menos una auditoría corrió de verdad (pass o fail
+        // por vulnerabilidades). Failure solo cuando ningún audit pudo
+        // ejecutarse (skipped/error/timeout en ambos) — ahí el agente
+        // no midió nada y reportarlo como éxito sería mentira.
+        if audits_executed > 0 {
             SubagentResult::success(
                 task.task_id.clone(),
                 self.name(),
@@ -1144,7 +1198,7 @@ impl Subagent for SecurityTestAgent {
             SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                format!("Security audits encontraron {} vulnerabilidades", vulnerabilities_found),
+                "Ninguna auditoría de seguridad pudo ejecutarse".to_string(),
                 start.elapsed().as_millis() as u64,
             )
         }
