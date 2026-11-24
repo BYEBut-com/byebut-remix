@@ -163,6 +163,104 @@ router.get(
 );
 
 /**
+ * GET /activity
+ * Feed de actividad reciente del usuario para el dashboard principal.
+ *
+ * Agrega fuentes reales ya instrumentadas:
+ * - carbon_logs: eventos de ahorro de CO₂ reportados por device-agents
+ *   (metadata.activity_type + co2_grams + created_at)
+ * - devices_unified: heartbeats recientes de dispositivos propios
+ *
+ * Devuelve { activity: ActivityItem[] } ordenado desc por fecha, máx 12.
+ * Sin datos → array vacío (el frontend muestra empty state honesto).
+ */
+router.get(
+  '/activity',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as AuthenticatedRequest).user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED', message: 'User not found in token' });
+    }
+
+    interface ActivityItem {
+      id: string;
+      type: 'carbon' | 'device';
+      title: string;
+      detail: string | null;
+      at: string;
+    }
+
+    const items: ActivityItem[] = [];
+
+    // Eventos de carbono recientes (device-agents → carbon_logs)
+    try {
+      const { data: logs, error } = await supabaseAdmin
+        .from('carbon_logs')
+        .select('id, co2_grams, created_at, metadata')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      for (const log of logs || []) {
+        const meta = (log.metadata ?? {}) as Record<string, unknown>;
+        const activityType = typeof meta.activity_type === 'string' ? meta.activity_type : null;
+        const grams = typeof log.co2_grams === 'number' ? log.co2_grams : 0;
+        items.push({
+          id: `carbon-${log.id}`,
+          type: 'carbon',
+          title: 'Actividad de carbono registrada',
+          detail:
+            activityType != null
+              ? `${activityType} · ${(grams / 1000).toFixed(3)} kg CO₂`
+              : `${(grams / 1000).toFixed(3)} kg CO₂`,
+          at: log.created_at,
+        });
+      }
+    } catch (err) {
+      logger.warn('[DashboardActivity] carbon_logs query failed', {
+        user_id: userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
+    // Heartbeats recientes de dispositivos propios
+    try {
+      const result = await pool.query<{
+        id: string;
+        device_name: string | null;
+        status: string | null;
+        last_heartbeat: string | null;
+      }>(
+        `SELECT id, device_name, status, last_heartbeat
+         FROM devices_unified
+         WHERE owner_id = $1 AND last_heartbeat IS NOT NULL
+         ORDER BY last_heartbeat DESC
+         LIMIT 5`,
+        [userId]
+      );
+      for (const d of result.rows) {
+        items.push({
+          id: `device-${d.id}`,
+          type: 'device',
+          title: d.device_name ? `Dispositivo ${d.device_name}` : 'Dispositivo',
+          detail: d.status ? `Estado: ${d.status}` : null,
+          at: d.last_heartbeat as string,
+        });
+      }
+    } catch (err) {
+      logger.warn('[DashboardActivity] devices query failed', {
+        user_id: userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
+    items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    return res.json({ activity: items.slice(0, 12) });
+  })
+);
+
+/**
  * GET /healthcare
  * Métricas del vertical salud. HONESTIDAD: no existe instrumentación clínica
  * (satisfacción de pacientes, wellbeing del personal, turnover) — esas

@@ -10,6 +10,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler, NotFoundError, BadRequestError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { assertOrgAccess } from '../services/carbonOrgReport.js';
 
 const router = express.Router();
 
@@ -20,13 +21,14 @@ const router = express.Router();
 router.post(
   '/init',
   asyncHandler(async (req: Request, res: Response) => {
-    const { deviceName, brand, osType, ipAddress, model } = req.body;
+    const { deviceName, brand, osType, ipAddress, model, commercialConfig } = req.body;
     const result = await smartTvService.generatePairingCode({
       deviceName,
       brand,
       osType,
       ipAddress,
       model,
+      commercialConfig,
     });
 
     res.status(201).json({
@@ -68,15 +70,25 @@ router.post(
     rules.string('smartTvId', true),
     rules.number('durationMinutes', true, 1),
     rules.string('mode', true),
+    rules.string('appName', false, 1, 200),
+    rules.string('dedupKey', false, 8, 128),
+    rules.number('wattsBaseline', false, 0),
+    rules.number('wattsActual', false, 0),
+    rules.string('region', false, 2, 50),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
-    const { smartTvId, durationMinutes, appName, mode } = req.body;
+    const { smartTvId, durationMinutes, appName, mode, dedupKey, wattsBaseline, wattsActual, region } =
+      req.body;
 
     const result = await smartTvService.recordTvSession({
       smartTvId,
       durationMinutes,
       appName,
       mode,
+      dedupKey,
+      wattsBaseline,
+      wattsActual,
+      region,
     });
 
     res.status(200).json({
@@ -93,12 +105,18 @@ router.post(
 router.post(
   '/:id/command',
   requireAuth,
-  validateBody([rules.string('command', true)]),
+  validateBody([rules.string('command', true), rules.object('payload', false)]),
   asyncHandler(async (req: Request, res: Response) => {
     const id = String(req.params.id);
     const { command, payload } = req.body;
+    const user = req.user as any;
 
-    const result = await smartTvService.dispatchTvCommand(id, command as any, payload || {});
+    const result = await smartTvService.dispatchTvCommand(
+      id,
+      command as any,
+      payload || {},
+      user?.id
+    );
 
     res.status(200).json({
       success: true,
@@ -160,12 +178,13 @@ router.get(
       .eq('status', 'pending')
       .order('created_at', { ascending: true });
 
-    // Mark retrieved commands as delivered
+    // Mark retrieved commands as delivered (delivered_at + executed_at por compat)
     if (commands && commands.length > 0) {
       const commandIds = commands.map((c) => c.id);
+      const now = new Date().toISOString();
       await supabaseAdmin
         .from('smart_tv_commands')
-        .update({ status: 'delivered', executed_at: new Date().toISOString() })
+        .update({ status: 'delivered', executed_at: now, delivered_at: now })
         .in('id', commandIds);
     }
 
@@ -206,6 +225,87 @@ router.post(
     res.status(200).json({
       success: true,
       data: roi,
+    });
+  })
+);
+
+/**
+ * GET /api/v1/smart-tv/billing/quote?orgId=...&industry=...&billingModel=...
+ * POST /api/v1/smart-tv/billing/quote  body: { orgId, industry?, billingModel?, idleHoursPerDay?, electricityTariffKWhUSD? }
+ *
+ * Quote de billing para el SKU tvScreenSaaS (Smart TV / DOOH comercial).
+ * Requiere auth — el backend valida membresía de la org (assertOrgAccess),
+ * igual que /org/:orgId/fleet. Devuelve isQuote:true + methodology:'estimated'
+ * (es una cotización, no un cobro).
+ */
+const billingQuoteHandler = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user as any;
+  const isGet = req.method === 'GET';
+  const orgId = String((isGet ? req.query.orgId : req.body?.orgId) || '').trim();
+  if (!orgId) {
+    throw new BadRequestError('orgId es requerido');
+  }
+
+  await assertOrgAccess(orgId, user.id);
+
+  const params = isGet ? req.query : req.body;
+  const quote = await smartTvService.getBillingQuote({
+    organizationId: orgId,
+    industry: params.industry as any,
+    billingModel: params.billingModel as any,
+    idleHoursPerDay:
+      params.idleHoursPerDay !== undefined ? Number(params.idleHoursPerDay) : undefined,
+    electricityTariffKWhUSD:
+      params.electricityTariffKWhUSD !== undefined
+        ? Number(params.electricityTariffKWhUSD)
+        : undefined,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: quote,
+  });
+});
+
+router.get('/billing/quote', requireAuth, billingQuoteHandler);
+router.post('/billing/quote', requireAuth, billingQuoteHandler);
+
+/**
+ * GET /api/v1/smart-tv/:id/stats
+ * Agregados de sesiones/CO2 de una TV (para paneles y dashboards).
+ */
+router.get(
+  '/:id/stats',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const stats = await smartTvService.getTvStats(id);
+
+    res.status(200).json({
+      success: true,
+      data: stats,
+    });
+  })
+);
+
+/**
+ * GET /api/v1/smart-tv/org/:orgId/fleet
+ * Fleet agregado por organización (vertical comercial: casino/hotel/DOOH).
+ * Acceso: owner o member aceptado de la org (assertOrgAccess).
+ */
+router.get(
+  '/org/:orgId/fleet',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const orgId = String(req.params.orgId);
+    const user = req.user as any;
+    await assertOrgAccess(orgId, user.id);
+
+    const fleet = await smartTvService.getOrgFleet(orgId);
+
+    res.status(200).json({
+      success: true,
+      data: fleet,
     });
   })
 );

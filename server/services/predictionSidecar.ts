@@ -29,10 +29,14 @@ export async function requestPredictionSidecar<T = unknown>(
       // durmió (asleep). ~1-3ms en caliente; null si no gobernado.
       const powerService = powerServiceForUrl(baseUrl);
       if (powerService) await powerEnsure(powerService);
+      // :8087 exige x-sidecar-key en rutas no-health; el secret vive en .env.
+      const sidecarHeaders = process.env.SIDECAR_API_KEY
+        ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+        : undefined;
       const response =
         method === 'get'
-          ? await axios.get<T>(url, { timeout, validateStatus: () => true })
-          : await axios.post<T>(url, body, { timeout, validateStatus: () => true });
+          ? await axios.get<T>(url, { timeout, headers: sidecarHeaders, validateStatus: () => true })
+          : await axios.post<T>(url, body, { timeout, headers: sidecarHeaders, validateStatus: () => true });
 
       const httpStatus = typeof response?.status === 'number' ? response.status : 200;
       const payload = response && 'data' in response ? response.data : response;

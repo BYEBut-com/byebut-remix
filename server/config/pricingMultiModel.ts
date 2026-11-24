@@ -350,6 +350,89 @@ export const CONSULTING_PRICING = {
 export type ConsultingProjectType = keyof typeof CONSULTING_PRICING;
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// STREAM 7: SMART TV / DOOH — SKU tvScreenSaaS (Pantallas comerciales)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export type TvScreenIndustry = 'casino' | 'hotel' | 'dooh' | 'corporate' | 'school';
+
+export type TvScreenBillingModel =
+  | 'saas_per_screen'
+  | 'gain_share_30_percent'
+  | 'gain_share_50_percent'
+  | 'oem_license';
+
+export interface TvScreenIndustryPricing {
+  monthlyUSDPerScreen: number;
+  defaultIdleHoursPerDay: number;
+  description: string;
+}
+
+export interface TvScreenBillingModelConfig {
+  id: TvScreenBillingModel;
+  pricingBasis: 'per_screen_monthly' | 'percent_of_savings' | 'per_screen_annual_license';
+  percentOfSavings?: number;
+  description: string;
+}
+
+export const TV_SCREEN_PRICING = {
+  sku: 'tvScreenSaaS',
+  industries: {
+    casino: {
+      monthlyUSDPerScreen: 12.5,
+      defaultIdleHoursPerDay: 6,
+      description: 'Salas de juego: flota grande, idle alto, ticket premium',
+    },
+    dooh: {
+      monthlyUSDPerScreen: 8.0,
+      defaultIdleHoursPerDay: 8,
+      description: 'Digital Out-Of-Home: pantallas encendidas casi todo el día',
+    },
+    hotel: {
+      monthlyUSDPerScreen: 3.5,
+      defaultIdleHoursPerDay: 4,
+      description: 'Hotelería: habitaciones y lobby con uso intermitente',
+    },
+    corporate: {
+      monthlyUSDPerScreen: 4.0,
+      defaultIdleHoursPerDay: 3,
+      description: 'Oficinas y trading floors: idle moderado en horario laboral',
+    },
+    school: {
+      monthlyUSDPerScreen: 1.5,
+      defaultIdleHoursPerDay: 2,
+      description: 'Educación: presupuesto ajustado, uso en horario escolar',
+    },
+  } as Record<TvScreenIndustry, TvScreenIndustryPricing>,
+  billingModels: {
+    saas_per_screen: {
+      id: 'saas_per_screen',
+      pricingBasis: 'per_screen_monthly',
+      description: 'Suscripción SaaS por pantalla/mes según tier de industria',
+    },
+    gain_share_30_percent: {
+      id: 'gain_share_30_percent',
+      pricingBasis: 'percent_of_savings',
+      percentOfSavings: 0.3,
+      description: '30% del ahorro eléctrico estimado del cliente (performance-based)',
+    },
+    gain_share_50_percent: {
+      id: 'gain_share_50_percent',
+      pricingBasis: 'percent_of_savings',
+      percentOfSavings: 0.5,
+      description: '50% del ahorro eléctrico estimado del cliente (performance-based)',
+    },
+    oem_license: {
+      id: 'oem_license',
+      pricingBasis: 'per_screen_annual_license',
+      description: 'Licencia OEM anual por pantalla (equivalente a $35/pantalla/año)',
+    },
+  } as Record<TvScreenBillingModel, TvScreenBillingModelConfig>,
+} as const;
+
+export type TvScreenPricingIndustry = keyof typeof TV_SCREEN_PRICING.industries;
+export type TvScreenPricingBillingModel = keyof typeof TV_SCREEN_PRICING.billingModels;
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════════
 
