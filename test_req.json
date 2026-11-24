@@ -1,8 +1,0 @@
-{
-  "task_id": "test-unit-real",
-  "agent_name": "UnitTestAgent",
-  "parameters": {
-    "target_path": "server",
-    "timeout_secs": 60
-  }
-}

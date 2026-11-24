@@ -436,6 +436,30 @@ generated_apps/**/*.tgz
 /predictor_*.json
 /sd_*.json
 /kf_*.json
+# Dumps de debug de agentes en raiz (outputs curl, snapshots approvals/events)
+/task*.json
+/appr_*.json
+/approvals*.json
+/events_now*.json
+/ev[0-9].json
+/cap_now.json
+/contracts_tmp.json
+/g[0-9].json
+/goal*.json
+/ins_fail.json
+/mission_*.json
+/mon.out
+/patch_*.json
+/pipe_*.json
+/pipeline_*.json
+/plan_*.json
+/probe_*.json
+/test_req.json
+/validation_report_*.json
+/websearch_result.json
+/casinohost.tsx
+/casinopanel.tsx
+/%TEMP%*
 
 # EnvMesh generated canonical env files (contienen valores reales)
 envs/generated/

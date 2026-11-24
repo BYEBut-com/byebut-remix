@@ -1,8 +1,0 @@
-{
-  "goal": "Fase UX casino ByeBut Games (play-money): implementar los items P0 de docs/CASINO_GAME_FEEL_RESEARCH.md secciones 5 y 7 en landing-next. Archivos scope: landing-next/src/lib/casinoAudio.ts, landing-next/src/components/ide/casino/gameFeel.ts, landing-next/src/components/ide/casino/SlotsMachine.tsx y nuevos archivos auxiliares SOLO dentro de landing-next/src/components/ide/casino/. Tareas: (1) casinoAudio.ts: agregar reelTick() (click sutil durante el spin de rodillos), winTick(step) (tick por incremento del count-up de win), winTier(ratio) que devuelva tier segun ratio win/bet (small/big/jackpot), y ducking simple del AudioContext master; (2) SlotsMachine.tsx: win count-up eased con requestAnimationFrame (duracion = clamp(600 + log10(win)*300, 800, 2500) ms) sincronizado con winTick, pre-bounce de ~40ms antes de iniciar el spin, hitstop de 80-150ms antes de mostrar banner jackpot/big-win, y disparar reelTick durante la animacion de rodillos; (3) gameFeel.ts: extender PACING solo si hace falta para los nuevos tiempos. Restricciones duras: NO modificar la logica de resultado (viene del engine Rust via API, la animacion solo revela); NO tocar /casino landing eco-dimming, casino-config.ts, ni dashboard/casino; mantener compatibilidad de exports existentes de casinoAudio y gameFeel (solo agregar); respetar prefers-reduced-motion; comentarios en espanol rioplatense minimos. Verificacion: correr el typecheck/lint disponible en landing-next y reportar resultado.",
-  "domain": "casino",
-  "auto_execute": true,
-  "task_id": "casino-ux-goal1-gamefeel-r2",
-  "step_parameters": { "target_path": "landing-next" },
-  "background": true
-}
