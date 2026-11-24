@@ -129,7 +129,10 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
             </h4>
             <div className="space-y-3">
               {response.documents.map((doc, index) => (
-                <div key={index} className="p-4 bg-white/[0.03] rounded-lg border border-white/[0.06]">
+                <div
+                  key={index}
+                  className="p-4 bg-white/[0.03] rounded-lg border border-white/[0.06]"
+                >
                   <div className="flex items-start justify-between mb-2">
                     <h5 className="font-medium text-white">{doc.title}</h5>
                     <span className="text-xs bg-blue-500/15 text-blue-300 px-2 py-1 rounded-full">

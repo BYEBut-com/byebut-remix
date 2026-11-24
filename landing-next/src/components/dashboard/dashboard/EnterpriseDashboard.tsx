@@ -181,9 +181,12 @@ function MembersTab({ orgId }: { orgId: string | null }) {
     if (!confirm('¿Estás seguro de eliminar este miembro?')) return;
 
     try {
-      const response = await authenticatedFetch(`/api/v1/organizations/${orgId}/members/${userId}`, {
-        method: 'DELETE',
-      });
+      const response = await authenticatedFetch(
+        `/api/v1/organizations/${orgId}/members/${userId}`,
+        {
+          method: 'DELETE',
+        }
+      );
       if (!response.ok) {
         throw new Error('Failed to remove member');
       }
@@ -504,7 +507,9 @@ function BrandingTab() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Color Primario</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Color Primario
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"

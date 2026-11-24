@@ -339,9 +339,7 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-white mb-3">
-          Relación: Tiempo Pantalla vs CO₂
-        </h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Relación: Tiempo Pantalla vs CO₂</h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={co2Data}>

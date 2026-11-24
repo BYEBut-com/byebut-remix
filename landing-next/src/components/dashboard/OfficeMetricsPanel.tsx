@@ -26,7 +26,15 @@ function fmtMinutes(min: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function VerticalMetricsPanel({ endpoint, title, subtitle }: { endpoint: string; title: string; subtitle: string }) {
+export function VerticalMetricsPanel({
+  endpoint,
+  title,
+  subtitle,
+}: {
+  endpoint: string;
+  title: string;
+  subtitle: string;
+}) {
   const [data, setData] = useState<OfficeMetrics | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
 
@@ -107,7 +115,10 @@ export function VerticalMetricsPanel({ endpoint, title, subtitle }: { endpoint: 
     {
       icon: TrendingUp,
       label: 'Productividad',
-      value: data.productivity?.productivityScore != null ? `${Math.round(data.productivity.productivityScore)}` : '—',
+      value:
+        data.productivity?.productivityScore != null
+          ? `${Math.round(data.productivity.productivityScore)}`
+          : '—',
       sub: data.productivity?.trend ?? 'sin datos',
       accent: 'text-lime-400',
     },

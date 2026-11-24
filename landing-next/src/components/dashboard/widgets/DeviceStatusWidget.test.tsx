@@ -58,9 +58,7 @@ describe('DeviceStatusWidget', () => {
 
     render(<DeviceStatusWidget accountId="account-1" />);
 
-    expect(
-      await screen.findByText('No hay dispositivos registrados aún.')
-    ).toBeVisible();
+    expect(await screen.findByText('No hay dispositivos registrados aún.')).toBeVisible();
   });
 
   it('prompts login when there is no session', async () => {
@@ -68,9 +66,7 @@ describe('DeviceStatusWidget', () => {
 
     render(<DeviceStatusWidget />);
 
-    expect(
-      await screen.findByText('Iniciá sesión para ver tus dispositivos.')
-    ).toBeVisible();
+    expect(await screen.findByText('Iniciá sesión para ver tus dispositivos.')).toBeVisible();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -42,54 +42,306 @@ const GROUPS: { id: string; label: string; entries: HubEntry[] }[] = [
     id: 'todo',
     label: 'Todo',
     entries: [
-      { href: '/dashboard/devices', label: 'Dispositivos', description: 'Flota, reglas y Smart TVs', icon: MonitorSmartphone, accent: 'text-emerald-400', keywords: 'devices dispositivos tv reglas' },
-      { href: '/dashboard/carbon', label: 'Carbono', description: 'Huella y créditos CO₂', icon: Leaf, accent: 'text-green-400', keywords: 'carbon co2 huella ambiental' },
-      { href: '/dashboard/esg', label: 'ESG', description: 'Reportes y métricas', icon: ShieldCheck, accent: 'text-blue-400', keywords: 'esg sostenibilidad reportes' },
-      { href: '/dashboard/esg-certificates', label: 'Certificados', description: 'Credenciales verificables', icon: BadgeCheck, accent: 'text-indigo-400', keywords: 'certificados esg credenciales' },
-      { href: '/dashboard/nft', label: 'NFT', description: 'Miners y ecosistema Web3', icon: Gem, accent: 'text-purple-400', keywords: 'nft web3 miners blockchain' },
-      { href: '/dashboard/marketplace', label: 'Marketplace', description: 'Puntos y recompensas', icon: ShoppingBag, accent: 'text-amber-400', keywords: 'marketplace tienda puntos' },
-      { href: '/dashboard/wallet', label: 'Wallet', description: 'Cripto y balances', icon: Wallet, accent: 'text-yellow-400', keywords: 'wallet cripto dinero' },
-      { href: '/dashboard/zkp', label: 'ZKP', description: 'Pruebas de conocimiento cero', icon: KeyRound, accent: 'text-slate-300', keywords: 'zkp privacidad pruebas' },
-      { href: '/dashboard/predictions', label: 'Predicciones', description: 'Forecasts por dominio', icon: TrendingUp, accent: 'text-sky-400', keywords: 'predicciones forecast ai' },
-      { href: '/dashboard/monitoring', label: 'Monitoreo', description: 'Analytics y reportes', icon: Eye, accent: 'text-cyan-300', keywords: 'monitoring analytics métricas' },
-      { href: '/dashboard/my-apps', label: 'Mis Apps', description: 'Apps generadas', icon: LayoutGrid, accent: 'text-lime-400', keywords: 'apps aplicaciones generadas' },
-      { href: '/dashboard/billing', label: 'Facturación', description: 'Plan y pagos', icon: CreditCard, accent: 'text-emerald-300', keywords: 'billing pagos suscripción' },
-      { href: '/dashboard/kyc', label: 'KYC', description: 'Verificación de identidad', icon: BadgeCheck, accent: 'text-teal-300', keywords: 'kyc identidad verificación' },
-      { href: '/dashboard/marketing', label: 'Marketing', description: 'Campañas y audiencia', icon: Megaphone, accent: 'text-pink-400', keywords: 'marketing campañas' },
-      { href: '/dashboard/referrals', label: 'Referidos', description: 'Invitá y ganá', icon: Gift, accent: 'text-rose-300', keywords: 'referidos invites amigos' },
-      { href: '/dashboard/api', label: 'API', description: 'Llaves y documentación', icon: Code2, accent: 'text-slate-400', keywords: 'api developers llaves' },
-      { href: '/dashboard/system', label: 'Sistema', description: 'Salud de la plataforma', icon: Cpu, accent: 'text-slate-300', keywords: 'sistema health status' },
-      { href: '/dashboard/settings', label: 'Configuración', description: 'Preferencias de cuenta', icon: Settings, accent: 'text-slate-400', keywords: 'settings ajustes cuenta' },
+      {
+        href: '/dashboard/devices',
+        label: 'Dispositivos',
+        description: 'Flota, reglas y Smart TVs',
+        icon: MonitorSmartphone,
+        accent: 'text-emerald-400',
+        keywords: 'devices dispositivos tv reglas',
+      },
+      {
+        href: '/dashboard/carbon',
+        label: 'Carbono',
+        description: 'Huella y créditos CO₂',
+        icon: Leaf,
+        accent: 'text-green-400',
+        keywords: 'carbon co2 huella ambiental',
+      },
+      {
+        href: '/dashboard/esg',
+        label: 'ESG',
+        description: 'Reportes y métricas',
+        icon: ShieldCheck,
+        accent: 'text-blue-400',
+        keywords: 'esg sostenibilidad reportes',
+      },
+      {
+        href: '/dashboard/esg-certificates',
+        label: 'Certificados',
+        description: 'Credenciales verificables',
+        icon: BadgeCheck,
+        accent: 'text-indigo-400',
+        keywords: 'certificados esg credenciales',
+      },
+      {
+        href: '/dashboard/nft',
+        label: 'NFT',
+        description: 'Miners y ecosistema Web3',
+        icon: Gem,
+        accent: 'text-purple-400',
+        keywords: 'nft web3 miners blockchain',
+      },
+      {
+        href: '/dashboard/marketplace',
+        label: 'Marketplace',
+        description: 'Puntos y recompensas',
+        icon: ShoppingBag,
+        accent: 'text-amber-400',
+        keywords: 'marketplace tienda puntos',
+      },
+      {
+        href: '/dashboard/wallet',
+        label: 'Wallet',
+        description: 'Cripto y balances',
+        icon: Wallet,
+        accent: 'text-yellow-400',
+        keywords: 'wallet cripto dinero',
+      },
+      {
+        href: '/dashboard/zkp',
+        label: 'ZKP',
+        description: 'Pruebas de conocimiento cero',
+        icon: KeyRound,
+        accent: 'text-slate-300',
+        keywords: 'zkp privacidad pruebas',
+      },
+      {
+        href: '/dashboard/predictions',
+        label: 'Predicciones',
+        description: 'Forecasts por dominio',
+        icon: TrendingUp,
+        accent: 'text-sky-400',
+        keywords: 'predicciones forecast ai',
+      },
+      {
+        href: '/dashboard/monitoring',
+        label: 'Monitoreo',
+        description: 'Analytics y reportes',
+        icon: Eye,
+        accent: 'text-cyan-300',
+        keywords: 'monitoring analytics métricas',
+      },
+      {
+        href: '/dashboard/my-apps',
+        label: 'Mis Apps',
+        description: 'Apps generadas',
+        icon: LayoutGrid,
+        accent: 'text-lime-400',
+        keywords: 'apps aplicaciones generadas',
+      },
+      {
+        href: '/dashboard/billing',
+        label: 'Facturación',
+        description: 'Plan y pagos',
+        icon: CreditCard,
+        accent: 'text-emerald-300',
+        keywords: 'billing pagos suscripción',
+      },
+      {
+        href: '/dashboard/kyc',
+        label: 'KYC',
+        description: 'Verificación de identidad',
+        icon: BadgeCheck,
+        accent: 'text-teal-300',
+        keywords: 'kyc identidad verificación',
+      },
+      {
+        href: '/dashboard/marketing',
+        label: 'Marketing',
+        description: 'Campañas y audiencia',
+        icon: Megaphone,
+        accent: 'text-pink-400',
+        keywords: 'marketing campañas',
+      },
+      {
+        href: '/dashboard/referrals',
+        label: 'Referidos',
+        description: 'Invitá y ganá',
+        icon: Gift,
+        accent: 'text-rose-300',
+        keywords: 'referidos invites amigos',
+      },
+      {
+        href: '/dashboard/api',
+        label: 'API',
+        description: 'Llaves y documentación',
+        icon: Code2,
+        accent: 'text-slate-400',
+        keywords: 'api developers llaves',
+      },
+      {
+        href: '/dashboard/system',
+        label: 'Sistema',
+        description: 'Salud de la plataforma',
+        icon: Cpu,
+        accent: 'text-slate-300',
+        keywords: 'sistema health status',
+      },
+      {
+        href: '/dashboard/settings',
+        label: 'Configuración',
+        description: 'Preferencias de cuenta',
+        icon: Settings,
+        accent: 'text-slate-400',
+        keywords: 'settings ajustes cuenta',
+      },
     ],
   },
   {
     id: 'ecosistema',
     label: 'Ecosistema',
     entries: [
-      { href: '/dashboard/devices', label: 'Dispositivos', description: 'Flota, reglas y Smart TVs', icon: MonitorSmartphone, accent: 'text-emerald-400', keywords: 'devices dispositivos tv reglas' },
-      { href: '/dashboard/carbon', label: 'Carbono', description: 'Huella y créditos CO₂', icon: Leaf, accent: 'text-green-400', keywords: 'carbon co2 huella ambiental' },
-      { href: '/dashboard/esg', label: 'ESG', description: 'Reportes y métricas', icon: ShieldCheck, accent: 'text-blue-400', keywords: 'esg sostenibilidad reportes' },
-      { href: '/dashboard/esg-certificates', label: 'Certificados', description: 'Credenciales verificables', icon: BadgeCheck, accent: 'text-indigo-400', keywords: 'certificados esg credenciales' },
-      { href: '/dashboard/nft', label: 'NFT', description: 'Miners y ecosistema Web3', icon: Gem, accent: 'text-purple-400', keywords: 'nft web3 miners blockchain' },
-      { href: '/dashboard/marketplace', label: 'Marketplace', description: 'Puntos y recompensas', icon: ShoppingBag, accent: 'text-amber-400', keywords: 'marketplace tienda puntos' },
-      { href: '/dashboard/wallet', label: 'Wallet', description: 'Cripto y balances', icon: Wallet, accent: 'text-yellow-400', keywords: 'wallet cripto dinero' },
-      { href: '/dashboard/zkp', label: 'ZKP', description: 'Pruebas de conocimiento cero', icon: KeyRound, accent: 'text-slate-300', keywords: 'zkp privacidad pruebas' },
+      {
+        href: '/dashboard/devices',
+        label: 'Dispositivos',
+        description: 'Flota, reglas y Smart TVs',
+        icon: MonitorSmartphone,
+        accent: 'text-emerald-400',
+        keywords: 'devices dispositivos tv reglas',
+      },
+      {
+        href: '/dashboard/carbon',
+        label: 'Carbono',
+        description: 'Huella y créditos CO₂',
+        icon: Leaf,
+        accent: 'text-green-400',
+        keywords: 'carbon co2 huella ambiental',
+      },
+      {
+        href: '/dashboard/esg',
+        label: 'ESG',
+        description: 'Reportes y métricas',
+        icon: ShieldCheck,
+        accent: 'text-blue-400',
+        keywords: 'esg sostenibilidad reportes',
+      },
+      {
+        href: '/dashboard/esg-certificates',
+        label: 'Certificados',
+        description: 'Credenciales verificables',
+        icon: BadgeCheck,
+        accent: 'text-indigo-400',
+        keywords: 'certificados esg credenciales',
+      },
+      {
+        href: '/dashboard/nft',
+        label: 'NFT',
+        description: 'Miners y ecosistema Web3',
+        icon: Gem,
+        accent: 'text-purple-400',
+        keywords: 'nft web3 miners blockchain',
+      },
+      {
+        href: '/dashboard/marketplace',
+        label: 'Marketplace',
+        description: 'Puntos y recompensas',
+        icon: ShoppingBag,
+        accent: 'text-amber-400',
+        keywords: 'marketplace tienda puntos',
+      },
+      {
+        href: '/dashboard/wallet',
+        label: 'Wallet',
+        description: 'Cripto y balances',
+        icon: Wallet,
+        accent: 'text-yellow-400',
+        keywords: 'wallet cripto dinero',
+      },
+      {
+        href: '/dashboard/zkp',
+        label: 'ZKP',
+        description: 'Pruebas de conocimiento cero',
+        icon: KeyRound,
+        accent: 'text-slate-300',
+        keywords: 'zkp privacidad pruebas',
+      },
     ],
   },
   {
     id: 'gestion',
     label: 'Gestión',
     entries: [
-      { href: '/dashboard/predictions', label: 'Predicciones', description: 'Forecasts por dominio', icon: TrendingUp, accent: 'text-sky-400', keywords: 'predicciones forecast ai' },
-      { href: '/dashboard/monitoring', label: 'Monitoreo', description: 'Analytics y reportes', icon: Eye, accent: 'text-cyan-300', keywords: 'monitoring analytics métricas' },
-      { href: '/dashboard/my-apps', label: 'Mis Apps', description: 'Apps generadas', icon: LayoutGrid, accent: 'text-lime-400', keywords: 'apps aplicaciones generadas' },
-      { href: '/dashboard/billing', label: 'Facturación', description: 'Plan y pagos', icon: CreditCard, accent: 'text-emerald-300', keywords: 'billing pagos suscripción' },
-      { href: '/dashboard/kyc', label: 'KYC', description: 'Verificación de identidad', icon: BadgeCheck, accent: 'text-teal-300', keywords: 'kyc identidad verificación' },
-      { href: '/dashboard/marketing', label: 'Marketing', description: 'Campañas y audiencia', icon: Megaphone, accent: 'text-pink-400', keywords: 'marketing campañas' },
-      { href: '/dashboard/referrals', label: 'Referidos', description: 'Invitá y ganá', icon: Gift, accent: 'text-rose-300', keywords: 'referidos invites amigos' },
-      { href: '/dashboard/api', label: 'API', description: 'Llaves y documentación', icon: Code2, accent: 'text-slate-400', keywords: 'api developers llaves' },
-      { href: '/dashboard/system', label: 'Sistema', description: 'Salud de la plataforma', icon: Cpu, accent: 'text-slate-300', keywords: 'sistema health status' },
-      { href: '/dashboard/settings', label: 'Configuración', description: 'Preferencias de cuenta', icon: Settings, accent: 'text-slate-400', keywords: 'settings ajustes cuenta' },
+      {
+        href: '/dashboard/predictions',
+        label: 'Predicciones',
+        description: 'Forecasts por dominio',
+        icon: TrendingUp,
+        accent: 'text-sky-400',
+        keywords: 'predicciones forecast ai',
+      },
+      {
+        href: '/dashboard/monitoring',
+        label: 'Monitoreo',
+        description: 'Analytics y reportes',
+        icon: Eye,
+        accent: 'text-cyan-300',
+        keywords: 'monitoring analytics métricas',
+      },
+      {
+        href: '/dashboard/my-apps',
+        label: 'Mis Apps',
+        description: 'Apps generadas',
+        icon: LayoutGrid,
+        accent: 'text-lime-400',
+        keywords: 'apps aplicaciones generadas',
+      },
+      {
+        href: '/dashboard/billing',
+        label: 'Facturación',
+        description: 'Plan y pagos',
+        icon: CreditCard,
+        accent: 'text-emerald-300',
+        keywords: 'billing pagos suscripción',
+      },
+      {
+        href: '/dashboard/kyc',
+        label: 'KYC',
+        description: 'Verificación de identidad',
+        icon: BadgeCheck,
+        accent: 'text-teal-300',
+        keywords: 'kyc identidad verificación',
+      },
+      {
+        href: '/dashboard/marketing',
+        label: 'Marketing',
+        description: 'Campañas y audiencia',
+        icon: Megaphone,
+        accent: 'text-pink-400',
+        keywords: 'marketing campañas',
+      },
+      {
+        href: '/dashboard/referrals',
+        label: 'Referidos',
+        description: 'Invitá y ganá',
+        icon: Gift,
+        accent: 'text-rose-300',
+        keywords: 'referidos invites amigos',
+      },
+      {
+        href: '/dashboard/api',
+        label: 'API',
+        description: 'Llaves y documentación',
+        icon: Code2,
+        accent: 'text-slate-400',
+        keywords: 'api developers llaves',
+      },
+      {
+        href: '/dashboard/system',
+        label: 'Sistema',
+        description: 'Salud de la plataforma',
+        icon: Cpu,
+        accent: 'text-slate-300',
+        keywords: 'sistema health status',
+      },
+      {
+        href: '/dashboard/settings',
+        label: 'Configuración',
+        description: 'Preferencias de cuenta',
+        icon: Settings,
+        accent: 'text-slate-400',
+        keywords: 'settings ajustes cuenta',
+      },
     ],
   },
 ];
@@ -274,11 +526,15 @@ export function CommandHub() {
                 placeholder="Ir a… (escribí para filtrar)"
                 className="flex-1 bg-transparent text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none"
               />
-              <kbd className="hidden sm:block rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-500">ESC</kbd>
+              <kbd className="hidden sm:block rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-500">
+                ESC
+              </kbd>
             </div>
             <div className="max-h-[50vh] overflow-y-auto p-2">
               {paletteResults.length === 0 ? (
-                <p className="px-3 py-6 text-center text-xs text-slate-500">Sin resultados para “{paletteQuery}”</p>
+                <p className="px-3 py-6 text-center text-xs text-slate-500">
+                  Sin resultados para “{paletteQuery}”
+                </p>
               ) : (
                 paletteResults.map((entry, i) => (
                   <button
@@ -293,10 +549,14 @@ export function CommandHub() {
                       <entry.icon className={`h-4 w-4 ${entry.accent}`} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-slate-200 truncate">{entry.label}</p>
+                      <p className="text-[13px] font-semibold text-slate-200 truncate">
+                        {entry.label}
+                      </p>
                       <p className="text-[11px] text-slate-500 truncate">{entry.description}</p>
                     </div>
-                    {i === paletteIndex && <CornerDownLeft className="h-3.5 w-3.5 text-slate-500 shrink-0" />}
+                    {i === paletteIndex && (
+                      <CornerDownLeft className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    )}
                   </button>
                 ))
               )}

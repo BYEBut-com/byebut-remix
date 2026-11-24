@@ -28,15 +28,78 @@ interface VerticalEntry {
 }
 
 const VERTICALS: VerticalEntry[] = [
-  { href: '/dashboard/family', label: 'Familia', description: 'Cuentas familiares y control parental', icon: Users, accent: 'text-sky-400', statusKey: 'family' },
-  { href: '/dashboard/school', label: 'Escuela', description: 'Gestión de aulas y alumnos', icon: GraduationCap, accent: 'text-violet-400', statusKey: 'school' },
-  { href: '/dashboard/enterprise', label: 'Enterprise', description: 'Bienestar laboral y reportes ESG', icon: Building2, accent: 'text-cyan-400', statusKey: 'enterprise' },
-  { href: '/dashboard/government', label: 'Gobierno', description: 'Dashboards para organismos públicos', icon: Landmark, accent: 'text-amber-400', statusKey: 'government' },
-  { href: '/dashboard/healthcare', label: 'Salud', description: 'Cuidado digital para pacientes', icon: Hospital, accent: 'text-rose-400', statusKey: 'healthcare' },
-  { href: '/dashboard/retail', label: 'Retail', description: 'Puntos de venta y clientes', icon: Store, accent: 'text-orange-400', statusKey: 'retail' },
-  { href: '/dashboard/casino', label: 'Casino', description: 'Juego responsable y cumplimiento', icon: Dices, accent: 'text-fuchsia-400', statusKey: 'casino' },
-  { href: '/dashboard/office', label: 'Oficina', description: 'Productividad y equipos', icon: Briefcase, accent: 'text-teal-400', statusKey: 'office' },
-  { href: '/dashboard/video-studio', label: 'Video Studio', description: 'Producción y edición de contenido', icon: Clapperboard, accent: 'text-red-400', statusKey: 'video-studio' },
+  {
+    href: '/dashboard/family',
+    label: 'Familia',
+    description: 'Cuentas familiares y control parental',
+    icon: Users,
+    accent: 'text-sky-400',
+    statusKey: 'family',
+  },
+  {
+    href: '/dashboard/school',
+    label: 'Escuela',
+    description: 'Gestión de aulas y alumnos',
+    icon: GraduationCap,
+    accent: 'text-violet-400',
+    statusKey: 'school',
+  },
+  {
+    href: '/dashboard/enterprise',
+    label: 'Enterprise',
+    description: 'Bienestar laboral y reportes ESG',
+    icon: Building2,
+    accent: 'text-cyan-400',
+    statusKey: 'enterprise',
+  },
+  {
+    href: '/dashboard/government',
+    label: 'Gobierno',
+    description: 'Dashboards para organismos públicos',
+    icon: Landmark,
+    accent: 'text-amber-400',
+    statusKey: 'government',
+  },
+  {
+    href: '/dashboard/healthcare',
+    label: 'Salud',
+    description: 'Cuidado digital para pacientes',
+    icon: Hospital,
+    accent: 'text-rose-400',
+    statusKey: 'healthcare',
+  },
+  {
+    href: '/dashboard/retail',
+    label: 'Retail',
+    description: 'Puntos de venta y clientes',
+    icon: Store,
+    accent: 'text-orange-400',
+    statusKey: 'retail',
+  },
+  {
+    href: '/dashboard/casino',
+    label: 'Casino',
+    description: 'Juego responsable y cumplimiento',
+    icon: Dices,
+    accent: 'text-fuchsia-400',
+    statusKey: 'casino',
+  },
+  {
+    href: '/dashboard/office',
+    label: 'Oficina',
+    description: 'Productividad y equipos',
+    icon: Briefcase,
+    accent: 'text-teal-400',
+    statusKey: 'office',
+  },
+  {
+    href: '/dashboard/video-studio',
+    label: 'Video Studio',
+    description: 'Producción y edición de contenido',
+    icon: Clapperboard,
+    accent: 'text-red-400',
+    statusKey: 'video-studio',
+  },
 ];
 
 const ACCOUNT_TYPE_ROUTES: Record<string, string> = {
@@ -77,11 +140,7 @@ const BAR_COLORS: Record<string, string> = {
  * sección entra en viewport (IntersectionObserver) — cero requests si el
  * usuario nunca scrollea hasta acá. El backend cachea 120s.
  */
-export function ClientVerticals({
-  currentAccountType,
-}: {
-  currentAccountType?: string;
-}) {
+export function ClientVerticals({ currentAccountType }: { currentAccountType?: string }) {
   const ownHref = currentAccountType ? ACCOUNT_TYPE_ROUTES[currentAccountType] : undefined;
   const entries = ownHref ? VERTICALS.filter((v) => v.href !== ownHref) : VERTICALS;
 

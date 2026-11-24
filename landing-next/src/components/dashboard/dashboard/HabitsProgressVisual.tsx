@@ -175,7 +175,6 @@ export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgr
     return () => {
       cancelled = true;
     };
-     
   }, [habits]);
 
   const displayHabits = habits ?? fetchedHabits ?? [];

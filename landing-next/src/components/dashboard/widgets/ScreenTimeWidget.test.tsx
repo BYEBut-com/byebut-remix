@@ -47,9 +47,7 @@ describe('ScreenTimeWidget', () => {
 
     render(<ScreenTimeWidget accountId="account-1" />);
 
-    expect(
-      await screen.findByText('Tiempo de pantalla no disponible.')
-    ).toBeVisible();
+    expect(await screen.findByText('Tiempo de pantalla no disponible.')).toBeVisible();
   });
 
   it('prompts login when there is no session', async () => {
@@ -57,9 +55,7 @@ describe('ScreenTimeWidget', () => {
 
     render(<ScreenTimeWidget />);
 
-    expect(
-      await screen.findByText('Iniciá sesión para ver tu tiempo de pantalla.')
-    ).toBeVisible();
+    expect(await screen.findByText('Iniciá sesión para ver tu tiempo de pantalla.')).toBeVisible();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

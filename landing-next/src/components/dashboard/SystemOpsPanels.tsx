@@ -91,9 +91,7 @@ export function SystemEventsPanel() {
             >
               <span className="text-slate-500 shrink-0">{e.ts ?? ''}</span>
               <span className="text-emerald-400 shrink-0">{e.type ?? e.event ?? '?'}</span>
-              <span className="text-slate-400 truncate">
-                {JSON.stringify(ev).slice(0, 300)}
-              </span>
+              <span className="text-slate-400 truncate">{JSON.stringify(ev).slice(0, 300)}</span>
             </div>
           );
         })}
@@ -223,7 +221,8 @@ export function SystemBatteryPanel() {
       {data && (
         <p className="text-sm text-slate-400 mb-3">
           {data.total_files} archivos · {fmtBytes(data.total_bytes)}
-          {data.total_records !== undefined && ` · ${data.total_records.toLocaleString('es-AR')} records`}
+          {data.total_records !== undefined &&
+            ` · ${data.total_records.toLocaleString('es-AR')} records`}
         </p>
       )}
       <div className="max-h-[28rem] overflow-auto rounded-lg bg-slate-950 border border-slate-800">
@@ -237,7 +236,9 @@ export function SystemBatteryPanel() {
             {f.records !== undefined && (
               <span className="text-emerald-400 shrink-0">{f.records.toLocaleString('es-AR')}</span>
             )}
-            <span className="text-slate-600 shrink-0">{f.mtime.slice(0, 16).replace('T', ' ')}</span>
+            <span className="text-slate-600 shrink-0">
+              {f.mtime.slice(0, 16).replace('T', ' ')}
+            </span>
           </div>
         ))}
         {data && data.files.length === 0 && (

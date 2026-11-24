@@ -91,7 +91,6 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
         if (!initialDeviceId) setLoading(false);
       }
     })();
-     
   }, []);
 
   // Load rules from backend
@@ -101,7 +100,6 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
     } else if (!initialDeviceId && devices.length === 0) {
       setLoading(false);
     }
-     
   }, [selectedDeviceId]);
 
   const loadRules = async () => {
@@ -260,7 +258,9 @@ function RuleCard({
             <div
               className={`w-10 h-10 rounded-lg ${RULE_COLOR_STYLES[color]?.bg ?? RULE_COLOR_STYLES.gray.bg} flex items-center justify-center`}
             >
-              <Icon className={`w-5 h-5 ${RULE_COLOR_STYLES[color]?.text ?? RULE_COLOR_STYLES.gray.text}`} />
+              <Icon
+                className={`w-5 h-5 ${RULE_COLOR_STYLES[color]?.text ?? RULE_COLOR_STYLES.gray.text}`}
+              />
             </div>
             <div>
               <h4 className="font-semibold text-white">

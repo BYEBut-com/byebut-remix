@@ -93,9 +93,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
       setError(null);
 
       // Fetch ESG data from backend
-      const response = await authenticatedFetch(
-        `/api/v1/enterprise-metrics/${organizationId}/esg`
-      );
+      const response = await authenticatedFetch(`/api/v1/enterprise-metrics/${organizationId}/esg`);
 
       if (!response.ok) throw new Error('Failed to fetch ESG data');
 
@@ -434,9 +432,7 @@ function EnvironmentalTab({ reports, carbonCredits }: any) {
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-white mb-3">
-          Historial de Emisiones Evitadas
-        </h4>
+        <h4 className="text-sm font-semibold text-white mb-3">Historial de Emisiones Evitadas</h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={reports}>
@@ -592,7 +588,9 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
   };
 
   if (loading) {
-    return <div className="text-center py-8 text-slate-500">Cargando métricas de gobernanza...</div>;
+    return (
+      <div className="text-center py-8 text-slate-500">Cargando métricas de gobernanza...</div>
+    );
   }
 
   return (
@@ -629,7 +627,10 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
           { name: 'Código de Ética', status: 'active' },
           { name: 'Política de Sostenibilidad', status: 'review' },
         ].map((policy, index) => (
-          <div key={index} className="flex items-center justify-between bg-white/[0.03] rounded-lg p-3">
+          <div
+            key={index}
+            className="flex items-center justify-between bg-white/[0.03] rounded-lg p-3"
+          >
             <div className="flex items-center gap-3">
               {policy.status === 'active' ? (
                 <CheckCircle className="w-5 h-5 text-green-400" />

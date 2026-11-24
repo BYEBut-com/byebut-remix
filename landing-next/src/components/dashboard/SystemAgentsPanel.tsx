@@ -60,7 +60,9 @@ export default function SystemAgentsPanel() {
           setAgentName(first.name ?? first.agent ?? first.agent_name ?? '');
         }
       }
-    } catch { /* sidecar caído — lista vacía */ }
+    } catch {
+      /* sidecar caído — lista vacía */
+    }
     setLoadingAgents(false);
   }, [apiFetch, agentName]);
 
@@ -144,7 +146,11 @@ export default function SystemAgentsPanel() {
             disabled={running || !prompt.trim()}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 disabled:opacity-50"
           >
-            {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+            {running ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Play className="w-4 h-4" />
+            )}
             {running ? 'Ejecutando…' : 'Ejecutar'}
           </button>
         </div>
