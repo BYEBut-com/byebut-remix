@@ -11,10 +11,46 @@ interface Campaign {
   name: string;
 }
 
+interface FunnelData {
+  funnel: {
+    signups: number;
+    api_keys_issued: number;
+    api_keys_by_plan: Record<string, number>;
+    paid_subscriptions: number;
+    bot_events_30d: number;
+  };
+  factcheck: {
+    totals?: { requests?: number; claims?: number };
+    activated_keys?: number;
+    billing?: {
+      checkouts_pending?: number;
+      paid?: number;
+      cancelled_or_refunded?: number;
+      total?: number;
+      conversion_rate_pct?: number;
+    } | null;
+  } | null;
+}
+
 export default function MarketingDashboard() {
   const [campaignId, setCampaignId] = useState<string>('');
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [funnel, setFunnel] = useState<FunnelData | null>(null);
   const { metrics, loading, error, refresh } = useMarketingMetrics(campaignId);
+
+  useEffect(() => {
+    let active = true;
+    authenticatedFetch('/api/v1/analytics/funnel')
+      .then(async (res) => {
+        if (!res.ok) return;
+        const json = (await res.json()) as FunnelData;
+        if (active) setFunnel(json);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -108,6 +144,66 @@ export default function MarketingDashboard() {
             ))}
           </select>
         </div>
+
+        {/* Funnel de producto (datos reales) */}
+        {funnel && (
+          <div className="mb-8 bg-[#151B2E] rounded-lg shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-slate-100 mb-1">
+              Product Funnel — datos reales
+            </h2>
+            <p className="text-xs text-slate-500 mb-4">
+              Signup → API key → uso FactCheck → pago. Actualizado en cada carga.
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[
+                { label: 'Signups', value: funnel.funnel.signups },
+                { label: 'API keys', value: funnel.funnel.api_keys_issued },
+                {
+                  label: 'Keys pagos',
+                  value: Object.entries(funnel.funnel.api_keys_by_plan)
+                    .filter(([p]) => p !== 'free' && p !== 'credits')
+                    .reduce((a, [, v]) => a + v, 0),
+                },
+                { label: 'Subs activas', value: funnel.funnel.paid_subscriptions },
+                { label: 'Bot eventos 30d', value: funnel.funnel.bot_events_30d },
+              ].map((k) => (
+                <div key={k.label} className="bg-[#0B0F19] rounded-lg p-4 text-center">
+                  <p className="text-2xl font-bold text-slate-100">{k.value}</p>
+                  <p className="text-xs text-slate-400 mt-1">{k.label}</p>
+                </div>
+              ))}
+            </div>
+            {funnel.factcheck?.billing && (
+              <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: 'Checkouts MP',
+                    value: funnel.factcheck.billing.total ?? 0,
+                  },
+                  { label: 'Pagos confirmados', value: funnel.factcheck.billing.paid ?? 0 },
+                  {
+                    label: 'Conversión billing',
+                    value: `${funnel.factcheck.billing.conversion_rate_pct ?? 0}%`,
+                  },
+                  {
+                    label: 'Keys activadas (uso)',
+                    value: funnel.factcheck.activated_keys ?? 0,
+                  },
+                ].map((k) => (
+                  <div key={k.label} className="bg-[#0B0F19] rounded-lg p-3 text-center">
+                    <p className="text-lg font-bold text-emerald-300">{k.value}</p>
+                    <p className="text-xs text-slate-400 mt-1">{k.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {funnel.factcheck === null && (
+              <p className="mt-3 text-xs text-slate-500">
+                FactCheck sidecar no disponible — métricas de uso/billing no cargadas.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* KPI Cards */}
         {campaignId && !loading && (
