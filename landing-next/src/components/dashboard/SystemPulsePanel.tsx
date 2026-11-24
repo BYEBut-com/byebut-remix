@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   Bot,
+  Check,
   CheckCircle2,
   Cpu,
   Moon,
@@ -24,10 +25,12 @@ import {
   RefreshCw,
   Server,
   AlertTriangle,
+  ShieldAlert,
+  X,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 
 // ─── Tipos ────────────────────────────────────────────────────────────
 
@@ -81,7 +84,12 @@ interface AgentStat {
   p99_ms: number;
   avg_ms: number;
   wall_p95_ms?: number;
-  prediction?: { mae?: number; samples?: number };
+  prediction?: {
+    mae?: number;
+    samples?: number;
+    avg_predicted?: number;
+    avg_actual?: number;
+  };
   contract?: { purpose?: string };
 }
 
@@ -91,6 +99,24 @@ interface Capacity {
   agents_with_data: number;
   total_events: number;
 }
+
+interface RepairApproval {
+  id: string;
+  agent: string;
+  action: string;
+  params: Record<string, unknown>;
+  risk: 'read_only' | 'safe_write' | 'process_control' | 'destructive';
+  status: string;
+  requested_at: string;
+  decided_by?: string | null;
+}
+
+const RISK_BADGE: Record<RepairApproval['risk'], string> = {
+  read_only: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+  safe_write: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+  process_control: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  destructive: 'bg-red-500/15 text-red-300 border-red-500/30',
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────
 
@@ -151,37 +177,26 @@ function stateStyle(state: string) {
 
 // ─── Componente ───────────────────────────────────────────────────────
 
-export default function SystemPulsePanel() {
-  const session = useAuthStore((s) => s.session);
+export default function SystemPulsePanel({ readOnly = false }: { readOnly?: boolean }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [power, setPower] = useState<PowerStatus | null>(null);
   const [capacity, setCapacity] = useState<Capacity | null>(null);
+  const [approvals, setApprovals] = useState<RepairApproval[]>([]);
+  const [busyApproval, setBusyApproval] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastFetchAt, setLastFetchAt] = useState<Date | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
-  const apiFetch = useCallback(
-    async (path: string, init?: RequestInit) => {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        ...(init?.headers as Record<string, string>),
-      };
-      const res = await fetch(path, { ...init, headers, credentials: 'include' });
-      return res;
-    },
-    [session?.access_token]
-  );
-
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [vRes, pRes, cRes] = await Promise.allSettled([
-        apiFetch('/api/v1/subagents/verdict'),
-        apiFetch('/api/v1/subagents/power/status?probe=1'),
-        apiFetch('/api/v1/autonomous-rust/capacity'),
+      const [vRes, pRes, cRes, aRes] = await Promise.allSettled([
+        authenticatedFetch('/api/v1/subagents/verdict'),
+        authenticatedFetch('/api/v1/subagents/power/status?probe=1'),
+        authenticatedFetch('/api/v1/autonomous-rust/capacity'),
+        authenticatedFetch('/api/v1/autonomous-rust/repair-approvals?status=pending'),
       ]);
       if (vRes.status === 'fulfilled' && vRes.value.ok) {
         setVerdict(await vRes.value.json());
@@ -192,13 +207,17 @@ export default function SystemPulsePanel() {
       if (cRes.status === 'fulfilled' && cRes.value.ok) {
         setCapacity(await cRes.value.json());
       }
+      if (aRes.status === 'fulfilled' && aRes.value.ok) {
+        const data = await aRes.value.json();
+        setApprovals(Array.isArray(data?.approvals) ? data.approvals : []);
+      }
       const anyOk = [vRes, pRes, cRes].some((r) => r.status === 'fulfilled' && r.value.ok);
       if (anyOk) setLastFetchAt(new Date());
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [apiFetch]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -207,10 +226,36 @@ export default function SystemPulsePanel() {
     return () => clearInterval(t);
   }, [load, autoRefresh]);
 
+  const decideApproval = async (id: string, decision: 'approve' | 'deny') => {
+    setBusyApproval(id);
+    setActionMsg(null);
+    try {
+      const res = await authenticatedFetch(
+        `/api/v1/autonomous-rust/repair-approvals/${encodeURIComponent(id)}/decision`,
+        { method: 'POST', body: JSON.stringify({ decision, decided_by: 'system-pulse' }) }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setActionMsg(
+          decision === 'approve'
+            ? `✓ ${id}: aprobada${data?.executed === false ? ' (pendiente de ejecución)' : ' y ejecutada'}`
+            : `✓ ${id}: rechazada`
+        );
+      } else {
+        setActionMsg(`✗ ${id}: ${data?.error ?? data?.message ?? `HTTP ${res.status}`}`);
+      }
+      load();
+    } catch {
+      setActionMsg(`✗ ${id}: error de red`);
+    } finally {
+      setBusyApproval(null);
+    }
+  };
+
   const powerAction = async (action: 'ensure' | 'sleep', service: string) => {
     setActionMsg(null);
     try {
-      const res = await apiFetch(`/api/v1/subagents/power/${action}`, {
+      const res = await authenticatedFetch(`/api/v1/subagents/power/${action}`, {
         method: 'POST',
         body: JSON.stringify({ service, reason: 'panel manual' }),
       });
@@ -366,6 +411,80 @@ export default function SystemPulsePanel() {
         )}
       </div>
 
+      {/* Aprobaciones pendientes — decisiones del operador (solo admin) */}
+      {!readOnly && approvals.length > 0 && (
+        <div className="bg-slate-900/60 border border-amber-500/30 rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <h2 className="text-xl font-semibold text-amber-300 flex items-center gap-2">
+              <ShieldAlert className="w-5 h-5" />
+              Aprobaciones pendientes ({approvals.length})
+            </h2>
+            <a
+              href="/ide/repairs"
+              className="text-xs text-sky-400 hover:text-sky-300 underline"
+            >
+              Ver cola completa →
+            </a>
+          </div>
+          <div className="space-y-3">
+            {approvals.map((a) => {
+              const busy = busyApproval === a.id;
+              const paramsStr = JSON.stringify(a.params ?? {});
+              return (
+                <div
+                  key={a.id}
+                  className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4"
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Bot className="w-4 h-4 text-sky-400" />
+                    <span className="text-sm font-medium text-slate-200">{a.agent}</span>
+                    <code className="rounded bg-slate-900 px-1.5 py-0.5 text-[11px] text-sky-300">
+                      {a.action}
+                    </code>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border text-[10px] font-medium ${RISK_BADGE[a.risk] ?? RISK_BADGE.destructive}`}
+                    >
+                      {a.risk}
+                    </span>
+                    <span className="ml-auto text-[10px] text-slate-500">
+                      {new Date(a.requested_at).toLocaleString()}
+                    </span>
+                  </div>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-[11px] text-slate-400 hover:text-slate-200 truncate font-mono">
+                      {paramsStr.length > 160 ? paramsStr.slice(0, 160) + '…' : paramsStr}
+                    </summary>
+                    <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate-950 p-2 text-[10px] text-slate-400">
+                      {JSON.stringify(a.params, null, 2)}
+                      {'\n\napproval: '}
+                      {a.id}
+                    </pre>
+                  </details>
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      disabled={busy}
+                      onClick={() => decideApproval(a.id, 'approve')}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {busy ? 'Ejecutando…' : 'Aprobar y ejecutar'}
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => decideApproval(a.id, 'deny')}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-700 bg-slate-900 text-slate-300 text-xs hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Rechazar
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Energía / Power Governor */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -433,6 +552,7 @@ export default function SystemPulsePanel() {
                     )}
                     {s.note && <div className="text-amber-400/80">{s.note}</div>}
                   </div>
+                  {!readOnly && (
                   <div className="mt-3 flex gap-2">
                     {(s.state === 'asleep' || s.state === 'waking') && (
                       <button
@@ -451,6 +571,7 @@ export default function SystemPulsePanel() {
                       </button>
                     )}
                   </div>
+                  )}
                 </div>
               );
             })}
@@ -487,26 +608,33 @@ export default function SystemPulsePanel() {
             Sin métricas de agentes todavía (el event bus las acumula con cada ejecución).
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-h-[560px] overflow-auto rounded-lg border border-slate-800">
             <table className="w-full text-sm">
-              <thead>
+              <thead className="sticky top-0 bg-slate-900 z-10">
                 <tr className="text-left text-slate-500 border-b border-slate-800">
-                  <th className="pb-2 pr-4 font-medium">Agente</th>
+                  <th className="pb-2 pr-4 pl-4 font-medium">Agente</th>
                   <th className="pb-2 pr-4 font-medium text-right">Ejecuciones</th>
                   <th className="pb-2 pr-4 font-medium text-right">Éxito</th>
                   <th className="pb-2 pr-4 font-medium text-right">p50</th>
                   <th className="pb-2 pr-4 font-medium text-right">p95</th>
-                  <th className="pb-2 pr-4 font-medium text-right">Predicción MAE</th>
+                  <th className="pb-2 pr-4 font-medium text-right">p99</th>
+                  <th className="pb-2 pr-4 font-medium text-right">Promedio</th>
+                  <th
+                    className="pb-2 pr-4 font-medium text-right"
+                    title="Error absoluto medio entre el score predicho por el orquestador y el impacto real (0 = perfecto, 1 = peor caso)"
+                  >
+                    MAE predicción
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {agents.slice(0, 15).map((a) => (
+                {agents.map((a) => (
                   <tr
                     key={a.agent}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30"
                     title={a.contract?.purpose ?? ''}
                   >
-                    <td className="py-2.5 pr-4 text-slate-200 font-medium">{a.agent}</td>
+                    <td className="py-2.5 pr-4 pl-4 text-slate-200 font-medium">{a.agent}</td>
                     <td className="py-2.5 pr-4 text-right text-slate-300">{a.executions}</td>
                     <td className="py-2.5 pr-4 text-right">
                       <span
@@ -528,17 +656,33 @@ export default function SystemPulsePanel() {
                       {a.p95_ms ? `${(a.p95_ms / 1000).toFixed(1)}s` : '—'}
                     </td>
                     <td className="py-2.5 pr-4 text-right text-slate-400">
+                      {a.p99_ms ? `${(a.p99_ms / 1000).toFixed(1)}s` : '—'}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right text-slate-400">
+                      {a.avg_ms ? `${(a.avg_ms / 1000).toFixed(1)}s` : '—'}
+                    </td>
+                    <td
+                      className={`py-2.5 pr-4 text-right ${
+                        a.prediction?.mae === undefined
+                          ? 'text-slate-500'
+                          : a.prediction.mae <= 0.1
+                            ? 'text-emerald-400'
+                            : a.prediction.mae <= 0.3
+                              ? 'text-amber-400'
+                              : 'text-red-400'
+                      }`}
+                      title={
+                        a.prediction?.samples
+                          ? `${a.prediction.samples} muestras · predicho prom. ${a.prediction.avg_predicted?.toFixed(2) ?? '?'} · real prom. ${a.prediction.avg_actual?.toFixed(2) ?? '?'}`
+                          : undefined
+                      }
+                    >
                       {a.prediction?.mae !== undefined ? a.prediction.mae.toFixed(3) : '—'}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {agents.length > 15 && (
-              <p className="text-xs text-slate-500 mt-2">
-                Mostrando 15 de {agents.length} agentes con datos.
-              </p>
-            )}
           </div>
         )}
       </div>

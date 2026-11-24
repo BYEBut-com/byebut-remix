@@ -150,9 +150,16 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     'Content-Type': 'application/json',
   };
 
-  const accessToken = useAuthStore.getState().session?.access_token;
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+  const storeSession = useAuthStore.getState().session;
+  // La sesión del store puede tener el access_token vencido (snapshot en
+  // memoria). Si está expirada preferimos supabase.auth.getSession(), que
+  // refresca el token automáticamente antes de responder.
+  const storeTokenUsable =
+    storeSession?.access_token &&
+    (!storeSession.expires_at || storeSession.expires_at * 1000 > Date.now() + 30_000);
+
+  if (storeTokenUsable) {
+    headers.Authorization = `Bearer ${storeSession.access_token}`;
     return headers;
   }
 

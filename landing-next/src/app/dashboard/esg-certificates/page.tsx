@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { Download, CheckCircle, Loader2 } from 'lucide-react';
 import { pdf } from '@react-pdf/renderer';
@@ -109,12 +110,7 @@ export default function EsgCertificatesPage() {
     if (!session?.access_token) return;
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
-      const response = await fetch(`${backendUrl}/api/v1/esg/certificates`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+      const response = await authenticatedFetch('/api/v1/esg/certificates');
 
       if (response.ok) {
         const data = await response.json();
@@ -140,13 +136,8 @@ export default function EsgCertificatesPage() {
     setClaimingPeriod(period);
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
-      const response = await fetch(`${backendUrl}/api/v1/esg/certificate-claim`, {
+      const response = await authenticatedFetch('/api/v1/esg/certificate-claim', {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           period,
           region,

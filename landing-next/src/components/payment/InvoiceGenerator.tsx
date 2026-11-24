@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { FileText, Download, Eye, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 
 interface Invoice {
   id: string;
@@ -29,7 +29,6 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState<string | null>(null);
-  const { session } = useAuthStore();
 
   useEffect(() => {
     loadInvoices();
@@ -42,11 +41,7 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     setError(null);
 
     try {
-      const response = await fetch(`/api/payments/invoices?user_id=${userId}`, {
-        headers: session?.access_token
-          ? { Authorization: `Bearer ${session.access_token}` }
-          : undefined,
-      });
+      const response = await authenticatedFetch(`/api/payments/invoices?user_id=${userId}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -67,12 +62,8 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     setError(null);
 
     try {
-      const response = await fetch('/api/payments/invoices/generate', {
+      const response = await authenticatedFetch('/api/payments/invoices/generate', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
         body: JSON.stringify({ payment_id: paymentId, user_id: userId }),
       });
 

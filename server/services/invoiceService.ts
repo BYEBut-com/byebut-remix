@@ -60,7 +60,7 @@ export async function generateInvoice(paymentId: string, userId: string): Promis
 
     // Verificar si ya existe una factura para este pago
     const { data: existingInvoice } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .select('*')
       .eq('payment_id', paymentId)
       .single();
@@ -87,7 +87,7 @@ export async function generateInvoice(paymentId: string, userId: string): Promis
     };
 
     const { data: invoice, error: insertError } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .insert(invoiceData)
       .select()
       .single();
@@ -102,7 +102,7 @@ export async function generateInvoice(paymentId: string, userId: string): Promis
 
     // Actualizar factura con URL del PDF
     const { data: updatedInvoice, error: updateError } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .update({
         status: 'generated',
         generated_at: new Date().toISOString(),
@@ -222,7 +222,7 @@ async function generateInvoicePDF(invoiceId: string, payment: PaymentDetails): P
 export async function getUserInvoices(userId: string): Promise<InvoiceData[]> {
   try {
     const { data, error } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .select('*')
       .eq('user_id', userId)
       .order('generated_at', { ascending: false });
@@ -248,7 +248,7 @@ export async function getUserInvoices(userId: string): Promise<InvoiceData[]> {
 export async function getInvoiceById(invoiceId: string): Promise<InvoiceData> {
   try {
     const { data, error } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .select('*')
       .eq('id', invoiceId)
       .single();
@@ -291,7 +291,7 @@ export async function regenerateInvoice(invoiceId: string): Promise<InvoiceData>
 
     // Actualizar factura
     const { data: updatedInvoice, error: updateError } = await supabaseAdmin
-      .from('invoices')
+      .from('payment_invoices')
       .update({
         status: 'generated',
         generated_at: new Date().toISOString(),

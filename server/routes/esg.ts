@@ -84,6 +84,45 @@ export function calculateMerkleHash(data: {
 }
 
 /**
+ * Mapea una fila real de `esg_certificates` (schema vivo: merkle_root,
+ * co2_offset_kg, issued_at, metadata jsonb) al shape que consume el
+ * frontend de certificados ESG (co2_claimed_g, period, region,
+ * merkle_proof string, issued_date...). Los claims guardan su payload en
+ * `metadata`; los certs auto-emitidos por carbon-log no lo tienen y se
+ * exponen como period "lifetime".
+ */
+function mapCertificateRow(c: Record<string, any>) {
+  const meta =
+    c.metadata && typeof c.metadata === 'object' && !Array.isArray(c.metadata)
+      ? (c.metadata as Record<string, any>)
+      : {};
+  const co2ClaimedG =
+    typeof meta.co2_claimed_g === 'number'
+      ? meta.co2_claimed_g
+      : c.co2_offset_kg != null
+        ? Number(c.co2_offset_kg) * 1000
+        : 0;
+  const proofRaw = c.merkle_root ?? c.merkle_proof;
+  return {
+    id: c.id,
+    user_id: c.user_id ?? null,
+    org_id: c.org_id ?? null,
+    certificate_type: c.certificate_type ?? null,
+    is_revoked: c.is_revoked ?? false,
+    co2_claimed_g: co2ClaimedG,
+    co2_claimed_kg: co2ClaimedG / 1000,
+    region: meta.region ?? null,
+    period: meta.period ?? 'lifetime',
+    merkle_proof:
+      typeof proofRaw === 'string' ? proofRaw : proofRaw ? JSON.stringify(proofRaw) : '',
+    issued_date: c.issued_at ?? c.created_at ?? null,
+    valid_until: c.valid_until ?? null,
+    data_sources: meta.data_sources ?? null,
+    records_sampled: meta.records_sampled ?? 0,
+  };
+}
+
+/**
  * POST /api/v1/esg/certificate-claim
  *
  * Generate ESG certificate from accumulated CO2 savings in a period.
@@ -232,9 +271,19 @@ router.post(
 
     const merkle_proof = calculateMerkleHash(merkleData);
 
+    const dataSources = {
+      calculation: 'IPCC_2023_AR6',
+      grid_data: region === 'ES' ? 'ENTSOE' : region === 'US' ? 'EIA' : 'global_default',
+      device_standards: 'IEC_62301',
+      attribution:
+        'Carbon intensity based on IPCC 2023 AR6 Synthesis Report; regional grid data per ENTSOE (EU) and EIA (US)',
+    };
+
     // Persist certificate anchor in DB — live esg_certificates schema:
-    // id (uuid default), user_id, org_id, merkle_root, issued_at, valid_until, created_at.
-    // Claim payload (co2, period, region) is bound inside merkle_root.
+    // id (uuid default), user_id, org_id, certificate_type, merkle_root,
+    // co2_offset_kg, merkle_proof (jsonb), issued_at, valid_until, metadata (jsonb).
+    // El payload del claim (period, region, co2, records) va en metadata para
+    // que GET /certificates pueda reconstruir la respuesta sin columnas extra.
     let persistedCertificateId: string | null = null;
     try {
       const { data: orgRow } = await supabaseAdmin
@@ -248,9 +297,18 @@ router.post(
         .insert({
           user_id,
           org_id: orgRow?.id ?? null,
+          certificate_type: 'co2_savings_claim',
+          co2_offset_kg: totalCo2G / 1000,
           merkle_root: merkle_proof,
           issued_at: now.toISOString(),
           valid_until: validUntil.toISOString(),
+          metadata: {
+            period,
+            region,
+            co2_claimed_g: totalCo2G,
+            records_sampled: sampledRecords,
+            data_sources: dataSources,
+          },
         })
         .select('id')
         .single();
@@ -297,13 +355,7 @@ router.post(
       region,
       issued_date: now.toISOString(),
       valid_until: validUntil.toISOString(),
-      data_sources: {
-        calculation: 'IPCC_2023_AR6',
-        grid_data: region === 'ES' ? 'ENTSOE' : region === 'US' ? 'EIA' : 'global_default',
-        device_standards: 'IEC_62301',
-        attribution:
-          'Carbon intensity based on IPCC 2023 AR6 Synthesis Report; regional grid data per ENTSOE (EU) and EIA (US)',
-      },
+      data_sources: dataSources,
       records_sampled: sampledRecords,
       chain_anchor: anchor
         ? {
@@ -342,16 +394,18 @@ router.get(
         .from('esg_certificates')
         .select('*')
         .eq('user_id', user_id)
-        .order('issued_date', { ascending: false });
+        .order('issued_at', { ascending: false });
 
       if (error) {
         logger.error(`ESG certificates query failed: ${error.message}`);
         return res.status(500).json({ error: 'Failed to fetch certificates' });
       }
 
+      const mapped = (certificates || []).map(mapCertificateRow);
+
       return res.json({
-        certificates: certificates || [],
-        total: (certificates || []).length,
+        certificates: mapped,
+        total: mapped.length,
       });
     } catch (dbError) {
       logger.error(`ESG certificates DB error: ${String(dbError)}`);
@@ -389,11 +443,13 @@ router.get(
         return res.status(404).json({ error: 'Certificate not found' });
       }
 
+      const mapped = mapCertificateRow(certificate);
+
       return res.json({
-        certificate,
+        certificate: mapped,
         verification: {
-          merkle_proof_valid: certificate.merkle_proof ? true : false,
-          proof_hash: certificate.merkle_proof,
+          merkle_proof_valid: mapped.merkle_proof ? true : false,
+          proof_hash: mapped.merkle_proof,
           can_audit: true,
           audit_url: `/api/v1/esg/certificates/${id}/audit`,
         },
