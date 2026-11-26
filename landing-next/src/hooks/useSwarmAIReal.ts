@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase-client';
+import { resolveApiWsBaseUrl } from '@/lib/wsUrl';
 import type { SwarmDecision, SwarmAutonomyLevel } from '../types/swarm';
 
 interface SwarmAIRealResult {
@@ -53,9 +54,10 @@ interface DecisionContext {
 
 // REST: Express /api/v1/swarm (server/routes/swarm.ts) — tiene auth Bearer.
 const SWARM_API_URL = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'}/api/v1/swarm`;
-// WS: servidor unificado de Express (:8082). Acepta cualquier path; el
-// handshake exige { token } como primer mensaje (ver websocketServer.ts).
-const SWARM_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082';
+// WS: WS unificado embebido en Express (mismo puerto que la API). Acepta
+// cualquier path; el handshake exige { token } como primer mensaje
+// (ver websocketServer.ts). En prod single-port se deriva de NEXT_PUBLIC_API_URL.
+const SWARM_WS_URL = resolveApiWsBaseUrl();
 
 async function swarmAuthHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();

@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Code2, Zap, Shield, Download, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://byebut-backend-production.railway.app';
+// Sin fallback de dominio: ruta relativa → rewrite /api/v1/* → backend
+// (así funciona igual en dev y prod sin CORS ni envs extra).
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 const FEATURES = [
   'Hasta 10 variaciones optimizadas por archivo',

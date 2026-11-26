@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth-store';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useToast } from '@/hooks/use-toast';
+import { resolveRustWsEndpoint } from '@/lib/wsUrl';
 
 /**
  * Device Detail Page with WebSocket Integration and REST Polling Fallback
@@ -90,8 +91,9 @@ export default function DeviceDetailPage() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Get WebSocket URL from env
-  const wsUrl = `${process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL || 'ws://localhost:8085'}/ws`;
+  // WS del rust-sidecar ws-server (:8085): directo via env en dev, o vía
+  // proxy /rust-ws en el puerto de la API en prod single-port.
+  const wsUrl = resolveRustWsEndpoint();
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
   // Initialize WebSocket connection with JWT token

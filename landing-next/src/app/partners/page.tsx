@@ -233,7 +233,13 @@ function ApiKeysTab({ apiKeys }: { apiKeys: ApiKey[] }) {
                     {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : 'Nunca'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <button className="text-red-600 hover:text-red-900">Revocar</button>
+                    <button
+                      disabled
+                      title="La revocación de claves estará disponible próximamente"
+                      className="text-red-600 hover:text-red-900 cursor-not-allowed opacity-50"
+                    >
+                      Revocar
+                    </button>
                   </td>
                 </tr>
               ))}

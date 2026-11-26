@@ -164,6 +164,7 @@ import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
 import { gameDevRoutes } from './game_dev.js';
 import speechRoutes from './speech.js';
 import avatarCodeRoutes from './avatarCode.js';
+import avatarMintRoutes from './avatars.js';
 import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
 import marketingRoutes from './marketing.js';
@@ -435,6 +436,8 @@ export function loadRoutes(app: Express) {
   // Avatar 3D "code soul": estado del repo + chat narrado por LLM sidecar.
   // Herramienta interna (IDE/dashboard system); sin auth como /speech.
   apiV1Router.use('/avatar', avatarCodeRoutes);
+  // Avatar forge mint: registro + anclaje L1 (auth dentro del router).
+  apiV1Router.use('/avatars', avatarMintRoutes);
   // GIF Generator (GIF explicativos)
   apiV1Router.use('/gif', gifRoutes);
 

@@ -49,6 +49,32 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
   endpoints movidos sin adivinar qué probar. Proxy Express:
   `POST /api/v1/autonomous-rust/smoke`.
 
+## Pares de dúo (`DUO_PAIRS`)
+
+Además de contratos por agente, `agent_contracts.rs` declara **pares
+proposer↔verifier** para el Duo Engine (`docs/DUO_ENGINE.md`):
+
+```rust
+pub struct DuoPair {
+    pub name: &'static str,
+    pub task_types: &'static [&'static str], // keywords duo_*/debate_*
+    pub proposer: &'static str,              // cualquier write_scope
+    pub verifiers: &'static [&'static str],  // solo read_only/llm_generate/delegates_http
+    pub max_rounds: u8,
+    pub notes: &'static str,
+}
+```
+
+Pares actuales: `analysis-duo`, `codegen-verify`, `docs-duo`,
+`facts-duo`, `patch-verify`, `plan-verify`, `security-duo`. Helpers:
+`duo_pair_for_name`, `duo_pair_for_task_type`, `duo_pair_for_proposer`,
+`duo_verifier_scope_allowed`, `duo_pairs_json()` (para `/duo/pairs`).
+
+Invariantes forzadas por tests (`every_duo_pair_is_valid` +
+`every_duo_verifier_is_safe`): proposer y verifiers existen en
+`CONTRACTS`, son agentes distintos, los verifiers **nunca** tienen
+write_scope mutante, y `max_rounds` está en 1..=5.
+
 ## Cobertura forzada
 
 `cargo test --lib agent_contracts` incluye `every_registered_agent_has_contract`:

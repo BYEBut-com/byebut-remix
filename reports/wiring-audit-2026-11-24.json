@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-24T22:48:43.280Z",
+  "generated_at": "2026-11-24T23:35:41.612Z",
   "summary": {
-    "express_routes": 2586,
+    "express_routes": 2602,
     "next_api_routes": 89,
     "frontend_api_calls": 137,
     "frontend_calls_missing_backend": 1,
-    "express_routes_uncalled_by_frontend": 2363,
+    "express_routes_uncalled_by_frontend": 2374,
     "env_vars_missing": 347,
     "env_vars_default_only": 349,
     "rust_orphan_items_total": 7586
@@ -317,6 +317,16 @@
       "file": "server/routes/organizations.ts"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/organizations/:id/members/:userId",
       "file": "server/routes/organizations.ts"
@@ -374,6 +384,16 @@
     {
       "method": "POST",
       "path": "/api/organizations/:id/members",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/organizations/:id/members/:userId",
       "file": "server/routes/organizations.ts"
     },
     {
@@ -1238,6 +1258,11 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/devices",
+      "file": "server/routes/devices-unified.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/devices/:device_id",
       "file": "server/routes/devices-unified.ts"
     },
@@ -1259,6 +1284,11 @@
     {
       "method": "GET",
       "path": "/api/devices/list",
+      "file": "server/routes/devices-unified.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices",
       "file": "server/routes/devices-unified.ts"
     },
     {
@@ -10653,6 +10683,31 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/predictions/engines",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predictions/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predictions/code-analysis/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predictions/:engine/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/predictions/:engine/health",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/predictions/health",
       "file": "server/routes/predictions-rust.ts"
     },
@@ -10939,6 +10994,31 @@
     {
       "method": "GET",
       "path": "/api/predictions/research/usage",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/engines",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/code-analysis/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/:engine/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/:engine/health",
       "file": "server/routes/predictions-rust.ts"
     },
     {
@@ -13238,6 +13318,16 @@
       "file": "server/routes/organizations.ts"
     },
     {
+      "method": "PATCH",
+      "path": "/api/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
       "method": "DELETE",
       "path": "/api/organizations/:id/members/:userId",
       "file": "server/routes/organizations.ts"
@@ -14034,6 +14124,11 @@
     },
     {
       "method": "GET",
+      "path": "/api/devices",
+      "file": "server/routes/devices-unified.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/devices/:device_id",
       "file": "server/routes/devices-unified.ts"
     },
@@ -14435,21 +14530,6 @@
     {
       "method": "POST",
       "path": "/api/v1/agent/imperial-intelligence/scan",
-      "file": "server/routes/agent.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/agent/imperial-intelligence/predictions/generate",
-      "file": "server/routes/agent.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/agent/imperial-intelligence/predictions/comprehensive",
-      "file": "server/routes/agent.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/agent/imperial-intelligence/frontend/analyze",
       "file": "server/routes/agent.ts"
     }
   ],
@@ -15506,7 +15586,7 @@
     "rust-prediction-sidecar": {
       "port": 8087,
       "rust_routes": 162,
-      "proxied_paths": 60,
+      "proxied_paths": 64,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/v1/battery/balance",
@@ -15543,7 +15623,6 @@
         "/api/v1/predictions",
         "/api/v1/predictions/agent-performance",
         "/api/v1/predictions/agent-performance/record",
-        "/api/v1/predictions/analyze",
         "/api/v1/predictions/assess-risk",
         "/api/v1/predictions/autopilot/run",
         "/api/v1/predictions/autopilot/status",
@@ -15553,7 +15632,6 @@
         "/api/v1/predictions/blog/trending",
         "/api/v1/predictions/category/{category}",
         "/api/v1/predictions/chronos/analyze",
-        "/api/v1/predictions/code-analysis/analyze",
         "/api/v1/predictions/code_analysis/analyze",
         "/api/v1/predictions/combination-search",
         "/api/v1/predictions/creativity/analyze",

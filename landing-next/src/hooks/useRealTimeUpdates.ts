@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase-client';
+import { resolveApiWsBaseUrl } from '@/lib/wsUrl';
 
 interface UseRealTimeUpdatesProps {
   tenantId?: string;
@@ -43,15 +44,12 @@ export function useRealTimeUpdates({
     }
 
     try {
-      // WS unificado de Express (:8082, FamilyChatWebSocket): autentica con
-      // JWT de Supabase como primer mensaje y recibe sendToUser del backend
-      // (device_policy_update, swarm_decision, etc.). El path es ignorado
-      // por el servidor; se mantiene /ws/updates por claridad semántica.
-      const wsUrl =
-        process.env.NEXT_PUBLIC_BACKEND_WS_URL ||
-        process.env.NEXT_PUBLIC_WS_URL ||
-        'ws://localhost:8082';
-      const ws = new WebSocket(`${wsUrl}/ws/updates?tenantId=${tenantId}`);
+      // WS unificado de Express (embebido en el puerto de la API):
+      // autentica con JWT de Supabase como primer mensaje y recibe
+      // sendToUser del backend (device_policy_update, swarm_decision, etc.).
+      // El path es ignorado por el servidor; se mantiene /ws/updates por
+      // claridad semántica.
+      const ws = new WebSocket(`${resolveApiWsBaseUrl()}/ws/updates?tenantId=${tenantId}`);
 
       wsRef.current = ws;
 

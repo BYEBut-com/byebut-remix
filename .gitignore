@@ -440,6 +440,9 @@ generated_apps/**/*.tgz
 /events_now*.json
 /ev[0-9].json
 /cap_now.json
+/cap.json
+/events.json
+/rust-sidecar/audit.json
 /contracts_tmp.json
 /g[0-9].json
 /goal*.json

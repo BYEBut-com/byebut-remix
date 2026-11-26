@@ -56,23 +56,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   // ── Producto ──────────────────────────────────────────────────────────
+  // NOTA: /ide/*, /predictions y /agent-test son herramientas internas —
+  // quedan fuera del sitemap a propósito (ver criterio en el header).
   const productPages = [
     entry('/factcheck', 0.9, 'weekly'),
     entry('/carbon', 0.9, 'weekly'),
     entry('/developers', 0.7, 'weekly'),
-    entry('/predictions', 0.8, 'weekly'),
     entry('/video-studio', 0.8, 'weekly'),
     entry('/code-clone-army', 0.8, 'weekly'),
     entry('/energy-discovery', 0.7),
-    entry('/resonance', 0.6),
-    entry('/ide', 0.7, 'weekly'),
-    entry('/ide/app-generator', 0.7),
-    entry('/ide/studio', 0.7),
-    entry('/ide/casino', 0.6),
-    entry('/ide/full-stack', 0.6),
-    entry('/ide/component-library', 0.6),
-    entry('/ide/auto-discovery', 0.6),
-    entry('/ide/repairs', 0.6),
     entry('/roi-calculator', 0.7),
   ];
 
@@ -90,9 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const legalPages = [
     entry('/privacy', 0.3, 'yearly'),
     entry('/privacy-center', 0.3, 'yearly'),
-    entry('/privacy-updated', 0.2, 'yearly'),
     entry('/terms', 0.3, 'yearly'),
-    entry('/terms-updated', 0.2, 'yearly'),
     entry('/cookies', 0.3, 'yearly'),
     entry('/gdpr', 0.3, 'yearly'),
     entry('/coppa', 0.3, 'yearly'),

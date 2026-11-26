@@ -88,12 +88,12 @@ export default function OrgAdminPage() {
 
     try {
       setInviting(true);
-      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/invite`, {
+      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/members`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: inviteEmail,
+          user_email: inviteEmail,
           role: inviteRole,
         }),
       });

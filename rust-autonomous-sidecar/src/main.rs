@@ -472,6 +472,118 @@ async fn decide_repair_approval(
     }))
 }
 
+// ─── Duo Engine (proposer ↔ verifier) ────────────────────────────────
+//
+// POST /api/v1/subagents/duo — mismo contrato que /execute más el spec
+// del dúo. El orchestrator detecta parameters.duo (o task_type duo_*)
+// y corre el loop propose→verify→judge→revise con trazas en
+// .agents/data/duo/. GET /duo/pairs lista los pares declarados;
+// GET /duo/trace/{task_id} devuelve la traza completa de un debate.
+
+#[derive(Debug, Deserialize, Default)]
+struct DuoRequest {
+    #[serde(default)]
+    task_id: Option<String>,
+    #[serde(default)]
+    agent_name: Option<String>,
+    #[serde(default)]
+    task_type: Option<String>,
+    /// Alias de task_type (mismo criterio que AgentExecutionRequest).
+    #[serde(default)]
+    task: Option<String>,
+    /// Descripción libre del objetivo — se propaga como parameters.goal
+    /// (los agentes que la leen: PlanningAgent, PanelRag, etc.).
+    #[serde(default)]
+    goal: Option<String>,
+    #[serde(default)]
+    parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    context: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    required_capability: Option<String>,
+    #[serde(default)]
+    repo: Option<String>,
+    #[serde(default)]
+    background: bool,
+    /// Spec del dúo: objeto {pair?, proposer?, verifiers?, max_rounds?,
+    /// allow_mutation?, verifier_mode?}, string (nombre de par) o true.
+    /// Se mergea en parameters.duo — el intercept de execute() lo toma.
+    #[serde(default)]
+    duo: Option<serde_json::Value>,
+}
+
+async fn execute_duo_endpoint(payload: web::Json<DuoRequest>) -> HttpResponse {
+    let req = payload.into_inner();
+    let mut parameters: serde_json::Map<String, serde_json::Value> =
+        req.parameters.unwrap_or_default();
+    if let Some(d) = req.duo {
+        parameters.insert("duo".to_string(), d);
+    }
+    if let Some(goal) = req.goal {
+        parameters
+            .entry("goal".to_string())
+            .or_insert_with(|| serde_json::Value::String(goal));
+    }
+    let exec = AgentExecutionRequest {
+        task_id: req.task_id,
+        agent_name: req.agent_name,
+        task_type: Some(
+            req.task_type
+                .or(req.task)
+                .unwrap_or_else(|| "duo".to_string()),
+        ),
+        task: None,
+        parameters: Some(parameters),
+        context: req.context,
+        required_capability: req.required_capability,
+        repo: req.repo,
+        background: req.background,
+    };
+    // Reusa TODO el path de /execute: auth implícita del scope, background
+    // → 202 + async task + SSE, agent.completed al event bus, repo scope.
+    execute_agent(web::Json(exec)).await
+}
+
+/// GET /api/v1/subagents/duo/pairs — pares proposer↔verifier declarados
+/// en agent_contracts::DUO_PAIRS con scopes y config de entorno.
+async fn duo_pairs() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::agent_contracts::duo_pairs_report())
+}
+
+/// GET /api/v1/subagents/duo/trace/{task_id} — traza completa del debate
+/// (.agents/data/duo/{task_id}.json). 404 si el dúo no corrió/no persistió.
+async fn duo_trace(path: web::Path<String>) -> HttpResponse {
+    let task_id = path.into_inner();
+    // Los task_id del sistema son UUIDs/slugs seguros; validamos igual —
+    // defensa en profundidad antes de tocar el filesystem.
+    if task_id.is_empty()
+        || task_id.len() > 128
+        || !task_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "invalid task_id"
+        }));
+    }
+    let trace_path =
+        rust_autonomous_sidecar::subagents::duo::trace_path_for(&task_id);
+    match std::fs::read_to_string(&trace_path) {
+        Ok(content) => match serde_json::from_str::<serde_json::Value>(&content) {
+            Ok(v) => HttpResponse::Ok().json(v),
+            Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": format!("trace corrupt: {e}"),
+                "path": trace_path.display().to_string(),
+            })),
+        },
+        Err(_) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "duo trace not found",
+            "task_id": task_id,
+            "hint": "El trace se escribe al completar el dúo en .agents/data/duo/{task_id}.json",
+        })),
+    }
+}
+
 /// GET /api/v1/subagents/guardian/briefing — último briefing generado
 /// por GuardianBriefingAgent (archivo .agents/guardian/briefing-latest.json).
 /// 404 si nunca corrió — el frontend puede disparar /subagents/execute.
@@ -525,6 +637,11 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
     {
         // Gate de capacidad: la task quedó en la cola de aprobación humana.
         actix_web::http::StatusCode::ACCEPTED
+    } else if response.error.as_deref().is_some_and(|e| {
+        e.starts_with("DUO_SPEC") || e.starts_with("DUO_DISABLED")
+    }) {
+        // Spec de dúo inválido o kill-switch — error del caller, no del server.
+        actix_web::http::StatusCode::BAD_REQUEST
     } else if agent_not_registered {
         actix_web::http::StatusCode::NOT_FOUND
     } else {
@@ -3560,6 +3677,19 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/mission/{name}",
                 web::post().to(execute_mission_endpoint),
+            )
+            // Duo Engine — proposer↔verifier debate loop (duo/mod.rs).
+            .route(
+                "/api/v1/subagents/duo",
+                web::post().to(execute_duo_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/duo/pairs",
+                web::get().to(duo_pairs),
+            )
+            .route(
+                "/api/v1/subagents/duo/trace/{task_id}",
+                web::get().to(duo_trace),
             )
             .route(
                 "/api/v1/subagents/strategy",

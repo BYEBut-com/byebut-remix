@@ -113,6 +113,40 @@ router.get('/logs/list', (_req: Request, res: Response) => {
   }
 });
 
+// ── Lectura de archivos del repo (solo lectura, allowlist de extensiones) ──
+const FILE_EXT_RE =
+  /\.(ts|tsx|js|jsx|mjs|cjs|rs|py|json|md|toml|ya?ml|sql|css|html|txt|env\.example)$/i;
+const MAX_FILE_BYTES = 512 * 1024;
+
+router.get('/file', (req: Request, res: Response) => {
+  try {
+    const rel = typeof req.query.path === 'string' ? req.query.path.replace(/\\/g, '/') : '';
+    if (!rel || rel.includes('..') || path.isAbsolute(rel)) {
+      return res.status(400).json({ error: 'invalid_path' });
+    }
+    if (!FILE_EXT_RE.test(rel)) {
+      return res.status(400).json({ error: 'extension_not_allowed' });
+    }
+    const root = repoRoot();
+    const file = path.resolve(root, rel);
+    if (!file.startsWith(path.resolve(root) + path.sep)) {
+      return res.status(400).json({ error: 'path_escape' });
+    }
+    const st = fs.statSync(file);
+    if (!st.isFile()) return res.status(400).json({ error: 'not_a_file' });
+    if (st.size > MAX_FILE_BYTES) {
+      return res.status(413).json({ error: 'file_too_large', size: st.size });
+    }
+    const content = fs.readFileSync(file, 'utf8');
+    return res.json({ path: rel, content, size_bytes: st.size, mtime: st.mtime.toISOString() });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return res
+      .status(code === 'ENOENT' ? 404 : 500)
+      .json({ error: code === 'ENOENT' ? 'file_not_found' : 'file_read_failed' });
+  }
+});
+
 // ── Battery de entrenamiento (.agents/training/**/*.jsonl) ─────────────
 function countLines(file: string): number {
   // Buffer scan — 140MB tarda ~1s, aceptable para endpoint admin.

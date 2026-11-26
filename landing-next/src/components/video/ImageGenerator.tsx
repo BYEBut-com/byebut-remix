@@ -76,7 +76,7 @@ export default function ImageGenerator() {
     setError(null);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
@@ -110,7 +110,7 @@ export default function ImageGenerator() {
   const handleDelete = async (id: string) => {
     try {
       const token = await getFreshToken();
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
       const response = await fetch(`${apiUrl}/api/v1/video/image/${id}`, {
         method: 'DELETE',
         headers: {

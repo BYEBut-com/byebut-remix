@@ -300,6 +300,16 @@ const nextConfig = {
         source: '/health',
         destination: `${backendUrl}/health`,
       },
+      // Catch-all legacy /api/* (sin /v1): src/lib/api.ts llama
+      // /api/organizations, /api/gamification, /api/simulator, etc. Los
+      // route handlers de src/app/api/* ganan siempre (filesystem primero);
+      // esto solo proxea los paths que Next no implementa → Express (:3002),
+      // que los sirve vía el alias /api → apiV1Router. Sin esto, en prod
+      // (NEXT_PUBLIC_API_URL sin setear) esos calls dan 404 en Next.
+      {
+        source: '/api/:path*',
+        destination: `${backendUrl}/api/:path*`,
+      },
     ];
   },
 
@@ -321,6 +331,9 @@ const nextConfig = {
       // linkeadas por nav/sitemap; las de template quedan como alias 308).
       { source: '/family', destination: '/families', permanent: true },
       { source: '/school', destination: '/schools', permanent: true },
+      // Legales viejos en inglés con placeholder → canonical ES.
+      { source: '/terms-updated', destination: '/terms', permanent: true },
+      { source: '/privacy-updated', destination: '/privacy', permanent: true },
     ];
   },
 

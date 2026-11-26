@@ -15,7 +15,7 @@
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  *
- * Port: 3002 (frontend on 3000, Rust on 8080, Go on 8081)
+ * Port: 3002 (frontend on 3000, rust-sidecar on 8080)
  */
 
 import 'dotenv/config';
@@ -48,6 +48,8 @@ import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
 import { generalRateLimiter } from './middleware/rateLimiter.js';
 import { initializeWebSocketServer } from './services/websocketServer.js';
+import { startSystemEventBus } from './services/systemEventBus.js';
+import { attachRustWsProxy } from './services/rustWsProxy.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
@@ -59,7 +61,6 @@ import { shutdownRedisConnections } from './services/redisLifecycle.js';
 // Constants
 const DEFAULT_PORT = 3002;
 const FRONTEND_PORT = 3000;
-const GO_BACKEND_PORT = 8081;
 const SWAGGER_PATH = '/api-docs';
 const HEALTH_CHECK_PATH = '/health';
 const SWAGGER_TITLE = 'ByeBut API';
@@ -829,8 +830,21 @@ async function startServer() {
     });
 
     try {
-      initializeWebSocketServer();
-      logger.info(`🔌 WebSocket server initialized on port ${process.env.WS_PORT || 8082}`);
+      // Proxy /rust-ws/* → ws-server Rust (:8085) en el mismo puerto público.
+      attachRustWsProxy(server);
+    } catch (error) {
+      logger.error('Failed to attach Rust WS proxy', { error });
+    }
+
+    try {
+      // WS unificado embebido en el mismo puerto HTTP (single-port deploy).
+      // WS_EMBED=off fuerza el modo standalone legacy en WS_PORT (:8082).
+      initializeWebSocketServer(server);
+      // Tail del event stream del observer → push WS al topic system.events
+      startSystemEventBus();
+      logger.info(
+        `🔌 WebSocket server initialized (${process.env.WS_EMBED === 'off' ? `standalone :${process.env.WS_PORT || 8082}` : 'embedded on API port'})`
+      );
     } catch (error) {
       logger.error('Failed to initialize WebSocket server', { error });
     }

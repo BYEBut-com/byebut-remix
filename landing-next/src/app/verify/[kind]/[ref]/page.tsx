@@ -4,10 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Header } from '@/components/sections/Header';
 
-const API_BASE =
-  typeof window !== 'undefined'
-    ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
-    : 'http://localhost:3002';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 interface Attestation {
   anchor_id: string;

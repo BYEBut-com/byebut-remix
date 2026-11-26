@@ -891,6 +891,160 @@ pub fn contract_json(agent: &str) -> Option<serde_json::Value> {
     contract_for(agent).map(|c| serde_json::json!(c))
 }
 
+// ─── Duo pairs (proposer ↔ verifier) ──────────────────────────────────
+//
+// Pares declarativos para el DuoOrchestrator (`subagents/duo/`): un
+// agente PROPONE (ejecuta, puede mutar si su write_scope lo permite) y
+// uno o más VERIFIERS lo auditan con herramientas reales — nunca otro
+// LLM opionando en el aire. El verificador debe tener write_scope que
+// no mute el workspace (`read_only` | `llm_generate` | `delegates_http`);
+// el test `every_duo_verifier_is_safe` lo fuerza.
+//
+// `task_types` son keywords NAMESPACEADAS (`duo_*`) a propósito: el
+// routing normal no debe secuestrar task_types genéricos — el dúo es
+// opt-in vía `parameters.duo`, `task_type:"duo"` o estas keywords.
+
+/// Par proposer↔verifier del DuoOrchestrator.
+pub struct DuoPair {
+    pub name: &'static str,
+    /// Keywords que resuelven este par automáticamente (namespace `duo_`).
+    pub task_types: &'static [&'static str],
+    /// Agente que propone/ejecuta la tarea (cualquier write_scope).
+    pub proposer: &'static str,
+    /// Agentes que verifican — todos read_only/llm_generate/delegates_http.
+    pub verifiers: &'static [&'static str],
+    /// Rondas máx. por defecto (el request puede bajarlo/subirlo hasta 5).
+    pub max_rounds: u8,
+    pub notes: &'static str,
+}
+
+/// Pares canónicos — ordenados por nombre. Agregar un par ⇒ proposer y
+/// verifiers DEBEN existir en CONTRACTS (forzado por test).
+pub const DUO_PAIRS: &[DuoPair] = &[
+    DuoPair {
+        name: "analysis-duo",
+        task_types: &["duo_analysis", "debate_analysis"],
+        proposer: "CodeAnalysisAgent",
+        verifiers: &["DebtTrackerAgent", "RepoInspectorAgent"],
+        max_rounds: 2,
+        notes: "Análisis estático cruzado: métricas regex/AST vs deuda DIANA vs evidencia grep real. Sin mutación — el dúo más barato.",
+    },
+    DuoPair {
+        name: "codegen-verify",
+        task_types: &["duo_codegen", "debate_codegen"],
+        proposer: "CodeGenerationAgent",
+        verifiers: &["DiffReviewAgent", "UnitTestAgent", "CompilerFixAgent"],
+        max_rounds: 3,
+        notes: "Codegen con tres verificadores reales: review LLM del diff, tests que corren de verdad y cargo check. Requiere capability local_code_generation en el request.",
+    },
+    DuoPair {
+        name: "docs-duo",
+        task_types: &["duo_docs", "debate_docs"],
+        proposer: "WorkspaceWriterAgent",
+        verifiers: &["DocumentationAgent"],
+        max_rounds: 2,
+        notes: "Docs generadas verificadas contra documentación real de APIs/crates (:8087). Verifier único — la frescura de docs la audita DocFreshnessAgent por fuera (es workspace_write).",
+    },
+    DuoPair {
+        name: "facts-duo",
+        task_types: &["duo_facts", "debate_facts", "duo_research"],
+        proposer: "PredictionsAgent",
+        verifiers: &["DocumentationAgent", "WebSearchAgent"],
+        max_rounds: 2,
+        notes: "Afirmaciones del panel RAG verificadas contra docs de APIs y búsqueda web real — el análogo local del fact-checker (:8087 /factcheck queda como verifier_mode futuro).",
+    },
+    DuoPair {
+        name: "patch-verify",
+        task_types: &["duo_patch", "debate_patch"],
+        proposer: "PatchAgent",
+        verifiers: &["CompilerFixAgent", "UnitTestAgent"],
+        max_rounds: 3,
+        notes: "Edición quirúrgica search/replace verificada por cargo check + tests reales. El camino más corto entre 'proponer un fix' y 'saber que compila'.",
+    },
+    DuoPair {
+        name: "plan-verify",
+        task_types: &["duo_plan", "debate_plan"],
+        proposer: "PlanningAgent",
+        verifiers: &["RepoInspectorAgent", "ChronosAgent"],
+        max_rounds: 2,
+        notes: "El plan se verifica contra el código real (grep de archivos/símbolos citados) y la factibilidad de build (DAG/conflictos CHRONOS).",
+    },
+    DuoPair {
+        name: "security-duo",
+        task_types: &["duo_security", "debate_security"],
+        proposer: "SecurityAgent",
+        verifiers: &["SecurityTestAgent", "WiringAuditAgent"],
+        max_rounds: 2,
+        notes: "Hallazgos de seguridad contrastados con tests de seguridad reales y el wiring audit del repo — un finding sin evidencia de código no pasa.",
+    },
+];
+
+/// Par por nombre exacto.
+pub fn duo_pair_for_name(name: &str) -> Option<&'static DuoPair> {
+    DUO_PAIRS.iter().find(|p| p.name == name)
+}
+
+/// Par por task_type namespaced (`duo_*`/`debate_*`).
+pub fn duo_pair_for_task_type(task_type: &str) -> Option<&'static DuoPair> {
+    DUO_PAIRS.iter().find(|p| p.task_types.contains(&task_type))
+}
+
+/// Par cuyo proposer es el agente dado (para `agent_name` explícito + duo).
+pub fn duo_pair_for_proposer(agent: &str) -> Option<&'static DuoPair> {
+    DUO_PAIRS.iter().find(|p| p.proposer == agent)
+}
+
+/// write_scope permitido para un VERIFIER de dúo: todo lo que no mute el
+/// workspace local. `delegates_http`/`llm_generate` generan o consultan —
+/// la escritura queda fuera de su alcance por contrato.
+pub fn duo_verifier_scope_allowed(scope: &str) -> bool {
+    matches!(scope, "read_only" | "llm_generate" | "delegates_http")
+}
+
+/// Reporte JSON de los pares para `GET /api/v1/subagents/duo/pairs`:
+/// contratos resueltos + scopes + config de entorno efectiva.
+pub fn duo_pairs_report() -> serde_json::Value {
+    let pairs: Vec<serde_json::Value> = DUO_PAIRS
+        .iter()
+        .map(|p| {
+            let proposer = contract_for(p.proposer);
+            let verifiers: Vec<serde_json::Value> = p
+                .verifiers
+                .iter()
+                .map(|v| {
+                    let c = contract_for(v);
+                    serde_json::json!({
+                        "agent": v,
+                        "write_scope": c.map(|c| c.write_scope),
+                        "purpose": c.map(|c| c.purpose),
+                        "verifier_safe": c.map(|c| duo_verifier_scope_allowed(c.write_scope)),
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "name": p.name,
+                "task_types": p.task_types,
+                "proposer": {
+                    "agent": p.proposer,
+                    "write_scope": proposer.map(|c| c.write_scope),
+                    "purpose": proposer.map(|c| c.purpose),
+                },
+                "verifiers": verifiers,
+                "max_rounds": p.max_rounds,
+                "notes": p.notes,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "pairs": pairs,
+        "config": {
+            "BYEBUT_DUO": std::env::var("BYEBUT_DUO").unwrap_or_else(|_| "on".to_string()),
+            "BYEBUT_DUO_MAX_ROUNDS": std::env::var("BYEBUT_DUO_MAX_ROUNDS").unwrap_or_else(|_| "3".to_string()),
+            "BYEBUT_DUO_TIMEOUT_MS": std::env::var("BYEBUT_DUO_TIMEOUT_MS").unwrap_or_else(|_| "600000".to_string()),
+        },
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1045,6 +1199,50 @@ mod tests {
             let v: serde_json::Value = serde_json::from_str(p.parameters)
                 .unwrap_or_else(|e| panic!("smoke {} parameters JSON inválido: {}", p.agent, e));
             assert!(v.is_object(), "smoke {} parameters debe ser objeto", p.agent);
+        }
+    }
+
+    /// Cobertura del DuoOrchestrator: todo par referencia agentes con
+    /// contrato, los verifiers tienen scope no-mutante y los nombres de
+    /// par/task_type son únicos. Un par mal declarado rompe el debate en
+    /// runtime — mejor fallar acá.
+    #[test]
+    fn every_duo_pair_is_valid() {
+        let mut pair_names = HashSet::new();
+        let mut task_types = HashSet::new();
+        for p in DUO_PAIRS {
+            assert!(pair_names.insert(p.name), "par duo duplicado: {}", p.name);
+            assert!(!p.verifiers.is_empty(), "par {} sin verifiers", p.name);
+            // El proposer puede tener cualquier write_scope (es quien
+            // ejecuta/muta) — solo necesita contrato propio.
+            contract_for(p.proposer)
+                .unwrap_or_else(|| panic!("proposer {} sin contrato", p.proposer));
+            for v in p.verifiers {
+                let c = contract_for(v)
+                    .unwrap_or_else(|| panic!("verifier {} del par {} sin contrato", v, p.name));
+                assert!(
+                    duo_verifier_scope_allowed(c.write_scope),
+                    "verifier {} del par {} tiene scope mutante: {}",
+                    v, p.name, c.write_scope
+                );
+                assert_ne!(
+                    *v, p.proposer,
+                    "par {}: verifier igual al proposer (mismo sesgo)",
+                    p.name
+                );
+            }
+            for tt in p.task_types {
+                assert!(
+                    task_types.insert(*tt),
+                    "task_type duo duplicada: {}",
+                    tt
+                );
+                assert!(
+                    tt.starts_with("duo_") || tt.starts_with("debate_"),
+                    "task_type duo fuera de namespace: {}",
+                    tt
+                );
+            }
         }
     }
 

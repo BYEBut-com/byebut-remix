@@ -512,6 +512,43 @@ router.post('/guardian/refresh', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
 });
 
+// ============ DUO ENGINE ============
+// Par cooperativo proposer↔verifier (subagents/duo en :8084): el proposer
+// propone/ejecuta, el verifier lo audita con tools deterministas primero
+// (cargo check, tests, RAG) y recién después juzga. Debate acotado por
+// max_rounds; toda la traza queda en .agents/data/duo/.
+
+/**
+ * POST /api/v1/autonomous-rust/duo
+ * Ejecuta un dúo. Body: {task_id?, task_type?, task?, parameters{duo|pair...}}
+ * o {pair: "<nombre>", task, ...}. Responde SubagentResult del
+ * DuoOrchestrator con rounds[], verdict, converged, trace_path.
+ */
+router.post('/duo', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/duo', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/autonomous-rust/duo/pairs
+ * Lista los pares canónicos (DUO_PAIRS en agent_contracts.rs) con proposer,
+ * verifiers, task_types y scope de cada lado.
+ */
+router.get('/duo/pairs', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/duo/pairs', req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/duo/trace/:id
+ * Traza completa de una corrida de dúo (JSONL en .agents/data/duo/).
+ */
+router.get('/duo/trace/:id', async (req: Request, res: Response) => {
+  await proxyToSidecar(
+    `/api/v1/subagents/duo/trace/${encodeURIComponent(String(req.params.id))}`,
+    req,
+    res
+  );
+});
+
 // ============ EXECUTOR ============
 // El executor/roadmap engine vive en _attic/ del sidecar (no está en el
 // build) y no existen rutas upstream en :8084 — proxear devolvía 404.

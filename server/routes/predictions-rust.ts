@@ -445,4 +445,59 @@ router.get('/research/usage', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/research/usage', req, res);
 });
 
+// ============ FRONTEND CONTRACT (usePredictions / InnovationHubPanel) ============
+// El frontend consume /engines, /analyze, /{engine}/analyze y /{engine}/health.
+// El sidecar (:8087) ya implementa todos los paths; acá solo faltaba el proxy.
+
+const PREDICTION_ENGINES = ['diana', 'spark', 'omni_test', 'nexus', 'chronos', 'guardian'] as const;
+
+// GET /api/v1/predictions/engines — catálogo estático de engines.
+router.get('/engines', async (_req: Request, res: Response) => {
+  res.json({
+    engines: PREDICTION_ENGINES.map((id) => ({
+      id,
+      name: id.replace('_', '-'),
+      status: 'available',
+    })),
+  });
+});
+
+// POST /api/v1/predictions/analyze — análisis genérico.
+router.post('/analyze', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/analyze', req, res, 'POST');
+});
+
+// POST /api/v1/predictions/code-analysis/analyze — engine de análisis de código.
+router.post('/code-analysis/analyze', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/code-analysis/analyze', req, res, 'POST');
+});
+
+// Genéricos por engine — se registran AL FINAL para que las rutas específicas
+// de arriba (/spark/analyze, /omni-test/*, etc.) sigan ganando por orden.
+// `omni-test` (guión) se traduce a `omni_test` (underscore, nombre en sidecar).
+const normalizeEngine = (raw: string | string[]) => {
+  const engine = Array.isArray(raw) ? raw[0] : raw;
+  return engine === 'omni-test' ? 'omni_test' : engine;
+};
+
+router.post('/:engine/analyze', async (req: Request, res: Response) => {
+  const engine = normalizeEngine(req.params.engine);
+  if (!PREDICTION_ENGINES.includes(engine as any)) {
+    res.status(404).json({ error: 'Unknown prediction engine' });
+    return;
+  }
+  await proxyToSidecar(`/api/v1/predictions/${engine}/analyze`, req, res, 'POST');
+  return;
+});
+
+router.get('/:engine/health', async (req: Request, res: Response) => {
+  const engine = normalizeEngine(req.params.engine);
+  if (!PREDICTION_ENGINES.includes(engine as any)) {
+    res.status(404).json({ error: 'Unknown prediction engine' });
+    return;
+  }
+  await proxyToSidecar(`/api/v1/predictions/${engine}/health`, req, res);
+  return;
+});
+
 export default router;

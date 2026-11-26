@@ -21,10 +21,15 @@ const UpdateOrganizationSchema = z.object({
   billing_email: z.string().email().optional(),
 });
 
-const InviteMemberSchema = z.object({
-  user_email: z.string().email(),
-  role: z.enum(['admin', 'member']).optional(),
-});
+const InviteMemberSchema = z
+  .object({
+    user_email: z.string().email().optional(),
+    email: z.string().email().optional(),
+    role: z.enum(['admin', 'member']).optional(),
+  })
+  .refine((d) => d.user_email || d.email, {
+    message: 'user_email o email requerido',
+  });
 
 // === Router ===
 
@@ -387,7 +392,19 @@ router.get(
         return res.status(500).json({ error: 'Failed to fetch organization members' });
       }
 
-      res.json({ data: members ?? [] });
+      // Enriquecer con email vía Auth admin (una sola llamada) — el dashboard
+      // muestra user_email y usa `id` (= user_id) para DELETE/PATCH.
+      const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+      const emailById = new Map((usersPage?.users ?? []).map((u) => [u.id, u.email ?? null]));
+      const enriched = (members ?? []).map((m: any) => ({
+        ...m,
+        id: m.user_id,
+        user_email: emailById.get(m.user_id) ?? null,
+      }));
+
+      // Shape esperado por org-admin/page.tsx y EnterpriseDashboard:
+      // { members: [...], pending_invites: [...] } (no hay tabla de invites).
+      res.json({ members: enriched, pending_invites: [] });
     } catch (error) {
       logger.error('GET /organizations/:id/members: Error', error, {
         user_id: user.id,
@@ -419,6 +436,7 @@ router.post(
     try {
       const body = InviteMemberSchema.parse(req.body);
       const role = body.role || 'member';
+      const inviteEmail = body.user_email ?? body.email!;
 
       const callerRole = await getOrgRole(id, user.id);
       if (callerRole !== 'owner' && callerRole !== 'admin') {
@@ -428,7 +446,7 @@ router.post(
       // Resolver email → user_id via Supabase Auth admin
       const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
       const target = usersPage?.users?.find(
-        (u) => u.email?.toLowerCase() === body.user_email.toLowerCase()
+        (u) => u.email?.toLowerCase() === inviteEmail.toLowerCase()
       );
       if (!target) {
         return res.status(404).json({
@@ -461,7 +479,7 @@ router.post(
         return res.status(500).json({ error: 'Failed to add member' });
       }
 
-      res.status(201).json({ member, email: body.user_email });
+      res.status(201).json({ member, email: inviteEmail });
     } catch (error) {
       if (error instanceof z.ZodError) {
         logger.warn('POST /organizations/:id/members: Validation error', {
@@ -485,6 +503,73 @@ router.post(
     return;
   }
 );
+
+const UpdateMemberRoleSchema = z.object({
+  role: z.enum(['admin', 'member', 'viewer']),
+});
+
+// PATCH y PUT /:id/members/:userId — cambio de rol.
+// api.ts usa PUT, org-admin/page.tsx usa PATCH: se aceptan ambos.
+const updateMemberRole = async (req: Request<{ id: string; userId: string }>, res: Response) => {
+  const user = (req as any).user;
+  const { id, userId } = req.params;
+
+  if (!user) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const body = UpdateMemberRoleSchema.parse(req.body);
+
+    const callerRole = await getOrgRole(id, user.id);
+    if (callerRole !== 'owner' && callerRole !== 'admin') {
+      return res.status(403).json({ error: 'Only admins can change roles' });
+    }
+
+    // El owner no puede ser degradado por esta vía
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('owner_id, owner_user_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (org && (org.owner_id === userId || org.owner_user_id === userId)) {
+      return res.status(400).json({ error: 'Cannot change the organization owner role' });
+    }
+
+    const { data: member, error } = await supabaseAdmin
+      .from('organization_members')
+      .update({ role: body.role })
+      .eq('org_id', id)
+      .eq('user_id', userId)
+      .select('org_id, user_id, role, invited_at, accepted_at')
+      .single();
+
+    if (error || !member) {
+      logger.error('PATCH /organizations/:id/members/:userId: update failed', {
+        error: error?.message,
+        org_id: id,
+        user_id: userId,
+      });
+      return res.status(404).json({ error: 'Member not found' });
+    }
+
+    res.json({ member });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    logger.error('PATCH /organizations/:id/members/:userId: Error', error, {
+      org_id: id,
+      user_id: userId,
+    });
+    res.status(500).json({ error: 'Failed to update member role' });
+  }
+
+  return;
+};
+
+router.patch('/:id/members/:userId', requireMultiTenant, updateMemberRole);
+router.put('/:id/members/:userId', requireMultiTenant, updateMemberRole);
 
 /**
  * DELETE /api/v1/organizations/:id/members/:userId

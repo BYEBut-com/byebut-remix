@@ -35,7 +35,7 @@ const LLM_URL = (
   'http://127.0.0.1:8092'
 ).replace(/\/$/, '');
 const MODEL = process.env.AVATAR_CODE_MODEL || 'qwen2.5:1.5b-instruct';
-const STATE_TTL_MS = 45_000;
+const STATE_TTL_MS = 15_000;
 const FETCH_TIMEOUT_MS = 2_500;
 const CHAT_TIMEOUT_MS = 60_000;
 
@@ -63,6 +63,8 @@ interface CodeState {
     dirty_files?: number;
     last_commit?: string;
   } | null;
+  /** Últimos eventos del observer (actividad viva de agentes). */
+  recent_events?: Array<Record<string, unknown>>;
   errors: string[];
 }
 
@@ -98,6 +100,42 @@ async function collectGitState(): Promise<CodeState['git']> {
   }
 }
 
+async function collectRecentEvents(): Promise<CodeState['recent_events']> {
+  try {
+    const date = new Date().toISOString().slice(0, 10);
+    const file = path.join(
+      await repoRoot(),
+      '.agents',
+      'data',
+      'event_stream',
+      `events-${date}.jsonl`
+    );
+    const raw = await fsp.readFile(file, 'utf8').catch(() => '');
+    const lines = raw
+      .split('\n')
+      .filter((l) => l.trim().length > 0)
+      .slice(-10);
+    const out: Array<Record<string, unknown>> = [];
+    for (const line of lines) {
+      try {
+        const ev = JSON.parse(line);
+        if (ev && typeof ev === 'object') {
+          out.push({
+            ts: ev.ts ?? ev.timestamp,
+            type: ev.type ?? ev.event,
+            agent: ev.agent ?? ev.agent_id ?? ev.source,
+          });
+        }
+      } catch {
+        /* línea corrupta — skip */
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 let cachedState: { at: number; state: CodeState } | null = null;
 
 async function collectCodeState(): Promise<CodeState> {
@@ -107,7 +145,7 @@ async function collectCodeState(): Promise<CodeState> {
 
   const errors: string[] = [];
 
-  const [healthRes, agentsRes, verdictRes, powerRes, predRes, llmRes, git] =
+  const [healthRes, agentsRes, verdictRes, powerRes, predRes, llmRes, git, recentEvents] =
     await Promise.allSettled([
       fetchJson(`${SIDECAR_URL}/health`),
       fetchJson(`${SIDECAR_URL}/api/v1/autonomous/agents`),
@@ -116,6 +154,7 @@ async function collectCodeState(): Promise<CodeState> {
       fetchJson(`${PREDICTION_URL}/health`),
       fetchJson(`${LLM_URL}/health`),
       collectGitState(),
+      collectRecentEvents(),
     ]);
 
   const pick = <T>(r: PromiseSettledResult<T>): T | undefined =>
@@ -156,6 +195,7 @@ async function collectCodeState(): Promise<CodeState> {
       reachable: llmRes.status === 'fulfilled',
     },
     git: pick(git),
+    recent_events: pick(recentEvents) ?? [],
     errors: errors.slice(0, 5),
   };
 
@@ -191,6 +231,13 @@ function summarizeForPrompt(state: CodeState): string {
     lines.push(
       `Git: rama ${state.git.branch ?? '?'} — ${state.git.dirty_files ?? 0} archivos sin commitear — último commit: ${state.git.last_commit ?? '?'}`
     );
+  }
+  if (state.recent_events?.length) {
+    const evs = state.recent_events
+      .slice(-5)
+      .map((e) => `${e.type ?? '?'}${e.agent ? `:${e.agent}` : ''}`)
+      .join(', ');
+    lines.push(`Actividad reciente del swarm: ${evs}`);
   }
   if (state.errors.length)
     lines.push(`Errores de recolección: ${state.errors.join(' | ').slice(0, 300)}`);

@@ -7,6 +7,13 @@
 > `GET /api/v1/subagents/contracts` (propósito, inputs/outputs, límites,
 > write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
 > forzada por `cargo test --lib agent_contracts`.
+>
+> **Duo Engine**: capa proposer↔verifier sobre este registry — dos
+> agentes se proponen y verifican mutuamente por rondas acotadas
+> (verifiers con tools reales, veredicto determinista). No es un agente:
+> es un modo de `execute()`. Pares en `agent_contracts.rs::DUO_PAIRS`,
+> doc completa en `docs/DUO_ENGINE.md`, endpoints
+> `/api/v1/subagents/duo{,/pairs,/trace/:id}`.
 
 ## Subagent: ImprovementDiscoveryAgent (2026-11-24 — registry completo: **45 agentes**)
 

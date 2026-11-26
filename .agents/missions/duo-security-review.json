@@ -1,0 +1,23 @@
+{
+  "name": "duo-security-review",
+  "description": "Revisión de seguridad por dúo: SecurityAgent propone hallazgos y SecurityTestAgent + WiringAuditAgent los contrastan con tests de seguridad reales y el wiring audit del repo.",
+  "goal": "security audit findings verified tests wiring evidence duo",
+  "domain": "security",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "task_type": "duo_security",
+      "parameters": {
+        "target_path": ".",
+        "duo": { "max_rounds": 2 }
+      }
+    }
+  ],
+  "acceptance": [
+    "Cada finding del proposer tiene evidencia verificable por los verifiers o queda marcado como no verificado",
+    "La traza del debate queda persistida para auditoría posterior"
+  ]
+}

@@ -10,9 +10,10 @@
  * Todos consumen /api/v1/system/* que es admin-only server-side.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { Activity, Database, FileText, RefreshCw } from 'lucide-react';
+import { resolveApiWsBaseUrl } from '@/lib/wsUrl';
+import { Activity, Database, FileText, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 
 function useSystemApi() {
   const session = useAuthStore((s) => s.session);
@@ -32,6 +33,34 @@ function useSystemApi() {
   );
 }
 
+/** Suscripción WS liviana a un topic admin (system.events / system.logs). */
+function useAdminTopic<T>(topic: string, enabled: boolean, onMessage: (msg: T) => void) {
+  const session = useAuthStore((s) => s.session);
+  const cbRef = useRef(onMessage);
+  cbRef.current = onMessage;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const token = session?.access_token;
+    if (!token) return;
+    const ws = new WebSocket(`${resolveApiWsBaseUrl()}/system/topic`);
+    ws.onopen = () => ws.send(JSON.stringify({ token }));
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.type === 'auth_ok') {
+          ws.send(JSON.stringify({ type: 'subscribe', data: { topic } }));
+        } else if (msg.topic === topic) {
+          cbRef.current(msg as T);
+        }
+      } catch {
+        /* noop */
+      }
+    };
+    return () => ws.close();
+  }, [topic, enabled, session?.access_token]);
+}
+
 const card = 'bg-slate-900/60 border border-slate-800 rounded-2xl p-6';
 const btn =
   'text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 flex items-center gap-1';
@@ -45,9 +74,14 @@ function fmtBytes(n: number): string {
 // ── Eventos ────────────────────────────────────────────────────────────
 export function SystemEventsPanel() {
   const api = useSystemApi();
+  const session = useAuthStore((s) => s.session);
   const [events, setEvents] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  // 'ws' = push real por systemEventBus · 'poll' = fallback REST 5s · null = off
+  const [transport, setTransport] = useState<'ws' | 'poll' | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,6 +99,74 @@ export function SystemEventsPanel() {
     load();
   }, [load]);
 
+  // Live por WS: handshake JWT → subscribe 'system.events' (admin-only
+  // server-side). Si el WS no levanta o es rechazado → fallback a polling.
+  useEffect(() => {
+    if (!live) {
+      wsRef.current?.close();
+      wsRef.current = null;
+      setTransport(null);
+      return;
+    }
+    const token = session?.access_token;
+    if (!token) {
+      setTransport('poll');
+      return;
+    }
+    let disposed = false;
+    const ws = new WebSocket(`${resolveApiWsBaseUrl()}/system/events`);
+    wsRef.current = ws;
+
+    const fallbackToPoll = () => {
+      if (!disposed) setTransport('poll');
+    };
+
+    ws.onopen = () => ws.send(JSON.stringify({ token }));
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.type === 'auth_ok') {
+          ws.send(JSON.stringify({ type: 'subscribe', data: { topic: 'system.events' } }));
+        } else if (msg.type === 'subscribed') {
+          setTransport('ws');
+        } else if (msg.type === 'system_event' && msg.event) {
+          setTransport('ws');
+          setEvents((prev) => [msg.event as Record<string, unknown>, ...prev].slice(0, 300));
+        } else if (msg.type === 'subscribe_error' || msg.type === 'auth_error') {
+          ws.close();
+        }
+      } catch {
+        /* mensaje no-JSON — ignorar */
+      }
+    };
+    ws.onerror = () => ws.close();
+    ws.onclose = () => {
+      if (!disposed && wsRef.current === ws) {
+        wsRef.current = null;
+        fallbackToPoll();
+      }
+    };
+    // Si en 4s no hubo subscribe exitoso → polling.
+    const guard = setTimeout(() => {
+      if (!disposed && transport !== 'ws') fallbackToPoll();
+    }, 4000);
+
+    return () => {
+      disposed = true;
+      clearTimeout(guard);
+      ws.close();
+      if (wsRef.current === ws) wsRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, session?.access_token]);
+
+  // Fallback polling cuando el transporte WS no está disponible.
+  useEffect(() => {
+    if (!live || transport !== 'poll') return;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [live, transport, load]);
+
   return (
     <div className={card}>
       <div className="flex items-center justify-between mb-4">
@@ -72,10 +174,24 @@ export function SystemEventsPanel() {
           <Activity className="w-5 h-5 text-sky-400" />
           Event stream del observer
         </h2>
-        <button onClick={load} className={btn}>
-          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-          Refrescar
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setLive((v) => !v)}
+            className={`${btn} ${live ? 'text-emerald-300 border-emerald-600' : ''}`}
+            title="Push en vivo por WebSocket (fallback: polling 5s)"
+          >
+            {transport === 'ws' ? (
+              <Wifi className="w-3 h-3 text-emerald-400" />
+            ) : (
+              <WifiOff className={`w-3 h-3 ${live ? 'text-amber-400' : 'text-slate-500'}`} />
+            )}
+            {live ? (transport === 'ws' ? 'En vivo · WS' : 'En vivo · poll') : 'Pausado'}
+          </button>
+          <button onClick={load} className={btn}>
+            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+            Refrescar
+          </button>
+        </div>
       </div>
       {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
       <div className="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 border border-slate-800">
@@ -103,10 +219,13 @@ export function SystemEventsPanel() {
 // ── Logs ───────────────────────────────────────────────────────────────
 export function SystemLogsPanel() {
   const api = useSystemApi();
+  const session = useAuthStore((s) => s.session);
   const [logs, setLogs] = useState<{ name: string; size_bytes: number; mtime: string }[]>([]);
   const [selected, setSelected] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
+  const [liveLines, setLiveLines] = useState<string[]>([]);
+  const [wsLive, setWsLive] = useState(false);
 
   useEffect(() => {
     api('/api/v1/system/logs/list')
@@ -119,6 +238,22 @@ export function SystemLogsPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
+  // Push live del log activo (systemEventBus → topic system.logs).
+  // Solo sigue el .log más reciente — al cambiar de log se limpia el tail.
+  useAdminTopic<{ log?: string; line?: string }>(
+    'system.logs',
+    true,
+    useCallback(
+      (msg) => {
+        setWsLive(true);
+        if (msg.log === selected && typeof msg.line === 'string') {
+          setLiveLines((prev) => [...prev, msg.line!].slice(-300));
+        }
+      },
+      [selected]
+    )
+  );
+
   const loadLog = useCallback(
     async (name: string) => {
       if (!name) return;
@@ -126,6 +261,7 @@ export function SystemLogsPanel() {
       try {
         const d = await api(`/api/v1/system/logs?name=${encodeURIComponent(name)}&tail=300`);
         setContent(typeof d.content === 'string' ? d.content : '');
+        setLiveLines([]); // el tail REST ya incluye lo streameado
       } catch {
         setContent('error al leer el log');
       }
@@ -144,6 +280,11 @@ export function SystemLogsPanel() {
         <h2 className="text-xl font-semibold text-white flex items-center gap-2">
           <FileText className="w-5 h-5 text-amber-400" />
           Logs del sistema
+          {wsLive && (
+            <span className="flex items-center gap-1 text-[10px] font-normal text-emerald-400">
+              <Wifi className="w-3 h-3" /> en vivo
+            </span>
+          )}
         </h2>
         <div className="flex items-center gap-2">
           <select
@@ -163,7 +304,7 @@ export function SystemLogsPanel() {
         </div>
       </div>
       <pre className="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 border border-slate-800 p-3 text-[11px] text-slate-300 whitespace-pre-wrap">
-        {content || 'Seleccioná un log.'}
+        {(content || 'Seleccioná un log.') + (liveLines.length ? '\n' + liveLines.join('\n') : '')}
       </pre>
     </div>
   );

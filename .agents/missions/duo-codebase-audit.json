@@ -1,0 +1,23 @@
+{
+  "name": "duo-codebase-audit",
+  "description": "Auditoría del codebase por dúo: CodeAnalysisAgent propone métricas estáticas y DebtTrackerAgent + RepoInspectorAgent las verifican contra evidencia real del repo (grep, archivos, símbolos).",
+  "goal": "audit codebase metrics technical debt evidence duo proposer verifier",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "task_type": "duo_analysis",
+      "parameters": {
+        "target_path": ".",
+        "duo": { "max_rounds": 2 }
+      }
+    }
+  ],
+  "acceptance": [
+    "El dúo converge (approve) o agota rondas con traza auditable en .agents/data/duo/",
+    "Los verifiers reportan evidencia concreta (archivos, símbolos, métricas cruzadas), no opiniones"
+  ]
+}

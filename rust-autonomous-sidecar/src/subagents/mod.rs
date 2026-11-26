@@ -27,6 +27,7 @@ pub mod compiler_fix_agent;
 pub mod debt_tracker;
 pub mod diff_review_agent;
 pub mod doc_freshness_agent;
+pub mod duo;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
 pub mod fusion_delegate_agent;
@@ -1043,6 +1044,12 @@ impl SubagentOrchestrator {
     /// - Instrumentación con tracing para profiling
     /// - Métricas de tiempo por etapa del pipeline
     pub async fn execute(&self, task: &Task) -> SubagentResult {
+        // Duo proposer↔verifier: parameters.duo, task_type "duo"/"debate"
+        // o DUO_PAIRS namespaced (duo_*). Mismo slot que chain — cada
+        // ronda pasa por execute_for_agent con todos los hooks.
+        if duo::is_duo_request(task) {
+            return self.execute_duo(task).await;
+        }
         // Chain multi-agente: parameters.chain = [{agent_name?|task_type?,
         // parameters?, context?}]. Ejecuta la tarea base y luego cada paso
         // encadenado en secuencia — handoff agente→agente real dentro del

@@ -59,8 +59,8 @@ Tu trabajo:
 
 ### Componentes PÚBLICOS (usuario final — Landing & Dashboards de vertical)
 
-**Rutas verificadas** (`landing-next/src/app/dashboard/`):
-`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/my-apps`, `/dashboard/5apps`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/devices`, `/dashboard/settings`
+**Rutas verificadas** (`landing-next/src/app/dashboard/`, verificar contra disco — la lista rota):
+`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/my-apps`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/devices`, `/dashboard/settings`, `/dashboard/kyc`, `/dashboard/marketing`, `/dashboard/monitoring`, `/dashboard/office`, `/dashboard/org-admin`, `/dashboard/predictions`, `/dashboard/referrals`, `/dashboard/system`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/api`
 
 **5 Superpoderes Rust** (usuario final):
 Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry

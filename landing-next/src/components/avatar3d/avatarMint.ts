@@ -23,6 +23,9 @@ export interface AvatarMintRecord {
   contract?: string;
   tokenId?: string;
   createdAt: string;
+  /** Solo cuando el mint pasó por POST /api/v1/avatars/mint (anclaje L1). */
+  anchored?: boolean;
+  anchorHash?: string;
 }
 
 const TABLE = 'avatar_mints';
@@ -142,6 +145,59 @@ async function supabaseClient() {
   }
 }
 
+interface ServerMintResponse {
+  specHash?: string;
+  spec_hash?: string;
+  name?: string;
+  status?: AvatarMintStatus;
+  chain?: string | null;
+  contract?: string | null;
+  tokenId?: string | null;
+  token_id?: string | null;
+  createdAt?: string;
+  created_at?: string;
+  anchored?: boolean;
+  anchor_hash?: string;
+  idempotent?: boolean;
+}
+
+function serverRowToRecord(r: ServerMintResponse): AvatarMintRecord {
+  return {
+    specHash: r.specHash ?? r.spec_hash ?? '',
+    name: r.name ?? '',
+    status: r.status ?? 'registered',
+    chain: r.chain ?? undefined,
+    contract: r.contract ?? undefined,
+    tokenId: r.tokenId ?? r.token_id ?? undefined,
+    createdAt: r.createdAt ?? r.created_at ?? new Date().toISOString(),
+    anchored: r.anchored,
+    anchorHash: r.anchor_hash,
+  };
+}
+
+/**
+ * Mint server-side: POST /api/v1/avatars/mint → registro en avatar_mints +
+ * anclaje en ByeBut Chain L1 (status 'minted' si el anclaje responde).
+ * Devuelve null si el endpoint no existe / falla — el caller cae al flujo
+ * local (upsert Supabase 'registered' o localStorage).
+ */
+async function mintViaServer(spec: ForgeSpec, specHash: string): Promise<AvatarMintRecord | null> {
+  try {
+    const { authenticatedFetch } = await import('@/lib/api');
+    const res = await authenticatedFetch('/api/v1/avatars/mint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ spec, spec_hash: specHash }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as ServerMintResponse;
+    const rec = serverRowToRecord(json);
+    return rec.specHash ? rec : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Registra el mint del avatar. Idempotente por (user_id, spec_hash):
  * mintear dos veces el mismo avatar devuelve el registro existente.
@@ -151,12 +207,20 @@ export async function registerAvatarMint(
   specHash?: string
 ): Promise<AvatarMintRecord> {
   const hash = specHash ?? (await avatarSpecHash(spec));
+
+  // 1) Mint real server-side (auth requerida). Si hay sesión y el endpoint
+  //    responde, el registro queda anclado en L1 (status 'minted').
+  const supabase = await supabaseClient();
+  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+  if (session?.user?.id) {
+    const serverRec = await mintViaServer(spec, hash);
+    if (serverRec) return serverRec;
+  }
+
+  // 2) Fallback: upsert directo a avatar_mints (status 'registered', sin
+  //    anclaje) si hay sesión Supabase.
   try {
-    const supabase = await supabaseClient();
     if (supabase) {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
       const uid = session?.user?.id;
       if (uid) {
         const { data, error } = await supabase

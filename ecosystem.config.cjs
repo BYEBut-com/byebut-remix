@@ -41,7 +41,7 @@ module.exports = {
       name: 'byebut-landing',
       cwd: path.join(ROOT, 'landing-next'),
       script: 'C:\\Program Files\\nodejs\\node.exe',
-      args: 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3000',
+      args: 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100',
       interpreter: 'none',
       env: {
         NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
@@ -61,6 +61,10 @@ module.exports = {
       args: '--require ./node_modules/tsx/dist/preflight.cjs --import file:///C:/Users/byebu/Desktop/ByeBut%20Remix/node_modules/tsx/dist/loader.mjs server/index.ts',
       interpreter: 'none',
       env: {
+        PORT: '3102',
+        FRONTEND_URL: 'http://localhost:3100',
+        ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102,http://localhost:3000,http://localhost:3002',
+        CORS_ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102,http://localhost:3000,http://localhost:3002',
         // dotenv no pisa vars ya presentes en el entorno del daemon PM2 —
         // inyectar explícito garantiza que el server use las keys de .env.
         ...(envFromFile('SUPABASE_URL') ? { SUPABASE_URL: envFromFile('SUPABASE_URL') } : {}),

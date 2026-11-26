@@ -387,7 +387,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
  * - 401 Unauthorized: Missing or invalid JWT token
  * - 500 Internal Server Error: Database error
  */
-router.get('/list', requireAuth, optionalTenant, async (req: Request, res: Response) => {
+const listDevicesHandler = async (req: Request, res: Response) => {
   try {
     // Validate query parameters with Zod
     const validationResult = DeviceListQuerySchema.safeParse(req.query);
@@ -459,7 +459,12 @@ router.get('/list', requireAuth, optionalTenant, async (req: Request, res: Respo
   }
 
   return;
-});
+};
+
+// GET /api/v1/devices y GET /api/v1/devices/list — mismo handler.
+// El frontend llama ambos (/mobile usa /api/v1/devices, api.ts /api/devices).
+router.get('/list', requireAuth, optionalTenant, listDevicesHandler);
+router.get('/', requireAuth, optionalTenant, listDevicesHandler);
 
 /**
  * GET /api/v1/devices/:device_id

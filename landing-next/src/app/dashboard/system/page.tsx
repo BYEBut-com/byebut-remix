@@ -10,8 +10,9 @@ import {
   SystemEventsPanel,
   SystemLogsPanel,
 } from '@/components/dashboard/SystemOpsPanels';
+import { SystemCodePanel } from '@/components/dashboard/SystemCodePanel';
 import { Avatar3D } from '@/components/avatar3d/Avatar3D';
-import { Activity, Bot, Database, FileText, Gauge } from 'lucide-react';
+import { Activity, Bot, Code2, Database, FileText, Gauge } from 'lucide-react';
 
 // Mismo criterio que lib/ide-access.ts::isInternalIDEUser — el Control
 // Center (controles + ejecución de agentes) es interno, nunca para
@@ -22,7 +23,7 @@ function isInternalAdmin(user: unknown): boolean {
   return role === 'admin' || role === 'super_admin';
 }
 
-type Tab = 'pulso' | 'agentes' | 'eventos' | 'logs' | 'battery';
+type Tab = 'pulso' | 'agentes' | 'eventos' | 'logs' | 'battery' | 'codigo';
 
 const TABS: { id: Tab; label: string; icon: typeof Gauge; adminOnly?: boolean }[] = [
   { id: 'pulso', label: 'Pulso', icon: Gauge },
@@ -30,6 +31,7 @@ const TABS: { id: Tab; label: string; icon: typeof Gauge; adminOnly?: boolean }[
   { id: 'eventos', label: 'Eventos', icon: Activity, adminOnly: true },
   { id: 'logs', label: 'Logs', icon: FileText, adminOnly: true },
   { id: 'battery', label: 'Batería', icon: Database, adminOnly: true },
+  { id: 'codigo', label: 'Código', icon: Code2, adminOnly: true },
 ];
 
 export default function SystemPulsePage() {
@@ -80,6 +82,7 @@ export default function SystemPulsePage() {
         {activeTab === 'eventos' && admin && <SystemEventsPanel />}
         {activeTab === 'logs' && admin && <SystemLogsPanel />}
         {activeTab === 'battery' && admin && <SystemBatteryPanel />}
+        {activeTab === 'codigo' && admin && <SystemCodePanel />}
       </div>
       {/* Espíritu del repo: avatar 3D consciente del estado del código. */}
       <Avatar3D soul="code" storageKey="byebut:avatar3d:code-pos" />

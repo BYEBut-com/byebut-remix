@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { childDevicesApi, screenTimeApi, type ChildDevice } from '@/lib/api';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAuthStore } from '@/contexts/auth-store';
+import { resolveApiWsBaseUrl } from '@/lib/wsUrl';
 
 interface UseChildDevicesProps {
   tenantId?: string;
@@ -142,12 +143,9 @@ export function useChildDevices({ tenantId }: UseChildDevicesProps = {}): UseChi
     }
   }, [childDevices, loadChildDevices]);
 
-  // WebSocket unificado para sincronización instantánea de políticas y estado de bloqueo
-  const wsUrl =
-    process.env.NEXT_PUBLIC_WS_URL ||
-    (typeof window !== 'undefined'
-      ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.hostname}:8082`
-      : 'ws://localhost:8082');
+  // WebSocket unificado para sincronización instantánea de políticas y estado de bloqueo.
+  // Misma URL que la API (WS embebido en Express) — funciona en prod single-port.
+  const wsUrl = resolveApiWsBaseUrl();
 
   const session = useAuthStore((s) => s.session);
   const { on, off } = useWebSocket({

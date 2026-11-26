@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import { useWebSocket } from './useWebSocket';
+import { resolveApiWsBaseUrl } from '@/lib/wsUrl';
 
 /**
  * Example: Device Dashboard Component
@@ -20,7 +21,7 @@ export function DeviceDashboard({ deviceId }: { deviceId: string }) {
 
   // Initialize WebSocket connection
   const { status, on, off, send } = useWebSocket({
-    url: process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082',
+    url: resolveApiWsBaseUrl(),
     token: 'your-jwt-token-here', // Get from Supabase session
     autoReconnect: true,
     reconnectInterval: 1000,
@@ -119,7 +120,7 @@ export function DeviceDashboard({ deviceId }: { deviceId: string }) {
  */
 export function ConnectionIndicator() {
   const { status, reconnectAttempts } = useWebSocket({
-    url: process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082',
+    url: resolveApiWsBaseUrl(),
   });
 
   const statusColor = {

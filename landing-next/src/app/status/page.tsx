@@ -3,10 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { Header } from '@/components/sections/Header';
 
-const API_BASE =
-  typeof window !== 'undefined'
-    ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
-    : 'http://localhost:3002';
+// Ruta relativa → rewrite /api/v1/* → backend. NEXT_PUBLIC_API_URL solo
+// hace falta si el frontend y el backend viven en orígenes distintos.
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 interface WindowStats {
   checks_total: number;

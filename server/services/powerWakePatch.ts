@@ -69,7 +69,7 @@ if (!globalThis.__byebutPowerWakePatched) {
 
   // ── 1. fetch global ──────────────────────────────────────────────
   const origFetch = globalThis.fetch.bind(globalThis);
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const service = governedServiceForHttpUrl(url);
     if (!service) return origFetch(input, init);

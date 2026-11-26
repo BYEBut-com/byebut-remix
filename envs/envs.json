@@ -2434,6 +2434,20 @@
       "targets": ["local-root", "railway-backend", "railway-sidecars"],
       "consumers": ["rust-autonomous-sidecar", "server"],
       "description": "Power Governor on/off (sleep/wake de sidecars por demanda). Declarada 2026-11-24 (estaba en .env sin schema)."
+    },
+    {
+      "key": "WS_EMBED",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "WS unificado embebido en el puerto HTTP de Express (default on). 'off' fuerza standalone en WS_PORT. Declarada 2026-11-24 (single-port deploy)."
+    },
+    {
+      "key": "RUST_WS_UPSTREAM_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "Upstream del proxy /rust-ws/* → ws-server Rust (default http://127.0.0.1:8085, prod http://rust-ws:8085). Declarada 2026-11-24."
     }
   ]
 }

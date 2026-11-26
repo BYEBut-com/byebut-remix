@@ -1,0 +1,22 @@
+{
+  "name": "duo-docs-freshness",
+  "description": "Frescura de documentación por dúo: WorkspaceWriterAgent propone/actualiza docs y DocumentationAgent verifica contra documentación real de APIs y crates.",
+  "goal": "docs freshness verify api crates documentation duo proposer verifier",
+  "domain": "docs",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "task_type": "duo_docs",
+      "parameters": {
+        "duo": { "max_rounds": 2 }
+      }
+    }
+  ],
+  "acceptance": [
+    "La documentación generada coincide con las APIs/crates reales o el dúo reporta discrepancias concretas",
+    "Convergencia registrada en la traza del dúo"
+  ]
+}

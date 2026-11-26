@@ -1,0 +1,882 @@
+//! DuoOrchestrator — ejecuta el loop propose→verify→judge→revise.
+//!
+//! Vive como `impl SubagentOrchestrator` (mismo patrón que
+//! `mission_deducer.rs`): cada ronda llama a `execute_for_agent`, así
+//! TODOS los hooks del pipeline (predictor, capability gate, nervio,
+//! carbon, battery SFT, learning :8080, feedback :8087, wall_budget)
+//! corren por cada ejecución del debate — el dúo aprende del loop
+//! existente en vez de duplicarlo.
+//!
+//! Invariantes:
+//! - El verifier NUNCA muta: `DUO_PAIRS` + validación runtime exigen
+//!   `write_scope ∈ {read_only, llm_generate, delegates_http}`.
+//! - El proposer puede mutar (esa es su función) — pasa por el mismo
+//!   `repair_policy::gate` que cualquier ejecución; un
+//!   `pending_approval` aborta el dúo propagando el approval_id.
+//! - `approve` exige ≥1 señal positiva de verifier (ver `verdict.rs`).
+//! - Nada de parámetros `duo_*` llega a los agentes: viajan por
+//!   `task.context`, que es el canal de handoff (los schemas estrictos
+//!   de los agentes no se contaminan y el capability gate hashea solo
+//!   `parameters` — las rondas no generan approvals duplicados).
+
+use futures_util::future::join_all;
+use serde_json::{json, Value};
+use std::time::Instant;
+
+use super::verdict::{self, Assessment, Verdict};
+use super::{duo_disabled, duo_timeout, resolve, trace_path_for, traces_jsonl_path, ResolvedDuo};
+use crate::subagents::{SubagentOrchestrator, SubagentResult, Task};
+use rust_shared_modules::events::AgentEvent;
+
+/// Keys de `task.parameters` que NO se propagan a proposer/verifiers:
+/// son metadata del mecanismo de encadenamiento, no del agente.
+const ORCHESTRATOR_PARAM_KEYS: &[&str] = &["duo", "chain", "approval_id"];
+
+/// Tope del `duo_proposal` inyectado al context del verifier (~12KB).
+const PROPOSAL_CONTEXT_CAP: usize = 12_000;
+
+fn agent_display_name(resolved: &ResolvedDuo) -> String {
+    format!("DuoOrchestrator:{}", resolved.name)
+}
+
+/// `parameters` del task original limpio de keys de orquestación.
+fn stripped_parameters(task: &Task) -> std::collections::HashMap<String, Value> {
+    task.parameters
+        .iter()
+        .filter(|(k, _)| !ORCHESTRATOR_PARAM_KEYS.contains(&k.as_str()))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
+}
+
+/// Context base del task + campos `duo_*` del rol correspondiente.
+fn build_context(
+    task: &Task,
+    extra: &[(&str, Value)],
+) -> Option<std::collections::HashMap<String, Value>> {
+    let mut ctx = task.context.clone().unwrap_or_default();
+    for (k, v) in extra {
+        ctx.insert(k.to_string(), v.clone());
+    }
+    if ctx.is_empty() {
+        None
+    } else {
+        Some(ctx)
+    }
+}
+
+/// Recorta un Value para inyección por context: si serializado supera
+/// `cap` chars se reemplaza por un string truncado (nunca se corta JSON
+/// a la mitad — rompería el parse del agente que lo lea).
+fn cap_value(v: Value, cap: usize) -> Value {
+    let s = v.to_string();
+    if s.chars().count() <= cap {
+        v
+    } else {
+        let cut: String = s.chars().take(cap).collect();
+        json!({ "_truncated": true, "preview": format!("{cut}…[truncated]") })
+    }
+}
+
+fn publish_duo_event(
+    kind: &str,
+    task: &Task,
+    resolved: &ResolvedDuo,
+    success: Option<bool>,
+    wall_ms: u64,
+    payload: Value,
+) {
+    let mut ev = AgentEvent::new(kind, "rust-autonomous-sidecar");
+    ev.task_id = Some(task.task_id.clone());
+    ev.agent_name = Some(agent_display_name(resolved));
+    ev.task_type = Some("duo".to_string());
+    ev.success = success;
+    ev.execution_time_ms = Some(wall_ms);
+    ev.repo = Some(crate::repo_scope::resolved_repo(task));
+    ev.payload = payload;
+    crate::event_hub::publish_custom(ev);
+}
+
+impl SubagentOrchestrator {
+    /// Punto de entrada del DuoOrchestrator — invocado desde
+    /// `execute()` cuando `is_duo_request(task)`.
+    pub async fn execute_duo(&self, task: &Task) -> SubagentResult {
+        let start = Instant::now();
+        let wall = || start.elapsed().as_millis() as u64;
+
+        if duo_disabled() {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                "DuoOrchestrator".to_string(),
+                "DUO_DISABLED: BYEBUT_DUO=off".to_string(),
+                wall(),
+            );
+        }
+
+        let resolved = match resolve(task) {
+            Ok(r) => r,
+            Err(e) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    "DuoOrchestrator".to_string(),
+                    e,
+                    wall(),
+                )
+            }
+        };
+
+        // Validación runtime: agentes registrados + scopes.
+        if let Err(e) = self.validate_duo_spec(&resolved) {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                agent_display_name(&resolved),
+                e,
+                wall(),
+            );
+        }
+
+        let outcome = self.run_duo_rounds(task, &resolved, start).await;
+        let final_verdict = outcome.final_verdict.clone();
+        let converged = outcome.converged;
+
+        // Trazas + eventos + feedback — todo fire-and-forget al final.
+        let trace_rel = self.persist_duo_trace(task, &resolved, &outcome);
+        self.publish_duo_completed(task, &resolved, &outcome, wall());
+        self.report_duo_feedback(&resolved, converged, wall());
+
+        let mut result = serde_json::json!({
+            "simulated": false,
+            "duo": true,
+            "pair": resolved.name,
+            "pair_declared": resolved.from_pair,
+            "proposer": resolved.proposer,
+            "verifiers": resolved.verifiers,
+            "verifier_mode": "tools",
+            "rounds": outcome.rounds,
+            "rounds_run": outcome.rounds_run,
+            "final_verdict": final_verdict,
+            "converged": converged,
+            "proposal": outcome.proposal,
+            "objections": outcome.objections,
+            "warnings": outcome.warnings,
+            "abort_reason": outcome.abort_reason,
+            "trace_path": trace_rel,
+            "wall_time_ms": wall(),
+        });
+        if let Some(obj) = result.as_object_mut() {
+            obj.insert(
+                "next_steps".to_string(),
+                duo_next_steps(&resolved, converged),
+            );
+        }
+
+        if converged {
+            SubagentResult::success(
+                task.task_id.clone(),
+                agent_display_name(&resolved),
+                result,
+                wall(),
+            )
+        } else {
+            SubagentResult {
+                task_id: task.task_id.clone(),
+                agent_name: agent_display_name(&resolved),
+                success: false,
+                result,
+                execution_time_ms: wall(),
+                error: Some(format!(
+                    "DUO_NOT_CONVERGED: {} — ver result.objections y result.rounds",
+                    final_verdict
+                )),
+            }
+        }
+    }
+
+    /// Existencia de agentes + scopes válidos. Devuelve `DUO_SPEC:` errors.
+    fn validate_duo_spec(&self, resolved: &ResolvedDuo) -> Result<(), String> {
+        for name in std::iter::once(&resolved.proposer).chain(resolved.verifiers.iter()) {
+            if !self.agents.contains_key(name) {
+                return Err(format!(
+                    "DUO_SPEC: agente '{name}' no registrado — GET /api/v1/subagents/agents"
+                ));
+            }
+        }
+        for v in &resolved.verifiers {
+            // Agentes sin contrato (solo posible en tests — la cobertura
+            // forzada de agent_contracts garantiza contrato para todo
+            // agente real registrado) pasan el check de scope.
+            if let Some(c) = crate::agent_contracts::contract_for(v) {
+                if !crate::agent_contracts::duo_verifier_scope_allowed(c.write_scope) {
+                    return Err(format!(
+                        "DUO_SPEC: verifier '{v}' tiene write_scope '{}' (mutante) — los verifiers de dúo no pueden escribir",
+                        c.write_scope
+                    ));
+                }
+            }
+        }
+        if !resolved.allow_mutation {
+            let scope = crate::agent_contracts::contract_for(&resolved.proposer)
+                .map(|c| c.write_scope)
+                .unwrap_or("unknown");
+            if matches!(scope, "workspace_write" | "service_control") {
+                return Err(format!(
+                    "DUO_SPEC: proposer '{}' tiene write_scope '{scope}' y allow_mutation=false — el dúo no puede garantizar dry-run para este agente",
+                    resolved.proposer
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Loop de rondas. Cada ronda: proposer → verifiers (paralelos) → judge.
+    async fn run_duo_rounds(
+        &self,
+        task: &Task,
+        resolved: &ResolvedDuo,
+        start: Instant,
+    ) -> DuoOutcome {
+        let mut outcome = DuoOutcome::default();
+        let timeout = duo_timeout();
+        let mut feedback: Option<Vec<String>> = None;
+
+        for round in 1..=resolved.max_rounds {
+            if start.elapsed() > timeout {
+                outcome.final_verdict = "timeout".to_string();
+                outcome.abort_reason =
+                    Some(format!("wall-clock budget {:?} excedido", timeout));
+                break;
+            }
+
+            // ── Ronda: PROPOSER ──────────────────────────────────────
+            let p_ctx = build_context(
+                task,
+                &[
+                    ("duo_role", json!("proposer")),
+                    ("duo_partner", json!(resolved.verifiers)),
+                    ("duo_round", json!(round)),
+                    (
+                        "duo_feedback",
+                        feedback
+                            .as_ref()
+                            .map(|f| json!(f))
+                            .unwrap_or(Value::Null),
+                    ),
+                ],
+            );
+            let p_task = Task {
+                task_id: format!("{}-r{}-propose", task.task_id, round),
+                task_type: task.task_type.clone(),
+                parameters: stripped_parameters(task),
+                context: p_ctx,
+                required_capability: task.required_capability.clone(),
+                agent_name: Some(resolved.proposer.clone()),
+            };
+            let p_res = self
+                .execute_for_agent(&p_task, Some(&resolved.proposer))
+                .await;
+
+            // Capability gate del proposer: pending_approval aborta el
+            // dúo entero — el humano decide UNA vez, no por ronda.
+            if let Some(err) = p_res.error.as_deref() {
+                if err.starts_with("pending_approval:") {
+                    outcome.rounds_run = round;
+                    outcome.final_verdict = "pending_approval".to_string();
+                    outcome.abort_reason = p_res.error.clone();
+                    outcome.rounds.push(json!({
+                        "round": round,
+                        "proposer": proposer_record(&p_res),
+                        "verifiers": [],
+                        "verdict": "pending_approval",
+                        "objections": [],
+                    }));
+                    return outcome;
+                }
+            }
+
+            outcome.proposal = Some(p_res.result.clone());
+            outcome.rounds_run = round;
+
+            if !p_res.success {
+                outcome.final_verdict = "proposer_failed".to_string();
+                outcome.objections = vec![format!(
+                    "proposer {} falló: {}",
+                    resolved.proposer,
+                    p_res.error.clone().unwrap_or_default()
+                )];
+                outcome.rounds.push(json!({
+                    "round": round,
+                    "proposer": proposer_record(&p_res),
+                    "verifiers": [],
+                    "verdict": "proposer_failed",
+                    "objections": outcome.objections,
+                }));
+                return outcome;
+            }
+
+            // ── Ronda: VERIFIERS (paralelos — todos read-only) ──────
+            let proposal_ctx = cap_value(p_res.result.clone(), PROPOSAL_CONTEXT_CAP);
+            let v_futures: Vec<_> = resolved
+                .verifiers
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let v_ctx = build_context(
+                        task,
+                        &[
+                            ("duo_role", json!("verifier")),
+                            ("duo_task", json!({
+                                "task_type": task.task_type,
+                                "task_id": task.task_id,
+                            })),
+                            ("duo_proposal", proposal_ctx.clone()),
+                            ("duo_round", json!(round)),
+                            ("duo_index", json!(i)),
+                        ],
+                    );
+                    let v_task = Task {
+                        task_id: format!("{}-r{}-verify-{}", task.task_id, round, i),
+                        task_type: task.task_type.clone(),
+                        parameters: stripped_parameters(task),
+                        context: v_ctx,
+                        required_capability: None,
+                        agent_name: Some(v.clone()),
+                    };
+                    async move { self.execute_for_agent(&v_task, Some(v.as_str())).await }
+                })
+                .collect();
+            let v_results = join_all(v_futures).await;
+
+            let assessments: Vec<Assessment> = v_results
+                .iter()
+                .map(|r| verdict::assess(&r.agent_name, r))
+                .collect();
+            let judged = verdict::judge(&assessments);
+
+            let round_record = json!({
+                "round": round,
+                "proposer": proposer_record(&p_res),
+                "verifiers": v_results.iter().map(|r| json!({
+                    "agent": r.agent_name,
+                    "success": r.success,
+                    "execution_time_ms": r.execution_time_ms,
+                    "error": r.error,
+                    "signal": assessments.iter()
+                        .find(|a| a.agent == r.agent_name)
+                        .map(|a| format!("{:?}", a.signal)),
+                    "objections": assessments.iter()
+                        .find(|a| a.agent == r.agent_name)
+                        .map(|a| a.objections.clone())
+                        .unwrap_or_default(),
+                })).collect::<Vec<_>>(),
+                "verdict": format!("{:?}", judged.verdict).to_lowercase(),
+                "objections": judged.objections,
+                "warnings": judged.warnings,
+            });
+            outcome.rounds.push(round_record.clone());
+
+            // Evento por ronda — telemetría viva del debate en el bus.
+            publish_duo_event(
+                "duo.round",
+                task,
+                resolved,
+                Some(judged.verdict == Verdict::Approve),
+                wall_of(start),
+                json!({
+                    "round": round,
+                    "verdict": format!("{:?}", judged.verdict).to_lowercase(),
+                    "proposer": resolved.proposer,
+                    "verifiers": resolved.verifiers,
+                    "objections": judged.objections.len(),
+                }),
+            );
+
+            match judged.verdict {
+                Verdict::Approve => {
+                    outcome.converged = true;
+                    outcome.final_verdict = "approve".to_string();
+                    outcome.warnings = judged.warnings;
+                    break;
+                }
+                Verdict::Reject => {
+                    outcome.final_verdict = "reject".to_string();
+                    outcome.objections = judged.objections;
+                    outcome.warnings = judged.warnings;
+                    break;
+                }
+                Verdict::Revise => {
+                    feedback = Some(judged.objections.clone());
+                    outcome.objections = judged.objections;
+                    outcome.warnings = judged.warnings;
+                    if round == resolved.max_rounds {
+                        outcome.final_verdict = "revise_exhausted".to_string();
+                    }
+                }
+            }
+        }
+
+        if outcome.final_verdict.is_empty() {
+            outcome.final_verdict = "not_converged".to_string();
+        }
+        outcome
+    }
+
+    /// Persiste trace completo + línea JSONL. Devuelve path relativo.
+    fn persist_duo_trace(
+        &self,
+        task: &Task,
+        resolved: &ResolvedDuo,
+        outcome: &DuoOutcome,
+    ) -> Option<String> {
+        let path = trace_path_for(&task.task_id);
+        let trace = json!({
+            "task_id": task.task_id,
+            "task_type": task.task_type,
+            "pair": resolved.name,
+            "proposer": resolved.proposer,
+            "verifiers": resolved.verifiers,
+            "converged": outcome.converged,
+            "final_verdict": outcome.final_verdict,
+            "rounds": outcome.rounds,
+            "objections": outcome.objections,
+            "warnings": outcome.warnings,
+            "abort_reason": outcome.abort_reason,
+            "repo": crate::repo_scope::resolved_repo(task),
+            "recorded_at": chrono::Utc::now().to_rfc3339(),
+        });
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if std::fs::write(&path, serde_json::to_string_pretty(&trace).unwrap_or_default()).is_err() {
+            return None;
+        }
+
+        // Resumen append-only para análisis agregado (qué pares convergen).
+        let summary = json!({
+            "ts": chrono::Utc::now().to_rfc3339(),
+            "task_id": task.task_id,
+            "task_type": task.task_type,
+            "pair": resolved.name,
+            "proposer": resolved.proposer,
+            "verifiers": resolved.verifiers,
+            "converged": outcome.converged,
+            "final_verdict": outcome.final_verdict,
+            "rounds": outcome.rounds_run,
+            "repo": crate::repo_scope::resolved_repo(task),
+        });
+        if let Some(dir) = traces_jsonl_path().parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(traces_jsonl_path())
+        {
+            use std::io::Write;
+            let _ = writeln!(f, "{}", summary);
+        }
+
+        // Path relativo portable para el result JSON.
+        path.file_name()
+            .map(|n| format!(".agents/data/duo/{}", n.to_string_lossy()))
+    }
+
+    fn publish_duo_completed(
+        &self,
+        task: &Task,
+        resolved: &ResolvedDuo,
+        outcome: &DuoOutcome,
+        wall_ms: u64,
+    ) {
+        publish_duo_event(
+            "duo.completed",
+            task,
+            resolved,
+            Some(outcome.converged),
+            wall_ms,
+            json!({
+                "pair": resolved.name,
+                "proposer": resolved.proposer,
+                "verifiers": resolved.verifiers,
+                "rounds": outcome.rounds_run,
+                "final_verdict": outcome.final_verdict,
+                "converged": outcome.converged,
+                "abort_reason": outcome.abort_reason,
+            }),
+        );
+    }
+
+    /// Feedback del dúo a :8087 — el par `duo:{name}` aprende su tasa
+    /// de convergencia real (mismo loop que los agentes individuales).
+    fn report_duo_feedback(&self, resolved: &ResolvedDuo, converged: bool, wall_ms: u64) {
+        if let Some(bridge) = self.prediction_bridge.clone() {
+            let task_type = format!("duo:{}", resolved.name);
+            tokio::spawn(async move {
+                let _ = bridge
+                    .record_execution("DuoOrchestrator", &task_type, converged, wall_ms)
+                    .await;
+                let _ = bridge.record_timing(&task_type, wall_ms).await;
+            });
+        }
+    }
+}
+
+fn wall_of(start: Instant) -> u64 {
+    start.elapsed().as_millis() as u64
+}
+
+/// Record compacto del proposer dentro de `rounds[]` del trace.
+fn proposer_record(res: &SubagentResult) -> Value {
+    json!({
+        "agent": res.agent_name,
+        "success": res.success,
+        "execution_time_ms": res.execution_time_ms,
+        "error": res.error,
+        "result_preview": cap_value(res.result.clone(), 4_000),
+    })
+}
+
+/// Estado interno del loop — se convierte en el `result.duo` final.
+#[derive(Default)]
+struct DuoOutcome {
+    converged: bool,
+    final_verdict: String,
+    rounds_run: u8,
+    rounds: Vec<Value>,
+    proposal: Option<Value>,
+    objections: Vec<String>,
+    warnings: Vec<String>,
+    abort_reason: Option<String>,
+}
+
+/// Siguientes pasos ejecutables tras un dúo (mismo formato que
+/// `next_steps_for`: action/via/hint — nada de placeholders).
+fn duo_next_steps(resolved: &ResolvedDuo, converged: bool) -> Value {
+    if converged {
+        json!([
+            {
+                "action": "Revisar la traza completa del debate",
+                "via": "GET /api/v1/subagents/duo/trace/{task_id}",
+                "hint": "Cada ronda tiene proposer + verifiers con signals — la evidencia del approve está en result.rounds",
+            },
+            {
+                "action": "Verificar el resultado final antes de confiar en él",
+                "via": "cargo check / tests sobre el workspace",
+                "hint": format!("El proposer fue {} — su resultado final está en result.proposal", resolved.proposer),
+            },
+            {
+                "action": "Re-correr el dúo con más rondas si la primera convergió justito",
+                "via": format!("POST /api/v1/subagents/duo {{\"duo\":{{\"pair\":\"{}\",\"max_rounds\":5}}}}", resolved.name),
+                "hint": "max_rounds clamp 1..=5; más rondas = más costo CPU",
+            },
+        ])
+    } else {
+        json!([
+            {
+                "action": "Leer las objeciones del verifier",
+                "via": "result.objections + result.rounds[i].verifiers[].objections",
+                "hint": "Están redactadas para reinyectarse al proposer en la próxima ronda",
+            },
+            {
+                "action": "Reintentar el dúo con los parámetros del verifier corregidos",
+                "via": "POST /api/v1/subagents/duo — ajustar parameters (target_path, file_path, etc.)",
+                "hint": "Si el verifier fue inconclusive, probablemente le faltan sus params de entrada",
+            },
+            {
+                "action": "Ejecutar el proposer solo si el debate no converge",
+                "via": format!("POST /api/v1/subagents/execute {{\"agent_name\":\"{}\"}}", resolved.proposer),
+                "hint": "Sin verifier el resultado es el de siempre — el dúo es una capa de verificación, no un requisito",
+            },
+        ])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Tests del loop con agentes mock: ejercitan resolve→rounds→judge→
+    //! persistencia SIN depender de LLM, runners ni sidecars externos.
+    //! Los mocks se insertan en `orch.agents` (campo accesible desde
+    //! módulos descendientes de `subagents`).
+
+    use super::*;
+    use crate::subagents::{Subagent, Task};
+    use async_trait::async_trait;
+    use serde_json::json;
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+
+    /// Serializa los tests del módulo: el kill-switch test muta
+    /// BYEBUT_DUO y sin lock podría correr en paralelo con los demás.
+    static DUO_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    /// Agente fake: devuelve un resultado fijo y graba los context que vio
+    /// (para afirmar que duo_feedback/duo_proposal llegaron por context).
+    struct MockAgent {
+        name: String,
+        result: Value,
+        fail: bool,
+        seen_contexts: Arc<Mutex<Vec<Option<HashMap<String, Value>>>>>,
+    }
+
+    #[async_trait]
+    impl Subagent for MockAgent {
+        async fn execute(&self, task: &Task) -> SubagentResult {
+            self.seen_contexts
+                .lock()
+                .unwrap()
+                .push(task.context.clone());
+            if self.fail {
+                SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name.clone(),
+                    "mock failure".to_string(),
+                    1,
+                )
+            } else {
+                SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name.clone(),
+                    self.result.clone(),
+                    1,
+                )
+            }
+        }
+        fn name(&self) -> String {
+            self.name.clone()
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec![]
+        }
+        fn priority(&self) -> u32 {
+            0
+        }
+        fn clone_box(&self) -> Box<dyn Subagent> {
+            Box::new(Self {
+                name: self.name.clone(),
+                result: self.result.clone(),
+                fail: self.fail,
+                seen_contexts: self.seen_contexts.clone(),
+            })
+        }
+    }
+
+    fn mock(name: &str, result: Value, seen: &Arc<Mutex<Vec<Option<HashMap<String, Value>>>>>) -> Box<dyn Subagent> {
+        Box::new(MockAgent {
+            name: name.to_string(),
+            result,
+            fail: false,
+            seen_contexts: seen.clone(),
+        })
+    }
+
+    fn duo_task(duo: Value) -> Task {
+        let mut parameters = HashMap::new();
+        parameters.insert("duo".to_string(), duo);
+        parameters.insert("target_path".to_string(), json!("."));
+        Task {
+            task_id: format!("duo-test-{}", uuid::Uuid::new_v4()),
+            task_type: "duo".to_string(),
+            parameters,
+            context: None,
+            required_capability: None,
+            agent_name: None,
+        }
+    }
+
+    /// Orchestrator sin predictor/bridge + mocks registrados.
+    /// Devuelve (orch, contexts del proposer, contexts del verifier).
+    fn orch_with_mocks(
+        proposer_result: Value,
+        verifier_result: Value,
+    ) -> (
+        SubagentOrchestrator,
+        Arc<Mutex<Vec<Option<HashMap<String, Value>>>>>,
+        Arc<Mutex<Vec<Option<HashMap<String, Value>>>>>,
+    ) {
+        let mut orch = SubagentOrchestrator::new_without_predictor();
+        let p_seen = Arc::new(Mutex::new(Vec::new()));
+        let v_seen = Arc::new(Mutex::new(Vec::new()));
+        orch.agents.insert(
+            "MockProposer".to_string(),
+            mock("MockProposer", proposer_result, &p_seen),
+        );
+        orch.agents.insert(
+            "MockVerifier".to_string(),
+            mock("MockVerifier", verifier_result, &v_seen),
+        );
+        (orch, p_seen, v_seen)
+    }
+
+    #[tokio::test]
+    async fn duo_converges_on_first_round_when_verifier_passes() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let (orch, _p, _v) = orch_with_mocks(
+            json!({"proposal": "do the thing"}),
+            json!({"passed": true, "output": "all green"}),
+        );
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["MockVerifier"],
+            "max_rounds": 3,
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(res.success, "duo debería converger: {:?}", res.error);
+        assert_eq!(res.agent_name, "DuoOrchestrator:custom");
+        let r = &res.result;
+        assert_eq!(r["converged"], json!(true));
+        assert_eq!(r["final_verdict"], json!("approve"));
+        assert_eq!(r["rounds_run"], json!(1));
+        assert_eq!(r["rounds"].as_array().unwrap().len(), 1);
+        // Trace persistido.
+        let trace_path = r["trace_path"].as_str().unwrap();
+        assert!(trace_path.starts_with(".agents/data/duo/"));
+    }
+
+    #[tokio::test]
+    async fn duo_revises_with_feedback_until_approve() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        // Verifier que falla la ronda 1 y aprueba la 2 — el proposer debe
+        // ver duo_feedback en su context de la ronda 2.
+        struct FlakyVerifier {
+            seen: Arc<Mutex<Vec<Option<HashMap<String, Value>>>>>,
+            calls: Arc<std::sync::atomic::AtomicUsize>,
+        }
+        #[async_trait]
+        impl Subagent for FlakyVerifier {
+            async fn execute(&self, task: &Task) -> SubagentResult {
+                self.seen.lock().unwrap().push(task.context.clone());
+                let n = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let result = if n == 0 {
+                    json!({"passed": false, "output": "round 1 fails"})
+                } else {
+                    json!({"passed": true})
+                };
+                SubagentResult::success(task.task_id.clone(), "FlakyVerifier".into(), result, 1)
+            }
+            fn name(&self) -> String { "FlakyVerifier".into() }
+            fn capabilities(&self) -> Vec<String> { vec![] }
+            fn priority(&self) -> u32 { 0 }
+            fn clone_box(&self) -> Box<dyn Subagent> { Box::new(Self { seen: self.seen.clone(), calls: self.calls.clone() }) }
+        }
+
+        let mut orch = SubagentOrchestrator::new_without_predictor();
+        let p_seen = Arc::new(Mutex::new(Vec::new()));
+        let v_seen = Arc::new(Mutex::new(Vec::new()));
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        orch.agents.insert("MockProposer".to_string(), mock("MockProposer", json!({"ok":true}), &p_seen));
+        orch.agents.insert(
+            "FlakyVerifier".to_string(),
+            Box::new(FlakyVerifier { seen: v_seen.clone(), calls }),
+        );
+
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["FlakyVerifier"],
+            "max_rounds": 3,
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(res.success, "debió converger en ronda 2: {:?}", res.error);
+        assert_eq!(res.result["rounds_run"], json!(2));
+        assert_eq!(res.result["final_verdict"], json!("approve"));
+
+        // El proposer de la ronda 2 recibió duo_feedback con las objeciones.
+        let contexts = p_seen.lock().unwrap();
+        assert_eq!(contexts.len(), 2, "proposer corrió 2 rondas");
+        let ctx2 = contexts[1].as_ref().expect("context ronda 2");
+        let feedback = ctx2.get("duo_feedback").expect("duo_feedback en ronda 2");
+        let fb = feedback.as_array().unwrap();
+        assert!(!fb.is_empty(), "duo_feedback debe tener objeciones de la ronda 1");
+        // El verifier vio la propuesta del proposer por context.
+        let vctx = v_seen.lock().unwrap();
+        let proposal = vctx[0].as_ref().unwrap().get("duo_proposal").unwrap();
+        assert_eq!(proposal["ok"], json!(true));
+    }
+
+    #[tokio::test]
+    async fn duo_exhausts_rounds_and_reports_not_converged() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let (orch, _p, _v) = orch_with_mocks(
+            json!({"proposal": "x"}),
+            json!({"passed": false, "output": "always fails"}),
+        );
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["MockVerifier"],
+            "max_rounds": 2,
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(!res.success);
+        assert!(res.error.unwrap().starts_with("DUO_NOT_CONVERGED"));
+        assert_eq!(res.result["final_verdict"], json!("revise_exhausted"));
+        assert_eq!(res.result["rounds_run"], json!(2));
+        assert_eq!(res.result["rounds"].as_array().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn duo_rejects_when_all_verifiers_down() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        struct DownVerifier;
+        #[async_trait]
+        impl Subagent for DownVerifier {
+            async fn execute(&self, task: &Task) -> SubagentResult {
+                SubagentResult::failure(task.task_id.clone(), "DownVerifier".into(), "sidecar caído".into(), 1)
+            }
+            fn name(&self) -> String { "DownVerifier".into() }
+            fn capabilities(&self) -> Vec<String> { vec![] }
+            fn priority(&self) -> u32 { 0 }
+            fn clone_box(&self) -> Box<dyn Subagent> { Box::new(DownVerifier) }
+        }
+        let mut orch = SubagentOrchestrator::new_without_predictor();
+        let p_seen = Arc::new(Mutex::new(Vec::new()));
+        orch.agents.insert("MockProposer".to_string(), mock("MockProposer", json!({"ok":1}), &p_seen));
+        orch.agents.insert("DownVerifier".to_string(), Box::new(DownVerifier));
+
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["DownVerifier"],
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(!res.success);
+        assert_eq!(res.result["final_verdict"], json!("reject"));
+        // Un solo round: no tiene sentido re-proponer si no hay quién verifique.
+        assert_eq!(res.result["rounds_run"], json!(1));
+    }
+
+    #[tokio::test]
+    async fn duo_rejects_mutating_verifier_spec() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        // PatchAgent es workspace_write — no puede ser verifier.
+        let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["PatchAgent"],
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(!res.success);
+        assert!(res.error.unwrap().contains("DUO_SPEC"));
+    }
+
+    #[tokio::test]
+    async fn duo_rejects_unknown_pair() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
+        let task = duo_task(json!({"pair": "no-existe"}));
+        let res = orch.execute_duo(&task).await;
+        assert!(!res.success);
+        assert!(res.error.unwrap().contains("DUO_SPEC"));
+    }
+
+    #[tokio::test]
+    async fn duo_disabled_killswitch() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        // BYEBUT_DUO=off → fallo honesto sin ejecutar nada.
+        std::env::set_var("BYEBUT_DUO", "off");
+        let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["MockVerifier"],
+        }));
+        let res = orch.execute_duo(&task).await;
+        std::env::remove_var("BYEBUT_DUO");
+        assert!(!res.success);
+        assert!(res.error.unwrap().contains("DUO_DISABLED"));
+    }
+}

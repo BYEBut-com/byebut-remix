@@ -12,7 +12,7 @@
  *   web       → stack web completo en foreground (start-local.mjs: Next.js +
  *               Express + rust-sidecar). Ctrl+C detiene todo. Es el mismo
  *               comportamiento que `npm run dev:all`.
- *   sidecars  → los 8 servicios Rust en background (detached), con estado en
+ *   sidecars  → los 9 servicios Rust en background (detached), con estado en
  *               .local-runtime/devup-<session>.json para status/down.
  *   all       → sidecars en background + stack web en foreground.
  *
@@ -126,6 +126,21 @@ const SIDECARS = [
     health: 'http://127.0.0.1:4040/health',
     env: { GATEWAY_HOST: '127.0.0.1', GATEWAY_PORT: '4040', RUST_LOG: 'info' },
   },
+  {
+    name: 'rust-llm-sidecar',
+    dir: 'rust-llm-sidecar',
+    bin: 'rust-llm-sidecar',
+    port: 8092,
+    health: 'http://127.0.0.1:8092/health',
+    // cwd=ROOT a propósito (espejo PM2): su DB viva es ./llm_sidecar.db —
+    // desde rust-llm-sidecar/ crearía una DB vacía nueva.
+    cwd: '.',
+    env: {
+      BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
+      BYEBUT_LLM_SIDECAR_PORT: '8092',
+      RUST_LOG: 'info',
+    },
+  },
 ];
 
 // ---------- helpers ----------
@@ -228,7 +243,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith('--')) {
       const key = a === '--detach' ? 'detach-web' : a.slice(2);
-      if (key === 'build' || key === 'no-build' || key === 'all' || key === 'detach-web') {
+      if (key === 'build' || key === 'no-build' || key === 'all' || key === 'web' || key === 'detach-web') {
         args[key] = true;
       } else {
         args[key] = argv[i + 1];
@@ -421,6 +436,9 @@ async function startSidecars(selected, { build, noBuild }) {
 
     mkdirSync(RUNTIME_DIR, { recursive: true });
     const logBase = join(RUNTIME_DIR, `${svc.name}-devup-${session}`);
+    // cwd del proceso: svc.cwd permite override (ej. llm-sidecar corre desde
+    // ROOT porque su DB ./llm_sidecar.db vive ahí — espejo de ecosystem.config).
+    const svcCwd = join(ROOT, svc.cwd ?? svc.dir);
 
     let pid;
     let via;
@@ -429,7 +447,7 @@ async function startSidecars(selected, { build, noBuild }) {
       // setear el env del servicio (Win32_Process.Create no acepta env propio).
       const envLines = Object.entries(svc.env).map(([k, v]) => `set "${k}=${v}"`);
       const { pid: wmiPid } = spawnDetachedCmd(`${svc.name}-devup-${session}`, [
-        `cd /d "${join(ROOT, svc.dir)}"`,
+        `cd /d "${svcCwd}"`,
         ...envLines,
         `"${binPath}" >> "${logBase}.out.log" 2>> "${logBase}.err.log"`,
       ]);
@@ -439,7 +457,7 @@ async function startSidecars(selected, { build, noBuild }) {
       const outFd = openSync(`${logBase}.out.log`, 'a');
       const errFd = openSync(`${logBase}.err.log`, 'a');
       const child = spawn(binPath, [], {
-        cwd: join(ROOT, svc.dir),
+        cwd: svcCwd,
         env: { ...process.env, ...svc.env },
         detached: true,
         stdio: ['ignore', outFd, errFd],

@@ -115,6 +115,22 @@ $sidecars = @(
       GATEWAY_PORT = '4040'
       RUST_LOG = 'info'
     }
+  },
+  @{
+    # ByeBut Engine: inferencia llama.cpp + embeddings + billing + Fusion.
+    # RunDirectory=$root a propósito (espejo PM2): su DB viva es
+    # ./llm_sidecar.db en la raíz — desde rust-llm-sidecar/ crearía una vacía.
+    Name = 'rust-llm-sidecar'
+    Directory = Join-Path $root 'rust-llm-sidecar'
+    RunDirectory = $root
+    Binary = 'rust-llm-sidecar'
+    HealthUrl = 'http://127.0.0.1:8092/health'
+    Port = 8092
+    Environment = @{
+      BYEBUT_LLM_SIDECAR_HOST = '127.0.0.1'
+      BYEBUT_LLM_SIDECAR_PORT = '8092'
+      RUST_LOG = 'info'
+    }
   }
 )
 
@@ -137,7 +153,8 @@ function Test-HealthyService($url) {
     }
 
     $health = $response.Content | ConvertFrom-Json -ErrorAction Stop
-    return $health.status -eq 'healthy'
+    # 'healthy' es el shape de la mayoría; rust-llm-sidecar devuelve 'ok'.
+    return ($health.status -eq 'healthy' -or $health.status -eq 'ok')
   } catch {
     return $false
   }
@@ -176,7 +193,8 @@ function Start-LocalService($sidecar) {
   }
 
   try {
-    $process = Start-Process -FilePath $binaryPath -WorkingDirectory $sidecar.Directory `
+    $runDir = if ($sidecar.RunDirectory) { $sidecar.RunDirectory } else { $sidecar.Directory }
+    $process = Start-Process -FilePath $binaryPath -WorkingDirectory $runDir `
       -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 
     return [pscustomobject]@{

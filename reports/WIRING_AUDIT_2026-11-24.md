@@ -4,10 +4,10 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2586    |
+| Rutas Express relevadas                               | 2602    |
 | Llamadas API desde frontend                           | 137     |
 | **Frontend → backend FALTANTE**                       | **1**   |
-| Rutas Express sin caller frontend                     | 2363    |
+| Rutas Express sin caller frontend                     | 2374    |
 | **Env vars referenciadas sin definir**                | **347** |
 | Env vars solo con default                             | 349     |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 7586    |
@@ -100,7 +100,7 @@
 
 ### rust-prediction-sidecar (:8087)
 
-- Rutas Rust: 162 | Proxied paths: 60
+- Rutas Rust: 162 | Proxied paths: 64
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/battery/balance`
   - `/api/v1/battery/export`

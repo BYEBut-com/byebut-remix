@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://byebut-backend-production.railway.app';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 interface PurchaseStatus {
   status: string;

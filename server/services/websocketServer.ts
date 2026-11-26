@@ -6,8 +6,11 @@
  */
 
 import { WebSocketServer, WebSocket } from 'ws';
+import type { Server as HttpServer, IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { logger } from '../services/logger.js';
 import { verifySupabaseToken } from './supabaseClient.js';
+import { isRustWsProxyPath } from './rustWsProxy.js';
 
 const WS_AUTH_TIMEOUT_MS = 10_000;
 const DEFAULT_WS_PORT = 8082;
@@ -22,7 +25,9 @@ interface WebSocketMessage {
     | 'metrics_update'
     | 'burnout_alert'
     | 'esg_update'
-    | 'device_policy_update';
+    | 'device_policy_update'
+    | 'subscribe'
+    | 'unsubscribe';
   conversation_id?: string;
   user_id?: string;
   organization_id?: string;
@@ -31,20 +36,47 @@ interface WebSocketMessage {
 
 interface ClientInfo {
   userId: string;
+  role?: string;
   conversationId?: string;
   organizationId?: string;
   ws: WebSocket;
   authenticated: boolean;
   authTimer: NodeJS.Timeout | null;
+  topics: Set<string>;
 }
 
 class FamilyChatWebSocket {
   private wss: WebSocketServer;
   private clients: Map<string, ClientInfo> = new Map();
   private clientIdCounter = 0;
+  private embedded = false;
+  /** topic → clientIds suscriptos (ej. 'system.events'). */
+  private topics: Map<string, Set<string>> = new Map();
+  /** Topics que requieren rol admin/owner — telemetría interna. */
+  private static readonly ADMIN_TOPICS = new Set(['system.events', 'system.logs']);
 
-  constructor(port: number = DEFAULT_WS_PORT) {
-    this.wss = new WebSocketServer({ port });
+  /**
+   * @param mode `number` → standalone server en ese puerto (legacy).
+   *             `HttpServer` → embebido: comparte el puerto del API HTTP
+   *             (single-port deploy; el upgrade se resuelve por path —
+   *             `/rust-ws/*` queda reservado para el proxy al ws-server Rust).
+   */
+  constructor(mode: number | HttpServer = DEFAULT_WS_PORT) {
+    if (typeof mode === 'number') {
+      this.wss = new WebSocketServer({ port: mode });
+    } else {
+      this.embedded = true;
+      this.wss = new WebSocketServer({ noServer: true });
+      mode.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+        const pathname = (req.url || '').split('?')[0];
+        // El proxy /rust-ws/* al ws-server Rust tiene prioridad; este
+        // handler acepta cualquier otro path (contrato histórico).
+        if (isRustWsProxyPath(pathname)) return;
+        this.wss.handleUpgrade(req, socket, head, (ws) => {
+          this.wss.emit('connection', ws, req);
+        });
+      });
+    }
     this.setupServer();
   }
 
@@ -58,7 +90,13 @@ class FamilyChatWebSocket {
       }, WS_AUTH_TIMEOUT_MS);
 
       // Initialize client placeholder — unauthenticated until JWT handshake
-      this.clients.set(clientId, { userId: '', ws, authenticated: false, authTimer });
+      this.clients.set(clientId, {
+        userId: '',
+        ws,
+        authenticated: false,
+        authTimer,
+        topics: new Set(),
+      });
 
       ws.on('message', (data: string) => {
         try {
@@ -99,7 +137,10 @@ class FamilyChatWebSocket {
       logger.error('WebSocket server error', { error });
     });
 
-    logger.info('WebSocket server started', { port: 8082 });
+    logger.info('WebSocket server started', {
+      mode: this.embedded ? 'embedded' : 'standalone',
+      port: this.embedded ? 'shared' : DEFAULT_WS_PORT,
+    });
   }
 
   private async handleAuth(clientId: string, ws: WebSocket, payload: any) {
@@ -127,6 +168,9 @@ class FamilyChatWebSocket {
     }
     client.authenticated = true;
     client.userId = user.id;
+    client.role =
+      (user.app_metadata as { role?: string } | undefined)?.role ??
+      (user.user_metadata as { role?: string } | undefined)?.role;
 
     ws.send(JSON.stringify({ type: 'auth_ok', user_id: user.id }));
     logger.info('WebSocket client authenticated', { clientId, userId: user.id });
@@ -158,7 +202,63 @@ class FamilyChatWebSocket {
       case 'esg_update':
         this.handleESGUpdate(clientId, message);
         break;
+      case 'subscribe':
+        this.handleSubscribe(clientId, message);
+        break;
+      case 'unsubscribe':
+        this.handleUnsubscribe(clientId, message);
+        break;
     }
+  }
+
+  private handleSubscribe(clientId: string, message: WebSocketMessage) {
+    const client = this.clients.get(clientId);
+    const topic = typeof message.data?.topic === 'string' ? message.data.topic : null;
+    if (!client || !topic) return;
+
+    if (FamilyChatWebSocket.ADMIN_TOPICS.has(topic)) {
+      const role = (client.role ?? '').toLowerCase();
+      if (!['admin', 'owner', 'super_admin'].includes(role)) {
+        client.ws.send(
+          JSON.stringify({ type: 'subscribe_error', topic, message: 'admin_required' })
+        );
+        return;
+      }
+    }
+
+    if (!this.topics.has(topic)) this.topics.set(topic, new Set());
+    this.topics.get(topic)!.add(clientId);
+    client.topics.add(topic);
+    client.ws.send(JSON.stringify({ type: 'subscribed', topic }));
+    logger.info('WS topic subscribed', { clientId, topic });
+  }
+
+  private handleUnsubscribe(clientId: string, message: WebSocketMessage) {
+    const client = this.clients.get(clientId);
+    const topic = typeof message.data?.topic === 'string' ? message.data.topic : null;
+    if (!client || !topic) return;
+    this.topics.get(topic)?.delete(clientId);
+    client.topics.delete(topic);
+    client.ws.send(JSON.stringify({ type: 'unsubscribed', topic }));
+  }
+
+  /**
+   * Broadcast a un topic suscripto (push server→cliente). Usado por el
+   * systemEventBus para el event stream del observer en tiempo real.
+   */
+  public broadcastToTopic(topic: string, payload: unknown): number {
+    const subs = this.topics.get(topic);
+    if (!subs || subs.size === 0) return 0;
+    const raw = JSON.stringify(payload);
+    let sent = 0;
+    subs.forEach((clientId) => {
+      const client = this.clients.get(clientId);
+      if (client && client.ws.readyState === WebSocket.OPEN) {
+        client.ws.send(raw);
+        sent++;
+      }
+    });
+    return sent;
   }
 
   private handleNewMessage(clientId: string, message: WebSocketMessage) {
@@ -331,6 +431,10 @@ class FamilyChatWebSocket {
         });
       }
 
+      // Limpiar suscripciones a topics
+      client.topics.forEach((topic) => this.topics.get(topic)?.delete(clientId));
+      client.topics.clear();
+
       this.clients.delete(clientId);
       logger.info('WebSocket client disconnected', { clientId, userId: client.userId });
     }
@@ -354,10 +458,21 @@ class FamilyChatWebSocket {
 // Singleton instance
 let wsServer: FamilyChatWebSocket | null = null;
 
-export function initializeWebSocketServer(): FamilyChatWebSocket {
+/**
+ * Inicializa el WebSocket unificado.
+ *
+ * - Default: EMBEBIDO en el HTTP server de Express (`httpServer`) → mismo
+ *   puerto público que la API REST. Requisito para deploy single-port
+ *   (Vercel/Railway exponen un solo PORT).
+ * - `WS_EMBED=off` o llamada sin `httpServer` → standalone en `WS_PORT`
+ *   (default 8082), comportamiento legacy para dev local.
+ */
+export function initializeWebSocketServer(httpServer?: HttpServer): FamilyChatWebSocket {
   if (!wsServer) {
-    const port = Number(process.env.WS_PORT) || DEFAULT_WS_PORT;
-    wsServer = new FamilyChatWebSocket(port);
+    const embed = process.env.WS_EMBED !== 'off' && httpServer != null;
+    wsServer = embed
+      ? new FamilyChatWebSocket(httpServer)
+      : new FamilyChatWebSocket(Number(process.env.WS_PORT) || DEFAULT_WS_PORT);
   }
   return wsServer;
 }
