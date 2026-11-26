@@ -305,10 +305,12 @@ Continuación del barrido de placeholders/mocks. Todo verificado contra servicio
   - `sponsoredChallenges.ts`: challenges marcados `demo:true`, progreso inicial 0 (antes 10% inventado), sin promo codes falsos → `reward_status:'pending_sponsor_fulfillment'`, XP/coins ya no se acreditan.
   - `dataConsent.ts`: opt-out ahora expone `pending_rewards_calculation: 'not_implemented'` — el `pending_rewards_completed: 0` ya no se puede leer como "cero real calculado".
 
-## Git (verificar — dato del 2026-11-11)
+## Git (verificado 2026-11-26)
 
-- `origin/main` estaba ~100+ commits atrás del `main` local. Branches con trabajo posiblemente no mergeado: `develop`, `feat/control-plane-rust-gateway`, `migration-execute-verify`, `feature/6-week-timeline-setup`, `sandbox/subagent/*`.
-- Working tree: cambios recientes sin commitear (research service, event_hub persistence, agent_contracts, etc.).
+- `main` sincronizado con `origin/main` (push al día). Working tree limpio salvo training data que se commitea periódicamente.
+- **OJO tamaño**: `battery_inbox.jsonl` ~98MB y `prediction_feedback.jsonl` ~62MB superan el límite recomendado de GitHub (50MB) — ya están en historial; evaluar Git LFS o sacar la battery del repo a futuro.
+- **Branches viejos**: historial pre-filtro (sep-2026) sin merge-base con main. Preservados en origin: `backup/pre-filter-repo-2026-11-13`, `develop`, `feat/control-plane-rust-gateway`, `migration-execute-verify`, `feature/6-week-timeline-setup`, `feature/pwa-i18n-phase4`, `chore/next-16.4.6-security{,-pr}`, `sandbox/subagent/*` (12), `steel-camshaft`. Nada crítico faltaba en main — lo único único era `rust-sidecar/crates/intelligence-feed-poc` (POC abandonado de agregador de feeds) y código viejo ya superado (go-backend, byebut-pwa, byebut_app — copias vivas en `_attic/` local).
+- `steel-camshaft` sigue existiendo: es worktree activo de Windsurf en `~/.windsurf/worktrees/ByeBut Remix/`.
 
 ## Deploy
 
