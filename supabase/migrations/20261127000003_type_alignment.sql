@@ -16,6 +16,22 @@
 --   D) mfa_settings: batch2 creó totp_enabled/sms_enabled como text y
 --      backup_codes como text, pero el único writer (services/mfaService.ts)
 --      escribe boolean/array → conversión guardada a boolean/jsonb.
+--
+-- VALIDACIÓN 2026-11-28 (contra disco, sin tocar prod):
+--   * Las 21 columnas de la sección C existen como text en batch2
+--     (20261123000008) y NINGUNA migración posterior las retipa
+--     (solo carbon_metrics recibió ALTERs ajenos: device_id/scope/dedup_key/
+--     avoided_tons→numeric en 09/10/12). Writers verificados escriben uuids
+--     de auth.users/organizations/child_profiles (co2.ts, carbonOrgReport.ts,
+--     dunningService, retentionService, upsellService, abTestingService,
+--     parentalConsent, dataExportService, layer2Wallet, tampering.ts).
+--   * Sección B corregida: la def rich tiene las columnas NUEVAS nullable
+--     (updateFamilyState hace spread de Partial → NULL explícito no debe
+--     romper); antes estaban NOT NULL. `id` queda con UNIQUE INDEX
+--     (family_state_id_uidx) porque user_id ya es PK en drift_core.
+--   * Sección D confirmada: mfaService.ts:116-122 upsert con backup_codes
+--     array + totp_enabled boolean; :283/:363 sms_enabled boolean.
+--   * Queries de verificación post-migración al final del archivo (V1-V6).
 
 -- ============================================================================
 -- A) DUPLICADOS CREATE TABLE — QUÉ VERSIÓN GANA (orden por timestamp)
@@ -58,6 +74,12 @@
 -- B) family_state — columnas que batch1 definía pero drift_core ganó
 -- ============================================================================
 -- Tipos copiados 1:1 de 20261122000001_missing_tables_runtime_audit.sql.
+-- NOTA de fidelidad (corrección 2026-11-28): en la def rich las columnas
+-- curfew_*/avatar_preset/school_*/focus_completed_count/school_tokens son
+-- NULLABLES con default — updateFamilyState (simulatorService.ts:831) hace
+-- spread de Partial<FamilyState> y un NULL explícito del cliente no debe
+-- romper el UPDATE. Se respeta nullable (= rich), solo created_at es NOT NULL.
+-- `id` no puede ser PK (user_id ya lo es en drift_core) → UNIQUE INDEX.
 -- IF EXISTS sobre la tabla: en un deploy donde family_state ya existiera con
 -- el schema rich, los ADD COLUMN IF NOT EXISTS son no-op.
 
@@ -74,16 +96,18 @@ begin
       add column if not exists weight_habits numeric,
       add column if not exists weight_school numeric,
       add column if not exists weight_sleep numeric,
-      add column if not exists curfew_active boolean not null default false,
+      add column if not exists curfew_active boolean default false,
       add column if not exists curfew_start text,
       add column if not exists curfew_end text,
       add column if not exists curfew_nudge_message text,
       add column if not exists avatar_preset text,
-      add column if not exists school_teacher_certified boolean not null default false,
-      add column if not exists teacher_approval_pending boolean not null default false,
-      add column if not exists focus_completed_count integer not null default 0,
-      add column if not exists school_tokens integer not null default 0,
+      add column if not exists school_teacher_certified boolean default false,
+      add column if not exists teacher_approval_pending boolean default false,
+      add column if not exists focus_completed_count integer default 0,
+      add column if not exists school_tokens integer default 0,
       add column if not exists created_at timestamptz not null default now();
+    -- Paridad con rich (id era PK ahí): unique index, sin tocar el PK user_id.
+    execute 'create unique index if not exists family_state_id_uidx on public.family_state (id)';
     raise notice 'type_alignment: family_state reconciliada con columnas de 20261122000001';
   else
     raise notice 'type_alignment: family_state no existe, nada que reconciliar';
@@ -236,3 +260,80 @@ begin
   end if;
 end
 $mig$;
+
+-- ============================================================================
+-- VERIFICACIÓN POST-MIGRACIÓN (2026-11-28 — queries de chequeo, no DDL)
+-- Correr a mano después de aplicar. Todo debe devolver lo indicado.
+-- ============================================================================
+
+-- V1) family_state: las 16 columnas reconciliadas existen y types correctos.
+--     Esperado: 17 filas (16 cols + user_id PK preexistente). created_at
+--     NOT NULL; el resto nullable con default (paridad con def rich).
+-- select column_name, data_type, is_nullable, column_default
+-- from information_schema.columns
+-- where table_schema='public' and table_name='family_state'
+--   and column_name in ('id','synchrony_history','weight_pactar','weight_habits',
+--     'weight_school','weight_sleep','curfew_active','curfew_start','curfew_end',
+--     'curfew_nudge_message','avatar_preset','school_teacher_certified',
+--     'teacher_approval_pending','focus_completed_count','school_tokens','created_at')
+-- order by column_name;
+-- select indexname from pg_indexes
+-- where schemaname='public' and tablename='family_state' and indexname='family_state_id_uidx';
+
+-- V2) Columnas TEXT->uuid: ninguna debe quedar como 'text' entre las 21
+--     (las que tenían datos sucios quedan text a propósito — verificar que
+--     los NOTICE de SKIP del apply fueron los esperados).
+-- select table_name, column_name, data_type
+-- from information_schema.columns
+-- where table_schema='public' and data_type='text' and (
+--   (table_name='carbon_metrics' and column_name='user_id') or
+--   (table_name='cancellation_log' and column_name='user_id') or
+--   (table_name='card_update_history' and column_name='user_id') or
+--   (table_name='churn_risk_profiles' and column_name='user_id') or
+--   (table_name='data_exports' and column_name='user_id') or
+--   (table_name='device_updates' and column_name in ('parent_user_id','child_profile_id')) or
+--   (table_name='document_access_log' and column_name='user_id') or
+--   (table_name='dunning_states' and column_name='user_id') or
+--   (table_name='enterprise_nft_assignments' and column_name='org_id') or
+--   (table_name='experiment_assignments' and column_name='user_id') or
+--   (table_name='identification_types_cache' and column_name='user_id') or
+--   (table_name='layer2_bridge_receipts' and column_name='user_id') or
+--   (table_name='mfa_settings' and column_name='user_id') or
+--   (table_name='parental_consent' and column_name='user_id') or
+--   (table_name='parental_consent_audit' and column_name='user_id') or
+--   (table_name='refund_log' and column_name='user_id') or
+--   (table_name='retention_campaign_events' and column_name='user_id') or
+--   (table_name='subscription_changes' and column_name='user_id') or
+--   (table_name='tampering_events' and column_name='organization_id') or
+--   (table_name='upsell_interactions' and column_name='user_id')
+-- );
+-- Esperado: 0 filas (o solo las que el NOTICE marcó como dirty → data fix).
+
+-- V3) mfa_settings: totp_enabled/sms_enabled boolean, backup_codes jsonb,
+--     user_id uuid. Esperado: 3 filas, types boolean/jsonb/uuid.
+-- select column_name, data_type from information_schema.columns
+-- where table_schema='public' and table_name='mfa_settings'
+--   and column_name in ('user_id','totp_enabled','sms_enabled','backup_codes')
+-- order by column_name;
+
+-- V4) Sanity de conversión uuid: ningún valor no-uuid quedó en columnas
+--     convertidas (si la columna sigue text por SKIP, esto no aplica).
+-- select 'carbon_metrics.user_id' ref, count(*) from public.carbon_metrics
+--   where user_id is not null and user_id::text !~
+--     '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+-- union all select 'tampering_events.organization_id', count(*)
+--   from public.tampering_events
+--   where organization_id is not null and organization_id::text !~
+--     '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+-- Esperado: 0 en ambas (columnas uuid no castean ::text directo en todas las
+-- versiones — si falla el cast, la columna ya es uuid y el check es moot).
+
+-- V5) mfa_settings.backup_codes: todo valor jsonb es array (o null).
+-- select count(*) from public.mfa_settings
+-- where backup_codes is not null and jsonb_typeof(backup_codes) <> 'array';
+-- Esperado: 0.
+
+-- V6) Smoke funcional de las columnas family_state que escribe el código:
+-- select user_id, family_xp, kid_coins, synchrony_history, curfew_active,
+--        avatar_preset, school_tokens, created_at
+-- from public.family_state limit 3;

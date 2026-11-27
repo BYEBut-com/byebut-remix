@@ -10,8 +10,6 @@
  */
 
 import type {
-  FamilyPlanConfig,
-  FamilyPlanFeatures,
   CorporateTier,
   SchoolPlanConfig,
   PerformancePricingConfig,
@@ -19,93 +17,24 @@ import type {
   ESGPricingConfig,
   DataPricingConfig,
   ConsultingPricingConfig,
+  TvScreenIndustry,
+  TvScreenBillingModel,
+  TvScreenIndustryPricing,
+  TvScreenBillingModelConfig,
 } from './types.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FAMILY PRICING - B2C FREEMIUM MODEL
 // ═══════════════════════════════════════════════════════════════════════════════
+//
+// CATÁLOGO CANÓNICO DE FAMILIAS — es lo que realmente se cobra:
+//   - Mercado Pago: POST /api/payments/family-subscription → planId 'family-premium'
+//     (server/services/mercadoPago.ts → createFamilySubscription usa estos valores).
+//   - Pago con $BYE (L2): POST /api/v1/layer2/subscription/pay → plan_tier 'basic'|'premium'
+//     (server/routes/layer2Wallet.ts indexa FAMILY_PRICING[plan_tier]).
+// Los planes 'starter'/'enterpriseFamily' del antiguo FAMILY_PRICING_MULTI nunca
+// tuvieron pasarela de pago: fueron removidos para que marketing y cobro no diverjan.
 
-const FAMILY_PLAN_IDS = {
-  FREE: 'family-free-multi',
-  STARTER: 'family-starter',
-  PREMIUM: 'family-premium-multi',
-  ENTERPRISE_FAMILY: 'family-enterprise',
-} as const;
-
-export const FAMILY_PRICING_MULTI = {
-  free: {
-    id: FAMILY_PLAN_IDS.FREE,
-    monthlyUSD: 0,
-    annualUSD: 0,
-    maxDevices: 1,
-    features: {
-      maxDevices: 1,
-      analytics: 'basic' as const,
-      esgTracking: false,
-      esgCertification: false,
-      mentalHealthInsights: false,
-      prioritySupport: false,
-      consultoríaFamiliar: false,
-    } as FamilyPlanFeatures,
-    description: 'Control básico de dispositivos',
-  },
-  starter: {
-    id: FAMILY_PLAN_IDS.STARTER,
-    monthlyUSD: 19,
-    annualUSD: 190,
-    annualMonthlyEquivUSD: 15.83,
-    annualSavingsPct: 17,
-    maxDevices: 3,
-    features: {
-      maxDevices: 3,
-      analytics: 'basic' as const,
-      esgTracking: true,
-      esgCertification: false,
-      mentalHealthInsights: false,
-      prioritySupport: false,
-      consultoríaFamiliar: false,
-    } as FamilyPlanFeatures,
-    description: 'Bienestar digital + ESG tracking',
-  },
-  premium: {
-    id: FAMILY_PLAN_IDS.PREMIUM,
-    monthlyUSD: 35,
-    annualUSD: 350,
-    annualMonthlyEquivUSD: 29.17,
-    annualSavingsPct: 17,
-    maxDevices: 10,
-    features: {
-      maxDevices: 10,
-      analytics: 'advanced' as const,
-      esgTracking: true,
-      esgCertification: true,
-      mentalHealthInsights: true,
-      prioritySupport: false,
-      consultoríaFamiliar: false,
-    } as FamilyPlanFeatures,
-    description: 'Todo en Starter + ESG certificado + insights de salud mental',
-  },
-  enterpriseFamily: {
-    id: FAMILY_PLAN_IDS.ENTERPRISE_FAMILY,
-    monthlyUSD: 75,
-    annualUSD: 750,
-    annualMonthlyEquivUSD: 62.5,
-    annualSavingsPct: 17,
-    maxDevices: Infinity,
-    features: {
-      maxDevices: Infinity,
-      analytics: 'premium' as const,
-      esgTracking: true,
-      esgCertification: true,
-      mentalHealthInsights: true,
-      prioritySupport: true,
-      consultoríaFamiliar: true,
-    } as FamilyPlanFeatures,
-    description: 'Premium unlimited + soporte 24/7 + consultoría familiar',
-  },
-} as const;
-
-// Legacy pricing (deprecated) — maintained for backward compatibility
 export const FAMILY_PRICING = {
   free: {
     id: 'family-free',
@@ -389,7 +318,77 @@ export const CONSULTING_PRICING: Record<string, ConsultingPricingConfig> = {
     hourlyRateUSD: 250,
     description: 'Training de equipo (1 día)',
   },
+  retainerMonthly: {
+    projectType: 'retainer' as const,
+    agreedFeeUSD: 4000,
+    estimatedHours: 20,
+    hourlyRateUSD: 200,
+    description: 'Retainer mensual de consultoría',
+  },
 } as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SMART TV / DOOH — SKU tvScreenSaaS (Pantallas comerciales)
+// ═══════════════════════════════════════════════════════════════════════════════
+// Consumido por server/services/smartTvService.ts (flota comercial / DOOH).
+
+export const TV_SCREEN_PRICING = {
+  sku: 'tvScreenSaaS',
+  industries: {
+    casino: {
+      monthlyUSDPerScreen: 12.5,
+      defaultIdleHoursPerDay: 6,
+      description: 'Salas de juego: flota grande, idle alto, ticket premium',
+    },
+    dooh: {
+      monthlyUSDPerScreen: 8.0,
+      defaultIdleHoursPerDay: 8,
+      description: 'Digital Out-Of-Home: pantallas encendidas casi todo el día',
+    },
+    hotel: {
+      monthlyUSDPerScreen: 3.5,
+      defaultIdleHoursPerDay: 4,
+      description: 'Hotelería: habitaciones y lobby con uso intermitente',
+    },
+    corporate: {
+      monthlyUSDPerScreen: 4.0,
+      defaultIdleHoursPerDay: 3,
+      description: 'Oficinas y trading floors: idle moderado en horario laboral',
+    },
+    school: {
+      monthlyUSDPerScreen: 1.5,
+      defaultIdleHoursPerDay: 2,
+      description: 'Educación: presupuesto ajustado, uso en horario escolar',
+    },
+  } as Record<TvScreenIndustry, TvScreenIndustryPricing>,
+  billingModels: {
+    saas_per_screen: {
+      id: 'saas_per_screen',
+      pricingBasis: 'per_screen_monthly',
+      description: 'Suscripción SaaS por pantalla/mes según tier de industria',
+    },
+    gain_share_30_percent: {
+      id: 'gain_share_30_percent',
+      pricingBasis: 'percent_of_savings',
+      percentOfSavings: 0.3,
+      description: '30% del ahorro eléctrico estimado del cliente (performance-based)',
+    },
+    gain_share_50_percent: {
+      id: 'gain_share_50_percent',
+      pricingBasis: 'percent_of_savings',
+      percentOfSavings: 0.5,
+      description: '50% del ahorro eléctrico estimado del cliente (performance-based)',
+    },
+    oem_license: {
+      id: 'oem_license',
+      pricingBasis: 'per_screen_annual_license',
+      description: 'Licencia OEM anual por pantalla (equivalente a $35/pantalla/año)',
+    },
+  } as Record<TvScreenBillingModel, TvScreenBillingModelConfig>,
+} as const;
+
+export type TvScreenPricingIndustry = keyof typeof TV_SCREEN_PRICING.industries;
+export type TvScreenPricingBillingModel = keyof typeof TV_SCREEN_PRICING.billingModels;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TRIAL & DEFAULTS

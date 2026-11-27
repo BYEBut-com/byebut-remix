@@ -16,7 +16,8 @@ import {
   Coins,
 } from 'lucide-react';
 import { Logo } from '@/components/brand';
-import { FAMILY_PRICING } from '@/lib/pricing';
+import { FAMILY_PRICING, HYBRID_PRICING } from '@/lib/pricing';
+import { convertCurrency } from '@byebut/pricing';
 
 export type CheckoutPlanId = 'annual' | 'monthly' | 'enterprise';
 
@@ -111,10 +112,13 @@ export default function GlobalUniversalCheckoutModal({
     enterprise: {
       id: 'enterprise',
       name: 'Enterprise',
-      priceUSD: 299.99,
-      priceUYU: 11999.0,
-      priceBRL: 1499.0,
-      period: '/año',
+      // "Desde" = base mensual del modelo hybrid enterprise del SSOT
+      // ($300/mes + $8/persona). No hay precio fijo: es contrato a medida.
+      priceUSD: HYBRID_PRICING.enterprise.monthlyBaseUSD,
+      priceUYU: Math.round(convertCurrency(HYBRID_PRICING.enterprise.monthlyBaseUSD, 'UYU')),
+      priceBRL:
+        Math.round(convertCurrency(HYBRID_PRICING.enterprise.monthlyBaseUSD, 'BRL') * 10) / 10,
+      period: '/mes',
       badge: 'Flotas & ESG',
     },
   };

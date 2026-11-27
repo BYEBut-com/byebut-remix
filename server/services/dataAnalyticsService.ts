@@ -19,7 +19,7 @@
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { DATA_PRICING, type DataServiceType } from '../config/pricingMultiModel.js';
+import { DATA_PRICING, type DataPricingKey } from '@byebut/pricing';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
@@ -135,7 +135,7 @@ export async function createDataAnalyticsSubscription(
   // DATA_PRICING. Antes se indexaba directo con service_type y NUNCA matcheaba
   // (keys: analyticsDashboard/benchmarkingReport/customInsights/apiAccess) →
   // toda suscripción data-analytics fallaba con "No pricing configuration".
-  const PRICING_KEY_BY_SERVICE_TYPE: Record<string, DataServiceType> = {
+  const PRICING_KEY_BY_SERVICE_TYPE: Record<string, DataPricingKey> = {
     analytics: 'analyticsDashboard',
     benchmarking: 'benchmarkingReport',
     insights: 'customInsights',

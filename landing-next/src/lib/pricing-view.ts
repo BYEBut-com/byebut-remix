@@ -10,7 +10,7 @@
  */
 
 import {
-  FAMILY_PRICING_MULTI,
+  FAMILY_PRICING,
   CORPORATE_TIERS,
   SCHOOL_PRICING,
   HYBRID_PRICING,
@@ -100,14 +100,56 @@ export function audienceForSegment(segment?: Segment | null): PricingAudience {
 // FAMILIAS (B2C)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Shape mínima de un plan familiar cobrable (subset de FAMILY_PRICING). */
+interface FamilyPlanCard {
+  monthlyUSD: number;
+  annualUSD?: number;
+  annualSavingsPct?: number;
+  monthlyUYU?: number;
+  annualUYU?: number;
+  trialDays?: number;
+}
+
+/**
+ * Precio de un plan familiar cobrable. En UYU se usan los precios nativos
+ * (monthlyUYU/annualUYU) que son los que cobra Mercado Pago / el pago con $BYE;
+ * en USD, monthlyUSD/annualUSD.
+ */
+function familyPlanPrice(
+  plan: FamilyPlanCard,
+  cycle: 'monthly' | 'annual',
+  currency: CurrencyCode
+): string {
+  if (plan.monthlyUSD === 0) return '$0';
+  if (currency === 'UYU') {
+    const amount = cycle === 'annual' ? (plan.annualUYU ?? 0) : (plan.monthlyUYU ?? 0);
+    return amount > 0 ? formatPrice(amount, 'UYU', 'es-UY') : '$0';
+  }
+  const amount = cycle === 'annual' ? (plan.annualUSD ?? plan.monthlyUSD * 12) : plan.monthlyUSD;
+  return usd(amount, currency);
+}
+
 function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
-  const f = FAMILY_PRICING_MULTI;
-  return [
+  // Solo se muestran los planes que realmente se pueden cobrar hoy:
+  //   - Premium: suscripción Mercado Pago (planId 'family-premium').
+  //   - Básico: pago con token $BYE (POST /api/v1/layer2/subscription/pay).
+  // El antiguo catálogo multi (starter $19 / premium $35 / enterprise $75)
+  // nunca tuvo pasarela de pago y fue eliminado del SSOT.
+  const defs: Array<{
+    id: string;
+    name: string;
+    badge?: string;
+    popular?: boolean;
+    plan: FamilyPlanCard;
+    description: string;
+    features: string[];
+    cta: string;
+    ctaHref: string;
+  }> = [
     {
       id: 'free',
       name: 'Gratis',
-      price: '$0',
-      priceSuffix: 'para siempre',
+      plan: FAMILY_PRICING.free,
       description: 'Para probar el bienestar digital en un dispositivo.',
       features: [
         '1 dispositivo',
@@ -119,58 +161,58 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       ctaHref: '/signup',
     },
     {
-      id: 'starter',
-      name: 'Esencial',
-      price: usd(f.starter.monthlyUSD, currency),
-      priceSuffix: '/ mes',
-      annualNote: `o ${usd(f.starter.annualUSD, currency)}/año (ahorrás ${f.starter.annualSavingsPct}%)`,
-      description: 'Para personas u hogares que quieren equilibrio digital hoy.',
+      id: 'basic',
+      name: 'Básico',
+      plan: FAMILY_PRICING.basic,
+      description: 'Bienestar digital esencial para el hogar.',
       features: [
-        'Hasta 3 dispositivos',
+        'Hasta 10 dispositivos',
         'Límites de tiempo y horarios flexibles',
-        'Seguimiento de consumo energético',
-        'Reporte semanal de bienestar',
+        `Prueba de ${FAMILY_PRICING.basic.trialDays} días`,
+        'Reporte semanal de hábitos',
       ],
-      cta: 'Elegir Esencial',
-      ctaHref: '/signup?plan=family-starter',
+      cta: 'Suscribirse con $BYE',
+      ctaHref: '/contact?type=family&plan=basic',
     },
     {
       id: 'premium',
-      name: 'Pro Balance',
+      name: 'Premium Familiar',
       badge: 'MÁS ELEGIDO',
       popular: true,
-      price: usd(f.premium.monthlyUSD, currency),
-      priceSuffix: '/ mes',
-      annualNote: `o ${usd(f.premium.annualUSD, currency)}/año (ahorrás ${f.premium.annualSavingsPct}%)`,
+      plan: FAMILY_PRICING.premium,
       description: 'La experiencia completa para familias y profesionales.',
       features: [
-        'Hasta 10 dispositivos',
+        'Hasta 20 dispositivos',
         'Límites inteligentes que aprenden tus rutinas',
         'Bloques de concentración personalizables',
-        'Compensación ecológica verificada',
-        'Certificación de impacto y métricas de bienestar',
+        `Prueba de ${FAMILY_PRICING.premium.trialDays} días`,
         'Soporte prioritario',
       ],
-      cta: 'Elegir Pro Balance',
+      cta: 'Elegir Premium',
       ctaHref: '/signup?plan=family-premium',
     },
-    {
-      id: 'enterprise-family',
-      name: 'Hogar Plus',
-      price: usd(f.enterpriseFamily.monthlyUSD, currency),
-      priceSuffix: '/ mes',
-      annualNote: `o ${usd(f.enterpriseFamily.annualUSD, currency)}/año (ahorrás ${f.enterpriseFamily.annualSavingsPct}%)`,
-      description: 'Para hogares grandes o quienes necesitan acompañamiento dedicado.',
-      features: [
-        'Dispositivos ilimitados',
-        'Todo lo del plan Pro Balance',
-        'Soporte 24/7',
-        'Consultoría familiar personalizada',
-      ],
-      cta: 'Elegir Hogar Plus',
-      ctaHref: '/signup?plan=family-enterprise',
-    },
   ];
+
+  return defs.map((d) => {
+    const isFree = d.plan.monthlyUSD === 0;
+    const annualNote =
+      !isFree && d.plan.annualUSD
+        ? `o ${familyPlanPrice(d.plan, 'annual', currency)}/año (ahorrás ${d.plan.annualSavingsPct ?? 0}%)`
+        : undefined;
+    return {
+      id: d.id,
+      name: d.name,
+      badge: d.badge,
+      popular: d.popular,
+      price: isFree ? '$0' : familyPlanPrice(d.plan, 'monthly', currency),
+      priceSuffix: isFree ? 'para siempre' : '/ mes',
+      annualNote,
+      description: d.description,
+      features: d.features,
+      cta: d.cta,
+      ctaHref: d.ctaHref,
+    };
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

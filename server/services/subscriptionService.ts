@@ -30,13 +30,6 @@ import {
 import { calculateAnalyticsBillTotal, type AnalyticsBillResult } from './dataAnalyticsService.js';
 import { calculateCostByHours, type ConsultingProject } from './consultingService.js';
 import { type RevenueStream, consolidateRevenueByStream } from './multiModelRevenueService.js';
-import {
-  PERFORMANCE_PRICING,
-  ESG_PRICING,
-  DATA_PRICING,
-  CONSULTING_PRICING,
-  type PricingModel,
-} from '../config/pricingMultiModel.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types

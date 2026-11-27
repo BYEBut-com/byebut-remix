@@ -91,7 +91,7 @@ const FAQS = [
   },
   {
     q: '¿Cómo se factura?',
-    a: `Suscripción mensual de Carbon API: USD ${DATA_PRICING.apiAccess.monthlyFeeUSD}/mes con ${DATA_PRICING.apiAccess.apiCallsIncluded.toLocaleString('en-US')} calls incluidas y USD ${DATA_PRICING.apiAccess.overagePerCallUSD} por call extra. El uso se mide por API key en tiempo real.`,
+    a: `Suscripción mensual de Carbon API: USD ${DATA_PRICING.apiAccess.monthlyFeeUSD}/mes con ${(DATA_PRICING.apiAccess.apiCallsIncluded ?? 0).toLocaleString('en-US')} calls incluidas y USD ${DATA_PRICING.apiAccess.overagePerCallUSD} por call extra. El uso se mide por API key en tiempo real.`,
   },
 ];
 
@@ -237,8 +237,8 @@ export default function CarbonLanding() {
                 <span className="text-base font-normal text-white/60">/mes</span>
               </CardTitle>
               <CardDescription className="text-white/70">
-                {DATA_PRICING.apiAccess.apiCallsIncluded.toLocaleString('en-US')} calls incluidas ·{' '}
-                USD {DATA_PRICING.apiAccess.overagePerCallUSD} por call extra
+                {(DATA_PRICING.apiAccess.apiCallsIncluded ?? 0).toLocaleString('en-US')} calls
+                incluidas · USD {DATA_PRICING.apiAccess.overagePerCallUSD} por call extra
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center space-y-4">

@@ -47,6 +47,7 @@ import {
   reportBillingEvent,
   revokeFactCheckKeysForPlan,
 } from './factcheckKeyService.js';
+import { deliverCarbonOrder } from './carbonOrderDelivery.js';
 
 // Constants
 const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
@@ -2137,9 +2138,10 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       return { handled: true, action: 'fccred_payment_processed', payment: record };
     }
 
-    // Carbon marketplace purchases ("cbc_<orderId>") — sandbox settlement:
-    // approved → completed (créditos registrados en carbon_orders).
-    // La entrega de créditos verificables/on-chain sigue siendo un paso aparte.
+    // Carbon marketplace purchases ("cbc_<orderId>") — settlement:
+    // approved → completed + entrega L1 (attestation en ByeBut Chain).
+    // NO es retiro de crédito en registry ni transferencia de token —
+    // ver docs/CARBON_DOMAIN.md §4c.
     const cbcRef = /^cbc_([0-9a-f-]{36})$/i.exec(record.externalReference || '');
     if (cbcRef) {
       const orderId = cbcRef[1];
@@ -2211,6 +2213,21 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
               } catch (fulfillErr) {
                 // No bloquear el ack del webhook: la orden ya quedó completed.
                 console.error('[MercadoPago] carbon fulfillment warning:', fulfillErr);
+              }
+
+              // Entrega: anclar la orden completada en ByeBut Chain L1
+              // (kind='carbon_order_fulfillment') + delivery_status en DB.
+              // Best-effort: deliverCarbonOrder nunca lanza.
+              try {
+                const delivery = await deliverCarbonOrder(orderId);
+                console.log(
+                  `[MercadoPago] carbon order ${orderId} delivery → ${delivery.delivery_status}` +
+                    (delivery.anchor
+                      ? ` (anchor ${delivery.anchor.attestation.hash.slice(0, 12)}…)`
+                      : '')
+                );
+              } catch (deliveryErr) {
+                console.error('[MercadoPago] carbon delivery warning:', deliveryErr);
               }
             }
           }

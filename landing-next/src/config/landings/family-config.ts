@@ -1,6 +1,6 @@
 import { GRADIENTS } from '@/lib/design-constants';
 import { type Segment } from '@/lib/segments';
-import { FAMILY_PRICING_MULTI, convertCurrency, formatPrice } from '@byebut/pricing';
+import { FAMILY_PRICING, formatPrice } from '@byebut/pricing';
 
 export const familyConfig = {
   segment: 'families' as Segment,
@@ -68,50 +68,46 @@ export const familyConfig = {
     { shortLabel: 'Familia', fullLabel: 'Primero' },
   ],
   pricing: {
+    // Precios del SSOT cobrable (FAMILY_PRICING): lo que cobra Mercado Pago
+    // y el pago con $BYE. El catálogo multi ($19/$35/$75) nunca tuvo pasarela.
     tiers: [
       {
-        name: 'Plan Starter',
-        description: 'Hasta 3 dispositivos',
-        price: formatPrice(FAMILY_PRICING_MULTI.starter.monthlyUSD, 'USD'),
+        name: 'Plan Gratis',
+        description: '1 dispositivo, para probar',
+        price: formatPrice(FAMILY_PRICING.free.monthlyUSD, 'USD'),
+        period: '/mes',
+        features: ['1 dispositivo', 'Descanso nocturno automático', 'Reporte semanal de hábitos'],
+        ctaText: 'Comenzar',
+        ctaLink: '/onboarding/family',
+      },
+      {
+        name: 'Plan Básico',
+        description: 'Hasta 10 dispositivos',
+        price: formatPrice(FAMILY_PRICING.basic.monthlyUSD, 'USD'),
         period: '/mes',
         features: [
-          'Hasta 3 dispositivos',
-          'ESG tracking básico',
-          'Reporte semanal de bienestar',
-          'Soporte email',
+          'Hasta 10 dispositivos',
+          'Límites de tiempo y horarios',
+          'Reporte semanal de hábitos',
+          'Prueba de 7 días',
         ],
-        ctaText: 'Comenzar',
+        ctaText: 'Suscribirse',
         ctaLink: '/onboarding/family',
       },
       {
         name: 'Plan Premium',
-        description: 'Hasta 10 dispositivos',
-        price: formatPrice(FAMILY_PRICING_MULTI.premium.monthlyUSD, 'USD'),
+        description: 'Hasta 20 dispositivos',
+        price: formatPrice(FAMILY_PRICING.premium.monthlyUSD, 'USD'),
         period: '/mes',
         popular: true,
         features: [
-          'Hasta 10 dispositivos',
-          'Reportes de sostenibilidad (ESG)',
-          'Insights de salud mental',
-          'Analytics avanzado',
-          'Recompensas $BYE',
+          'Hasta 20 dispositivos',
+          'Límites inteligentes',
+          'Bloques de concentración',
+          'Soporte prioritario',
+          'Prueba de 7 días',
         ],
         ctaText: 'Comenzar',
-        ctaLink: '/onboarding/family',
-      },
-      {
-        name: 'Plan Enterprise',
-        description: 'Dispositivos ilimitados',
-        price: formatPrice(FAMILY_PRICING_MULTI.enterpriseFamily.monthlyUSD, 'USD'),
-        period: '/mes',
-        features: [
-          'Dispositivos ilimitados',
-          'Reportes ESG avanzados',
-          'Soporte prioritario',
-          'Consultoría familiar',
-          'Dashboard corporativo',
-        ],
-        ctaText: 'Contactar',
         ctaLink: '/onboarding/family',
       },
     ],

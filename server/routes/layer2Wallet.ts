@@ -189,19 +189,8 @@ const SettleBridgeRequestSchema = z.object({
     .regex(/^0x[a-fA-F0-9]{40}$/, 'Must be a valid EVM 0x address (20 bytes)'),
 });
 
-/**
- * Respuesta de liquidación On-Chain
- */
-const SettleBridgeResponseSchema = z.object({
-  success: z.boolean(),
-  settlement_id: z.string(),
-  receipt_hash: z.string(),
-  target_chain: z.string(),
-  l1_recipient_address: z.string(),
-  l1_tx_hash: z.string(),
-  status: z.literal('settled'),
-  settled_at: z.string().datetime(),
-});
+// (SettleBridgeResponseSchema eliminado: el endpoint responde 501 honesto,
+// no existe settlement on-chain real hacia chains EVM externas.)
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MIDDLEWARE: Requiere autenticación (JWT de usuario)
@@ -584,8 +573,10 @@ router.post(
  * Flujo:
  *  1. Verifica que el recibo exista en `layer2_bridge_receipts` y pertenezca al usuario.
  *  2. Verifica que el recibo esté confirmado y no haya sido liquidado previamente.
- *  3. Genera hash determinístico de liquidación L1 / TX Hash EVM.
- *  4. Actualiza el recibo con offchain_tx_id y marca el settlement.
+ *  3. Responde 501 honesto: no existe bridge/contrato para liquidar en chains EVM
+ *     externas (Base, Polygon, Arbitrum, Ethereum). Antes este endpoint fabricaba
+ *     un `l1_tx_hash` con SHA-256 local y marcaba `status:'settled'` sin ninguna
+ *     transacción real — eso era un éxito falso.
  *
  * Body requerido:
  * {
@@ -594,17 +585,9 @@ router.post(
  *   "l1_recipient_address": "0x1234567890123456789012345678901234567890"
  * }
  *
- * Respuesta (200):
- * {
- *   "success": true,
- *   "settlement_id": "uuid",
- *   "receipt_hash": "BRIDGE_RECEIPT_...",
- *   "target_chain": "base",
- *   "l1_recipient_address": "0x...",
- *   "l1_tx_hash": "0x...",
- *   "status": "settled",
- *   "settled_at": "2026-10-07T00:00:00Z"
- * }
+ * Respuesta exitosa:
+ * - 501 `L1_SETTLEMENT_NOT_IMPLEMENTED`: la liquidación on-chain a chains EVM
+ *   externas no está implementada (no hay bridge ni contratos deployados).
  *
  * Errores:
  * - 400: Recibo inválido, ya liquidado o formato de dirección EVM erróneo
@@ -668,51 +651,15 @@ router.post(
       );
     }
 
-    // Generar TX Hash determinístico para la red destino (SHA-256 formateado como 0x EVM hash)
-    const nowIso = new Date().toISOString();
-    const settlementSeed = `${body.receipt_hash}|${body.target_chain}|${body.l1_recipient_address}|${nowIso}`;
-
-    // Import crypto dinámico para hash EVM
-    const crypto = await import('crypto');
-    const l1TxHash = '0x' + crypto.createHash('sha256').update(settlementSeed).digest('hex');
-
-    // Actualizar registro en Postgres
-    const { error: updateError } = await supabaseAdmin
-      .from('layer2_bridge_receipts')
-      .update({
-        offchain_tx_id: l1TxHash,
-        confirmed_at: nowIso,
-      })
-      .eq('id', receiptRecord.id);
-
-    if (updateError) {
-      logger.error('[Layer2WalletRouter] Failed to update receipt with L1 settlement', {
-        receiptId: receiptRecord.id,
-        error: updateError.message,
-      });
-      throw new Error('Failed to record on-chain settlement');
-    }
-
-    logger.info('[Layer2WalletRouter] Bridge receipt settled on-chain', {
-      userId,
-      receiptHash: body.receipt_hash,
-      targetChain: body.target_chain,
-      l1Recipient: body.l1_recipient_address,
-      l1TxHash,
+    // No existe infraestructura de bridge hacia chains EVM externas
+    // (Base/Polygon/Arbitrum/Ethereum): ni contratos deployados ni firmante.
+    // Responder 501 honesto en vez de fabricar un tx hash local.
+    res.status(501).json({
+      success: false,
+      error: 'L1_SETTLEMENT_NOT_IMPLEMENTED',
+      message:
+        'On-chain settlement to external EVM chains is not implemented. No bridge contract or signer is configured.',
     });
-
-    const response: z.infer<typeof SettleBridgeResponseSchema> = {
-      success: true,
-      settlement_id: receiptRecord.id,
-      receipt_hash: body.receipt_hash,
-      target_chain: body.target_chain,
-      l1_recipient_address: body.l1_recipient_address,
-      l1_tx_hash: l1TxHash,
-      status: 'settled',
-      settled_at: nowIso,
-    };
-
-    res.status(200).json(response);
   })
 );
 

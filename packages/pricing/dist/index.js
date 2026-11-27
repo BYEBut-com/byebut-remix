@@ -6,7 +6,7 @@
  * Uso:
  * ```typescript
  * import {
- *   FAMILY_PRICING_MULTI,
+ *   FAMILY_PRICING,
  *   CORPORATE_TIERS,
  *   calculateCorporateTotal,
  *   formatUSD,
@@ -22,8 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS - UNIQUE SOURCE OF TRUTH (SSOT)
 // ═══════════════════════════════════════════════════════════════════════════════
-export { FAMILY_PRICING_MULTI, FAMILY_PRICING, // legacy, deprecated
-CORPORATE_TIERS, CORPORATE_PRICING, SCHOOL_PRICING, PERFORMANCE_PRICING, HYBRID_PRICING, ESG_PRICING, DATA_PRICING, CONSULTING_PRICING, TRIAL_DAYS_CONST, TRIAL_PLAN_ID_CONST, FREE_LIMITS, PREMIUM_UNLOCKS, } from './constants.js';
+export { FAMILY_PRICING, CORPORATE_TIERS, CORPORATE_PRICING, SCHOOL_PRICING, PERFORMANCE_PRICING, HYBRID_PRICING, ESG_PRICING, DATA_PRICING, CONSULTING_PRICING, TV_SCREEN_PRICING, TRIAL_DAYS_CONST, TRIAL_PLAN_ID_CONST, FREE_LIMITS, PREMIUM_UNLOCKS, } from './constants.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════════

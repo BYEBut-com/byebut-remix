@@ -153,6 +153,7 @@ import subagentsRoutes from './subagents.js';
 import autorouterRoutes from './autorouter.js';
 import zkpRoutes from './zkp.js';
 import marketplaceCarbonRoutes from './marketplace_carbon.js';
+import mfaRoutes from './mfa.js';
 import adaptiveVideoRoutes from './adaptive_video.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
@@ -186,6 +187,9 @@ export function loadRoutes(app: Express) {
   const apiV1Router = Router();
 
   // 1. Core & Auth
+  // /auth/mfa va ANTES de /auth: authRoutes no tiene rutas /mfa y caería en 404
+  // del sub-router (aunque Express hace fallthrough, el orden explícito es más seguro).
+  apiV1Router.use('/auth/mfa', authRateLimiter, mfaRoutes);
   apiV1Router.use('/auth', authRateLimiter, authRoutes);
   apiV1Router.use('/auth/webauthn', webauthnRoutes);
   apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);

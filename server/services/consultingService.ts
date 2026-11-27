@@ -18,7 +18,7 @@
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { CONSULTING_PRICING } from '../config/pricingMultiModel.js';
+import { CONSULTING_PRICING } from '@byebut/pricing';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types

@@ -1,13 +1,14 @@
 /**
  * Multi-Factor Authentication (MFA) Service
  *
- * ESTADO (2026-11-27, audit P3): implementación COMPLETA (TOTP + SMS Twilio +
- * recovery codes + cifrado AES-256-GCM de secretos) pero SIN consumidores en
- * producción — solo la referencia `server/scripts/testTwilio.ts` (script
- * manual). No hay rutas /api/* que la expongan. Se conserva porque es código
- * de seguridad funcional listo para wiring (candidata a endpoints
- * /api/v1/auth/mfa/*); si se decide no exponer MFA, borrar service + script.
- * OJO: requiere ENCRYPTION_KEY (≥32 chars) al importarse — lanza si falta.
+ * ESTADO (2026-11-28): implementación COMPLETA y CABLEADA — expuesta vía
+ * `server/routes/mfa.ts` en /api/v1/auth/mfa/* (gestión con sesión +
+ * challenge de login). El login Express (/api/v1/auth/login) exige el
+ * segundo factor cuando el usuario tiene TOTP/SMS habilitado.
+ * ALCANCE: el login web de producción usa landing-next
+ * /api/auth/login (Supabase directo) y NO enforcea MFA todavía — ver
+ * docs/STATE.md. Requiere ENCRYPTION_KEY (≥32 chars) al importarse —
+ * lanza si falta (el login lo importa dinámicamente y degrada a normal).
  *
  * Purpose:
  * - Implement TOTP (Time-based One-Time Password) using otplib (REAL IMPLEMENTATION)
@@ -190,6 +191,37 @@ export async function enableTOTP(userId: string): Promise<boolean> {
 }
 
 /**
+ * Confirm TOTP enrollment: verifies a code against the PENDING secret
+ * (totp_enabled still false) and only then flips the flag. This is the
+ * setup-flow counterpart of enableTOTP() — calling enableTOTP() alone
+ * would activate MFA without proof the user scanned the QR correctly.
+ */
+export async function confirmTOTPEnrollment(userId: string, code: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('mfa_settings')
+      .select('totp_secret, totp_enabled')
+      .eq('user_id', userId)
+      .single();
+
+    if (error || !data?.totp_secret || data.totp_enabled) {
+      return false;
+    }
+
+    const secret = decryptSecret(data.totp_secret);
+    if (!verifyTOTPCode(code, secret)) {
+      console.warn(`[MFA] Invalid enrollment code for user ${userId}`);
+      return false;
+    }
+
+    return enableTOTP(userId);
+  } catch (error) {
+    console.error('[MFA] TOTP enrollment confirm error:', error);
+    return false;
+  }
+}
+
+/**
  * Disable TOTP for user
  */
 export async function disableTOTP(userId: string): Promise<boolean> {
@@ -244,12 +276,15 @@ export async function sendSMSCode(phoneNumber: string, userId: string): Promise<
     const hashedCode = hashBackupCode(code);
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
+    // OJO: NO tocar sms_enabled acá — este upsert también corre en el
+    // challenge de login (/challenge/sms/send) donde el usuario YA tiene
+    // SMS habilitado; escribir false lo deshabilitaría en cada reenvío.
+    // El flag solo lo cambian enableSMS2FA/disableSMS2FA.
     await supabaseAdmin.from('mfa_settings').upsert({
       user_id: userId,
       sms_phone: phoneNumber,
       sms_code: hashedCode,
       sms_code_expires_at: expiresAt.toISOString(),
-      sms_enabled: false,
       updated_at: new Date().toISOString(),
     });
 

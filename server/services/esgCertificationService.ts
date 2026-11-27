@@ -18,7 +18,7 @@
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { ESG_PRICING, type ESGCertType } from '../config/pricingMultiModel.js';
+import { ESG_PRICING, type ESGCertType } from '@byebut/pricing';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
@@ -71,10 +71,7 @@ export type RenewalInput = z.infer<typeof RenewalSchema>;
  *
  * Invariant: Revenue share = annual_savings * revenue_share_pct
  */
-export function calculateRevenueShare(
-  annualSavingsUSD: number,
-  revenueSharePct: number
-): number {
+export function calculateRevenueShare(annualSavingsUSD: number, revenueSharePct: number): number {
   return annualSavingsUSD * revenueSharePct;
 }
 
@@ -109,11 +106,7 @@ export function isCertificationValid(
   const issue = new Date(issueDate);
   const expiry = new Date(expiryDate);
 
-  return (
-    status === 'active' &&
-    issue <= today &&
-    today <= expiry
-  );
+  return status === 'active' && issue <= today && today <= expiry;
 }
 
 /**
@@ -141,7 +134,9 @@ export async function createESGCertification(
   // Obtener pricing config del tipo de certificación
   const pricing = ESG_PRICING[validated.certification_type as ESGCertType];
   if (!pricing) {
-    throw new Error(`No pricing configuration found for certification type: ${validated.certification_type}`);
+    throw new Error(
+      `No pricing configuration found for certification type: ${validated.certification_type}`
+    );
   }
 
   // Validar que el ahorro anual cumpla con el mínimo
@@ -195,9 +190,7 @@ export async function createESGCertification(
 /**
  * Obtiene una certificación por ID
  */
-export async function getESGCertification(
-  certificationId: string
-): Promise<ESGCertification> {
+export async function getESGCertification(certificationId: string): Promise<ESGCertification> {
   const { data, error } = await supabaseAdmin
     .from('esg_certifications')
     .select('*')
@@ -205,7 +198,9 @@ export async function getESGCertification(
     .single();
 
   if (error) {
-    logger.error('[ESGCertificationService] Failed to get certification', error, { certificationId });
+    logger.error('[ESGCertificationService] Failed to get certification', error, {
+      certificationId,
+    });
     throw new Error(`Failed to get ESG certification: ${error.message}`);
   }
 
@@ -229,7 +224,9 @@ export async function issueESGCertification(
     .eq('id', certificationId);
 
   if (error) {
-    logger.error('[ESGCertificationService] Failed to issue certification', error, { certificationId });
+    logger.error('[ESGCertificationService] Failed to issue certification', error, {
+      certificationId,
+    });
     throw new Error(`Failed to issue ESG certification: ${error.message}`);
   }
 
@@ -242,9 +239,7 @@ export async function issueESGCertification(
 /**
  * Renueva una certificación expirada
  */
-export async function renewESGCertification(
-  input: RenewalInput
-): Promise<ESGCertification> {
+export async function renewESGCertification(input: RenewalInput): Promise<ESGCertification> {
   const validated = RenewalSchema.parse(input);
 
   // Obtener certificación existente
@@ -253,7 +248,9 @@ export async function renewESGCertification(
   // Obtener pricing config
   const pricing = ESG_PRICING[existing.certification_type as ESGCertType];
   if (!pricing) {
-    throw new Error(`No pricing configuration found for certification type: ${existing.certification_type}`);
+    throw new Error(
+      `No pricing configuration found for certification type: ${existing.certification_type}`
+    );
   }
 
   // Calcular nuevo revenue share
@@ -297,9 +294,7 @@ export async function renewESGCertification(
 /**
  * Valida una certificación para auditoría
  */
-export async function validateCertificateForAudit(
-  certificationId: string
-): Promise<{
+export async function validateCertificateForAudit(certificationId: string): Promise<{
   valid: boolean;
   certification: ESGCertification;
   roi: number;

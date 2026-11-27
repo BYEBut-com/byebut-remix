@@ -6,7 +6,7 @@
  * Uso:
  * ```typescript
  * import {
- *   FAMILY_PRICING_MULTI,
+ *   FAMILY_PRICING,
  *   CORPORATE_TIERS,
  *   calculateCorporateTotal,
  *   formatUSD,
@@ -48,15 +48,21 @@ export type {
   ESGRevenueShareResult,
   HybridBillResult,
   CorporateTotalResult,
+  TvScreenIndustry,
+  TvScreenBillingModel,
+  TvScreenIndustryPricing,
+  TvScreenBillingModelConfig,
 } from './types.js';
+
+/** Keys del catálogo DATA_PRICING (analyticsDashboard, benchmarkingReport, …). */
+export type DataPricingKey = keyof (typeof import('./constants.js'))['DATA_PRICING'];
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS - UNIQUE SOURCE OF TRUTH (SSOT)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export {
-  FAMILY_PRICING_MULTI,
-  FAMILY_PRICING, // legacy, deprecated
+  FAMILY_PRICING,
   CORPORATE_TIERS,
   CORPORATE_PRICING,
   SCHOOL_PRICING,
@@ -65,11 +71,14 @@ export {
   ESG_PRICING,
   DATA_PRICING,
   CONSULTING_PRICING,
+  TV_SCREEN_PRICING,
   TRIAL_DAYS_CONST,
   TRIAL_PLAN_ID_CONST,
   FREE_LIMITS,
   PREMIUM_UNLOCKS,
 } from './constants.js';
+
+export type { TvScreenPricingIndustry, TvScreenPricingBillingModel } from './constants.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS

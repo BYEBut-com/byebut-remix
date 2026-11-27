@@ -19,7 +19,7 @@
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { PERFORMANCE_PRICING, type PerformanceSegment } from '../config/pricingMultiModel.js';
+import { PERFORMANCE_PRICING, type PerformanceSegment } from '@byebut/pricing';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
@@ -135,10 +135,7 @@ export function calculatePerformanceFee(savings: number, perUnitUSD: number): nu
  * Invariant: ROI = (client_savings - total_bill) / total_bill * 100
  * Si client_savings es 0, ROI es 0
  */
-export function calculateClientROI(
-  clientSavingsUSD: number,
-  totalBillUSD: number
-): number {
+export function calculateClientROI(clientSavingsUSD: number, totalBillUSD: number): number {
   if (totalBillUSD === 0) return 0;
   const roi = ((clientSavingsUSD - totalBillUSD) / totalBillUSD) * 100;
   return Math.round(roi * 100) / 100;
@@ -212,9 +209,7 @@ export async function createPerformanceContract(
 /**
  * Obtiene un contrato por ID
  */
-export async function getPerformanceContract(
-  contractId: string
-): Promise<PerformanceContract> {
+export async function getPerformanceContract(contractId: string): Promise<PerformanceContract> {
   const { data, error } = await supabaseAdmin
     .from('performance_based_contracts')
     .select('*')
@@ -325,9 +320,7 @@ export async function getMeasurementsForPeriod(
 /**
  * Calcula la factura de un contrato para un periodo
  */
-export async function calculatePerformanceBill(
-  input: BillCalculationInput
-): Promise<BillResult> {
+export async function calculatePerformanceBill(input: BillCalculationInput): Promise<BillResult> {
   const validated = BillCalculationSchema.parse(input);
 
   // Obtener contrato

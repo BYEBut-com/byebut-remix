@@ -1,3 +1,13 @@
+/**
+ * pricing.ts — Barrel de compatibilidad para la landing.
+ *
+ * Única fuente de verdad: @byebut/pricing (packages/pricing).
+ * Los precios que se muestran acá son los mismos que cobra el backend
+ * (Mercado Pago / suscripciones / billing interno). No escribir precios
+ * a mano en la landing: importar siempre desde este módulo o directo
+ * de '@byebut/pricing'.
+ */
+
 export {
   CORPORATE_PRICING,
   CORPORATE_TIERS,
@@ -5,11 +15,12 @@ export {
   FREE_LIMITS,
   PREMIUM_UNLOCKS,
   SCHOOL_PRICING,
+  TV_SCREEN_PRICING,
   calculateCorporateTotal,
   formatUSD,
   getCorporateTier,
-} from '../../../server/config/pricing';
-export type { BillingCycle, FamilyPlan, SchoolPlan } from '../../../server/config/pricing';
+} from '@byebut/pricing';
+export type { BillingCycle, FamilyPlan, SchoolPlan } from '@byebut/pricing';
 
 // Multi-Model Pricing Exports
 export {
@@ -18,24 +29,25 @@ export {
   DATA_PRICING,
   CONSULTING_PRICING,
   HYBRID_PRICING,
-  FAMILY_PRICING_MULTI,
   calculatePerformanceBill,
   calculateESGRevenueShare,
   calculateHybridBill,
   calculateAnnualDiscount,
-} from '../../../server/config/pricingMultiModel';
+} from '@byebut/pricing';
 export type {
   PricingModel,
   PerformancePricingConfig,
   ESGPricingConfig,
-  DataAnalyticsPricingConfig,
   ConsultingPricingConfig,
   HybridPricingConfig,
   FamilyPlanFeatures,
-  FamilyPlanKey,
   PerformanceSegment,
   ESGCertType,
-  DataServiceType,
   ConsultingProjectType,
   HybridSegment,
-} from '../../../server/config/pricingMultiModel';
+  DataPricingConfig,
+  // Alias de compatibilidad: antes venía de pricingMultiModel.ts
+  DataPricingConfig as DataAnalyticsPricingConfig,
+  TvScreenIndustry,
+  TvScreenBillingModel,
+} from '@byebut/pricing';

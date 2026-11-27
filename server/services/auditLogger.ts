@@ -15,6 +15,8 @@ import { SupabaseClient } from '@supabase/supabase-js';
 export type AuditEventType =
   | 'login_success'
   | 'login_failure'
+  | 'login_mfa_challenge'
+  | 'login_mfa_failure'
   | 'logout'
   | 'register_success'
   | 'register_failure'

@@ -10,7 +10,7 @@
  * - INTUICIÓN: Aprendizaje continuo de patrones por segmento
  */
 
-import type { PricingModel } from './pricingMultiModel.js';
+import type { PricingModel } from '@byebut/pricing';
 
 export const ALL_SEGMENTS = [
   'families',
@@ -27,25 +27,29 @@ export const ALL_SEGMENTS = [
   'esg',
 ] as const;
 
-export type Segment = typeof ALL_SEGMENTS[number];
+export type Segment = (typeof ALL_SEGMENTS)[number];
 
-export const SEGMENT_METADATA: Record<Segment, {
-  label: string;
-  description: string;
-  color: string;
-  vertical?: string;
-  pricingModel: PricingModel;
-  monetizationStrategy: string;
-  pricingConfigRef: string;
-}> = {
+export const SEGMENT_METADATA: Record<
+  Segment,
+  {
+    label: string;
+    description: string;
+    color: string;
+    vertical?: string;
+    pricingModel: PricingModel;
+    monetizationStrategy: string;
+    pricingConfigRef: string;
+  }
+> = {
   families: {
     label: 'Families',
     description: 'Control parental y bienestar digital familiar',
     color: '#10B981',
     vertical: 'family',
     pricingModel: 'freemium',
-    monetizationStrategy: 'Freemium + Tiered Subscription (Free, Starter $19, Premium $35, Enterprise $75)',
-    pricingConfigRef: 'FAMILY_PRICING_MULTI',
+    monetizationStrategy:
+      'Freemium + Tiered Subscription (Free, Starter $19, Premium $35, Enterprise $75)',
+    pricingConfigRef: 'FAMILY_PRICING',
   },
   enterprise: {
     label: 'Enterprise',
@@ -53,7 +57,8 @@ export const SEGMENT_METADATA: Record<Segment, {
     color: '#3B82F6',
     vertical: 'enterprise',
     pricingModel: 'hybrid',
-    monetizationStrategy: 'Hybrid: Subscription ($300 base + $8/seat) + Performance Share ($0.01/kWh)',
+    monetizationStrategy:
+      'Hybrid: Subscription ($300 base + $8/seat) + Performance Share ($0.01/kWh)',
     pricingConfigRef: 'HYBRID_PRICING.enterprise',
   },
   schools: {
@@ -62,7 +67,8 @@ export const SEGMENT_METADATA: Record<Segment, {
     color: '#6366F1',
     vertical: 'education',
     pricingModel: 'hybrid',
-    monetizationStrategy: 'Hybrid: Subscription ($200 base + $3/student) + Energy Share (10% of savings)',
+    monetizationStrategy:
+      'Hybrid: Subscription ($200 base + $3/student) + Energy Share (10% of savings)',
     pricingConfigRef: 'HYBRID_PRICING.schools',
   },
   government: {
@@ -80,7 +86,8 @@ export const SEGMENT_METADATA: Record<Segment, {
     color: '#14B8A6',
     vertical: 'healthcare',
     pricingModel: 'hybrid',
-    monetizationStrategy: 'Hybrid: Subscription ($400 base + $15/bed) + Energy Share (10% of savings)',
+    monetizationStrategy:
+      'Hybrid: Subscription ($400 base + $15/bed) + Energy Share (10% of savings)',
     pricingConfigRef: 'HYBRID_PRICING.healthcare',
   },
   casino: {
@@ -108,7 +115,7 @@ export const SEGMENT_METADATA: Record<Segment, {
     vertical: 'office',
     pricingModel: 'freemium',
     monetizationStrategy: 'Freemium: Free tier + Premium subscription (pricing TBD)',
-    pricingConfigRef: 'FAMILY_PRICING_MULTI',
+    pricingConfigRef: 'FAMILY_PRICING',
   },
   'video-studio': {
     label: 'Video Studio',

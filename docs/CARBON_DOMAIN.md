@@ -120,6 +120,23 @@ La API pública B2B quedó completa como producto comercial:
 
 Deuda conocida del metering: **resuelta 2026-11-26/27** — incremento atómico vía RPC `increment_api_key_usage` (migración `20261126000001`, §4a) y, desde `20261127000001`, **check-and-increment atómico** vía RPC `consume_api_key_request`: `validateApiKey` consume la quota en una sola llamada con `SELECT ... FOR UPDATE` (hard-cap exacto, sin race read-then-act), con fallback al path JS legacy si la función no está deployada.
 
+## 4c. Marketplace carbon_orders — entrega (sexta iteración, 2026-11-28)
+
+**Flujo real verificado**: `POST /api/v1/carbon-marketplace/buy` (Express, no el sidecar — el `buy` del prediction-sidecar :8087 devuelve 501 `SETTLEMENT_UNAVAILABLE` por diseño) → `carbon_orders(status='pending')` → Checkout Pro de Mercado Pago (`cbc_<orderId>`) → webhook en `services/mercadoPago.ts` marca `completed`/`failed`/`cancelled` (idempotente, solo desde `pending`) y marca el listing `sold` cuando lo reservado ≥ `credits_amount`.
+
+**Entrega implementada (honesta)**: al completarse, `deliverCarbonOrder()` (`services/carbonOrderDelivery.ts`) ancla la orden en **ByeBut Chain L1** vía `anchorOnChain` (`kind='carbon_order_fulfillment'`, `ref_id=order.id`, payload con buyer/listing/credits/total/co2_offset_claimed + nota explícita de que NO es retiro registry-grade) y persiste `delivery_status` en `carbon_orders` (migración `20261128000001_carbon_order_delivery.sql`: `delivery_status` default `pending_onchain`, `delivered_at`, `delivery_anchor_id`, `delivery_anchor_hash`; además amplía el CHECK de `status` para incluir `'cancelled'` — bug pre-existente: el webhook ya escribía `cancelled` y el CHECK original solo permitía pending/completed/failed).
+
+- **`GET /api/v1/carbon-marketplace/orders/:id/delivery`**: estado de entrega del buyer (orden + `delivery_status` + attestation L1 vía `getAnchor`). Solo el buyer de la orden.
+- **Semántica honesta**: `delivery_status='anchored_l1'` = "la compra quedó attestada en la L1 de ByeBut". NO significa crédito transferible ni retirado. El "balance" de `GET /balance` sigue siendo `SUM(credits_purchased)` de órdenes `completed` — un número en DB, no un activo.
+- **Listings**: el seller crea listings sin debitar ningún balance propio — `carbon_listings` son claims verificados solo por `verification_status` (cert ESG vigente + cobertura de telemetría ≥ `co2_offset_tonnes`, calculado en `rust-shared-modules/marketplace/carbon_market.rs`). Un seller puede listar créditos que no "posee" en ningún ledger — gap conocido, ver abajo.
+
+**Lo que falta para entrega real de créditos** (no implementado, requiere infra externa):
+
+1. **Contrato/token de carbon credits**: no existe contrato deployado (ni en Polygon ni en ByeBut L1 un token de créditos distinto de $BYE). No hay `ethers`/`viem`/`web3` en `server/package.json`. Se necesita: contrato ERC-20/ERC-721 (o estándar de crédito de carbono tokenizado), deploy, keys del minter, y RPC.
+2. **Custodia del vendedor**: hoy el seller no tiene balance de créditos transferible — habría que debitar `carbon_credentials`/ledger del seller al listar y transferir al buyer al completar (o emitir NFT `carbon_nfts` al buyer con `order_id` en metadata y anclarlo — `carbon_nfts` ya tiene flujo retire propio).
+3. **Retiro registry-grade**: para que la compra compense de verdad, los créditos del listing deberían mapear a retiros Verra/GS vía `carbonProviderCredentials` + `carbonCredits.ts::retireCredit` — hoy ese flujo es solo para `carbon_purchases` (orgs), no para órdenes del marketplace P2P.
+4. **Backfill**: órdenes `completed` anteriores a esta iteración quedan `delivery_status='pending_onchain'` (default de la migración) — el endpoint `/delivery` refleja el estado real contra la L1; no hay job de re-entrega.
+
 ## 5. Cómo se gana el mercado (síntesis)
 
 El diferencial real de ByeBut no es vender offsets — es **medir el ahorro de pantalla a escala hogareña con telemetría de dispositivo verificada criptográficamente**. Eso produce un flujo único de datos (actividad real → kWh evitado → kg CO2 evitado → crédito pending → atestación → anclaje L1 → retiro/offset). Para capitalizarlo:

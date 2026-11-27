@@ -6,7 +6,7 @@ import { CardPaymentForm } from '@/components/payment/CardPaymentForm';
 import { Button } from '@/components/ui';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
-import { FAMILY_PRICING_MULTI, convertCurrency, formatPrice } from '@byebut/pricing';
+import { FAMILY_PRICING, convertCurrency } from '@byebut/pricing';
 
 export default function CheckoutContent() {
   const searchParams = useSearchParams();
@@ -16,23 +16,28 @@ export default function CheckoutContent() {
   const [userEmail, setUserEmail] = useState<string>('');
   const [paymentProvider, setPaymentProvider] = useState<'mercadopago' | 'dlocal'>('mercadopago');
 
-  const planId = searchParams.get('plan') || 'family-premium-multi';
+  // Único plan con checkout real: Premium Familiar (planId 'family-premium').
+  // El backend (POST /api/payments/family-subscription) rechaza cualquier otro
+  // planId y cobra FAMILY_PRICING.premium — mostrar exactamente eso.
+  const planId = 'family-premium';
   const billingCycle = (searchParams.get('cycle') as 'monthly' | 'annual') || 'annual';
   const currency = searchParams.get('currency') || 'USD';
   const trialExpired = searchParams.get('trial_expired') === 'true';
   const reason = searchParams.get('reason');
 
-  // SSOT: Use FAMILY_PRICING_MULTI for pricing
-  const planConfig =
-    planId === 'family-enterprise'
-      ? FAMILY_PRICING_MULTI.enterpriseFamily
-      : planId === 'family-starter'
-        ? FAMILY_PRICING_MULTI.starter
-        : FAMILY_PRICING_MULTI.premium;
+  const planConfig = FAMILY_PRICING.premium;
 
-  const basePrice = billingCycle === 'annual' ? planConfig.annualUSD : planConfig.monthlyUSD;
+  // En UYU se muestran los precios nativos que cobra Mercado Pago
+  // (monthlyUYU/annualUYU); el resto de monedas se convierte desde USD.
   const isUYU = currency.toUpperCase() === 'UYU';
-  const pricing = isUYU ? convertCurrency(basePrice, 'UYU') : basePrice;
+  const basePrice = isUYU
+    ? billingCycle === 'annual'
+      ? (planConfig.annualUYU ?? planConfig.annualUSD)
+      : (planConfig.monthlyUYU ?? planConfig.monthlyUSD)
+    : billingCycle === 'annual'
+      ? planConfig.annualUSD
+      : planConfig.monthlyUSD;
+  const pricing = isUYU ? basePrice : convertCurrency(basePrice, currency);
 
   useEffect(() => {
     // Get user email from localStorage or Supabase
@@ -306,7 +311,7 @@ export default function CheckoutContent() {
                   Procesando...
                 </>
               ) : (
-                `Pagar ${currency === 'USD' ? '$' : 'U$'}${pricing.toFixed(2)}`
+                `Pagar ${currency === 'USD' ? '$' : 'U$'}${isUYU ? Math.round(pricing).toLocaleString('es-UY') : pricing.toFixed(2)}`
               )}
             </Button>
 

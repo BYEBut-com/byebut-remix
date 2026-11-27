@@ -257,6 +257,51 @@ router.post(
       throw new UnauthorizedError('Authentication failed. Please try again.', 'LOGIN_FAILED');
     }
 
+    // MFA challenge (opt-in): si el usuario habilitó TOTP o SMS en
+    // mfa_settings, NO se emiten tokens todavía — se devuelve un mfa_token
+    // (JWT 5min) y la sesión queda retenida server-side hasta que
+    // POST /api/v1/auth/mfa/challenge/verify valide el segundo factor.
+    // Dynamic import: mfaService lanza al importarse si falta ENCRYPTION_KEY
+    // → en ese caso se degrada a login normal (MFA no está configurado).
+    // Si el usuario TIENE MFA habilitado pero el challenge no puede crearse
+    // (falta MFA_CHALLENGE_SECRET/DEVICE_JWT_SECRET), createMfaChallenge
+    // lanza → 500 fail-closed (nunca se emite sesión sin segundo factor).
+    let mfaStatus: { totpEnabled: boolean; smsEnabled: boolean } | null = null;
+    try {
+      const mfaModule = await import('../services/mfaService.js');
+      mfaStatus = await mfaModule.getMFAStatus(data.user.id);
+    } catch {
+      mfaStatus = null; // ENCRYPTION_KEY ausente u otro fallo de carga → login normal
+    }
+
+    if (mfaStatus && (mfaStatus.totpEnabled || mfaStatus.smsEnabled)) {
+      const { createMfaChallenge } = await import('../services/mfaChallenge.js');
+      const methods: Array<'totp' | 'sms' | 'recovery'> = [];
+      if (mfaStatus.totpEnabled) methods.push('totp', 'recovery');
+      if (mfaStatus.smsEnabled) methods.push('sms');
+      const challenge = createMfaChallenge({
+        session: data.session,
+        user: data.user,
+        methods,
+      });
+
+      await auditLog(supabaseAdmin, {
+        userId: data.user.id,
+        eventType: 'login_mfa_challenge',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: true,
+        additionalMetadata: { methods },
+      } satisfies AuditLogEntry);
+
+      return res.status(200).json({
+        mfa_required: true,
+        mfa_token: challenge.mfaToken,
+        methods: challenge.methods,
+        message: 'Second factor required',
+      });
+    }
+
     // Audit log: login exitoso
     await auditLog(supabaseAdmin, {
       userId: data.user.id,
@@ -268,7 +313,7 @@ router.post(
 
     setSessionCookie(res, data.session.access_token, data.session.expires_at);
 
-    res.status(200).json({
+    return res.status(200).json({
       message: 'Login successful',
       userId: data.user.id,
       email: data.user.email,

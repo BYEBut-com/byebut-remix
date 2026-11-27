@@ -11,8 +11,7 @@
 
 // Re-export all pricing from SSOT
 export {
-  FAMILY_PRICING_MULTI,
-  FAMILY_PRICING, // legacy
+  FAMILY_PRICING,
   CORPORATE_TIERS,
   CORPORATE_PRICING,
   SCHOOL_PRICING,
@@ -21,6 +20,7 @@ export {
   ESG_PRICING,
   DATA_PRICING,
   CONSULTING_PRICING,
+  TV_SCREEN_PRICING,
   TRIAL_DAYS_CONST,
   TRIAL_PLAN_ID_CONST,
   FREE_LIMITS,
@@ -69,6 +69,12 @@ export type {
   ESGRevenueShareResult,
   HybridBillResult,
   CorporateTotalResult,
+  TvScreenIndustry,
+  TvScreenBillingModel,
+  TvScreenIndustryPricing,
+  TvScreenBillingModelConfig,
+  TvScreenPricingIndustry,
+  TvScreenPricingBillingModel,
 } from '@byebut/pricing';
 
 /**

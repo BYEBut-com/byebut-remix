@@ -4,14 +4,14 @@
  */
 export type PricingModel = 'freemium' | 'performance' | 'hybrid' | 'revenue_share' | 'data_analytics' | 'consulting';
 export type BillingCycle = 'monthly' | 'quarterly' | 'annual' | 'one_time';
-export type FamilyPlan = 'free' | 'starter' | 'premium' | 'enterpriseFamily';
+export type FamilyPlan = 'free' | 'basic' | 'premium';
 export type SchoolPlan = 'pilot' | 'basic' | 'institutional' | 'onPremise';
 export type CorporateTierLabel = 'Starter' | 'Growth' | 'Scale' | 'Custom';
 export type PerformanceSegment = 'casino' | 'government' | 'retail';
 export type HybridSegment = 'enterprise' | 'schools' | 'healthcare';
 export type ESGCertType = 'basic' | 'premium' | 'enterprise';
 export type DataServiceType = 'analytics' | 'benchmarking' | 'insights' | 'api';
-export type ConsultingProjectType = 'implementation' | 'optimization' | 'esg' | 'training';
+export type ConsultingProjectType = 'implementation' | 'optimization' | 'esg' | 'training' | 'retainer';
 export interface FamilyPlanFeatures {
     maxDevices: number;
     analytics: 'basic' | 'advanced' | 'premium';
@@ -125,5 +125,18 @@ export interface CorporateTotalResult {
     perSeat: number;
     total: number;
     tier: CorporateTier;
+}
+export type TvScreenIndustry = 'casino' | 'hotel' | 'dooh' | 'corporate' | 'school';
+export type TvScreenBillingModel = 'saas_per_screen' | 'gain_share_30_percent' | 'gain_share_50_percent' | 'oem_license';
+export interface TvScreenIndustryPricing {
+    monthlyUSDPerScreen: number;
+    defaultIdleHoursPerDay: number;
+    description: string;
+}
+export interface TvScreenBillingModelConfig {
+    id: TvScreenBillingModel;
+    pricingBasis: 'per_screen_monthly' | 'percent_of_savings' | 'per_screen_annual_license';
+    percentOfSavings?: number;
+    description: string;
 }
 //# sourceMappingURL=types.d.ts.map

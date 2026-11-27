@@ -13,7 +13,7 @@ export type PricingModel =
 
 export type BillingCycle = 'monthly' | 'quarterly' | 'annual' | 'one_time';
 
-export type FamilyPlan = 'free' | 'starter' | 'premium' | 'enterpriseFamily';
+export type FamilyPlan = 'free' | 'basic' | 'premium';
 
 export type SchoolPlan = 'pilot' | 'basic' | 'institutional' | 'onPremise';
 
@@ -27,7 +27,8 @@ export type ESGCertType = 'basic' | 'premium' | 'enterprise';
 
 export type DataServiceType = 'analytics' | 'benchmarking' | 'insights' | 'api';
 
-export type ConsultingProjectType = 'implementation' | 'optimization' | 'esg' | 'training';
+export type ConsultingProjectType =
+  'implementation' | 'optimization' | 'esg' | 'training' | 'retainer';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FAMILY PRICING TYPES
@@ -190,4 +191,26 @@ export interface CorporateTotalResult {
   perSeat: number;
   total: number;
   tier: CorporateTier;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SMART TV / DOOH — SKU tvScreenSaaS (Pantallas comerciales)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export type TvScreenIndustry = 'casino' | 'hotel' | 'dooh' | 'corporate' | 'school';
+
+export type TvScreenBillingModel =
+  'saas_per_screen' | 'gain_share_30_percent' | 'gain_share_50_percent' | 'oem_license';
+
+export interface TvScreenIndustryPricing {
+  monthlyUSDPerScreen: number;
+  defaultIdleHoursPerDay: number;
+  description: string;
+}
+
+export interface TvScreenBillingModelConfig {
+  id: TvScreenBillingModel;
+  pricingBasis: 'per_screen_monthly' | 'percent_of_savings' | 'per_screen_annual_license';
+  percentOfSavings?: number;
+  description: string;
 }

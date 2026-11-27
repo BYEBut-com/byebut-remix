@@ -5,6 +5,7 @@ import { logger } from '../services/logger.js';
 import { userRateLimiter } from '../middleware/rateLimiter.js';
 import { supabaseAdmin } from '../lib/supabase-server.js';
 import { createCheckoutPreference } from '../services/mercadoPago.js';
+import { getOrderDeliveryStatus } from '../services/carbonOrderDelivery.js';
 
 const router = Router();
 const PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
@@ -85,11 +86,13 @@ router.get('/balance', extractJWT(), authenticateUser(), async (req: Request, re
 // Los "credits" comprados quedan registrados en carbon_orders (ledger interno:
 // GET /balance = SUM(credits_purchased) de órdenes completed).
 //
-// PENDIENTE HONESTO (audit P3 2026-11-27): la entrega de créditos VERIFICABLES
-// al comprador NO está implementada — no hay mint/retire on-chain ni emisión de
-// NFTs de carbono al completar la orden. Hoy el "balance" es un número en DB,
-// no un activo transferible. Implementar cuando exista el contrato/flujo de
-// entrega (carbon_nfts retire flow / carbon_credentials).
+// NOTA DE ENTREGA (audit P3 2026-11-27): al aprobarse el pago, el webhook de
+// Mercado Pago marca la orden `completed` y `deliverCarbonOrder()` ancla la
+// compra en ByeBut Chain L1 (kind='carbon_order_fulfillment') persistiendo
+// delivery_status en carbon_orders. Eso es una ATTESTATION de la compra —
+// NO es retiro de crédito en registry (Verra/GS) ni transferencia de token
+// on-chain (no existe contrato deployado). Estado consultable en
+// GET /orders/:id/delivery. Ver docs/CARBON_DOMAIN.md §4c.
 router.post(
   '/buy',
   userRateLimiter,
@@ -187,6 +190,48 @@ router.post(
         error: 'SETTLEMENT_FAILED',
         message: error instanceof Error ? error.message : 'Failed to create checkout',
       });
+    }
+  }
+);
+
+// GET /api/v1/carbon-marketplace/orders/:id/delivery — estado de entrega de
+// una orden del buyer autenticado. Combina carbon_orders.delivery_status con
+// la attestation L1 (fuente verificable vía getAnchor).
+router.get(
+  '/orders/:id/delivery',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const buyerId = (req as AuthenticatedRequest).user?.id;
+      const orderId = typeof req.params.id === 'string' ? req.params.id : '';
+      if (!buyerId || !orderId) {
+        return res.status(401).json({ error: 'UNAUTHORIZED' });
+      }
+
+      const { data: order, error } = await supabaseAdmin
+        .from('carbon_orders')
+        .select('id, buyer_id, status')
+        .eq('id', orderId)
+        .maybeSingle();
+
+      if (error || !order) {
+        return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+      }
+      if (order.buyer_id !== buyerId) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+      }
+
+      const delivery = await getOrderDeliveryStatus(orderId);
+      if (!delivery) {
+        return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+      }
+      return res.json(delivery);
+    } catch (error) {
+      logger.error('CARBON_ORDER_DELIVERY_FAILED', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return res.status(500).json({ error: 'Failed to fetch order delivery status' });
     }
   }
 );

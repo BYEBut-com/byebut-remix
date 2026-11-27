@@ -27,7 +27,7 @@ import {
   TV_SCREEN_PRICING,
   type TvScreenIndustry,
   type TvScreenBillingModel,
-} from '../config/pricingMultiModel.js';
+} from '@byebut/pricing';
 import dgram from 'dgram';
 import { randomInt, randomUUID } from 'crypto';
 

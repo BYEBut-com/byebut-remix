@@ -6,7 +6,7 @@
  * Uso:
  * ```typescript
  * import {
- *   FAMILY_PRICING_MULTI,
+ *   FAMILY_PRICING,
  *   CORPORATE_TIERS,
  *   calculateCorporateTotal,
  *   formatUSD,
@@ -19,9 +19,11 @@
  * - AUDITABILIDAD: Cada cambio de precio se documenta en git
  * - TYPE-SAFE: Exports completamente tipados para prevenir errores
  */
-export type { PricingModel, BillingCycle, FamilyPlan, SchoolPlan, CorporateTierLabel, PerformanceSegment, HybridSegment, ESGCertType, DataServiceType, ConsultingProjectType, FamilyPlanFeatures, FamilyPlanConfig, CorporateTier, SchoolPlanConfig, PerformancePricingConfig, HybridPricingConfig, ESGPricingConfig, DataPricingConfig, ConsultingPricingConfig, PerformanceBillResult, ESGRevenueShareResult, HybridBillResult, CorporateTotalResult, } from './types.js';
-export { FAMILY_PRICING_MULTI, FAMILY_PRICING, // legacy, deprecated
-CORPORATE_TIERS, CORPORATE_PRICING, SCHOOL_PRICING, PERFORMANCE_PRICING, HYBRID_PRICING, ESG_PRICING, DATA_PRICING, CONSULTING_PRICING, TRIAL_DAYS_CONST, TRIAL_PLAN_ID_CONST, FREE_LIMITS, PREMIUM_UNLOCKS, } from './constants.js';
+export type { PricingModel, BillingCycle, FamilyPlan, SchoolPlan, CorporateTierLabel, PerformanceSegment, HybridSegment, ESGCertType, DataServiceType, ConsultingProjectType, FamilyPlanFeatures, FamilyPlanConfig, CorporateTier, SchoolPlanConfig, PerformancePricingConfig, HybridPricingConfig, ESGPricingConfig, DataPricingConfig, ConsultingPricingConfig, PerformanceBillResult, ESGRevenueShareResult, HybridBillResult, CorporateTotalResult, TvScreenIndustry, TvScreenBillingModel, TvScreenIndustryPricing, TvScreenBillingModelConfig, } from './types.js';
+/** Keys del catálogo DATA_PRICING (analyticsDashboard, benchmarkingReport, …). */
+export type DataPricingKey = keyof (typeof import('./constants.js'))['DATA_PRICING'];
+export { FAMILY_PRICING, CORPORATE_TIERS, CORPORATE_PRICING, SCHOOL_PRICING, PERFORMANCE_PRICING, HYBRID_PRICING, ESG_PRICING, DATA_PRICING, CONSULTING_PRICING, TV_SCREEN_PRICING, TRIAL_DAYS_CONST, TRIAL_PLAN_ID_CONST, FREE_LIMITS, PREMIUM_UNLOCKS, } from './constants.js';
+export type { TvScreenPricingIndustry, TvScreenPricingBillingModel, } from './constants.js';
 export { getCorporateTier, calculateCorporateTotal, calculateMaxDevices, calculatePerformanceBill, calculateHybridBill, calculateESGRevenueShare, formatUSD, formatUYU, formatCurrency, getFamilyPlanPrice, calculateAnnualDiscount, isCustomTier, getTiersSeatsRange, convertCurrency, getExchangeRate, formatPrice, } from './helpers.js';
 export declare const PRICING_PACKAGE_VERSION: "1.0.0";
 export declare const PRICING_LAST_UPDATED: "2026-10-28";

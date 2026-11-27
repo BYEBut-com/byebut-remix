@@ -6,14 +6,15 @@ describe('pricing-view', () => {
     const tables = getPricingTables(null, 'USD');
     expect(tables.map((t) => t.audience)).toEqual(['families', 'schools', 'organizations', 'esg']);
   });
-  it('family plans have prices', () => {
+  it('family plans show chargeable prices (FAMILY_PRICING SSOT)', () => {
     const fam = getPricingTables(null, 'USD').find((t) => t.audience === 'families')!;
-    expect(fam.plans.length).toBe(4);
-    expect(fam.plans.map((p) => p.price)).toEqual(['$0', '$19', '$35', '$75']);
+    expect(fam.plans.length).toBe(3);
+    expect(fam.plans.map((p) => p.price)).toEqual(['$0', '$6.99', '$9.99']);
   });
-  it('UYU conversion works', () => {
+  it('UYU uses native family prices', () => {
     const fam = getPricingTables(null, 'UYU').find((t) => t.audience === 'families')!;
-    expect(fam.plans[1].price).toContain('760'); // 19*40
+    expect(fam.plans[1].price).toContain('290'); // FAMILY_PRICING.basic.monthlyUYU
+    expect(fam.plans[2].price).toContain('390'); // FAMILY_PRICING.premium.monthlyUYU
   });
   it('schools plans from SSOT', () => {
     const sch = getPricingTables('schools', 'USD').find((t) => t.audience === 'schools')!;

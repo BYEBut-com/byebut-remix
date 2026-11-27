@@ -281,7 +281,7 @@ describe('POST /api/v1/layer2/bridge/settle-l1', () => {
     expect(res.body.code).toBe('ALREADY_SETTLED');
   });
 
-  it('successfully settles bridge receipt on-chain', async () => {
+  it('returns honest 501 — no real L1 settlement exists', async () => {
     (supabaseAdmin.from as any).mockImplementation((table: string) => {
       if (table === 'layer2_bridge_receipts') {
         return {
@@ -316,12 +316,8 @@ describe('POST /api/v1/layer2/bridge/settle-l1', () => {
         l1_recipient_address: validEvmAddress,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.receipt_hash).toBe(testReceiptHash);
-    expect(res.body.target_chain).toBe('base');
-    expect(res.body.l1_recipient_address).toBe(validEvmAddress);
-    expect(res.body.l1_tx_hash).toMatch(/^0x[a-f0-9]{64}$/);
-    expect(res.body.status).toBe('settled');
+    expect(res.status).toBe(501);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toBe('L1_SETTLEMENT_NOT_IMPLEMENTED');
   });
 });
