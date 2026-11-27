@@ -61,6 +61,10 @@ export interface CarbonNFTItem {
   isRetired: boolean;
   metadataUri: string;
   imageUrl: string;
+  /** PK del listing en carbon_nft_listings cuando el NFT está en venta
+   *  (solo lo puebla NFTMarketplaceService.getListings). Permite al frontend
+   *  apuntar a POST /api/v1/nft/listings/:id/buy. */
+  listingId?: string;
   createdAt: string;
   retiredAt?: string | null;
 }
@@ -158,7 +162,7 @@ export class NFTMintingService {
     organizationId: string;
     imageUrl?: string;
   }): CarbonNFTMetadata {
-    const imageUrl = item.imageUrl || `/assets/nft/${item.rarity.toLowerCase()}-miner.png`;
+    const imageUrl = item.imageUrl || `/assets/nft/${item.rarity.toLowerCase()}.png`;
 
     return {
       name: `ByeBut Carbon Miner #${item.tokenId}`,
@@ -235,7 +239,7 @@ export class NFTMintingService {
       status: 'active',
       isRetired: false,
       metadataUri: `ipfs://bafybeicmockcid${tokenId}/metadata.json`,
-      imageUrl: `/assets/nft/${rarity.toLowerCase()}-miner.png`,
+      imageUrl: `/assets/nft/${rarity.toLowerCase()}.png`,
       createdAt: new Date().toISOString(),
     };
 

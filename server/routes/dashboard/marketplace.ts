@@ -18,6 +18,7 @@ import {
   BrowseNFTsSchema,
   PurchaseNFTSchema,
   GetNFTCollectionSchema,
+  EquipNFTSchema,
   CreateTradeOfferSchema,
   AcceptTradeOfferSchema,
   CancelTradeOfferSchema,
@@ -131,8 +132,8 @@ router.get('/nfts', validate(BrowseNFTsSchema, 'query'), async (req: Request, re
         nft_type,
         nft_id,
         name,
+        title,
         description,
-        image_url,
         rarity,
         attributes,
         acquisition_type,
@@ -296,8 +297,8 @@ router.get(
           nft_type,
           nft_id,
           name,
+          title,
           description,
-          image_url,
           rarity,
           attributes,
           acquisition_type,
@@ -364,6 +365,149 @@ router.get(
     }
   }
 );
+
+// ============================================
+// EQUIP / UNEQUIP NFT
+// ============================================
+
+/**
+ * POST /api/marketplace/equip
+ *
+ * Equip an NFT owned by the member, or unequip everything when `nft_id` is null.
+ *
+ * Persistence: `nft_collection.is_equipped` (boolean column, already selected
+ * by GET /collection and GET /nfts).
+ *
+ * Rules enforced here:
+ *   1. The NFT must exist and belong to `member_id` (owner_member_id) → 404 / 403
+ *   2. Only one NFT per `nft_type` can be equipped at a time — equipping a new
+ *      one unequips the previous one of the same type for that member.
+ *
+ * Body: { member_id: UUID, nft_id: UUID | null }
+ *   - nft_id may be either the row PK (`id`) or the token id (`nft_id`).
+ *
+ * Returns: { success: true, equipped_nft?, previous_nft? }
+ */
+router.post('/equip', validate(EquipNFTSchema), async (req: Request, res: Response) => {
+  const { member_id, nft_id } = req.body as {
+    member_id: string;
+    nft_id: string | null;
+  };
+
+  const userId = (req as any).user?.id;
+  logger.debug(`NFT equip: user=${userId} member=${member_id} nft_id=${nft_id}`);
+
+  try {
+    // ── Unequip path: nft_id === null clears every equipped NFT of the member ──
+    if (nft_id === null) {
+      const { error } = await supabaseAdmin
+        .from('nft_collection')
+        .update({ is_equipped: false, updated_at: new Date().toISOString() })
+        .eq('owner_member_id', member_id)
+        .eq('is_equipped', true);
+
+      if (error) {
+        logger.error('NFT unequip failed:', error);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to unequip NFT',
+        });
+      }
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── Find the NFT (accept row PK `id` or token `nft_id`) ─────────────────
+    const { data: nft, error: nftError } = await supabaseAdmin
+      .from('nft_collection')
+      .select('id, nft_id, owner_member_id, nft_type, name, rarity, is_equipped')
+      .or(`id.eq.${nft_id},nft_id.eq.${nft_id}`)
+      .maybeSingle();
+
+    if (nftError) {
+      logger.error('NFT equip lookup failed:', nftError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to fetch NFT details',
+      });
+    }
+
+    if (!nft) {
+      return res.status(404).json({ error: 'Not Found', message: 'NFT not found' });
+    }
+
+    const nftRow = nft as {
+      id: string;
+      nft_id: string | null;
+      owner_member_id: string | null;
+      nft_type: string | null;
+      name: string | null;
+      rarity: string | null;
+      is_equipped: boolean | null;
+    };
+
+    // ── Ownership check ──────────────────────────────────────────────────────
+    if (nftRow.owner_member_id !== member_id) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'You can only equip NFTs you own',
+      });
+    }
+
+    // ── One equipped per nft_type: find currently equipped sibling ──────────
+    const { data: previous } = await supabaseAdmin
+      .from('nft_collection')
+      .select('id, nft_id, nft_type, name, rarity')
+      .eq('owner_member_id', member_id)
+      .eq('nft_type', nftRow.nft_type ?? '')
+      .eq('is_equipped', true)
+      .neq('id', nftRow.id)
+      .maybeSingle();
+
+    if (previous) {
+      const { error: unequipError } = await supabaseAdmin
+        .from('nft_collection')
+        .update({ is_equipped: false, updated_at: new Date().toISOString() })
+        .eq('id', (previous as { id: string }).id);
+
+      if (unequipError) {
+        logger.error('NFT auto-unequip failed:', unequipError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to unequip previous NFT',
+        });
+      }
+    }
+
+    // ── Mark target as equipped ─────────────────────────────────────────────
+    const { error: equipError } = await supabaseAdmin
+      .from('nft_collection')
+      .update({ is_equipped: true, updated_at: new Date().toISOString() })
+      .eq('id', nftRow.id);
+
+    if (equipError) {
+      logger.error('NFT equip update failed:', equipError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to equip NFT',
+      });
+    }
+
+    logger.info(`✓ NFT equipped: nft_id=${nftRow.id} member=${member_id}`);
+
+    return res.status(200).json({
+      success: true,
+      equipped_nft: { ...nftRow, is_equipped: true },
+      ...(previous ? { previous_nft: { ...(previous as object), is_equipped: false } } : {}),
+    });
+  } catch (error) {
+    logger.error('NFT equip exception:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to equip NFT',
+    });
+  }
+});
 
 // ============================================
 // PURCHASE NFT

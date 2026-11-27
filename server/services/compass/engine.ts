@@ -161,18 +161,56 @@ export async function runSweep(force = false): Promise<CompassState> {
       (d.params?.mission ?? '') === (a.params?.mission ?? '') &&
       (d.params?.pair ?? '') === (a.params?.pair ?? '');
 
-    // - pending_approval/failed: siempre se conservan (decisión humana).
+    // Fingerprint de dedup más fino que sameTarget: incluye task_type y
+    // opportunity_id para no colapsar acciones distintas del mismo kind.
+    const fpKey = (a: CompassAction) =>
+      [
+        a.kind,
+        a.params?.service ?? '',
+        a.params?.mission ?? '',
+        a.params?.pair ?? '',
+        a.params?.task_type ?? '',
+        a.params?.opportunity_id ?? '',
+      ].join('|');
+
+    // - pending_approval/failed: siempre se conservan (decisión humana),
+    //   salvo pending read_only — nunca debieron pedir aprobación (bug
+    //   viejo de executeAction) y se regeneran como 'suggested'.
     // - suggested: se regeneran en cada sweep → las viejas se descartan
     //   (si no, una acción stale queda sugerida para siempre).
     // - executed/auto_executed: historial — se conservan salvo que el
     //   mismo kind+target se re-derive (lo reemplaza la acción fresca).
     const kept = prevActions.filter((a) => {
-      if (a.status === 'pending_approval' || a.status === 'failed') return true;
+      if (a.status === 'failed') return true;
+      if (a.status === 'pending_approval') return a.risk !== 'read_only';
       if (a.status === 'suggested') return false;
       return !derived.some((d) => sameTarget(d, a));
     });
 
-    const merged = [...kept, ...derived].slice(-ACTIONS_KEEP);
+    // Una pending_approval ya representa a toda acción derivada con el
+    // mismo fingerprint — sin este filtro cada sweep sumaba una sugerida
+    // nueva que volvía a pending_approval ("27 por aprobar" duplicados).
+    const pendingFps = new Set(kept.filter((a) => a.status === 'pending_approval').map(fpKey));
+    const freshDerived = derived.filter((d) => !pendingFps.has(fpKey(d)));
+
+    let merged = [...kept, ...freshDerived].slice(-ACTIONS_KEEP);
+
+    // Dedup de pendings históricas: mismo fingerprint → queda la más
+    // reciente (las viejas nunca se ejecutaron, eran ruido de sweeps
+    // anteriores antes del dedup).
+    const pendingByFp = new Map<string, CompassAction>();
+    for (const a of merged) {
+      if (a.status !== 'pending_approval') continue;
+      const k = fpKey(a);
+      const prev = pendingByFp.get(k);
+      if (!prev || String(a.created_at) > String(prev.created_at)) {
+        pendingByFp.set(k, a);
+      }
+    }
+    merged = merged.filter(
+      (a) => a.status !== 'pending_approval' || pendingByFp.get(fpKey(a)) === a
+    );
+
     persistActions(merged);
 
     // Ejecutar según modo
@@ -251,10 +289,11 @@ export function getLatestState(): CompassState | null {
   return loadState();
 }
 
-export async function getStateOrSweep(): Promise<CompassState> {
+export async function getStateOrSweep(force = false): Promise<CompassState> {
   const latest = loadState();
-  // Si el state tiene <60s, devolverlo; si no, sweep fresco
-  if (latest) {
+  // force=1 (query param del GET /state) salta el cache de 60s — lo usa
+  // el panel tras approve/mode/sweep para no mostrar state stale.
+  if (!force && latest) {
     const age = Date.now() - Date.parse(latest.generated_at);
     if (age < 60_000) return latest;
   }

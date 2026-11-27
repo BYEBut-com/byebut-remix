@@ -3,12 +3,19 @@
  *
  * Integrates with Monaco Editor to provide real-time code analysis,
  * inline hints, and smart hover decorations using Rust subagents.
+ *
+ * Persistencia: markers/hints viven solo en el editor (nada en
+ * localStorage). Los hallazgos error/warning se sincronizan
+ * best-effort a la battery canónica vía learningBatterySync.ts —
+ * solo metadatos (severidad, línea, código de diagnóstico), NUNCA
+ * el contenido del archivo.
  */
 
 import { useEffect, useRef, useCallback } from 'react';
 import type * as monaco from 'monaco-editor';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
+import { syncLearningEventToBattery } from './learningBatterySync';
 
 interface CodeAnalysisResult {
   severity: 'error' | 'warning' | 'info' | 'hint';
@@ -69,10 +76,13 @@ export function useCodeAnalysisAgent(
       if (!isFeatureEnabled('CODE_ANALYSIS_AGENT_INTEGRATION')) {
         return [];
       }
+      if (!(await hasAuthSession())) {
+        return [];
+      }
 
       try {
         // Call Rust subagent for code analysis
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -96,7 +106,43 @@ export function useCodeAnalysisAgent(
         const result = await response.json();
 
         if (result.success && result.result?.analyses) {
-          return result.result.analyses as CodeAnalysisResult[];
+          const analyses = result.result.analyses as CodeAnalysisResult[];
+
+          // Sync best-effort a la battery canónica: solo cuando hay
+          // hallazgos actionables (error/warning). dedupKey = firma de
+          // los hallazgos — analyzeCode corre en cada debounce del
+          // editor y sin dedup inundaría el jsonl. Sin código fuente.
+          const actionable = analyses.filter(
+            (a) => a.severity === 'error' || a.severity === 'warning'
+          );
+          if (actionable.length > 0) {
+            const signature = actionable
+              .map((a) => `${a.severity}:${a.line}:${a.column}:${a.code ?? a.source}`)
+              .slice(0, 15)
+              .join('|');
+            void syncLearningEventToBattery({
+              hook: 'useCodeAnalysisAgent',
+              event: 'code_analysis_findings',
+              query: `IDE code analysis: ${actionable.length} hallazgos error/warning en ${filePath ?? 'buffer'}`,
+              output: {
+                file_path: filePath,
+                language,
+                total_findings: analyses.length,
+                actionable_count: actionable.length,
+                findings: actionable.slice(0, 10).map((a) => ({
+                  severity: a.severity,
+                  line: a.line,
+                  column: a.column,
+                  source: a.source,
+                  code: a.code,
+                })),
+              },
+              confidence: 0.7,
+              dedupKey: `code-analysis:${filePath ?? 'buffer'}:${signature}`,
+            });
+          }
+
+          return analyses;
         }
 
         return [];

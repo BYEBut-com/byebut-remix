@@ -16,7 +16,7 @@
  * este mismo contrato.
  */
 
-export type ModuleId = 'carbon_esg' | 'video_studio';
+export type ModuleId = 'carbon_esg' | 'video_studio' | 'valuation_internal';
 
 export interface ModuleContext {
   hasActiveSubscription: boolean;
@@ -29,7 +29,10 @@ export function resolveModules({
 }: ModuleContext): ReadonlySet<ModuleId> {
   const modules = new Set<ModuleId>();
   if (hasActiveSubscription) modules.add('carbon_esg');
-  if (isInternalAdmin) modules.add('video_studio');
+  if (isInternalAdmin) {
+    modules.add('video_studio');
+    modules.add('valuation_internal');
+  }
   return modules;
 }
 

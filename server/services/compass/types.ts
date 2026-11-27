@@ -92,6 +92,23 @@ export interface NetworkSnapshot {
   repo: Record<string, unknown>;
   /** Wiring audit estático (Express↔frontend↔sidecars↔env). */
   wiring: Record<string, unknown> | { error: string; deferred?: boolean };
+  /** Escuadra (square): estado de conformidad leído de
+   *  .agents/data/square/state-latest.json — archivo, no HTTP. */
+  square?:
+    | {
+        squareness?: number;
+        status?: string;
+        generated_at?: string;
+        checks_unknown?: number;
+        findings_total?: { info: number; warning: number; critical: number };
+        /** Checks individuales con status != ok/unknown (para gaps). */
+        failing_checks?: { id: string; label: string; status: string; source: string }[];
+        /** Forecast de squareness (square/forecast.ts) — tendencia, no foto. */
+        forecast_status?: string;
+        squareness_delta?: number | null;
+        degrading_checks?: { id: string; delta: number }[];
+      }
+    | { error: string; missing?: boolean };
   fields: CompassField[];
   gaps: Gap[];
 }

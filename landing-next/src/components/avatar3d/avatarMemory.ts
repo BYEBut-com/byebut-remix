@@ -23,6 +23,9 @@ export interface AvatarMemory {
   firstSeen: string;
   lastSeen: string;
   turns: AvatarTurn[];
+  /** Ánimo persistente del avatar (-2..+2). Lo gestiona avatarMood.ts. */
+  mood?: number;
+  moodUpdatedAt?: string;
 }
 
 const EMPTY: AvatarMemory = { visits: 0, firstSeen: '', lastSeen: '', turns: [] };
@@ -38,6 +41,8 @@ export function loadAvatarMemory(): AvatarMemory {
       firstSeen: typeof parsed.firstSeen === 'string' ? parsed.firstSeen : '',
       lastSeen: typeof parsed.lastSeen === 'string' ? parsed.lastSeen : '',
       turns: Array.isArray(parsed.turns) ? parsed.turns.slice(-MAX_TURNS) : [],
+      mood: typeof parsed.mood === 'number' ? parsed.mood : undefined,
+      moodUpdatedAt: typeof parsed.moodUpdatedAt === 'string' ? parsed.moodUpdatedAt : undefined,
     };
   } catch {
     return { ...EMPTY };
@@ -108,6 +113,9 @@ export async function hydrateAvatarMemory(): Promise<AvatarMemory> {
       firstSeen: remote.firstSeen || local.firstSeen,
       lastSeen: remote.lastSeen || local.lastSeen,
       turns: Array.isArray(remote.turns) ? remote.turns.slice(-MAX_TURNS) : local.turns,
+      mood: typeof remote.mood === 'number' ? remote.mood : local.mood,
+      moodUpdatedAt:
+        typeof remote.moodUpdatedAt === 'string' ? remote.moodUpdatedAt : local.moodUpdatedAt,
     };
     saveAvatarMemory(merged);
     return merged;

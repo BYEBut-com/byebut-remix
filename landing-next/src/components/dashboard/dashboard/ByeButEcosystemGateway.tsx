@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 import { authenticatedFetch } from '@/lib/api';
+import { useAuthStore } from '@/contexts/auth-store';
 
 interface EcosystemGatewayProps {
   userName?: string;
@@ -35,6 +36,9 @@ export default function ByeButEcosystemGateway({
   onNavigateToPanel,
 }: EcosystemGatewayProps) {
   const { config, setContext } = useContextTheme();
+  const { user } = useAuthStore();
+  const role = user?.app_metadata?.role as string | undefined;
+  const isInternalAdmin = role === 'admin' || role === 'super_admin';
   // Estado honesto: arranca en cero y se llena solo con datos reales del backend.
   const [stats, setStats] = useState({
     activeScreens: 0,
@@ -166,16 +170,18 @@ export default function ByeButEcosystemGateway({
           </p>
         </div>
 
-        {/* Quick action: ir a gestionar dispositivos reales */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Link
-            href="/dashboard/devices"
-            className="px-4 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
-          >
-            <Zap className="w-4 h-4 text-[#C9A227]" />
-            <span>Gestionar Dispositivos</span>
-          </Link>
-        </div>
+        {/* Quick action: ir a gestionar dispositivos reales (interno) */}
+        {isInternalAdmin && (
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/admin/internal/devices"
+              className="px-4 py-2.5 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+            >
+              <Zap className="w-4 h-4 text-[#C9A227]" />
+              <span>Gestionar Dispositivos</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* 4 Connected Links Flow Cards */}

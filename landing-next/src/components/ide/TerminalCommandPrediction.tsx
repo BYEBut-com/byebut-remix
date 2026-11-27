@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
 
 interface CommandSuggestion {
   command: string;
@@ -59,8 +59,12 @@ export function useTerminalCommandPrediction(
     setIsLoading(true);
 
     timeoutRef.current = setTimeout(async () => {
+      if (!(await hasAuthSession())) {
+        setIsLoading(false);
+        return;
+      }
       try {
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

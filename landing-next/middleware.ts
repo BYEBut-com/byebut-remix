@@ -300,11 +300,35 @@ export async function middleware(request: NextRequest) {
       configuredOrigin(process.env.NEXT_PUBLIC_WS_URL, 'ws://localhost:8080'),
       configuredOrigin(process.env.NEXT_PUBLIC_BACKEND_WS_URL, 'ws://localhost:3002'),
       configuredOrigin(process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL, 'ws://localhost:8080'),
-    ].join(' ');
+    ];
+
+    // localhost ↔ 127.0.0.1 son orígenes CSP distintos y el repo usa ambos
+    // según el archivo (~10 hooks fetchean localhost:8080 mientras el
+    // default del sidecar es 127.0.0.1:8080). Para origen loopback,
+    // incluir ambas grafías.
+    const withLoopbackAliases = (origins: string[]) => {
+      const out = new Set(origins);
+      for (const o of origins) {
+        try {
+          const u = new URL(o);
+          const port = u.port ? `:${u.port}` : '';
+          if (u.hostname === 'localhost') out.add(`${u.protocol}//127.0.0.1${port}`);
+          else if (u.hostname === '127.0.0.1' || u.hostname === '[::1]')
+            out.add(`${u.protocol}//localhost${port}`);
+        } catch {
+          /* noop */
+        }
+      }
+      return [...out];
+    };
 
     cspValue = cspValue.replace(
       "connect-src 'self' https: wss:",
-      `connect-src 'self' https: wss: ${backendOrigin} ${rustOrigin} ${websocketOrigins}`
+      `connect-src 'self' https: wss: ${withLoopbackAliases([
+        backendOrigin,
+        rustOrigin,
+        ...websocketOrigins,
+      ]).join(' ')}`
     );
     cspValue = cspValue.replace(
       "script-src 'self'",

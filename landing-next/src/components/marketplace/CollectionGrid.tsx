@@ -3,8 +3,8 @@
 /**
  * CollectionGrid — interactive client component for My NFT Collection.
  *
- * Fetches the user's NFTs from GET /api/marketplace/collection,
- * allows equip/unequip via POST /api/marketplace/equip,
+ * Fetches the user's NFTs from GET /api/v1/marketplace/collection,
+ * allows equip/unequip via POST /api/v1/marketplace/equip,
  * and surfaces a RarityBreakdown summary.
  *
  * Task: 3.14
@@ -15,34 +15,114 @@ import { useState, useEffect, useCallback } from 'react';
 import { ShoppingBag, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
-import { NFTCard, type NFT } from './NFTCard';
+import { authenticatedFetch } from '@/lib/api';
+import { NFTCard, type NFT, type NFTRarity, type NFTType } from './NFTCard';
 import { RarityBreakdown, type RarityBreakdownData } from './RarityBreakdown';
+import { useAuth } from '@/contexts/AuthContext';
 
 // ── API types ─────────────────────────────────────────────────────────────────
 
 interface CollectionResponse {
-  nfts: NFT[];
+  nfts: BackendCollectionNFT[];
   total_value_eco_points: number;
   rarity_breakdown: RarityBreakdownData;
 }
 
 interface EquipResponse {
   success: boolean;
-  equipped_nft: NFT;
-  previous_nft?: NFT;
+  /** Fila cruda de nft_collection devuelta por POST /api/v1/marketplace/equip */
+  equipped_nft?: BackendCollectionNFT;
+  previous_nft?: BackendCollectionNFT;
 }
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 interface CollectionGridProps {
-  accountId: string;
-  memberId: string;
+  /**
+   * Opcionales: si no se proveen, el componente resuelve account_id/member_id
+   * reales desde la sesión (account_members del usuario autenticado).
+   */
+  accountId?: string;
+  memberId?: string;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function getApiBase(): string {
-  return process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
+/** Fila cruda que devuelve GET /api/v1/marketplace/collection (nft_collection). */
+interface BackendCollectionNFT {
+  id: string;
+  nft_id?: string | null;
+  name?: string | null;
+  /** nft_collection.title — awardAchievementBadge guarda el nombre acá. */
+  title?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  rarity?: string | null;
+  nft_type?: string | null;
+  is_equipped?: boolean | null;
+  purchase_price_eco_points?: number | null;
+  attributes?: Record<string, unknown> | null;
+}
+
+const NFT_TYPES = new Set<NFTType>([
+  'achievement_badge',
+  'premium_skin',
+  'power_up',
+  'carbon_credit',
+]);
+const NFT_RARITIES = new Set<NFTRarity>(['common', 'rare', 'epic', 'legendary']);
+
+/** nft_collection no tiene columna image_url: la imagen vive en attributes. */
+function nftImageFromAttributes(attributes: Record<string, unknown> | null | undefined) {
+  if (!attributes) return null;
+  const candidate =
+    attributes.image_url ?? attributes.imageUrl ?? attributes.image ?? attributes.thumbnail;
+  return typeof candidate === 'string' && candidate.length > 0 ? candidate : null;
+}
+
+function toCardNFT(row: BackendCollectionNFT): NFT {
+  return {
+    id: row.id,
+    // El backend /equip acepta tanto el PK `id` como el token `nft_id`.
+    nft_id: row.nft_id ?? row.id,
+    name: row.name ?? row.title ?? 'Untitled NFT',
+    description: row.description ?? undefined,
+    image_url: row.image_url ?? nftImageFromAttributes(row.attributes),
+    rarity: NFT_RARITIES.has(row.rarity as NFTRarity) ? (row.rarity as NFTRarity) : 'common',
+    nft_type: NFT_TYPES.has(row.nft_type as NFTType)
+      ? (row.nft_type as NFTType)
+      : 'achievement_badge',
+    is_equipped: row.is_equipped ?? false,
+    purchase_price_eco_points: row.purchase_price_eco_points ?? undefined,
+    attributes: row.attributes ?? undefined,
+  };
+}
+
+/**
+ * Resuelve account_id + member_id reales del usuario autenticado:
+ *   GET /api/v1/dashboard/accounts?limit=1 → accounts[0].id
+ *   GET /api/v1/dashboard/accounts/:id     → members[] → fila con user_id = user.id
+ * Devuelve nulls si no hay sesión o membresía (estado vacío honesto).
+ */
+async function resolveMarketplaceIdentity(
+  authUserId: string
+): Promise<{ accountId: string | null; memberId: string | null }> {
+  const accountsRes = await authenticatedFetch('/api/v1/dashboard/accounts?limit=1');
+  if (!accountsRes.ok) return { accountId: null, memberId: null };
+  const accountsData = (await accountsRes.json()) as { accounts?: { id?: string }[] };
+  const accountId = accountsData.accounts?.[0]?.id ?? null;
+  if (!accountId) return { accountId: null, memberId: null };
+
+  const accountRes = await authenticatedFetch(`/api/v1/dashboard/accounts/${accountId}`);
+  if (!accountRes.ok) return { accountId, memberId: null };
+  const accountData = (await accountRes.json()) as {
+    members?: { id?: string; user_id?: string; status?: string }[];
+  };
+  // account_members.user_id es el UUID de Supabase Auth del usuario.
+  const myMember = (accountData.members ?? []).find(
+    (m) => m.user_id === authUserId && m.status !== 'suspended'
+  );
+  return { accountId, memberId: myMember?.id ?? null };
 }
 
 // ── Skeleton grid ─────────────────────────────────────────────────────────────
@@ -75,7 +155,7 @@ function EmptyCollection() {
         Visit the marketplace to discover and collect achievement badges, premium skins, and more!
       </p>
       <Button asChild variant="outline" className="mt-4">
-        <a href="/dashboard/marketplace">Browse Marketplace</a>
+        <a href="/dashboard/marketplace/nft">Browse Marketplace</a>
       </Button>
     </div>
   );
@@ -83,7 +163,23 @@ function EmptyCollection() {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
+export function CollectionGrid({
+  accountId: accountIdProp,
+  memberId: memberIdProp,
+}: CollectionGridProps) {
+  const { user } = useAuth();
+
+  // Identidad resuelta: props explícitas ganan; si no, se resuelve vía API.
+  const [resolved, setResolved] = useState<{ accountId: string | null; memberId: string | null }>({
+    accountId: accountIdProp ?? null,
+    memberId: memberIdProp ?? null,
+  });
+  const [identityLoading, setIdentityLoading] = useState(!accountIdProp || !memberIdProp);
+  const [identityError, setIdentityError] = useState(false);
+
+  const accountId = accountIdProp ?? resolved.accountId;
+  const memberId = memberIdProp ?? resolved.memberId;
+
   const [nfts, setNfts] = useState<NFT[]>([]);
   const [rarityBreakdown, setRarityBreakdown] = useState<RarityBreakdownData>({
     common: 0,
@@ -99,23 +195,65 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
   /** Toast message shown briefly after equip actions */
   const [toast, setToast] = useState<string | null>(null);
 
+  // ── Identity resolution (solo si no vinieron por props) ────────────────
+
+  useEffect(() => {
+    if (accountIdProp && memberIdProp) {
+      setIdentityLoading(false);
+      return;
+    }
+    if (!user?.id) {
+      setIdentityLoading(false);
+      setIdentityError(true);
+      return;
+    }
+
+    let cancelled = false;
+    setIdentityLoading(true);
+    setIdentityError(false);
+
+    resolveMarketplaceIdentity(user.id)
+      .then((ids) => {
+        if (cancelled) return;
+        setResolved(ids);
+        if (!ids.accountId || !ids.memberId) setIdentityError(true);
+      })
+      .catch(() => {
+        if (!cancelled) setIdentityError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIdentityLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accountIdProp, memberIdProp, user?.id]);
+
   // ── Data fetching ────────────────────────────────────────────────────────
 
   const fetchCollection = useCallback(async () => {
+    if (!accountId || !memberId) {
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
-      const base = getApiBase();
-      const url = `${base}/api/marketplace/collection?account_id=${encodeURIComponent(accountId)}&member_id=${encodeURIComponent(memberId)}`;
-      const res = await fetch(url);
+      const params = new URLSearchParams({
+        account_id: accountId,
+        member_id: memberId,
+      });
+      const res = await authenticatedFetch(`/api/v1/marketplace/collection?${params.toString()}`);
 
       if (!res.ok) {
         throw new Error(`Failed to load collection (${res.status})`);
       }
 
       const data: CollectionResponse = await res.json();
-      setNfts(data.nfts ?? []);
+      setNfts((data.nfts ?? []).map(toCardNFT));
       setRarityBreakdown(data.rarity_breakdown ?? { common: 0, rare: 0, epic: 0, legendary: 0 });
       setTotalValueEcoPoints(data.total_value_eco_points ?? 0);
     } catch (err) {
@@ -135,38 +273,45 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
 
   const handleEquip = useCallback(
     async (nft: NFT) => {
-      if (equippingId !== null) return; // already processing
+      if (equippingId !== null || !memberId) return; // already processing / sin membresía
       setEquippingId(nft.nft_id);
 
       try {
-        const base = getApiBase();
-        const res = await fetch(`${base}/api/marketplace/equip`, {
+        const res = await authenticatedFetch('/api/v1/marketplace/equip', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ member_id: memberId, nft_id: nft.nft_id }),
         });
 
         if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(body.error ?? `Request failed (${res.status})`);
+          const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+          throw new Error(body.message ?? body.error ?? `Request failed (${res.status})`);
         }
 
         const data: EquipResponse = await res.json();
 
         // Optimistically update local state instead of a full re-fetch.
-        // The server enforces the one-equipped-per-type rule, so we reflect
-        // what the response tells us.
-        setNfts((prev) => {
-          const equippedId = data.equipped_nft.nft_id;
-          const prevId = data.previous_nft?.nft_id;
+        // nft_id puede ser null en la fila → fallback al PK `id` (ambos los
+        // acepta el backend /equip y toCardNFT usa el mismo fallback).
+        const equippedRow = data.equipped_nft;
+        const equippedId = equippedRow ? (equippedRow.nft_id ?? equippedRow.id) : null;
+        const prevRow = data.previous_nft;
+        const prevId = prevRow ? (prevRow.nft_id ?? prevRow.id) : null;
 
-          return prev.map((n) => {
-            if (n.nft_id === equippedId) return { ...n, is_equipped: true };
-            // Unequip the previous NFT of this type (server may have done so)
-            if (prevId && n.nft_id === prevId) return { ...n, is_equipped: false };
-            return n;
-          });
-        });
+        if (equippedId) {
+          setNfts((prev) =>
+            prev.map((n) => {
+              if (n.nft_id === equippedId || n.id === equippedId) {
+                return { ...n, is_equipped: true };
+              }
+              // Unequip the previous NFT of this type (server may have done so)
+              if (prevId && (n.nft_id === prevId || n.id === prevId)) {
+                return { ...n, is_equipped: false };
+              }
+              return n;
+            })
+          );
+        }
 
         showToast('NFT equipped!');
       } catch (err) {
@@ -181,26 +326,24 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
 
   const handleUnequip = useCallback(
     async (nft: NFT) => {
-      if (equippingId !== null) return;
+      if (equippingId !== null || !memberId) return;
       setEquippingId(nft.nft_id);
 
       try {
-        const base = getApiBase();
-        const res = await fetch(`${base}/api/marketplace/equip`, {
+        // nft_id: null → el backend des-equipa TODOS los NFTs del member.
+        const res = await authenticatedFetch('/api/v1/marketplace/equip', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ member_id: memberId, nft_id: null }),
         });
 
         if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(body.error ?? `Request failed (${res.status})`);
+          const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+          throw new Error(body.message ?? body.error ?? `Request failed (${res.status})`);
         }
 
-        // Mark the unequipped NFT locally
-        setNfts((prev) =>
-          prev.map((n) => (n.nft_id === nft.nft_id ? { ...n, is_equipped: false } : n))
-        );
+        // Refrescar: el unequip es global por member, no solo esta card.
+        await fetchCollection();
 
         showToast('NFT unequipped');
       } catch (err) {
@@ -210,7 +353,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
         setEquippingId(null);
       }
     },
-    [equippingId, memberId]
+    [equippingId, memberId, fetchCollection]
   );
 
   // ── Toast helper ─────────────────────────────────────────────────────────
@@ -273,10 +416,22 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
       )}
 
       {/* Loading */}
-      {isLoading && <CollectionSkeleton />}
+      {(isLoading || identityLoading) && <CollectionSkeleton />}
+
+      {/* Sin sesión / sin membresía: estado honesto, nunca IDs falsos */}
+      {!identityLoading && !isLoading && (identityError || !accountId || !memberId) && (
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
+          <ShoppingBag className="h-12 w-12 text-muted-foreground mb-4" aria-hidden="true" />
+          <h3 className="text-lg font-semibold">No se pudo cargar tu colección</h3>
+          <p className="mt-1 text-sm text-muted-foreground max-w-xs">
+            Iniciá sesión y completá el onboarding para ver tus NFTs. Tu cuenta necesita una
+            membresía activa.
+          </p>
+        </div>
+      )}
 
       {/* Loaded */}
-      {!isLoading && !error && (
+      {!isLoading && !identityLoading && !identityError && !error && accountId && memberId && (
         <>
           {nfts.length === 0 ? (
             <EmptyCollection />

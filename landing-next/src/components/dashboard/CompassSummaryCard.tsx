@@ -70,7 +70,7 @@ export function CompassSummaryCard() {
 
   return (
     <Link
-      href="/dashboard/system"
+      href="/admin/internal/system"
       className="block rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.07] to-[#151B2E] p-5 hover:border-emerald-500/50 transition-colors"
     >
       <div className="flex items-center justify-between mb-3">

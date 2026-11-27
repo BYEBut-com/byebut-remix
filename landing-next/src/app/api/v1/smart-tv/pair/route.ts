@@ -10,12 +10,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const authHeader = request.headers.get('authorization') || '';
+    const cookieHeader = request.headers.get('cookie') || '';
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/pair`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: authHeader,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),

@@ -81,6 +81,140 @@ const CONSENT_LABELS: Record<ConsentType, string> = {
   marketing_emails: 'Correos de Marketing',
 };
 
+// Triple store de consentimientos (user_consents / data_consent_records /
+// consents) sin sincronización → riesgo GDPR/COPPA. Fix pragmático: al
+// revocar en user_consents, espejar la revocación en la tabla legacy
+// `consents` (la lee dataExportService). No bloquea el flujo si falla.
+const LEGACY_CONSENTS_TYPE_MAP: Record<string, string> = {
+  privacy_policy: 'privacy',
+  terms_of_service: 'terms',
+  parental_consent: 'parental',
+  marketing_emails: 'marketing',
+  data_sharing: 'data_processing',
+};
+
+async function mirrorRevokeToLegacyConsents(userId: string, consentType: string): Promise<void> {
+  const legacyType = LEGACY_CONSENTS_TYPE_MAP[consentType];
+  if (!legacyType) return;
+  try {
+    await supabaseAdmin
+      .from('consents')
+      .update({ granted: false, revoked_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('consent_type', legacyType)
+      .is('revoked_at', null);
+  } catch (err) {
+    logger.warn('[Consent] Mirror revoke to legacy consents table failed (non-blocking)', {
+      userId,
+      consentType,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+// ip_address en `consents` es INET — solo persistir si tiene pinta de IP
+// válida; si no, NULL (extractIp puede devolver 'unknown').
+function sanitizeInet(ip: string | null): string | null {
+  if (!ip) return null;
+  return /^[0-9a-fA-F:.]+$/.test(ip) && /\d/.test(ip) ? ip : null;
+}
+
+/**
+ * Espejo de GRANT en la tabla legacy `consents` (la lee dataExportService).
+ * No hay UNIQUE (user_id, consent_type): se actualiza la fila más reciente
+ * del tipo mapeado o se inserta una nueva si no existe ninguna.
+ * Best-effort, no bloquea el flujo principal.
+ */
+async function mirrorGrantToLegacyConsents(
+  userId: string,
+  consentType: string,
+  documentVersion: string,
+  ipAddress: string | null,
+  userAgent: string | null
+): Promise<void> {
+  const legacyType = LEGACY_CONSENTS_TYPE_MAP[consentType];
+  if (!legacyType) return;
+  try {
+    const { data: latest } = await supabaseAdmin
+      .from('consents')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('consent_type', legacyType)
+      .order('granted_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const payload = {
+      consent_version: documentVersion,
+      granted: true,
+      granted_at: new Date().toISOString(),
+      revoked_at: null,
+      ip_address: sanitizeInet(ipAddress),
+      user_agent: userAgent,
+    };
+
+    if (latest?.id) {
+      await supabaseAdmin.from('consents').update(payload).eq('id', latest.id);
+    } else {
+      await supabaseAdmin.from('consents').insert({
+        user_id: userId,
+        consent_type: legacyType,
+        ...payload,
+      });
+    }
+  } catch (err) {
+    logger.warn('[Consent] Mirror grant to legacy consents table failed (non-blocking)', {
+      userId,
+      consentType,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+/**
+ * Espejo en `data_consent_records` (opt-in global de la data economy, UNIQUE
+ * por user_id). Solo 'data_sharing' mapea 1:1 — es el mismo consentimiento
+ * semántico que maneja dataEconomyService.recordDataConsent/revokeDataConsent.
+ * Los demás consent_type de user_consents NO tienen equivalente ahí.
+ * Best-effort, no bloquea.
+ */
+async function mirrorDataConsentRecord(
+  userId: string,
+  consentType: string,
+  documentVersion: string,
+  ipAddress: string | null,
+  granted: boolean
+): Promise<void> {
+  if (consentType !== 'data_sharing') return;
+  try {
+    if (granted) {
+      await supabaseAdmin.from('data_consent_records').upsert(
+        {
+          user_id: userId,
+          consented_at: new Date().toISOString(),
+          consent_version: documentVersion,
+          ip_address: ipAddress || 'unknown',
+          revoked_at: null,
+        },
+        { onConflict: 'user_id' }
+      );
+    } else {
+      await supabaseAdmin
+        .from('data_consent_records')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .is('revoked_at', null);
+    }
+  } catch (err) {
+    logger.warn('[Consent] Mirror to data_consent_records failed (non-blocking)', {
+      userId,
+      consentType,
+      granted,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // Email Verification Endpoints (No auth required for verification flow)
 // ────────────────────────────────────────────────────────────────────────────
@@ -392,7 +526,18 @@ router.post('/accept', async (req: Request, res: Response) => {
       .maybeSingle();
 
     if (existing && existing.document_version === documentVersion) {
-      // Same version already accepted — return it
+      // Same version already accepted — return it.
+      // Self-heal del espejo legacy por si un accept anterior falló al espejar.
+      void Promise.allSettled([
+        mirrorGrantToLegacyConsents(
+          userId,
+          consentType,
+          documentVersion,
+          extractIp(req),
+          req.headers['user-agent'] ?? null
+        ),
+        mirrorDataConsentRecord(userId, consentType, documentVersion, extractIp(req), true),
+      ]);
       res.status(200).json({
         message: 'Consent already accepted for this version',
         consent: {
@@ -444,6 +589,16 @@ router.post('/accept', async (req: Request, res: Response) => {
     });
 
     logger.info('[Consent] Accepted', { userId, consentType, documentVersion });
+
+    // Espejos best-effort en los otros dos stores (GDPR: un accept en
+    // user_consents debe verse igual en `consents` y, para data_sharing,
+    // en `data_consent_records`). No bloquean la respuesta.
+    const reqIp = extractIp(req);
+    const reqUa = req.headers['user-agent'] ?? null;
+    await Promise.allSettled([
+      mirrorGrantToLegacyConsents(userId, consentType, documentVersion, reqIp, reqUa),
+      mirrorDataConsentRecord(userId, consentType, documentVersion, reqIp, true),
+    ]);
 
     res.status(201).json({
       message: 'Consent accepted successfully',
@@ -513,6 +668,12 @@ router.post('/revoke', async (req: Request, res: Response) => {
       res.status(400).json({ error: 'REVOKE_FAILED', message: error.message });
       return;
     }
+
+    // Espejo en tabla legacy `consents` (best-effort, no bloquea)
+    await mirrorRevokeToLegacyConsents(userId, consentType);
+    // Espejo en data_consent_records si el tipo es data_sharing (opt-out
+    // de la data economy — mismo efecto que revokeDataConsent).
+    await mirrorDataConsentRecord(userId, consentType, '', extractIp(req), false);
 
     // Audit log
     await auditLog(supabaseAdmin, {
@@ -605,6 +766,11 @@ router.post('/oppose', async (req: Request, res: Response) => {
         res.status(400).json({ error: 'OPPOSE_FAILED', message: error.message });
         return;
       }
+
+      // Espejo en tabla legacy `consents` (best-effort, no bloquea)
+      await mirrorRevokeToLegacyConsents(userId, consentType);
+      // Oposición a data_sharing = opt-out de la data economy.
+      await mirrorDataConsentRecord(userId, consentType, '', extractIp(req), false);
 
       // Audit log
       await auditLog(supabaseAdmin, {

@@ -76,6 +76,12 @@ const AutoDiscoveryPanel = dynamic(() => import('./AutoDiscoveryPanel'), {
   ),
   ssr: false,
 });
+const EvolutionLedgerPanel = dynamic(() => import('./EvolutionLedgerPanel'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Evolution Ledger...</div>
+  ),
+  ssr: false,
+});
 const TechnicalDebtPanel = dynamic(() => import('./TechnicalDebtPanel'), {
   loading: () => (
     <div className="p-4 text-xs font-mono text-slate-400">Cargando Technical Debt...</div>
@@ -213,6 +219,7 @@ const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   'app-generator': 'Generador de Aplicaciones',
   'topology-3d': 'Topología 3D',
   'auto-discovery': 'Auto Discovery',
+  'evolution-ledger': 'Evolution Ledger',
   'technical-debt': 'Deuda Técnica',
   'local-rust': 'Local Rust',
   'full-stack': 'Full Stack Generator',
@@ -3579,6 +3586,12 @@ export function IDEDashboard() {
         return (
           <Suspense fallback={<PanelLoadingFallback name="Auto Discovery" />}>
             <AutoDiscoveryPanel />
+          </Suspense>
+        );
+      case 'evolution-ledger':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Evolution Ledger" />}>
+            <EvolutionLedgerPanel />
           </Suspense>
         );
       case 'technical-debt':

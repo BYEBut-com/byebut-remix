@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface TaskExecutionRecord {
   task_id: string;
@@ -39,6 +40,52 @@ interface ExecutorResponse {
   tasks_processed: number;
   metrics: ExecutorEngineMetrics;
   records: TaskExecutionRecord[];
+}
+
+// ── Estado real del swarm (:8084) — endpoints que SÍ responden ──────────
+// El roadmap executor está archivado (_attic) y devuelve 501 honesto;
+// en su lugar el panel muestra verdict + capacity del subagent orchestrator.
+
+interface SwarmVerdict {
+  verdict?: string;
+  reasons?: string[];
+  pending_approvals?: number;
+  power_mode?: string;
+}
+
+interface CapacityAgent {
+  name?: string;
+  agent?: string;
+  executions?: number;
+  prediction?: { mae?: number };
+}
+
+interface SwarmCapacity {
+  agents_registered?: number;
+  agents_with_data?: number;
+  agents?: CapacityAgent[];
+}
+
+interface SwarmState {
+  verdict: SwarmVerdict | null;
+  capacity: SwarmCapacity | null;
+  loading: boolean;
+  error: string | null;
+}
+
+const VERDICT_COLORS: Record<string, { bg: string; border: string; text: string }> = {
+  green: { bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.3)', text: '#6ee7b7' },
+  yellow: { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.3)', text: '#fcd34d' },
+  red: { bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.3)', text: '#fca5a5' },
+};
+
+function isNotImplementedError(status: number, body: unknown): boolean {
+  if (status === 501) return true;
+  const code =
+    body && typeof body === 'object'
+      ? String((body as { error_code?: unknown }).error_code ?? '')
+      : '';
+  return code.includes('NOT_IMPLEMENTED');
 }
 
 const ROADMAP_COLORS: Record<string, { bg: string; border: string; text: string; dot: string }> = {
@@ -84,24 +131,75 @@ export default function SubagentExecutorDashboard() {
   const [running, setRunning] = useState(false);
   const [response, setResponse] = useState<ExecutorResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [engineNote, setEngineNote] = useState<string | null>(null);
+  const [swarm, setSwarm] = useState<SwarmState>({
+    verdict: null,
+    capacity: null,
+    loading: true,
+    error: null,
+  });
   const [activeTab, setActiveTab] = useState<
     'overview' | 'tasks' | 'blockchain' | 'co2' | 'ecosystem'
   >('overview');
 
+  // Estado real del swarm — GETs que sí responden en :8084 vía Express.
+  const loadSwarm = useCallback(async () => {
+    setSwarm((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const [verdictRes, capacityRes] = await Promise.all([
+        authenticatedFetch('/api/v1/subagents/verdict'),
+        authenticatedFetch('/api/v1/autonomous-rust/capacity'),
+      ]);
+      const verdictBody: unknown = await verdictRes.json().catch(() => null);
+      const capacityBody: unknown = await capacityRes.json().catch(() => null);
+      const failures: string[] = [];
+      if (!verdictRes.ok) failures.push(`verdict HTTP ${verdictRes.status}`);
+      if (!capacityRes.ok) failures.push(`capacity HTTP ${capacityRes.status}`);
+      setSwarm({
+        verdict: verdictRes.ok ? (verdictBody as SwarmVerdict) : null,
+        capacity: capacityRes.ok ? (capacityBody as SwarmCapacity) : null,
+        loading: false,
+        error: failures.length
+          ? `No se pudo consultar parte del swarm: ${failures.join(', ')}`
+          : null,
+      });
+    } catch (e) {
+      setSwarm({
+        verdict: null,
+        capacity: null,
+        loading: false,
+        error: e instanceof Error ? e.message : 'Error consultando el swarm',
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSwarm();
+  }, [loadSwarm]);
+
   const runAllRoadmaps = useCallback(async () => {
     setRunning(true);
     setError(null);
+    setEngineNote(null);
     try {
-      const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', {
+      // Endpoint honesto: autonomous-rust responde 501 con error_code
+      // AUTONOMOUS_EXECUTOR_NOT_IMPLEMENTED (engine archivado en _attic).
+      const res = await authenticatedFetch('/api/v1/autonomous-rust/executor/run-all-roadmaps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? `La ejecución no está disponible (HTTP ${res.status}).`);
+      const body: unknown = await res.json().catch(() => null);
+      if (isNotImplementedError(res.status, body)) {
+        setEngineNote(
+          'Motor de ejecución no disponible: el roadmap executor está archivado (_attic) en el sidecar Rust y el endpoint responde 501 honesto. No hay tareas que ejecutar ni métricas de ejecución que mostrar.'
+        );
+        return;
       }
-      const data = await res.json();
-      setResponse(data);
+      if (!res.ok) {
+        const errBody = body as { error?: string } | null;
+        throw new Error(errBody?.error ?? `La ejecución no está disponible (HTTP ${res.status}).`);
+      }
+      setResponse(body as ExecutorResponse);
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
     } finally {
@@ -155,7 +253,8 @@ export default function SubagentExecutorDashboard() {
               </h1>
             </div>
             <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.875rem' }}>
-              La ejecución autónoma aún no está integrada; este panel no simula tareas.
+              El motor de ejecución de roadmaps está archivado; este panel muestra el estado real
+              del swarm de subagentes.
             </p>
           </div>
           <button
@@ -187,13 +286,222 @@ export default function SubagentExecutorDashboard() {
                 Consultando disponibilidad...
               </>
             ) : (
-              <>Consultar disponibilidad de ejecución</>
+              <>Verificar disponibilidad de ejecución</>
             )}
           </button>
         </div>
       </div>
 
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: '2rem 2.5rem' }}>
+        {/* Motor archivado — estado honesto, no error */}
+        {engineNote && (
+          <div
+            style={{
+              background: 'rgba(245,158,11,0.08)',
+              border: '1px solid rgba(245,158,11,0.3)',
+              borderRadius: '0.75rem',
+              padding: '1rem 1.5rem',
+              marginBottom: '1.5rem',
+              color: '#fcd34d',
+              fontSize: '0.875rem',
+            }}
+          >
+            ⚠️ {engineNote}
+          </div>
+        )}
+
+        {/* Estado real del swarm (:8084) — verdict + capacity */}
+        <div
+          style={{
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '1rem',
+            padding: '1.5rem',
+            marginBottom: '2rem',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1rem',
+            }}
+          >
+            <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#e0e7ff' }}>
+              Estado real del swarm de subagentes
+            </h2>
+            <button
+              onClick={() => void loadSwarm()}
+              disabled={swarm.loading}
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '0.5rem',
+                color: '#94a3b8',
+                cursor: swarm.loading ? 'wait' : 'pointer',
+                fontSize: '0.75rem',
+                padding: '0.35rem 0.75rem',
+              }}
+            >
+              {swarm.loading ? 'Consultando…' : 'Actualizar'}
+            </button>
+          </div>
+
+          {swarm.loading && !swarm.verdict && !swarm.capacity && (
+            <p style={{ color: '#475569', fontSize: '0.85rem', margin: 0 }}>
+              Consultando verdict y capacity del sidecar :8084…
+            </p>
+          )}
+          {swarm.error && (
+            <p style={{ color: '#fca5a5', fontSize: '0.8rem', margin: '0 0 0.75rem' }}>
+              {swarm.error}
+            </p>
+          )}
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '1rem',
+            }}
+          >
+            {/* Verdict */}
+            <div
+              style={{
+                background: swarm.verdict
+                  ? (
+                      VERDICT_COLORS[swarm.verdict.verdict ?? ''] ?? {
+                        bg: 'rgba(148,163,184,0.08)',
+                        border: 'rgba(148,163,184,0.25)',
+                        text: '#cbd5e1',
+                      }
+                    ).bg
+                  : 'rgba(255,255,255,0.03)',
+                border: `1px solid ${
+                  swarm.verdict
+                    ? (
+                        VERDICT_COLORS[swarm.verdict.verdict ?? ''] ?? {
+                          border: 'rgba(148,163,184,0.25)',
+                        }
+                      ).border
+                    : 'rgba(255,255,255,0.08)'
+                }`,
+                borderRadius: '0.75rem',
+                padding: '1rem 1.25rem',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '0.7rem',
+                  color: '#64748b',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                Verdict del sistema (:8084)
+              </div>
+              {swarm.verdict ? (
+                <>
+                  <div
+                    style={{
+                      fontSize: '1.4rem',
+                      fontWeight: 700,
+                      color: (
+                        VERDICT_COLORS[swarm.verdict.verdict ?? ''] ?? {
+                          text: '#cbd5e1',
+                        }
+                      ).text,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {swarm.verdict.verdict ?? 'desconocido'}
+                  </div>
+                  {swarm.verdict.reasons && swarm.verdict.reasons.length > 0 && (
+                    <ul
+                      style={{
+                        margin: '0.5rem 0 0',
+                        paddingLeft: '1.1rem',
+                        color: '#94a3b8',
+                        fontSize: '0.78rem',
+                      }}
+                    >
+                      {swarm.verdict.reasons.slice(0, 4).map((r, i) => (
+                        <li key={i}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {typeof swarm.verdict.pending_approvals === 'number' && (
+                    <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+                      Aprobaciones pendientes: {swarm.verdict.pending_approvals}
+                      {swarm.verdict.power_mode ? ` · power: ${swarm.verdict.power_mode}` : ''}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p style={{ color: '#475569', fontSize: '0.8rem', margin: 0 }}>
+                  {swarm.loading ? 'Consultando…' : 'Sin datos de verdict.'}
+                </p>
+              )}
+            </div>
+
+            {/* Capacity */}
+            <div
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '0.75rem',
+                padding: '1rem 1.25rem',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '0.7rem',
+                  color: '#64748b',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                Capacity del event bus (:8084)
+              </div>
+              {swarm.capacity ? (
+                <>
+                  <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '0.5rem' }}>
+                    <div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#e0e7ff' }}>
+                        {swarm.capacity.agents_registered ?? '—'}
+                      </div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>agentes</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#6ee7b7' }}>
+                        {swarm.capacity.agents_with_data ?? '—'}
+                      </div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>con datos</div>
+                    </div>
+                  </div>
+                  {Array.isArray(swarm.capacity.agents) && swarm.capacity.agents.length > 0 && (
+                    <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b' }}>
+                      Top ejecuciones:{' '}
+                      {[...swarm.capacity.agents]
+                        .sort((a, b) => (b.executions ?? 0) - (a.executions ?? 0))
+                        .slice(0, 3)
+                        .map((a) => `${a.name ?? a.agent ?? '?'} (${a.executions ?? 0})`)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p style={{ color: '#475569', fontSize: '0.8rem', margin: 0 }}>
+                  {swarm.loading ? 'Consultando…' : 'Sin datos de capacity.'}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Error */}
         {error && (
           <div
@@ -313,14 +621,17 @@ export default function SubagentExecutorDashboard() {
               borderRadius: '1rem',
             }}
           >
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🚀</div>
+            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🗄️</div>
             <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem', color: '#94a3b8' }}>
-              Presiona <strong style={{ color: '#a5b4fc' }}>Ejecutar Todos los Roadmaps</strong>{' '}
-              para comenzar
+              El motor de ejecución de roadmaps está{' '}
+              <strong style={{ color: '#fcd34d' }}>archivado</strong> (engine en{' '}
+              <code>_attic/</code> del sidecar Rust — responde 501 honesto).
             </p>
             <p style={{ fontSize: '0.875rem' }}>
-              Los 3 roadmaps (Blockchain L1, CO2 & ESG, Digital Ecosystem) se ejecutarán en paralelo
-              con sandbox git y auto-commit de cada mutación exitosa.
+              No hay tareas ni métricas de ejecución que mostrar. El estado real del swarm (verdict,
+              capacity) está arriba; usa{' '}
+              <strong style={{ color: '#a5b4fc' }}>Verificar disponibilidad</strong> para confirmar
+              el 501.
             </p>
           </div>
         )}
@@ -345,10 +656,10 @@ export default function SubagentExecutorDashboard() {
               ⚙️
             </div>
             <p style={{ color: '#a5b4fc', fontSize: '1rem', fontWeight: 600 }}>
-              Ejecutando 3 roadmaps en paralelo...
+              Verificando disponibilidad del motor…
             </p>
             <p style={{ color: '#475569', fontSize: '0.875rem' }}>
-              TaskRouter → CodeMutator → GitSandbox → FeedbackCollector
+              POST /api/v1/autonomous-rust/executor/run-all-roadmaps
             </p>
           </div>
         )}

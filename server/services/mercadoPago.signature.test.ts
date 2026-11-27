@@ -1,6 +1,10 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { verifyWebhookSignature } from './mercadoPago/webhooks.js';
+
+// NOTE: vitest.setup.ts globally mocks './services/mercadoPago' — use
+// importActual to reach the real verifyWebhookSignature implementation.
+const { verifyWebhookSignature } =
+  await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
 
 describe('Mercado Pago webhook signature', () => {
   it('accepts the provider signing manifest and rejects a changed request id', () => {

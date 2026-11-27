@@ -162,7 +162,7 @@ export function FAQ() {
                         ))}
                         {i === 0 && (
                           <Link
-                            href="/api/download/agent/windows"
+                            href="/api/v1/downloads/windows/exe"
                             className="inline-block mt-3 text-[#1A5F1A] font-medium hover:underline"
                           >
                             Descargar para Windows →

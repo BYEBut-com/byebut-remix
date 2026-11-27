@@ -50,9 +50,13 @@ impl LearningState {
         thresholds.insert("cost_threshold_usd".to_string(), 5000.0);
         thresholds.insert("latency_budget_ms".to_string(), 1500.0);
 
+        // Rebuild desde la battery canónica: domain_metrics y el tail de
+        // feedback_history sobreviven restarts (antes eran 100% volátiles).
+        let (domain_metrics, feedback_history) = load_feedback_state_from_battery();
+
         Self {
-            domain_metrics: HashMap::new(),
-            feedback_history: VecDeque::new(),
+            domain_metrics,
+            feedback_history,
             thresholds,
         }
     }
@@ -2351,9 +2355,14 @@ async fn register_feedback(
             "prediction_id": prediction_id,
             "domain": domain,
         });
-        if let Err(e) = rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
-            tracing::warn!("[Feedback] battery record failed: {}", e);
-        }
+        // Battery I/O fuera del request path: el dedup lee el .jsonl entero —
+        // síncrono esto agregaba 5-6s al feedback. Best-effort: el outcome ya
+        // quedó registrado en el learning engine antes de llegar acá.
+        tokio::task::spawn_blocking(move || {
+            if let Err(e) = rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
+                tracing::warn!("[Feedback] battery record failed: {}", e);
+            }
+        });
     }
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -2575,55 +2584,214 @@ async fn get_recommendations(
 
 #[derive(Debug, Deserialize)]
 pub struct DashboardStateRequest {
-    pub preferences: serde_json::Value,
-    pub patterns: serde_json::Value,
+    #[serde(default)]
+    pub preferences: Value,
+    #[serde(default)]
+    pub patterns: Value,
     pub last_sync: Option<String>,
-    pub version: i32,
+    #[serde(default)]
+    pub version: Option<i32>,
+}
+
+// ============================================================================
+// Dashboard state — persistencia real (append-only JSONL)
+// ============================================================================
+// Antes save/load/sync eran teatro: save no escribía nada y load devolvía
+// defaults inventados. Ahora cada save/sync appenda un snapshot completo a
+// `data/dashboard_state.jsonl` (una línea por estado) y load devuelve el
+// último snapshot real. Sin identidad de usuario en el contrato actual:
+// es UN estado compartido del dashboard interno (Innovation Hub).
+
+/// Path del JSONL de snapshots de dashboard state.
+/// Override con BYEBUT_DASHBOARD_STATE_PATH; default ./data/dashboard_state.jsonl.
+fn dashboard_state_path() -> std::path::PathBuf {
+    std::env::var("BYEBUT_DASHBOARD_STATE_PATH")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("./data/dashboard_state.jsonl"))
+}
+
+/// Compactación: si el archivo supera MAX líneas se reescribe conservando
+/// las últimas KEEP (solo interesa el último estado + algo de historia).
+const DASHBOARD_STATE_MAX_LINES: usize = 2_000;
+const DASHBOARD_STATE_KEEP_LINES: usize = 200;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct DashboardSnapshot {
+    version: i64,
+    preferences: Value,
+    patterns: Value,
+    last_sync: Option<String>,
+    saved_at: String,
+}
+
+fn object_or_empty(v: &Value) -> Value {
+    match v {
+        Value::Object(_) => v.clone(),
+        _ => serde_json::json!({}),
+    }
+}
+
+/// Último snapshot persistido (o None si nunca se guardó nada).
+fn load_latest_dashboard_snapshot() -> Option<DashboardSnapshot> {
+    let path = dashboard_state_path();
+    let content = std::fs::read_to_string(&path).ok()?;
+    for line in content.lines().rev() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Ok(snap) = serde_json::from_str::<DashboardSnapshot>(line) {
+            return Some(snap);
+        }
+    }
+    None
+}
+
+/// Append de un snapshot + compactación best-effort.
+fn append_dashboard_snapshot(snap: &DashboardSnapshot) -> Result<(), String> {
+    let path = dashboard_state_path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("mkdir {}: {}", parent.display(), e))?;
+    }
+
+    // Compactar antes de append si el archivo creció demasiado.
+    if let Ok(content) = std::fs::read_to_string(&path) {
+        let lines: Vec<&str> = content
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .collect();
+        if lines.len() > DASHBOARD_STATE_MAX_LINES {
+            let keep = &lines[lines.len() - DASHBOARD_STATE_KEEP_LINES..];
+            let mut out = String::new();
+            for l in keep {
+                out.push_str(l);
+                out.push('\n');
+            }
+            let _ = std::fs::write(&path, out);
+        }
+    }
+
+    let line = serde_json::to_string(snap).map_err(|e| e.to_string())?;
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(&path)
+        .map_err(|e| format!("open {}: {}", path.display(), e))?;
+    writeln!(f, "{line}").map_err(|e| format!("write {}: {}", path.display(), e))?;
+    Ok(())
+}
+
+/// Merge shallow por sección: las keys del request pisan las persistidas.
+fn merge_object(base: &Value, overlay: &Value) -> Value {
+    let mut out = object_or_empty(base);
+    if let (Some(dst), Some(src)) = (out.as_object_mut(), overlay.as_object()) {
+        for (k, v) in src {
+            dst.insert(k.clone(), v.clone());
+        }
+    }
+    out
+}
+
+fn snapshot_to_state(snap: Option<&DashboardSnapshot>) -> Value {
+    match snap {
+        Some(s) => serde_json::json!({
+            "preferences": s.preferences,
+            "patterns": s.patterns,
+            "last_sync": s.last_sync,
+            "version": s.version,
+            "persisted": true,
+        }),
+        // Estado vacío honesto: nunca se guardó nada todavía.
+        None => serde_json::json!({
+            "preferences": {},
+            "patterns": {},
+            "last_sync": null,
+            "version": 0,
+            "persisted": false,
+        }),
+    }
 }
 
 async fn save_dashboard_state(
     req: web::Json<DashboardStateRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    // In production, this would persist to a database
-    HttpResponse::Ok().json(serde_json::json!({
-        "status": "saved",
-        "version": req.version + 1,
-        "last_sync": Utc::now().to_rfc3339(),
-    }))
+    let stored = load_latest_dashboard_snapshot();
+    let version = req
+        .version
+        .map(|v| v as i64)
+        .unwrap_or_else(|| stored.as_ref().map(|s| s.version + 1).unwrap_or(1));
+    let snap = DashboardSnapshot {
+        version,
+        preferences: object_or_empty(&req.preferences),
+        patterns: object_or_empty(&req.patterns),
+        last_sync: req.last_sync.clone().or_else(|| Some(Utc::now().to_rfc3339())),
+        saved_at: Utc::now().to_rfc3339(),
+    };
+    match append_dashboard_snapshot(&snap) {
+        Ok(()) => HttpResponse::Ok().json(snapshot_to_state(Some(&snap))),
+        Err(e) => {
+            tracing::warn!("[DashboardState] persist failed: {}", e);
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "dashboard_state_persist_failed",
+                "message": e,
+                "persisted": false,
+            }))
+        }
+    }
 }
 
 async fn load_dashboard_state(_state: web::Data<Arc<PredictionState>>) -> impl Responder {
-    // In production, this would load from a database
-    HttpResponse::Ok().json(serde_json::json!({
-        "preferences": {
-            "default_engine": "diana",
-            "auto_run_chains": false,
-            "show_recommendations": true,
-            "compact_mode": false,
-            "theme": "auto",
-        },
-        "patterns": {
-            "most_used_engine": "diana",
-            "peak_usage_hours": vec![9, 10, 14, 15, 16],
-            "frequent_commands": vec!["engine-diana", "nav-dashboard"],
-        },
-        "last_sync": Utc::now().to_rfc3339(),
-        "version": 1,
-    }))
+    HttpResponse::Ok().json(snapshot_to_state(
+        load_latest_dashboard_snapshot().as_ref(),
+    ))
 }
 
 async fn sync_dashboard_state(
     req: web::Json<DashboardStateRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    // In production, this would merge with server state
-    HttpResponse::Ok().json(serde_json::json!({
-        "status": "synced",
-        "version": req.version + 1,
-        "last_sync": Utc::now().to_rfc3339(),
-        "merged": true,
-    }))
+    // Merge real: el estado persistido es la base; el request pisa las
+    // keys que trae (preferences/patterns hacen merge shallow por sección).
+    let stored = load_latest_dashboard_snapshot();
+    let snap = DashboardSnapshot {
+        version: stored
+            .as_ref()
+            .map(|s| s.version + 1)
+            .unwrap_or(1)
+            .max(req.version.map(|v| v as i64 + 1).unwrap_or(0)),
+        preferences: merge_object(
+            &stored
+                .as_ref()
+                .map(|s| s.preferences.clone())
+                .unwrap_or_else(|| serde_json::json!({})),
+            &req.preferences,
+        ),
+        patterns: merge_object(
+            &stored
+                .as_ref()
+                .map(|s| s.patterns.clone())
+                .unwrap_or_else(|| serde_json::json!({})),
+            &req.patterns,
+        ),
+        last_sync: Some(Utc::now().to_rfc3339()),
+        saved_at: Utc::now().to_rfc3339(),
+    };
+    match append_dashboard_snapshot(&snap) {
+        Ok(()) => HttpResponse::Ok().json(snapshot_to_state(Some(&snap))),
+        Err(e) => {
+            tracing::warn!("[DashboardState] sync persist failed: {}", e);
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "dashboard_state_persist_failed",
+                "message": e,
+                "persisted": false,
+            }))
+        }
+    }
 }
 
 // ============================================================================
@@ -3834,6 +4002,178 @@ fn agent_perf_key(agent_name: &str, task_type: &str) -> String {
         agent_name.to_ascii_lowercase(),
         task_type.to_ascii_lowercase()
     )
+}
+
+// ============================================================================
+// Rebuild de learning state desde la battery canónica
+// ============================================================================
+
+/// Path del JSONL canónico de feedback de predicciones
+/// (`self_generated/prediction_feedback.jsonl` dentro del canonical root).
+/// Override con BYEBUT_PREDICTION_FEEDBACK_PATH (tests / deployments).
+fn prediction_feedback_path() -> std::path::PathBuf {
+    std::env::var("BYEBUT_PREDICTION_FEEDBACK_PATH")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            rust_shared_modules::learning::canonical_root()
+                .join("self_generated")
+                .join("prediction_feedback.jsonl")
+        })
+}
+
+/// Reconstruye `domain_metrics` + tail de `feedback_history` desde la
+/// battery `prediction_feedback.jsonl` al boot.
+///
+/// Formato real de cada línea (escrito por BatteryRecorder en
+/// `register_feedback`):
+///   domain:            "prediction:feedback:<domain real>"
+///   metadata.domain:   <domain real>
+///   metadata.prediction_id / metadata.dedup_key
+///   metadata.recorded_at: RFC3339
+///   expected_output.predicted.{impact,cost,time_hours}
+///   expected_output.actual.{impact,cost,time_hours}
+///   expected_output.was_successful / confidence_pct
+///   expected_output.feedback_accuracy: f64 | null
+///     (null = compute_accuracy devolvió None → no observable, igual que
+///     register_feedback: el record existe pero NO cuenta para métricas)
+///
+/// Dedup: el writer ya deduplica por prediction_id (primer outcome gana);
+/// si el archivo tiene duplicados (records viejos pre-dedup) se conserva
+/// el primero. Keys vacías no deduplican (no identifican nada).
+///
+/// Cache OnceLock: el archivo supera las 100k líneas — se parsea UNA vez
+/// por proceso (snapshot al boot, mismo criterio que load_agent_perf).
+fn load_feedback_state_from_battery() -> (HashMap<String, DomainMetrics>, VecDeque<FeedbackRecord>) {
+    const FEEDBACK_HISTORY_TAIL: usize = 100;
+
+    static CACHE: std::sync::OnceLock<(
+        HashMap<String, DomainMetrics>,
+        VecDeque<FeedbackRecord>,
+    )> = std::sync::OnceLock::new();
+
+    CACHE
+        .get_or_init(|| {
+            let mut metrics: HashMap<String, DomainMetrics> = HashMap::new();
+            let mut history: VecDeque<FeedbackRecord> = VecDeque::new();
+            let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+            let path = prediction_feedback_path();
+            let Ok(content) = std::fs::read_to_string(&path) else {
+                return (metrics, history);
+            };
+
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                    continue;
+                };
+                // Solo records del flywheel de feedback.
+                let is_feedback = v
+                    .pointer("/metadata/type")
+                    .and_then(|t| t.as_str())
+                    .map(|t| t == "prediction_feedback")
+                    .unwrap_or(false)
+                    || v
+                        .get("domain")
+                        .and_then(|d| d.as_str())
+                        .map(|d| d.starts_with("prediction:feedback:"))
+                        .unwrap_or(false);
+                if !is_feedback {
+                    continue;
+                }
+
+                let meta = &v["metadata"];
+                let domain = meta["domain"]
+                    .as_str()
+                    .map(String::from)
+                    .or_else(|| {
+                        v.get("domain")
+                            .and_then(|d| d.as_str())
+                            .and_then(|d| d.strip_prefix("prediction:feedback:"))
+                            .map(String::from)
+                    })
+                    .filter(|d| !d.is_empty())
+                    .unwrap_or_else(|| "global".to_string());
+
+                // Dedup por prediction_id/dedup_key (primer outcome gana).
+                let dedup_key = meta["dedup_key"]
+                    .as_str()
+                    .or_else(|| meta["prediction_id"].as_str())
+                    .unwrap_or("");
+                if !dedup_key.is_empty() && !seen_keys.insert(dedup_key.to_string()) {
+                    continue;
+                }
+
+                let out = &v["expected_output"];
+                let num = |obj: &Value, key: &str| -> Option<f64> {
+                    obj.get(key).and_then(|x| x.as_f64())
+                };
+                let predicted = &out["predicted"];
+                let actual = &out["actual"];
+
+                let record = FeedbackRecord {
+                    prediction_id: meta["prediction_id"]
+                        .as_str()
+                        .map(String::from)
+                        .or_else(|| {
+                            (!dedup_key.is_empty()).then(|| dedup_key.to_string())
+                        }),
+                    domain: Some(domain.clone()),
+                    predicted_impact: num(predicted, "impact"),
+                    actual_impact: num(actual, "impact"),
+                    predicted_cost: num(predicted, "cost"),
+                    actual_cost: num(actual, "cost"),
+                    predicted_time_hours: num(predicted, "time_hours"),
+                    actual_time_hours: num(actual, "time_hours"),
+                    confidence_pct: num(out, "confidence_pct"),
+                    was_successful: out
+                        .get("was_successful")
+                        .and_then(|b| b.as_bool()),
+                    context: None,
+                    captured_at: meta["recorded_at"]
+                        .as_str()
+                        .unwrap_or("")
+                        .to_string(),
+                };
+
+                // Misma regla que register_feedback: solo cuentan para
+                // domain_metrics los records con accuracy observable.
+                if let Some(accuracy) = num(out, "feedback_accuracy") {
+                    let m = metrics.entry(domain.clone()).or_insert_with(DomainMetrics::default);
+                    m.samples += 1;
+                    m.avg_accuracy = if m.samples == 1 {
+                        accuracy
+                    } else {
+                        ((m.avg_accuracy * (m.samples as f64 - 1.0)) + accuracy)
+                            / m.samples as f64
+                    };
+                    m.avg_error = 1.0 - m.avg_accuracy;
+                    if record.captured_at > m.last_updated {
+                        m.last_updated = record.captured_at.clone();
+                    }
+                }
+
+                history.push_back(record);
+                if history.len() > FEEDBACK_HISTORY_TAIL {
+                    history.pop_front();
+                }
+            }
+
+            if !metrics.is_empty() {
+                info!(
+                    "[Predictions] Rebuilt learning state from battery: {} domains, {} feedback records",
+                    metrics.len(),
+                    content.lines().count()
+                );
+            }
+            (metrics, history)
+        })
+        .clone()
 }
 
 /// POST /api/v1/predictions/agent-performance

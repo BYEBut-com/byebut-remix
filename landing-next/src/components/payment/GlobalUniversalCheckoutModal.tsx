@@ -303,47 +303,45 @@ export default function GlobalUniversalCheckoutModal({
             })}
           </div>
 
-          {/* Payment Method Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-[#0D1117] rounded-2xl border border-slate-800 mb-6">
-            <button
-              type="button"
-              onClick={() => setActiveTab('mercadopago')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'mercadopago'
-                  ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <CreditCard className="w-4 h-4 text-sky-300" />
-              <span>Mercado Pago</span>
-            </button>
+          {/* Payment Method Tabs — Enterprise es contrato custom, no checkout self-service */}
+          {selectedPlan !== 'enterprise' && (
+            <div className="flex items-center gap-1.5 p-1 bg-[#0D1117] rounded-2xl border border-slate-800 mb-6">
+              <button
+                type="button"
+                onClick={() => setActiveTab('mercadopago')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  activeTab === 'mercadopago'
+                    ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <CreditCard className="w-4 h-4 text-sky-300" />
+                <span>Mercado Pago</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('pix')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'pix'
-                  ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Zap className="w-4 h-4" />
-              <span>Pix</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('pix')}
+                disabled
+                title="Pago con Pix todavía no está disponible"
+                className="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-not-allowed opacity-50"
+              >
+                <Zap className="w-4 h-4" />
+                <span>Pix · Próximamente</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('solana')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'solana'
-                  ? 'bg-gradient-to-r from-purple-600 to-amber-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Coins className="w-4 h-4 text-amber-300" />
-              <span>Solana Pay</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('solana')}
+                disabled
+                title="Solana Pay todavía no está disponible"
+                className="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-not-allowed opacity-50"
+              >
+                <Coins className="w-4 h-4 text-amber-300" />
+                <span>Solana Pay · Próximamente</span>
+              </button>
+            </div>
+          )}
 
           {/* Error banner if payment attempt failed */}
           {errorMessage && (
@@ -354,8 +352,55 @@ export default function GlobalUniversalCheckoutModal({
 
           {/* TAB CONTENT */}
           <div className="p-5 rounded-2xl bg-[#0D1117] border border-slate-800">
+            {/* ENTERPRISE — sin checkout self-service: va a contacto comercial */}
+            {selectedPlan === 'enterprise' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-xs text-slate-300">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Sparkles className="w-4 h-4 text-emerald-400" />
+                    Plan Enterprise — contrato a medida:
+                  </span>
+                  <span className="text-base font-black text-white font-mono">
+                    desde ${currentPlan.priceUSD} USD
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Enterprise incluye flotas de dispositivos, reportes ESG certificados, SSO y
+                  onboarding dedicado. El precio final depende de la cantidad de dispositivos y el
+                  alcance del contrato — un especialista arma la propuesta.
+                </p>
+
+                <div className="grid grid-cols-1 gap-2 text-[11px] text-slate-300 py-2 border-y border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Certificados ESG con prueba Merkle on-chain</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>SSO empresarial y roles por organización</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Soporte prioritario y SLA dedicado</span>
+                  </div>
+                </div>
+
+                <a
+                  href={`/contact?type=enterprise&plan=${currentPlan.id}`}
+                  className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center justify-center gap-2"
+                >
+                  Hablar con un especialista
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+                <p className="text-[10px] text-slate-500 text-center">
+                  Te respondemos en menos de 24 horas hábiles con una propuesta a medida.
+                </p>
+              </div>
+            )}
+
             {/* 0. MERCADO PAGO LATAM */}
-            {activeTab === 'mercadopago' && (
+            {selectedPlan !== 'enterprise' && activeTab === 'mercadopago' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-slate-300">
                   <span className="flex items-center gap-1.5 font-medium">
@@ -406,7 +451,7 @@ export default function GlobalUniversalCheckoutModal({
             )}
 
             {/* 2. PIX BRASIL / LATAM */}
-            {activeTab === 'pix' && (
+            {selectedPlan !== 'enterprise' && activeTab === 'pix' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-slate-300">
                   <span>Monto en Reales (Pix Brasil):</span>
@@ -458,7 +503,7 @@ export default function GlobalUniversalCheckoutModal({
             )}
 
             {/* 3. SOLANA PAY */}
-            {activeTab === 'solana' && (
+            {selectedPlan !== 'enterprise' && activeTab === 'solana' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-slate-300">
                   <span className="flex items-center gap-1.5">

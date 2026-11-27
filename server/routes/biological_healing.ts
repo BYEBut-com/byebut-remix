@@ -17,6 +17,11 @@ import {
 import { logger } from '../services/logger.js';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 import { requireAuth } from '../middleware/auth.js';
+import { RUST_SIDECAR_URL_CLEAN } from '../config/sidecar.js';
+
+// Base del monolito Rust (:8080 por default, override por env) — antes
+// estaba hardcodeado localhost:8080 en cada fetch.
+const SIDECAR = RUST_SIDECAR_URL_CLEAN;
 
 // Rate limiter Map for policy execution (TODO: replace with Redis on 2027-01-01)
 const policyExecutionRateLimiter = new Map<string, { count: number; resetTime: number }>();
@@ -173,7 +178,7 @@ async function proxyToRust<T>(
 // GET /api/v1/biological/mitochondrial/health
 router.get('/mitochondrial/health', async (req: Request, res: Response) => {
   try {
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/health', {
       method: 'GET',
     });
 
@@ -217,7 +222,7 @@ router.get('/status', async (req: Request, res: Response) => {
 
   // Call the same handler as /mitochondrial/health
   try {
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/health', {
       method: 'GET',
     });
 
@@ -257,7 +262,7 @@ router.get(['/health', '/health/:deviceId'], async (req: Request, res: Response)
     user_id: (req as any).user?.id || 'anonymous',
   });
   try {
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/health', {
       method: 'GET',
     });
     const data = await response.json();
@@ -282,7 +287,7 @@ router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => 
   try {
     const body = CheckpointSchema.parse(req.body);
 
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/checkpoint', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/checkpoint', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -312,7 +317,7 @@ router.post(
     try {
       const body = ManualApoptosisSchema.parse(req.body);
 
-      const response = await fetch('http://localhost:8080/api/biological/mitochondrial/apoptosis', {
+      const response = await fetch(SIDECAR + '/api/biological/mitochondrial/apoptosis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -391,7 +396,7 @@ router.post('/apoptosis', apoptosisRateLimiter, async (req: Request, res: Respon
   try {
     const body = ManualApoptosisSchema.parse(req.body);
 
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/apoptosis', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/apoptosis', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -454,7 +459,7 @@ router.post('/apoptosis', apoptosisRateLimiter, async (req: Request, res: Respon
 // GET /api/v1/biological/octopus/status
 router.get('/octopus/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch('http://localhost:8080/api/biological/octopus/status', {
+    const response = await fetch(SIDECAR + '/api/biological/octopus/status', {
       method: 'GET',
     });
     const data = await response.json();
@@ -469,7 +474,7 @@ router.get('/octopus/status', async (req: Request, res: Response) => {
 router.post('/octopus/distribute', async (req: Request, res: Response) => {
   try {
     const body = OctopusDistributeSchema.parse(req.body);
-    const response = await fetch('http://localhost:8080/api/biological/octopus/distribute', {
+    const response = await fetch(SIDECAR + '/api/biological/octopus/distribute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -490,7 +495,7 @@ router.post('/octopus/distribute', async (req: Request, res: Response) => {
 // GET /api/v1/biological/shark/status
 router.get('/shark/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch('http://localhost:8080/api/biological/shark/status', {
+    const response = await fetch(SIDECAR + '/api/biological/shark/status', {
       method: 'GET',
     });
     const data = await response.json();
@@ -508,7 +513,7 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
 
   try {
     const body = SharkScanSchema.parse(req.body);
-    const response = await fetch('http://localhost:8080/api/biological/shark/scan', {
+    const response = await fetch(SIDECAR + '/api/biological/shark/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -551,7 +556,7 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
 // GET /api/v1/biological/immune/status
 router.get('/immune/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch('http://localhost:8080/api/biological/immune/status', {
+    const response = await fetch(SIDECAR + '/api/biological/immune/status', {
       method: 'GET',
     });
     const data = await response.json();
@@ -626,7 +631,7 @@ router.get('/metrics', async (req: Request, res: Response) => {
 
   try {
     // Get mitochondrial health as basic metrics
-    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+    const response = await fetch(SIDECAR + '/api/biological/mitochondrial/health', {
       method: 'GET',
     });
 
@@ -931,6 +936,58 @@ router.post(
         return res.status(400).json({ error: 'validation_error', issues: error.issues });
       }
       logger.error('Create policy error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+
+    return;
+  }
+);
+
+/**
+ * DELETE /api/v1/biological/policies/:policy_id
+ * Delete a recovery policy (scoped to the caller's tenant/org).
+ * Consumido por PoliciesPanel.tsx (IDE Biological Healing).
+ */
+router.delete(
+  '/policies/:policy_id',
+  checkFeatureFlag('ENABLE_AUTO_RECOVERY'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const tenantId = (req as any).tenantId;
+    const ipAddress = req.ip || 'unknown';
+    const { policy_id } = req.params;
+
+    try {
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
+
+      const result = await db.query(
+        `DELETE FROM recovery_policies
+         WHERE id = $1 AND organization_id = $2
+         RETURNING id`,
+        [policy_id, tenantId]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: 'policy_not_found' });
+      }
+
+      logBiologicalAction({
+        userId,
+        action: 'policy_deleted',
+        component: 'system',
+        details: { policy_id },
+        status: 'success',
+        ipAddress,
+      });
+
+      logger.info('Policy deleted', { user_id: userId, policy_id });
+      res.json({ success: true, deleted: true, policy_id });
+    } catch (error) {
+      logger.error('Delete policy error', error, { user_id: userId });
       res.status(503).json({ error: 'Service unavailable' });
     }
 

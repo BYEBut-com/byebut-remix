@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Bot,
   Play,
@@ -28,7 +28,6 @@ import {
   MarketDefinition,
   BusinessModelDefinition,
 } from '@/lib/app-generator-taxonomy';
-import { authenticatedFetch } from '@/lib/api';
 
 export default function DisruptiveAppGenerator() {
   // Wizard state
@@ -112,12 +111,17 @@ export default function DisruptiveAppGenerator() {
     };
   }, [selectedIndustry, selectedMarkets]);
 
-  // Handle Simulation & Backend Synthesis
-  const handleStartSimulation = async () => {
+  // Handle Simulation (client-side only)
+  // NOTA: no existe backend para síntesis cross-industry. El generador real
+  // (POST /api/v1/generator/create-app, ver server/routes/generator.ts) exige
+  // template 'wellness' | 'parental' | 'co2' | 'biomimesis' + app_name +
+  // description, y genera una app de esas verticales — no aplica a las 40
+  // industrias de este wizard. Por eso esto es una simulación local honesta:
+  // no se llama a ningún endpoint ni se fabrica un resultado de backend.
+  const handleStartSimulation = () => {
     setIsSimulating(true);
     setSimulationProgress(0);
 
-    // Call API in parallel with progress animation
     const progressInterval = setInterval(() => {
       setSimulationProgress((prev) => {
         if (prev >= 90) return prev;
@@ -125,56 +129,24 @@ export default function DisruptiveAppGenerator() {
       });
     }, 100);
 
-    try {
-      const response = await fetch('/api/v1/generator', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: appName || `${selectedIndustry.name} Nexus`,
-          industry: selectedIndustry.name,
-          markets: selectedMarkets,
-          businessType: selectedBusinessType.name,
-          quantumReality: quantumReality,
-          stack: selectedIndustry.techStackTags,
-        }),
-      });
-
-      const data = await response.json();
+    setTimeout(() => {
       clearInterval(progressInterval);
       setSimulationProgress(100);
 
       setTimeout(() => {
         setIsSimulating(false);
-        if (data.success && data.app) {
-          setGenerationManifest(data.app);
-        } else {
-          setGenerationManifest({
-            id: `app_${Date.now()}`,
-            name: appName || `${selectedIndustry.name} Nexus`,
-            industry: selectedIndustry.name,
-            markets: selectedMarkets,
-            businessType: selectedBusinessType.name,
-            stack: selectedIndustry.techStackTags,
-            quantumState: quantumReality,
-            ready: true,
-          });
-        }
+        setGenerationManifest({
+          id: `sim_${Date.now()}`,
+          simulated: true,
+          name: appName || `${selectedIndustry.name} Nexus`,
+          industry: selectedIndustry.name,
+          markets: selectedMarkets,
+          businessType: selectedBusinessType.name,
+          stack: selectedIndustry.techStackTags,
+          quantumState: quantumReality,
+        });
       }, 300);
-    } catch (err) {
-      clearInterval(progressInterval);
-      setSimulationProgress(100);
-      setIsSimulating(false);
-      setGenerationManifest({
-        id: `app_${Date.now()}`,
-        name: appName || `${selectedIndustry.name} Nexus`,
-        industry: selectedIndustry.name,
-        markets: selectedMarkets,
-        businessType: selectedBusinessType.name,
-        stack: selectedIndustry.techStackTags,
-        quantumState: quantumReality,
-        ready: true,
-      });
-    }
+    }, 900);
   };
 
   return (
@@ -588,9 +560,8 @@ export default function DisruptiveAppGenerator() {
                   ¿Listo para instanciar tu aplicación?
                 </h3>
                 <p className="text-sm text-slate-400 max-w-lg mx-auto">
-                  La síntesis orquestará DIANA (análisis de deuda), SPARK (generación), OMNI-TEST
-                  (verificación) y el Sidecar de predicción para compilar una arquitectura
-                  production-ready.
+                  Vista previa de la arquitectura para tu solución. La generación real de
+                  aplicaciones está disponible en el generador por plantillas del IDE Dashboard.
                 </p>
 
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-left max-w-md mx-auto space-y-2 text-xs">
@@ -616,7 +587,7 @@ export default function DisruptiveAppGenerator() {
                   onClick={handleStartSimulation}
                   className="px-8 py-3.5 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 rounded-full font-bold text-white shadow-lg hover:shadow-purple-500/40 transition-all hover:scale-105"
                 >
-                  Generar y Compilar con Motores de Innovación
+                  Simular Síntesis de Arquitectura
                 </button>
               </div>
             )}
@@ -628,7 +599,7 @@ export default function DisruptiveAppGenerator() {
                   Sintetizando Arquitectura Cuántica...
                 </h4>
                 <p className="text-xs text-slate-400">
-                  Ejecutando orquestador autónomo ({simulationProgress}%)
+                  Simulación local de la síntesis ({simulationProgress}%)
                 </p>
                 <div className="w-full max-w-md mx-auto bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
                   <div
@@ -647,13 +618,19 @@ export default function DisruptiveAppGenerator() {
                     className="p-1 rounded-full bg-emerald-500/20 border border-emerald-500/40"
                   />
                   <h4 className="text-lg font-bold text-white">
-                    ¡Aplicación Sintetizada con Éxito!
+                    Simulación completada (vista previa)
                   </h4>
+                </div>
+
+                <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30 text-xs text-amber-300">
+                  Esto es una simulación local: no se generó código real ni se llamó a ningún
+                  backend. Para generar una aplicación real usá el generador por plantillas del IDE
+                  Dashboard (wellness / parental / co2 / biomimesis).
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
-                    <span className="text-slate-500">ID de Aplicación</span>
+                    <span className="text-slate-500">ID de simulación</span>
                     <div className="font-mono text-white mt-1">{generationManifest.id}</div>
                   </div>
                   <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">

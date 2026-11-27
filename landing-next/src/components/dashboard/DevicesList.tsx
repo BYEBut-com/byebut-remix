@@ -154,7 +154,7 @@ export default function DevicesListClient({ userId }: { userId: string }) {
             >
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-200">
                 <Link
-                  href={`/dashboard/devices/${device.device_id}`}
+                  href={`/admin/internal/devices/${device.device_id}`}
                   className="text-emerald-400 hover:text-emerald-300 hover:underline"
                 >
                   {device.name || device.device_id.substring(0, 8)}

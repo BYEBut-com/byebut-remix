@@ -17,6 +17,7 @@ import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton'
 import { useDashboardData } from '@/hooks/dashboard/useDashboardData';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 interface HealthcareMetrics {
   patientWellbeing: {
@@ -149,6 +150,8 @@ export default function HealthcareDashboard() {
       )}
 
       <VerticalSpecificsPanel vertical="healthcare" />
+
+      <DashboardAvatar vertical="healthcare" />
     </div>
   );
 }

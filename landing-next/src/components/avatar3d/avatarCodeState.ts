@@ -12,6 +12,7 @@
  */
 
 import { authenticatedFetch } from '@/lib/api';
+import type { AvatarAutonomy } from './avatarAutonomy';
 
 export type CodeAvatarAgent = string | { name?: string; status?: string };
 
@@ -439,10 +440,14 @@ export interface AutoExecResult {
   text?: string;
 }
 
-export async function runAutoPlanStep(): Promise<AutoExecResult> {
+export async function runAutoPlanStep(
+  autonomy: AvatarAutonomy = 'autopilot'
+): Promise<AutoExecResult> {
   try {
     const res = await fetch('/api/v1/avatar/auto-execute', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autonomy }),
       cache: 'no-store',
     });
     if (!res.ok) return { spoke: false };

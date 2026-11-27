@@ -49,6 +49,21 @@ interface ConsoleAlert {
   details?: string[];
 }
 
+// El backend envuelve todo en { success, data } — desenvolver antes de usar.
+// Tolera también shapes anidados ({ data: { data: {...} } }) por las dudas.
+function unwrap<T>(payload: unknown): T {
+  let v = payload as Record<string, unknown> | null;
+  while (
+    v &&
+    typeof v === 'object' &&
+    'data' in v &&
+    (v as { success?: boolean }).success !== false
+  ) {
+    v = (v as { data: unknown }).data as Record<string, unknown> | null;
+  }
+  return v as T;
+}
+
 export default function AutomationDashboard() {
   const [metrics, setMetrics] = useState<AutomationMetrics | null>(null);
   const [thresholds, setThresholds] = useState<CurrentThresholds | null>(null);
@@ -63,7 +78,7 @@ export default function AutomationDashboard() {
     try {
       const response = await fetch('/api/v1/automation/metrics');
       const data = await response.json();
-      setMetrics(data);
+      setMetrics(unwrap<AutomationMetrics>(data));
     } catch (error) {
       console.error('Failed to fetch metrics:', error);
     }
@@ -73,7 +88,7 @@ export default function AutomationDashboard() {
     try {
       const response = await fetch('/api/v1/automation/thresholds');
       const data = await response.json();
-      setThresholds(data);
+      setThresholds(unwrap<CurrentThresholds>(data));
     } catch (error) {
       console.error('Failed to fetch thresholds:', error);
     }
@@ -83,7 +98,8 @@ export default function AutomationDashboard() {
     try {
       const response = await fetch('/api/v1/automation/alerts');
       const data = await response.json();
-      setAlerts(data || []);
+      const unwrapped = unwrap<ConsoleAlert[] | { alerts?: ConsoleAlert[] }>(data);
+      setAlerts(Array.isArray(unwrapped) ? unwrapped : (unwrapped?.alerts ?? []));
     } catch (error) {
       console.error('Failed to fetch alerts:', error);
     }
@@ -98,7 +114,7 @@ export default function AutomationDashboard() {
         body: JSON.stringify({}),
       });
       const data = await response.json();
-      setOptimizationResult(data);
+      setOptimizationResult(unwrap<ThresholdOptimizationResult>(data));
       await fetchThresholds();
     } catch (error) {
       console.error('Failed to optimize thresholds:', error);

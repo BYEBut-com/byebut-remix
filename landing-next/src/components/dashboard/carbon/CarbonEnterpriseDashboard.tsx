@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Leaf,
   Award,
@@ -16,6 +16,7 @@ import {
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 import { useDashboardData } from '@/hooks/dashboard/useDashboardData';
+import { authenticatedFetch } from '@/lib/api';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 
 interface CarbonMetrics {
@@ -53,11 +54,39 @@ interface CarbonDashboardPayload {
 
 export default function CarbonEnterpriseDashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState('month');
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [orgResolved, setOrgResolved] = useState(false);
+
+  // Resolver la organización real del usuario — '/organization/default'
+  // siempre devolvía 403 y el dashboard caía en modo SIMULADO permanente.
+  useEffect(() => {
+    let cancelled = false;
+    authenticatedFetch('/api/v1/organizations')
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const json = await res.json();
+        const orgs = Array.isArray(json?.data) ? json.data : [];
+        return orgs[0]?.id ?? null;
+      })
+      .then((id) => {
+        if (cancelled) return;
+        setOrgId(id);
+        setOrgResolved(true);
+      })
+      .catch(() => {
+        if (!cancelled) setOrgResolved(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Consulta unificada con fallback resiliente Express -> Rust Sidecar
   const { data, loading, error, refetch, source } = useDashboardData<CarbonDashboardPayload | null>(
     {
-      expressEndpoint: `/api/v1/carbon/organization/default?period=${selectedPeriod}`,
+      expressEndpoint: orgId
+        ? `/api/v1/carbon/organization/${orgId}?period=${selectedPeriod}`
+        : '/api/v1/carbon/organization/pending-resolution',
       // Sin fallback a /esg/demo: ese endpoint es demo y devolvía datos
       // inventados. Si Express falla, se muestra estado simulado honesto.
       revalidateIntervalMs: 60000,
@@ -145,10 +174,26 @@ export default function CarbonEnterpriseDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  if (loading && !data) {
+  if ((loading && !data) || !orgResolved) {
     return (
       <div className="max-w-7xl mx-auto p-6 space-y-6">
         <LoadingSkeleton cardsCount={4} hasHero={true} hasCharts={true} />
+      </div>
+    );
+  }
+
+  // Usuario sin organización: estado honesto en vez de datos simulados.
+  if (orgResolved && !orgId) {
+    return (
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/60 text-center">
+          <Leaf className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+          <h2 className="text-lg font-semibold text-slate-300 mb-1">Sin organización asociada</h2>
+          <p className="text-sm text-slate-500">
+            Este dashboard muestra las métricas de carbono de tu organización. Creá una desde el
+            panel de administración para ver datos reales.
+          </p>
+        </div>
       </div>
     );
   }

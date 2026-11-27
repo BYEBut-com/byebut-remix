@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { WalletConnectButton } from '@/components/web3/WalletConnectButton';
+import { authenticatedFetch } from '@/lib/api';
 import ByeButEcosystemGateway from '@/components/dashboard/dashboard/ByeButEcosystemGateway';
 import NftSummaryPanel from '@/components/dashboard/dashboard/NftSummaryPanel';
 import { useAccount } from 'wagmi';
@@ -45,6 +46,9 @@ interface Miner {
   currentValueUSD: number;
   status: 'active' | 'listed' | 'retired';
   imageUrl: string;
+  /** PK de carbon_nft_listings cuando el NFT está publicado en el mercado
+   *  (lo expone GET /api/v1/nft/marketplace). Requerido para /listings/:id/buy. */
+  listingId?: string;
   verificationHash?: string;
   txHash?: string;
   explorerUrl?: string;
@@ -56,7 +60,9 @@ export const dynamic = 'force-dynamic';
 
 export default function CarbonNFTDashboardPage() {
   const { address } = useAccount();
-  const [selectedNetwork, setSelectedNetwork] = useState<'solana' | 'polygon'>('solana');
+  // Default 'polygon': Solana cNFT no tiene backend (los endpoints
+  // /api/v1/solana/* devuelven 503 honesto). No defaultear a una red rota.
+  const [selectedNetwork, setSelectedNetwork] = useState<'solana' | 'polygon'>('polygon');
   const [activeTab, setActiveTab] = useState<'miners' | 'market' | 'stats'>('miners');
   const [miners, setMiners] = useState<Miner[]>([]);
   const [marketListings, setMarketListings] = useState<Miner[]>([]);
@@ -85,7 +91,8 @@ export default function CarbonNFTDashboardPage() {
         const [statsRes, marketRes, minersRes] = await Promise.all([
           fetch('/api/v1/nft/stats').catch(() => null),
           fetch('/api/v1/nft/marketplace').catch(() => null),
-          fetch(minersPath).catch(() => null),
+          // /my-miners requiere auth (requireAuth) → Bearer de sesión Supabase.
+          authenticatedFetch(minersPath).catch(() => null),
         ]);
 
         if (statsRes && statsRes.ok) {
@@ -119,19 +126,18 @@ export default function CarbonNFTDashboardPage() {
 
   const handleClaimYield = async () => {
     try {
-      const res = await fetch('/api/v1/nft/claim-yield', {
+      // Backend responde 501 honesto (YIELD_NOT_IMPLEMENTED): no hay ledger
+      // de yield ni payout. Mostramos el mensaje real en vez de fingir éxito.
+      const res = await authenticatedFetch('/api/v1/nft/claim-yield', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          walletAddress: address || null,
-          claimedAmountUSD: totalAccruedYield,
-        }),
+        body: JSON.stringify({ walletAddress: address || null }),
       });
+      const data = await res.json().catch(() => null);
 
       if (res.ok) {
-        const data = await res.json();
         setClaimSuccess(true);
-        setClaimedAmount(data.claimedUSD);
+        setClaimedAmount(data?.claimedUSD ?? null);
 
         confetti({
           particleCount: 80,
@@ -141,13 +147,19 @@ export default function CarbonNFTDashboardPage() {
         });
 
         showToast(
-          `¡Has cobrado exitosamente $${data.claimedUSD} USD! Recompensas acreditadas.`,
+          `¡Has cobrado exitosamente $${data?.claimedUSD} USD! Recompensas acreditadas.`,
           'success'
         );
         setTimeout(() => setClaimSuccess(false), 5000);
+      } else {
+        showToast(
+          data?.message || data?.error || 'El cobro de yield aún no está disponible.',
+          'info'
+        );
       }
     } catch (err) {
       console.error(err);
+      showToast('Error de red al cobrar el yield', 'info');
     }
   };
 
@@ -161,11 +173,13 @@ export default function CarbonNFTDashboardPage() {
     try {
       const endpoint =
         selectedNetwork === 'solana' ? '/api/v1/solana/mint-cnft' : '/api/v1/nft/mint';
-      const res = await fetch(endpoint, {
+      // POST /api/v1/nft/mint espera co2Grams (gramos) — el input está en kg.
+      // Antes se mandaba `co2Kg` y el backend respondía 400 siempre.
+      const res = await authenticatedFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          co2Kg: mintCo2Kg,
+          co2Grams: Math.round(mintCo2Kg * 1000),
           hoursDisconnected: Math.round(mintCo2Kg * 2.4),
           walletAddress: address,
         }),
@@ -208,24 +222,29 @@ export default function CarbonNFTDashboardPage() {
       showToast('Conectá tu wallet para comprar el NFT', 'info');
       return;
     }
+    // La compra real es POST /api/v1/nft/listings/:id/buy — hoy responde 501
+    // honesto (PAYMENT_NOT_IMPLEMENTED: no hay checkout de pago para NFTs).
+    // Necesitamos el listingId que expone GET /api/v1/nft/marketplace.
+    if (!item.listingId) {
+      showToast('Este NFT no tiene una orden de venta activa.', 'info');
+      return;
+    }
     setBuyingId(item.id);
     try {
-      const res = await fetch('/api/v1/nft/marketplace', {
+      const res = await authenticatedFetch(`/api/v1/nft/listings/${item.listingId}/buy`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'buy',
-          tokenId: item.tokenId,
-          buyerAddress: address,
-        }),
+        body: JSON.stringify({ buyerAddress: address }),
       });
+      const data = await res.json().catch(() => null);
 
       if (res.ok) {
-        const data = await res.json();
         // Remove from market
         setMarketListings((prev) => prev.filter((i) => i.tokenId !== item.tokenId));
-        // Add to user miners
-        setMiners((prev) => [data.purchasedItem, ...prev]);
+        // Add to user miners (defensivo: solo si el backend devuelve el item)
+        if (data?.purchasedItem) {
+          setMiners((prev) => [data.purchasedItem, ...prev]);
+        }
 
         confetti({
           particleCount: 90,
@@ -238,8 +257,11 @@ export default function CarbonNFTDashboardPage() {
           'success'
         );
       } else {
-        const err = await res.json().catch(() => null);
-        showToast(err?.message || err?.error || 'No se pudo completar la compra', 'info');
+        // 501 PAYMENT_NOT_IMPLEMENTED u otro error real del backend.
+        showToast(
+          data?.message || data?.error || 'La compra de Carbon NFTs aún no está disponible.',
+          'info'
+        );
       }
     } catch (err) {
       console.error(err);
@@ -262,8 +284,17 @@ export default function CarbonNFTDashboardPage() {
     }
   };
 
+  // Solo se aceptan URLs de imagen que existan en /public/assets/nft
+  // (genesis|premium|standard|starter.png). Cualquier otra cosa cae al
+  // placeholder por rareza — evita <img> rotos con URLs viejas (-miner.png).
+  const KNOWN_NFT_IMAGES = new Set([
+    '/assets/nft/genesis.png',
+    '/assets/nft/premium.png',
+    '/assets/nft/standard.png',
+    '/assets/nft/starter.png',
+  ]);
   const getMinerImage = (rarity: string, fallbackUrl?: string) => {
-    if (fallbackUrl && fallbackUrl.startsWith('/assets/nft/')) return fallbackUrl;
+    if (fallbackUrl && KNOWN_NFT_IMAGES.has(fallbackUrl)) return fallbackUrl;
     switch (rarity) {
       case 'Genesis':
         return '/assets/nft/genesis.png';
@@ -314,6 +345,15 @@ export default function CarbonNFTDashboardPage() {
                   ? 'Minería de CO₂ verificada on-chain mediante Proof of Disconnection (PoD) y bienestar digital.'
                   : 'Minería de CO₂ verificada mediante Proof of Disconnection (PoD) y bienestar digital. Blockchain on-chain próximamente.'}
               </p>
+              <p className="text-xs text-slate-500 mt-1">
+                ¿Buscás NFTs pagaderos con eco-points?{' '}
+                <a
+                  href="/dashboard/marketplace/nft"
+                  className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+                >
+                  Ir al Marketplace de eco-points
+                </a>
+              </p>
             </div>
           </div>
         </div>
@@ -324,14 +364,12 @@ export default function CarbonNFTDashboardPage() {
           <div className="flex items-center p-1 bg-slate-900 border border-slate-800 rounded-xl">
             <button
               onClick={() => setSelectedNetwork('solana')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                selectedNetwork === 'solana'
-                  ? 'bg-gradient-to-r from-purple-600 to-amber-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              disabled
+              title="cNFTs en Solana todavía no están disponibles"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-50"
             >
               <Coins className="w-3.5 h-3.5 text-amber-300" />
-              <span>🟣 Solana (330ms cNFT)</span>
+              <span>🟣 Solana · Próximamente</span>
             </button>
             <button
               onClick={() => setSelectedNetwork('polygon')}
@@ -945,7 +983,9 @@ export default function CarbonNFTDashboardPage() {
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Horas Fuera de Pantalla</span>
                 <span className="font-semibold text-slate-200">
-                  {selectedMinerDetail.hoursDisconnected || 114} horas
+                  {selectedMinerDetail.hoursDisconnected != null
+                    ? `${selectedMinerDetail.hoursDisconnected} horas`
+                    : 'No disponible'}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
@@ -954,24 +994,34 @@ export default function CarbonNFTDashboardPage() {
                   className="font-mono text-cyan-400 truncate max-w-[200px]"
                   title={selectedMinerDetail.verificationHash}
                 >
-                  {selectedMinerDetail.verificationHash || '0x1a2b...f1a2b'}
+                  {selectedMinerDetail.verificationHash || 'No disponible'}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Dirección del Contrato</span>
-                <span className="font-mono text-slate-300">0x3B6C...9767</span>
+                <span className="font-mono text-slate-500">
+                  {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
+                    ? 'No disponible'
+                    : 'Off-chain (sin contrato)'}
+                </span>
               </div>
             </div>
 
             <div className="mt-6 flex gap-3">
-              <a
-                href={selectedMinerDetail.explorerUrl || `https://amoy.polygonscan.com`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20"
-              >
-                <ExternalLink className="w-4 h-4" /> Ver en Polygonscan
-              </a>
+              {selectedMinerDetail.explorerUrl ? (
+                <a
+                  href={selectedMinerDetail.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20"
+                >
+                  <ExternalLink className="w-4 h-4" /> Ver en Explorador
+                </a>
+              ) : (
+                <span className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-500 font-semibold text-xs flex items-center justify-center">
+                  Sin enlace de explorador
+                </span>
+              )}
               <button
                 onClick={() => setSelectedMinerDetail(null)}
                 className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition cursor-pointer"

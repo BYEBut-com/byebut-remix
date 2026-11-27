@@ -36,7 +36,7 @@ function EnrollContent() {
         </ol>
 
         <a
-          href="/api/download/agent/windows"
+          href="/api/v1/downloads/windows/exe"
           className="inline-block w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl py-3 transition-colors"
         >
           Descargar agente para Windows

@@ -26,8 +26,9 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -163,6 +164,13 @@ pub fn fingerprint(agent: &str, action: &str, params: &Value) -> String {
             let mut m = map.clone();
             m.remove("approval_id");
             m.remove("task_id");
+            // Keys de orquestación (duo/chain): metadata del pipeline,
+            // no del action — el gate interno ya las veía strippadas
+            // (ORCHESTRATOR_PARAM_KEYS) y el gate a nivel dúo las ve
+            // completas. Sin esto los fingerprints no matchean y una
+            // aprobación válida da "approval_invalid" al re-ejecutar.
+            m.remove("duo");
+            m.remove("chain");
             Value::Object(m)
         }
         other => other.clone(),
@@ -325,6 +333,58 @@ pub fn record_execution(approval_id: &str, result: Value) {
         entry.execution_result = Some(result);
         save(&store);
     }
+}
+
+// ─── Duo pass ──────────────────────────────────────────────────────────
+//
+// Un dúo cuyo proposer tiene write_scope mutante pasa el capability gate
+// UNA vez a nivel orquestador. Si el gate permite, se emite un nonce ("duo pass")
+// que el DuoOrchestrator inyecta en `task.context["duo_pass"]` de cada
+// ronda; `execute_for_agent` lo valida contra el agent_name y saltea el
+// gate interno. Sin esto cada ronda creaba su propia approval → el
+// humano aprobaba y la re-ejecución re-entraba al dúo → approval nueva
+// (loop infinito, observado 2026-11-27 con PatchAgent|duo|{}).
+//
+// El nonce es un UUID no adivinable, vive solo en memoria (se pierde al
+// reiniciar — las rondas en curso también mueren con el proceso) y
+// expira; NO se consume por uso: su alcance es "este agente, esta
+// corrida de dúo" (TTL > BYEBUT_DUO_TIMEOUT_MS por defecto).
+
+fn duo_pass_ttl_secs() -> i64 {
+    std::env::var("BYEBUT_DUO_PASS_TTL_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(900)
+}
+
+fn duo_pass_store() -> &'static Mutex<HashMap<String, (String, i64)>> {
+    static S: OnceLock<Mutex<HashMap<String, (String, i64)>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Emite un pass para `agent` tras un Allow a nivel dúo.
+pub fn issue_duo_pass(agent: &str) -> String {
+    let nonce = uuid::Uuid::new_v4().simple().to_string();
+    let exp = chrono::Utc::now().timestamp() + duo_pass_ttl_secs();
+    if let Ok(mut s) = duo_pass_store().lock() {
+        if s.len() > 256 {
+            let now = chrono::Utc::now().timestamp();
+            s.retain(|_, (_, e)| *e > now);
+        }
+        s.insert(nonce.clone(), (agent.to_string(), exp));
+    }
+    nonce
+}
+
+/// ¿`nonce` es un pass vigente para `agent`? No consume — las rondas
+/// del mismo dúo comparten el pass hasta que expira.
+pub fn duo_pass_valid(nonce: &str, agent: &str) -> bool {
+    let Ok(s) = duo_pass_store().lock() else {
+        return false;
+    };
+    s.get(nonce)
+        .map(|(a, exp)| a == agent && *exp > chrono::Utc::now().timestamp())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]

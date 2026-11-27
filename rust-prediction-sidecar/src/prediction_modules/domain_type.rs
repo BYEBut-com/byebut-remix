@@ -80,4 +80,9 @@ pub enum DomainType {
     Robotics,
     CrossDisciplinaryInnovation,
     CryptoHealth, // Pilar 3: Salud y Resiliencia Criptográfica (Anti-Burns)
+
+    // Dominios de negocio / monetización (ground-truth de ingresos)
+    /// Métricas de monetización: MRR, ARR, usuarios pagos, conversión.
+    /// Se alimenta vía api::business_oracle (outcomes auto-reportados).
+    Monetization,
 }

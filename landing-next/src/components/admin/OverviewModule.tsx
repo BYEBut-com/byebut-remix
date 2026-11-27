@@ -1,13 +1,18 @@
 /**
  * Admin Dashboard - Overview Module
  *
- * Módulo de visión general con KPIs reales conectados al backend
- * MRR, ARR, Active Users, Churn Rate, Alertas Críticas
+ * KPIs reales del negocio — sin datos hardcodeados:
+ * - GET /api/v1/admin/revenue/revenue/metrics → MRR, ARR, churn, revenue collected
+ *   (billing ledger verificado; data_status='unavailable' se muestra honesto)
+ * - GET /api/payments/metrics/approval-rate → tasa de aprobación MP (últimos 30d)
+ * - GET /api/v1/admin/subscriptions/dunning-metrics → suscripciones en riesgo
+ * - GET /api/payments/search → actividad reciente real (últimos 7 días)
+ * - GET /api/v1/landing/content/pending → aprobaciones de contenido pendientes
  */
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   DollarSign,
   Users,
@@ -17,27 +22,52 @@ import {
   TrendingDown,
   RefreshCw,
   Activity,
-  Shield,
   Database,
   Bell,
+  Globe,
 } from 'lucide-react';
-import { getBackendBaseUrl } from '@/lib/backendUrl';
-import { supabase } from '@/lib/supabase';
+import { authenticatedFetch } from '@/lib/api';
 
-async function authHeaders(): Promise<Record<string, string>> {
-  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
-  const token = data.session?.access_token;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+interface RevenueReport {
+  data_status?: 'ready' | 'unavailable';
+  mrr_usd?: number | null;
+  arr_usd?: number | null;
+  churn_rate?: number | null;
+  revenue_collected_usd?: number | null;
+}
+
+interface ApprovalRateRow {
+  method?: string;
+  approvalRate?: number;
+  total?: number;
+  approved?: number;
+  rejected?: number;
+}
+
+interface DunningMetrics {
+  totalAtRisk?: number;
+  totalDueForRetry?: number;
+  byStatus?: Record<string, number>;
+}
+
+interface Payment {
+  id: string;
+  date_created?: string;
+  status?: string;
+  payer_email?: string;
+  transaction_amount?: number;
 }
 
 interface KPIData {
-  mrr: number;
-  arr: number;
-  activeUsers: number;
-  approvalRate: number;
-  churnRate: number;
+  mrr: number | null;
+  arr: number | null;
+  revenueCollected: number | null;
+  churnRate: number | null;
+  approvalRate: number | null;
   failedPayments: number;
-  atRiskSubscriptions: number;
+  atRiskSubscriptions: number | null;
+  dueForRetry: number | null;
+  revenueReady: boolean;
 }
 
 interface ActivityItem {
@@ -47,11 +77,24 @@ interface ActivityItem {
   type: 'success' | 'warning' | 'error' | 'info';
 }
 
+type AdminModule =
+  | 'overview'
+  | 'finance'
+  | 'subscriptions'
+  | 'retention'
+  | 'experiments'
+  | 'payments'
+  | 'reports'
+  | 'operations'
+  | 'landing'
+  | 'system'
+  | 'settings';
+
 interface KPICardProps {
   title: string;
   value: string | number;
-  change: string;
-  trend: 'up' | 'down';
+  change?: string;
+  trend?: 'up' | 'down';
   icon: React.ComponentType<{ className?: string }>;
   color: 'green' | 'blue' | 'purple' | 'emerald' | 'orange' | 'red';
 }
@@ -76,116 +119,143 @@ interface AlertItemProps {
   severity: 'high' | 'medium' | 'low';
 }
 
-export function OverviewModule() {
+const isoDaysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
+function formatUsd(value: number | null): string {
+  if (value === null || value === undefined) return '—';
+  return `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+}
+
+function timeAgo(iso?: string): string {
+  if (!iso) return '—';
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'ahora';
+  if (mins < 60) return `hace ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  return `hace ${Math.floor(hours / 24)} d`;
+}
+
+export function OverviewModule({ onNavigate }: { onNavigate?: (m: AdminModule) => void }) {
   const [kpiData, setKpiData] = useState<KPIData | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const backendUrl = getBackendBaseUrl();
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadOverviewData();
-  }, []);
-
-  const loadOverviewData = async () => {
+  const loadOverviewData = useCallback(async () => {
     try {
       setRefreshing(true);
+      setLoadError(null);
 
-      // Cargar KPIs del backend
-      const [revenueData, paymentsData, recentActivity] = await Promise.all([
-        fetchRevenueMetrics(),
-        fetchPaymentMetrics(),
-        fetchRecentActivity(),
+      const [revenueRes, approvalRes, dunningRes, paymentsRes, pendingRes] = await Promise.all([
+        authenticatedFetch('/api/v1/admin/revenue/revenue/metrics'),
+        authenticatedFetch(
+          `/api/payments/metrics/approval-rate?startDate=${encodeURIComponent(isoDaysAgo(30))}&endDate=${encodeURIComponent(new Date().toISOString())}`
+        ),
+        authenticatedFetch('/api/v1/admin/subscriptions/dunning-metrics'),
+        authenticatedFetch(
+          `/api/payments/search?beginDate=${new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}&limit=10`
+        ),
+        authenticatedFetch('/api/v1/landing/content/pending'),
       ]);
 
+      // ── Revenue (billing ledger) ──
+      let revenue: RevenueReport | null = null;
+      if (revenueRes.ok) revenue = await revenueRes.json();
+      const revenueReady = revenue?.data_status === 'ready';
+
+      // ── Approval rate (agregado ponderado por método de pago) ──
+      let approvalRate: number | null = null;
+      let failedPayments = 0;
+      if (approvalRes.ok) {
+        const data = await approvalRes.json();
+        const rows: ApprovalRateRow[] = Array.isArray(data?.approvalRates)
+          ? data.approvalRates
+          : [];
+        const approved = rows.reduce((s, r) => s + (r.approved ?? 0), 0);
+        const rejected = rows.reduce((s, r) => s + (r.rejected ?? 0), 0);
+        const total = approved + rejected;
+        if (total > 0) approvalRate = approved / total;
+        failedPayments = rejected;
+      }
+
+      // ── Dunning ──
+      let dunning: DunningMetrics | null = null;
+      if (dunningRes.ok) dunning = await dunningRes.json().then((d) => d.data ?? d);
+
+      // ── Actividad reciente: pagos reales + cola de contenido ──
+      const items: ActivityItem[] = [];
+      if (paymentsRes.ok) {
+        const data = await paymentsRes.json();
+        const results: Payment[] = data?.payments?.results ?? data?.results ?? [];
+        for (const p of results.slice(0, 8)) {
+          const amount = p.transaction_amount ? ` $${Number(p.transaction_amount).toFixed(2)}` : '';
+          const who = p.payer_email ? ` — ${p.payer_email}` : '';
+          const status = p.status ?? 'unknown';
+          items.push({
+            id: `pay-${p.id}`,
+            title:
+              status === 'approved'
+                ? `Pago aprobado${amount}${who}`
+                : status === 'rejected'
+                  ? `Pago rechazado${amount}${who}`
+                  : `Pago ${status}${amount}${who}`,
+            time: timeAgo(p.date_created),
+            type:
+              status === 'approved'
+                ? 'success'
+                : status === 'rejected'
+                  ? 'error'
+                  : status === 'refunded'
+                    ? 'warning'
+                    : 'info',
+          });
+        }
+      }
+      if (pendingRes.ok) {
+        const data = await pendingRes.json();
+        const pendItems = data?.items || data?.content || data?.pending || [];
+        const count = Array.isArray(pendItems) ? pendItems.length : 0;
+        if (count > 0) {
+          items.unshift({
+            id: 'pending-content',
+            title: `${count} contenido(s) de landing pendiente(s) de aprobación`,
+            time: 'ahora',
+            type: 'warning',
+          });
+        }
+      }
+      setActivity(items);
+
       setKpiData({
-        mrr: revenueData.mrr || 0,
-        arr: revenueData.arr || 0,
-        activeUsers: revenueData.activeUsers || 0,
-        approvalRate: paymentsData.approvalRate || 0,
-        churnRate: paymentsData.churnRate || 0,
-        failedPayments: paymentsData.failedPayments || 0,
-        atRiskSubscriptions: paymentsData.atRiskSubscriptions || 0,
+        mrr: revenueReady ? (revenue?.mrr_usd ?? null) : null,
+        arr: revenueReady ? (revenue?.arr_usd ?? null) : null,
+        revenueCollected: revenueReady ? (revenue?.revenue_collected_usd ?? null) : null,
+        churnRate: revenueReady ? (revenue?.churn_rate ?? null) : null,
+        approvalRate,
+        failedPayments,
+        atRiskSubscriptions: dunning?.totalAtRisk ?? null,
+        dueForRetry: dunning?.totalDueForRetry ?? null,
+        revenueReady,
       });
 
-      setActivity(recentActivity);
-      setIsLoading(false);
+      if (!revenueRes.ok && !approvalRes.ok && !dunningRes.ok) {
+        setLoadError('No se pudo conectar con el backend. Verificá que Express esté corriendo.');
+      }
     } catch (error) {
       console.error('[Overview] Error loading data:', error);
-      setIsLoading(false);
+      setLoadError(error instanceof Error ? error.message : 'Error cargando datos');
     } finally {
+      setIsLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
-  const fetchRevenueMetrics = async () => {
-    try {
-      const response = await fetch(
-        `${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`,
-        { headers: await authHeaders() }
-      );
-      const data = await response.json();
-
-      return {
-        mrr: data.metrics?.totalIncome || 0,
-        arr: data.metrics?.totalIncome * 12 || 0,
-        activeUsers: 1234, // Este vendría de Supabase
-      };
-    } catch (error) {
-      console.error('[Overview] Error fetching revenue metrics:', error);
-      return { mrr: 0, arr: 0, activeUsers: 0 };
-    }
-  };
-
-  const fetchPaymentMetrics = async () => {
-    try {
-      const response = await fetch(
-        `${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`,
-        { headers: await authHeaders() }
-      );
-      const data = await response.json();
-
-      return {
-        approvalRate: data.approvalRate || 0,
-        churnRate: 2.3, // Este vendría de análisis de suscripciones
-        failedPayments: 5, // Este vendría de pagos fallidos
-        atRiskSubscriptions: 3, // Este vendría de dunning
-      };
-    } catch (error) {
-      console.error('[Overview] Error fetching payment metrics:', error);
-      return { approvalRate: 0, churnRate: 0, failedPayments: 0, atRiskSubscriptions: 0 };
-    }
-  };
-
-  const fetchRecentActivity = async () => {
-    // Simulación de actividad reciente
-    return [
-      {
-        id: '1',
-        title: 'Nueva suscripción: user@example.com',
-        time: 'Hace 5 minutos',
-        type: 'success' as const,
-      },
-      {
-        id: '2',
-        title: 'Pago rechazado: tarjeta expirada',
-        time: 'Hace 15 minutos',
-        type: 'warning' as const,
-      },
-      {
-        id: '3',
-        title: 'Reporte diario generado',
-        time: 'Hace 1 hora',
-        type: 'info' as const,
-      },
-      {
-        id: '4',
-        title: 'Alerta: Suscripción en riesgo',
-        time: 'Hace 2 horas',
-        type: 'error' as const,
-      },
-    ];
-  };
+  useEffect(() => {
+    void loadOverviewData();
+  }, [loadOverviewData]);
 
   if (isLoading) {
     return (
@@ -194,6 +264,8 @@ export function OverviewModule() {
       </div>
     );
   }
+
+  const go = (m: AdminModule) => onNavigate?.(m);
 
   return (
     <div className="space-y-6">
@@ -204,7 +276,7 @@ export function OverviewModule() {
           <p className="text-sm text-slate-400">KPIs en tiempo real del negocio</p>
         </div>
         <button
-          onClick={loadOverviewData}
+          onClick={() => void loadOverviewData()}
           disabled={refreshing}
           className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors disabled:opacity-50"
         >
@@ -212,66 +284,73 @@ export function OverviewModule() {
         </button>
       </div>
 
-      {/* KPIs */}
+      {loadError && (
+        <div className="bg-red-900/20 border border-red-700/40 rounded-xl p-4 text-red-300 text-sm">
+          {loadError}
+        </div>
+      )}
+
+      {!kpiData?.revenueReady && !loadError && (
+        <div className="bg-amber-900/20 border border-amber-700/40 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-amber-200 text-sm font-medium">Métricas de revenue no disponibles</p>
+            <p className="text-amber-200/70 text-xs mt-1">
+              El billing ledger todavía no tiene datos verificados — los valores de MRR/ARR se
+              muestran como — hasta que haya datos confiables.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* KPIs principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <KPICard
-          title="MRR (Ingresos Mensuales Recurrentes)"
-          value={`$${(kpiData?.mrr || 0).toLocaleString()}`}
-          change="+15.3%"
-          trend="up"
+          title="MRR"
+          value={formatUsd(kpiData?.mrr ?? null)}
           icon={DollarSign}
           color="green"
         />
         <KPICard
-          title="ARR (Ingresos Anuales Recurrentes)"
-          value={`$${(kpiData?.arr || 0).toLocaleString()}`}
-          change="+18.2%"
-          trend="up"
+          title="ARR"
+          value={formatUsd(kpiData?.arr ?? null)}
           icon={DollarSign}
           color="blue"
         />
         <KPICard
-          title="Usuarios Activos"
-          value={kpiData?.activeUsers.toLocaleString() || '0'}
-          change="+8.2%"
-          trend="up"
-          icon={Users}
+          title="Revenue collected"
+          value={formatUsd(kpiData?.revenueCollected ?? null)}
+          icon={TrendingUp}
           color="purple"
         />
         <KPICard
-          title="Tasa de Aprobación"
-          value={`${((kpiData?.approvalRate || 0) * 100).toFixed(1)}%`}
-          change="+2.1%"
-          trend="up"
+          title="Tasa de aprobación (30d)"
+          value={
+            kpiData?.approvalRate != null ? `${(kpiData.approvalRate * 100).toFixed(1)}%` : '—'
+          }
           icon={CreditCard}
           color="emerald"
         />
       </div>
 
-      {/* Secondary KPIs */}
+      {/* KPIs secundarios */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <KPICard
-          title="Churn Rate"
-          value={`${kpiData?.churnRate || 0}%`}
-          change="-0.5%"
-          trend="down"
+          title="Churn rate"
+          value={kpiData?.churnRate != null ? `${(kpiData.churnRate * 100).toFixed(1)}%` : '—'}
           icon={AlertTriangle}
           color="orange"
         />
         <KPICard
-          title="Pagos Fallidos"
-          value={kpiData?.failedPayments || 0}
-          change="-12"
-          trend="down"
+          title="Pagos rechazados (30d)"
+          value={kpiData?.failedPayments ?? '—'}
           icon={CreditCard}
           color="red"
         />
         <KPICard
-          title="Suscripciones en Riesgo"
-          value={kpiData?.atRiskSubscriptions || 0}
-          change="+2"
-          trend="up"
-          icon={AlertTriangle}
+          title="Suscripciones en riesgo"
+          value={kpiData?.atRiskSubscriptions ?? '—'}
+          icon={Users}
           color="red"
         />
       </div>
@@ -281,55 +360,88 @@ export function OverviewModule() {
         <h3 className="font-semibold mb-4 text-white">Acciones Rápidas</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <QuickAction
-            title="Ver Pagos Recientes"
-            description="Últimos 50 pagos procesados"
+            title="Ver Pagos"
+            description="Últimos pagos procesados por Mercado Pago"
             icon={CreditCard}
             color="blue"
-            onClick={() => (window.location.href = '/admin/payments')}
+            onClick={() => go('payments')}
           />
           <QuickAction
-            title="Ver Alertas"
-            description={`${kpiData?.atRiskSubscriptions || 0} suscripciones en riesgo`}
+            title="Suscripciones en riesgo"
+            description={`${kpiData?.atRiskSubscriptions ?? '—'} en dunning · ${kpiData?.dueForRetry ?? '—'} esperan reintento`}
             icon={AlertTriangle}
             color="red"
-            onClick={() => (window.location.href = '/admin/operations')}
+            onClick={() => go('subscriptions')}
           />
           <QuickAction
             title="Generar Reporte"
-            description="Reporte financiero diario"
+            description="Métricas de landing intelligence"
             icon={Database}
             color="green"
-            onClick={() => (window.location.href = '/admin/reports')}
+            onClick={() => go('reports')}
           />
         </div>
       </div>
 
       {/* Recent Activity */}
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-        <h3 className="font-semibold mb-4 text-white">Actividad Reciente</h3>
-        <div className="space-y-3">
-          {activity.map((item) => (
-            <ActivityItem key={item.id} title={item.title} time={item.time} type={item.type} />
-          ))}
-        </div>
+        <h3 className="font-semibold mb-4 text-white flex items-center gap-2">
+          <Activity className="w-4 h-4 text-slate-400" /> Actividad Reciente
+        </h3>
+        {activity.length === 0 ? (
+          <p className="text-slate-500 text-sm">Sin actividad reciente registrada.</p>
+        ) : (
+          <div className="space-y-3">
+            {activity.map((item) => (
+              <ActivityItem key={item.id} title={item.title} time={item.time} type={item.type} />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Critical Alerts */}
-      {(kpiData?.atRiskSubscriptions || 0) > 0 && (
+      {/* Alertas */}
+      {(kpiData?.atRiskSubscriptions ?? 0) > 0 && (
         <div className="bg-red-900/20 border border-red-700 rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
             <Bell className="w-6 h-6 text-red-500" />
-            <h3 className="font-semibold text-red-400">Alertas Críticas</h3>
+            <h3 className="font-semibold text-red-400">Alertas</h3>
           </div>
           <div className="space-y-2">
             <AlertItem
-              title={`${kpiData?.atRiskSubscriptions || 0} suscripciones en riesgo de cancelación`}
-              description="Dunning activado, se requiere acción inmediata"
+              title={`${kpiData?.atRiskSubscriptions} suscripciones en proceso de dunning`}
+              description={`${kpiData?.dueForRetry ?? 0} esperan reintento de cobro automático`}
               severity="high"
             />
           </div>
         </div>
       )}
+
+      {/* Accesos */}
+      <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
+        <h3 className="font-semibold mb-4 text-white flex items-center gap-2">
+          <Globe className="w-4 h-4 text-slate-400" /> Accesos
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button
+            onClick={() => go('system')}
+            className="bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors text-left"
+          >
+            Centro de control del sistema
+          </button>
+          <button
+            onClick={() => go('operations')}
+            className="bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors text-left"
+          >
+            Estado de agentes y orquestador
+          </button>
+          <button
+            onClick={() => go('landing')}
+            className="bg-slate-900/60 hover:bg-slate-700/60 rounded-lg p-4 text-sm text-slate-300 transition-colors text-left"
+          >
+            Contenido de landing
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -352,12 +464,14 @@ function KPICard({ title, value, change, trend, icon: Icon, color }: KPICardProp
         <Icon
           className={`w-5 h-5 ${colorClasses[color as keyof typeof colorClasses] || 'text-slate-400'}`}
         />
-        <span
-          className={`text-sm flex items-center gap-1 ${isPositive ? 'text-green-500' : 'text-red-500'}`}
-        >
-          {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-          {change}
-        </span>
+        {change && trend && (
+          <span
+            className={`text-sm flex items-center gap-1 ${isPositive ? 'text-green-500' : 'text-red-500'}`}
+          >
+            {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+            {change}
+          </span>
+        )}
       </div>
       <div className="text-2xl font-bold text-white mb-1">{value}</div>
       <div className="text-sm text-slate-400">{title}</div>

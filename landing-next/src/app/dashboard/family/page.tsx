@@ -19,6 +19,7 @@ import SpecialModesManager from '@/components/dashboard/dashboard/SpecialModesMa
 import ChildProfileManager from '@/components/dashboard/dashboard/ChildProfileManager';
 import FamilyCalendarManager from '@/components/dashboard/dashboard/FamilyCalendarManager';
 import FamilyChatSystem from '@/components/dashboard/dashboard/FamilyChatSystem';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 interface DrpStatus {
   current_phase: string;
@@ -84,6 +85,10 @@ interface DashboardAccountsResponse {
 
 export default function FamilyDashboard() {
   const { session } = useAuth();
+  // /admin/internal/devices es solo para admins internos — ocultar el link al resto.
+  const isInternalAdmin =
+    (session?.user?.app_metadata?.role as string | undefined) === 'admin' ||
+    (session?.user?.app_metadata?.role as string | undefined) === 'super_admin';
   const userName =
     (session?.user?.user_metadata?.full_name as string | undefined) ??
     (session?.user?.user_metadata?.name as string | undefined) ??
@@ -286,12 +291,14 @@ export default function FamilyDashboard() {
               <p className="text-xs text-slate-400">Curfews automáticos y reglas en tiempo real</p>
             </div>
           </div>
-          <Link
-            href="/dashboard/devices"
-            className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
-          >
-            Administrar dispositivos →
-          </Link>
+          {isInternalAdmin && (
+            <Link
+              href="/admin/internal/devices"
+              className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+            >
+              Administrar dispositivos →
+            </Link>
+          )}
         </div>
 
         {devices.length === 0 ? (
@@ -355,6 +362,9 @@ export default function FamilyDashboard() {
           </div>
         )}
       </div>
+
+      {/* ── Avatar del vertical (flota, draggable) ────────────── */}
+      <DashboardAvatar vertical="family" />
     </div>
   );
 }

@@ -9,9 +9,13 @@ const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 export async function GET(request: Request) {
   try {
     const authHeader = request.headers.get('authorization') || '';
+    const cookieHeader = request.headers.get('cookie') || '';
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/my-tvs`, {
-      headers: { Authorization: authHeader },
+      headers: {
+        Authorization: authHeader,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      },
       signal: AbortSignal.timeout(4000),
     }).catch(() => null);
 

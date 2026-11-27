@@ -134,7 +134,65 @@ impl SubagentOrchestrator {
             );
         }
 
-        let outcome = self.run_duo_rounds(task, &resolved, start).await;
+        // Capability gate a nivel DÚO: si el proposer muta
+        // (workspace_write/service_control) UNA aprobación humana cubre
+        // todas las rondas — se emite un duo_pass que viaja en
+        // task.context de cada ejecución interna y el capability gate
+        // de execute_for_agent lo valida. Sin esto cada ronda creaba su
+        // propia approval y la re-ejecución re-entraba al dúo → loop
+        // infinito de aprobaciones (bug 2026-11-27).
+        // Proposers read_only/llm_generate/delegates_http no se gatean:
+        // sus execute_for_agent internos tampoco disparan el gate.
+        let mut duo_pass: Option<String> = None;
+        let proposer_scope = crate::agent_contracts::contract_for(&resolved.proposer)
+            .map(|c| c.write_scope)
+            .unwrap_or("read_only");
+        if matches!(proposer_scope, "workspace_write" | "service_control") {
+            let params_val = serde_json::to_value(&task.parameters).unwrap_or_default();
+            match crate::repair_policy::gate(
+                &resolved.proposer,
+                &task.task_type,
+                &params_val,
+                Some(&task.task_id),
+            ) {
+                crate::repair_policy::GateOutcome::Allow => {
+                    duo_pass = Some(crate::repair_policy::issue_duo_pass(&resolved.proposer));
+                }
+                crate::repair_policy::GateOutcome::Pending { approval_id } => {
+                    return SubagentResult {
+                        task_id: task.task_id.clone(),
+                        agent_name: agent_display_name(&resolved),
+                        success: false,
+                        result: serde_json::json!({
+                            "status": "pending_approval",
+                            "approval_id": approval_id,
+                            "agent": resolved.proposer,
+                            "task_type": task.task_type,
+                            "duo": true,
+                            "pair": resolved.name,
+                            "next": format!(
+                                "POST /api/v1/subagents/repair-approvals/{}/decision {{\"decision\":\"approve\"}}",
+                                approval_id
+                            ),
+                        }),
+                        execution_time_ms: wall(),
+                        error: Some(format!("pending_approval:{}", approval_id)),
+                    };
+                }
+                crate::repair_policy::GateOutcome::Denied { reason } => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        agent_display_name(&resolved),
+                        format!("duo capability gate denied: {}", reason),
+                        wall(),
+                    );
+                }
+            }
+        }
+
+        let outcome = self
+            .run_duo_rounds(task, &resolved, start, duo_pass.as_deref())
+            .await;
         let final_verdict = outcome.final_verdict.clone();
         let converged = outcome.converged;
 
@@ -148,6 +206,7 @@ impl SubagentOrchestrator {
             "duo": true,
             "pair": resolved.name,
             "pair_declared": resolved.from_pair,
+            "auto_duo": resolved.auto,
             "proposer": resolved.proposer,
             "verifiers": resolved.verifiers,
             "verifier_mode": "tools",
@@ -228,11 +287,15 @@ impl SubagentOrchestrator {
     }
 
     /// Loop de rondas. Cada ronda: proposer → verifiers (paralelos) → judge.
+    /// `duo_pass` es el nonce emitido por el gate a nivel dúo — viaja en
+    /// el context del proposer para que el capability gate interno lo
+    /// reconozca (una aprobación humana cubre todas las rondas).
     async fn run_duo_rounds(
         &self,
         task: &Task,
         resolved: &ResolvedDuo,
         start: Instant,
+        duo_pass: Option<&str>,
     ) -> DuoOutcome {
         let mut outcome = DuoOutcome::default();
         let timeout = duo_timeout();
@@ -247,21 +310,22 @@ impl SubagentOrchestrator {
             }
 
             // ── Ronda: PROPOSER ──────────────────────────────────────
-            let p_ctx = build_context(
-                task,
-                &[
-                    ("duo_role", json!("proposer")),
-                    ("duo_partner", json!(resolved.verifiers)),
-                    ("duo_round", json!(round)),
-                    (
-                        "duo_feedback",
-                        feedback
-                            .as_ref()
-                            .map(|f| json!(f))
-                            .unwrap_or(Value::Null),
-                    ),
-                ],
-            );
+            let mut p_extra: Vec<(&str, Value)> = vec![
+                ("duo_role", json!("proposer")),
+                ("duo_partner", json!(resolved.verifiers)),
+                ("duo_round", json!(round)),
+                (
+                    "duo_feedback",
+                    feedback
+                        .as_ref()
+                        .map(|f| json!(f))
+                        .unwrap_or(Value::Null),
+                ),
+            ];
+            if let Some(pass) = duo_pass {
+                p_extra.push(("duo_pass", json!(pass)));
+            }
+            let p_ctx = build_context(task, &p_extra);
             let p_task = Task {
                 task_id: format!("{}-r{}-propose", task.task_id, round),
                 task_type: task.task_type.clone(),
@@ -433,6 +497,7 @@ impl SubagentOrchestrator {
             "pair": resolved.name,
             "proposer": resolved.proposer,
             "verifiers": resolved.verifiers,
+            "auto": resolved.auto,
             "converged": outcome.converged,
             "final_verdict": outcome.final_verdict,
             "rounds": outcome.rounds,
@@ -457,6 +522,7 @@ impl SubagentOrchestrator {
             "pair": resolved.name,
             "proposer": resolved.proposer,
             "verifiers": resolved.verifiers,
+            "auto": resolved.auto,
             "converged": outcome.converged,
             "final_verdict": outcome.final_verdict,
             "rounds": outcome.rounds_run,

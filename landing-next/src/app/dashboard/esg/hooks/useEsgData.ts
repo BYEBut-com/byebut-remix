@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 export interface EsgReport {
   is_simulated: boolean;
@@ -23,7 +24,7 @@ export interface EsgReport {
 export interface EsgCertificate {
   id: string;
   co2_claimed_g: number;
-  co2_claimed_kg: string;
+  co2_claimed_kg: number;
   merkle_proof: string;
   period: string;
   region: string;
@@ -51,11 +52,11 @@ export function useEsgData(): UseEsgDataReturn {
     setLoading(true);
     setError(null);
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
       const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
-      // Fetch ESG demo report
-      let res = await fetch(`${backendUrl}/api/v1/esg/report/demo`, {
+      // Fetch ESG demo report — path relativo: el rewrite de Next resuelve
+      // el backend (antes hardcodeaba NEXT_PUBLIC_BACKEND_URL || :3002).
+      let res = await fetch('/api/v1/esg/report/demo', {
         headers: { 'Content-Type': 'application/json' },
       }).catch(() => null);
 
@@ -72,12 +73,11 @@ export function useEsgData(): UseEsgDataReturn {
       const result: EsgReport = await res.json();
       setData(result);
 
-      // Try to fetch certificates (non-blocking, requires auth)
+      // Try to fetch certificates (non-blocking, requires auth).
+      // authenticatedFetch adjunta Bearer — credentials:'include' solo no
+      // alcanzaba porque la cookie byebut_session vive en el dominio del API.
       try {
-        const certRes = await fetch(`${backendUrl}/api/v1/esg/certificates`, {
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-        }).catch(() => null);
+        const certRes = await authenticatedFetch('/api/v1/esg/certificates').catch(() => null);
         if (certRes?.ok) {
           const certData = await certRes.json();
           setCertificates(certData.certificates || []);

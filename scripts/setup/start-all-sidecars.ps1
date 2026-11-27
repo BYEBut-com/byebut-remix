@@ -20,6 +20,13 @@ $sidecars = @(
     HealthUrl = 'http://127.0.0.1:8080/health'
     Port = 8080
     Environment = @{
+      # HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
+      # carga ../.env (raíz) vía dotenvy, que trae RAILWAY_ENVIRONMENT=production.
+      # Sin estos overrides entra en modo producción → bindea 0.0.0.0 y NO monta
+      # /api/v1/autonomous/* (solo en dev). Espejo de start-local.ps1.
+      HOST = '127.0.0.1'
+      NODE_ENV = 'development'
+      RAILWAY_ENVIRONMENT = ''
       RUST_SIDECAR_PORT = '8080'
       RUST_LOG = 'info'
     }

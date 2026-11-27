@@ -21,10 +21,12 @@
  */
 
 import express, { Router, Request, Response, NextFunction } from 'express';
+import { randomUUID } from 'crypto';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { validateApiKey, createApiKey, rotateApiKey } from '../services/apiKeys.js';
 import { organizationRateLimiter } from '../middleware/rateLimiter.js';
 import { buildOrgCarbonReport } from '../services/carbonOrgReport.js';
+import { buildProductFootprint } from '../services/carbonProductFootprint.js';
 import { trackAPIUsage } from '../services/dataAnalyticsService.js';
 import logger from '../services/logger.js';
 
@@ -193,6 +195,12 @@ router.get('/', (_req: Request, res: Response): void => {
         description: 'Reporte Scope 1/2/3 (Carbon API)',
       },
       {
+        method: 'GET',
+        path: '/carbon/products/:productId/footprint',
+        auth: 'api_key',
+        description: 'Huella de carbono por unidad funcional (CBAM readiness)',
+      },
+      {
         method: 'POST',
         path: '/api-keys',
         auth: 'api_key',
@@ -262,6 +270,112 @@ router.get('/branding', async (req: Request, res: Response): Promise<void> => {
 });
 
 // ─── Devices ─────────────────────────────────────────────────────────────────
+//
+// NOTA DE SCHEMA (verificado contra catálogo prod 2026-11-27):
+// `devices` es una VISTA read-only sobre `devices_unified` (security_invoker).
+// Columnas de la vista: id, device_id, name(=device_name), platform(=device_type),
+// user_id(=owner_id), organization_id, status, storage_mode, metadata,
+// agent_version, os_info, hardware_info, last_heartbeat, created_at, updated_at.
+// → Los INSERT/UPDATE van SIEMPRE a `devices_unified` (devices-unified.ts es el
+//   path real); las lecturas pueden seguir por la vista `devices`.
+// Constraints relevantes de devices_unified:
+//   device_id    TEXT NOT NULL UNIQUE, CHECK ~ '^[a-zA-Z0-9_-]+$'
+//   device_type  CHECK IN ('laptop','tv','tablet','phone','other')
+//   status       CHECK IN ('online','offline','locked','suspended')  ← NO 'active'/'paused'
+//   storage_mode CHECK IN ('local','cloud','hybrid')
+//   owner_id     UUID NOT NULL → auth.users (trigger sincroniza user_id=owner_id)
+//   organization_id UUID (sin FK)
+
+const DEVICE_TYPE_CANONICAL = ['laptop', 'tv', 'tablet', 'phone', 'other'] as const;
+type DeviceTypeCanonical = (typeof DEVICE_TYPE_CANONICAL)[number];
+
+// Aliases tolerados del API público → device_type canónico de devices_unified.
+const DEVICE_TYPE_ALIASES: Record<string, DeviceTypeCanonical> = {
+  laptop: 'laptop',
+  desktop: 'laptop',
+  pc: 'laptop',
+  windows: 'laptop',
+  macos: 'laptop',
+  mac: 'laptop',
+  linux: 'laptop',
+  tv: 'tv',
+  smart_tv: 'tv',
+  smarttv: 'tv',
+  television: 'tv',
+  tablet: 'tablet',
+  ipad: 'tablet',
+  phone: 'phone',
+  mobile: 'phone',
+  ios: 'phone',
+  android: 'phone',
+  iphone: 'phone',
+  other: 'other',
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function resolveDeviceType(platform: unknown): DeviceTypeCanonical | null {
+  if (typeof platform !== 'string') return null;
+  return DEVICE_TYPE_ALIASES[platform.trim().toLowerCase()] ?? null;
+}
+
+/**
+ * devices_unified.owner_id es NOT NULL → auth.users. Las API keys son
+ * org-scoped (no hay user en el request), así que el owner se resuelve como
+ * el owner/admin de la organización (organizations.owner_id → fallback
+ * organization_members). Sin owner no se puede crear la fila → 409 honesto.
+ */
+async function resolveOrgDeviceOwner(organizationId: string): Promise<string | null> {
+  try {
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('owner_id')
+      .eq('id', organizationId)
+      .maybeSingle();
+    if (org?.owner_id) return org.owner_id as string;
+  } catch {
+    // organizations.owner_id puede no existir en schemas viejos → fallback members
+  }
+
+  const { data: members } = await supabaseAdmin
+    .from('organization_members')
+    .select('user_id, role')
+    .eq('org_id', organizationId);
+
+  if (!members || members.length === 0) return null;
+  const privileged = members.find((m) => m.role === 'owner' || m.role === 'admin');
+  return (privileged ?? members[0])?.user_id ?? null;
+}
+
+/** Re-lee la fila por la vista `devices` para devolver el shape del contrato público. */
+async function fetchDeviceViaView(deviceUuid: string, organizationId: string) {
+  const { data } = await supabaseAdmin
+    .from('devices')
+    .select('*')
+    .eq('id', deviceUuid)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+  return data;
+}
+
+/**
+ * Localiza la fila real en devices_unified por uuid (`id`) o device_id texto,
+ * siempre scopeada a la organización de la API key.
+ */
+async function findUnifiedDevice(
+  deviceIdOrPublicId: string,
+  organizationId: string
+): Promise<{ id: string; device_id: string } | null> {
+  let query = supabaseAdmin
+    .from('devices_unified')
+    .select('id, device_id')
+    .eq('organization_id', organizationId);
+  query = UUID_RE.test(deviceIdOrPublicId)
+    ? query.eq('id', deviceIdOrPublicId)
+    : query.eq('device_id', deviceIdOrPublicId);
+  const { data } = await query.maybeSingle();
+  return data ?? null;
+}
 
 /**
  * GET /api/public/v1/devices
@@ -302,6 +416,8 @@ router.post('/devices', async (req: Request, res: Response): Promise<void> => {
   try {
     const organizationId = req.organizationId;
     const { name, platform, metadata } = req.body;
+    // device_type explícito tiene prioridad sobre el alias platform.
+    const rawType = req.body.device_type ?? req.body.deviceType ?? platform;
 
     if (!name || !platform) {
       res.status(400).json({
@@ -311,25 +427,87 @@ router.post('/devices', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('devices')
+    const deviceType = resolveDeviceType(rawType);
+    if (!deviceType) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: `platform must map to a device_type: ${DEVICE_TYPE_CANONICAL.join(', ')}`,
+      });
+      return;
+    }
+
+    // device_id opcional del partner; si no viene se genera uno válido
+    // (CHECK devices_unified.device_id_format: ^[a-zA-Z0-9_-]+$).
+    const requestedDeviceId =
+      typeof req.body.device_id === 'string' && req.body.device_id
+        ? req.body.device_id
+        : typeof req.body.deviceId === 'string' && req.body.deviceId
+          ? req.body.deviceId
+          : null;
+    if (requestedDeviceId && !/^[a-zA-Z0-9_-]+$/.test(requestedDeviceId)) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'device_id must match ^[a-zA-Z0-9_-]+$',
+      });
+      return;
+    }
+    const deviceId = requestedDeviceId ?? `pubapi-${randomUUID()}`;
+
+    const ownerId = await resolveOrgDeviceOwner(organizationId!);
+    if (!ownerId) {
+      res.status(409).json({
+        error: 'DEVICE_OWNER_REQUIRED',
+        message:
+          'No se pudo resolver un owner (usuario) para la organización; devices_unified.owner_id es NOT NULL',
+      });
+      return;
+    }
+
+    const storageMode = ['local', 'cloud', 'hybrid'].includes(req.body.storage_mode)
+      ? req.body.storage_mode
+      : 'cloud';
+
+    // INSERT real: devices_unified (la vista `devices` no acepta writes).
+    const { data: inserted, error } = await supabaseAdmin
+      .from('devices_unified')
       .insert({
+        device_id: deviceId,
+        device_name: name,
+        device_type: deviceType,
+        owner_id: ownerId,
+        user_id: ownerId,
         organization_id: organizationId,
-        name,
-        platform,
-        metadata: metadata || {},
-        status: 'active',
+        storage_mode: storageMode,
+        metadata: {
+          ...(metadata && typeof metadata === 'object' ? metadata : {}),
+          created_via: 'public_api',
+        },
+        status: 'online',
+        last_heartbeat: new Date().toISOString(),
       })
-      .select()
+      .select('id')
       .single();
 
     if (error) {
+      if (error.code === '23505') {
+        res.status(409).json({
+          error: 'DEVICE_ID_CONFLICT',
+          message: 'device_id already registered',
+        });
+        return;
+      }
       throw error;
     }
 
+    // Devolver el shape de la vista `devices` (name/platform/user_id) igual
+    // que GET /devices — si la vista no resuelve, devolvemos la fila cruda.
+    const device = inserted?.id
+      ? ((await fetchDeviceViaView(inserted.id, organizationId!)) ?? inserted)
+      : inserted;
+
     res.status(201).json({
       success: true,
-      device: data,
+      device,
     });
   } catch (error) {
     console.error('[Public API] Create device error:', error);
@@ -346,15 +524,14 @@ router.post('/devices', async (req: Request, res: Response): Promise<void> => {
  */
 router.get('/devices/:id', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = req.params.id;
+    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const organizationId = req.organizationId;
 
-    const { data, error } = await supabaseAdmin
-      .from('devices')
-      .select('*')
-      .eq('id', deviceId)
-      .eq('organization_id', organizationId)
-      .single();
+    // La vista expone `id` (uuid) y `device_id` (texto): aceptar ambos.
+    let query = supabaseAdmin.from('devices').select('*').eq('organization_id', organizationId);
+    query = UUID_RE.test(deviceId) ? query.eq('id', deviceId) : query.eq('device_id', deviceId);
+
+    const { data, error } = await query.single();
 
     if (error || !data) {
       res.status(404).json({
@@ -383,18 +560,13 @@ router.get('/devices/:id', async (req: Request, res: Response): Promise<void> =>
  */
 router.post('/devices/:id/pause', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = req.params.id;
+    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const organizationId = req.organizationId;
 
-    const { data, error } = await supabaseAdmin
-      .from('devices')
-      .update({ status: 'paused' })
-      .eq('id', deviceId)
-      .eq('organization_id', organizationId)
-      .select()
-      .single();
-
-    if (error || !data) {
+    // devices_unified.status CHECK: ('online','offline','locked','suspended')
+    // → pause = 'suspended' (la vista no acepta 'paused').
+    const device = await findUnifiedDevice(deviceId, organizationId!);
+    if (!device) {
       res.status(404).json({
         error: 'NOT_FOUND',
         message: 'Device not found',
@@ -402,9 +574,20 @@ router.post('/devices/:id/pause', async (req: Request, res: Response): Promise<v
       return;
     }
 
+    const { error } = await supabaseAdmin
+      .from('devices_unified')
+      .update({ status: 'suspended', updated_at: new Date().toISOString() })
+      .eq('id', device.id);
+
+    if (error) {
+      throw error;
+    }
+
+    const data = await fetchDeviceViaView(device.id, organizationId!);
+
     res.json({
       success: true,
-      device: data,
+      device: data ?? device,
     });
   } catch (error) {
     console.error('[Public API] Pause device error:', error);
@@ -421,18 +604,13 @@ router.post('/devices/:id/pause', async (req: Request, res: Response): Promise<v
  */
 router.post('/devices/:id/resume', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = req.params.id;
+    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const organizationId = req.organizationId;
 
-    const { data, error } = await supabaseAdmin
-      .from('devices')
-      .update({ status: 'active' })
-      .eq('id', deviceId)
-      .eq('organization_id', organizationId)
-      .select()
-      .single();
-
-    if (error || !data) {
+    // resume = 'online' (mismo valor que usa deviceRegistration.registerDevice;
+    // el próximo heartbeat real lo corrige si el device está offline).
+    const device = await findUnifiedDevice(deviceId, organizationId!);
+    if (!device) {
       res.status(404).json({
         error: 'NOT_FOUND',
         message: 'Device not found',
@@ -440,9 +618,24 @@ router.post('/devices/:id/resume', async (req: Request, res: Response): Promise<
       return;
     }
 
+    const { error } = await supabaseAdmin
+      .from('devices_unified')
+      .update({
+        status: 'online',
+        last_heartbeat: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', device.id);
+
+    if (error) {
+      throw error;
+    }
+
+    const data = await fetchDeviceViaView(device.id, organizationId!);
+
     res.json({
       success: true,
-      device: data,
+      device: data ?? device,
     });
   } catch (error) {
     console.error('[Public API] Resume device error:', error);
@@ -671,6 +864,39 @@ router.get('/carbon/report', async (req: Request, res: Response): Promise<void> 
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to build carbon report' });
   }
 });
+
+/**
+ * GET /api/public/v1/carbon/products/:productId/footprint
+ * Huella de carbono por unidad funcional de un producto de la org dueña de la
+ * API key (ISO 14067 lite / CBAM readiness). El productId debe pertenecer a
+ * la organización de la credencial — no hay path param de org.
+ */
+router.get(
+  '/carbon/products/:productId/footprint',
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const organizationId = req.organizationId;
+      if (!organizationId) {
+        res.status(401).json({ error: 'UNAUTHORIZED', message: 'API key has no organization' });
+        return;
+      }
+      const productId = String(req.params.productId);
+      const footprint = await buildProductFootprint(organizationId, productId);
+      if (!footprint) {
+        res
+          .status(404)
+          .json({ error: 'NOT_FOUND', message: 'Product not found for this organization' });
+        return;
+      }
+      res.json({ success: true, footprint });
+    } catch (error) {
+      console.error('[Public API] Product footprint error:', error);
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to build product footprint' });
+    }
+  }
+);
 
 // ─── API Key Management (Admin Only) ───────────────────────────────────────────
 

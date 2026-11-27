@@ -91,6 +91,7 @@ interface MintRow {
   chain: string | null;
   contract: string | null;
   token_id: string | null;
+  spec?: unknown;
   metadata: unknown;
   created_at: string;
 }
@@ -103,6 +104,7 @@ function rowToRecord(r: MintRow) {
     chain: r.chain ?? undefined,
     contract: r.contract ?? undefined,
     tokenId: r.token_id ?? undefined,
+    spec: r.spec ?? undefined,
     metadata: r.metadata ?? undefined,
     createdAt: r.created_at,
   };
@@ -142,7 +144,7 @@ router.post('/mint', async (req: AuthenticatedRequest, res) => {
     // esté 'registered' → reintentar el anclaje.
     const { data: existing } = await supabaseAdmin
       .from(TABLE)
-      .select('spec_hash,name,status,chain,contract,token_id,metadata,created_at')
+      .select('spec_hash,name,status,chain,contract,token_id,spec,metadata,created_at')
       .eq('user_id', userId)
       .eq('spec_hash', specHash)
       .maybeSingle();
@@ -167,7 +169,7 @@ router.post('/mint', async (req: AuthenticatedRequest, res) => {
         },
         { onConflict: 'user_id,spec_hash' }
       )
-      .select('spec_hash,name,status,chain,contract,token_id,metadata,created_at')
+      .select('spec_hash,name,status,chain,contract,token_id,spec,metadata,created_at')
       .single();
 
     if (upsertError || !row) {
@@ -208,7 +210,7 @@ router.post('/mint', async (req: AuthenticatedRequest, res) => {
         })
         .eq('user_id', userId)
         .eq('spec_hash', specHash)
-        .select('spec_hash,name,status,chain,contract,token_id,metadata,created_at')
+        .select('spec_hash,name,status,chain,contract,token_id,spec,metadata,created_at')
         .single();
 
       res.status(201).json({
@@ -239,7 +241,7 @@ router.post('/mint', async (req: AuthenticatedRequest, res) => {
 router.get('/mints', async (req: AuthenticatedRequest, res) => {
   const { data, error } = await supabaseAdmin
     .from(TABLE)
-    .select('spec_hash,name,status,chain,contract,token_id,metadata,created_at')
+    .select('spec_hash,name,status,chain,contract,token_id,spec,metadata,created_at')
     .eq('user_id', req.user!.id)
     .order('created_at', { ascending: false });
 
@@ -255,7 +257,7 @@ router.get('/mints', async (req: AuthenticatedRequest, res) => {
 router.get('/mints/:specHash', async (req: AuthenticatedRequest, res) => {
   const { data, error } = await supabaseAdmin
     .from(TABLE)
-    .select('spec_hash,name,status,chain,contract,token_id,metadata,created_at')
+    .select('spec_hash,name,status,chain,contract,token_id,spec,metadata,created_at')
     .eq('user_id', req.user!.id)
     .eq('spec_hash', req.params.specHash)
     .maybeSingle();

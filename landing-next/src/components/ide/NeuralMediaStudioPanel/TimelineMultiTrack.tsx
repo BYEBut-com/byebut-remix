@@ -11,7 +11,14 @@
  * backend como JSON para que el Rust sidecar componga el video.
  */
 
-import React, { useState, useRef, useCallback, useId } from 'react';
+import React, {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  forwardRef,
+} from 'react';
 import {
   Plus,
   Trash2,
@@ -76,63 +83,15 @@ function formatTime(sec: number): string {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ms}`;
 }
 
-// ─── Default state ────────────────────────────────────────────────────────────
+// ─── Estado inicial ───────────────────────────────────────────────────────────
 
-const DEFAULT_TIMELINE: TimelineState = {
+/** Estado inicial real: sin clips de ejemplo — el usuario agrega media de la biblioteca. */
+const EMPTY_TIMELINE: TimelineState = {
   durationSec: 30,
   playheadSec: 0,
   zoom: 1,
   selectedClipId: null,
-  tracks: [
-    {
-      id: 'track-video-0',
-      label: 'Video Principal',
-      kind: 'video',
-      color: 'bg-cyan-600',
-      locked: false,
-      visible: true,
-      clips: [
-        {
-          id: makeClipId(),
-          label: 'Clip 1',
-          startSec: 0,
-          durationSec: 8,
-        },
-        {
-          id: makeClipId(),
-          label: 'Clip 2',
-          startSec: 10,
-          durationSec: 6,
-        },
-      ],
-    },
-    {
-      id: 'track-audio-0',
-      label: 'Audio',
-      kind: 'audio',
-      color: 'bg-emerald-600',
-      locked: false,
-      visible: true,
-      clips: [
-        {
-          id: makeClipId(),
-          label: 'Música de fondo',
-          startSec: 0,
-          durationSec: 30,
-          volume: 0.7,
-        },
-      ],
-    },
-    {
-      id: 'track-text-0',
-      label: 'Subtítulos',
-      kind: 'text',
-      color: 'bg-amber-500',
-      locked: false,
-      visible: true,
-      clips: [],
-    },
-  ],
+  tracks: [],
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -359,364 +318,479 @@ export interface TimelineMultiTrackProps {
   onExport?: (timeline: TimelineState) => void;
   /** Called when user wants to open Motion Brush for a clip */
   onOpenMotionBrush?: (clip: TrackClip, track: TimelineTrack) => void;
+  /** Estado inicial (proyecto cargado). Para recargar usar `key` remount. */
+  initialTimeline?: TimelineState;
+  /** Notifica cada cambio del estado (para guardar/renderizar sin exportar). */
+  onTimelineChange?: (timeline: TimelineState) => void;
 }
 
-export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMultiTrackProps) {
-  const [timeline, setTimeline] = useState<TimelineState>(DEFAULT_TIMELINE);
-  const [playing, setPlaying] = useState(false);
-  const playIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+/** Asset de la biblioteca listo para convertirse en clip. */
+export interface LibraryAssetRef {
+  id: string;
+  kind: 'image' | 'video' | 'audio' | 'thumbnail' | 'other';
+  name: string;
+  /** Signed URL para preview del clip. */
+  url?: string;
+  durationSec?: number;
+}
 
-  const pxPerSec = BASE_PX_PER_SEC * timeline.zoom;
+export interface TimelineMultiTrackHandle {
+  /** Agrega un clip de media en el playhead (crea la pista si no existe). */
+  addMediaClip: (asset: LibraryAssetRef) => void;
+  /** Agrega un clip de texto en el playhead. */
+  addTextClip: (text: string) => void;
+}
 
-  // ── Playback ───────────────────────────────────────────────────────────────
-  const togglePlay = useCallback(() => {
-    if (playing) {
-      if (playIntervalRef.current) clearInterval(playIntervalRef.current);
-      setPlaying(false);
-    } else {
-      setPlaying(true);
-      playIntervalRef.current = setInterval(() => {
+const TRACK_KIND_FOR_ASSET: Record<LibraryAssetRef['kind'], TrackKind | null> = {
+  image: 'image',
+  video: 'video',
+  audio: 'audio',
+  thumbnail: 'image',
+  other: null,
+};
+
+export const TimelineMultiTrack = forwardRef<TimelineMultiTrackHandle, TimelineMultiTrackProps>(
+  function TimelineMultiTrack(
+    { onExport, onOpenMotionBrush, initialTimeline, onTimelineChange },
+    ref
+  ) {
+    const [timeline, setTimeline] = useState<TimelineState>(initialTimeline ?? EMPTY_TIMELINE);
+    const [playing, setPlaying] = useState(false);
+    const playIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
+
+    const pxPerSec = BASE_PX_PER_SEC * timeline.zoom;
+
+    // ── Playback ───────────────────────────────────────────────────────────────
+    const togglePlay = useCallback(() => {
+      if (playing) {
+        if (playIntervalRef.current) clearInterval(playIntervalRef.current);
+        setPlaying(false);
+      } else {
+        setPlaying(true);
+        playIntervalRef.current = setInterval(() => {
+          setTimeline((prev) => {
+            const next = prev.playheadSec + 0.1;
+            if (next >= prev.durationSec) {
+              clearInterval(playIntervalRef.current!);
+              setPlaying(false);
+              return { ...prev, playheadSec: 0 };
+            }
+            return { ...prev, playheadSec: next };
+          });
+        }, 100);
+      }
+    }, [playing]);
+
+    const seekTo = useCallback((sec: number) => {
+      setTimeline((prev) => ({ ...prev, playheadSec: clamp(sec, 0, prev.durationSec) }));
+    }, []);
+
+    // ── Notificar cambios al padre (save/render sin export manual) ────────────
+    const onTimelineChangeRef = useRef(onTimelineChange);
+    onTimelineChangeRef.current = onTimelineChange;
+    useEffect(() => {
+      onTimelineChangeRef.current?.(timeline);
+    }, [timeline]);
+
+    // ── API imperativa: agregar clips desde la biblioteca / texto ─────────────
+    const addClipAtPlayhead = useCallback(
+      (kind: TrackKind, build: (startSec: number, durationSec: number) => Partial<TrackClip>) => {
         setTimeline((prev) => {
-          const next = prev.playheadSec + 0.1;
-          if (next >= prev.durationSec) {
-            clearInterval(playIntervalRef.current!);
-            setPlaying(false);
-            return { ...prev, playheadSec: 0 };
+          const startSec = clamp(
+            prev.playheadSec,
+            0,
+            Math.max(0, prev.durationSec - MIN_CLIP_DURATION)
+          );
+          const maxDur = Math.max(MIN_CLIP_DURATION, prev.durationSec - startSec);
+          const patch = build(startSec, maxDur);
+
+          let tracks = prev.tracks;
+          let track = tracks.find((t) => t.kind === kind && !t.locked);
+          if (!track) {
+            track = {
+              id: makeTrackId(),
+              label: `${TRACK_KIND_LABELS[kind]} ${tracks.filter((t) => t.kind === kind).length + 1}`,
+              kind,
+              color: TRACK_COLORS[kind],
+              locked: false,
+              visible: true,
+              clips: [],
+            };
+            tracks = [...tracks, track];
           }
-          return { ...prev, playheadSec: next };
+          const newClip: TrackClip = {
+            id: makeClipId(),
+            label: patch.label || TRACK_KIND_LABELS[kind],
+            startSec,
+            durationSec: Number(patch.durationSec) || 4,
+            ...patch,
+          };
+          newClip.durationSec = clamp(newClip.durationSec, MIN_CLIP_DURATION, maxDur);
+          return {
+            ...prev,
+            tracks: tracks.map((t) =>
+              t.id === track!.id ? { ...t, clips: [...t.clips, newClip] } : t
+            ),
+            selectedClipId: newClip.id,
+          };
         });
-      }, 100);
-    }
-  }, [playing]);
+      },
+      []
+    );
 
-  const seekTo = useCallback((sec: number) => {
-    setTimeline((prev) => ({ ...prev, playheadSec: clamp(sec, 0, prev.durationSec) }));
-  }, []);
-
-  // ── Track mutations ────────────────────────────────────────────────────────
-  const addTrack = useCallback((kind: TrackKind) => {
-    setTimeline((prev) => ({
-      ...prev,
-      tracks: [
-        ...prev.tracks,
-        {
-          id: makeTrackId(),
-          label: `${TRACK_KIND_LABELS[kind]} ${prev.tracks.filter((t) => t.kind === kind).length + 1}`,
-          kind,
-          color: TRACK_COLORS[kind],
-          locked: false,
-          visible: true,
-          clips: [],
-        },
-      ],
+    useImperativeHandle(ref, () => ({
+      addMediaClip: (asset: LibraryAssetRef) => {
+        const kind = TRACK_KIND_FOR_ASSET[asset.kind];
+        if (!kind) return;
+        const name = asset.name || 'Asset';
+        addClipAtPlayhead(kind, (_start, maxDur) => ({
+          label: name,
+          assetId: asset.id,
+          mediaUrl: asset.url,
+          durationSec: clamp(asset.durationSec ?? 4, MIN_CLIP_DURATION, maxDur),
+          ...(kind === 'audio' || kind === 'video' ? { volume: 1 } : {}),
+        }));
+      },
+      addTextClip: (text: string) => {
+        addClipAtPlayhead('text', () => ({
+          label: text.slice(0, 24) || 'Texto',
+          text,
+          durationSec: 3,
+        }));
+      },
     }));
-  }, []);
 
-  const deleteTrack = useCallback((trackId: string) => {
-    setTimeline((prev) => ({ ...prev, tracks: prev.tracks.filter((t) => t.id !== trackId) }));
-  }, []);
+    // ── Track mutations ────────────────────────────────────────────────────────
+    const addTrack = useCallback((kind: TrackKind) => {
+      setTimeline((prev) => ({
+        ...prev,
+        tracks: [
+          ...prev.tracks,
+          {
+            id: makeTrackId(),
+            label: `${TRACK_KIND_LABELS[kind]} ${prev.tracks.filter((t) => t.kind === kind).length + 1}`,
+            kind,
+            color: TRACK_COLORS[kind],
+            locked: false,
+            visible: true,
+            clips: [],
+          },
+        ],
+      }));
+    }, []);
 
-  const toggleTrackLock = useCallback((trackId: string) => {
-    setTimeline((prev) => ({
-      ...prev,
-      tracks: prev.tracks.map((t) => (t.id === trackId ? { ...t, locked: !t.locked } : t)),
-    }));
-  }, []);
+    const deleteTrack = useCallback((trackId: string) => {
+      setTimeline((prev) => ({ ...prev, tracks: prev.tracks.filter((t) => t.id !== trackId) }));
+    }, []);
 
-  const toggleTrackVisible = useCallback((trackId: string) => {
-    setTimeline((prev) => ({
-      ...prev,
-      tracks: prev.tracks.map((t) => (t.id === trackId ? { ...t, visible: !t.visible } : t)),
-    }));
-  }, []);
+    const toggleTrackLock = useCallback((trackId: string) => {
+      setTimeline((prev) => ({
+        ...prev,
+        tracks: prev.tracks.map((t) => (t.id === trackId ? { ...t, locked: !t.locked } : t)),
+      }));
+    }, []);
 
-  const addClipToTrack = useCallback((trackId: string) => {
-    setTimeline((prev) => {
-      const track = prev.tracks.find((t) => t.id === trackId);
-      if (!track || track.locked) return prev;
-      // Place new clip after last clip in track
-      const lastEnd = track.clips.reduce((max, c) => Math.max(max, c.startSec + c.durationSec), 0);
-      const startSec = Math.min(lastEnd, prev.durationSec - 2);
-      const newClip: TrackClip = {
-        id: makeClipId(),
-        label: `Clip ${track.clips.length + 1}`,
-        startSec,
-        durationSec: Math.min(4, prev.durationSec - startSec),
-      };
-      return {
+    const toggleTrackVisible = useCallback((trackId: string) => {
+      setTimeline((prev) => ({
+        ...prev,
+        tracks: prev.tracks.map((t) => (t.id === trackId ? { ...t, visible: !t.visible } : t)),
+      }));
+    }, []);
+
+    const addClipToTrack = useCallback((trackId: string) => {
+      setTimeline((prev) => {
+        const track = prev.tracks.find((t) => t.id === trackId);
+        if (!track || track.locked) return prev;
+        // Place new clip after last clip in track
+        const lastEnd = track.clips.reduce(
+          (max, c) => Math.max(max, c.startSec + c.durationSec),
+          0
+        );
+        const startSec = Math.min(lastEnd, prev.durationSec - 2);
+        const newClip: TrackClip = {
+          id: makeClipId(),
+          label: `Clip ${track.clips.length + 1}`,
+          startSec,
+          durationSec: Math.min(4, prev.durationSec - startSec),
+        };
+        return {
+          ...prev,
+          tracks: prev.tracks.map((t) =>
+            t.id === trackId ? { ...t, clips: [...t.clips, newClip] } : t
+          ),
+          selectedClipId: newClip.id,
+        };
+      });
+    }, []);
+
+    const deleteClip = useCallback((trackId: string, clipId: string) => {
+      setTimeline((prev) => ({
+        ...prev,
+        selectedClipId: prev.selectedClipId === clipId ? null : prev.selectedClipId,
+        tracks: prev.tracks.map((t) =>
+          t.id === trackId ? { ...t, clips: t.clips.filter((c) => c.id !== clipId) } : t
+        ),
+      }));
+    }, []);
+
+    const updateClipStart = useCallback((trackId: string, clipId: string, startSec: number) => {
+      setTimeline((prev) => ({
         ...prev,
         tracks: prev.tracks.map((t) =>
-          t.id === trackId ? { ...t, clips: [...t.clips, newClip] } : t
+          t.id === trackId
+            ? { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, startSec } : c)) }
+            : t
         ),
-        selectedClipId: newClip.id,
-      };
-    });
-  }, []);
+      }));
+    }, []);
 
-  const deleteClip = useCallback((trackId: string, clipId: string) => {
-    setTimeline((prev) => ({
-      ...prev,
-      selectedClipId: prev.selectedClipId === clipId ? null : prev.selectedClipId,
-      tracks: prev.tracks.map((t) =>
-        t.id === trackId ? { ...t, clips: t.clips.filter((c) => c.id !== clipId) } : t
-      ),
-    }));
-  }, []);
+    const updateClipDuration = useCallback(
+      (trackId: string, clipId: string, durationSec: number) => {
+        setTimeline((prev) => ({
+          ...prev,
+          tracks: prev.tracks.map((t) =>
+            t.id === trackId
+              ? { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, durationSec } : c)) }
+              : t
+          ),
+        }));
+      },
+      []
+    );
 
-  const updateClipStart = useCallback((trackId: string, clipId: string, startSec: number) => {
-    setTimeline((prev) => ({
-      ...prev,
-      tracks: prev.tracks.map((t) =>
-        t.id === trackId
-          ? { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, startSec } : c)) }
-          : t
-      ),
-    }));
-  }, []);
+    const selectClip = useCallback((clipId: string) => {
+      setTimeline((prev) => ({ ...prev, selectedClipId: clipId }));
+    }, []);
 
-  const updateClipDuration = useCallback((trackId: string, clipId: string, durationSec: number) => {
-    setTimeline((prev) => ({
-      ...prev,
-      tracks: prev.tracks.map((t) =>
-        t.id === trackId
-          ? { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, durationSec } : c)) }
-          : t
-      ),
-    }));
-  }, []);
+    // ── Ruler click → seek ────────────────────────────────────────────────────
+    const handleRulerClick = useCallback(
+      (e: React.MouseEvent<HTMLDivElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relX = e.clientX - rect.left + (scrollRef.current?.scrollLeft ?? 0);
+        seekTo(relX / pxPerSec);
+      },
+      [pxPerSec, seekTo]
+    );
 
-  const selectClip = useCallback((clipId: string) => {
-    setTimeline((prev) => ({ ...prev, selectedClipId: clipId }));
-  }, []);
+    // ── Selected clip info ─────────────────────────────────────────────────────
+    const selectedClipInfo = timeline.selectedClipId
+      ? (() => {
+          for (const t of timeline.tracks) {
+            const c = t.clips.find((cl) => cl.id === timeline.selectedClipId);
+            if (c) return { track: t, clip: c };
+          }
+          return null;
+        })()
+      : null;
 
-  // ── Ruler click → seek ────────────────────────────────────────────────────
-  const handleRulerClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const relX = e.clientX - rect.left + (scrollRef.current?.scrollLeft ?? 0);
-      seekTo(relX / pxPerSec);
-    },
-    [pxPerSec, seekTo]
-  );
+    return (
+      <div className="flex flex-col h-full bg-[#0B0F19] text-slate-200 select-none">
+        {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-800 shrink-0 flex-wrap">
+          {/* Playback controls */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => seekTo(0)}
+              title="Al inicio"
+              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+            >
+              <SkipBack className="w-4 h-4" />
+            </button>
+            <button
+              onClick={togglePlay}
+              title={playing ? 'Pausa' : 'Reproducir'}
+              className="p-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
+            >
+              {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => seekTo(timeline.durationSec)}
+              title="Al final"
+              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          </div>
 
-  // ── Selected clip info ─────────────────────────────────────────────────────
-  const selectedClipInfo = timeline.selectedClipId
-    ? (() => {
-        for (const t of timeline.tracks) {
-          const c = t.clips.find((cl) => cl.id === timeline.selectedClipId);
-          if (c) return { track: t, clip: c };
-        }
-        return null;
-      })()
-    : null;
-
-  return (
-    <div className="flex flex-col h-full bg-[#0B0F19] text-slate-200 select-none">
-      {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-800 shrink-0 flex-wrap">
-        {/* Playback controls */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => seekTo(0)}
-            title="Al inicio"
-            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-          <button
-            onClick={togglePlay}
-            title={playing ? 'Pausa' : 'Reproducir'}
-            className="p-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
-          >
-            {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          </button>
-          <button
-            onClick={() => seekTo(timeline.durationSec)}
-            title="Al final"
-            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Timecode */}
-        <span className="font-mono text-xs text-cyan-400 bg-slate-900 px-2 py-1 rounded">
-          {formatTime(timeline.playheadSec)} / {formatTime(timeline.durationSec)}
-        </span>
-
-        {/* Zoom */}
-        <div className="flex items-center gap-1 ml-2">
-          <button
-            title="Zoom out"
-            onClick={() => setTimeline((p) => ({ ...p, zoom: clamp(p.zoom / 1.5, 0.25, 8) }))}
-            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <span className="text-[11px] text-slate-400 w-10 text-center">
-            {Math.round(timeline.zoom * 100)}%
+          {/* Timecode */}
+          <span className="font-mono text-xs text-cyan-400 bg-slate-900 px-2 py-1 rounded">
+            {formatTime(timeline.playheadSec)} / {formatTime(timeline.durationSec)}
           </span>
+
+          {/* Zoom */}
+          <div className="flex items-center gap-1 ml-2">
+            <button
+              title="Zoom out"
+              onClick={() => setTimeline((p) => ({ ...p, zoom: clamp(p.zoom / 1.5, 0.25, 8) }))}
+              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <span className="text-[11px] text-slate-400 w-10 text-center">
+              {Math.round(timeline.zoom * 100)}%
+            </span>
+            <button
+              title="Zoom in"
+              onClick={() => setTimeline((p) => ({ ...p, zoom: clamp(p.zoom * 1.5, 0.25, 8) }))}
+              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Duration input */}
+          <div className="flex items-center gap-1 ml-2">
+            <span className="text-[11px] text-slate-500">Duración:</span>
+            <input
+              type="number"
+              min={5}
+              max={300}
+              value={timeline.durationSec}
+              onChange={(e) => setTimeline((p) => ({ ...p, durationSec: Number(e.target.value) }))}
+              className="w-16 text-xs bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            />
+            <span className="text-[11px] text-slate-500">s</span>
+          </div>
+
+          {/* Add Track dropdown */}
+          <AddTrackMenu onAdd={addTrack} />
+
+          {/* Motion Brush button (enabled if clip selected) */}
           <button
-            title="Zoom in"
-            onClick={() => setTimeline((p) => ({ ...p, zoom: clamp(p.zoom * 1.5, 0.25, 8) }))}
-            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+            title="Abrir Motion Brush para el clip seleccionado"
+            disabled={!selectedClipInfo}
+            onClick={() => {
+              if (selectedClipInfo && onOpenMotionBrush) {
+                onOpenMotionBrush(selectedClipInfo.clip, selectedClipInfo.track);
+              }
+            }}
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            <ZoomIn className="w-4 h-4" />
+            <Wand2 className="w-3.5 h-3.5" />
+            Motion Brush
+          </button>
+
+          {/* Export */}
+          <button
+            title="Exportar timeline como JSON"
+            onClick={() => onExport?.(timeline)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Exportar
           </button>
         </div>
 
-        {/* Duration input */}
-        <div className="flex items-center gap-1 ml-2">
-          <span className="text-[11px] text-slate-500">Duración:</span>
-          <input
-            type="number"
-            min={5}
-            max={300}
-            value={timeline.durationSec}
-            onChange={(e) => setTimeline((p) => ({ ...p, durationSec: Number(e.target.value) }))}
-            className="w-16 text-xs bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-          />
-          <span className="text-[11px] text-slate-500">s</span>
-        </div>
-
-        {/* Add Track dropdown */}
-        <AddTrackMenu onAdd={addTrack} />
-
-        {/* Motion Brush button (enabled if clip selected) */}
-        <button
-          title="Abrir Motion Brush para el clip seleccionado"
-          disabled={!selectedClipInfo}
-          onClick={() => {
-            if (selectedClipInfo && onOpenMotionBrush) {
-              onOpenMotionBrush(selectedClipInfo.clip, selectedClipInfo.track);
-            }
-          }}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          <Wand2 className="w-3.5 h-3.5" />
-          Motion Brush
-        </button>
-
-        {/* Export */}
-        <button
-          title="Exportar timeline como JSON"
-          onClick={() => onExport?.(timeline)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition-colors"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Exportar
-        </button>
-      </div>
-
-      {/* ── Main editor area ──────────────────────────────────────────────────── */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Track headers (fixed left column) */}
-        <div
-          className="flex flex-col shrink-0 border-r border-slate-800 overflow-y-auto"
-          style={{ width: 180 }}
-        >
-          {/* Ruler spacer */}
-          <div className="h-6 border-b border-slate-700 bg-slate-950/60 shrink-0" />
-          {timeline.tracks.map((track) => (
-            <TrackHeader
-              key={track.id}
-              track={track}
-              onToggleLock={() => toggleTrackLock(track.id)}
-              onToggleVisible={() => toggleTrackVisible(track.id)}
-              onDelete={() => deleteTrack(track.id)}
-              onAddClip={() => addClipToTrack(track.id)}
-            />
-          ))}
-        </div>
-
-        {/* Scrollable timeline canvas */}
-        <div ref={scrollRef} className="flex-1 overflow-auto">
-          <div style={{ width: timeline.durationSec * pxPerSec, minWidth: '100%' }}>
-            {/* Ruler */}
-            <div onClick={handleRulerClick} className="cursor-crosshair relative">
-              <TimelineRuler durationSec={timeline.durationSec} pxPerSec={pxPerSec} />
-              {/* Playhead on ruler */}
-              <div
-                className="absolute top-0 bottom-0 w-px bg-cyan-400 pointer-events-none"
-                style={{ left: timeline.playheadSec * pxPerSec }}
-              />
-            </div>
-
-            {/* Tracks */}
+        {/* ── Main editor area ──────────────────────────────────────────────────── */}
+        <div className="flex flex-1 overflow-hidden">
+          {/* Track headers (fixed left column) */}
+          <div
+            className="flex flex-col shrink-0 border-r border-slate-800 overflow-y-auto"
+            style={{ width: 180 }}
+          >
+            {/* Ruler spacer */}
+            <div className="h-6 border-b border-slate-700 bg-slate-950/60 shrink-0" />
             {timeline.tracks.map((track) => (
-              <div
+              <TrackHeader
                 key={track.id}
-                className="relative border-b border-slate-800/70 bg-slate-900/20"
-                style={{ height: TRACK_HEIGHT_PX, width: timeline.durationSec * pxPerSec }}
-                onClick={() => setTimeline((p) => ({ ...p, selectedClipId: null }))}
-              >
-                {/* Track grid lines every 5s */}
-                {Array.from(
-                  { length: Math.floor(timeline.durationSec / 5) + 1 },
-                  (_, i) => i * 5
-                ).map((t) => (
-                  <div
-                    key={t}
-                    className="absolute top-0 bottom-0 w-px bg-slate-800/40"
-                    style={{ left: t * pxPerSec }}
-                  />
-                ))}
+                track={track}
+                onToggleLock={() => toggleTrackLock(track.id)}
+                onToggleVisible={() => toggleTrackVisible(track.id)}
+                onDelete={() => deleteTrack(track.id)}
+                onAddClip={() => addClipToTrack(track.id)}
+              />
+            ))}
+          </div>
 
-                {/* Clips */}
-                {track.clips.map((clip) => (
-                  <ClipBlock
-                    key={clip.id}
-                    clip={clip}
-                    track={track}
-                    pxPerSec={pxPerSec}
-                    isSelected={timeline.selectedClipId === clip.id}
-                    onSelect={() => selectClip(clip.id)}
-                    onDragEnd={(s) => updateClipStart(track.id, clip.id, s)}
-                    onResizeEnd={(d) => updateClipDuration(track.id, clip.id, d)}
-                    onDelete={() => deleteClip(track.id, clip.id)}
-                  />
-                ))}
-
-                {/* Playhead line */}
+          {/* Scrollable timeline canvas */}
+          <div ref={scrollRef} className="flex-1 overflow-auto">
+            <div style={{ width: timeline.durationSec * pxPerSec, minWidth: '100%' }}>
+              {/* Ruler */}
+              <div onClick={handleRulerClick} className="cursor-crosshair relative">
+                <TimelineRuler durationSec={timeline.durationSec} pxPerSec={pxPerSec} />
+                {/* Playhead on ruler */}
                 <div
-                  className="absolute top-0 bottom-0 w-px bg-cyan-400/70 pointer-events-none"
+                  className="absolute top-0 bottom-0 w-px bg-cyan-400 pointer-events-none"
                   style={{ left: timeline.playheadSec * pxPerSec }}
                 />
               </div>
-            ))}
+
+              {/* Tracks */}
+              {timeline.tracks.map((track) => (
+                <div
+                  key={track.id}
+                  className="relative border-b border-slate-800/70 bg-slate-900/20"
+                  style={{ height: TRACK_HEIGHT_PX, width: timeline.durationSec * pxPerSec }}
+                  onClick={() => setTimeline((p) => ({ ...p, selectedClipId: null }))}
+                >
+                  {/* Track grid lines every 5s */}
+                  {Array.from(
+                    { length: Math.floor(timeline.durationSec / 5) + 1 },
+                    (_, i) => i * 5
+                  ).map((t) => (
+                    <div
+                      key={t}
+                      className="absolute top-0 bottom-0 w-px bg-slate-800/40"
+                      style={{ left: t * pxPerSec }}
+                    />
+                  ))}
+
+                  {/* Clips */}
+                  {track.clips.map((clip) => (
+                    <ClipBlock
+                      key={clip.id}
+                      clip={clip}
+                      track={track}
+                      pxPerSec={pxPerSec}
+                      isSelected={timeline.selectedClipId === clip.id}
+                      onSelect={() => selectClip(clip.id)}
+                      onDragEnd={(s) => updateClipStart(track.id, clip.id, s)}
+                      onResizeEnd={(d) => updateClipDuration(track.id, clip.id, d)}
+                      onDelete={() => deleteClip(track.id, clip.id)}
+                    />
+                  ))}
+
+                  {/* Playhead line */}
+                  <div
+                    className="absolute top-0 bottom-0 w-px bg-cyan-400/70 pointer-events-none"
+                    style={{ left: timeline.playheadSec * pxPerSec }}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* ── Clip Inspector ────────────────────────────────────────────────────── */}
-      {selectedClipInfo && (
-        <ClipInspector
-          clip={selectedClipInfo.clip}
-          track={selectedClipInfo.track}
-          onOpenMotionBrush={() =>
-            onOpenMotionBrush?.(selectedClipInfo.clip, selectedClipInfo.track)
-          }
-          onChange={(updates) => {
-            setTimeline((prev) => ({
-              ...prev,
-              tracks: prev.tracks.map((t) =>
-                t.id === selectedClipInfo.track.id
-                  ? {
-                      ...t,
-                      clips: t.clips.map((c) =>
-                        c.id === selectedClipInfo.clip.id ? { ...c, ...updates } : c
-                      ),
-                    }
-                  : t
-              ),
-            }));
-          }}
-        />
-      )}
-    </div>
-  );
-}
+        {/* ── Clip Inspector ────────────────────────────────────────────────────── */}
+        {selectedClipInfo && (
+          <ClipInspector
+            clip={selectedClipInfo.clip}
+            track={selectedClipInfo.track}
+            onOpenMotionBrush={() =>
+              onOpenMotionBrush?.(selectedClipInfo.clip, selectedClipInfo.track)
+            }
+            onChange={(updates) => {
+              setTimeline((prev) => ({
+                ...prev,
+                tracks: prev.tracks.map((t) =>
+                  t.id === selectedClipInfo.track.id
+                    ? {
+                        ...t,
+                        clips: t.clips.map((c) =>
+                          c.id === selectedClipInfo.clip.id ? { ...c, ...updates } : c
+                        ),
+                      }
+                    : t
+                ),
+              }));
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+);
 
 // ─── Add Track Menu ────────────────────────────────────────────────────────
 
@@ -784,6 +858,19 @@ function ClipInspector({ clip, track, onChange, onOpenMotionBrush }: ClipInspect
           />
         </div>
 
+        {/* Texto (pistas text) */}
+        {track.kind === 'text' && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Texto:</span>
+            <input
+              value={clip.text ?? ''}
+              onChange={(e) => onChange({ text: e.target.value })}
+              placeholder="Texto a renderizar"
+              className="text-xs bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 w-48"
+            />
+          </div>
+        )}
+
         {/* Start */}
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-slate-500">Inicio:</span>
@@ -833,6 +920,120 @@ function ClipInspector({ clip, track, onChange, onOpenMotionBrush }: ClipInspect
               {Math.round((clip.volume ?? 1) * 100)}%
             </span>
           </div>
+        )}
+
+        {/* Opacity (pistas visuales) */}
+        {(track.kind === 'video' || track.kind === 'image') && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Opacidad:</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={clip.opacity ?? 1}
+              onChange={(e) => onChange({ opacity: Number(e.target.value) })}
+              className="w-20 accent-cyan-500"
+            />
+            <span className="text-[11px] text-slate-400 w-8">
+              {Math.round((clip.opacity ?? 1) * 100)}%
+            </span>
+          </div>
+        )}
+
+        {/* Fades (video/image/audio) */}
+        {(track.kind === 'video' || track.kind === 'image' || track.kind === 'audio') && (
+          <>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-500">Fade in:</span>
+              <input
+                type="number"
+                min={0}
+                max={10}
+                step={0.1}
+                value={clip.fadeInSec ?? 0}
+                onChange={(e) => onChange({ fadeInSec: Math.max(0, Number(e.target.value)) })}
+                className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 w-14"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-500">Fade out:</span>
+              <input
+                type="number"
+                min={0}
+                max={10}
+                step={0.1}
+                value={clip.fadeOutSec ?? 0}
+                onChange={(e) => onChange({ fadeOutSec: Math.max(0, Number(e.target.value)) })}
+                className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 w-14"
+              />
+            </div>
+          </>
+        )}
+
+        {/* Transición de entrada (pistas visuales) */}
+        {(track.kind === 'video' || track.kind === 'image') && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Transición:</span>
+            <select
+              value={clip.transitionIn ?? 'none'}
+              onChange={(e) =>
+                onChange({ transitionIn: e.target.value as TrackClip['transitionIn'] })
+              }
+              className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none"
+            >
+              <option value="none">Ninguna</option>
+              <option value="fade">Fade</option>
+              <option value="slide-left">Slide ←</option>
+              <option value="slide-right">Slide →</option>
+              <option value="slide-up">Slide ↑</option>
+              <option value="slide-down">Slide ↓</option>
+            </select>
+            {(clip.transitionIn ?? 'none') !== 'none' && (
+              <input
+                type="number"
+                min={0.1}
+                max={10}
+                step={0.1}
+                value={clip.transitionSec ?? 0.5}
+                onChange={(e) => onChange({ transitionSec: Math.max(0.1, Number(e.target.value)) })}
+                title="Duración transición (s)"
+                className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 w-14"
+              />
+            )}
+          </div>
+        )}
+
+        {/* Estilo de texto (pistas text) */}
+        {track.kind === 'text' && (
+          <>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-500">Tamaño:</span>
+              <input
+                type="number"
+                min={8}
+                max={400}
+                step={4}
+                value={clip.fontSize ?? 56}
+                onChange={(e) => onChange({ fontSize: Math.max(8, Number(e.target.value)) })}
+                className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500 w-16"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-500">Posición:</span>
+              <select
+                value={clip.textPosition ?? 'top'}
+                onChange={(e) =>
+                  onChange({ textPosition: e.target.value as TrackClip['textPosition'] })
+                }
+                className="text-xs bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none"
+              >
+                <option value="top">Arriba</option>
+                <option value="center">Centro</option>
+                <option value="bottom">Abajo</option>
+              </select>
+            </div>
+          </>
         )}
 
         {/* Motion Brush badge / button */}

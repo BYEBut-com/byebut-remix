@@ -45,15 +45,6 @@ function Breadcrumb() {
 // Page
 // ---------------------------------------------------------------------------
 
-/**
- * Placeholder IDs are used here while the auth context integration (task 2.x)
- * is pending — matching the pattern used in the carbon dashboard page.
- * Once an auth-aware session provider is wired into the layout, replace these
- * with real values from the server-side session.
- */
-const PLACEHOLDER_ACCOUNT_ID = '00000000-0000-0000-0000-000000000000';
-const PLACEHOLDER_MEMBER_ID = '00000000-0000-0000-0000-000000000000';
-
 export default function CollectionPage() {
   return (
     <div className="space-y-6">
@@ -68,8 +59,12 @@ export default function CollectionPage() {
         </p>
       </div>
 
-      {/* Interactive collection grid (client component) */}
-      <CollectionGrid accountId={PLACEHOLDER_ACCOUNT_ID} memberId={PLACEHOLDER_MEMBER_ID} />
+      {/*
+        CollectionGrid resuelve account_id/member_id reales desde la sesión
+        (account_members del usuario autenticado). Sin sesión muestra un estado
+        vacío honesto — nunca IDs placeholder.
+      */}
+      <CollectionGrid />
     </div>
   );
 }

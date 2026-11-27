@@ -1,6 +1,14 @@
 /**
  * Multi-Factor Authentication (MFA) Service
  *
+ * ESTADO (2026-11-27, audit P3): implementación COMPLETA (TOTP + SMS Twilio +
+ * recovery codes + cifrado AES-256-GCM de secretos) pero SIN consumidores en
+ * producción — solo la referencia `server/scripts/testTwilio.ts` (script
+ * manual). No hay rutas /api/* que la expongan. Se conserva porque es código
+ * de seguridad funcional listo para wiring (candidata a endpoints
+ * /api/v1/auth/mfa/*); si se decide no exponer MFA, borrar service + script.
+ * OJO: requiere ENCRYPTION_KEY (≥32 chars) al importarse — lanza si falta.
+ *
  * Purpose:
  * - Implement TOTP (Time-based One-Time Password) using otplib (REAL IMPLEMENTATION)
  * - Implement SMS 2FA using Twilio

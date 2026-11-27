@@ -1,73 +1,81 @@
 /**
  * StructuredData - Componente para JSON-LD (Schema.org)
  *
- * Proporciona structured data para SEO avanzado:
- * - Organization schema
- * - Product schema
- * - FAQ schema
- * - BreadcrumbList schema
+ * Módulo CANÓNICO de structured data del sitio. Renderiza <script>
+ * inline (SSR) — NO inyecta en document.head desde useEffect, para que
+ * el JSON-LD llegue en el HTML inicial y los crawlers lo lean sin JS.
+ *
+ * Datos de Organization unificados acá (antes había una copia divergente
+ * en `src/components/StructuredData.tsx`, ya eliminada): logo real
+ * `byebut-logo.svg` (existe en /public; `logo.png` no existía).
+ *
+ * Presets:
+ * - OrganizationSchema  → schema.org/Organization (una sola fuente)
+ * - WebsiteSchema       → schema.org/WebSite (sin SearchAction: no hay /search)
+ * - ProductSchema       → ItemList de productos por segmento
+ * - FAQSchema           → FAQPage de la landing
+ * - BreadcrumbSchema    → BreadcrumbList
  */
 
-'use client';
-
-import { useEffect } from 'react';
-
 interface StructuredDataProps {
-  type: 'organization' | 'product' | 'faq' | 'breadcrumb';
+  type: 'organization' | 'product' | 'faq' | 'breadcrumb' | 'website';
   data: any;
 }
 
-export function StructuredData({ type, data }: StructuredDataProps) {
-  useEffect(() => {
-    // Remove existing script with same id if any
-    const existingScript = document.getElementById(`structured-data-${type}`);
-    if (existingScript) {
-      existingScript.remove();
-    }
-
-    // Create new script tag
-    const script = document.createElement('script');
-    script.id = `structured-data-${type}`;
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(data);
-    document.head.appendChild(script);
-
-    // Cleanup on unmount
-    return () => {
-      const scriptToRemove = document.getElementById(`structured-data-${type}`);
-      if (scriptToRemove) {
-        scriptToRemove.remove();
-      }
-    };
-  }, [type, data]);
-
-  return null;
+export function StructuredData({ data }: StructuredDataProps) {
+  if (!data) return null;
+  return (
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
+  );
 }
 
-// Organization Schema
+// Fuente única de verdad para el schema Organization del sitio.
+// Layout lo emite globalmente (todas las páginas); las páginas no deben
+// volver a emitirlo para no duplicar JSON-LD.
+const ORGANIZATION_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'ByeBut',
+  url: 'https://byebut.com',
+  logo: 'https://byebut.com/byebut-logo.svg',
+  description:
+    'Plataforma de bienestar digital con IA para familias, empresas, escuelas y organizaciones.',
+  foundingDate: '2024',
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    availableLanguage: ['Spanish', 'English'],
+  },
+  sameAs: [
+    'https://twitter.com/byebut',
+    'https://linkedin.com/company/byebut',
+    'https://github.com/byebut',
+  ],
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Montevideo',
+    addressCountry: 'UY',
+  },
+};
+
+// Organization Schema — usar SOLO desde el layout raíz.
 export function OrganizationSchema() {
+  return <StructuredData type="organization" data={ORGANIZATION_SCHEMA} />;
+}
+
+// WebSite Schema — usar SOLO desde el layout raíz.
+// Sin potentialAction/SearchAction: no existe ruta /search en la app.
+export function WebsiteSchema() {
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
+    '@type': 'WebSite',
     name: 'ByeBut',
     url: 'https://byebut.com',
-    logo: 'https://byebut.com/logo.png',
-    description: 'Plataforma de bienestar digital con IA para familias, empresas y organizaciones.',
-    foundingDate: '2024',
-    contactPoint: {
-      '@type': 'ContactPoint',
-      telephone: '+1-800-BYEBUT',
-      contactType: 'customer service',
-      availableLanguage: ['Spanish', 'English'],
-    },
-    sameAs: [
-      'https://twitter.com/byebut',
-      'https://linkedin.com/company/byebut',
-      'https://github.com/byebut',
-    ],
+    description:
+      'Plataforma de bienestar digital con IA para familias, empresas, escuelas y organizaciones.',
   };
 
-  return <StructuredData type="organization" data={data} />;
+  return <StructuredData type="website" data={data} />;
 }
 
 // Product Schema (multiple products for each segment)

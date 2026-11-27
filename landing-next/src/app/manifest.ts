@@ -105,7 +105,7 @@ export default function manifest(): MetadataRoute.Manifest {
       },
       {
         name: 'Add Device',
-        url: '/dashboard/devices',
+        url: '/enroll',
         description: 'Quick device onboarding',
         icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96' }],
       },

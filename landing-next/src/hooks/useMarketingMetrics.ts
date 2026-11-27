@@ -7,7 +7,7 @@
  * Recibe updates cuando plataformas envían webhooks
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PlatformMetrics } from '@/types/marketing';
 
@@ -31,6 +31,9 @@ export function useMarketingMetrics(
   const [metrics, setMetrics] = useState<PlatformMetrics[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  // post_ids de la campaña actual — platform_metrics no tiene campaign_id,
+  // así que el realtime se filtra client-side con este set.
+  const postIdsRef = useRef<Set<string>>(new Set());
 
   const finalCampaignId = options?.campaignId || campaignId;
   const platform = options?.platform;
@@ -43,6 +46,7 @@ export function useMarketingMetrics(
       setError(null);
 
       if (!finalCampaignId || !supabase) {
+        postIdsRef.current = new Set();
         setMetrics([]);
         setLoading(false);
         return;
@@ -59,12 +63,14 @@ export function useMarketingMetrics(
       }
 
       if (!posts || posts.length === 0) {
+        postIdsRef.current = new Set();
         setMetrics([]);
         setLoading(false);
         return;
       }
 
       const postIds = posts.map((p: any) => p.id);
+      postIdsRef.current = new Set(postIds);
 
       // Obtener métricas
       let query = supabase.from('platform_metrics').select('*').in('post_id', postIds);
@@ -117,8 +123,9 @@ export function useMarketingMetrics(
         (payload) => {
           const newMetric = payload.new as PlatformMetrics;
 
-          // Verificar que el metric pertenece a este campaign
-          // (Si conocemos los post_ids, podríamos filtrar; por ahora insertamos)
+          // Solo métricas de posts de ESTA campaña — sin este filtro,
+          // inserts de otras campañas se mezclaban en la vista.
+          if (!postIdsRef.current.has(newMetric.post_id)) return;
           setMetrics((prev) => [newMetric, ...prev]);
         }
       )
@@ -131,6 +138,7 @@ export function useMarketingMetrics(
         },
         (payload) => {
           const updatedMetric = payload.new as PlatformMetrics;
+          if (!postIdsRef.current.has(updatedMetric.post_id)) return;
           setMetrics((prev) => prev.map((m) => (m.id === updatedMetric.id ? updatedMetric : m)));
         }
       )

@@ -559,4 +559,95 @@ router.get('/load-balancer/status', (_req, res) => {
   });
 });
 
+// ─── Evolution Ledger — gobernanza de auto-mejora (:8084) ───────────────
+// Proxy de src/subagents/evolution/mod.rs. Las propuestas se crean,
+// debaten (duo real) y deciden (humano) acá; el ledger nunca aplica
+// cambios solo. Ver docs/EVOLUTION_LEDGER.md.
+
+/** GET /api/v1/subagents/evolution/status */
+router.get('/evolution/status', async (_req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/subagents/evolution/status');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get evolution status', error);
+  }
+});
+
+/** GET /api/v1/subagents/evolution/proposals?status= */
+router.get('/evolution/proposals', async (req, res) => {
+  try {
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const response = await proxySubagentRequest(
+      'get',
+      `/api/v1/subagents/evolution/proposals${qs}`
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'list evolution proposals', error);
+  }
+});
+
+/** POST /api/v1/subagents/evolution/proposals — crear propuesta. */
+router.post('/evolution/proposals', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      '/api/v1/subagents/evolution/proposals',
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'create evolution proposal', error);
+  }
+});
+
+/** GET /api/v1/subagents/evolution/proposals/:id */
+router.get('/evolution/proposals/:id', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'get',
+      `/api/v1/subagents/evolution/proposals/${encodeURIComponent(req.params.id)}`
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get evolution proposal', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/evolution/proposals/:id/debate
+ * Corre el dúo proposer↔verifier real sobre la propuesta (caro: N
+ * agentes × rondas LLM). Deja la propuesta en awaiting_approval.
+ */
+router.post('/evolution/proposals/:id/debate', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      `/api/v1/subagents/evolution/proposals/${encodeURIComponent(req.params.id)}/debate`,
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'debate evolution proposal', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/evolution/proposals/:id/decision
+ * Decisión humana: { decision: approve|reject|applied|rollback, note?, actor? }.
+ */
+router.post('/evolution/proposals/:id/decision', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      `/api/v1/subagents/evolution/proposals/${encodeURIComponent(req.params.id)}/decision`,
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'decide evolution proposal', error);
+  }
+});
+
 export default router;

@@ -390,6 +390,46 @@ router.post('/imperial-intelligence/predictions/generate', async (req: Request, 
   );
 });
 
+router.post('/imperial-intelligence/predictions/batch', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/predictions/batch',
+    req.body
+  );
+});
+
+router.post('/imperial-intelligence/predictions/execute', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/predictions/execute',
+    req.body
+  );
+});
+
+router.post('/imperial-intelligence/market/research', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/market/research',
+    req.body
+  );
+});
+
+router.post('/imperial-intelligence/market/competitor', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/market/competitor',
+    req.body
+  );
+});
+
 router.post(
   '/imperial-intelligence/predictions/comprehensive',
   async (req: Request, res: Response) => {

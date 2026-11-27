@@ -77,15 +77,20 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [reordering, setReordering] = useState(false);
 
-  // Sin deviceId: cargar dispositivos del usuario para elegir
+  // Sin deviceId: cargar child_devices del usuario (las reglas viven en el
+  // dominio parental — device_rules.child_device_id referencia child_devices.id,
+  // NO devices_unified.device_id).
   useEffect(() => {
     if (initialDeviceId) return;
     (async () => {
       try {
-        const res = await authenticatedFetch('/api/v1/devices/list?limit=50');
+        const res = await authenticatedFetch('/api/child-devices/list');
         if (res.ok) {
           const json = await res.json();
-          const list: DeviceOption[] = json?.devices ?? json?.data ?? [];
+          const list: DeviceOption[] = (json?.devices ?? []).map((d: any) => ({
+            device_id: d.id,
+            device_name: d.name ?? d.device_name ?? d.device_id,
+          }));
           setDevices(list);
           if (list.length > 0) setSelectedDeviceId(list[0].device_id);
         }

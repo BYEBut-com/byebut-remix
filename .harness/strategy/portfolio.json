@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "portfolio_id": "byebut-strategy",
-  "updated_at": "2026-11-13",
+  "updated_at": "2026-11-27",
   "north_star": "Construir bienestar digital útil para familias, organizaciones y otras verticales validadas, manteniendo el control de datos, la claridad de la experiencia y la viabilidad del negocio. El producto público y las herramientas internas de desarrollo son superficies separadas. La selección de trabajo se rige por cuatro objetivos ponderados: revenue, tracción, funding ANII y deuda técnica/producción.",
   "objectives": {
     "revenue": 30,
@@ -14,14 +14,14 @@
       "id": "first-real-payment",
       "objective": "revenue",
       "target": "Primer cobro real confirmado (suscripción familiar o licencia CodeCloneArmy)",
-      "current": "0 USD — paywall existe pero el flujo de cobro no está verificado end-to-end",
+      "current": "0 USD — paywall sin verificación e2e; avance: Carbon API B2B quedó vendible E2E el 2026-11-24 (metering+quotas por API key, docs /developers, pricing SSOT)",
       "source": "Mercado Pago / dashboard de licencias codeCloneArmyLicenseService"
     },
     {
       "id": "beta-families-active",
       "objective": "traction",
       "target": "50 familias piloto activas (beta cerrada del one-pager ANII)",
-      "current": "0 — producto no lanzado al público",
+      "current": "0 familias piloto — 105 usuarios auth totales en Supabase (32 family, 73 sin tipo registrado); producto no lanzado al público",
       "source": "Supabase auth users + onboarding completions"
     },
     {
@@ -35,7 +35,7 @@
       "id": "production-incidents-open",
       "objective": "tech_debt",
       "target": "0 incidentes P0 abiertos; deploy público estable",
-      "current": "Desconocido — sin verificación reciente de producción",
+      "current": "Parcial — Proof-of-Uptime firma checkpoints Ed25519 anclados en L1 y Compass+Escuadra (2026-11-27) dan verdict continuo del mesh local (green al 2026-11-27); incidentes P0 en deploy productivo siguen sin verificar",
       "source": "monitoring/ + healthchecks Railway/Vercel"
     }
   ],
@@ -71,20 +71,64 @@
       "hypothesis": "Cablear el flujo de cobro real (Mercado Pago / licencias) detrás de los paywalls existentes convertirá el aha del onboarding en el primer ingreso verificable.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": ".agents/rules/monetization-doctrine.md", "observed_at": "2026-11-13", "claim": "La doctrina define 2 paywalls obligatorios y precios canónicos en landing-next/src/lib/pricing.ts.", "evidence_level": "observed" },
-        { "kind": "repository", "reference": "landing-next/src/hooks/usePaywall.ts; server/routes/codeCloneArmy.ts; server/services/codeCloneArmyLicenseService.ts", "observed_at": "2026-11-13", "claim": "Existen paywalls contextuales y backend de licencias con Mercado Pago; falta verificación e2e del cobro.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": ".agents/rules/monetization-doctrine.md",
+          "observed_at": "2026-11-13",
+          "claim": "La doctrina define 2 paywalls obligatorios y precios canónicos en landing-next/src/lib/pricing.ts.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "landing-next/src/hooks/usePaywall.ts; server/routes/codeCloneArmy.ts; server/services/codeCloneArmyLicenseService.ts",
+          "observed_at": "2026-11-13",
+          "claim": "Existen paywalls contextuales y backend de licencias con Mercado Pago; falta verificación e2e del cobro.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "e2e-sandbox-first", "summary": "Test e2e del flujo de pago en sandbox de Mercado Pago + evento de conversión medible antes de abrir a producción.", "benefits": ["Revenue verificable sin riesgo", "Detecta roturas del checkout"], "costs": ["Requiere credenciales sandbox"], "risks": ["Sandbox puede divergir de producción"], "reversibility": "easy" },
-        { "id": "stripe-parallel", "summary": "Agregar Stripe como segundo proveedor de pago.", "benefits": ["Diversifica cobros internacionales"], "costs": ["Doble integración y conciliación"], "risks": ["Complejidad prematura sin tracción"], "reversibility": "moderate" }
+        {
+          "id": "e2e-sandbox-first",
+          "summary": "Test e2e del flujo de pago en sandbox de Mercado Pago + evento de conversión medible antes de abrir a producción.",
+          "benefits": ["Revenue verificable sin riesgo", "Detecta roturas del checkout"],
+          "costs": ["Requiere credenciales sandbox"],
+          "risks": ["Sandbox puede divergir de producción"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "stripe-parallel",
+          "summary": "Agregar Stripe como segundo proveedor de pago.",
+          "benefits": ["Diversifica cobros internacionales"],
+          "costs": ["Doble integración y conciliación"],
+          "risks": ["Complejidad prematura sin tracción"],
+          "reversibility": "moderate"
+        }
       ],
       "recommended_option_id": "e2e-sandbox-first",
-      "acceptance_checks": ["Un test automatizado recorre onboarding → paywall → checkout sandbox → licencia activada.", "Evento de conversión registrado con monto y plan.", "pricing.ts sigue siendo única fuente de verdad."],
+      "acceptance_checks": [
+        "Un test automatizado recorre onboarding → paywall → checkout sandbox → licencia activada.",
+        "Evento de conversión registrado con monto y plan.",
+        "pricing.ts sigue siendo única fuente de verdad."
+      ],
       "stop_condition": "No tocar límites del plan Free ni copy de paywalls sin aprobación de negocio explícita.",
       "human_approval_required": true,
       "axes": { "revenue": 5, "traction": 3, "funding": 1, "debt": 2 },
-      "match_terms": ["paywall", "pricing", "checkout", "mercadopago", "mercado_pago", "subscription", "suscripcion", "licencia", "license", "conversion", "onboarding_paywall", "plan_free", "billing"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "paywall",
+        "pricing",
+        "checkout",
+        "mercadopago",
+        "mercado_pago",
+        "subscription",
+        "suscripcion",
+        "licencia",
+        "license",
+        "conversion",
+        "onboarding_paywall",
+        "plan_free",
+        "billing"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "social-marketing-connectors",
@@ -94,20 +138,68 @@
       "hypothesis": "Publicar contenido adaptado por plataforma desde Neural Media Studio generará tracción orgánica medible que alimente el loop de aprendizaje de marketing.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": "docs/PLAN_SISTEMA_MARKETING_AUTONOMO_2026-11-08.md", "observed_at": "2026-11-13", "claim": "El plan SME verifica que no existe ningún conector social real; solo links estáticos en Footer.", "evidence_level": "observed" },
-        { "kind": "repository", "reference": "rust-media-sidecar/src/main.rs", "observed_at": "2026-11-13", "claim": "Neural Media Studio ya genera imagen/video/adaptive assets reales — falta la capa de distribución.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "docs/PLAN_SISTEMA_MARKETING_AUTONOMO_2026-11-08.md",
+          "observed_at": "2026-11-13",
+          "claim": "El plan SME verifica que no existe ningún conector social real; solo links estáticos en Footer.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "rust-media-sidecar/src/main.rs",
+          "observed_at": "2026-11-13",
+          "claim": "Neural Media Studio ya genera imagen/video/adaptive assets reales — falta la capa de distribución.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "one-platform-deep", "summary": "Un solo conector real (X o LinkedIn) end-to-end: OAuth, publish, métricas → feedback al predictor.", "benefits": ["Valida el loop completo con una plataforma", "Mínima superficie de credenciales"], "costs": ["Cobertura limitada"], "risks": ["Rate limits y cambios de API"], "reversibility": "easy" },
-        { "id": "all-platforms-shallow", "summary": "Adapters stub para todas las redes sin publish real.", "benefits": ["Parecer completo"], "costs": ["Ningún valor real"], "risks": ["Exactamente la entropía que queremos evitar"], "reversibility": "easy" }
+        {
+          "id": "one-platform-deep",
+          "summary": "Un solo conector real (X o LinkedIn) end-to-end: OAuth, publish, métricas → feedback al predictor.",
+          "benefits": [
+            "Valida el loop completo con una plataforma",
+            "Mínima superficie de credenciales"
+          ],
+          "costs": ["Cobertura limitada"],
+          "risks": ["Rate limits y cambios de API"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "all-platforms-shallow",
+          "summary": "Adapters stub para todas las redes sin publish real.",
+          "benefits": ["Parecer completo"],
+          "costs": ["Ningún valor real"],
+          "risks": ["Exactamente la entropía que queremos evitar"],
+          "reversibility": "easy"
+        }
       ],
       "recommended_option_id": "one-platform-deep",
-      "acceptance_checks": ["Un post real publicado vía API con métricas capturadas.", "Las métricas alimentan PredictionLearningEngine.", "OAuth con scopes mínimos y revocable."],
+      "acceptance_checks": [
+        "Un post real publicado vía API con métricas capturadas.",
+        "Las métricas alimentan PredictionLearningEngine.",
+        "OAuth con scopes mínimos y revocable."
+      ],
       "stop_condition": "No crear más de un conector hasta que el primero cierre el loop métrica→aprendizaje.",
       "human_approval_required": true,
       "axes": { "revenue": 4, "traction": 5, "funding": 1, "debt": 2 },
-      "match_terms": ["marketing", "social", "connector", "conector", "publish", "campaign", "campana", "referral", "referidos", "twitter", "instagram", "tiktok", "linkedin", "social_media"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "marketing",
+        "social",
+        "connector",
+        "conector",
+        "publish",
+        "campaign",
+        "campana",
+        "referral",
+        "referidos",
+        "twitter",
+        "instagram",
+        "tiktok",
+        "linkedin",
+        "social_media"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "anii-milestone-pack",
@@ -117,19 +209,52 @@
       "hypothesis": "Un paquete de postulación completo (one-pager, presupuesto, plan 12 meses, evidencia técnica) convierte el interés en USD 50-80K de funding.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": "pitch/ONE_PAGER_ANII.md", "observed_at": "2026-11-13", "claim": "One-pager existe con problema, solución, mercado y monto solicitado; postulación no enviada.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "pitch/ONE_PAGER_ANII.md",
+          "observed_at": "2026-11-13",
+          "claim": "One-pager existe con problema, solución, mercado y monto solicitado; postulación no enviada.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "submit-ready-pack", "summary": "Completar los entregables faltantes (roadmap técnico, presupuesto justificado, carta) y enviar.", "benefits": ["Deadline externo que fuerza foco", "USD 50-80K destraba desarrollo"], "costs": ["Tiempo de documentación"], "risks": ["Rechazo si el producto no demuestra tracción"], "reversibility": "easy" },
-        { "id": "wait-for-traction", "summary": "Postergar ANII hasta tener las 50 familias piloto.", "benefits": ["Postulación más fuerte"], "costs": ["Sin funding el piloto puede no llegar"], "risks": ["Deadlock: sin plata no hay tracción, sin tracción no hay plata"], "reversibility": "easy" }
+        {
+          "id": "submit-ready-pack",
+          "summary": "Completar los entregables faltantes (roadmap técnico, presupuesto justificado, carta) y enviar.",
+          "benefits": ["Deadline externo que fuerza foco", "USD 50-80K destraba desarrollo"],
+          "costs": ["Tiempo de documentación"],
+          "risks": ["Rechazo si el producto no demuestra tracción"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "wait-for-traction",
+          "summary": "Postergar ANII hasta tener las 50 familias piloto.",
+          "benefits": ["Postulación más fuerte"],
+          "costs": ["Sin funding el piloto puede no llegar"],
+          "risks": ["Deadlock: sin plata no hay tracción, sin tracción no hay plata"],
+          "reversibility": "easy"
+        }
       ],
       "recommended_option_id": "submit-ready-pack",
-      "acceptance_checks": ["Postulación enviada con todos los anexos requeridos.", "Cada claim técnico del pitch verificable contra el repo.", "Deadline de respuesta registrado."],
+      "acceptance_checks": [
+        "Postulación enviada con todos los anexos requeridos.",
+        "Cada claim técnico del pitch verificable contra el repo.",
+        "Deadline de respuesta registrado."
+      ],
       "stop_condition": "No inflar claims del pitch: cada capacidad citada debe tener evidencia en código o tests.",
       "human_approval_required": true,
       "axes": { "revenue": 1, "traction": 2, "funding": 5, "debt": 1 },
-      "match_terms": ["anii", "grant", "pitch", "one_pager", "funding", "postulacion", "presupuesto", "beca"],
-      "next_review_at": "2026-11-27"
+      "match_terms": [
+        "anii",
+        "grant",
+        "pitch",
+        "one_pager",
+        "funding",
+        "postulacion",
+        "presupuesto",
+        "beca"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "production-hardening",
@@ -139,19 +264,57 @@
       "hypothesis": "Un deploy público estable con healthchecks y 0 incidentes P0 es prerrequisito de cualquier tracción o cobro.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": "docker-compose.yml; monitoring/; .env.railway.production", "observed_at": "2026-11-13", "claim": "Existe infraestructura de deploy (Railway/Vercel) y monitoring configurado, pero sin evidencia reciente de producción sana.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "docker-compose.yml; monitoring/; .env.railway.production",
+          "observed_at": "2026-11-13",
+          "claim": "Existe infraestructura de deploy (Railway/Vercel) y monitoring configurado, pero sin evidencia reciente de producción sana.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "verify-then-harden", "summary": "Correr healthchecks reales contra producción, documentar incidentes abiertos y cerrar los P0.", "benefits": ["Base confiable para todo lo demás", "Bajo costo"], "costs": ["Acceso a entornos productivos"], "risks": ["Descubrir roturas graves"], "reversibility": "easy" },
-        { "id": "big-bang-migration", "summary": "Reescribir el deploy completo antes de verificar el actual.", "benefits": ["Diseño limpio"], "costs": ["Alto", "Riesgo de romper lo que funciona"], "risks": ["Meses sin producto verificable"], "reversibility": "hard" }
+        {
+          "id": "verify-then-harden",
+          "summary": "Correr healthchecks reales contra producción, documentar incidentes abiertos y cerrar los P0.",
+          "benefits": ["Base confiable para todo lo demás", "Bajo costo"],
+          "costs": ["Acceso a entornos productivos"],
+          "risks": ["Descubrir roturas graves"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "big-bang-migration",
+          "summary": "Reescribir el deploy completo antes de verificar el actual.",
+          "benefits": ["Diseño limpio"],
+          "costs": ["Alto", "Riesgo de romper lo que funciona"],
+          "risks": ["Meses sin producto verificable"],
+          "reversibility": "hard"
+        }
       ],
       "recommended_option_id": "verify-then-harden",
-      "acceptance_checks": ["Healthcheck público responde OK en producción.", "Lista de incidentes P0/P1 con owner y estado.", "Rollback documentado y probado una vez."],
+      "acceptance_checks": [
+        "Healthcheck público responde OK en producción.",
+        "Lista de incidentes P0/P1 con owner y estado.",
+        "Rollback documentado y probado una vez."
+      ],
       "stop_condition": "No lanzar features nuevas al público hasta cerrar los P0 abiertos.",
       "human_approval_required": true,
       "axes": { "revenue": 2, "traction": 3, "funding": 2, "debt": 5 },
-      "match_terms": ["production", "deploy", "despliegue", "healthcheck", "incident", "incidente", "monitoring", "uptime", "staging", "railway", "vercel", "p0", "rollback"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "production",
+        "deploy",
+        "despliegue",
+        "healthcheck",
+        "incident",
+        "incidente",
+        "monitoring",
+        "uptime",
+        "staging",
+        "railway",
+        "vercel",
+        "p0",
+        "rollback"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "versioned-strategy-portfolio",
@@ -161,21 +324,61 @@
       "hypothesis": "Un ledger versionado con fuentes, alternativas y condiciones de promoción permitirá ampliar la estrategia sin perder su norte ni confundir hipótesis con capacidades reales.",
       "evidence_level": "validated",
       "sources": [
-        { "kind": "repository", "reference": ".harness/trace/contracts/ACTIVE_AGENT_FACTORY.md", "observed_at": "2026-10-06", "claim": "El contract ya define replanificación basada en evidencia, límites de presupuesto y aprobación para promover exploraciones.", "evidence_level": "observed" },
-        { "kind": "repository", "reference": "rust-sidecar/src/autonomous/agent_runtime.rs", "observed_at": "2026-10-06", "claim": "Existe memoria JSON local, pero no un portfolio versionado de oportunidades y el contexto validado inicia vacío.", "evidence_level": "observed" },
-        { "kind": "test", "reference": "npm run validate:strategy + .github/workflows/ci-simple.yml", "observed_at": "2026-11-13", "claim": "El portfolio valida en CI; schema v2 agrega objetivos, métricas norte y ejes de scoring.", "evidence_level": "validated" }
+        {
+          "kind": "repository",
+          "reference": ".harness/trace/contracts/ACTIVE_AGENT_FACTORY.md",
+          "observed_at": "2026-10-06",
+          "claim": "El contract ya define replanificación basada en evidencia, límites de presupuesto y aprobación para promover exploraciones.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "rust-sidecar/src/autonomous/agent_runtime.rs",
+          "observed_at": "2026-10-06",
+          "claim": "Existe memoria JSON local, pero no un portfolio versionado de oportunidades y el contexto validado inicia vacío.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "test",
+          "reference": "npm run validate:strategy + .github/workflows/ci-simple.yml",
+          "observed_at": "2026-11-13",
+          "claim": "El portfolio valida en CI; schema v2 agrega objetivos, métricas norte y ejes de scoring.",
+          "evidence_level": "validated"
+        }
       ],
       "options": [
-        { "id": "repo-ledger-first", "summary": "Guardar portfolio y decisiones versionados en el repo; añadir validación de schema en CI.", "benefits": ["Revisable por Git", "Sin nueva base de datos o servicio", "Portable para agente y persona"], "costs": ["Las actualizaciones concurrentes requieren revisión de merge"], "risks": ["El portfolio puede quedar desactualizado si no se vincula a verificaciones"], "reversibility": "easy" },
-        { "id": "runtime-database-first", "summary": "Persistir el portfolio en base de datos y construir una UI de estrategia antes de usarlo.", "benefits": ["Edición concurrente y consultas desde el IDE"], "costs": ["Migraciones, servicio y operación"], "risks": ["Más infraestructura antes de validar el modelo y permisos complejos"], "reversibility": "moderate" }
+        {
+          "id": "repo-ledger-first",
+          "summary": "Guardar portfolio y decisiones versionados en el repo; añadir validación de schema en CI.",
+          "benefits": [
+            "Revisable por Git",
+            "Sin nueva base de datos o servicio",
+            "Portable para agente y persona"
+          ],
+          "costs": ["Las actualizaciones concurrentes requieren revisión de merge"],
+          "risks": ["El portfolio puede quedar desactualizado si no se vincula a verificaciones"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "runtime-database-first",
+          "summary": "Persistir el portfolio en base de datos y construir una UI de estrategia antes de usarlo.",
+          "benefits": ["Edición concurrente y consultas desde el IDE"],
+          "costs": ["Migraciones, servicio y operación"],
+          "risks": ["Más infraestructura antes de validar el modelo y permisos complejos"],
+          "reversibility": "moderate"
+        }
       ],
       "recommended_option_id": "repo-ledger-first",
-      "acceptance_checks": ["El portfolio y su schema están versionados y pasan el validador local y CI.", "El validador rechaza IDs duplicados, ramas huérfanas y estado verified sin evidencia validada.", "Editar el portfolio no dispara auto-merge, deploy, migraciones ni acciones de producto."],
+      "acceptance_checks": [
+        "El portfolio y su schema están versionados y pasan el validador local y CI.",
+        "El validador rechaza IDs duplicados, ramas huérfanas y estado verified sin evidencia validada.",
+        "Editar el portfolio no dispara auto-merge, deploy, migraciones ni acciones de producto."
+      ],
       "stop_condition": "Pausar si el schema fuerza una estrategia rígida o duplica sin beneficio el contract ACTIVE_AGENT_FACTORY.",
       "human_approval_required": true,
       "axes": { "revenue": 1, "traction": 1, "funding": 1, "debt": 3 },
       "match_terms": ["strategy", "portfolio", "estrategia", "ledger", "objectives", "north_star"],
-      "next_review_at": "2026-11-27"
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "railway-supabase-runtime-alignment",
@@ -185,20 +388,63 @@
       "hypothesis": "Alinear referencias PostgreSQL con el Supabase activo y corregir la instalación de dependencias permitirá recuperar servicios sin reactivar Postgres de Railway.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "runtime", "reference": "Railway production logs, rust-sidecar deployment inspected 2026-10-06", "observed_at": "2026-10-06", "claim": "Sidecar aborta al conectar DATABASE_URL a un tenant/ref antiguo; Supabase activo es bcnlkieshcjseyyqnrwx.", "evidence_level": "observed" },
-        { "kind": "human", "reference": "User decision in session 2026-10-06", "observed_at": "2026-10-06", "claim": "Supabase sigue como base gestionada y la app pública debe permanecer disponible.", "evidence_level": "observed" }
+        {
+          "kind": "runtime",
+          "reference": "Railway production logs, rust-sidecar deployment inspected 2026-10-06",
+          "observed_at": "2026-10-06",
+          "claim": "Sidecar aborta al conectar DATABASE_URL a un tenant/ref antiguo; Supabase activo es bcnlkieshcjseyyqnrwx.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "human",
+          "reference": "User decision in session 2026-10-06",
+          "observed_at": "2026-10-06",
+          "claim": "Supabase sigue como base gestionada y la app pública debe permanecer disponible.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "active-supabase", "summary": "Alinear backend y Sidecar al Supabase activo; mantener Railway Postgres dormido.", "benefits": ["Usa la fuente confirmada", "Evita mantener una segunda base sin consumidor"], "costs": ["Requiere corregir variables de conexión"], "risks": ["Un valor incorrecto puede reiniciar servicios; requiere healthcheck posterior"], "reversibility": "moderate" },
-        { "id": "railway-postgres", "summary": "Despertar Railway Postgres y migrar los servicios a esa base.", "benefits": ["Mantiene el runtime de Railway dentro del proveedor"], "costs": ["Costo y migración/esquema adicional"], "risks": ["Duplica fuente canónica y puede divergir de Supabase Auth/RLS"], "reversibility": "hard" }
+        {
+          "id": "active-supabase",
+          "summary": "Alinear backend y Sidecar al Supabase activo; mantener Railway Postgres dormido.",
+          "benefits": [
+            "Usa la fuente confirmada",
+            "Evita mantener una segunda base sin consumidor"
+          ],
+          "costs": ["Requiere corregir variables de conexión"],
+          "risks": [
+            "Un valor incorrecto puede reiniciar servicios; requiere healthcheck posterior"
+          ],
+          "reversibility": "moderate"
+        },
+        {
+          "id": "railway-postgres",
+          "summary": "Despertar Railway Postgres y migrar los servicios a esa base.",
+          "benefits": ["Mantiene el runtime de Railway dentro del proveedor"],
+          "costs": ["Costo y migración/esquema adicional"],
+          "risks": ["Duplica fuente canónica y puede divergir de Supabase Auth/RLS"],
+          "reversibility": "hard"
+        }
       ],
       "recommended_option_id": "active-supabase",
-      "acceptance_checks": ["Actualizar valores dentro de Railway sin copiar secretos al repo o al chat.", "Backend, Sidecar y Redis reportan readiness saludable; la app pública sigue disponible.", "Gasto proyectado de Railway dentro del límite acordado."],
+      "acceptance_checks": [
+        "Actualizar valores dentro de Railway sin copiar secretos al repo o al chat.",
+        "Backend, Sidecar y Redis reportan readiness saludable; la app pública sigue disponible.",
+        "Gasto proyectado de Railway dentro del límite acordado."
+      ],
       "stop_condition": "No cambiar DATABASE_URL ni reiniciar servicios hasta confirmar que la credencial guardada corresponde al proyecto activo.",
       "human_approval_required": true,
       "axes": { "revenue": 3, "traction": 4, "funding": 1, "debt": 4 },
-      "match_terms": ["supabase", "railway", "database", "postgres", "sidecar_health", "readiness", "database_url"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "supabase",
+        "railway",
+        "database",
+        "postgres",
+        "sidecar_health",
+        "readiness",
+        "database_url"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "capability-evidence-catalog",
@@ -208,20 +454,67 @@
       "hypothesis": "Un catálogo de capabilities enlazado a rutas, autorización y pruebas evita que páginas o temas se confundan con productos listos.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": "landing-next/src/components/sections/HeaderSegmentedTheme.tsx; SegmentSelectorPremium.tsx; landing-next/src/lib/navigation-config.ts", "observed_at": "2026-10-06", "claim": "Ocho temas/verticales, tres opciones del selector público y cuatro tipos de cuenta no coinciden.", "evidence_level": "observed" },
-        { "kind": "repository", "reference": "scripts/audit-doc-consistency.ps1", "observed_at": "2026-10-06", "claim": "El auditor vigente busca copy histórico de tres segmentos y no comprueba el contrato funcional completo.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "landing-next/src/components/sections/HeaderSegmentedTheme.tsx; SegmentSelectorPremium.tsx; landing-next/src/lib/navigation-config.ts",
+          "observed_at": "2026-10-06",
+          "claim": "Ocho temas/verticales, tres opciones del selector público y cuatro tipos de cuenta no coinciden.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "scripts/audit-doc-consistency.ps1",
+          "observed_at": "2026-10-06",
+          "claim": "El auditor vigente busca copy histórico de tres segmentos y no comprueba el contrato funcional completo.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "server/services/compass/; server/services/square/; docs/COMPASS.md; docs/SQUARE.md",
+          "observed_at": "2026-11-27",
+          "claim": "Compass+Escuadra miden conformidad continua código↔contratos↔docs↔config (10 checks, squareness 0-100, gaps auditables) — base instrumental del contract-first, aún sin schema-vs-queries ni contract-lint profundo.",
+          "evidence_level": "validated"
+        }
       ],
       "options": [
-        { "id": "contract-first", "summary": "Definir capability IDs y mapear cada uno a consumer, endpoint, auth, storage y pruebas existentes.", "benefits": ["Priorización auditable", "Reduce copy falso sin borrar oportunidades"], "costs": ["Reconciliar nombres y contratos dispersos"], "risks": ["Una matriz demasiado ambiciosa puede quedar obsoleta"], "reversibility": "easy" },
-        { "id": "vertical-pages-first", "summary": "Ampliar primero el selector público a las ocho páginas existentes.", "benefits": ["Hace visibles todas las rutas"], "costs": ["No resuelve permisos ni disponibilidad funcional"], "risks": ["Puede comunicar capacidades no validadas"], "reversibility": "moderate" }
+        {
+          "id": "contract-first",
+          "summary": "Definir capability IDs y mapear cada uno a consumer, endpoint, auth, storage y pruebas existentes.",
+          "benefits": ["Priorización auditable", "Reduce copy falso sin borrar oportunidades"],
+          "costs": ["Reconciliar nombres y contratos dispersos"],
+          "risks": ["Una matriz demasiado ambiciosa puede quedar obsoleta"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "vertical-pages-first",
+          "summary": "Ampliar primero el selector público a las ocho páginas existentes.",
+          "benefits": ["Hace visibles todas las rutas"],
+          "costs": ["No resuelve permisos ni disponibilidad funcional"],
+          "risks": ["Puede comunicar capacidades no validadas"],
+          "reversibility": "moderate"
+        }
       ],
       "recommended_option_id": "contract-first",
-      "acceptance_checks": ["Cada capability pública enlaza con código montado, política de acceso y prueba conductual.", "Vertical, account type, rol y permission están definidos por separado.", "Claims sin evidencia quedan como planned/partial, no implemented."],
+      "acceptance_checks": [
+        "Cada capability pública enlaza con código montado, política de acceso y prueba conductual.",
+        "Vertical, account type, rol y permission están definidos por separado.",
+        "Claims sin evidencia quedan como planned/partial, no implemented."
+      ],
       "stop_condition": "No ampliar copy, promesas ni acceso público hasta completar el mapeo y sus pruebas.",
       "human_approval_required": true,
       "axes": { "revenue": 3, "traction": 4, "funding": 2, "debt": 3 },
-      "match_terms": ["capability", "vertical", "permission", "permiso", "segment", "claims", "copy", "selector", "theme"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "capability",
+        "vertical",
+        "permission",
+        "permiso",
+        "segment",
+        "claims",
+        "copy",
+        "selector",
+        "theme"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "internal-ide-adaptive-modes",
@@ -231,20 +524,58 @@
       "hypothesis": "Separar proveedor, modo y permiso permitirá explorar oportunidades sin confundir una respuesta del agente con un cambio autorizado.",
       "evidence_level": "inferred",
       "sources": [
-        { "kind": "repository", "reference": "landing-next/src/components/ide/IDEDashboard.tsx; rust-sidecar/src/agent_interface/agent_plan.rs; agent_commands.rs", "observed_at": "2026-10-06", "claim": "Hay paneles y un tipo de plan con aprobación, pero no selector proveedor-modo conectado; application runs permanecen en memoria de proceso.", "evidence_level": "observed" },
-        { "kind": "human", "reference": "User decision in session 2026-10-06", "observed_at": "2026-10-06", "claim": "El IDE debe permitir elegir Rust, Copilot o Claude Code para consulta, plan o desarrollo interno.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "landing-next/src/components/ide/IDEDashboard.tsx; rust-sidecar/src/agent_interface/agent_plan.rs; agent_commands.rs",
+          "observed_at": "2026-10-06",
+          "claim": "Hay paneles y un tipo de plan con aprobación, pero no selector proveedor-modo conectado; application runs permanecen en memoria de proceso.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "human",
+          "reference": "User decision in session 2026-10-06",
+          "observed_at": "2026-10-06",
+          "claim": "El IDE debe permitir elegir Rust, Copilot o Claude Code para consulta, plan o desarrollo interno.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "one-executor-multiple-reviewers", "summary": "Un solo ejecutor seleccionado y consultores paralelos read-only; aprobación explícita para editar.", "benefits": ["Menos conflictos entre agentes", "Responsable de ejecución claro"], "costs": ["Adaptadores externos dependen de sesiones/licencias"], "risks": ["Requiere contrato único de run y persistencia segura"], "reversibility": "moderate" },
-        { "id": "free-form-agent-swarm", "summary": "Permitir que varios proveedores planifiquen y ejecuten modificaciones simultáneas.", "benefits": ["Explora alternativas en paralelo"], "costs": ["Mayor consumo y revisión"], "risks": ["Ediciones concurrentes, gasto y resultados divergentes"], "reversibility": "hard" }
+        {
+          "id": "one-executor-multiple-reviewers",
+          "summary": "Un solo ejecutor seleccionado y consultores paralelos read-only; aprobación explícita para editar.",
+          "benefits": ["Menos conflictos entre agentes", "Responsable de ejecución claro"],
+          "costs": ["Adaptadores externos dependen de sesiones/licencias"],
+          "risks": ["Requiere contrato único de run y persistencia segura"],
+          "reversibility": "moderate"
+        },
+        {
+          "id": "free-form-agent-swarm",
+          "summary": "Permitir que varios proveedores planifiquen y ejecuten modificaciones simultáneas.",
+          "benefits": ["Explora alternativas en paralelo"],
+          "costs": ["Mayor consumo y revisión"],
+          "risks": ["Ediciones concurrentes, gasto y resultados divergentes"],
+          "reversibility": "hard"
+        }
       ],
       "recommended_option_id": "one-executor-multiple-reviewers",
-      "acceptance_checks": ["Consulta no puede escribir; la UI distingue plan propuesto de ejecución aprobada.", "Un run sobrevive reinicio local, registra proveedor/modo/evidencias y puede cancelarse.", "Proveedor no disponible aparece como tal, nunca como resultado simulado."],
+      "acceptance_checks": [
+        "Consulta no puede escribir; la UI distingue plan propuesto de ejecución aprobada.",
+        "Un run sobrevive reinicio local, registra proveedor/modo/evidencias y puede cancelarse.",
+        "Proveedor no disponible aparece como tal, nunca como resultado simulado."
+      ],
       "stop_condition": "No conectar proveedor remoto ni exponer herramientas internas al público sin auth, costo visible y sandbox validados.",
       "human_approval_required": true,
       "axes": { "revenue": 2, "traction": 2, "funding": 1, "debt": 2 },
-      "match_terms": ["ide", "provider", "executor", "agent_mode", "copilot", "claude_code", "run_persist"],
-      "next_review_at": "2026-11-27"
+      "match_terms": [
+        "ide",
+        "provider",
+        "executor",
+        "agent_mode",
+        "copilot",
+        "claude_code",
+        "run_persist"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "safe-public-research",
@@ -254,20 +585,59 @@
       "hypothesis": "La investigación de fuentes públicas seleccionadas puede generar patrones UX medibles sin importar contenido o código externo al runtime.",
       "evidence_level": "observed",
       "sources": [
-        { "kind": "repository", "reference": "rust-sidecar/src/modules/web_browser.rs; rust-sidecar/src/main.rs", "observed_at": "2026-10-06", "claim": "El browser solicita URLs recibidas y su router está desconectado; WebSearchAgent devuelve resultados fijos.", "evidence_level": "observed" },
-        { "kind": "human", "reference": "User concern about website security warnings, session 2026-10-06", "observed_at": "2026-10-06", "claim": "El usuario desea benchmarking, pero necesita entender y aprobar cada fuente antes de usarla.", "evidence_level": "observed" }
+        {
+          "kind": "repository",
+          "reference": "rust-sidecar/src/modules/web_browser.rs; rust-sidecar/src/main.rs",
+          "observed_at": "2026-10-06",
+          "claim": "El browser solicita URLs recibidas y su router está desconectado; WebSearchAgent devuelve resultados fijos.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "human",
+          "reference": "User concern about website security warnings, session 2026-10-06",
+          "observed_at": "2026-10-06",
+          "claim": "El usuario desea benchmarking, pero necesita entender y aprobar cada fuente antes de usarla.",
+          "evidence_level": "observed"
+        }
       ],
       "options": [
-        { "id": "human-curated-public-sources", "summary": "Consultar manualmente páginas oficiales públicas permitidas y registrar URL, fecha, propósito y patrón observado.", "benefits": ["Transparente", "No ejecuta contenido externo", "Fácil de detener"], "costs": ["Revisión humana por fuente"], "risks": ["Una fuente puede cambiar o bloquear la consulta"], "reversibility": "easy" },
-        { "id": "automated-arbitrary-scraping", "summary": "Habilitar scraping automático de URLs generales desde el IDE.", "benefits": ["Cobertura amplia"], "costs": ["Seguridad SSRF, mantenimiento, red y posible costo"], "risks": ["SSRF, prompt injection, términos de servicio, contenido malicioso o datos privados"], "reversibility": "hard" }
+        {
+          "id": "human-curated-public-sources",
+          "summary": "Consultar manualmente páginas oficiales públicas permitidas y registrar URL, fecha, propósito y patrón observado.",
+          "benefits": ["Transparente", "No ejecuta contenido externo", "Fácil de detener"],
+          "costs": ["Revisión humana por fuente"],
+          "risks": ["Una fuente puede cambiar o bloquear la consulta"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "automated-arbitrary-scraping",
+          "summary": "Habilitar scraping automático de URLs generales desde el IDE.",
+          "benefits": ["Cobertura amplia"],
+          "costs": ["Seguridad SSRF, mantenimiento, red y posible costo"],
+          "risks": [
+            "SSRF, prompt injection, términos de servicio, contenido malicioso o datos privados"
+          ],
+          "reversibility": "hard"
+        }
       ],
       "recommended_option_id": "human-curated-public-sources",
-      "acceptance_checks": ["No montar WebBrowser hasta resolver auth, allowlist y prevención SSRF.", "Cada observación externa guarda fuente, fecha, propósito y límite de uso.", "No se descargan ni ejecutan scripts, paquetes o archivos de páginas consultadas."],
+      "acceptance_checks": [
+        "No montar WebBrowser hasta resolver auth, allowlist y prevención SSRF.",
+        "Cada observación externa guarda fuente, fecha, propósito y límite de uso.",
+        "No se descargan ni ejecutan scripts, paquetes o archivos de páginas consultadas."
+      ],
       "stop_condition": "Mantener parked si no se puede identificar la fuente, justificar su uso o prevenir solicitudes a redes internas.",
       "human_approval_required": true,
       "axes": { "revenue": 1, "traction": 2, "funding": 0, "debt": 1 },
-      "match_terms": ["research", "scraping", "benchmark", "url", "web_browser", "fuentes_publicas"],
-      "next_review_at": "2026-11-27"
+      "match_terms": [
+        "research",
+        "scraping",
+        "benchmark",
+        "url",
+        "web_browser",
+        "fuentes_publicas"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "calibrate-rust-code-inspector",
@@ -296,7 +666,11 @@
         {
           "id": "calibrate-with-fixtures",
           "summary": "Agregar corpus positivo/negativo por categoría y exigir ubicación/snippet para reportar findings como accionables.",
-          "benefits": ["Mide falsos positivos por regla", "No agrega proveedor ni gasto", "Permite evolucionar el analizador con evidencia"],
+          "benefits": [
+            "Mide falsos positivos por regla",
+            "No agrega proveedor ni gasto",
+            "Permite evolucionar el analizador con evidencia"
+          ],
           "costs": ["Requiere fixtures representativos y mantenimiento por lenguaje"],
           "risks": ["Cobertura de fixtures limitada puede ocultar otros falsos positivos"],
           "reversibility": "easy"
@@ -319,8 +693,15 @@
       "stop_condition": "No conectar el score agregado a ranking ni a auto-fix mientras el corpus de falsos positivos no pase sus criterios.",
       "human_approval_required": true,
       "axes": { "revenue": 1, "traction": 1, "funding": 0, "debt": 4 },
-      "match_terms": ["inspector", "code_inspector", "findings", "false_positive", "falsos_positivos", "static_analysis"],
-      "next_review_at": "2026-11-27"
+      "match_terms": [
+        "inspector",
+        "code_inspector",
+        "findings",
+        "false_positive",
+        "falsos_positivos",
+        "static_analysis"
+      ],
+      "next_review_at": "2026-12-04"
     },
     {
       "id": "secure-rust-agent-gateway",
@@ -349,7 +730,10 @@
         {
           "id": "service-auth-and-private-network",
           "summary": "Exigir autenticación service-to-service en Rust y mantener el endpoint en la red privada; Express verifica al usuario y propaga identidad limitada.",
-          "benefits": ["Defensa en profundidad", "Permite IDE remoto sin abrir comandos al público"],
+          "benefits": [
+            "Defensa en profundidad",
+            "Permite IDE remoto sin abrir comandos al público"
+          ],
           "costs": ["Definir, distribuir y rotar una credencial privada nueva"],
           "risks": ["Fallo de configuración puede interrumpir rutas de agente"],
           "reversibility": "moderate"
@@ -372,8 +756,17 @@
       "stop_condition": "No exponer comandos Rust al IDE remoto ni habilitar escrituras hasta confirmar auth service-to-service y pruebas de rechazo sin credenciales.",
       "human_approval_required": true,
       "axes": { "revenue": 2, "traction": 2, "funding": 1, "debt": 4 },
-      "match_terms": ["gateway", "auth", "service_auth", "agent_command", "401", "403", "seguridad", "security_boundary"],
-      "next_review_at": "2026-11-20"
+      "match_terms": [
+        "gateway",
+        "auth",
+        "service_auth",
+        "agent_command",
+        "401",
+        "403",
+        "seguridad",
+        "security_boundary"
+      ],
+      "next_review_at": "2026-12-04"
     }
   ]
 }

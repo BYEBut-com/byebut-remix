@@ -38,6 +38,7 @@ import meRoutes from './me.js';
 import leaderboardRoutes from './leaderboard.js';
 import webhookRoutes from './webhooks.js';
 import monitoringRoutes from './monitoring.js';
+import uiOptimizationRoutes from './uiOptimization.js';
 import uptimeRoutes from './uptime.js';
 import complianceMetricsRoutes from './complianceMetrics.js';
 import notificationsRoutes from './notifications.js';
@@ -107,6 +108,8 @@ import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import landingIntelligenceRoutes from './landingIntelligence.js';
 import landingContentRoutes from './landingContent.js';
+import leadsRoutes from './leads.js';
+import contextRoutes from './context.js';
 import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
 import drpRoutes from './drp.js';
@@ -121,6 +124,7 @@ import groundTruthRoutes from './groundTruth.js';
 import autonomousRustRoutes from './autonomous-rust.js';
 import systemRoutes from './system.js';
 import compassRoutes from './compass.js';
+import squareRoutes from './square.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
@@ -225,6 +229,18 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/schedules', schedulesRoutes);
   apiV1Router.use('/special-modes', specialModesRoutes);
   apiV1Router.use('/curfew', curfewRoutes);
+  // MULTI-MOUNT /api/agent (orden = precedencia, NO reordenar):
+  //  1. agentRoutes    — corre primero; su router.use(auth) aplica a TODO
+  //                      request que entre al router, incluso paths que no
+  //                      maneja (caen a los routers siguientes vía next()).
+  //  2. tamperingRoutes— /tampering-events (GET) y POST de reporte.
+  //  3. agentLearningRoutes — /learn, /learn-batch, /feedback, /stats,
+  //                      /records, /health.
+  // OJO: estos 3 routers SOLO están bajo /api/v1/agent. El mount legacy
+  // /api/agent (app.use más abajo) monta ÚNICAMENTE agentRoutes →
+  // /api/agent/tampering-events, /api/agent/learn, etc. NO son alcanzables
+  // por la superficie legacy. Grep 2026-11-27: ningún caller en
+  // landing-next/src usa esas paths → se deja así documentado.
   apiV1Router.use('/agent', agentRoutes);
   apiV1Router.use('/agent', tamperingRoutes);
   apiV1Router.use('/agent', agentLearningRoutes);
@@ -257,17 +273,18 @@ export function loadRoutes(app: Express) {
   // 5. Analytics, Admin & Monitoring
   apiV1Router.use('/analytics', analyticsRoutes);
   apiV1Router.use('/dashboard', dashboardRoutes);
-  // Unified platform dashboard sub-routers (accounts, members, config, onboarding,
-  // devices, eco-points, carbon, inactive-rewards). Mounted AFTER dashboardRoutes so
-  // /dashboard/stats|healthcare|casino keep precedence; index.ts applies its own
-  // standardLimiter + extractJWT + authenticateUser. NOTE: challenges and marketplace
-  // are also reachable under /dashboard/* via this router in addition to their
-  // existing top-level mounts (/challenges, /marketplace) — same router, distinct paths.
+  // MULTI-MOUNT /api/v1/dashboard (orden = precedencia, NO reordenar):
+  //  1. dashboardRoutes     — /stats, /healthcare, /casino, etc. Gana
+  //     primero en paths compartidos.
+  //  2. dashboardIndexRoutes— sub-routers unificados (accounts, members,
+  //     config, onboarding, devices, eco-points, carbon, inactive-rewards)
+  //     + challenges/marketplace como paths extra bajo /dashboard/*.
   apiV1Router.use('/dashboard', dashboardIndexRoutes);
   apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
   apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
   apiV1Router.use('/performance', performanceRoutes);
   apiV1Router.use('/monitoring', monitoringRoutes);
+  apiV1Router.use('/ui-optimization', uiOptimizationRoutes);
   // Proof-of-Uptime: GET /status público (sin JWT — el router mismo
   // protege POST /internal/uptime/checks con x-internal-token).
   apiV1Router.use(uptimeRoutes);
@@ -286,6 +303,14 @@ export function loadRoutes(app: Express) {
   // optionalAuth: GET / queda público; las rutas admin exigen requireAdmin
   // dentro del router (req.user poblado solo si hay JWT válido).
   apiV1Router.use('/landing/content', optionalAuth, landingContentRoutes);
+
+  // Leads del funnel de conversión (contact page, newsletter, CRM fallback).
+  // POST público con honeypot; GET/PATCH admin dentro del router.
+  apiV1Router.use('/leads', leadsRoutes);
+
+  // Context API: dashboard_config por segmento + rag-query (Ollama local).
+  // Antes /api/context/* no existía → useUserContext/AIInsightsPanel 404.
+  apiV1Router.use('/context', contextRoutes);
 
   // 6. Environment & ESG
   apiV1Router.use('/co2', co2Routes);
@@ -314,6 +339,13 @@ export function loadRoutes(app: Express) {
   // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
   apiV1Router.use('/sustainability', extractJWT(), authenticateUser(), sustainabilityRouter);
   // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
+  // MULTI-MOUNT /api/v1/carbon (orden = precedencia, NO reordenar):
+  //  1. carbonLogRoutes   — endpoints unificados del dashboard nuevo.
+  //  2. carbonRoutes      — router legacy /carbon/*.
+  //  3. carbonOrgRoutes   — scopes/EACs/forecast a nivel org (School/Enterprise).
+  //  4. /carbon/offset    — marketplace de offsets (mount separado, más abajo).
+  // Un path que matchea en el router 1 nunca llega a 2/3; si ninguno matchea,
+  // el request cae al siguiente use() de Express.
   apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
   // Org-level carbon reporting (School/Enterprise): scopes, EACs, forecast
@@ -332,6 +364,10 @@ export function loadRoutes(app: Express) {
 
   // 7. Gamification & Simulator
   apiV1Router.use('/gamification', gamificationEventsRoutes);
+  // MULTI-MOUNT challenges (NO hay conflicto real de paths):
+  //  - /api/v1/challenges            → dashboardChallengesRoutes
+  //  - /api/v1/simulator/challenges  → challengeRoutes (simulador)
+  // Son namespaces distintos; se montan juntos por claridad, no por orden.
   apiV1Router.use('/simulator/challenges', challengeRoutes);
   apiV1Router.use('/challenges', dashboardChallengesRoutes);
   apiV1Router.use('/sponsored-challenges', sponsoredChallengesRoutes);
@@ -405,9 +441,20 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/healthcare', verticalSpecificsRoutes);
   apiV1Router.use('/storage', storageRoutes);
   apiV1Router.use('/metaverse', metaverseRoutes);
+  // MULTI-MOUNT /api/v1/webhooks (orden = precedencia, NO reordenar):
+  //  1. webhookRoutes (este mount) — webhooks de usuario/salientes.
+  //  2. platformWebhooksRoutes (más abajo) — ingesta de métricas de
+  //     plataformas (X, Instagram, YouTube) con firma HMAC.
+  // Si un path matchea en webhookRoutes, platformWebhooksRoutes nunca lo ve.
   apiV1Router.use('/webhooks', webhookRoutes);
 
   // Prediction Engine - Proxy to rust-prediction-sidecar — PRIMERO (rutas públicas: /landing/*, /health, /recommendations, /metrics)
+  // MULTI-MOUNT /api/v1/predictions (orden = precedencia, NO reordenar):
+  //  1. predictionRustRoutes    — proxy al sidecar Rust; rutas públicas y
+  //     passthrough. Si matchea, los routers siguientes no ven el request.
+  //  2. predictionRoutes        — mercados de predicción + auditoría
+  //     blockchain + auto-learning (auth requerida).
+  //  3. predictionLearningRoutes— prediction learning por dominio (auth).
   apiV1Router.use('/predictions', predictionRustRoutes);
   apiV1Router.use('/ground-truth', groundTruthRoutes);
   // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9) — requieren auth
@@ -424,6 +471,9 @@ export function loadRoutes(app: Express) {
   // compassAuth (dentro del router) maneja JWT admin + service key —
   // NO montar extractJWT acá: rechaza requests sin Bearer token.
   apiV1Router.use('/compass', compassRoutes);
+  // ByeBut Square (Escuadra) — motor de conformidad (2026-11-27).
+  // Misma auth dual que compass: admin JWT o x-sidecar-key (GET + /sweep).
+  apiV1Router.use('/square', squareRoutes);
   apiV1Router.use('/audit', auditRoutes);
   // Detector de wiriado real (2026-11-13): auditoría estática de todas las
   // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.
@@ -500,14 +550,17 @@ export function loadRoutes(app: Express) {
   app.use('/api/child-devices', childDevicesRoutes);
 
   // Direct mount for agent API (chat, audio, monetization)
+  // NOTA multi-mount: este mount legacy monta SOLO agentRoutes. Las rutas
+  // /tampering y /learning de tampering.ts/agent_learning.ts NO están
+  // disponibles acá — solo vía /api/v1/agent/*. Grep 2026-11-27: ningún
+  // caller en landing-next/src usa la superficie legacy para esos paths.
   app.use('/api/agent', agentRoutes);
 
   // Mount API v1
   app.use('/api/v1', apiV1Router);
 
-  // API v2 routes (beta features - opt-in)
-  const apiV2Router = Router();
-  app.use('/api/v2', apiV2Router);
+  // NOTE: /api/v2 mount removed (2026-11-27) — apiV2Router was an empty
+  // Router with zero routes; requests to /api/v2/* now 404 via apiV1Router.
 
   // Deprecation Middleware for Legacy Routes
   app.use('/api', (req, res, next) => {

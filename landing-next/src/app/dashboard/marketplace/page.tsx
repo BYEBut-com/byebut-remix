@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Star, Download, Search, Sparkles, AlertTriangle } from 'lucide-react';
-import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator';
+import {
+  StatusIndicator,
+  type ServiceStatus,
+} from '@/components/dashboard/widgets/StatusIndicator';
+import { authenticatedFetch } from '@/lib/api';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 
 interface MarketplaceItem {
@@ -24,7 +28,8 @@ interface CarbonListing {
   price_usd_per_credit: number;
   co2_offset_tonnes: number;
   status: string;
-  verification_status: 'unverified_demo';
+  /** El sidecar emite 'unverified_demo' | 'verified' (enum snake_case en Rust). */
+  verification_status: 'unverified_demo' | 'verified';
   created_at: string;
 }
 
@@ -43,7 +48,8 @@ function isCarbonListing(value: unknown): value is CarbonListing {
     Number.isFinite(listing.co2_offset_tonnes) &&
     typeof listing.status === 'string' &&
     typeof listing.created_at === 'string' &&
-    listing.verification_status === 'unverified_demo'
+    (listing.verification_status === 'unverified_demo' ||
+      listing.verification_status === 'verified')
   );
 }
 
@@ -55,10 +61,15 @@ export default function MarketplacePage() {
   const [carbonListings, setCarbonListings] = useState<CarbonListing[]>([]);
   const [carbonListingsLoading, setCarbonListingsLoading] = useState(false);
   const [carbonListingsError, setCarbonListingsError] = useState<string | null>(null);
+  const [gatewayStatus, setGatewayStatus] = useState<ServiceStatus>('connecting');
   const [creditsAmount, setCreditsAmount] = useState('');
   const [askingPrice, setAskingPrice] = useState('');
   const [claimedOffset, setClaimedOffset] = useState('');
   const [creatingListing, setCreatingListing] = useState(false);
+  const [carbonBalance, setCarbonBalance] = useState<number | null>(null);
+  const [carbonBalanceError, setCarbonBalanceError] = useState(false);
+  const [buyingListingId, setBuyingListingId] = useState<string | null>(null);
+  const [buyNotice, setBuyNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (categoryFilter !== 'carbon_credits') return;
@@ -101,15 +112,72 @@ export default function MarketplacePage() {
     };
   }, [categoryFilter]);
 
+  // Balance del comprador: suma de créditos en órdenes completed (carbon_orders).
+  // Requiere auth → authenticatedFetch adjunta el Bearer token de Supabase.
+  useEffect(() => {
+    if (categoryFilter !== 'carbon_credits') return;
+
+    let active = true;
+    const loadBalance = async () => {
+      try {
+        const response = await authenticatedFetch('/api/v1/carbon-marketplace/balance');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data: unknown = await response.json();
+        const balance =
+          typeof data === 'object' &&
+          data !== null &&
+          typeof (data as { balance_credits?: unknown }).balance_credits === 'number'
+            ? (data as { balance_credits: number }).balance_credits
+            : null;
+        if (active) {
+          setCarbonBalance(balance);
+          setCarbonBalanceError(false);
+        }
+      } catch {
+        if (active) {
+          setCarbonBalance(null);
+          setCarbonBalanceError(true);
+        }
+      }
+    };
+
+    void loadBalance();
+    return () => {
+      active = false;
+    };
+  }, [categoryFilter]);
+
+  // Health real del gateway de marketplace: probe autenticado a /nfts.
+  // Antes el StatusIndicator estaba hardcodeado status="online" (siempre
+  // "Operativo" aunque la API estuviera caída).
+  useEffect(() => {
+    let active = true;
+    const probe = async () => {
+      try {
+        const res = await authenticatedFetch('/api/v1/marketplace/nfts?limit=1');
+        if (!active) return;
+        setGatewayStatus(res.ok ? 'online' : res.status >= 500 ? 'offline' : 'degraded');
+      } catch {
+        if (active) setGatewayStatus('offline');
+      }
+    };
+    void probe();
+    const interval = setInterval(probe, 60_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
   const handleCreateListing = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setCreatingListing(true);
     setCarbonListingsError(null);
 
     try {
-      const response = await fetch('/api/v1/carbon-marketplace/list', {
+      // /list exige auth (extractJWT + authenticateUser) → Bearer de sesión.
+      const response = await authenticatedFetch('/api/v1/carbon-marketplace/list', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           credits_amount: Number(creditsAmount),
@@ -136,6 +204,62 @@ export default function MarketplacePage() {
       );
     } finally {
       setCreatingListing(false);
+    }
+  };
+
+  // POST /api/v1/carbon-marketplace/buy — crea carbon_orders(pending) y devuelve
+  // checkout_url de Mercado Pago Checkout Pro. El webhook liquida la orden.
+  const handleBuyListing = async (listing: CarbonListing) => {
+    setBuyingListingId(listing.id);
+    setBuyNotice(null);
+    setCarbonListingsError(null);
+
+    try {
+      const response = await authenticatedFetch('/api/v1/carbon-marketplace/buy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listing_id: listing.id }),
+      });
+      const data: unknown = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const record =
+          typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
+        const detail =
+          typeof record.message === 'string'
+            ? record.message
+            : typeof record.error === 'string'
+              ? record.error
+              : null;
+        throw new Error(
+          detail
+            ? `No se pudo iniciar la compra: ${detail}`
+            : `No se pudo iniciar la compra (HTTP ${response.status}).`
+        );
+      }
+
+      const record =
+        typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
+      const checkoutUrl =
+        (typeof record.checkout_url === 'string' && record.checkout_url) ||
+        (typeof record.init_point === 'string' && record.init_point) ||
+        (typeof record.initPoint === 'string' && record.initPoint) ||
+        null;
+
+      if (checkoutUrl) {
+        window.location.href = checkoutUrl;
+        return;
+      }
+
+      setBuyNotice(
+        'Orden creada — completá el pago. Los créditos se acreditan cuando Mercado Pago confirme el pago.'
+      );
+    } catch (error) {
+      setCarbonListingsError(
+        error instanceof Error ? error.message : 'Error al comprar la oferta.'
+      );
+    } finally {
+      setBuyingListingId(null);
     }
   };
 
@@ -167,10 +291,20 @@ export default function MarketplacePage() {
           <p className="text-sm text-slate-400 mt-1">
             Módulos verificados, plugins soberanos y complementos para el ecosistema ByeBut
           </p>
+          <p className="text-xs text-slate-500 mt-1">
+            ¿Buscás NFTs?{' '}
+            <a href="/dashboard/marketplace/nft" className="text-cyan-400 hover:underline">
+              Marketplace de NFTs con eco-points
+            </a>{' '}
+            ·{' '}
+            <a href="/dashboard/nft" className="text-emerald-400 hover:underline">
+              Carbon NFTs con yield
+            </a>
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <StatusIndicator name="Market Gateway" port={4040} status="online" />
+          <StatusIndicator name="Market API" status={gatewayStatus} />
         </div>
       </div>
 
@@ -244,6 +378,32 @@ export default function MarketplacePage() {
               </div>
             </div>
           </div>
+
+          <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-800/40 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-bold text-cyan-300">Tus créditos comprados</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Créditos con pago confirmado (órdenes completed). El pago se procesa con Mercado
+                Pago Checkout Pro; los créditos comprados siguen sin verificación on-chain.
+              </p>
+            </div>
+            <span className="text-2xl font-bold text-white shrink-0">
+              {carbonBalance === null ? '—' : carbonBalance}
+            </span>
+          </div>
+          {carbonBalanceError && (
+            <p className="text-xs text-slate-500">
+              No se pudo cargar tu balance de créditos (requiere sesión activa).
+            </p>
+          )}
+          {buyNotice && (
+            <p
+              role="status"
+              className="rounded-xl border border-emerald-800/50 bg-emerald-950/30 p-3 text-sm text-emerald-300"
+            >
+              {buyNotice}
+            </p>
+          )}
 
           <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-800/40">
             <div>
@@ -328,8 +488,16 @@ export default function MarketplacePage() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-amber-900/40 text-amber-200 border border-amber-700/60">
-                      No verificada · Demo
+                    <span
+                      className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded border ${
+                        listing.verification_status === 'verified'
+                          ? 'bg-emerald-900/40 text-emerald-200 border-emerald-700/60'
+                          : 'bg-amber-900/40 text-amber-200 border-amber-700/60'
+                      }`}
+                    >
+                      {listing.verification_status === 'verified'
+                        ? 'Verificada'
+                        : 'No verificada · Demo'}
                     </span>
                   </div>
 
@@ -340,7 +508,10 @@ export default function MarketplacePage() {
                     Vendedor: <span className="font-mono text-slate-300">{listing.seller_id}</span>
                   </p>
                   <p className="text-xs text-slate-400">
-                    Compensación CO2 declarada: {listing.co2_offset_tonnes} t · No verificada
+                    Compensación CO2 declarada: {listing.co2_offset_tonnes} t ·{' '}
+                    {listing.verification_status === 'verified'
+                      ? 'Verificada contra certificados ESG'
+                      : 'No verificada'}
                   </p>
                 </div>
 
@@ -350,16 +521,22 @@ export default function MarketplacePage() {
                       ${listing.price_usd_per_credit} USD / crédito
                     </span>
                     <span className="text-[11px] text-slate-500 block">
-                      Precio solicitado; no es una cotización ejecutable
+                      Pago con Mercado Pago
+                      {listing.verification_status !== 'verified' && ' · créditos no verificados'}
                     </span>
                   </div>
                   <button
                     type="button"
-                    disabled
-                    title="No hay pago ni liquidación verificable integrados."
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-500 text-xs font-semibold cursor-not-allowed"
+                    onClick={() => void handleBuyListing(listing)}
+                    disabled={buyingListingId !== null || listing.status !== 'listed'}
+                    title={
+                      listing.status === 'listed'
+                        ? 'Comprar con Mercado Pago Checkout Pro'
+                        : 'Oferta no disponible'
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
-                    Compra deshabilitada
+                    {buyingListingId === listing.id ? 'Iniciando…' : 'Comprar'}
                   </button>
                 </div>
               </div>

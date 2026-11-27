@@ -361,11 +361,13 @@ async fn run_backtest(req: web::Json<BacktestRequest>) -> impl Responder {
 /// GET /api/v1/validation/status
 async fn validation_status(state: web::Data<Arc<ValidationApiState>>) -> impl Responder {
     let metrics = state.tracker.get_all_metrics();
+    let tracked_records = state.tracker.records_len();
     HttpResponse::Ok().json(serde_json::json!({
         "status": "operational",
         "service": "rust-prediction-sidecar/validation",
         "persistence_enabled": state.persistence_enabled,
         "predictors_tracked": metrics.len(),
+        "tracked_records": tracked_records,
         "pending_actualizations": state.tracker.get_pending_actualizations().len(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))

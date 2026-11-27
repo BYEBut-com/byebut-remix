@@ -451,15 +451,96 @@ router.get('/research/usage', async (req: Request, res: Response) => {
 
 const PREDICTION_ENGINES = ['diana', 'spark', 'omni_test', 'nexus', 'chronos', 'guardian'] as const;
 
-// GET /api/v1/predictions/engines — catálogo estático de engines.
+// GET /api/v1/predictions/engines — catálogo de engines con health REAL.
+// Sondea /api/v1/predictions/{engine}/health del sidecar :8087 en paralelo
+// (timeout corto) y cachea el resultado ~30s para no spamear el sidecar
+// (el frontend refetchea cada 5s vía usePredictions).
+const ENGINES_HEALTH_TTL_MS = 30_000;
+const ENGINES_PROBE_TIMEOUT_MS = 1_500;
+let enginesHealthCache: { at: number; payload: unknown } | null = null;
+
+async function probeEngineHealth(engine: string): Promise<{
+  status: 'online' | 'offline' | 'unknown';
+  latency_ms?: number;
+}> {
+  const started = Date.now();
+  try {
+    const response = await axios.get(
+      `${RUST_PREDICTION_SIDECAR_URL}/api/v1/predictions/${engine}/health`,
+      {
+        timeout: ENGINES_PROBE_TIMEOUT_MS,
+        headers: {
+          ...(process.env.SIDECAR_API_KEY && { 'x-sidecar-key': process.env.SIDECAR_API_KEY }),
+        },
+        validateStatus: () => true,
+      }
+    );
+    const latency = Date.now() - started;
+    // 200 = engine responde; 404 = endpoint no existe en este sidecar → unknown
+    // (no sabemos si el engine está vivo, solo que no hay health expuesto).
+    if (response.status === 200) {
+      return { status: 'online', latency_ms: latency };
+    }
+    if (response.status === 404) {
+      return { status: 'unknown', latency_ms: latency };
+    }
+    return { status: 'offline', latency_ms: latency };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
 router.get('/engines', async (_req: Request, res: Response) => {
-  res.json({
-    engines: PREDICTION_ENGINES.map((id) => ({
-      id,
-      name: id.replace('_', '-'),
-      status: 'available',
-    })),
-  });
+  try {
+    if (enginesHealthCache && Date.now() - enginesHealthCache.at < ENGINES_HEALTH_TTL_MS) {
+      res.json(enginesHealthCache.payload);
+      return;
+    }
+
+    const checked_at = new Date().toISOString();
+    const results = await Promise.all(
+      PREDICTION_ENGINES.map(async (id) => {
+        const health = await probeEngineHealth(id);
+        return {
+          id,
+          engine_id: id,
+          name: id.replace('_', '-'),
+          status: health.status,
+          ...(health.latency_ms !== undefined && { latency_ms: health.latency_ms }),
+        };
+      })
+    );
+
+    const payload = {
+      engines: results,
+      total_engines: results.length,
+      checked_at,
+      // Si TODOS los engines dan offline, probablemente el sidecar entero
+      // está caído — se expone para que la UI pueda distinguirlo.
+      sidecar_reachable: results.some((e) => e.status !== 'offline'),
+    };
+    enginesHealthCache = { at: Date.now(), payload };
+    res.json(payload);
+  } catch (error: any) {
+    logger.error('Failed to build engines health', { error: error.message });
+    res.status(502).json({ error: 'Prediction sidecar unavailable' });
+  }
+});
+
+// ============ DASHBOARD STATE (persistencia real en :8087) ============
+// POST /api/v1/predictions/state/save — guarda snapshot (jsonl en sidecar)
+router.post('/state/save', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/state/save', req, res, 'POST');
+});
+
+// GET /api/v1/predictions/state/load — último snapshot persistido (o vacío honesto)
+router.get('/state/load', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/state/load', req, res);
+});
+
+// POST /api/v1/predictions/state/sync — merge shallow + persist
+router.post('/state/sync', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/state/sync', req, res, 'POST');
 });
 
 // POST /api/v1/predictions/analyze — análisis genérico.

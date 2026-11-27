@@ -242,15 +242,18 @@ interface QuickAction {
   description: string;
   icon: LucideIcon;
   accent: string;
+  /** Apunta a /admin/internal/* — solo visible para admins internos. */
+  internal?: boolean;
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
-    href: '/dashboard/devices',
+    href: '/admin/internal/devices',
     label: 'Dispositivos',
     description: 'Agregar y gestionar tus equipos',
     icon: Smartphone,
     accent: 'text-emerald-400',
+    internal: true,
   },
   {
     href: '/dashboard/carbon',
@@ -281,15 +284,17 @@ const QUICK_ACTIONS: QuickAction[] = [
     accent: 'text-blue-400',
   },
   {
-    href: '/dashboard/settings',
+    href: '/admin/internal/settings',
     label: 'Configuración',
     description: 'Preferencias de cuenta',
     icon: Settings,
     accent: 'text-slate-300',
+    internal: true,
   },
 ];
 
-function QuickActionsCard() {
+function QuickActionsCard({ isAdmin }: { isAdmin: boolean }) {
+  const actions = QUICK_ACTIONS.filter((a) => isAdmin || !a.internal);
   return (
     <Card className="border-white/[0.08] bg-[#151B2E] h-full">
       <CardHeader>
@@ -298,7 +303,7 @@ function QuickActionsCard() {
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-2">
-          {QUICK_ACTIONS.map((action) => (
+          {actions.map((action) => (
             <Link
               key={action.href}
               href={action.href}
@@ -342,6 +347,7 @@ export default async function DashboardPage() {
   // The layout already verified the session. We re-read the user here to
   // derive the account_type for routing without prop drilling through the layout.
   let userAccountType: string | undefined;
+  let isInternalAdmin = false;
   try {
     const cookieStore = await cookies();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -374,6 +380,8 @@ export default async function DashboardPage() {
 
         const accountType = user.user_metadata?.account_type as string | undefined;
         userAccountType = accountType;
+        const role = user.app_metadata?.role as string | undefined;
+        isInternalAdmin = role === 'admin' || role === 'super_admin';
         const targetRoute = accountType ? accountTypeRoutes[accountType] : undefined;
 
         if (targetRoute) {
@@ -401,12 +409,14 @@ export default async function DashboardPage() {
           >
             Agregar widget
           </a>
-          <Link
-            href="/dashboard/settings"
-            className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95"
-          >
-            Configuración
-          </Link>
+          {isInternalAdmin && (
+            <Link
+              href="/admin/internal/settings"
+              className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95"
+            >
+              Configuración
+            </Link>
+          )}
         </div>
       </div>
 
@@ -438,7 +448,7 @@ export default async function DashboardPage() {
         <div className="lg:col-span-2">
           <RecentActivityFeed />
         </div>
-        <QuickActionsCard />
+        <QuickActionsCard isAdmin={isInternalAdmin} />
       </div>
 
       {/* Anti-Burns Cryptographic Radar & VAI Pillar — full width */}

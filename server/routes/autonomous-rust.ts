@@ -538,6 +538,15 @@ router.get('/duo/pairs', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/v1/autonomous-rust/duo/stats
+ * Agregados de convergencia del Duo Engine (approve rate, por par,
+ * por origen auto/opt-in) desde .agents/data/duo_traces.jsonl.
+ */
+router.get('/duo/stats', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/duo/stats', req, res);
+});
+
+/**
  * GET /api/v1/autonomous-rust/duo/trace/:id
  * Traza completa de una corrida de dúo (JSONL en .agents/data/duo/).
  */

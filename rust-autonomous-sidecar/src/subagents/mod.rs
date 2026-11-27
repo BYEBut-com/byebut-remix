@@ -336,14 +336,20 @@ impl AgentRegistry {
     /// antes defaulteaba a WorkflowAgent, lo que ahora (agente real LLM)
     /// disparaba generaciones costosas para tasks sin match.
     pub fn resolve_agent(&self, task: &Task) -> Option<String> {
-        self.resolve_agent_with_prediction(task, false)
+        self.resolve_agent_rule_based(task)
     }
 
-    /// Routing prediction-based: consulta al predictor antes de rutear.
-    /// Si prediction_bridge está disponible y use_prediction=true, usa predicciones.
-    /// Si no, fallback a rule-based routing tradicional.
-    /// IP #3: Multi-Agent Coordination con Prediction-Based Routing.
-    fn resolve_agent_with_prediction(&self, task: &Task, use_prediction: bool) -> Option<String> {
+    /// Rule-based routing determinista: la primera regla que matchea gana.
+    ///
+    /// NOTA (prediction routing): este método es síncrono y NO puede
+    /// consultar al predictor — el routing prediction-based real vive en
+    /// el path async del orchestrator (`execute_with_prediction` /
+    /// `execute_for_agent`): PredictionClient para riesgo
+    /// (bug_probability/performance_risk → fuerza AutoRepair/
+    /// PerformanceTest) y PredictionBridge + `agent_instinct` (bandit
+    /// sobre agent-performance de :8087) para el winner de familias
+    /// sustituibles. Acá solo queda el fallback rule-based honesto.
+    fn resolve_agent_rule_based(&self, task: &Task) -> Option<String> {
         let normalized = task.task_type.to_ascii_lowercase();
 
         if task.task_type.is_empty() {
@@ -355,17 +361,6 @@ impl AgentRegistry {
             || normalized.contains("output_transform") || normalized.contains("shit_to_cake")
         {
             return Some("OutputTransformerAgent".to_string());
-        }
-
-        // Prediction-based routing (IP #3: Multi-Agent Coordination)
-        // Nota: por ahora fallback a rule-based, la integración real con predictor
-        // requiere runtime async. Este método es el scaffolding para el IP.
-        if use_prediction {
-            tracing::info!(
-                "[PredictionRouting] task='{}' - prediction-based routing habilitado (scaffolding)",
-                task.task_type
-            );
-            // TODO: integrar real con PredictionBridge cuando tengamos runtime async
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1422,46 +1417,60 @@ impl SubagentOrchestrator {
         if agent_name != "ServiceGuardianAgent" {
             if let Some(contract) = crate::agent_contracts::contract_for(&agent_name) {
                 if matches!(contract.write_scope, "workspace_write" | "service_control") {
-                    let params_val =
-                        serde_json::to_value(&task.parameters).unwrap_or_default();
-                    match crate::repair_policy::gate(
-                        &agent_name,
-                        &task.task_type,
-                        &params_val,
-                        Some(&task.task_id),
-                    ) {
-                        crate::repair_policy::GateOutcome::Allow => {}
-                        crate::repair_policy::GateOutcome::Pending { approval_id } => {
-                            tracing::info!(
-                                agent = %agent_name,
-                                approval_id = %approval_id,
-                                "[CapabilityGate] pending_approval"
-                            );
-                            return SubagentResult {
-                                task_id: task.task_id.clone(),
-                                agent_name: agent_name.clone(),
-                                success: false,
-                                result: serde_json::json!({
-                                    "status": "pending_approval",
-                                    "approval_id": approval_id,
-                                    "agent": agent_name,
-                                    "task_type": task.task_type,
-                                    "next": format!(
-                                        "POST /api/v1/subagents/repair-approvals/{}/decision {{\"decision\":\"approve\"}}",
-                                        approval_id
-                                    ),
-                                }),
-                                execution_time_ms: start.elapsed().as_millis() as u64,
-                                error: Some(format!("pending_approval:{}", approval_id)),
-                            };
-                        }
-                        crate::repair_policy::GateOutcome::Denied { reason } => {
-                            return SubagentResult::failure(
-                                task.task_id.clone(),
-                                agent_name.clone(),
-                                format!("capability gate denied: {}", reason),
-                                start.elapsed().as_millis() as u64,
-                            );
+                    // duo_pass: nonce emitido por el DuoOrchestrator cuando
+                    // el dúo completo ya pasó el capability gate — UNA
+                    // aprobación humana cubre todas las rondas. Sin esto
+                    // cada ronda generaba su propia approval y la
+                    // re-ejecución re-entraba al dúo (loop infinito).
+                    let duo_passed = task
+                        .context
+                        .as_ref()
+                        .and_then(|c| c.get("duo_pass"))
+                        .and_then(|v| v.as_str())
+                        .map(|n| crate::repair_policy::duo_pass_valid(n, &agent_name))
+                        .unwrap_or(false);
+                    if !duo_passed {
+                        let params_val =
+                            serde_json::to_value(&task.parameters).unwrap_or_default();
+                        match crate::repair_policy::gate(
+                            &agent_name,
+                            &task.task_type,
+                            &params_val,
+                            Some(&task.task_id),
+                        ) {
+                            crate::repair_policy::GateOutcome::Allow => {}
+                            crate::repair_policy::GateOutcome::Pending { approval_id } => {
+                                tracing::info!(
+                                    agent = %agent_name,
+                                    approval_id = %approval_id,
+                                    "[CapabilityGate] pending_approval"
+                                );
+                                return SubagentResult {
+                                    task_id: task.task_id.clone(),
+                                    agent_name: agent_name.clone(),
+                                    success: false,
+                                    result: serde_json::json!({
+                                        "status": "pending_approval",
+                                        "approval_id": approval_id,
+                                        "agent": agent_name,
+                                        "task_type": task.task_type,
+                                        "next": format!(
+                                            "POST /api/v1/subagents/repair-approvals/{}/decision {{\"decision\":\"approve\"}}",
+                                            approval_id
+                                        ),
+                                    }),
+                                    execution_time_ms: start.elapsed().as_millis() as u64,
+                                    error: Some(format!("pending_approval:{}", approval_id)),
+                                };
+                            }
+                            crate::repair_policy::GateOutcome::Denied { reason } => {
+                                return SubagentResult::failure(
+                                    task.task_id.clone(),
+                                    agent_name.clone(),
+                                    format!("capability gate denied: {}", reason),
+                                    start.elapsed().as_millis() as u64,
+                                );
+                            }
                         }
                     }
                 }

@@ -201,6 +201,41 @@ function scoreConnect(snap: NetworkSnapshot): CompassField {
     );
   }
 
+  // Escuadra (square): conformidad estructural — docs↔código↔contratos↔config.
+  const square = snap.square as Record<string, any> | undefined;
+  if (square && !square.error && !square.missing && typeof square.squareness === 'number') {
+    const sq = square.squareness as number;
+    signals.push(
+      sig(
+        'square_score',
+        'Escuadra: conformidad estructural (squareness)',
+        `${sq}/100 (${square.status ?? '?'})`,
+        sq >= 80 ? 'ok' : sq >= 50 ? 'degraded' : 'down',
+        '.agents/data/square/state-latest.json',
+        2
+      )
+    );
+
+    // Tendencia de la escuadra: squareness cayendo es peor que uno
+    // estático — el forecast de la Escuadra lo hace visible.
+    const fStatus = square.forecast_status as string | undefined;
+    const fDelta = square.squareness_delta as number | null | undefined;
+    if (fStatus && fStatus !== 'insufficient_data') {
+      signals.push(
+        sig(
+          'square_trend',
+          'Escuadra: tendencia de squareness (forecast)',
+          fDelta !== null && fDelta !== undefined
+            ? `delta ${fDelta > 0 ? '+' : ''}${fDelta} en 24 sweeps`
+            : fStatus,
+          fStatus === 'degrading' ? 'degraded' : fStatus === 'improving' ? 'ok' : 'unknown',
+          '.agents/data/square/history.jsonl',
+          1
+        )
+      );
+    }
+  }
+
   return scoreField('connect', signals);
 }
 
@@ -243,16 +278,39 @@ function scoreCommunity(snap: NetworkSnapshot): CompassField {
     signals.push(sig('battery', 'Battery canónica', 'error', 'unknown', 'batteryStats', 2));
   }
 
-  // Event stream de hoy — actividad del observer
+  // Event stream de hoy — actividad del observer. La frescura
+  // (mtime del archivo) distingue "observer caído" de "día sin eventos":
+  // si el archivo existe pero lleva >10min sin writes, el observer
+  // probablemente murió (solo escribe cuando hay hooks).
   if (events && !events.error) {
     const lines = (events.lines as number) ?? 0;
+    const exists = events.exists === true;
+    const ageSeconds = typeof events.age_seconds === 'number' ? events.age_seconds : null;
+    const stale = events.stale === true;
+    const ageLabel =
+      ageSeconds === null
+        ? 'n/a'
+        : ageSeconds < 90
+          ? `${ageSeconds}s`
+          : ageSeconds < 5400
+            ? `${Math.round(ageSeconds / 60)}min`
+            : `${Math.round(ageSeconds / 3600)}h`;
+
     signals.push(
       sig(
         'events_today',
         'Eventos observer hoy',
-        lines,
-        lines > 0 ? 'ok' : 'degraded',
+        exists ? lines : 'sin archivo hoy',
+        lines > 0 ? 'ok' : exists ? 'degraded' : 'unknown',
         '.agents/data/event_stream',
+        1
+      ),
+      sig(
+        'observer_freshness',
+        'Frescura event stream (último write)',
+        exists ? ageLabel : 'sin archivo de hoy',
+        !exists ? 'unknown' : stale ? 'degraded' : 'ok',
+        'mtime events-<hoy>.jsonl',
         1
       )
     );
@@ -668,6 +726,122 @@ export function detectGaps(snap: NetworkSnapshot, fields: CompassField[]): Gap[]
         title: `Smoke: ${failed} sondas fallaron`,
         detail: 'Agentes delegates_http con wiring roto o sidecar caído.',
         evidence: ':8084 /smoke/last',
+      });
+    }
+  }
+
+  // Wiring audit — secciones de detalle del reporte completo
+  // (proxy/orphans/env/uncalled), no solo el summary.
+  const wiringDetail = (snap.wiring as Record<string, any>)?.detail as
+    | {
+        rust_orphans_by_sidecar?: Record<string, number>;
+        proxy_never_proxied_by_sidecar?: Record<string, number>;
+        env_missing_names?: string[];
+        env_missing_total?: number;
+        uncalled_sample?: string[];
+      }
+    | undefined;
+  if (wiringDetail) {
+    const orphans = wiringDetail.rust_orphans_by_sidecar ?? {};
+    const worstOrphan = Object.entries(orphans).sort((a, b) => b[1] - a[1])[0];
+    if (worstOrphan && worstOrphan[1] > 1000) {
+      gaps.push({
+        id: 'wiring-rust-orphans',
+        severity: 'warning',
+        area: 'repo',
+        title: `Rust orphans concentrados: ${worstOrphan[0]} (${worstOrphan[1]})`,
+        detail: `Items públicos sin consumidor en el sidecar más huérfano. Total por sidecar: ${JSON.stringify(orphans)}`,
+        evidence: 'reports/wiring-audit-*.json → rust_orphans',
+      });
+    }
+    const proxyGaps = wiringDetail.proxy_never_proxied_by_sidecar ?? {};
+    const worstProxy = Object.entries(proxyGaps).sort((a, b) => b[1] - a[1])[0];
+    if (worstProxy && worstProxy[1] > 50) {
+      gaps.push({
+        id: 'wiring-proxy-gaps',
+        severity: 'warning',
+        area: 'repo',
+        title: `Rutas Rust nunca proxied: ${worstProxy[0]} (${worstProxy[1]})`,
+        detail: `El sidecar expone rutas que ningún proxy del Express alcanza.`,
+        evidence: 'reports/wiring-audit-*.json → proxy_report',
+      });
+    }
+    const envMissingTotal = wiringDetail.env_missing_total ?? 0;
+    if (envMissingTotal > 0) {
+      const names = (wiringDetail.env_missing_names ?? []).slice(0, 8).join(', ');
+      gaps.push({
+        id: 'wiring-env-missing',
+        severity: envMissingTotal > 100 ? 'warning' : 'info',
+        area: 'repo',
+        title: `${envMissingTotal} env vars referenciadas sin definir`,
+        detail: names ? `Top: ${names}${envMissingTotal > 8 ? '…' : ''}` : 'Ver envmesh-*.json',
+        evidence: 'reports/wiring-audit-*.json → env_vars.missing',
+      });
+    }
+  }
+
+  // Escuadra: checks de conformidad degradados/caídos → gaps area 'repo'.
+  const square = snap.square as Record<string, any> | undefined;
+  if (square && !square.error && !square.missing) {
+    const sq = square.squareness as number | undefined;
+    if (typeof sq === 'number' && sq < 70) {
+      gaps.push({
+        id: 'square-crooked',
+        severity: sq < 40 ? 'critical' : 'warning',
+        area: 'repo',
+        title: `Escuadra: sistema fuera de escuadra (${sq}/100)`,
+        detail: `Estado ${square.status ?? 'unknown'} — ${(square.failing_checks as any[] | undefined)?.length ?? 0} checks con findings.`,
+        evidence: '.agents/data/square/state-latest.json',
+      });
+    }
+    for (const c of (square.failing_checks as
+      { id: string; label: string; status: string; source: string }[] | undefined) ?? []) {
+      gaps.push({
+        id: `square-${c.id}`,
+        severity: c.status === 'down' ? 'critical' : 'warning',
+        area: 'repo',
+        title: `Escuadra ${c.label}: ${c.status}`,
+        detail: `Check de conformidad ${c.status} — ver /api/v1/square/checks/${c.id}`,
+        evidence: c.source,
+      });
+    }
+  }
+
+  // Event stream stale o ausente → el tab Eventos mentiría "sin eventos"
+  // cuando en realidad el observer está caído/inactivo.
+  const events = (snap.repo as Record<string, any>).events_today as
+    Record<string, unknown> | undefined;
+  if (events && !events.error) {
+    const exists = events.exists === true;
+    const stale = events.stale === true;
+    const ageSeconds = typeof events.age_seconds === 'number' ? events.age_seconds : null;
+    const ageLabel =
+      ageSeconds === null
+        ? 'n/a'
+        : ageSeconds < 90
+          ? `${ageSeconds}s`
+          : ageSeconds < 5400
+            ? `${Math.round(ageSeconds / 60)}min`
+            : `${Math.round(ageSeconds / 3600)}h`;
+    if (exists && stale) {
+      gaps.push({
+        id: 'observer-stale',
+        severity: 'warning',
+        area: 'repo',
+        title: 'Agent observer sin writes recientes',
+        detail:
+          'events-<hoy>.jsonl existe pero lleva >10min sin writes — el observer (hooks) probablemente está caído o inactivo. La consola de Eventos no distingue "observer muerto" de "sin actividad" sin este dato.',
+        evidence: `mtime hace ${ageLabel} · ${events.lines ?? 0} líneas hoy`,
+      });
+    } else if (!exists) {
+      gaps.push({
+        id: 'observer-no-file',
+        severity: 'info',
+        area: 'repo',
+        title: 'Sin events-<hoy>.jsonl — observer sin actividad hoy',
+        detail:
+          'El archivo del día no existe: o no hubo hooks hoy, o el observer nunca corrió. No se puede distinguir sin más evidencia.',
+        evidence: '.agents/data/event_stream/',
       });
     }
   }

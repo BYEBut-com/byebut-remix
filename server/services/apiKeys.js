@@ -116,10 +116,75 @@ export async function createApiKey(
 }
 
 /**
+ * Mapea la respuesta de la RPC consume_api_key_request (migración
+ * 20261127000001) al shape histórico de validateApiKey.
+ */
+function mapConsumeApiKeyResponse(consumed) {
+  const status = consumed?.status;
+  const key = consumed?.key || {};
+
+  if (status === 'ok') {
+    return {
+      valid: true,
+      organizationId: key.organization_id ?? null,
+      organization: consumed.organization ?? null,
+      permissions: key.permissions ?? [],
+      apiKeyId: key.id,
+      requestsThisMonth: Number(key.requests_this_month ?? 0),
+      monthlyRequestLimit: key.monthly_request_limit ?? null,
+    };
+  }
+
+  if (status === 'quota_exceeded') {
+    return {
+      valid: false,
+      quotaExceeded: true,
+      organizationId: key.organization_id ?? null,
+      apiKeyId: key.id,
+      requestsThisMonth: Number(consumed.requests_this_month ?? key.requests_this_month ?? 0),
+      monthlyRequestLimit: consumed.monthly_request_limit ?? key.monthly_request_limit ?? null,
+      usageResetsAt: consumed.usage_resets_at ?? null,
+    };
+  }
+
+  // 'invalid' | 'expired' | status desconocido -> key no válida.
+  return { valid: false };
+}
+
+/**
  * Validate an API key
  */
 export async function validateApiKey(apiKey) {
   const keyHash = hashApiKey(apiKey);
+  const monthStart = currentMonthStartISO();
+
+  // Fast path atómico (migración 20261127000001): check-and-increment de la
+  // quota mensual en una sola RPC con lock de fila — elimina la race
+  // read-then-act del path legacy (dos requests concurrentes podían pasar
+  // ambos el check de quota y dejar el contador en limit+1).
+  // Si la función todavía no está deployada (PGRST202/42883) se cae al path
+  // JS de abajo, que conserva el comportamiento anterior.
+  const { data: consumed, error: consumeError } = await supabaseAdmin.rpc(
+    'consume_api_key_request',
+    { p_key_hash: keyHash, p_month_start: monthStart }
+  );
+
+  if (!consumeError && consumed && typeof consumed === 'object') {
+    return mapConsumeApiKeyResponse(consumed);
+  }
+
+  if (consumeError) {
+    const missingFn =
+      consumeError.code === 'PGRST202' ||
+      consumeError.code === '42883' ||
+      /could not find|does not exist|not find the function/i.test(consumeError.message || '');
+    if (!missingFn) {
+      console.warn(
+        '[apiKeys] consume_api_key_request failed, falling back to legacy path:',
+        consumeError.message
+      );
+    }
+  }
 
   const { data, error } = await supabaseAdmin
     .from('api_keys')
@@ -151,7 +216,7 @@ export async function validateApiKey(apiKey) {
   // ─── Quota mensual (billing layer) ────────────────────────────────────────
   // Reset lazy: si el ciclo vigente arrancó antes del mes UTC actual, el
   // contador se considera 0 y se re-ancla usage_reset_at al día 1 de este mes.
-  const monthStart = currentMonthStartISO();
+  // (monthStart ya está calculado arriba para el fast path RPC.)
   const resetDue = !data.usage_reset_at || new Date(data.usage_reset_at) < new Date(monthStart);
   const requestsThisMonth = resetDue ? 0 : Number(data.requests_this_month || 0);
   const limit = data.monthly_request_limit;
@@ -169,24 +234,36 @@ export async function validateApiKey(apiKey) {
   }
 
   // Metering fire-and-forget: no bloquea el request; si falla solo se loguea.
-  // request_count es acumulado histórico (read-modify-write, puede perder
-  // algún incremento en concurrencia alta — aceptable para billing v1).
+  // Incremento atómico vía RPC increment_api_key_usage (migración
+  // 20261126000001): el UPDATE hace request_count + 1 sobre la fila, sin
+  // read-modify-write, así requests concurrentes no se pisan el contador.
+  // Fallback al update directo si la función aún no está deployada.
   const nowIso = new Date().toISOString();
-  const usageUpdate = {
-    last_used_at: nowIso,
-    request_count: Number(data.request_count || 0) + 1,
-  };
-  if (resetDue) {
-    usageUpdate.requests_this_month = 1;
-    usageUpdate.usage_reset_at = monthStart;
-  } else {
-    usageUpdate.requests_this_month = requestsThisMonth + 1;
-  }
-  supabaseAdmin
-    .from('api_keys')
-    .update(usageUpdate)
-    .eq('id', data.id)
-    .then(({ error: usageError }) => {
+  const meter = supabaseAdmin
+    .rpc('increment_api_key_usage', {
+      p_key_id: data.id,
+      p_month_start: monthStart,
+      p_reset_due: resetDue,
+    })
+    .then(({ error: rpcError }) => {
+      if (!rpcError) return;
+      console.warn(
+        '[apiKeys] atomic metering RPC failed, falling back to direct update:',
+        rpcError.message
+      );
+      const usageUpdate = {
+        last_used_at: nowIso,
+        request_count: Number(data.request_count || 0) + 1,
+      };
+      if (resetDue) {
+        usageUpdate.requests_this_month = 1;
+        usageUpdate.usage_reset_at = monthStart;
+      } else {
+        usageUpdate.requests_this_month = requestsThisMonth + 1;
+      }
+      return supabaseAdmin.from('api_keys').update(usageUpdate).eq('id', data.id);
+    })
+    .then(({ error: usageError } = {}) => {
       if (usageError) {
         console.error('[apiKeys] usage metering update failed:', usageError.message);
       }
@@ -194,6 +271,7 @@ export async function validateApiKey(apiKey) {
     .catch((usageErr) => {
       console.error('[apiKeys] usage metering update error:', usageErr?.message || usageErr);
     });
+  void meter;
 
   return {
     valid: true,

@@ -216,7 +216,7 @@ fn cell_for(task: &Task) -> String {
     "hook:autonomous".to_string()
 }
 
-async fn post_event(payload: serde_json::Value) -> Result<serde_json::Value, String> {
+pub(crate) async fn post_event(payload: serde_json::Value) -> Result<serde_json::Value, String> {
     let url = format!("{}/api/swarm/nervio/event", nervio_url());
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(4))

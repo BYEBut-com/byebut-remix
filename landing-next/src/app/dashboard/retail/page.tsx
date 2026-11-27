@@ -4,6 +4,7 @@ import { Store } from 'lucide-react';
 import { OrgVerticalDashboard } from '@/components/dashboard/OrgVerticalDashboard';
 import { VerticalMetricsPanel } from '@/components/dashboard/OfficeMetricsPanel';
 import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 export default function RetailDashboard() {
   return (
@@ -27,6 +28,8 @@ export default function RetailDashboard() {
       <VerticalSpecificsPanel vertical="retail" />
 
       <OrgVerticalDashboard verticalLabel="retail" />
+
+      <DashboardAvatar vertical="retail" />
     </div>
   );
 }

@@ -26,7 +26,8 @@ export type NavIconName =
   | 'CreditCard'
   | 'Film'
   | 'Brain'
-  | 'Activity';
+  | 'Activity'
+  | 'Calculator';
 
 export interface NavItem {
   href: string;
@@ -48,13 +49,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard',
     label: 'navigation.dashboard',
     icon: 'LayoutDashboard',
-    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
-    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
-  },
-  {
-    href: '/dashboard/devices',
-    label: 'dashboard.devices',
-    icon: 'Smartphone',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
   },
@@ -81,20 +75,6 @@ export const NAV_ITEMS: NavItem[] = [
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
     requiredModule: 'video_studio',
-  },
-  {
-    href: '/dashboard/predictions',
-    label: 'navigation.predictions',
-    icon: 'Brain',
-    accountTypes: ['enterprise', 'government', 'healthcare'],
-    roles: ['owner', 'admin', 'manager'],
-  },
-  {
-    href: '/dashboard/monitoring',
-    label: 'navigation.monitoring',
-    icon: 'Activity',
-    accountTypes: ['enterprise', 'government', 'healthcare'],
-    roles: ['owner', 'admin'],
   },
   {
     href: '/dashboard/marketplace',
@@ -179,13 +159,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'CreditCard',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'professional'],
-  },
-  {
-    href: '/dashboard/settings',
-    label: 'header.settings',
-    icon: 'Settings',
-    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
-    roles: ['owner', 'admin', 'manager'],
   },
 ];
 

@@ -6,6 +6,7 @@ import { Activity, Leaf, MonitorSmartphone, ArrowUpRight } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { authenticatedFetch } from '@/lib/api';
+import { useAuthStore } from '@/contexts/auth-store';
 
 interface ActivityItem {
   id: string;
@@ -45,6 +46,9 @@ function ActivityRowSkeleton() {
 }
 
 export function RecentActivityFeed() {
+  const { user } = useAuthStore();
+  const role = user?.app_metadata?.role as string | undefined;
+  const isInternalAdmin = role === 'admin' || role === 'super_admin';
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -92,9 +96,9 @@ export function RecentActivityFeed() {
                 ? 'No se pudo cargar la actividad — el servicio de datos no responde.'
                 : 'Todavía no hay actividad. Cuando tus dispositivos reporten eventos de carbono o se conecten, van a aparecer acá.'}
             </p>
-            {!failed && (
+            {!failed && isInternalAdmin && (
               <Link
-                href="/dashboard/devices"
+                href="/admin/internal/devices"
                 className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
               >
                 Agregar un dispositivo

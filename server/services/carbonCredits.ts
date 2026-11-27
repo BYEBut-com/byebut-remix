@@ -192,8 +192,10 @@ async function getVerraCredits(params: {
   vintage?: number;
   minQuantity?: number;
   maxPrice?: number;
+  apiKeys?: Partial<Record<string, string>>;
 }): Promise<CarbonCredit[]> {
-  const apiKey = process.env.VERRA_API_KEY;
+  // Prioridad: credencial de la org (carbon_provider_credentials) > env var.
+  const apiKey = params.apiKeys?.verra || process.env.VERRA_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] Verra API key not set — returning curated project data');
     return curated(filterCredits(VERRA_FALLBACK, params));
@@ -253,8 +255,9 @@ async function getGoldStandardCredits(params: {
   vintage?: number;
   minQuantity?: number;
   maxPrice?: number;
+  apiKeys?: Partial<Record<string, string>>;
 }): Promise<CarbonCredit[]> {
-  const apiKey = process.env.GOLD_STANDARD_API_KEY;
+  const apiKey = params.apiKeys?.gold_standard || process.env.GOLD_STANDARD_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] Gold Standard API key not set — returning curated data');
     return curated(filterCredits(GOLD_STANDARD_FALLBACK, params));
@@ -313,8 +316,9 @@ async function getClimateTradeCredits(params: {
   vintage?: number;
   minQuantity?: number;
   maxPrice?: number;
+  apiKeys?: Partial<Record<string, string>>;
 }): Promise<CarbonCredit[]> {
-  const apiKey = process.env.CLIMATETRADE_API_KEY;
+  const apiKey = params.apiKeys?.climatetrade || process.env.CLIMATETRADE_API_KEY;
   if (!apiKey) {
     console.info('[CarbonCredits] ClimateTrade API key not set — returning curated data');
     return curated(filterCredits(CLIMATETRADE_FALLBACK, params));
@@ -403,6 +407,7 @@ export async function searchAvailableCredits(params: {
   vintage?: number;
   minQuantity?: number;
   maxPrice?: number;
+  apiKeys?: Partial<Record<string, string>>;
 }): Promise<CarbonCredit[]> {
   const registries = params.registries || ['verra', 'gold_standard', 'climatetrade'];
   const allCredits: CarbonCredit[] = [];

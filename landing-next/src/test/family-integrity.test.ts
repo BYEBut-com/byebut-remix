@@ -113,7 +113,7 @@ describe('family profile integration', () => {
     expect(screen.getByText('Estado del sistema')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: /Administrar dispositivos/i }).getAttribute('href')
-    ).toBe('/dashboard/devices');
+    ).toBe('/admin/internal/devices');
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/drp\/status$/),
       expect.objectContaining({ signal: expect.any(AbortSignal) })

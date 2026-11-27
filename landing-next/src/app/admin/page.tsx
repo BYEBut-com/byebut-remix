@@ -30,18 +30,35 @@ import {
   ChevronRight,
   Globe,
   Terminal,
+  Heart,
+  FlaskConical,
+  Gauge,
 } from 'lucide-react';
 import { OverviewModule } from '@/components/admin/OverviewModule';
+import { FinanceModule } from '@/components/admin/FinanceModule';
+import { SubscriptionsModule } from '@/components/admin/SubscriptionsModule';
+import { RetentionModule } from '@/components/admin/RetentionModule';
+import { ExperimentsModule } from '@/components/admin/ExperimentsModule';
 import { PaymentsModule } from '@/components/admin/PaymentsModule';
 import { LandingContentModule } from '@/components/admin/LandingContentModule';
-import { FinanceModule } from '@/components/admin/FinanceModule';
 import { ReportsModule } from '@/components/admin/ReportsModule';
 import { OperationsModule } from '@/components/admin/OperationsModule';
+import { SystemModule } from '@/components/admin/SystemModule';
 import { authenticatedFetch } from '@/lib/api';
 import { signOut } from '@/lib/supabase';
 
 type AdminModule =
-  'overview' | 'finance' | 'payments' | 'reports' | 'operations' | 'landing' | 'settings';
+  | 'overview'
+  | 'finance'
+  | 'subscriptions'
+  | 'retention'
+  | 'experiments'
+  | 'payments'
+  | 'reports'
+  | 'operations'
+  | 'landing'
+  | 'system'
+  | 'settings';
 
 export default function AdminDashboard() {
   const [activeModule, setActiveModule] = useState<AdminModule>('overview');
@@ -155,6 +172,42 @@ export default function AdminDashboard() {
               </button>
 
               <button
+                onClick={() => setActiveModule('subscriptions')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'subscriptions'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <Users className="w-5 h-5" />
+                <span>Suscripciones</span>
+              </button>
+
+              <button
+                onClick={() => setActiveModule('retention')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'retention'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <Heart className="w-5 h-5" />
+                <span>Retención</span>
+              </button>
+
+              <button
+                onClick={() => setActiveModule('experiments')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'experiments'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <FlaskConical className="w-5 h-5" />
+                <span>Experimentos</span>
+              </button>
+
+              <button
                 onClick={() => setActiveModule('payments')}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   activeModule === 'payments'
@@ -208,6 +261,18 @@ export default function AdminDashboard() {
               </button>
 
               <button
+                onClick={() => setActiveModule('system')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeModule === 'system'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                <Gauge className="w-5 h-5" />
+                <span>Sistema</span>
+              </button>
+
+              <button
                 onClick={() => setActiveModule('settings')}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   activeModule === 'settings'
@@ -252,10 +317,14 @@ export default function AdminDashboard() {
                 <h2 className="text-xl font-bold">
                   {activeModule === 'overview' && 'Visión General'}
                   {activeModule === 'finance' && 'Dashboard Financiero'}
+                  {activeModule === 'subscriptions' && 'Suscripciones y Dunning'}
+                  {activeModule === 'retention' && 'Retención y Churn'}
+                  {activeModule === 'experiments' && 'Experimentación A/B'}
                   {activeModule === 'payments' && 'Gestión de Pagos'}
                   {activeModule === 'reports' && 'Reportes Financieros'}
                   {activeModule === 'operations' && 'Operaciones y Alertas'}
                   {activeModule === 'landing' && 'Contenido de Landing'}
+                  {activeModule === 'system' && 'Centro de Control del Sistema'}
                   {activeModule === 'settings' && 'Configuración'}
                 </h2>
                 <p className="text-sm text-slate-400">Panel administrativo premium</p>
@@ -290,12 +359,18 @@ export default function AdminDashboard() {
 
           {/* Content — key={refreshKey} fuerza remount y refetch al recargar */}
           <div className="p-8" key={refreshKey}>
-            {activeModule === 'overview' && <OverviewModule />}
+            {activeModule === 'overview' && (
+              <OverviewModule onNavigate={(m) => setActiveModule(m)} />
+            )}
             {activeModule === 'finance' && <FinanceModule />}
+            {activeModule === 'subscriptions' && <SubscriptionsModule />}
+            {activeModule === 'retention' && <RetentionModule />}
+            {activeModule === 'experiments' && <ExperimentsModule />}
             {activeModule === 'payments' && <PaymentsModule />}
             {activeModule === 'reports' && <ReportsModule />}
             {activeModule === 'operations' && <OperationsModule />}
             {activeModule === 'landing' && <LandingContentModule />}
+            {activeModule === 'system' && <SystemModule />}
             {activeModule === 'settings' && <SettingsModule />}
           </div>
         </main>

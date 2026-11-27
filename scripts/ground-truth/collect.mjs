@@ -16,6 +16,13 @@
  *   S6 runtime          — GET /health de los 8 sidecars/servicios vivos
  *   S7 pricing          — packages/pricing/src/constants.ts (SSOT)
  *   S8 billing-live     — Supabase PostgREST (billing_ledger → ARR/MRR medido)
+ *   S9 deploy-live      — probes HTTP a URLs de producción (env RAILWAY_*, FRONTEND_URL)
+ *   S10 market-data     — research service del prediction sidecar (:8087)
+ *   S11 ip-novelty      — .patent-forge/patent-report.json (rust-patent-forge)
+ *
+ * Config del proyecto evaluado: scripts/ground-truth/ground-truth.config.json
+ * (áreas, servicios, tablas, wedges, parámetros de valuación). Override con
+ * la env var GROUND_TRUTH_CONFIG=/ruta/al/archivo.json.
  *
  * Salidas:
  *   reports/ground-truth/ground-truth-<ts>.json   (snapshot completo)
@@ -33,16 +40,170 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TS = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const DATE = new Date().toISOString().slice(0, 10);
-const GT_DIR = path.join(ROOT, 'reports', 'ground-truth');
-const JSON_OUT = path.join(GT_DIR, `ground-truth-${TS}.json`);
-const VALUATION_JSON = path.join(ROOT, 'reports', 'VALUATION_LATEST.json');
-const VALUATION_MD = path.join(ROOT, 'docs', 'VALUATION_CURRENT.md');
 
-const NO_ENGINE = process.argv.includes('--no-engine');
-const JSON_ONLY = process.argv.includes('--json');
+const ARGS = process.argv.slice(2);
+const argValue = (name) => {
+  const i = ARGS.indexOf(name);
+  return i >= 0 && i + 1 < ARGS.length ? ARGS[i + 1] : null;
+};
+const NO_ENGINE = ARGS.includes('--no-engine');
+const JSON_ONLY = ARGS.includes('--json');
+
+function sanitizeProjectId(raw) {
+  const s = String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return s || 'default';
+}
+
+// ─── Config del proyecto evaluado ────────────────────────────────────────────
+// Todo lo específico de ByeBut vive en ground-truth.config.json (o en la ruta
+// dada por GROUND_TRUTH_CONFIG). Si el archivo no existe o es inválido, se usan
+// los defaults embebidos (= comportamiento histórico del engine).
+
+const DEFAULT_AREAS = [
+  ['rust-workspace', ['rust-sidecar', 'rust-sidecar-core', 'rust-autonomous-sidecar',
+    'rust-media-sidecar', 'rust-prediction-sidecar', 'rust-game-dev-sidecar',
+    'rust-dev-core-gateway', 'rust-shared-modules', 'rust-intelligent-cache',
+    'rust-patent-forge', 'ai_predictor', 'byebut-lab']],
+  ['server-express', ['server']],
+  ['frontend-next', ['landing-next']],
+  ['packages', ['packages']],
+  ['scripts', ['scripts']],
+  ['contracts-solidity', ['contracts', 'blockchain']],
+  ['specs', ['specs']],
+  ['generated-apps', ['generated_apps']],
+  ['crates-extra', ['crates']],
+];
+
+const DEFAULT_SERVICES = [
+  ['rust-sidecar', 8080], ['rust-media-sidecar', 8083], ['rust-autonomous-sidecar', 8084],
+  ['rust-prediction-sidecar', 8087], ['rust-sidecar-core', 8091], ['rust-game-dev-sidecar', 8090],
+  ['rust-dev-core-gateway', 4040], ['express-server', 3002],
+];
+
+const DEFAULT_WEDGES = [
+  {
+    name: 'factcheck-b2b-api', status: 'candidate',
+    arr_y1: { low: 0, mid: 12000, high: 60000 },
+    arr_y2: { low: 0, mid: 120000, high: 480000 },
+    arr_y3: { low: 0, mid: 480000, high: 1800000 },
+    note: 'pipeline verificado + billing implementado; falta GTM',
+  },
+  {
+    name: 'diana-spark-saas', status: 'candidate',
+    arr_y1: { low: 0, mid: 24000, high: 96000 },
+    arr_y2: { low: 0, mid: 180000, high: 720000 },
+    arr_y3: { low: 0, mid: 720000, high: 2880000 },
+    note: 'detectar+reparar ya existe; falta wrapper SaaS y auth por repo',
+  },
+  {
+    name: 'family-subscriptions', status: 'candidate',
+    arr_y1: { low: 0, mid: 36000, high: 240000 },
+    arr_y2: { low: 0, mid: 240000, high: 1200000 },
+    arr_y3: { low: 0, mid: 960000, high: 4800000 },
+    note: 'pricing SSOT listo; falta conversión real y retención medida',
+  },
+  {
+    name: 'cca-license', status: 'live',
+    arr_y1: { low: 0, mid: 4900, high: 25000 },
+    arr_y2: { low: 0, mid: 49000, high: 250000 },
+    arr_y3: { low: 0, mid: 150000, high: 750000 },
+    note: 'checkout real por MercadoPago; escala limitada por audiencia',
+  },
+  {
+    name: 'bye-token', status: 'blocked',
+    arr_y1: { low: 0, mid: 0, high: 0 },
+    arr_y2: { low: 0, mid: 0, high: 0 },
+    arr_y3: { low: 0, mid: 0, high: 0 },
+    note: 'launch gate: 4 bloqueos legales sin resolver — valor especulativo, no operativo',
+  },
+];
+
+function loadProjectConfig() {
+  const candidates = [
+    process.env.GROUND_TRUTH_CONFIG,
+    path.join(ENGINE_ROOT, 'scripts', 'ground-truth', 'ground-truth.config.json'),
+  ].filter(Boolean);
+  for (const p of candidates) {
+    const abs = path.isAbsolute(p) ? p : path.join(ENGINE_ROOT, p);
+    if (!fs.existsSync(abs)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+      return { path: abs, config: raw, loaded: true };
+    } catch (e) {
+      console.error(`ground-truth: config inválida en ${abs}: ${e.message} — usando defaults`);
+    }
+  }
+  return { path: null, config: {}, loaded: false };
+}
+
+const PROJECT = loadProjectConfig();
+const CFG = PROJECT.config || {};
+
+// ─── Multi-tenant: proyecto evaluado + raíz escaneada ────────────────────────
+// project_id:  --project <id> > GT_PROJECT > CFG.project_id|CFG.project.id > "default"
+// scan_root:   --root <dir> > GT_ROOT > CFG.root > ENGINE_ROOT (repo evaluado;
+//              los outputs caen en <scan_root>/reports — cada proyecto tiene
+//              su propia valuación canónica).
+const PROJECT_ID = sanitizeProjectId(
+  argValue('--project') || process.env.GT_PROJECT || CFG.project_id || CFG.project?.id || 'default'
+);
+const SCAN_ROOT = path.resolve(
+  ENGINE_ROOT,
+  argValue('--root') || process.env.GT_ROOT || CFG.root || '.'
+);
+const IS_DEFAULT_PROJECT = PROJECT_ID === 'default';
+const GT_DIR = path.join(SCAN_ROOT, 'reports', 'ground-truth');
+const JSON_OUT = path.join(
+  GT_DIR,
+  `ground-truth-${TS}${IS_DEFAULT_PROJECT ? '' : `-${PROJECT_ID}`}.json`
+);
+const VALUATION_JSON = path.join(
+  SCAN_ROOT, 'reports',
+  IS_DEFAULT_PROJECT ? 'VALUATION_LATEST.json' : `VALUATION_LATEST.${PROJECT_ID}.json`
+);
+const VALUATION_MD = path.join(
+  SCAN_ROOT, 'docs',
+  IS_DEFAULT_PROJECT ? 'VALUATION_CURRENT.md' : `VALUATION_CURRENT.${PROJECT_ID}.md`
+);
+
+const AREAS = CFG.areas
+  ? Object.entries(CFG.areas).map(([name, dirs]) => [name, dirs])
+  : DEFAULT_AREAS;
+const TEST_DIRS = Array.isArray(CFG.test_dirs) ? CFG.test_dirs
+  : ['server', 'landing-next', 'rust-sidecar', 'rust-sidecar-core',
+    'rust-autonomous-sidecar', 'rust-media-sidecar', 'rust-prediction-sidecar',
+    'rust-shared-modules', 'packages', 'scripts'];
+const SERVICES = Array.isArray(CFG.services)
+  ? CFG.services.map((s) => [s.name, s.port])
+  : DEFAULT_SERVICES;
+const SUPABASE_TABLES = Array.isArray(CFG.supabase_tables)
+  ? CFG.supabase_tables
+  : ['cca_licenses', 'cca_purchases', 'subscriptions', 'subscription_events',
+    'billing_ledger', 'wallet_transfers', 'bye_wallets'];
+const BILLING_LEDGER_TABLE = CFG.billing_ledger_table || 'billing_ledger';
+const PRICING_SOURCE = CFG.pricing_source || 'packages/pricing/src/constants.ts';
+const VAL_PARAMS = {
+  repl: CFG.valuation_params?.repl_usd_per_line || { low: 3, mid: 4.5, high: 6 },
+  orphanWiredFactor: CFG.valuation_params?.orphan_wired_factor ?? 0.35,
+  dcf: {
+    discount: CFG.valuation_params?.dcf_discount ?? 0.20,
+    margin: CFG.valuation_params?.dcf_margin ?? 0.70,
+    years: CFG.valuation_params?.dcf_years ?? 3,
+  },
+};
+const WEDGES = Array.isArray(CFG.wedges) ? CFG.wedges : DEFAULT_WEDGES;
+
+/** Extrae SLOC del engine TS tolerando las distintas formas de salida (analyze/valorate). */
+function engineSloc(data) {
+  if (!data) return null;
+  return data?.slocTotal ?? data?.analysis?.totalSloc ?? data?.sloc ?? data?.metrics?.totalSloc ?? null;
+}
 
 // ─── utilidades ──────────────────────────────────────────────────────────────
 
@@ -84,7 +245,7 @@ function countLines(file) {
 function gitSha() {
   try {
     return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: SCAN_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
   } catch {
     return 'unknown';
@@ -92,7 +253,7 @@ function gitSha() {
 }
 
 function latestReport(prefix) {
-  const dir = path.join(ROOT, 'reports');
+  const dir = path.join(SCAN_ROOT, 'reports');
   if (!fs.existsSync(dir)) return null;
   const files = fs.readdirSync(dir)
     .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
@@ -108,21 +269,6 @@ function latestReport(prefix) {
 
 // ─── S1: métricas de repo ────────────────────────────────────────────────────
 
-const AREAS = [
-  ['rust-workspace', ['rust-sidecar', 'rust-sidecar-core', 'rust-autonomous-sidecar',
-    'rust-media-sidecar', 'rust-prediction-sidecar', 'rust-game-dev-sidecar',
-    'rust-dev-core-gateway', 'rust-shared-modules', 'rust-intelligent-cache',
-    'rust-patent-forge', 'ai_predictor', 'byebut-lab']],
-  ['server-express', ['server']],
-  ['frontend-next', ['landing-next']],
-  ['packages', ['packages']],
-  ['scripts', ['scripts']],
-  ['contracts-solidity', ['contracts', 'blockchain']],
-  ['specs', ['specs']],
-  ['generated-apps', ['generated_apps']],
-  ['crates-extra', ['crates']],
-];
-
 function sensorRepoMetrics() {
   const areas = {};
   let totalFiles = 0, totalLines = 0;
@@ -132,7 +278,7 @@ function sensorRepoMetrics() {
     let files = 0, lines = 0;
     const extCount = {};
     for (const d of dirs) {
-      const abs = path.join(ROOT, d);
+      const abs = path.join(SCAN_ROOT, d);
       if (!fs.existsSync(abs)) continue;
       for (const f of walk(abs)) {
         const ext = path.extname(f).toLowerCase();
@@ -147,10 +293,8 @@ function sensorRepoMetrics() {
 
   // tests: archivos *.test.* / *_test.rs / tests/ dirs
   let testFiles = 0;
-  for (const d of ['server', 'landing-next', 'rust-sidecar', 'rust-sidecar-core',
-    'rust-autonomous-sidecar', 'rust-media-sidecar', 'rust-prediction-sidecar',
-    'rust-shared-modules', 'packages', 'scripts']) {
-    for (const f of walk(path.join(ROOT, d))) {
+  for (const d of TEST_DIRS) {
+    for (const f of walk(path.join(SCAN_ROOT, d))) {
       const b = path.basename(f);
       if (/\.(test|spec)\.[tj]sx?$/.test(b) || /_test\.rs$|\.test\.rs$|tests?\//.test(f)) testFiles++;
     }
@@ -168,13 +312,15 @@ function sensorRepoMetrics() {
 
 function sensorValuationEngine() {
   if (NO_ENGINE) return { sensor: 'valuation-engine', status: 'skipped', reason: '--no-engine' };
-  const engineDir = path.join(ROOT, 'specs', 'byebut-technical-financial-valuation');
+  const engineDir = CFG.valuation_engine_dir
+    ? path.resolve(ENGINE_ROOT, CFG.valuation_engine_dir)
+    : path.join(ENGINE_ROOT, 'specs', 'byebut-technical-financial-valuation');
   const main = path.join(engineDir, 'dist', 'main.js');
   if (!fs.existsSync(main)) {
     return { sensor: 'valuation-engine', status: 'unavailable', reason: 'dist/main.js no compilado' };
   }
   try {
-    const out = execFileSync('node', [main, 'analyze', '--json', '--workspace', ROOT], {
+    const out = execFileSync('node', [main, 'analyze', '--json', '--workspace', SCAN_ROOT], {
       cwd: engineDir, encoding: 'utf8', timeout: 300_000,
       stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
     });
@@ -210,12 +356,6 @@ function sensorReports() {
 
 // ─── S6: runtime vivo ────────────────────────────────────────────────────────
 
-const SERVICES = [
-  ['rust-sidecar', 8080], ['rust-media-sidecar', 8083], ['rust-autonomous-sidecar', 8084],
-  ['rust-prediction-sidecar', 8087], ['rust-sidecar-core', 8091], ['rust-game-dev-sidecar', 8090],
-  ['rust-dev-core-gateway', 4040], ['express-server', 3002],
-];
-
 async function sensorRuntime() {
   const results = [];
   await Promise.all(SERVICES.map(async ([name, port]) => {
@@ -244,7 +384,7 @@ async function sensorRuntime() {
 // ─── S7: pricing SSOT ────────────────────────────────────────────────────────
 
 function sensorPricing() {
-  const file = path.join(ROOT, 'packages', 'pricing', 'src', 'constants.ts');
+  const file = path.join(SCAN_ROOT, PRICING_SOURCE);
   if (!fs.existsSync(file)) return { sensor: 'pricing', status: 'missing' };
   const src = fs.readFileSync(file, 'utf8');
   const prices = [];
@@ -258,7 +398,7 @@ function sensorPricing() {
   }
   return {
     sensor: 'pricing', status: 'verified', measured_at: new Date().toISOString(),
-    source: 'packages/pricing/src/constants.ts', bytes: src.length,
+    source: PRICING_SOURCE, bytes: src.length,
     extracted_price_points: prices.length, sample: prices.slice(0, 20),
   };
 }
@@ -267,7 +407,7 @@ function sensorPricing() {
 
 function envValue(name) {
   try {
-    const env = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+    const env = fs.readFileSync(path.join(SCAN_ROOT, '.env'), 'utf8');
     const m = env.match(new RegExp('^' + name + '=(.+)$', 'm'));
     if (m) return m[1].trim();
   } catch {}
@@ -300,14 +440,12 @@ async function sensorBilling() {
   if (!key) return { sensor: 'billing-live', status: 'unavailable', reason: 'sin SUPABASE_*_KEY en .env' };
   const out = { sensor: 'billing-live', status: 'verified', measured_at: new Date().toISOString(), tables: {} };
 
-  const tables = ['cca_licenses', 'cca_purchases', 'subscriptions', 'subscription_events',
-    'billing_ledger', 'wallet_transfers', 'bye_wallets'];
-  for (const tb of tables) {
+  for (const tb of SUPABASE_TABLES) {
     const r = await supabaseGet(tb, 'select=*&limit=0', key);
     out.tables[tb] = r.ok ? { rows: r.count } : { error: r.status || r.reason };
   }
 
-  const led = await supabaseGet('billing_ledger',
+  const led = await supabaseGet(BILLING_LEDGER_TABLE,
     'select=status,is_recurring,is_refunded,billing_cycle,amount_usd&limit=10000', key);
   if (led.ok && Array.isArray(led.rows)) {
     let mrr = 0, oneTime = 0, recurringRows = 0;
@@ -336,13 +474,287 @@ async function sensorBilling() {
   return out;
 }
 
+// ─── S9: deploy-live — probes HTTP a las URLs de producción configuradas ──────
+
+const DEPLOY_ENV_VARS = [
+  'RAILWAY_BACKEND_URL', 'RAILWAY_FRONTEND_URL', 'RAILWAY_RUST_SIDECAR_URL',
+  'NEXT_PUBLIC_API_URL', 'FRONTEND_URL',
+];
+
+async function probeUrl(url) {
+  for (const path of ['/health', '/live', '/']) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch(url.replace(/\/+$/, '') + path, { signal: ctrl.signal, redirect: 'manual' });
+      clearTimeout(t);
+      return { ok: res.status < 500, http_status: res.status, path };
+    } catch { /* probar siguiente path */ }
+  }
+  return { ok: false, http_status: null, path: null };
+}
+
+async function sensorDeployLive() {
+  const targets = [];
+  const seen = new Set();
+  for (const name of DEPLOY_ENV_VARS) {
+    const url = envValue(name);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    targets.push({ env: name, url });
+  }
+  if (targets.length === 0) {
+    return { sensor: 'deploy-live', status: 'unavailable', reason: 'sin URLs de deploy en .env (RAILWAY_*/FRONTEND_URL)' };
+  }
+  const results = [];
+  await Promise.all(targets.map(async (t) => {
+    const r = await probeUrl(t.url);
+    results.push({
+      env: t.env, host: new URL(t.url).host,
+      status: r.ok ? 'up' : 'down', http_status: r.http_status, probe: r.path,
+    });
+  }));
+  results.sort((a, b) => a.env.localeCompare(b.env));
+  const up = results.filter((r) => r.status === 'up').length;
+  return {
+    sensor: 'deploy-live', status: up > 0 ? 'verified' : 'degraded',
+    measured_at: new Date().toISOString(), targets: results,
+  };
+}
+
+// ─── S10: market-data — research service del prediction sidecar (:8087) ──────
+
+const DEFAULT_MARKET_QUERIES = [
+  'SaaS dev-tools pricing LatAm market size 2026',
+  'AI coding assistant market B2B SaaS benchmarks ARR multiple',
+];
+
+async function sensorMarketData() {
+  const base = CFG.research_url || 'http://127.0.0.1:8087';
+  const queries = Array.isArray(CFG.market_queries) && CFG.market_queries.length
+    ? CFG.market_queries.slice(0, 4)
+    : DEFAULT_MARKET_QUERIES;
+  const key = envValue('SIDECAR_API_KEY');
+  const out = { sensor: 'market-data', status: 'verified', measured_at: new Date().toISOString(), queries: [] };
+
+  for (const q of queries) {
+    const entry = { query: q };
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 45000);
+      const res = await fetch(base.replace(/\/+$/, '') + '/api/v1/predictions/research/query', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(key ? { 'x-sidecar-key': key } : {}),
+        },
+        body: JSON.stringify({ query: q, mode: 'fast', interpret: false, learn: false, sources: 'auto', depth: 'fast' }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(t);
+      if (!res.ok) {
+        entry.status = `http_${res.status}`;
+      } else {
+        const body = await res.json().catch(() => null);
+        entry.status = 'ok';
+        entry.sources_retrieved = body?.sources_retrieved ?? body?.sources?.length ?? null;
+        entry.providers = Array.isArray(body?.provider_matrix) ? body.provider_matrix.length : null;
+        entry.findings = Array.isArray(body?.findings) ? body.findings.length : null;
+      }
+    } catch (e) {
+      entry.status = 'error';
+      entry.reason = String(e.message || e).slice(0, 120);
+    }
+    out.queries.push(entry);
+  }
+  const ok = out.queries.filter((q) => q.status === 'ok');
+  if (ok.length === 0) {
+    out.status = 'degraded';
+    out.reason = 'research service no respondió en ' + base;
+  }
+  out.sources_retrieved_total = ok.reduce((a, q) => a + (q.sources_retrieved || 0), 0);
+  return out;
+}
+
+// ─── S11: ip-novelty — reporte de rust-patent-forge (.patent-forge/) ─────────
+
+function sensorPatentForge() {
+  const reportPath = CFG.patent_report
+    ? path.resolve(SCAN_ROOT, CFG.patent_report)
+    : path.join(SCAN_ROOT, '.patent-forge', 'patent-report.json');
+  if (!fs.existsSync(reportPath)) {
+    return { sensor: 'ip-novelty', status: 'unavailable', reason: 'sin .patent-forge/patent-report.json (correr: patent-forge scan <repo>)' };
+  }
+  try {
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    const pa = report.prior_art || {};
+    const stat = fs.statSync(reportPath);
+    return {
+      sensor: 'ip-novelty', status: 'verified',
+      measured_at: report.generated_at || stat.mtime.toISOString(),
+      report_path: path.relative(SCAN_ROOT, reportPath),
+      files_ingested: report.files_ingested ?? null,
+      invariants_extracted: report.invariants_extracted ?? null,
+      novelty_delta: pa.novelty_delta ?? null,
+      semantic_novelty_delta: pa.semantic_novelty_delta ?? null,
+      fto_risk: pa.fto_risk ?? null,
+      top_matches: Array.isArray(pa.top_matches) ? pa.top_matches.length : null,
+      age_days: Math.round((Date.now() - stat.mtimeMs) / 86400000),
+    };
+  } catch (e) {
+    return { sensor: 'ip-novelty', status: 'degraded', reason: String(e.message || e).slice(0, 200) };
+  }
+}
+
+// ─── Orquestador de wedges ──────────────────────────────────────────────────
+// Convierte los wedges declarados en config en hipótesis auditadas: adjunta
+// evidencia medida (pricing extraído, filas billing, deploy, market, IP) y
+// detecta inconsistencias (p.ej. wedge "live" con ARR medido $0). Además
+// auto-propone wedges desde CFG.wedge_rules cuando las señales del repo los
+// soportan. Todo lo auto-propuesto nace status 'candidate' y sus ARR son
+// escenarios claimed-modeled — nunca se presentan como medidos.
+
+function normWedgeText(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function wedgeTokens(name) {
+  return normWedgeText(name).split(' ').filter((t) => t.length > 2);
+}
+
+function collectWedgeEvidence(w, ctx) {
+  const toks = wedgeTokens(w.name || w);
+  const priceNames = ctx.priceNames || [];
+  const billingRows = ctx.billingRows || {};
+  const pricing_matches = priceNames.filter((n) => toks.some((t) => n.includes(t)));
+  const billing_tables = Object.entries(billingRows)
+    .filter(([tb]) => toks.some((t) => normWedgeText(tb).includes(t) || t.includes(normWedgeText(tb))))
+    .map(([table, rows]) => ({ table, rows }));
+  return {
+    pricing_matches: pricing_matches.length,
+    pricing_match_names: pricing_matches.slice(0, 5),
+    billing_tables,
+    billing_rows_total: billing_tables.reduce((a, b) => a + (b.rows || 0), 0),
+    market_sources: ctx.marketSources,
+    ip_novelty_delta: ctx.ipNovelty,
+    runtime_services_up: ctx.runtimeUp,
+    deploy_targets_up: ctx.deployUp,
+  };
+}
+
+function auditWedgeStatus(w, evidence, ctx) {
+  const warnings = [];
+  let suggested = w.status || 'candidate';
+  if (w.status === 'live' && ctx.arrMeasured === 0) {
+    warnings.push('status_live_sin_ingresos_medidos');
+  }
+  if (w.status === 'candidate' && (evidence.billing_rows_total > 0 || evidence.pricing_matches > 0)) {
+    suggested = 'live';
+    warnings.push('evidencia_sugiere_live');
+  }
+  if (w.status === 'blocked') warnings.push('bloqueado_manual');
+  return { declared: w.status || 'candidate', suggested, warnings };
+}
+
+function arrFromTemplate(tpl) {
+  // tpl: { monthly_price, customers, adoption:[f1,f2,f3] } → arr_yN mid estimado.
+  // low/high = ±40%/±80% del mid (escenario, no forecast).
+  if (!tpl || typeof tpl.monthly_price !== 'number') return null;
+  const customers = tpl.customers ?? 100;
+  const adoption = Array.isArray(tpl.adoption) && tpl.adoption.length === 3 ? tpl.adoption : [0.2, 0.6, 1.0];
+  const out = {};
+  for (let y = 1; y <= 3; y++) {
+    const mid = Math.round(tpl.monthly_price * customers * adoption[y - 1] * 12);
+    out[`arr_y${y}`] = { low: Math.round(mid * 0.4), mid, high: Math.round(mid * 1.8) };
+  }
+  return out;
+}
+
+function orchestrateWedges(ctx) {
+  const priceNames = (ctx.pricing?.sample || []).map((p) => normWedgeText(p.name));
+  const billingRows = {};
+  for (const [tb, v] of Object.entries(ctx.billing?.tables || {})) {
+    billingRows[tb] = v && typeof v.rows === 'number' ? v.rows : null;
+  }
+  const full = {
+    ...ctx,
+    priceNames,
+    billingRows,
+    marketSources: ctx.market?.status === 'verified' ? (ctx.market.sources_retrieved_total ?? null) : null,
+    ipNovelty: typeof ctx.ip?.novelty_delta === 'number' ? ctx.ip.novelty_delta : null,
+    runtimeUp: (ctx.runtime?.services || []).filter((s) => s.status === 'up').length,
+    deployUp: ctx.deploy?.status === 'verified' || ctx.deploy?.status === 'degraded'
+      ? (ctx.deploy.targets || []).filter((t) => t.status === 'up').length
+      : null,
+    arrMeasured: ctx.billing?.status === 'verified' ? (ctx.billing.arr_usd ?? 0) : null,
+  };
+
+  const out = [];
+  for (const w of WEDGES) {
+    const evidence = collectWedgeEvidence(w, full);
+    out.push({
+      ...w,
+      origin: 'config',
+      evidence,
+      status_audit: auditWedgeStatus(w, evidence, full),
+    });
+  }
+
+  // Auto-propuestas: CFG.wedge_rules = [{ name, status?, arr_y1..y3 | arr_template, note, match? }]
+  // Se descartan si el nombre solapa ≥50% tokens con un wedge existente
+  // (evita doble-conteo de DCF por el mismo negocio con otro nombre).
+  const existingTokens = out.map((w) => new Set(wedgeTokens(w.name)));
+  for (const r of Array.isArray(CFG.wedge_rules) ? CFG.wedge_rules : []) {
+    if (!r || !r.name) continue;
+    if (out.some((w) => w.name === r.name)) continue;
+    const rtoks = wedgeTokens(r.name);
+    const dup = existingTokens.some((set) => {
+      const shared = rtoks.filter((t) => set.has(t)).length;
+      return rtoks.length > 0 && shared / rtoks.length >= 0.5;
+    });
+    if (dup) continue;
+    const arr = {};
+    for (const y of [1, 2, 3]) {
+      arr[`arr_y${y}`] = r[`arr_y${y}`] || arrFromTemplate(r.arr_template)?.[`arr_y${y}`] || { low: 0, mid: 0, high: 0 };
+    }
+    const evidence = collectWedgeEvidence({ name: r.name }, full);
+    out.push({
+      name: r.name,
+      status: r.status || 'candidate',
+      arr_y1: arr.arr_y1, arr_y2: arr.arr_y2, arr_y3: arr.arr_y3,
+      note: r.note || 'auto-propuesto por wedge_rules (escenario claimed-modeled)',
+      origin: 'auto',
+      rule_match: r.match || null,
+      evidence,
+      status_audit: auditWedgeStatus({ name: r.name, status: r.status || 'candidate' }, evidence, full),
+    });
+  }
+  return out;
+}
+
+function wedgeOrchestrationSummary(wedgesOrq) {
+  const byOrigin = {}, byStatus = {}, warnings = [];
+  for (const w of wedgesOrq) {
+    byOrigin[w.origin || 'config'] = (byOrigin[w.origin || 'config'] || 0) + 1;
+    byStatus[w.status] = (byStatus[w.status] || 0) + 1;
+    if (w.status_audit?.warnings?.length) warnings.push({ name: w.name, warnings: w.status_audit.warnings });
+  }
+  return {
+    total: wedgesOrq.length,
+    by_origin: byOrigin,
+    by_status: byStatus,
+    with_billing_evidence: wedgesOrq.filter((w) => (w.evidence?.billing_rows_total ?? 0) > 0).length,
+    with_pricing_evidence: wedgesOrq.filter((w) => (w.evidence?.pricing_matches ?? 0) > 0).length,
+    status_warnings: warnings,
+  };
+}
+
 // ─── Capa canónica: métricas + valuación ─────────────────────────────────────
 
 function metric(name, value, unit, status, source, extra = {}) {
   return { name, value, unit, status, source, measured_at: new Date().toISOString(), ...extra };
 }
 
-function buildCanonical(repo, engine, reports, runtime, pricing, billing) {
+function buildCanonical(repo, engine, reports, runtime, pricing, billing, deploy, market, ip) {
   const metrics = [];
   const g = (p) => (engine?.data ? p(engine.data) : undefined);
 
@@ -411,12 +823,35 @@ function buildCanonical(repo, engine, reports, runtime, pricing, billing) {
     metrics.push(metric(name, value, unit, status, source));
   }
 
+  // --- verified: deploy-live (S9) ---
+  if (deploy && (deploy.status === 'verified' || deploy.status === 'degraded')) {
+    const targets = deploy.targets || [];
+    metrics.push(metric('deploy.targets_up', targets.filter((t) => t.status === 'up').length, 'targets', 'verified', 'ground-truth S9 HTTP probes'));
+    metrics.push(metric('deploy.targets_total', targets.length, 'targets', 'verified', 'ground-truth S9 config .env'));
+  }
+
+  // --- verified: market-data (S10) ---
+  if (market && market.status === 'verified') {
+    const okQueries = (market.queries || []).filter((q) => q.status === 'ok');
+    metrics.push(metric('market.research_sources', market.sources_retrieved_total ?? 0, 'sources', 'verified', 'prediction-sidecar :8087 research'));
+    metrics.push(metric('market.research_queries_ok', okQueries.length, 'queries', 'verified', 'ground-truth S10'));
+  }
+
+  // --- verified: ip-novelty (S11) ---
+  if (ip && ip.status === 'verified') {
+    const src = ip.report_path || 'patent-forge report';
+    if (typeof ip.novelty_delta === 'number') metrics.push(metric('ip.novelty_delta', ip.novelty_delta, 'score', 'verified', src));
+    if (typeof ip.semantic_novelty_delta === 'number') metrics.push(metric('ip.semantic_novelty_delta', ip.semantic_novelty_delta, 'score', 'verified', src));
+    if (typeof ip.fto_risk === 'number') metrics.push(metric('ip.fto_risk', ip.fto_risk, 'score', 'verified', src));
+    if (typeof ip.invariants_extracted === 'number') metrics.push(metric('ip.invariants_extracted', ip.invariants_extracted, 'invariants', 'verified', src));
+  }
+
   return metrics;
 }
 
 // ─── Valuación (fórmulas transparentes) ─────────────────────────────────────
 
-function valuate(metrics, repo, reports, runtime) {
+function valuate(metrics, repo, reports, runtime, wedgesOverride) {
   const totalLoc = repo.total_lines;
   // descuento por código muerto: % de ítems Rust huérfanos del último wiring audit
   const wData = latestReport('wiring-audit-')?.data;
@@ -438,10 +873,10 @@ function valuate(metrics, repo, reports, runtime) {
     if (typeof t === 'number' && typeof o === 'number' && t > 0) return Math.min(o / t, 0.95);
     return null;
   })();
-  const wiredLoc = orphanPct != null ? Math.round(totalLoc * (1 - orphanPct * 0.35)) : totalLoc;
-  // (los huérfanos Rust son ~una fracción del total; aplicamos 35% del ratio como proxy conservador)
+  const wiredLoc = orphanPct != null ? Math.round(totalLoc * (1 - orphanPct * VAL_PARAMS.orphanWiredFactor)) : totalLoc;
+  // (los huérfanos Rust son ~una fracción del total; aplicamos un factor del ratio como proxy conservador)
 
-  const REPL_LOW = 3, REPL_MID = 4.5, REPL_HIGH = 6; // USD por línea, código asistido por IA
+  const REPL_LOW = VAL_PARAMS.repl.low, REPL_MID = VAL_PARAMS.repl.mid, REPL_HIGH = VAL_PARAMS.repl.high;
   const replication = {
     gross_loc: totalLoc, wired_loc_estimate: wiredLoc,
     orphan_ratio_rust: orphanPct,
@@ -451,48 +886,12 @@ function valuate(metrics, repo, reports, runtime) {
     basis: 'LOC wired × USD/LOC (rango industria para desarrollo asistido por IA)',
   };
 
-  // --- escenarios de negocio: ARR año 1-3 por wedge, DCF simplificado ---
-  // precios desde SSOT conocido (packages/pricing): Starter $19, Premium $35,
-  // Enterprise Family $75/mes; CCA $49 lifetime; B2B seat $4.8-10; data API $200/mes.
-  const wedges = [
-    {
-      name: 'factcheck-b2b-api', status: 'candidate',
-      arr_y1: { low: 0, mid: 12000, high: 60000 },   // API keys $49-199/mes
-      arr_y2: { low: 0, mid: 120000, high: 480000 },
-      arr_y3: { low: 0, mid: 480000, high: 1800000 },
-      note: 'pipeline verificado + billing implementado; falta GTM',
-    },
-    {
-      name: 'diana-spark-saas', status: 'candidate',
-      arr_y1: { low: 0, mid: 24000, high: 96000 },   // $99-499/mes por repo
-      arr_y2: { low: 0, mid: 180000, high: 720000 },
-      arr_y3: { low: 0, mid: 720000, high: 2880000 },
-      note: 'detectar+reparar ya existe; falta wrapper SaaS y auth por repo',
-    },
-    {
-      name: 'family-subscriptions', status: 'candidate',
-      arr_y1: { low: 0, mid: 36000, high: 240000 },   // $19-75/mes × familias
-      arr_y2: { low: 0, mid: 240000, high: 1200000 },
-      arr_y3: { low: 0, mid: 960000, high: 4800000 },
-      note: 'pricing SSOT listo; falta conversión real y retención medida',
-    },
-    {
-      name: 'cca-license', status: 'live',
-      arr_y1: { low: 0, mid: 4900, high: 25000 },     // $49 lifetime, volumen bajo
-      arr_y2: { low: 0, mid: 49000, high: 250000 },
-      arr_y3: { low: 0, mid: 150000, high: 750000 },
-      note: 'checkout real por MercadoPago; escala limitada por audiencia',
-    },
-    {
-      name: 'bye-token', status: 'blocked',
-      arr_y1: { low: 0, mid: 0, high: 0 },
-      arr_y2: { low: 0, mid: 0, high: 0 },
-      arr_y3: { low: 0, mid: 0, high: 0 },
-      note: 'launch gate: 4 bloqueos legales sin resolver — valor especulativo, no operativo',
-    },
-  ];
+  // --- escenarios de negocio: ARR año 1-N por wedge, DCF simplificado ---
+  // Los wedges vienen del orquestador (config + auto-propuestas con evidencia).
+  // Son escenarios claimed-modeled, no forecasts medidos.
+  const wedges = Array.isArray(wedgesOverride) && wedgesOverride.length ? wedgesOverride : WEDGES;
 
-  const DISC = 0.20, MARGIN = 0.70, YEARS = 3;
+  const { discount: DISC, margin: MARGIN, years: YEARS } = VAL_PARAMS.dcf;
   function dcfRange(arr) {
     const calc = (k) => {
       let pv = 0;
@@ -589,6 +988,135 @@ function renderMd(snapshot) {
   return L.join('\n');
 }
 
+// ─── Persistencia multi-tenant (Supabase ground_truth_snapshots) ─────────────
+// Upsert por (project_id, run_id). Opt-out: --no-persist o "persist": false en
+// config. Nunca loguea secretos; falla silenciosa con status degraded.
+
+const NO_PERSIST = ARGS.includes('--no-persist') || CFG.persist === false;
+
+async function persistSnapshot(snapshot) {
+  if (NO_PERSIST) return { status: 'skipped', reason: '--no-persist / config.persist=false' };
+  const base = envValue('SUPABASE_URL');
+  const key = envValue('SUPABASE_SERVICE_ROLE_KEY') || envValue('SUPABASE_SECRET_KEY');
+  if (!base || !key) return { status: 'unavailable', reason: 'sin SUPABASE_URL/SUPABASE_*_KEY' };
+  const v = snapshot.valuation || {};
+  const h = v.headline || {};
+  const row = {
+    project_id: PROJECT_ID,
+    run_id: snapshot.run_id,
+    measured_at: snapshot.measured_at,
+    git_sha: snapshot.git_sha,
+    schema: snapshot.schema,
+    scan_root: snapshot.scan_root,
+    config_loaded: snapshot.project_config?.loaded ?? false,
+    metrics_count: Array.isArray(snapshot.metrics) ? snapshot.metrics.length : null,
+    confidence_overall: v.confidence?.overall ?? null,
+    floor_usd: h.floor_usd ?? v.replication_cost_usd?.mid_usd ?? null,
+    current_realizable_usd: h.current_realizable_usd ?? null,
+    scenario_seed_mid_usd: h.scenario_seed_usd?.mid ?? null,
+    arr_measured_usd: h.arr_measured_usd ?? null,
+    snapshot,
+    valuation: v,
+    metrics: snapshot.metrics ?? null,
+  };
+  try {
+    const res = await fetch(base.replace(/\/+$/, '') + '/rest/v1/ground_truth_snapshots', {
+      method: 'POST',
+      headers: {
+        apikey: key, Authorization: 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) {
+      return { status: 'degraded', reason: `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}` };
+    }
+    return { status: 'verified' };
+  } catch (e) {
+    return { status: 'degraded', reason: String(e.message || e).slice(0, 160) };
+  }
+}
+
+// ─── Wedge → Oracle: registra las predicciones ARR en :8087 ──────────────────
+// Cada wedge con ARR proyectado > 0 registra hasta 3 predicciones
+// (custom:wedge_<slug>_arr_y<N>_usd, horizonte 365·N días) en el dominio
+// Monetization del business oracle. Cuando el proyecto reporte outcomes
+// reales (billing, exports), las predicciones se resuelven solas y el
+// learning engine mide accuracy del método dcf-scenario/dcf-auto.
+// Dedup: consulta pendientes existentes y salta métricas ya registradas.
+// Opt-out: --no-oracle o "oracle": false en config.
+
+const NO_ORACLE = ARGS.includes('--no-oracle') || CFG.oracle === false;
+
+function wedgeSlug(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+async function registerWedgePredictions(wedgesOrq) {
+  if (NO_ORACLE) return { status: 'skipped', reason: '--no-oracle / config.oracle=false' };
+  const key = envValue('SIDECAR_API_KEY');
+  const base = (envValue('RUST_PREDICTION_SIDECAR_URL') || 'http://127.0.0.1:8087').replace(/\/+$/, '');
+  if (!key) return { status: 'unavailable', reason: 'sin SIDECAR_API_KEY' };
+
+  // pendientes actuales del proyecto → dedup por métrica
+  const pendingMetrics = new Set();
+  try {
+    const res = await fetch(`${base}/api/v1/business/predictions?project_id=${encodeURIComponent(PROJECT_ID)}`, {
+      headers: { 'x-sidecar-key': key }, signal: AbortSignal.timeout(10000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const p of data.pending || data.predictions || []) pendingMetrics.add(p.metric);
+    }
+  } catch { /* si falla el GET, registramos igual — el oracle dedup no es crítico */ }
+
+  let registered = 0, skipped = 0, failed = 0;
+  const errors = [];
+  for (const w of wedgesOrq) {
+    if (w.status === 'blocked') continue;
+    const slug = wedgeSlug(w.name);
+    for (const y of [1, 2, 3]) {
+      const mid = w[`arr_y${y}`]?.mid ?? 0;
+      if (!mid || mid <= 0) continue;
+      const metric = `custom:wedge_${slug}_arr_y${y}_usd`;
+      if (pendingMetrics.has(metric)) { skipped++; continue; }
+      try {
+        const res = await fetch(`${base}/api/v1/business/predictions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-sidecar-key': key },
+          body: JSON.stringify({
+            project_id: PROJECT_ID,
+            metric,
+            predicted_value: mid,
+            horizon_days: 365 * y,
+            confidence_pct: w.origin === 'auto' ? 25 : (w.status === 'live' ? 45 : 35),
+            method_id: w.origin === 'auto' ? 'dcf-auto' : 'dcf-scenario',
+            features: {
+              wedge_status: w.status === 'live' ? 1 : 0,
+              origin_auto: w.origin === 'auto' ? 1 : 0,
+              evidence_billing: (w.evidence?.billing_rows_total ?? 0) > 0 ? 1 : 0,
+              evidence_pricing: (w.evidence?.pricing_matches ?? 0) > 0 ? 1 : 0,
+              novelty_delta: w.evidence?.ip_novelty_delta ?? 0,
+            },
+          }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (res.ok) { registered++; pendingMetrics.add(metric); }
+        else { failed++; errors.push(`${w.name}/y${y}: HTTP ${res.status}`); }
+      } catch (e) {
+        failed++;
+        errors.push(`${w.name}/y${y}: ${String(e.message || e).slice(0, 80)}`);
+      }
+    }
+  }
+  return {
+    status: failed === 0 ? 'verified' : (registered > 0 ? 'degraded' : 'unavailable'),
+    registered, skipped_existing: skipped, failed,
+    errors: errors.slice(0, 5),
+  };
+}
+
 // ─── main ────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -601,27 +1129,72 @@ async function main() {
   const runtime = await sensorRuntime();
   const pricing = sensorPricing();
   const billing = await sensorBilling();
+  const deploy = await sensorDeployLive();
+  const market = await sensorMarketData();
+  const ip = sensorPatentForge();
 
-  const metrics = buildCanonical(repo, engine, reports, runtime, pricing, billing);
-  const { valuation } = valuate(metrics, repo, reports, runtime);
+  const metrics = buildCanonical(repo, engine, reports, runtime, pricing, billing, deploy, market, ip);
+
+  // Orquestador de wedges: evidencia + auto-propuestas antes del DCF.
+  const wedgesOrq = orchestrateWedges({ repo, reports, runtime, pricing, billing, deploy, market, ip });
+  const wedgesSummary = wedgeOrchestrationSummary(wedgesOrq);
+  metrics.push(metric('business.wedges_total', wedgesSummary.total, 'wedges', 'claimed', 'wedge-orchestrator'));
+  metrics.push(metric('business.wedges_auto', wedgesSummary.by_origin.auto ?? 0, 'wedges', 'claimed', 'wedge-orchestrator'));
+  metrics.push(metric('business.wedges_with_billing_evidence', wedgesSummary.with_billing_evidence, 'wedges', 'verified', 'wedge-orchestrator'));
+  metrics.push(metric('business.wedges_status_warnings', wedgesSummary.status_warnings.length, 'count', 'verified', 'wedge-orchestrator'));
+
+  const { valuation } = valuate(metrics, repo, reports, runtime, wedgesOrq);
 
   const snapshot = {
     run_id, measured_at: new Date().toISOString(), git_sha: git,
     schema: 'ground-truth/v1',
-    repo, engine: engine.status === 'verified' ? { status: 'verified', sloc: engine.data?.analysis?.totalSloc ?? null } : engine,
+    project_id: PROJECT_ID,
+    scan_root: SCAN_ROOT === ENGINE_ROOT ? '.' : SCAN_ROOT,
+    project_config: { path: PROJECT.path ? path.relative(process.cwd(), PROJECT.path) : null, loaded: PROJECT.loaded },
+    repo, engine: engine.status === 'verified' ? { status: 'verified', sloc: engineSloc(engine.data) } : engine,
     reports, runtime,
     billing_summary: billing.status === 'verified'
       ? { mrr_usd: billing.mrr_usd, arr_usd: billing.arr_usd, one_time: billing.one_time_revenue_usd,
           tables: Object.fromEntries(Object.entries(billing.tables || {}).map(([k, v]) => [k, v.rows ?? v.error])) }
       : { status: billing.status, reason: billing.reason },
     pricing_summary: { status: pricing.status, points: pricing.extracted_price_points },
+    deploy_summary: deploy.status === 'verified' || deploy.status === 'degraded'
+      ? { status: deploy.status, up: (deploy.targets || []).filter((t) => t.status === 'up').length, total: (deploy.targets || []).length }
+      : { status: deploy.status, reason: deploy.reason },
+    market_summary: market.status === 'verified'
+      ? { status: 'verified', sources: market.sources_retrieved_total, queries_ok: (market.queries || []).filter((q) => q.status === 'ok').length }
+      : { status: market.status, reason: market.reason },
+    ip_summary: ip.status === 'verified'
+      ? { status: 'verified', novelty_delta: ip.novelty_delta, semantic_novelty_delta: ip.semantic_novelty_delta, fto_risk: ip.fto_risk, age_days: ip.age_days }
+      : { status: ip.status, reason: ip.reason },
     metrics, valuation,
+    wedges_orchestration: wedgesSummary,
+    wedges: wedgesOrq.map((w) => ({
+      name: w.name, status: w.status, origin: w.origin || 'config',
+      note: w.note, status_audit: w.status_audit,
+      evidence: w.evidence ? {
+        pricing_matches: w.evidence.pricing_matches,
+        billing_rows_total: w.evidence.billing_rows_total,
+        billing_tables: w.evidence.billing_tables,
+        market_sources: w.evidence.market_sources,
+        ip_novelty_delta: w.evidence.ip_novelty_delta,
+        deploy_targets_up: w.evidence.deploy_targets_up,
+      } : null,
+    })),
   };
 
+  const persisted = await persistSnapshot(snapshot);
+  snapshot.persistence = persisted;
+
+  // Wedge → Oracle: predicciones ARR al prediction sidecar (se auto-validan).
+  const oracleReg = await registerWedgePredictions(wedgesOrq);
+  snapshot.oracle = oracleReg;
+
   fs.mkdirSync(GT_DIR, { recursive: true });
+  fs.mkdirSync(path.dirname(VALUATION_MD), { recursive: true });
   fs.writeFileSync(JSON_OUT, JSON.stringify(snapshot, null, 2));
   fs.writeFileSync(VALUATION_JSON, JSON.stringify({
-    schema: 'valuation-latest/v1', run_id, measured_at: snapshot.measured_at, git_sha: git,
+    schema: 'valuation-latest/v1', project_id: PROJECT_ID, run_id, measured_at: snapshot.measured_at, git_sha: git,
     metrics, valuation,
   }, null, 2));
   fs.writeFileSync(VALUATION_MD, renderMd(snapshot));
@@ -639,9 +1212,11 @@ async function main() {
   console.log('  billing:   ' + billing.status + (billing.status === 'verified' ? ' — ARR $' + (billing.arr_usd ?? 0).toLocaleString('en-US') : ''));
   console.log('  piso:      $' + valuation.replication_cost_usd.mid_usd.toLocaleString('en-US') + ' (replicacion)');
   console.log('  escenario: $' + valuation.headline.scenario_seed_usd.mid.toLocaleString('en-US') + ' (seed, si hay GTM)');
-  console.log('  outputs:   ' + path.relative(ROOT, JSON_OUT));
-  console.log('             ' + path.relative(ROOT, VALUATION_JSON));
-  console.log('             ' + path.relative(ROOT, VALUATION_MD));
+  console.log('  persist:   ' + persisted.status + (persisted.reason ? ' (' + persisted.reason + ')' : ''));
+  console.log('  oracle:    ' + oracleReg.status + ` (${oracleReg.registered ?? 0} preds registradas, ${oracleReg.skipped_existing ?? 0} ya pendientes)`);
+  console.log('  outputs:   ' + path.relative(process.cwd(), JSON_OUT));
+  console.log('             ' + path.relative(process.cwd(), VALUATION_JSON));
+  console.log('             ' + path.relative(process.cwd(), VALUATION_MD));
 }
 
 main().catch((e) => { console.error('ground-truth failed:', e); process.exit(1); });

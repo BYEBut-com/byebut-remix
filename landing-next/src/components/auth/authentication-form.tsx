@@ -158,15 +158,24 @@ export default function AuthenticationForm() {
 
   const onRegisterSubmit = async (data: RegisterFormData) => {
     clearActionState();
-    if (referralCode) {
-      setActionError(
-        'El registro con referidos está pausado. Quita el código de invitación para continuar.'
-      );
-      return;
-    }
 
     try {
       await register(data.email, data.password, data.fullName, userType);
+
+      // Reclamar el código de referido ahora que hay sesión — fire-and-forget:
+      // si el código es inválido o ya fue usado, el registro igual continúa.
+      if (referralCode) {
+        fetch('/api/referrals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ referralCode, claim: true }),
+        }).catch(() => {
+          /* referido es best-effort */
+        });
+        clearReferral();
+      }
+
       setTimeout(() => {
         window.location.href = '/dashboard?newUser=true';
       }, 150);

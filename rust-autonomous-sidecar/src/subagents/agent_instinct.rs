@@ -1,6 +1,6 @@
 //! Agent Instinct — performance-aware routing between substitutable agents.
 //!
-//! El rule-based router (`resolve_agent_with_prediction`) es determinista:
+//! El rule-based router (`resolve_agent_rule_based`) es determinista:
 //! la primera regla que matchea gana. Cuando el ganador es el agente
 //! "genérico" de una familia (p.ej. `TestExecutionAgent` vía el branch
 //! `test|verify|validation`), el resto de la familia también podría servir
@@ -141,6 +141,13 @@ fn battery_inbox_path() -> std::path::PathBuf {
 
 struct PriorIndex {
     mtime: SystemTime,
+    /// Tamaño en bytes al momento del build — detecta appends cuyo mtime
+    /// no cambió (filesystems con granularidad gruesa).
+    size: u64,
+    /// Cuándo se construyó el índice — throttle de rebuild: el battery
+    /// crece en cada write de cualquier sidecar y re-parsear ~100MB por
+    /// mtime nuevo era I/O brutal en el hot-path de routing.
+    built_at: std::time::Instant,
     /// "AgentName" → records exitosos totales.
     by_agent: HashMap<String, u64>,
     /// "AgentName|task_type" → records exitosos por tipo de tarea.
@@ -185,9 +192,21 @@ fn build_prior_index(path: &std::path::Path) -> Option<PriorIndex> {
     }
     Some(PriorIndex {
         mtime,
+        size: meta.len(),
+        built_at: std::time::Instant::now(),
         by_agent,
         by_agent_task,
     })
+}
+
+/// Intervalo mínimo entre rebuilds del prior index aunque el battery
+/// haya cambiado — `AGENT_INSTINCT_PRIOR_REBUILD_SECS` (default 30s,
+/// 0 = rebuild en cada cambio de mtime como antes).
+fn prior_rebuild_secs() -> u64 {
+    std::env::var("AGENT_INSTINCT_PRIOR_REBUILD_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(30)
 }
 
 /// Records exitosos históricos del agente en el battery.
@@ -198,12 +217,20 @@ fn prior_count(agent: &str, task_type: &str) -> u64 {
     }
     let cell = PRIOR_INDEX.get_or_init(|| std::sync::Mutex::new(None));
     let mut guard = cell.lock().unwrap_or_else(|e| e.into_inner());
+    // Rebuild solo si el archivo cambió (size+mtime) Y ya pasó el
+    // intervalo de throttle. Mientras tanto se usa el índice stale —
+    // el prior es cold-start (confidence 0.3) y las métricas live de
+    // :8087 ganan en cuanto hay samples, así que la frescura exacta
+    // no es crítica; el costo de re-parsear ~100MB por write sí.
+    let rebuild_secs = prior_rebuild_secs();
     let needs_rebuild = match guard.as_ref() {
         Some(idx) => {
-            std::fs::metadata(battery_inbox_path())
-                .and_then(|m| m.modified())
-                .map(|mt| mt != idx.mtime)
-                .unwrap_or(true)
+            let changed = std::fs::metadata(battery_inbox_path())
+                .map(|m| {
+                    m.modified().ok() != Some(idx.mtime) || m.len() != idx.size
+                })
+                .unwrap_or(true);
+            changed && idx.built_at.elapsed().as_secs() >= rebuild_secs
         }
         None => true,
     };

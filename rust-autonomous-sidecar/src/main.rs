@@ -550,6 +550,14 @@ async fn duo_pairs() -> HttpResponse {
     HttpResponse::Ok().json(rust_autonomous_sidecar::agent_contracts::duo_pairs_report())
 }
 
+/// GET /api/v1/subagents/duo/stats — agregados de convergencia desde
+/// .agents/data/duo_traces.jsonl: totales, tasa de approve, rondas
+/// promedio, breakdown por par/veredicto/origen (auto vs opt-in).
+/// Pensado para evaluar el costo/beneficio de BYEBUT_DUO_AUTO.
+async fn duo_stats() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::subagents::duo::duo_stats())
+}
+
 /// GET /api/v1/subagents/duo/trace/{task_id} — traza completa del debate
 /// (.agents/data/duo/{task_id}.json). 404 si el dúo no corrió/no persistió.
 async fn duo_trace(path: web::Path<String>) -> HttpResponse {
@@ -582,6 +590,178 @@ async fn duo_trace(path: web::Path<String>) -> HttpResponse {
             "hint": "El trace se escribe al completar el dúo en .agents/data/duo/{task_id}.json",
         })),
     }
+}
+
+// ─── Evolution Ledger — gobernanza de auto-mejora ──────────────────────
+//
+// PROPONER → DEBATIR (duo real) → GOBERNAR (decisión humana) → APRENDER.
+// El ledger NUNCA aplica cambios solo: `applied` es una marca registrada
+// tras aprobación humana; la mutación real pasa por PatchAgent/manual.
+// Kill-switch: BYEBUT_EVOLUTION=off → 503 en todos los endpoints.
+
+fn evolution_disabled_response() -> Option<HttpResponse> {
+    if rust_autonomous_sidecar::subagents::evolution::evolution_disabled() {
+        Some(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "error": "EVOLUTION_DISABLED",
+            "hint": "BYEBUT_EVOLUTION=off — el ledger de evolución está apagado",
+        })))
+    } else {
+        None
+    }
+}
+
+/// Mapea errores EVOLUTION_* a status HTTP honestos.
+fn evolution_error(e: String) -> HttpResponse {
+    if e.starts_with("EVOLUTION_SPEC") {
+        HttpResponse::BadRequest().json(serde_json::json!({ "error": e }))
+    } else if e.starts_with("EVOLUTION_NOT_FOUND") {
+        HttpResponse::NotFound().json(serde_json::json!({ "error": e }))
+    } else if e.starts_with("EVOLUTION_STATE") {
+        HttpResponse::Conflict().json(serde_json::json!({ "error": e }))
+    } else {
+        HttpResponse::InternalServerError().json(serde_json::json!({ "error": e }))
+    }
+}
+
+/// POST /api/v1/subagents/evolution/proposals — crear propuesta de evolución.
+async fn evolution_propose(
+    payload: web::Json<rust_autonomous_sidecar::subagents::evolution::CreateProposalRequest>,
+) -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    match rust_autonomous_sidecar::subagents::evolution::create_proposal(payload.into_inner()) {
+        Ok(p) => HttpResponse::Ok().json(p),
+        Err(e) => evolution_error(e),
+    }
+}
+
+/// GET /api/v1/subagents/evolution/proposals?status=awaiting_approval
+async fn evolution_list(query: web::Query<HashMap<String, String>>) -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    let status = query.get("status").map(|s| s.as_str());
+    match rust_autonomous_sidecar::subagents::evolution::list_proposals(status) {
+        Ok(list) => HttpResponse::Ok().json(serde_json::json!({
+            "total": list.len(),
+            "proposals": list,
+        })),
+        Err(e) => evolution_error(e),
+    }
+}
+
+/// GET /api/v1/subagents/evolution/proposals/{id}
+async fn evolution_get(path: web::Path<String>) -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    match rust_autonomous_sidecar::subagents::evolution::get_proposal(&path.into_inner()) {
+        Ok(p) => HttpResponse::Ok().json(p),
+        Err(e) => evolution_error(e),
+    }
+}
+
+/// POST /api/v1/subagents/evolution/proposals/{id}/debate — corre el dúo
+/// proposer↔verifier real sobre la propuesta. El veredicto queda en
+/// `debate` y la propuesta pasa a `awaiting_approval` — la decisión
+/// sigue siendo humana.
+async fn evolution_debate(path: web::Path<String>) -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    let id = path.into_inner();
+    let proposal = match rust_autonomous_sidecar::subagents::evolution::begin_debate(&id) {
+        Ok(p) => p,
+        Err(e) => return evolution_error(e),
+    };
+
+    let mut duo_spec = serde_json::json!({
+        "pair": proposal.duo_pair.clone().unwrap_or_else(|| "plan-verify".to_string()),
+    });
+    if let Some(p) = proposal.duo_proposer.clone() {
+        duo_spec["proposer"] = serde_json::json!(p);
+    }
+    if !proposal.duo_verifiers.is_empty() {
+        duo_spec["verifiers"] = serde_json::json!(proposal.duo_verifiers);
+    }
+
+    let mut parameters = std::collections::HashMap::new();
+    parameters.insert("duo".to_string(), duo_spec);
+    parameters.insert(
+        "goal".to_string(),
+        serde_json::json!(format!(
+            "Debate de propuesta de evolución '{}' ({}): {} — {}",
+            proposal.title, proposal.kind, proposal.rationale,
+            serde_json::to_string(&proposal.target).unwrap_or_default()
+        )),
+    );
+    parameters.insert("evolution_proposal".to_string(), serde_json::json!(&proposal));
+
+    let task = Task {
+        task_id: format!("evo-{}", proposal.id),
+        task_type: "duo".to_string(),
+        parameters,
+        context: None,
+        required_capability: None,
+        agent_name: None,
+    };
+
+    let orchestrator = build_orchestrator().await;
+    let result = orchestrator.execute(&task).await;
+
+    // Si el dúo falló por spec/config, devolver la propuesta a `proposed`
+    // con el error — no dejarla colgada en `debating`.
+    if !result.success {
+        let _ = rust_autonomous_sidecar::subagents::evolution::abort_debate(
+            &id,
+            result.error.as_deref().unwrap_or("duo execution failed"),
+        );
+        return HttpResponse::Ok().json(serde_json::json!({
+            "success": false,
+            "proposal_id": id,
+            "error": result.error,
+            "hint": "La propuesta volvió a estado 'proposed' — corregir y reintentar /debate",
+        }));
+    }
+
+    match rust_autonomous_sidecar::subagents::evolution::record_debate(
+        &id,
+        &result.task_id,
+        result.result.clone(),
+        result.execution_time_ms,
+    ) {
+        Ok(p) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "proposal": p,
+            "verdict": result.result.get("final_verdict"),
+        })),
+        Err(e) => evolution_error(e),
+    }
+}
+
+/// POST /api/v1/subagents/evolution/proposals/{id}/decision — decisión
+/// humana: approve | reject | applied | rollback.
+async fn evolution_decision(
+    path: web::Path<String>,
+    payload: web::Json<rust_autonomous_sidecar::subagents::evolution::DecisionRequest>,
+) -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    let id = path.into_inner();
+    match rust_autonomous_sidecar::subagents::evolution::record_decision(&id, payload.into_inner()) {
+        Ok(p) => HttpResponse::Ok().json(p),
+        Err(e) => evolution_error(e),
+    }
+}
+
+/// GET /api/v1/subagents/evolution/status — conteos + costo + config.
+async fn evolution_status() -> HttpResponse {
+    if let Some(r) = evolution_disabled_response() {
+        return r;
+    }
+    HttpResponse::Ok().json(rust_autonomous_sidecar::subagents::evolution::status_report())
 }
 
 /// GET /api/v1/subagents/guardian/briefing — último briefing generado
@@ -3688,8 +3868,39 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(duo_pairs),
             )
             .route(
+                "/api/v1/subagents/duo/stats",
+                web::get().to(duo_stats),
+            )
+            .route(
                 "/api/v1/subagents/duo/trace/{task_id}",
                 web::get().to(duo_trace),
+            )
+            // Evolution Ledger — propuestas de auto-mejora gobernadas
+            // (subagents/evolution/mod.rs). Debate vía Duo Engine real;
+            // decisión siempre humana; auditoría en Nervio + jsonl.
+            .route(
+                "/api/v1/subagents/evolution/proposals",
+                web::post().to(evolution_propose),
+            )
+            .route(
+                "/api/v1/subagents/evolution/proposals",
+                web::get().to(evolution_list),
+            )
+            .route(
+                "/api/v1/subagents/evolution/proposals/{id}",
+                web::get().to(evolution_get),
+            )
+            .route(
+                "/api/v1/subagents/evolution/proposals/{id}/debate",
+                web::post().to(evolution_debate),
+            )
+            .route(
+                "/api/v1/subagents/evolution/proposals/{id}/decision",
+                web::post().to(evolution_decision),
+            )
+            .route(
+                "/api/v1/subagents/evolution/status",
+                web::get().to(evolution_status),
             )
             .route(
                 "/api/v1/subagents/strategy",

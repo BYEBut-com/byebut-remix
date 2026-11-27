@@ -3,13 +3,21 @@
  *
  * Integrates with Rust subagents for meta-learning capabilities,
  * allowing the IDE to learn from its own predictions and improve over time.
+ *
+ * Persistencia: métricas/insights en memoria del componente (no hay
+ * localStorage) + cada recordFeedback se sincroniza best-effort a la
+ * battery canónica vía learningBatterySync.ts (POST
+ * /api/v1/system/battery/record → :8087 /api/v1/battery/record →
+ * self_generated/ide_learning.jsonl). Si el usuario no es admin o el
+ * sidecar está caído, el evento queda solo en el subagent :8084.
  */
 
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
+import { syncLearningEventToBattery } from './learningBatterySync';
 
 export interface LearningMetric {
   id: string;
@@ -70,9 +78,12 @@ export function useMetaLearningEngine(
     if (!isFeatureEnabled('META_LEARNING_INTEGRATION')) {
       return [];
     }
+    if (!(await hasAuthSession())) {
+      return [];
+    }
 
     try {
-      const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+      const response = await authenticatedFetch('/api/v1/subagents/execute', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -230,9 +241,12 @@ export function useMetaLearningEngine(
       if (!isFeatureEnabled('META_LEARNING_INTEGRATION')) {
         return;
       }
+      if (!(await hasAuthSession())) {
+        return;
+      }
 
       try {
-        await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -248,6 +262,25 @@ export function useMetaLearningEngine(
             },
             required_capability: 'meta_learning',
           }),
+        });
+
+        // Sync best-effort a la battery canónica — aprendizaje durable
+        // fuera del proceso del IDE (ver docblock del hook).
+        void syncLearningEventToBattery({
+          hook: 'useMetaLearningEngine',
+          event: 'prediction_feedback',
+          query: `Meta-learning feedback en dominio ${domain}: accuracy=${accuracy}`,
+          output: {
+            domain,
+            accuracy,
+            has_prediction: prediction != null,
+            has_actual: actual != null,
+          },
+          confidence: typeof accuracy === 'number' ? Math.min(1, Math.max(0, accuracy)) : 0.5,
+          metadata: {
+            context_file: context.currentFile,
+            context_language: context.currentLanguage,
+          },
         });
       } catch (error) {
         console.error('Feedback recording error:', error);

@@ -15,8 +15,7 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../services/logger.js';
-import { createCheckoutPreference } from '../services/mercadoPago/checkout.js';
-import { getPaymentById } from '../services/mercadoPago.js';
+import { createCheckoutPreference, getPaymentById } from '../services/mercadoPago.js';
 import {
   CCA_PRODUCT_NAME,
   CCA_PRICE_USD,

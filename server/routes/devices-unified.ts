@@ -337,30 +337,6 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
       },
       cached: true, // Indicates heartbeat was written to Redis
     });
-
-    // Audit log: device heartbeat (fire-and-forget, non-blocking)
-    logDeviceHeartbeat(supabaseAdmin, {
-      userId: user_id,
-      deviceId: device_id,
-      status: status || 'online',
-      batteryLevel: battery_level,
-      ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] || null,
-      success: true,
-    }).catch((err) => {
-      console.warn('[AuditLog] Failed to log device heartbeat:', err);
-    });
-
-    res.status(200).json({
-      message: 'Heartbeat received',
-      device: {
-        id: device_id,
-        status: status || 'online',
-        last_heartbeat: heartbeatTimestamp,
-        metadata: metadata || {},
-      },
-      cached: true, // Indicates heartbeat was written to Redis
-    });
   } catch (error) {
     console.error('[POST /devices/heartbeat] Unexpected error:', error);
     res.status(500).json({

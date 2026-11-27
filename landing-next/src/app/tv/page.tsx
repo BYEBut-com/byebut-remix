@@ -406,6 +406,12 @@ export default function SmartTVAmbientPage() {
       if (!tvId) return;
       const mode = currentSessionMode();
       const isActiveOrDimmed = mode === 'active' || mode === 'eco_dimmed';
+      // dedup_key determinístico por ventana de sesión: la ventana arranca en
+      // lastReportAt (último reporte exitoso). Si el fetch falla y el próximo
+      // tick reintenta el MISMO intervalo, la key es idéntica y el backend
+      // (smart_tv_sessions.dedup_key, índice único) devuelve el registro
+      // original sin contar dos veces. Una ventana nueva = key nueva.
+      const windowStart = lastReportAtRef.current;
       const body = {
         smartTvId: tvId,
         durationMinutes,
@@ -420,8 +426,9 @@ export default function SmartTVAmbientPage() {
                 ? 'Ambient Display'
                 : 'Active Screen',
         mode,
-        // Una key por reporte: los retries del intervalo no duplican sesiones.
-        dedupKey: crypto.randomUUID(),
+        // Key estable por ventana [windowStart, ahora): idempotente ante
+        // retries del mismo intervalo; distinta para cada ventana nueva.
+        dedupKey: `sess:${tvId}:${new Date(windowStart).toISOString()}`,
         // wattsBaseline solo cuando el modo consume/resta potencia medible;
         // en ambient/locked el servicio asume standby implícito.
         ...(isActiveOrDimmed ? { wattsBaseline: 160 } : {}),
@@ -435,8 +442,11 @@ export default function SmartTVAmbientPage() {
           body: JSON.stringify(body),
           ...(keepalive ? { keepalive: true } : {}),
         });
-        lastReportAtRef.current = Date.now();
+        // La ventana solo avanza si el backend confirmó: si falla (red o 5xx)
+        // el próximo tick reintenta el mismo intervalo con el MISMO dedupKey
+        // → idempotente, sin pérdida ni doble conteo.
         if (res.ok) {
+          lastReportAtRef.current = Date.now();
           const json = await res.json().catch(() => null);
           const grams = json?.data?.co2GramsAvoided;
           if (typeof grams === 'number' && grams > 0) {

@@ -16,6 +16,68 @@ import {
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { getAsyncIterator, Topics } from '../services/subscriptionEventEmitter.js';
 
+// ============================================
+// AUTH HELPERS (P0 audit 2026-11-27)
+// ============================================
+// Antes los resolvers corrían con supabaseAdmin (service role) y devolvían
+// datos de cualquier org sin verificar al usuario autenticado.
+
+interface GqlUser {
+  id: string;
+  email?: string;
+  role?: string;
+  app_metadata?: Record<string, unknown>;
+  user_metadata?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
+}
+
+function getAuthUser(context: any): GqlUser {
+  const user = context?.user as GqlUser | null | undefined;
+  if (!user?.id) {
+    throw new Error('Not authenticated');
+  }
+  return user;
+}
+
+function isAdminUser(user: GqlUser): boolean {
+  const role =
+    (user.app_metadata?.['role'] as string | undefined) ||
+    user.role ||
+    (user.user_metadata?.['role'] as string | undefined) ||
+    (user.metadata?.['role'] as string | undefined);
+  return role === 'admin' || role === 'super_admin' || role === 'owner';
+}
+
+/**
+ * Verifica que el usuario sea owner de la org (owner_id u owner_user_id) o
+ * miembro aceptado (organization_members.accepted_at NOT NULL).
+ * Mismo criterio que getOrgRole / GET /api/v1/organizations en
+ * routes/organizations.ts.
+ */
+async function assertOrgAccess(user: GqlUser, organizationId: string): Promise<void> {
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('owner_id, owner_user_id')
+    .eq('id', organizationId)
+    .maybeSingle();
+
+  if (org && (org.owner_id === user.id || org.owner_user_id === user.id)) {
+    return;
+  }
+
+  const { data: member } = await supabaseAdmin
+    .from('organization_members')
+    .select('role')
+    .eq('org_id', organizationId)
+    .eq('user_id', user.id)
+    .not('accepted_at', 'is', null)
+    .maybeSingle();
+
+  if (!member) {
+    throw new Error('Forbidden: user is not a member of this organization');
+  }
+}
+
 export const resolvers = {
   Query: {
     // Dashboard Analytics
@@ -24,9 +86,12 @@ export const resolvers = {
       {
         organizationId,
         period = 'week',
-      }: { organizationId: string; period?: 'day' | 'week' | 'month' }
+      }: { organizationId: string; period?: 'day' | 'week' | 'month' },
+      context: any
     ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         const metrics = await calculateProductivityMetrics(organizationId, period);
         return {
           organizationId: metrics.organizationId,
@@ -52,9 +117,12 @@ export const resolvers = {
         organizationId,
         userId,
         period = 'week',
-      }: { organizationId: string; userId?: string; period?: 'day' | 'week' | 'month' }
+      }: { organizationId: string; userId?: string; period?: 'day' | 'week' | 'month' },
+      context: any
     ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         const metrics = await calculateBurnoutMetrics(organizationId, userId, period);
         return {
           organizationId: metrics.organizationId,
@@ -76,9 +144,12 @@ export const resolvers = {
       {
         organizationId,
         period = 'month',
-      }: { organizationId: string; period?: 'day' | 'week' | 'month' }
+      }: { organizationId: string; period?: 'day' | 'week' | 'month' },
+      context: any
     ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         const metrics = await calculateESGMetrics(organizationId, period);
         return {
           organizationId: metrics.organizationId,
@@ -99,8 +170,14 @@ export const resolvers = {
       }
     },
 
-    realTimeMetrics: async (_: any, { organizationId }: { organizationId: string }) => {
+    realTimeMetrics: async (
+      _: any,
+      { organizationId }: { organizationId: string },
+      context: any
+    ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         const metrics = await getRealTimeMetrics(organizationId);
         return {
           organizationId: metrics.organizationId,
@@ -119,8 +196,11 @@ export const resolvers = {
     },
 
     // Organization
-    organization: async (_: any, { id }: { id: string }) => {
+    organization: async (_: any, { id }: { id: string }, context: any) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, id);
+
         const { data, error } = await supabaseAdmin
           .from('organizations')
           .select('*')
@@ -150,16 +230,50 @@ export const resolvers = {
       }
     },
 
-    organizations: async () => {
+    organizations: async (_: any, __: any, context: any) => {
       try {
-        const { data, error } = await supabaseAdmin.from('organizations').select('*');
+        const user = getAuthUser(context);
 
-        if (error) {
+        // Solo orgs donde el user es owner o miembro aceptado — mismo criterio
+        // que GET /api/v1/organizations (routes/organizations.ts).
+        const { data: memberships, error: memberError } = await supabaseAdmin
+          .from('organization_members')
+          .select('org_id')
+          .eq('user_id', user.id)
+          .not('accepted_at', 'is', null);
+
+        if (memberError) {
           throw new Error('Failed to fetch organizations');
         }
 
+        const memberIds = (memberships ?? []).map((m: any) => m.org_id);
+
+        const [{ data: owned, error: ownedError }, { data: memberOrgs, error: orgsError }] =
+          await Promise.all([
+            supabaseAdmin
+              .from('organizations')
+              .select('id, name, plan, created_at')
+              .or(`owner_id.eq.${user.id},owner_user_id.eq.${user.id}`),
+            memberIds.length
+              ? supabaseAdmin
+                  .from('organizations')
+                  .select('id, name, plan, created_at')
+                  .in('id', memberIds)
+              : Promise.resolve({ data: [] as any[], error: null }),
+          ]);
+
+        if (ownedError || orgsError) {
+          throw new Error('Failed to fetch organizations');
+        }
+
+        const orgMap = new Map<string, any>();
+        for (const org of [...(owned ?? []), ...(memberOrgs ?? [])]) {
+          orgMap.set(org.id, org);
+        }
+        const orgs = [...orgMap.values()];
+
         const organizations = await Promise.all(
-          (data || []).map(async (org: any) => {
+          orgs.map(async (org: any) => {
             const { count } = await supabaseAdmin
               .from('organization_members')
               .select('*', { count: 'exact', head: true })
@@ -183,8 +297,15 @@ export const resolvers = {
     },
 
     // User
-    user: async (_: any, { id }: { id: string }) => {
+    user: async (_: any, { id }: { id: string }, context: any) => {
       try {
+        const user = getAuthUser(context);
+        // Solo el propio perfil, o admins/super_admin/owner (mismo criterio
+        // que requireAdmin en middleware/auth.ts).
+        if (id !== user.id && !isAdminUser(user)) {
+          throw new Error('Forbidden: cannot view other users');
+        }
+
         const { data, error } = await supabaseAdmin.auth.admin.getUserById(id);
 
         if (error || !data.user) {
@@ -222,8 +343,11 @@ export const resolvers = {
     },
 
     // Devices
-    devices: async (_: any, { organizationId }: { organizationId: string }) => {
+    devices: async (_: any, { organizationId }: { organizationId: string }, context: any) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
+
         const { data, error } = await supabaseAdmin
           .from('child_devices')
           .select('*')
@@ -246,8 +370,10 @@ export const resolvers = {
       }
     },
 
-    device: async (_: any, { id }: { id: string }) => {
+    device: async (_: any, { id }: { id: string }, context: any) => {
       try {
+        const user = getAuthUser(context);
+
         const { data, error } = await supabaseAdmin
           .from('child_devices')
           .select('*')
@@ -256,6 +382,16 @@ export const resolvers = {
 
         if (error || !data) {
           throw new Error('Device not found');
+        }
+
+        // Acceso: padre del dispositivo, miembro/owner de su organización, o admin.
+        const isParent = data.parent_user_id === user.id;
+        const orgId = data.organization_id as string | undefined;
+        if (!isParent && !isAdminUser(user)) {
+          if (!orgId) {
+            throw new Error('Forbidden: no access to this device');
+          }
+          await assertOrgAccess(user, orgId);
         }
 
         return {
@@ -273,8 +409,14 @@ export const resolvers = {
   },
 
   Mutation: {
-    invalidateOrganizationCache: async (_: any, { organizationId }: { organizationId: string }) => {
+    invalidateOrganizationCache: async (
+      _: any,
+      { organizationId }: { organizationId: string },
+      context: any
+    ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         await invalidateOrgCache(organizationId);
         return true;
       } catch (error) {
@@ -285,9 +427,12 @@ export const resolvers = {
 
     invalidateUserCache: async (
       _: any,
-      { organizationId, userId }: { organizationId: string; userId: string }
+      { organizationId, userId }: { organizationId: string; userId: string },
+      context: any
     ) => {
       try {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         await invalidateUserCacheService(organizationId, userId);
         return true;
       } catch (error) {
@@ -308,21 +453,27 @@ export const resolvers = {
        * The iterator cleans up (removes EventEmitter listener) when the client
        * disconnects or the subscription is cancelled.
        */
-      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+      subscribe: async (_: any, { organizationId }: { organizationId: string }, context: any) => {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         return getAsyncIterator(Topics.realTimeMetrics(organizationId));
       },
       resolve: (payload: any) => payload,
     },
 
     deviceStatusChange: {
-      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+      subscribe: async (_: any, { organizationId }: { organizationId: string }, context: any) => {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         return getAsyncIterator(Topics.deviceStatus(organizationId));
       },
       resolve: (payload: any) => payload,
     },
 
     screenTimeUpdate: {
-      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+      subscribe: async (_: any, { organizationId }: { organizationId: string }, context: any) => {
+        const user = getAuthUser(context);
+        await assertOrgAccess(user, organizationId);
         return getAsyncIterator(Topics.screenTime(organizationId));
       },
       resolve: (payload: any) => payload,

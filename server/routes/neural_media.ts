@@ -16,6 +16,7 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { extractJWT, authenticateUser } from '../middleware/auth.js';
 import {
   CircuitBreakerOpenError,
   RustSidecarBridge,
@@ -300,98 +301,123 @@ const handleError = (res: Response, error: unknown, endpoint: string): Response 
 // ============================================================================
 
 // POST /api/v1/media/generate-image
-router.post('/generate-image', async (req: Request, res: Response) => {
-  try {
-    const body = ImageGenerationSchema.parse(req.body);
+router.post(
+  '/generate-image',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = ImageGenerationSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/generate-image', body, 30000);
+      const data = await rustBridge.proxyRequest(
+        'POST',
+        '/api/v1/media/generate-image',
+        body,
+        30000
+      );
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'generate-image');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'generate-image');
+    }
   }
-});
+);
 
 // POST /api/v1/media/generate-video
-router.post('/generate-video', async (req: Request, res: Response) => {
-  try {
-    const body = VideoGenerationSchema.parse(req.body);
+router.post(
+  '/generate-video',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = VideoGenerationSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/media/generate-video',
-      body,
-      120000
-    );
+      const data = await rustBridge.proxyRequest(
+        'POST',
+        '/api/v1/media/generate-video',
+        body,
+        120000
+      );
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'generate-video');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'generate-video');
+    }
   }
-});
+);
 
 // POST /api/v1/media/batch-generate
-router.post('/batch-generate', async (req: Request, res: Response) => {
-  try {
-    const body = BatchGenerationSchema.parse(req.body);
+router.post(
+  '/batch-generate',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = BatchGenerationSchema.parse(req.body);
 
-    // El sidecar espera un array plano de ImageGenerationRequest.
-    // Generamos `count` requests con el mismo prompt base.
-    const requests = Array.from({ length: body.count }, () => ({
-      prompt: body.prompt,
-      provider: body.provider ?? 'sovereign',
-      size: body.size ?? '512x512',
-      style: body.style,
-    }));
+      // El sidecar espera un array plano de ImageGenerationRequest.
+      // Generamos `count` requests con el mismo prompt base.
+      const requests = Array.from({ length: body.count }, () => ({
+        prompt: body.prompt,
+        provider: body.provider ?? 'sovereign',
+        size: body.size ?? '512x512',
+        style: body.style,
+      }));
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/media/batch-generate',
-      requests,
-      120000
-    );
+      const data = await rustBridge.proxyRequest(
+        'POST',
+        '/api/v1/media/batch-generate',
+        requests,
+        120000
+      );
 
-    // Normalizamos la respuesta: el sidecar devuelve un array de
-    // ImageGenerationResponse; el frontend espera un resumen agregado.
-    const items = Array.isArray(data) ? data : [];
-    const successful = items.filter((r: any) => r?.status === 'completed').length;
-    res.json({
-      success: true,
-      total: items.length,
-      successful,
-      failed: items.length - successful,
-      results: items,
-    });
-  } catch (error: any) {
-    handleError(res, error, 'batch-generate');
+      // Normalizamos la respuesta: el sidecar devuelve un array de
+      // ImageGenerationResponse; el frontend espera un resumen agregado.
+      const items = Array.isArray(data) ? data : [];
+      const successful = items.filter((r: any) => r?.status === 'completed').length;
+      res.json({
+        success: true,
+        total: items.length,
+        successful,
+        failed: items.length - successful,
+        results: items,
+      });
+    } catch (error: any) {
+      handleError(res, error, 'batch-generate');
+    }
   }
-});
+);
 
 // POST /api/v1/media/quality-check
-router.post('/quality-check', async (req: Request, res: Response) => {
-  try {
-    const body = QualityCheckSchema.parse(req.body);
+router.post(
+  '/quality-check',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = QualityCheckSchema.parse(req.body);
 
-    // El sidecar espera ImageGenerationRequest {prompt, provider?, size?, style?}.
-    const upstream = {
-      prompt: body.prompt ?? 'quality-check',
-      provider: body.provider ?? 'sovereign',
-      size: body.size ?? '512x512',
-      style: body.style,
-    };
+      // El sidecar espera ImageGenerationRequest {prompt, provider?, size?, style?}.
+      const upstream = {
+        prompt: body.prompt ?? 'quality-check',
+        provider: body.provider ?? 'sovereign',
+        size: body.size ?? '512x512',
+        style: body.style,
+      };
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/media/quality-check',
-      upstream,
-      5000
-    );
+      const data = await rustBridge.proxyRequest(
+        'POST',
+        '/api/v1/media/quality-check',
+        upstream,
+        5000
+      );
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'quality-check');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'quality-check');
+    }
   }
-});
+);
 
 // GET /api/v1/media/cache-status
 router.get('/cache-status', async (req: Request, res: Response) => {
@@ -410,17 +436,22 @@ router.get('/cache-status', async (req: Request, res: Response) => {
 });
 
 // POST /api/v1/media/clear-cache
-router.post('/clear-cache', async (req: Request, res: Response) => {
-  try {
-    const body = ClearCacheSchema.parse(req.body);
+router.post(
+  '/clear-cache',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = ClearCacheSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/clear-cache', body, 10000);
+      const data = await rustBridge.proxyRequest('POST', '/api/v1/media/clear-cache', body, 10000);
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'clear-cache');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'clear-cache');
+    }
   }
-});
+);
 
 // GET /api/v1/media/templates
 router.get('/templates', async (req: Request, res: Response) => {
@@ -434,21 +465,26 @@ router.get('/templates', async (req: Request, res: Response) => {
 });
 
 // POST /api/v1/media/export-multi-platform
-router.post('/export-multi-platform', async (req: Request, res: Response) => {
-  try {
-    const body = MultiPlatformExportSchema.parse(req.body);
+router.post(
+  '/export-multi-platform',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = MultiPlatformExportSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/media/export-multi-platform',
-      body,
-      60000 // 60 seconds timeout for export
-    );
+      const data = await rustBridge.proxyRequest(
+        'POST',
+        '/api/v1/media/export-multi-platform',
+        body,
+        60000 // 60 seconds timeout for export
+      );
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'export-multi-platform');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'export-multi-platform');
+    }
   }
-});
+);
 
 export default router;

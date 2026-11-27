@@ -175,6 +175,28 @@ Lee `.harness/strategy/portfolio.json` y cruza:
 | `.agents/training`, `event_stream`, `missions`, `duo_traces` | comunidad de la red                                                 |
 | `.harness/strategy/portfolio.json`                           | norte estratégico                                                   |
 
+## Features v3 (implementadas 2026-11-27, iteración 2)
+
+- **Scheduler (`scheduler.ts`)** — sweep programado: tick cada
+  `BYEBUT_COMPASS_SWEEP_INTERVAL_MIN` min (default 15;
+  `BYEBUT_COMPASS_SCHEDULER=off` desactiva). Orden por tick:
+  **Escuadra → Compass** — `collectSquare()` lee el state de disco,
+  así el Compass ve el squareness fresco. Enganchado post-listen en
+  `server/index.ts` (no depende de `backgroundJobsEnabled`). El
+  scheduler no cambia el modo de autonomía — solo la cadencia.
+- **Gaps de wiring enriquecidos** — `collectWiring()` devuelve
+  `detail` con secciones del reporte completo (rust_orphans por
+  sidecar, proxy_never_proxied, env_missing names, uncalled sample)
+  → `detectGaps` emite `wiring-rust-orphans`, `wiring-proxy-gaps`,
+  `wiring-env-missing` (area `repo`).
+- **Signal `square_trend`** — el Compass consume el `forecast` de la
+  Escuadra: squareness cayendo aparece como signal degraded en
+  `connect`, no solo la foto estática.
+- **Escuadra v2** — la Escuadra ganó forecast propio
+  (`square/forecast.ts`, `state.forecast`) y producers
+  (`square/producers.ts` + `POST /square/refresh` admin-only que
+  regenera reportes stale). Detalle en `docs/SQUARE.md`.
+
 ## Iteraciones futuras (roadmap del compás)
 
 1. **Predicción con :8087** — enchufar `meta_orchestrator`/`business_oracle`
@@ -185,7 +207,7 @@ Lee `.harness/strategy/portfolio.json` y cruza:
    engagement) desde Supabase/sidecars.
 3. **Autonomía act**: auto-aprobación de `safe_write` con guardrails
    (p.ej. máx N power_ensure/hora, ventana horaria).
-4. **Wiring-audit → compass gaps**: enriquecer `Gap[]` con secciones
-   proxy/orphans/env del reporte completo (hoy solo summary).
-5. **Sweep programado**: `setInterval` interno o cron — hoy es on-demand
-   (GET state hace sweep si >60s).
+4. ~~**Wiring-audit → compass gaps**~~ — hecho (v3): secciones
+   proxy/orphans/env del reporte completo.
+5. ~~**Sweep programado**~~ — hecho (v3): `scheduler.ts`, interval
+   `BYEBUT_COMPASS_SWEEP_INTERVAL_MIN` (default 15min).

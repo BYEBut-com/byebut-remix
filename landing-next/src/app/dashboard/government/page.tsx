@@ -4,6 +4,7 @@ import { Landmark } from 'lucide-react';
 import { OrgVerticalDashboard } from '@/components/dashboard/OrgVerticalDashboard';
 import { VerticalMetricsPanel } from '@/components/dashboard/OfficeMetricsPanel';
 import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 export default function GovernmentDashboard() {
   return (
@@ -27,6 +28,8 @@ export default function GovernmentDashboard() {
       <VerticalSpecificsPanel vertical="government" />
 
       <OrgVerticalDashboard verticalLabel="de gobierno" />
+
+      <DashboardAvatar vertical="government" />
     </div>
   );
 }

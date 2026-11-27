@@ -16,6 +16,14 @@
 import axios, { AxiosError } from 'axios';
 import { logger } from './logger.js';
 
+// El monolito rust-sidecar (:8080) exige `x-sidecar-key` en todas las rutas
+// no-health (mismo contrato que rust-sidecar-core y los sidecars micro).
+const SIDECAR_API_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+
+function sidecarHeaders(): Record<string, string> {
+  return SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {};
+}
+
 // ============================================================================
 // TYPE DEFINITIONS
 // ============================================================================
@@ -148,7 +156,7 @@ export class AutonomousBridge {
           dependencies: request.dependencies || [],
           metadata: request.metadata || {},
         },
-        { timeout: this.timeout }
+        { timeout: this.timeout, headers: sidecarHeaders() }
       );
 
       logger.info('[AutonomousBridge] Anticipation analysis complete', {
@@ -187,7 +195,7 @@ export class AutonomousBridge {
           content: request.content || '',
           error_context: request.error_context || '',
         },
-        { timeout: this.timeout }
+        { timeout: this.timeout, headers: sidecarHeaders() }
       );
 
       logger.info('[AutonomousBridge] Investigation complete', {
@@ -237,7 +245,7 @@ export class AutonomousBridge {
           acceptance_criteria: options.acceptance_criteria,
           context: options.context || {},
         },
-        { timeout: 120000 } // 2 minute timeout for full execution
+        { timeout: 120000, headers: sidecarHeaders() } // 2 minute timeout for full execution
       );
 
       logger.info('[AutonomousBridge] 7-step execution initiated', {
@@ -287,7 +295,7 @@ export class AutonomousBridge {
           app_name: request.app_name || '',
           user_id: request.user_id || '',
         },
-        { timeout: 30000 }
+        { timeout: 30000, headers: sidecarHeaders() }
       );
 
       return response.data;
@@ -313,7 +321,7 @@ export class AutonomousBridge {
     try {
       const response = await axios.get(
         `${this.sidecarUrl}/api/v1/autonomous/execution/${executionId}`,
-        { timeout: this.timeout }
+        { timeout: this.timeout, headers: sidecarHeaders() }
       );
 
       return response.data;
@@ -346,7 +354,7 @@ export class AutonomousBridge {
       }>(
         `${this.sidecarUrl}/api/v1/autonomous/auto-discover`,
         { target_path: targetPath },
-        { timeout: 60000 }
+        { timeout: 60000, headers: sidecarHeaders() }
       );
       return response.data;
     } catch (error) {
@@ -371,7 +379,7 @@ export class AutonomousBridge {
       const response = await axios.post<{ execution_id: string; status: string; message: string }>(
         `${this.sidecarUrl}/api/v1/autonomous/full-stack-create`,
         { ...request, prediction_context: null },
-        { timeout: this.timeout }
+        { timeout: this.timeout, headers: sidecarHeaders() }
       );
       return response.data;
     } catch (error) {
@@ -386,7 +394,7 @@ export class AutonomousBridge {
     try {
       const response = await axios.get<unknown>(
         `${this.sidecarUrl}/api/v1/autonomous/full-stack/${encodeURIComponent(executionId)}`,
-        { timeout: this.timeout }
+        { timeout: this.timeout, headers: sidecarHeaders() }
       );
       return response.data;
     } catch (error) {
@@ -410,6 +418,7 @@ export class AutonomousBridge {
     try {
       const response = await axios.get(`${this.sidecarUrl}/api/v1/autonomous/health`, {
         timeout: 5000,
+        headers: sidecarHeaders(),
       });
 
       return response.data;

@@ -521,6 +521,169 @@ const ConfiguraciónDeAtribuciónSchema = z
   .describe('Configuración de atribuciones manuales');
 
 /**
+ * Schema para supuestos de negocio (inputs cualitativos de metodologías VC)
+ *
+ * Reemplaza los valores hardcodeados del orchestrator: Berkus, Scorecard,
+ * escenarios de adquirentes y ARR de comparables. Sin esta sección el motor
+ * usa los defaults (perfil ByeBut seed-stage LatAm).
+ */
+const BerkusFactorSchema = z.enum([
+  'Idea sólida / reducción de riesgo de concepto',
+  'Prototipo funcional / reducción de riesgo tecnológico',
+  'Equipo de management de calidad',
+  'Relaciones estratégicas / canales de distribución',
+  'Lanzamiento / ventas reales',
+]);
+
+const BerkusEntradaSchema = z.object({
+  factor: BerkusFactorSchema,
+  valor: z.number().min(0).max(500_000),
+  justificación: z.string().default(''),
+});
+
+const ScorecardEntradaSchema = z.object({
+  factor: z.string().min(1),
+  puntaje: z.number().min(0).max(2),
+  justificación: z.string().default(''),
+  peso: z.number().min(0).max(1).optional(),
+});
+
+const AdquirenteSchema = z.object({
+  perfil: z.string().min(1),
+  tipoAdquirente: z.enum(['EdTech', 'ParentalControl', 'OEM', 'Telco', 'Other']),
+  primaEstrategica: z.number().min(0).max(5),
+  valorSinergia: z.number().min(0),
+  justificación: z.string().default(''),
+});
+
+const BusinessAssumptionsSchema = z
+  .object({
+    berkus: z.array(BerkusEntradaSchema).default([
+      {
+        factor: 'Idea sólida / reducción de riesgo de concepto',
+        valor: 400_000,
+        justificación: 'Mercado validado, app funcional',
+      },
+      {
+        factor: 'Prototipo funcional / reducción de riesgo tecnológico',
+        valor: 450_000,
+        justificación: 'Prototipo en producción real',
+      },
+      {
+        factor: 'Equipo de management de calidad',
+        valor: 300_000,
+        justificación: 'Equipo técnico fundador',
+      },
+      {
+        factor: 'Relaciones estratégicas / canales de distribución',
+        valor: 200_000,
+        justificación: 'Early partnerships',
+      },
+      {
+        factor: 'Lanzamiento / ventas reales',
+        valor: 150_000,
+        justificación: 'Pre-ventas en curso',
+      },
+    ]),
+    scorecard: z
+      .object({
+        lineasBase: z
+          .object({
+            latAm: z.number().positive().default(2_500_000),
+            us: z.number().positive().default(4_000_000),
+            eu: z.number().positive().default(3_000_000),
+          })
+          .default({ latAm: 2_500_000, us: 4_000_000, eu: 3_000_000 }),
+        entradas: z.array(ScorecardEntradaSchema).default([
+          { factor: 'Equipo y liderazgo', puntaje: 1.2, justificación: 'Fundador técnico' },
+          {
+            factor: 'Tamaño de mercado y timing',
+            puntaje: 1.4,
+            justificación: 'TAM $5B+',
+          },
+          {
+            factor: 'Tecnología y diferenciación',
+            puntaje: 1.3,
+            justificación: 'Stack moderno',
+          },
+          {
+            factor: 'Entorno competitivo',
+            puntaje: 1.0,
+            justificación: 'Mercado fragmentado',
+          },
+          { factor: 'Tracción y ventas', puntaje: 0.8, justificación: 'Etapa seed' },
+          {
+            factor: 'Necesidad de financiamiento',
+            puntaje: 1.1,
+            justificación: 'Ronda semilla',
+          },
+          {
+            factor: 'Otros factores',
+            puntaje: 1.0,
+            justificación: 'Sin datos adicionales',
+          },
+        ]),
+      })
+      .default({
+        lineasBase: { latAm: 2_500_000, us: 4_000_000, eu: 3_000_000 },
+        entradas: [
+          { factor: 'Equipo y liderazgo', puntaje: 1.2, justificación: 'Fundador técnico' },
+          { factor: 'Tamaño de mercado y timing', puntaje: 1.4, justificación: 'TAM $5B+' },
+          {
+            factor: 'Tecnología y diferenciación',
+            puntaje: 1.3,
+            justificación: 'Stack moderno',
+          },
+          {
+            factor: 'Entorno competitivo',
+            puntaje: 1.0,
+            justificación: 'Mercado fragmentado',
+          },
+          { factor: 'Tracción y ventas', puntaje: 0.8, justificación: 'Etapa seed' },
+          {
+            factor: 'Necesidad de financiamiento',
+            puntaje: 1.1,
+            justificación: 'Ronda semilla',
+          },
+          { factor: 'Otros factores', puntaje: 1.0, justificación: 'Sin datos adicionales' },
+        ],
+      }),
+    adquirentes: z.array(AdquirenteSchema).default([
+      {
+        perfil: 'EdTech Global',
+        tipoAdquirente: 'EdTech',
+        primaEstrategica: 0.5,
+        valorSinergia: 500_000,
+        justificación: 'Expansión LatAm',
+      },
+      {
+        perfil: 'Telco LatAm',
+        tipoAdquirente: 'Telco',
+        primaEstrategica: 0.3,
+        valorSinergia: 200_000,
+        justificación: 'Bundle familiar',
+      },
+      {
+        perfil: 'OEM Device',
+        tipoAdquirente: 'OEM',
+        primaEstrategica: 0.25,
+        valorSinergia: 150_000,
+        justificación: 'Pre-install deal',
+      },
+    ]),
+    comparables: z
+      .object({
+        /** ARR actual del proyecto en USD. Si se omite, usa datosDelMercado.líneasLatAmSeed.medio */
+        arr: z.number().min(0).optional(),
+        descuentoLatAm: z.number().min(0).max(1).default(0.3),
+      })
+      .default({ descuentoLatAm: 0.3 }),
+  })
+  .describe(
+    'Supuestos de negocio para metodologías VC (Berkus, Scorecard, adquirentes, comparables)'
+  );
+
+/**
  * Schema principal de ConfigDEValoración
  * Agregado completo de todos los parámetros
  *
@@ -653,6 +816,86 @@ export const ConfigDEValoraciónSchema = z
     attributions: ConfiguraciónDeAtribuciónSchema.optional().describe(
       'Configuración de atribuciones manuales (Tarea 4.4)'
     ),
+
+    businessAssumptions: BusinessAssumptionsSchema.optional()
+      .default({
+        berkus: [
+          {
+            factor: 'Idea sólida / reducción de riesgo de concepto',
+            valor: 400_000,
+            justificación: 'Mercado validado, app funcional',
+          },
+          {
+            factor: 'Prototipo funcional / reducción de riesgo tecnológico',
+            valor: 450_000,
+            justificación: 'Prototipo en producción real',
+          },
+          {
+            factor: 'Equipo de management de calidad',
+            valor: 300_000,
+            justificación: 'Equipo técnico fundador',
+          },
+          {
+            factor: 'Relaciones estratégicas / canales de distribución',
+            valor: 200_000,
+            justificación: 'Early partnerships',
+          },
+          {
+            factor: 'Lanzamiento / ventas reales',
+            valor: 150_000,
+            justificación: 'Pre-ventas en curso',
+          },
+        ],
+        scorecard: {
+          lineasBase: { latAm: 2_500_000, us: 4_000_000, eu: 3_000_000 },
+          entradas: [
+            { factor: 'Equipo y liderazgo', puntaje: 1.2, justificación: 'Fundador técnico' },
+            { factor: 'Tamaño de mercado y timing', puntaje: 1.4, justificación: 'TAM $5B+' },
+            {
+              factor: 'Tecnología y diferenciación',
+              puntaje: 1.3,
+              justificación: 'Stack moderno',
+            },
+            {
+              factor: 'Entorno competitivo',
+              puntaje: 1.0,
+              justificación: 'Mercado fragmentado',
+            },
+            { factor: 'Tracción y ventas', puntaje: 0.8, justificación: 'Etapa seed' },
+            {
+              factor: 'Necesidad de financiamiento',
+              puntaje: 1.1,
+              justificación: 'Ronda semilla',
+            },
+            { factor: 'Otros factores', puntaje: 1.0, justificación: 'Sin datos adicionales' },
+          ],
+        },
+        adquirentes: [
+          {
+            perfil: 'EdTech Global',
+            tipoAdquirente: 'EdTech',
+            primaEstrategica: 0.5,
+            valorSinergia: 500_000,
+            justificación: 'Expansión LatAm',
+          },
+          {
+            perfil: 'Telco LatAm',
+            tipoAdquirente: 'Telco',
+            primaEstrategica: 0.3,
+            valorSinergia: 200_000,
+            justificación: 'Bundle familiar',
+          },
+          {
+            perfil: 'OEM Device',
+            tipoAdquirente: 'OEM',
+            primaEstrategica: 0.25,
+            valorSinergia: 150_000,
+            justificación: 'Pre-install deal',
+          },
+        ],
+        comparables: { descuentoLatAm: 0.3 },
+      })
+      .describe('Supuestos de negocio para metodologías VC'),
   })
   .strict()
   .describe('Configuración completa del sistema de valoración');
@@ -774,6 +1017,7 @@ export function obtenerConfigPredeterminada(): ConfigDEValoración {
       múltiplosDeSaaS: { bajo: 1, medio: 5, alto: 15 },
       descuentoLatAm: { bajo: 0.2, medio: 0.3, alto: 0.4 },
     },
+    businessAssumptions: BusinessAssumptionsSchema.parse({}),
   };
 }
 

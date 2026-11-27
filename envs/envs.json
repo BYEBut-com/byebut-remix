@@ -2448,6 +2448,27 @@
       "targets": ["local-root", "railway-backend"],
       "consumers": ["server"],
       "description": "Upstream del proxy /rust-ws/* → ws-server Rust (default http://127.0.0.1:8085, prod http://rust-ws:8085). Declarada 2026-11-24."
+    },
+    {
+      "key": "RUST_WS_PORT",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "Puerto del ws-server Rust cuando no hay RUST_WS_UPSTREAM_URL (default 8085). OJO: NO confundir con WS_PORT, que es del WS embebido de Express (legacy 8082). Declarada 2026-11-27 (fix compass probe)."
+    },
+    {
+      "key": "BYEBUT_COMPASS_SWEEP_INTERVAL_MIN",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "Minutos entre sweeps programados Compass+Escuadra (default 15). 0 u off desactiva el scheduler."
+    },
+    {
+      "key": "BYEBUT_COMPASS_SCHEDULER",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "off = no arrancar el scheduler de sweeps (server/services/compass/scheduler.ts). Declarada 2026-11-27."
     }
   ]
 }

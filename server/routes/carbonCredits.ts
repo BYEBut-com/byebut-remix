@@ -18,6 +18,8 @@ import {
   generateESGReport,
   type CarbonRegistry,
 } from '../services/carbonCredits.js';
+import { assertOrgAccess } from '../services/carbonOrgReport.js';
+import { resolveProviderApiKeys } from '../services/carbonProviderCredentials.js';
 
 const router = express.Router();
 
@@ -31,7 +33,7 @@ router.get(
   '/credits/search',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { registries, projectType, vintage, minQuantity, maxPrice } = req.query;
+    const { registries, projectType, vintage, minQuantity, maxPrice, organizationId } = req.query;
 
     const validRegistries: CarbonRegistry[] = [
       'verra',
@@ -58,12 +60,25 @@ router.get(
       }
     }
 
+    // Si el caller es member de una org, sus credenciales de registry
+    // (carbon_provider_credentials) tienen prioridad sobre las env vars.
+    // Sin organizationId → comportamiento previo (solo env vars).
+    let apiKeys: Record<string, string> | undefined;
+    if (typeof organizationId === 'string' && organizationId) {
+      const org = await assertOrgAccess(organizationId, req.user!.id);
+      if (org) {
+        const resolved = await resolveProviderApiKeys(organizationId);
+        if (Object.keys(resolved).length > 0) apiKeys = resolved as Record<string, string>;
+      }
+    }
+
     const credits = await searchAvailableCredits({
       registries: requestedRegistries,
       projectType: projectType as string | undefined,
       vintage: vintage ? parseInt(vintage as string) : undefined,
       minQuantity: minQuantity ? parseInt(minQuantity as string) : undefined,
       maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
+      apiKeys,
     });
 
     res.json({

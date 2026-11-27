@@ -24,6 +24,7 @@ import {
   Film,
   Brain,
   Activity,
+  Calculator,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -53,6 +54,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Film: (p: LucideProps) => <Film {...p} />,
   Brain: (p: LucideProps) => <Brain {...p} />,
   Activity: (p: LucideProps) => <Activity {...p} />,
+  Calculator: (p: LucideProps) => <Calculator {...p} />,
 };
 
 /**
@@ -88,6 +90,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'header.settings': 'Configuración',
       'navigation.esg': 'Panel ESG',
       'navigation.predictions': 'Predicciones',
+      'navigation.valuation': 'Valuación',
       'navigation.monitoring': 'Monitoreo',
     };
     return map[key] ?? key;
@@ -293,21 +296,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </NavItem>
                 );
               })}
-
-              {/* Organization link (multi-tenant only) */}
-              {process.env.NEXT_PUBLIC_ENABLE_MULTI_TENANT === 'true' && (
-                <NavItem
-                  href="/dashboard/org-admin"
-                  icon={<Building2 className="h-5 w-5" />}
-                  isActive={
-                    pathname === '/dashboard/org-admin' ||
-                    pathname.startsWith('/dashboard/org-admin/')
-                  }
-                  onClick={() => setIsMobileOpen(false)}
-                >
-                  Organización
-                </NavItem>
-              )}
             </nav>
           </div>
         </>
@@ -331,20 +319,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </NavItem>
               );
             })}
-
-            {/* Organization link (multi-tenant only) */}
-            {process.env.NEXT_PUBLIC_ENABLE_MULTI_TENANT === 'true' && (
-              <NavItem
-                href="/dashboard/org-admin"
-                icon={<Building2 className="h-5 w-5" />}
-                isActive={
-                  pathname === '/dashboard/org-admin' ||
-                  pathname.startsWith('/dashboard/org-admin/')
-                }
-              >
-                Organización
-              </NavItem>
-            )}
           </nav>
         </aside>
 
@@ -420,6 +394,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
     wallet: 'Wallet',
     zkp: 'ZKP',
     predictions: 'Predicciones',
+    valuation: 'Valuación',
     monitoring: 'Monitoreo',
     billing: 'Suscripción',
     kyc: 'KYC',

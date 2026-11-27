@@ -3,7 +3,12 @@
  *
  * Frases en español rioplatense (es-UY), tono cercano y con la voz de marca.
  * Todo hardcodeado: cero dependencia de red, fallback instantáneo siempre.
+ * `pickPhrase`/`pickIdlePhrase` aceptan el personaje activo y anteponen
+ * sus frases propias (avatarPersona.ts) a las genéricas.
  */
+
+import type { AvatarCharacterId } from './avatarRig';
+import { personaPhrasesFor } from './avatarPersona';
 
 export type Emote = 'idle' | 'happy' | 'wave' | 'thinking' | 'excited' | 'sad' | 'surprised';
 
@@ -107,12 +112,15 @@ export function randomItem<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-export function pickPhrase(emote: Emote): string | null {
+export function pickPhrase(emote: Emote, character?: AvatarCharacterId | null): string | null {
   const def = EMOTES[emote];
-  if (!def.phrases.length || Math.random() > def.phraseChance) return null;
-  return randomItem(def.phrases);
+  const own = personaPhrasesFor(character, emote);
+  const pool = own.length ? [...own, ...def.phrases] : def.phrases;
+  if (!pool.length || Math.random() > def.phraseChance) return null;
+  return randomItem(pool);
 }
 
-export function pickIdlePhrase(): string {
-  return randomItem(IDLE_PHRASES);
+export function pickIdlePhrase(character?: AvatarCharacterId | null): string {
+  const own = personaPhrasesFor(character, 'idle');
+  return randomItem(own.length ? own : IDLE_PHRASES);
 }

@@ -451,6 +451,7 @@ async fn main() -> std::io::Result<()> {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
             .configure(rust_prediction_sidecar::api::configure_factcheck)
+            .configure(rust_prediction_sidecar::api::configure_business_oracle)
             // Billing legacy DESMONTADO: la fuente de verdad del dinero es
             // Express (:3002) — preapproval MP + webhook firmado →
             // provisionFactCheckKey → admin/keys + billing-events aquí.

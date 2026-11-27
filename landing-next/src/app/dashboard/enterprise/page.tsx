@@ -8,6 +8,7 @@ import EnterpriseDashboardPanel from '@/components/dashboard/dashboard/Enterpris
 import ESGDashboardPanel from '@/components/dashboard/dashboard/ESGDashboard';
 import DataAnalyticsDashboardPanel from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 import OrganizationSynchronyPanel from '@/components/dashboard/dashboard/OrganizationSynchronyPanel';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 interface Organization {
   id: string;
@@ -156,6 +157,8 @@ export default function EnterpriseDashboard() {
           </div>
         </div>
       )}
+
+      <DashboardAvatar vertical="enterprise" />
     </div>
   );
 }

@@ -12,12 +12,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
-import {
-  supabase,
-  getCurrentUser,
-  getCurrentSession,
-  onAuthStateChange,
-} from '@/lib/supabase-client';
+import { supabase, getCurrentUser, getCurrentSession, onAuthStateChange } from '@/lib/supabase';
 import { useAuthStore } from './auth-store';
 
 async function syncSessionCookie(session: Session): Promise<void> {
@@ -123,6 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const signIn = async (email: string, password: string) => {
     try {
       setError(null);
+      if (!supabase) throw new Error('Supabase no está configurado');
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -142,6 +138,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const signUp = async (email: string, password: string) => {
     try {
       setError(null);
+      if (!supabase) throw new Error('Supabase no está configurado');
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -182,6 +179,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const resetPassword = async (email: string) => {
     try {
       setError(null);
+      if (!supabase) throw new Error('Supabase no está configurado');
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/auth/reset-password`,
       });
@@ -197,6 +195,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const updatePassword = async (newPassword: string) => {
     try {
       setError(null);
+      if (!supabase) throw new Error('Supabase no está configurado');
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });
@@ -212,6 +211,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const updateProfile = async (data: Record<string, any>) => {
     try {
       setError(null);
+      if (!supabase) throw new Error('Supabase no está configurado');
       const { data: userData, error } = await supabase.auth.updateUser(data);
 
       if (error) throw error;

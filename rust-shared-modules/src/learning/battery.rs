@@ -12,8 +12,9 @@
 //!   `metadata.dedup_key` dentro del archivo destino.
 
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, OpenOptions};
+use std::hash::{Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
@@ -213,43 +214,221 @@ impl BatteryRecorder {
         }
         Ok(())
     }
+}
 
-    /// ¿Ya existe un registro equivalente en el archivo destino?
-    /// Compara `input.query` (o `prompt` legacy) normalizada y
-    /// `metadata.dedup_key` si la entrada la trae. El dedup es por repo:
-    /// la misma query en otro repo NO es duplicado (son learnings
-    /// distintos); records sin `repo` cuentan como `DEFAULT_REPO`.
-    fn is_duplicate(path: &Path, entry: &BatteryEntry, repo: &str) -> bool {
-        let Ok(content) = fs::read_to_string(path) else {
-            return false;
-        };
-        let q = entry.query.trim().to_lowercase();
-        let dk = entry.dedup_key.as_deref().map(|s| s.trim().to_string());
-        content.lines().any(|line| {
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
-                return false;
-            };
-            if record_repo(&v) != repo {
-                return false;
-            }
-            if let Some(dk) = &dk {
-                let existing = v
-                    .pointer("/metadata/dedup_key")
-                    .and_then(|x| x.as_str())
-                    .map(|s| s == dk);
-                if existing == Some(true) {
-                    return true;
-                }
-            }
-            let existing_q = v
-                .pointer("/input/query")
-                .or_else(|| v.get("prompt"))
-                .and_then(|x| x.as_str())
-                .map(|s| s.trim().to_lowercase());
-            existing_q.as_deref() == Some(q.as_str())
-        })
+// ─── Dedup index ─────────────────────────────────────────────────────────────
+//
+// `record()` se llama por cada ejemplo del flywheel y el archivo destino
+// puede pesar >100MB: la versión anterior releía el JSONL completo hasta
+// 3 veces por append (dedup + count_lines). El índice es un HashSet de
+// hashes u64 en memoria, keyed por path, que se reconstruye SOLO cuando
+// el stat del archivo cambia (el dataset es append-only: size+mtime
+// bastan). Es proceso-global porque varios productores hacen
+// `BatteryRecorder::new()` por llamada — un índice por instancia no
+// compartiría nada entre records. Multi-proceso: cada sidecar mantiene
+// el suyo y rebuilda una vez al boot y tras detectar writes ajenos (un
+// scan por lote de appends externos, no por append propio). El formato
+// JSONL NO cambia: esto es solo una vista de lectura del dedup.
+
+/// Hash determinista de una clave de dedup (repo + tipo + valor).
+/// Colisión u64 sobre ~1M de claves: ~1e-8 — un falso positivo solo
+/// saltearía un record duplicado-like, nunca corrompe el dataset.
+fn dedup_hash(repo: &str, tag: u8, value: &str) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    repo.hash(&mut h);
+    tag.hash(&mut h);
+    value.hash(&mut h);
+    h.finish()
+}
+
+/// Índice de dedup de UN archivo JSONL destino.
+struct DedupIndex {
+    /// Size+mtime que el índice refleja. `size: None` = archivo ausente
+    /// (o metadata inaccesible — fail-open igual que el read_to_string
+    /// original, que devolvía "no duplicado" ante error de lectura).
+    size: Option<u64>,
+    mtime: Option<std::time::SystemTime>,
+    /// Total de bytes `\n` observados — equivalente a `count_lines`.
+    line_count: usize,
+    /// Hashes de las claves de dedup (repo-scoped, ver `dedup_hash`).
+    keys: HashSet<u64>,
+}
+
+impl DedupIndex {
+    /// Índice vacío para archivo ausente.
+    fn empty() -> Self {
+        Self {
+            size: None,
+            mtime: None,
+            line_count: 0,
+            keys: HashSet::new(),
+        }
     }
 
+    /// ¿El stat actual del archivo coincide con lo que el índice refleja?
+    fn fresh(&self, path: &Path) -> bool {
+        match fs::metadata(path) {
+            Ok(m) => {
+                Some(m.len()) == self.size && m.modified().ok() == self.mtime
+            }
+            // Archivo inaccesible: fresco solo si el índice también lo
+            // cree ausente (mismo fail-open que el read original).
+            Err(_) => self.size.is_none(),
+        }
+    }
+
+    /// Scan completo O(n) — solo corre al boot del proceso o cuando otro
+    /// writer movió size/mtime desde el último check.
+    fn build(path: &Path) -> Self {
+        let Ok(meta) = fs::metadata(path) else {
+            return Self::empty();
+        };
+        let size = Some(meta.len());
+        let mtime = meta.modified().ok();
+        let Ok(bytes) = fs::read(path) else {
+            // Metadata OK pero lectura falla: fail-open con dedup vacío
+            // (equivale al `read_to_string` fallido → is_duplicate=false).
+            return Self {
+                size,
+                mtime,
+                line_count: 0,
+                keys: HashSet::new(),
+            };
+        };
+        let line_count = bytes.iter().filter(|b| **b == b'\n').count();
+        let mut keys = HashSet::new();
+        // UTF-8 inválido → mismo fail-open que read_to_string original.
+        if let Ok(content) = std::str::from_utf8(&bytes) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                    continue;
+                };
+                Self::index_record(&v, &mut keys);
+            }
+        }
+        Self {
+            size,
+            mtime,
+            line_count,
+            keys,
+        }
+    }
+
+    /// Extrae las claves de dedup de un record JSONL ya parseado —
+    /// misma semántica que `line_is_duplicate`: repo vía `record_repo`,
+    /// query de `input.query` (o `prompt` legacy) normalizada
+    /// (trim+lowercase), y `metadata.dedup_key` verbatim.
+    fn index_record(v: &serde_json::Value, keys: &mut HashSet<u64>) {
+        let repo = record_repo(v);
+        if let Some(q) = v
+            .pointer("/input/query")
+            .or_else(|| v.get("prompt"))
+            .and_then(|x| x.as_str())
+        {
+            let q = q.trim().to_lowercase();
+            if !q.is_empty() {
+                keys.insert(dedup_hash(&repo, b'q', &q));
+            }
+        }
+        if let Some(dk) = v
+            .pointer("/metadata/dedup_key")
+            .and_then(|x| x.as_str())
+        {
+            keys.insert(dedup_hash(&repo, b'k', dk));
+        }
+    }
+
+    /// Claves que aportaría `entry` al índice (para update incremental
+    /// tras nuestro propio append, sin re-scan).
+    fn entry_keys(entry: &BatteryEntry, repo: &str) -> (u64, Option<u64>) {
+        let q = entry.query.trim().to_lowercase();
+        let q_hash = dedup_hash(repo, b'q', &q);
+        // El record escrito estampa `dedup_key` verbatim (sin trim) en
+        // metadata — el índice guarda el valor crudo igual que `build`.
+        let dk_hash = entry
+            .dedup_key
+            .as_deref()
+            .map(|dk| dedup_hash(repo, b'k', dk));
+        (q_hash, dk_hash)
+    }
+
+    /// Lookup O(1): replica `line_is_duplicate` — mismo repo Y
+    /// (dedup_key igual O query igual). La query siempre cuenta; el
+    /// dedup_key solo si la entrada lo trae (trimmed, como el original).
+    fn contains(&self, entry: &BatteryEntry, repo: &str) -> bool {
+        let (q_hash, _) = Self::entry_keys(entry, repo);
+        if self.keys.contains(&q_hash) {
+            return true;
+        }
+        if let Some(dk) = entry.dedup_key.as_deref().map(|s| s.trim()) {
+            if self
+                .keys
+                .contains(&dedup_hash(repo, b'k', dk))
+            {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// Índices por path absoluto — compartido por todos los `BatteryRecorder`
+/// del proceso (los productores recrean el recorder por llamada).
+static DEDUP_INDEXES: std::sync::OnceLock<
+    std::sync::Mutex<HashMap<PathBuf, DedupIndex>>,
+> = std::sync::OnceLock::new();
+
+fn dedup_indexes() -> &'static std::sync::Mutex<HashMap<PathBuf, DedupIndex>> {
+    DEDUP_INDEXES.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+/// Devuelve (es_duplicado, líneas_totales) leyendo el índice global.
+/// Un solo `stat` por record; el scan O(n) solo ocurre si el archivo
+/// cambió desde la última observación (writes de OTROS procesos).
+fn dedup_check(path: &Path, entry: &BatteryEntry, repo: &str) -> (bool, usize) {
+    let indexes = dedup_indexes();
+    let mut map = indexes.lock().unwrap_or_else(|e| e.into_inner());
+    let idx = map
+        .entry(path.to_path_buf())
+        .or_insert_with(DedupIndex::empty);
+    if !idx.fresh(path) {
+        *idx = DedupIndex::build(path);
+    }
+    (idx.contains(entry, repo), idx.line_count)
+}
+
+/// Tras un append propio: update incremental si nadie más escribió
+/// (size == size_previo + len(line)); si otro proceso intercaló appends,
+/// rebuild una vez para no perder sus claves.
+fn dedup_note_appended(path: &Path, entry: &BatteryEntry, repo: &str, appended_len: u64) {
+    let indexes = dedup_indexes();
+    let mut map = indexes.lock().unwrap_or_else(|e| e.into_inner());
+    let idx = map
+        .entry(path.to_path_buf())
+        .or_insert_with(DedupIndex::empty);
+    let expected = idx.size.unwrap_or(0).saturating_add(appended_len);
+    let meta = fs::metadata(path).ok();
+    let disk = meta.as_ref().map(|m| m.len());
+    if disk == Some(expected) {
+        idx.size = disk;
+        idx.mtime = meta.and_then(|m| m.modified().ok());
+        idx.line_count += 1;
+        let (q_hash, dk_hash) = DedupIndex::entry_keys(entry, repo);
+        idx.keys.insert(q_hash);
+        if let Some(dk) = dk_hash {
+            idx.keys.insert(dk);
+        }
+    } else {
+        // Writes ajenos detectados → reconstruir con TODO el contenido.
+        *idx = DedupIndex::build(path);
+    }
+}
+
+impl BatteryRecorder {
     /// Repo que se estampará en el record: `entry.repo` sanitizado o
     /// `repo_tag()` (BYEBUT_REPO → default `byebut-remix`).
     fn entry_repo(entry: &BatteryEntry) -> String {
@@ -270,10 +449,8 @@ impl BatteryRecorder {
         }
 
         let repo = Self::entry_repo(entry);
-        if Self::is_duplicate(&path, entry, &repo) {
-            let file_records = fs::read_to_string(&path)
-                .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
-                .unwrap_or(0);
+        let (is_dup, file_records) = dedup_check(&path, entry, &repo);
+        if is_dup {
             return Ok(RecordOutcome {
                 task_id: String::new(),
                 file: path.display().to_string(),
@@ -337,9 +514,10 @@ impl BatteryRecorder {
         file.write_all(line.as_bytes())
             .map_err(|e| format!("write {}: {}", path.display(), e))?;
 
-        let file_records = fs::read_to_string(&path)
-            .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
-            .unwrap_or(1);
+        // Update incremental del índice de dedup (O(1) si nadie más
+        // escribió; rebuild solo si hubo appends concurrentes ajenos).
+        dedup_note_appended(&path, entry, &repo, line.len() as u64);
+        let file_records = dedup_check(&path, entry, &repo).1;
 
         Ok(RecordOutcome {
             task_id,

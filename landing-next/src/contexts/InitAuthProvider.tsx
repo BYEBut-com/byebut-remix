@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAuthStore } from './auth-store';
-import { supabase } from '@/lib/supabase-client';
+import { supabase } from '@/lib/supabase';
 
 /**
  * InitAuthProvider
@@ -19,6 +19,7 @@ export function InitAuthProvider({ children }: { children: React.ReactNode }) {
 
       try {
         window.localStorage.removeItem('byebut-auth');
+        if (!supabase) throw new Error('Supabase no está configurado');
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
 

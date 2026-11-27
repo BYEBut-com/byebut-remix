@@ -7,6 +7,7 @@
 
 import { Request, Response } from 'express';
 import { resolvers } from './resolvers.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 export async function graphqlHandler(req: Request, res: Response) {
   try {
@@ -70,18 +71,31 @@ async function executeGraphQL(
       throw new Error(`No resolver found for ${operationType}.${fieldName}`);
     }
 
-    // Extract user from auth header if present
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    let user = null;
+    // Auth: preferir req.user ya verificado por el middleware del mount
+    // (requireAuthDevBypass → extractJWT acepta Bearer y cookie byebut_session).
+    // Fallback: verificar el Bearer token directamente (por si el handler se
+    // monta sin middleware en otro contexto).
+    const authReq = req as AuthenticatedRequest;
+    let user: any = authReq.user ?? null;
 
-    if (token) {
-      try {
-        const { supabaseAdmin } = await import('../services/supabaseClient.js');
-        const { data } = await supabaseAdmin.auth.getUser(token);
-        user = data.user;
-      } catch (error) {
-        console.warn('[GraphQL] Failed to authenticate user:', error);
+    if (!user) {
+      const token = req.headers.authorization?.replace('Bearer ', '');
+      if (token) {
+        try {
+          const { supabaseAdmin } = await import('../services/supabaseClient.js');
+          const { data } = await supabaseAdmin.auth.getUser(token);
+          user = data.user;
+        } catch (error) {
+          console.warn('[GraphQL] Failed to authenticate user:', error);
+        }
       }
+    }
+
+    if (!user) {
+      return {
+        data: null,
+        errors: [{ message: 'Not authenticated' }],
+      };
     }
 
     // Execute the resolver

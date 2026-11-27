@@ -84,7 +84,7 @@ if (-not (Test-Http200 'http://localhost:11434/api/tags')) {
 # ── 4. Sidecars Rust ─────────────────────────────────────────────────────────
 # Cada entrada: nombre del binario en target/debug + puerto health + env extra.
 $sidecars = @(
-  @{ Bin = 'byebut-sidecar';            Dir = 'rust-sidecar';            Port = 8080; Env = @{ RUST_SIDECAR_PORT = '8080' } },
+  @{ Bin = 'byebut-sidecar';            Dir = 'rust-sidecar';            Port = 8080; Env = @{ HOST = '127.0.0.1'; NODE_ENV = 'development'; RAILWAY_ENVIRONMENT = ''; RUST_SIDECAR_PORT = '8080' } },
   @{ Bin = 'rust-media-sidecar';        Dir = 'rust-media-sidecar';      Port = 8083 },
   @{ Bin = 'rust-autonomous-sidecar';   Dir = 'rust-autonomous-sidecar'; Port = 8084 },
   @{ Bin = 'rust-prediction-sidecar';   Dir = 'rust-prediction-sidecar'; Port = 8087 },

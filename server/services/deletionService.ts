@@ -70,7 +70,15 @@ export async function createDeletionRequest(
       };
     }
 
-    const requestId = data;
+    // La RPC devuelve TABLE(...) → supabase entrega un array de filas.
+    // Aceptar tanto fila única como escalar por compatibilidad con prod.
+    const requestId = Array.isArray(data) ? data[0]?.id : data;
+    if (!requestId) {
+      return {
+        success: false,
+        error: 'create_deletion_request returned no request id',
+      };
+    }
     const gracePeriodEndsAt = new Date(
       Date.now() + gracePeriodDays * 24 * 60 * 60 * 1000
     ).toISOString();

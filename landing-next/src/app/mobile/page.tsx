@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Settings, ChevronDown, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
+import { useAuthStore } from '@/contexts/auth-store';
 
 interface Device {
   id: string;
@@ -27,6 +28,9 @@ interface Alert {
 }
 
 export default function MobilePage() {
+  const { user } = useAuthStore();
+  const appRole = user?.app_metadata?.role as string | undefined;
+  const isInternalAdmin = appRole === 'admin' || appRole === 'super_admin';
   const [devices, setDevices] = useState<Device[]>([]);
   const [selectedDevice, setSelectedDevice] = useState<string>('');
   const [metrics, setMetrics] = useState<BiologicalMetrics | null>(null);
@@ -144,14 +148,16 @@ export default function MobilePage() {
       <header className="sticky top-0 z-50 bg-[#0B0F19] border-b border-gray-800 px-4 py-3 flex items-center justify-between">
         <div className="text-xl font-bold">ByeBut</div>
         <div className="flex items-center gap-3">
-          <Link href="/dashboard/settings">
-            <button
-              className="p-2 hover:bg-gray-900 rounded-lg transition-colors touch-target"
-              aria-label="Settings"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
-          </Link>
+          {isInternalAdmin && (
+            <Link href="/admin/internal/settings">
+              <button
+                className="p-2 hover:bg-gray-900 rounded-lg transition-colors touch-target"
+                aria-label="Settings"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+            </Link>
+          )}
         </div>
       </header>
 

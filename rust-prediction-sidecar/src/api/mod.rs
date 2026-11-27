@@ -1,4 +1,5 @@
 pub mod autopilot;
+pub mod business_oracle;
 pub mod crypto_health;
 pub mod domain_predictors;
 pub mod distill;
@@ -21,6 +22,7 @@ pub mod state;
 pub mod statistical_backends;
 pub mod validation;
 
+pub use business_oracle::configure_business_oracle;
 pub use crypto_health::configure_crypto_health;
 pub use domain_predictors::configure_domain_predictors;
 pub use distill::configure as configure_distill;

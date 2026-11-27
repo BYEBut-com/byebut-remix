@@ -47,8 +47,28 @@ export async function sendLeadToCRM(
   };
 
   if (!config.enabled || config.provider === 'none') {
-    console.log('[CRM] CRM integration disabled, lead not sent');
-    return { success: false, error: 'CRM integration disabled' };
+    // CRM externo deshabilitado → persistir en nuestro backend (/api/leads →
+    // Express → Postgres public.leads). Sin esto los leads se perdían: el
+    // endpoint no existía y la UX reportaba éxito solo por localStorage.
+    if (typeof window === 'undefined') {
+      return { success: false, error: 'CRM integration disabled' };
+    }
+    try {
+      const response = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...leadData, timestamp: leadData.timestamp }),
+      });
+      if (!response.ok) {
+        return { success: false, error: `Backend leads error: ${response.status}` };
+      }
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'No se pudo enviar el lead',
+      };
+    }
   }
 
   try {
@@ -251,10 +271,6 @@ export async function captureNewsletterLead(
   const crmEnabled = process.env.NEXT_PUBLIC_CRM_ENABLED === 'true';
   const attribution = getLeadAttribution();
 
-  if (!crmEnabled) {
-    return { success: true, storedLocally: true };
-  }
-
   const leadPayload: LeadData = {
     email: normalizedEmail,
     name: 'Newsletter Signup',
@@ -270,6 +286,8 @@ export async function captureNewsletterLead(
     },
   };
 
+  // Aunque el CRM externo esté off, sendLeadToCRM persiste en /api/leads.
+  // Sin CRM explícito igual queremos el lead en la DB (source='blog_newsletter').
   return sendLeadToCRM(leadPayload)
     .then((result) => ({
       success: result.success || !result.error,

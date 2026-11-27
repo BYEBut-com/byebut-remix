@@ -18,12 +18,29 @@ export interface TrackClip {
   durationSec: number;
   /** Optional base64 thumbnail (image / video clip) */
   thumbnailBase64?: string;
+  /** media_assets.id referenciado (biblioteca persistente) */
+  assetId?: string;
+  /** URL firmada de lectura para preview (TTL 1h) */
+  mediaUrl?: string;
+  /** Texto para clips de pista 'text' */
+  text?: string;
   /** Muted (audio / video tracks only) */
   muted?: boolean;
   /** Volume 0–1 (audio / video tracks) */
   volume?: number;
   /** Opacity 0–1 (image / video / text tracks) */
   opacity?: number;
+  /** Fade de entrada/salida en segundos (render ffmpeg) */
+  fadeInSec?: number;
+  fadeOutSec?: number;
+  /** Transición de entrada para clips visuales (render ffmpeg) */
+  transitionIn?: 'none' | 'fade' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down';
+  /** Duración de la transición en segundos (default 0.5) */
+  transitionSec?: number;
+  /** Fuente en px para clips de texto (default 56) */
+  fontSize?: number;
+  /** Posición vertical para clips de texto */
+  textPosition?: 'top' | 'center' | 'bottom';
   /** Motion brush mask applied to this clip */
   motionBrushMask?: MotionRegion[];
 }

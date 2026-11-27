@@ -9,10 +9,14 @@ const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 export async function POST(request: Request) {
   try {
     const authHeader = request.headers.get('authorization') || '';
+    const cookieHeader = request.headers.get('cookie') || '';
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/scan-lan`, {
       method: 'POST',
-      headers: { Authorization: authHeader },
+      headers: {
+        Authorization: authHeader,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      },
       signal: AbortSignal.timeout(8000), // LAN scan can take a few seconds
     }).catch(() => null);
 

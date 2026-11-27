@@ -27,6 +27,7 @@ export function MetricsDashboard() {
   const analyticsEnabled = isFeatureEnabled('WORKFLOW_ANALYTICS');
   const [metrics, setMetrics] = useState<SubagentMetrics | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
+  const [metricsNotImplemented, setMetricsNotImplemented] = useState(false);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<WorkflowRunRecord[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -34,16 +35,28 @@ export function MetricsDashboard() {
   const loadMetrics = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setMetricsError(null);
+    setMetricsNotImplemented(false);
     try {
       const response = await fetch('/api/v1/subagents/metrics', {
         method: 'GET',
         cache: 'no-store',
         signal,
       });
+      const payload: unknown = await response.json().catch(() => null);
+      // 501 honesto: el sidecar no implementa métricas de ejecución —
+      // se muestra como "no implementado", no como error genérico.
+      const errorCode =
+        payload && typeof payload === 'object'
+          ? String((payload as { error_code?: unknown }).error_code ?? '')
+          : '';
+      if (response.status === 501 || errorCode.includes('NOT_IMPLEMENTED')) {
+        setMetrics(null);
+        setMetricsNotImplemented(true);
+        return;
+      }
       if (!response.ok) {
         throw new Error(`El sidecar rechazó las métricas (HTTP ${response.status}).`);
       }
-      const payload: unknown = await response.json();
       setMetrics(parseSubagentMetrics(payload));
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -97,7 +110,12 @@ export function MetricsDashboard() {
         <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
           Orquestador Rust · acumulado del proceso
         </h3>
-        {metricsError ? (
+        {metricsNotImplemented ? (
+          <p className="rounded border border-slate-700/50 bg-slate-800/40 p-2 text-[10px] text-slate-400">
+            Métricas de ejecución no implementadas en el sidecar Rust (HTTP 501). El orquestador no
+            expone métricas de tareas todavía — esto no es un error de conexión.
+          </p>
+        ) : metricsError ? (
           <p
             role="alert"
             className="rounded border border-red-700/50 bg-red-950/30 p-2 text-[10px] text-red-300"

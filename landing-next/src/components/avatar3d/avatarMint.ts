@@ -23,6 +23,8 @@ export interface AvatarMintRecord {
   contract?: string;
   tokenId?: string;
   createdAt: string;
+  /** Spec completo cuando el registro viene del server (GET /mints). */
+  spec?: ForgeSpec;
   /** Solo cuando el mint pasó por POST /api/v1/avatars/mint (anclaje L1). */
   anchored?: boolean;
   anchorHash?: string;
@@ -100,6 +102,7 @@ interface MintRow {
   chain: string | null;
   contract: string | null;
   token_id: string | null;
+  spec?: ForgeSpec | null;
   created_at: string;
 }
 
@@ -111,6 +114,7 @@ function rowToRecord(r: MintRow): AvatarMintRecord {
     chain: r.chain ?? undefined,
     contract: r.contract ?? undefined,
     tokenId: r.token_id ?? undefined,
+    spec: r.spec ?? undefined,
     createdAt: r.created_at,
   };
 }
@@ -154,6 +158,7 @@ interface ServerMintResponse {
   contract?: string | null;
   tokenId?: string | null;
   token_id?: string | null;
+  spec?: ForgeSpec | null;
   createdAt?: string;
   created_at?: string;
   anchored?: boolean;
@@ -169,6 +174,7 @@ function serverRowToRecord(r: ServerMintResponse): AvatarMintRecord {
     chain: r.chain ?? undefined,
     contract: r.contract ?? undefined,
     tokenId: r.tokenId ?? r.token_id ?? undefined,
+    spec: r.spec ?? undefined,
     createdAt: r.createdAt ?? r.created_at ?? new Date().toISOString(),
     anchored: r.anchored,
     anchorHash: r.anchor_hash,
@@ -237,7 +243,7 @@ export async function registerAvatarMint(
             },
             { onConflict: 'user_id,spec_hash' }
           )
-          .select('spec_hash,name,status,chain,contract,token_id,created_at')
+          .select('spec_hash,name,status,chain,contract,token_id,spec,created_at')
           .maybeSingle();
         if (!error && data) return rowToRecord(data as MintRow);
       }
@@ -253,10 +259,36 @@ export async function registerAvatarMint(
     name: spec.name,
     status: 'registered',
     createdAt: new Date().toISOString(),
+    spec,
   };
   mints[hash] = rec;
   saveLocalMints(mints);
   return rec;
+}
+
+/**
+ * Lista todos los mints del usuario: server (GET /api/v1/avatars/mints,
+ * con spec para la vitrina) mergeado con el fallback localStorage.
+ * Server gana por specHash (datos más completos: token_id, anchor).
+ */
+export async function listAvatarMints(): Promise<AvatarMintRecord[]> {
+  const byHash = new Map<string, AvatarMintRecord>();
+  // Local primero (siempre disponible), server pisa con datos reales.
+  for (const rec of Object.values(loadLocalMints())) byHash.set(rec.specHash, rec);
+  try {
+    const { authenticatedFetch } = await import('@/lib/api');
+    const res = await authenticatedFetch('/api/v1/avatars/mints', { cache: 'no-store' });
+    if (res.ok) {
+      const data = (await res.json()) as { mints?: ServerMintResponse[] };
+      for (const r of data?.mints ?? []) {
+        const rec = serverRowToRecord(r);
+        if (rec.specHash) byHash.set(rec.specHash, rec);
+      }
+    }
+  } catch {
+    /* sin sesión / server caído: queda lo local */
+  }
+  return [...byHash.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Estado actual del mint de un spec_hash (null si nunca se registró). */
@@ -271,7 +303,7 @@ export async function getAvatarMint(specHash: string): Promise<AvatarMintRecord 
       if (uid) {
         const { data } = await supabase
           .from(TABLE)
-          .select('spec_hash,name,status,chain,contract,token_id,created_at')
+          .select('spec_hash,name,status,chain,contract,token_id,spec,created_at')
           .eq('user_id', uid)
           .eq('spec_hash', specHash)
           .maybeSingle();

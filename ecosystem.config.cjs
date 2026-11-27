@@ -46,6 +46,9 @@ module.exports = {
       env: {
         NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
         NODE_ENV: 'development',
+        // Next rewrites /api/* → Express. El API de pm2 vive en :3102
+        // (PORT en byebut-api); sin esto cae al default :3002.
+        BACKEND_URL: 'http://localhost:3102',
       },
       ...base,
       ...logs('landing'),
@@ -89,7 +92,16 @@ module.exports = {
       name: 'byebut-sidecar-l1',
       cwd: path.join(ROOT, 'rust-sidecar'),
       script: path.join(ROOT, 'target', 'debug', 'byebut-sidecar.exe'),
-      env: { RUST_LOG: 'info' },
+      env: {
+        RUST_LOG: 'info',
+        // HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
+        // carga ../.env (raíz) vía dotenvy, que trae RAILWAY_ENVIRONMENT=production.
+        // Sin estos overrides entra en modo producción → bindea 0.0.0.0 y NO monta
+        // /api/v1/autonomous/* (solo en dev). Espejo de start-local.ps1.
+        HOST: '127.0.0.1',
+        NODE_ENV: 'development',
+        RAILWAY_ENVIRONMENT: '',
+      },
       ...base,
       ...logs('sidecar-l1'),
     },

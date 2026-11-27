@@ -189,6 +189,19 @@ export const GetNFTCollectionSchema = z.object({
 
 export type GetNFTCollectionRequest = z.infer<typeof GetNFTCollectionSchema>;
 
+/**
+ * POST /api/marketplace/equip
+ *
+ * Equip an NFT owned by the member (nft_id = PK `id` o token `nft_id` de
+ * nft_collection) o des-equipar todo con `nft_id: null`.
+ */
+export const EquipNFTSchema = z.object({
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+  nft_id: z.string().uuid('nft_id must be a valid UUID').nullable(),
+});
+
+export type EquipNFTRequest = z.infer<typeof EquipNFTSchema>;
+
 // ── Trade offer schemas (Task 3.15, Requirements 23.1-23.11) ─────────────────
 
 /** POST /api/marketplace/trade/offer */
@@ -432,6 +445,7 @@ export const dashboardSchemas = {
   marketplace: {
     browseNFTs: BrowseNFTsSchema,
     purchaseNFT: PurchaseNFTSchema,
+    equipNFT: EquipNFTSchema,
   },
   challenge: {
     create: CreateChallengeSchema,

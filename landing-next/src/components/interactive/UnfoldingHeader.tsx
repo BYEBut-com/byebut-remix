@@ -165,6 +165,10 @@ export function UnfoldingHeader() {
     user?.email?.charAt(0).toUpperCase() ||
     'U';
   const userName = user?.user_metadata?.displayName || user?.email?.split('@')[0] || 'Usuario';
+  // Ajustes vive en /admin/internal — solo admins internos lo ven en el menú.
+  const isInternalAdmin =
+    (user?.app_metadata?.role as string | undefined) === 'admin' ||
+    (user?.app_metadata?.role as string | undefined) === 'super_admin';
 
   // Cualquier CTA de la landing puede pedir abrir el auth modal
   // (ej. hero "Acceder") sin navegar.
@@ -344,13 +348,15 @@ export function UnfoldingHeader() {
                       >
                         <User className="w-4 h-4" /> Dashboard
                       </Link>
-                      <Link
-                        href="/dashboard/settings"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
-                      >
-                        <Settings className="w-4 h-4" /> Ajustes
-                      </Link>
+                      {isInternalAdmin && (
+                        <Link
+                          href="/admin/internal/settings"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        >
+                          <Settings className="w-4 h-4" /> Ajustes
+                        </Link>
+                      )}
                       <Link
                         href="/dashboard/billing"
                         onClick={() => setUserMenuOpen(false)}

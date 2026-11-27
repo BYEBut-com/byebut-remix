@@ -12,6 +12,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 import {
   Activity,
   Database,
@@ -46,7 +47,7 @@ interface HealthStatus {
 }
 
 interface ComponentHealth {
-  status: 'healthy' | 'degraded' | 'unhealthy';
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
   latency?: number;
   error?: string;
   lastCheck?: string;
@@ -63,33 +64,36 @@ interface SecurityMetrics {
       duplicateRate: string;
     };
   };
-  auth: {
-    jwtValidationRate: number;
-    deviceJWTErrors: number;
-    authFailureRate: number;
+  auth?: {
+    jwtValidationRate: number | null;
+    deviceJWTErrors: number | null;
+    authFailureRate: number | null;
   };
 }
 
+// Shape real de GET /api/v1/system/host-metrics (server/routes/system.ts).
+// cpu.usage/disk/network pueden ser null cuando no son medibles — la UI
+// muestra "N/D" en vez de inventar valores.
 interface SystemMetrics {
   timestamp: string;
   cpu: {
-    usage: number;
+    usage: number | null;
     cores: number;
   };
   memory: {
-    used: number;
-    total: number;
+    used_gb: number;
+    total_gb: number;
     usage: number;
   };
   network: {
     in: number;
     out: number;
-  };
+  } | null;
   disk: {
-    used: number;
-    total: number;
-    usage: number;
-  };
+    used_gb: number;
+    total_gb: number;
+    usage: number | null;
+  } | null;
 }
 
 interface ComplianceMetrics {
@@ -144,7 +148,7 @@ export default function UnifiedMonitoringDashboard() {
       let anyEndpointOk = false;
 
       // Cargar health status
-      const healthRes = await fetch('/api/v1/monitoring/health');
+      const healthRes = await authenticatedFetch('/api/v1/monitoring/health');
       if (healthRes.ok) {
         anyEndpointOk = true;
         const healthData = await healthRes.json();
@@ -152,7 +156,7 @@ export default function UnifiedMonitoringDashboard() {
       }
 
       // Cargar security metrics
-      const securityRes = await fetch('/api/v1/monitoring/security');
+      const securityRes = await authenticatedFetch('/api/v1/monitoring/security');
       if (securityRes.ok) {
         anyEndpointOk = true;
         const securityData = await securityRes.json();
@@ -160,34 +164,33 @@ export default function UnifiedMonitoringDashboard() {
       }
 
       // Cargar compliance metrics (nuevo endpoint)
-      const complianceRes = await fetch('/api/v1/compliance/status');
+      const complianceRes = await authenticatedFetch('/api/v1/compliance/status');
       if (complianceRes.ok) {
         anyEndpointOk = true;
         const complianceData = await complianceRes.json();
+        const frameworks = complianceData.frameworks ?? complianceData.framework ?? {};
+        const retention = Array.isArray(complianceData.data_retention)
+          ? complianceData.data_retention
+          : [];
+        const findRetention = (table: string) =>
+          retention.find((d: any) => d.table_name === table)?.retention_policy || 'N/A';
         setComplianceMetrics({
           timestamp: complianceData.timestamp,
           gdpr: {
-            status: complianceData.framework.gdpr.status,
-            childrenDataRetention:
-              complianceData.data_retention.find((d: any) => d.table_name === 'children')
-                ?.retention_policy || 'N/A',
-            telemetryRetention:
-              complianceData.data_retention.find((d: any) => d.table_name === 'device_telemetry')
-                ?.retention_policy || 'N/A',
-            consentRecords:
-              complianceData.data_retention.find(
-                (d: any) => d.table_name === 'data_consent_records'
-              )?.retention_policy || 'N/A',
+            status: frameworks.gdpr?.status ?? 'not_assessed',
+            childrenDataRetention: findRetention('children'),
+            telemetryRetention: findRetention('device_telemetry'),
+            consentRecords: findRetention('data_consent_records'),
           },
           lgpd: {
-            status: complianceData.framework.lgpd.status,
-            lastAudit: complianceData.framework.lgpd.last_audit,
+            status: frameworks.lgpd?.status ?? 'not_assessed',
+            lastAudit: frameworks.lgpd?.last_audit ?? 'N/A',
           },
         });
       }
 
       // Cargar Prometheus metrics (si están disponibles)
-      const prometheusRes = await fetch('/api/metrics');
+      const prometheusRes = await authenticatedFetch('/api/metrics');
       if (prometheusRes.ok) {
         anyEndpointOk = true;
         // Parsear métricas de Prometheus si existen
@@ -198,8 +201,24 @@ export default function UnifiedMonitoringDashboard() {
         setLastFetchAt(new Date());
       }
 
-      // Métricas de sistema (CPU/RAM/disco/red): no hay endpoint real que las
-      // exponga — systemMetrics queda null y la sección no se renderiza.
+      // Métricas de host reales: GET /api/v1/system/host-metrics
+      // (admin-only, CPU/RAM muestreados del OS + disco via statfs).
+      const hostRes = await authenticatedFetch('/api/v1/system/host-metrics');
+      if (hostRes.ok) {
+        anyEndpointOk = true;
+        const host = await hostRes.json();
+        setSystemMetrics({
+          timestamp: host.timestamp,
+          cpu: host.cpu ?? { usage: null, cores: 0 },
+          memory: {
+            used_gb: host.memory?.used_gb ?? 0,
+            total_gb: host.memory?.total_gb ?? 0,
+            usage: host.memory?.usage ?? 0,
+          },
+          network: host.network ?? null,
+          disk: host.disk ?? null,
+        });
+      }
 
       // Generar alerts basados en el estado
       generateAlerts(healthStatus, securityMetrics, complianceMetrics);
@@ -292,7 +311,7 @@ export default function UnifiedMonitoringDashboard() {
     metadata?: Record<string, any>
   ) => {
     try {
-      const response = await fetch('/api/v1/notifications/send', {
+      const response = await authenticatedFetch('/api/v1/notifications/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -622,14 +641,18 @@ export default function UnifiedMonitoringDashboard() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-slate-400">CPU</span>
-                <span className="text-sm font-medium">{systemMetrics.cpu.usage}%</span>
+                <span className="text-sm font-medium">
+                  {systemMetrics.cpu.usage != null ? `${systemMetrics.cpu.usage}%` : 'N/D'}
+                </span>
               </div>
-              <div className="w-full bg-white/[0.12] rounded-full h-2">
-                <div
-                  className="bg-blue-500/100 h-2 rounded-full transition-all"
-                  style={{ width: `${systemMetrics.cpu.usage}%` }}
-                />
-              </div>
+              {systemMetrics.cpu.usage != null && (
+                <div className="w-full bg-white/[0.12] rounded-full h-2">
+                  <div
+                    className="bg-blue-500/100 h-2 rounded-full transition-all"
+                    style={{ width: `${systemMetrics.cpu.usage}%` }}
+                  />
+                </div>
+              )}
               <p className="text-xs text-slate-500 mt-1">{systemMetrics.cpu.cores} cores</p>
             </div>
 
@@ -646,26 +669,32 @@ export default function UnifiedMonitoringDashboard() {
                 />
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                {systemMetrics.memory.used}GB / {systemMetrics.memory.total}GB
+                {systemMetrics.memory.used_gb}GB / {systemMetrics.memory.total_gb}GB
               </p>
             </div>
 
             {/* Disk */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-slate-400">Disco</span>
-                <span className="text-sm font-medium">{systemMetrics.disk.usage}%</span>
+            {systemMetrics.disk && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-slate-400">Disco</span>
+                  <span className="text-sm font-medium">
+                    {systemMetrics.disk.usage != null ? `${systemMetrics.disk.usage}%` : 'N/D'}
+                  </span>
+                </div>
+                {systemMetrics.disk.usage != null && (
+                  <div className="w-full bg-white/[0.12] rounded-full h-2">
+                    <div
+                      className="bg-purple-500 h-2 rounded-full transition-all"
+                      style={{ width: `${systemMetrics.disk.usage}%` }}
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-slate-500 mt-1">
+                  {systemMetrics.disk.used_gb}GB / {systemMetrics.disk.total_gb}GB
+                </p>
               </div>
-              <div className="w-full bg-white/[0.12] rounded-full h-2">
-                <div
-                  className="bg-purple-500 h-2 rounded-full transition-all"
-                  style={{ width: `${systemMetrics.disk.usage}%` }}
-                />
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                {systemMetrics.disk.used}GB / {systemMetrics.disk.total}GB
-              </p>
-            </div>
+            )}
 
             {/* Network */}
             <div>
@@ -673,16 +702,20 @@ export default function UnifiedMonitoringDashboard() {
                 <span className="text-sm text-slate-400">Red</span>
                 <Network className="w-4 h-4 text-indigo-500" />
               </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <TrendingDown className="w-3 h-3 text-green-500" />
-                  <span className="text-xs">↓ {systemMetrics.network.in} MB/s</span>
+              {systemMetrics.network ? (
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <TrendingDown className="w-3 h-3 text-green-500" />
+                    <span className="text-xs">↓ {systemMetrics.network.in} MB/s</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-3 h-3 text-blue-500" />
+                    <span className="text-xs">↑ {systemMetrics.network.out} MB/s</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-3 h-3 text-blue-500" />
-                  <span className="text-xs">↑ {systemMetrics.network.out} MB/s</span>
-                </div>
-              </div>
+              ) : (
+                <p className="text-xs text-slate-500">No medible desde el proceso</p>
+              )}
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { authenticatedFetch } from './api';
 
 // ============================================
 // TYPES
@@ -57,10 +58,7 @@ export function OrgProvider({ children }: OrgProviderProps) {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('/api/v1/organizations/my', {
-          method: 'GET',
-          credentials: 'include',
-        });
+        const response = await authenticatedFetch('/api/v1/organizations');
 
         if (!response.ok) {
           if (response.status === 401) {
@@ -72,7 +70,7 @@ export function OrgProvider({ children }: OrgProviderProps) {
         }
 
         const data = await response.json();
-        const fetchedOrgs: Org[] = data.organizations || [];
+        const fetchedOrgs: Org[] = data.organizations || data.data || [];
         setOrgs(fetchedOrgs);
 
         // Restore from localStorage or auto-select single org

@@ -182,6 +182,35 @@ router.post(
 
     const user_id = authUser.id;
 
+    // Gate de suscripción: los certificados ESG con claim de período son una
+    // feature premium — requieren plan pago activo o trial vigente.
+    // (El auto-issue por hitos de 1kg en carbon-log queda como reward gratis.)
+    const { data: sub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('plan_type, status, trial_ends_at, current_period_ends_at')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    const nowDate = new Date();
+    const trialActive = sub?.trial_ends_at ? new Date(sub.trial_ends_at) > nowDate : false;
+    const periodActive = sub?.current_period_ends_at
+      ? new Date(sub.current_period_ends_at) > nowDate
+      : false;
+    const paidActive =
+      !!sub &&
+      sub.status === 'active' &&
+      sub.plan_type !== 'free' &&
+      (periodActive || trialActive || !sub.current_period_ends_at);
+
+    if (!paidActive) {
+      return res.status(402).json({
+        error: 'PAYMENT_REQUIRED',
+        message:
+          'Los certificados ESG requieren una suscripción activa. Actualizá tu plan para emitir claims de período.',
+        upgrade_url: '/dashboard/billing',
+      });
+    }
+
     // Parse period to determine date range
     const periodMatch = period.match(/^(\d{4})(?:-(Q[1-4]|0[1-9]|1[0-2]))?$/);
     if (!periodMatch) {
@@ -349,7 +378,7 @@ router.post(
     return res.status(201).json({
       certificate_id,
       co2_claimed_g: totalCo2G,
-      co2_claimed_kg: (totalCo2G / 1000).toFixed(2),
+      co2_claimed_kg: Math.round((totalCo2G / 1000) * 100) / 100,
       merkle_proof,
       period,
       region,
@@ -457,6 +486,58 @@ router.get(
     } catch (dbError) {
       logger.error(`ESG certificate fetch error: ${String(dbError)}`);
       return res.status(500).json({ error: 'Database query failed' });
+    }
+  })
+);
+
+/**
+ * GET /api/v1/esg/certificates/:id/audit
+ * Verificación pública de un certificado ESG — sin JWT: la URL de auditoría
+ * se comparte con terceros. Devuelve el certificado mapeado + estado de
+ * verificación (revocado, vigencia, merkle root).
+ */
+router.get(
+  '/certificates/:id/audit',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { id } = req.params;
+    if (!/^[0-9a-f-]{36}$/i.test(String(id))) {
+      return res.status(400).json({ error: 'Invalid certificate id' });
+    }
+
+    try {
+      const { data: certificate, error } = await supabaseAdmin
+        .from('esg_certificates')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (error || !certificate) {
+        return res.status(404).json({ error: 'Certificate not found' });
+      }
+
+      const mapped = mapCertificateRow(certificate);
+      const now = new Date();
+      const validUntil = mapped.valid_until ? new Date(mapped.valid_until) : null;
+      const isExpired = validUntil ? validUntil.getTime() < now.getTime() : false;
+
+      return res.json({
+        certificate: mapped,
+        verification: {
+          certificate_id: id,
+          status: mapped.is_revoked ? 'revoked' : isExpired ? 'expired' : 'valid',
+          is_revoked: mapped.is_revoked ?? false,
+          merkle_root: certificate.merkle_root ?? null,
+          merkle_proof_present: Boolean(mapped.merkle_proof),
+          issued_date: mapped.issued_date,
+          valid_until: mapped.valid_until,
+          co2_claimed_kg: mapped.co2_claimed_kg,
+          data_source: 'IPCC_2023_AR6_ByeBut',
+          audited_at: now.toISOString(),
+        },
+      });
+    } catch (dbError) {
+      logger.error(`ESG certificate audit error: ${String(dbError)}`);
+      return res.status(500).json({ error: 'Audit query failed' });
     }
   })
 );

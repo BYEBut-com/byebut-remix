@@ -87,6 +87,34 @@ export interface PublicRecommendation {
 }
 
 /**
+ * Última recomendación servida por el predictor (sessionStorage, escrita por
+ * useLandingPredictor). Se adjunta a los eventos para que el backend pueda
+ * correlacionar recomendación → click → conversión (ground truth del loop).
+ */
+function readLastRecommendations(): Record<string, unknown> {
+  try {
+    const raw = sessionStorage.getItem('byebut_last_recommendations');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as {
+      ts?: number;
+      basis?: string;
+      top?: { section?: string; action?: string; priority?: string } | null;
+      hero_cta?: string | null;
+    };
+    // Ignorar recomendaciones de hace más de 30 min (sesión larga stale).
+    if (!parsed.ts || Date.now() - parsed.ts > 30 * 60 * 1000) return {};
+    return {
+      rec_basis: parsed.basis,
+      rec_top_section: parsed.top?.section,
+      rec_top_action: parsed.top?.action,
+      rec_hero_cta: parsed.hero_cta,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Hook principal: trackea eventos de la landing contra el intelligence
  * service de Express. `track` es estable (useCallback) para usar en
  * listeners sin re-suscripciones.
@@ -126,6 +154,7 @@ export function useLandingAnalytics(segment?: string | null) {
           ...(extra?.metadata || {}),
           segment: segmentRef.current || undefined,
           path: window.location.pathname,
+          ...readLastRecommendations(),
         },
       }).catch(() => {
         // Fire-and-forget: telemetría nunca rompe la UX

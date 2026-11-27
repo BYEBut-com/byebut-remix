@@ -104,7 +104,7 @@ export function DeviceStatusWidget({ accountId: accountIdProp }: { accountId?: s
   });
 
   // Initial fetch de dispositivos (user-scoped, owner_id — mismo endpoint
-  // que /dashboard/devices). No depende de accounts: un usuario sin cuenta
+  // que /admin/internal/devices). No depende de accounts: un usuario sin cuenta
   // igual ve sus dispositivos registrados.
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;

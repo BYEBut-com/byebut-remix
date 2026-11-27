@@ -14,7 +14,7 @@ import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistratio
 import { I18nProvider } from '@/components/I18nProvider';
 import { PWAInstallPromptWrapper } from '@/components/PWAInstallPromptWrapper';
 import { ScrollToTop } from '@/components/ScrollToTop';
-import { StructuredData } from '@/components/StructuredData';
+import { OrganizationSchema, WebsiteSchema } from '@/components/seo/StructuredData';
 import { Analytics } from '@/components/Analytics';
 
 // SEO: Enhanced metadata with structured data
@@ -119,9 +119,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="twitter:creator" content="@byebut" />
       </head>
       <body>
-        {/* Structured Data para SEO */}
-        <StructuredData type="Organization" />
-        <StructuredData type="WebSite" />
+        {/* Structured Data para SEO — Organization/WebSite se emiten UNA sola
+            vez acá (global). Las páginas no deben re-emitirlos. */}
+        <OrganizationSchema />
+        <WebsiteSchema />
 
         {/* Analytics placeholder */}
         <Analytics />

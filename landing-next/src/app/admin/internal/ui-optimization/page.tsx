@@ -5,9 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, TrendingUp, AlertCircle, CheckCircle, Clock, BarChart3 } from 'lucide-react';
-
-const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+import { Sparkles, TrendingUp, CheckCircle, Clock } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface UIPrediction {
   prediction_id: string;
@@ -66,7 +65,7 @@ export default function UIOptimizationDashboard() {
 
   const fetchPredictions = async () => {
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/status`);
+      const response = await authenticatedFetch('/api/v1/ui-optimization/status');
       const data = await response.json();
       setPredictions(data.active_predictions || []);
     } catch (error) {
@@ -76,29 +75,16 @@ export default function UIOptimizationDashboard() {
     }
   };
 
+  // No existe backend de A/B tests todavía — la lista queda vacía
+  // (estado honesto) en vez de mostrar un test inventado.
   const fetchABTests = async () => {
-    try {
-      // Mock data for now - in production would fetch from Rust API
-      setABTests([
-        {
-          test_id: 'test-1',
-          name: 'Hero CTA Optimization',
-          status: 'running',
-          metrics: {
-            total_visitors: 1250,
-            total_conversions: 42,
-          },
-        },
-      ]);
-    } catch (error) {
-      console.error('Error fetching A/B tests:', error);
-    }
+    setABTests([]);
   };
 
   const generateNewPrediction = async () => {
     setGeneratingPrediction(true);
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/predict`, {
+      const response = await authenticatedFetch('/api/v1/ui-optimization/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -118,8 +104,16 @@ export default function UIOptimizationDashboard() {
   };
 
   const executeUIChanges = async (predictionId: string) => {
+    // auto_apply modifica código del repo — confirmar antes de ejecutar.
+    if (
+      !window.confirm(
+        'Esto aplica los cambios de UI directamente sobre el código (auto_apply). ¿Continuar?'
+      )
+    ) {
+      return;
+    }
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/execute`, {
+      const response = await authenticatedFetch('/api/v1/ui-optimization/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -131,6 +125,8 @@ export default function UIOptimizationDashboard() {
       const data = await response.json();
       if (data.success) {
         alert('Cambios aplicados exitosamente');
+      } else {
+        alert(data.error || 'El sidecar rechazó la ejecución');
       }
     } catch (error) {
       console.error('Error executing UI changes:', error);
@@ -334,8 +330,11 @@ export default function UIOptimizationDashboard() {
                         <CheckCircle className="w-4 h-4 mr-2" />
                         Aplicar Cambios
                       </Button>
-                      <Button variant="outline">
-                        <BarChart3 className="w-4 h-4 mr-2" />
+                      <Button
+                        variant="outline"
+                        disabled
+                        title="No hay backend de A/B testing implementado todavía"
+                      >
                         Crear Test A/B
                       </Button>
                     </div>

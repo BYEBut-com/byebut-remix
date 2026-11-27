@@ -1,17 +1,27 @@
 /**
  * avatarRig — construcción procedural de los avatares 3D de ByeBut.
  *
- * 5 personajes distintos, todos geometría Three.js generada en código
+ * 15 personajes distintos, todos geometría Three.js generada en código
  * (cero assets externos), todos con la MISMA interfaz de animación:
  * ojos + pupilas (look-at), párpados, cejas, mandíbula (jaw sync con
  * TTS), hombros/codos (emotes), core del pecho (soul='code'), sombra
  * fake y hover ring.
  *
- *   robot → Byte, el robot mascota original (grafito + esmeralda + oro)
- *   fox   → zorro del código (orejas triangulares + cola poblada)
- *   dog   → perro guardián (orejas caídas + lengua + cola que mueve)
- *   ghost → fantasma del repo (flota, borde ondulado, sin torso)
- *   brain → cerebro neural (circunvoluciones + antenas de neuronas)
+ *   robot  → Byte, el robot mascota original (grafito + esmeralda + oro)
+ *   fox    → zorro del código (orejas triangulares + cola poblada)
+ *   dog    → perro guardián (orejas caídas + lengua + cola que mueve)
+ *   ghost  → fantasma del repo (flota, borde ondulado, sin torso)
+ *   brain  → cerebro neural (circunvoluciones + antenas de neuronas)
+ *   cat    → Michi, el gato (orejas con interior, bigotes, rayas, cola)
+ *   owl    → Ululo, el búho (ojos enormes, mechones, pico, alas)
+ *   rabbit → Nimbo, el conejo (orejas largas, dientes, cola esponjosa)
+ *   alien  → Zyx, el alienígena (ojos juntos, antenas, cuerpo esbelto)
+ *   dragon → Brasa, el dragón bebé (cuernos, alas, púas, cola-flecha)
+ *   turtle → Capi, la tortuga (caparazón domo, aletas, cabeza asomando)
+ *   medusa → Medusa, la medusa (campana, tentáculos, flota)
+ *   shark  → Tibu, el tiburón (aleta dorsal, cola, dientes, agallas)
+ *   drone  → Volt, el drone (visor, rotores, propulsores, flota)
+ *   angel  → Serafín, el ángel (halo, alas, túnica, cachetes)
  *
  * `spec.character` elige el cuerpo; `spec.palette` lo re-skinnea
  * (avatar forge por seed, verticales, host del casino).
@@ -25,7 +35,31 @@ import type * as THREE_TYPE from 'three';
 
 export type ThreeModule = typeof THREE_TYPE;
 
-export type AvatarCharacterId = 'robot' | 'fox' | 'dog' | 'ghost' | 'brain';
+/**
+ * Versión del rig procedural. Cambia SOLO cuando la geometría/anatomía de
+ * un personaje cambia lo suficiente para que un mint viejo "se vea
+ * distinto" con el mismo spec — bump +1 y los ForgeSpec nuevos lo llevan
+ * en `rig.rig_version`, lo que cambia el spec_hash (los mints viejos
+ * conservan su hash y su look histórico).
+ */
+export const AVATAR_RIG_VERSION = 2;
+
+export type AvatarCharacterId =
+  | 'robot'
+  | 'fox'
+  | 'dog'
+  | 'ghost'
+  | 'brain'
+  | 'cat'
+  | 'owl'
+  | 'rabbit'
+  | 'alien'
+  | 'dragon'
+  | 'turtle'
+  | 'medusa'
+  | 'shark'
+  | 'drone'
+  | 'angel';
 
 /** Paleta parametrizable del rig — todos los campos son opcionales. */
 export interface AvatarPalette {
@@ -44,12 +78,16 @@ export interface AvatarPalette {
   primary?: number;
   /** Glow aditivo del suelo. Default = primary. */
   glow?: number;
+  /** Detalles (rayas, orejas internas, púas, alas). Default = shellDark. */
+  detail?: number;
 }
 
 /** Spec visual del avatar — personaje + paleta (ambos opcionales). */
 export interface AvatarSpec {
   character?: AvatarCharacterId;
   palette?: AvatarPalette;
+  /** Versión del rig que generó/interpretó este spec (ver AVATAR_RIG_VERSION). */
+  rig_version?: number;
 }
 
 /** Métricas de animación — cada personaje tiene proporciones propias. */
@@ -107,6 +145,7 @@ interface Mats {
   face: THREE_TYPE.MeshStandardMaterial;
   accent: THREE_TYPE.MeshStandardMaterial;
   primary: THREE_TYPE.MeshStandardMaterial;
+  detail: THREE_TYPE.MeshStandardMaterial;
   eyeWhite: THREE_TYPE.MeshStandardMaterial;
   pupil: THREE_TYPE.MeshStandardMaterial;
   tooth: THREE_TYPE.MeshStandardMaterial;
@@ -124,6 +163,7 @@ function makeMats(T: ThreeModule, spec: AvatarSpec | undefined, finish: 'metal' 
     accent: pal.accent ?? 0xd4af37,
     primary: pal.primary ?? 0x10b981,
     glow: pal.glow ?? pal.primary ?? 0x10b981,
+    detail: pal.detail ?? pal.shellDark ?? 0x141a22,
   };
   const metal = finish === 'metal';
   return {
@@ -155,6 +195,11 @@ function makeMats(T: ThreeModule, spec: AvatarSpec | undefined, finish: 'metal' 
       roughness: 0.3,
       emissive: col.primary,
       emissiveIntensity: 0.55,
+    }),
+    detail: new T.MeshStandardMaterial({
+      color: col.detail,
+      metalness: metal ? 0.55 : 0.08,
+      roughness: metal ? 0.4 : 0.72,
     }),
     eyeWhite: new T.MeshStandardMaterial({
       color: 0xf4f7fb,
@@ -472,18 +517,18 @@ function buildFoxRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   body.position.y = 0.55;
   root.add(body);
 
-  // Torso + panza clara.
-  body.add(mkMesh(T, new T.CapsuleGeometry(0.5, 0.6, 8, 24), mats.shell, 0, 1.0, 0));
+  // Torso esbelto y alargado — silueta de acechador, no de mascota erguida.
+  body.add(mkMesh(T, new T.CapsuleGeometry(0.44, 0.78, 8, 24), mats.shell, 0, 1.0, 0));
   const belly = mkMesh(T, new T.SphereGeometry(0.42, 24, 18), mats.face, 0, 0.95, 0.18);
-  belly.scale.set(0.8, 1.05, 0.55);
+  belly.scale.set(0.75, 1.0, 0.5);
   body.add(belly);
   const core = mkMesh(T, new T.OctahedronGeometry(0.14), mats.primary, 0, 1.15, 0.42);
   body.add(core);
 
   // Cola poblada detrás (3 esferas decrecientes + punta clara).
   const tail = new T.Group();
-  tail.position.set(0, 0.85, -0.55);
-  tail.rotation.x = -0.5;
+  tail.position.set(0, 0.8, -0.6);
+  tail.rotation.x = -0.55;
   const t1 = mkMesh(T, new T.SphereGeometry(0.22, 18, 14), mats.shell, 0, 0.1, -0.15);
   const t2 = mkMesh(T, new T.SphereGeometry(0.17, 16, 12), mats.shell, 0, 0.28, -0.38);
   const t3 = mkMesh(T, new T.SphereGeometry(0.11, 14, 10), mats.face, 0, 0.44, -0.55);
@@ -491,25 +536,29 @@ function buildFoxRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   body.add(tail);
 
   const head = new T.Group();
-  head.position.y = 2.0;
+  head.position.y = 1.75;
+  head.position.z = 0.18;
   body.add(head);
 
-  // Cráneo + hocico + nariz.
+  // Cráneo + hocico cónico (zorro = punta, no bolita).
   const skull = mkMesh(T, new T.SphereGeometry(0.62, 40, 28), mats.shell, 0, 0.3, 0);
-  skull.scale.set(1, 0.95, 0.9);
+  skull.scale.set(0.95, 0.9, 1.0);
   head.add(skull);
-  const muzzle = mkMesh(T, new T.SphereGeometry(0.3, 24, 18), mats.face, 0, 0.05, 0.5);
-  muzzle.scale.set(0.9, 0.75, 1.1);
+  const muzzle = mkMesh(T, new T.ConeGeometry(0.17, 0.45, 12), mats.face, 0, 0.02, 0.55);
+  muzzle.rotation.x = Math.PI / 2;
+  muzzle.scale.set(1, 1, 0.8);
   head.add(muzzle);
-  head.add(mkMesh(T, new T.SphereGeometry(0.07, 14, 10), mats.accent, 0, 0.12, 0.78));
+  head.add(mkMesh(T, new T.SphereGeometry(0.07, 14, 10), mats.accent, 0, 0.1, 0.82));
 
-  // Orejas triangulares.
-  const earGeo = new T.ConeGeometry(0.16, 0.42, 4);
-  const earL = mkMesh(T, earGeo, mats.shellDark, -0.38, 0.85, 0);
-  earL.rotation.z = 0.25;
+  // Orejas triangulares grandes y echadas hacia atrás.
+  const earGeo = new T.ConeGeometry(0.18, 0.52, 4);
+  const earL = mkMesh(T, earGeo, mats.shellDark, -0.4, 0.92, -0.05);
+  earL.rotation.z = 0.3;
+  earL.rotation.x = -0.4;
   head.add(earL);
-  const earR = mkMesh(T, earGeo, mats.shellDark, 0.38, 0.85, 0);
-  earR.rotation.z = -0.25;
+  const earR = mkMesh(T, earGeo, mats.shellDark, 0.4, 0.92, -0.05);
+  earR.rotation.z = -0.3;
+  earR.rotation.x = -0.4;
   head.add(earR);
 
   const face = buildFace(T, mats, head, {
@@ -559,7 +608,7 @@ function buildFoxRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
     shadow,
     hoverRing,
     tail,
-    anim: { headBaseY: 2.0, bodyBaseY: 0.55, rootScale: 0.95, tailWag: 5 },
+    anim: { headBaseY: 1.75, bodyBaseY: 0.55, rootScale: 0.95, tailWag: 5 },
   };
 }
 
@@ -572,11 +621,12 @@ function buildDogRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   body.position.y = 0.55;
   root.add(body);
 
-  body.add(mkMesh(T, new T.CapsuleGeometry(0.52, 0.62, 8, 24), mats.shell, 0, 1.0, 0));
-  const belly = mkMesh(T, new T.SphereGeometry(0.44, 24, 18), mats.face, 0, 0.95, 0.16);
-  belly.scale.set(0.8, 1.0, 0.55);
+  // Torso ancho y bajo — silueta de cachorro fornido.
+  body.add(mkMesh(T, new T.CapsuleGeometry(0.58, 0.55, 8, 24), mats.shell, 0, 1.0, 0));
+  const belly = mkMesh(T, new T.SphereGeometry(0.48, 24, 18), mats.face, 0, 0.95, 0.16);
+  belly.scale.set(0.85, 1.0, 0.55);
   body.add(belly);
-  const core = mkMesh(T, new T.OctahedronGeometry(0.14), mats.primary, 0, 1.15, 0.44);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.15), mats.primary, 0, 1.15, 0.46);
   body.add(core);
 
   // Cola fina levantada detrás.
@@ -591,16 +641,16 @@ function buildDogRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   head.position.y = 2.05;
   body.add(head);
 
-  const skull = mkMesh(T, new T.SphereGeometry(0.6, 40, 28), mats.shell, 0, 0.32, 0);
-  skull.scale.set(1, 0.95, 0.92);
+  const skull = mkMesh(T, new T.SphereGeometry(0.68, 40, 28), mats.shell, 0, 0.32, 0);
+  skull.scale.set(1.05, 1.0, 0.95);
   head.add(skull);
-  const muzzle = mkMesh(T, new T.SphereGeometry(0.28, 24, 18), mats.face, 0, 0.02, 0.5);
-  muzzle.scale.set(0.95, 0.8, 1.0);
+  const muzzle = mkMesh(T, new T.SphereGeometry(0.3, 24, 18), mats.face, 0, 0.02, 0.5);
+  muzzle.scale.set(0.95, 0.8, 0.8);
   head.add(muzzle);
-  head.add(mkMesh(T, new T.SphereGeometry(0.07, 14, 10), mats.accent, 0, 0.1, 0.74));
+  head.add(mkMesh(T, new T.SphereGeometry(0.08, 14, 10), mats.accent, 0, 0.1, 0.78));
 
-  // Orejas caídas (esferas aplastadas a los costados).
-  const earGeo = new T.SphereGeometry(0.2, 18, 14);
+  // Orejas caídas (esferas aplastadas a los costados) — más grandes.
+  const earGeo = new T.SphereGeometry(0.24, 18, 14);
   const earL = mkMesh(T, earGeo, mats.shellDark, -0.55, 0.45, 0.05);
   earL.scale.set(0.45, 1.3, 0.7);
   earL.rotation.z = 0.35;
@@ -852,6 +902,1275 @@ function buildBrainRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   };
 }
 
+/** Michi — el gato: orejas con interior de color, bigotes, rayas en la
+ *  frente y cola enroscada que se mueve. Postura baja y ancha. */
+function buildCatRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.5;
+  root.add(body);
+
+  // Torso esbelto y alto — gato más fino que el resto de los peludos.
+  body.add(mkMesh(T, new T.CapsuleGeometry(0.46, 0.62, 8, 24), mats.shell, 0, 0.9, 0));
+  const belly = mkMesh(T, new T.SphereGeometry(0.4, 24, 18), mats.face, 0, 0.85, 0.2);
+  belly.scale.set(0.75, 1.1, 0.5);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.14), mats.primary, 0, 1.05, 0.45);
+  body.add(core);
+
+  // Cola enroscada: esferas decrecientes subiendo por la espalda.
+  const tail = new T.Group();
+  tail.position.set(0, 0.75, -0.55);
+  tail.rotation.x = -0.9;
+  const tc1 = mkMesh(T, new T.SphereGeometry(0.16, 16, 12), mats.shell, 0, 0.12, -0.1);
+  const tc2 = mkMesh(T, new T.SphereGeometry(0.13, 14, 10), mats.shell, 0.05, 0.3, -0.05);
+  const tc3 = mkMesh(T, new T.SphereGeometry(0.1, 14, 10), mats.face, 0.1, 0.44, 0.02);
+  tail.add(tc1, tc2, tc3);
+  body.add(tail);
+
+  const head = new T.Group();
+  head.position.y = 1.8;
+  body.add(head);
+
+  // Cráneo + hocico corto.
+  const skull = mkMesh(T, new T.SphereGeometry(0.6, 40, 28), mats.shell, 0, 0.3, 0);
+  skull.scale.set(1.0, 1.0, 0.95);
+  head.add(skull);
+  const muzzle = mkMesh(T, new T.SphereGeometry(0.28, 24, 18), mats.face, 0, 0.02, 0.48);
+  muzzle.scale.set(1.0, 0.7, 0.95);
+  head.add(muzzle);
+  head.add(mkMesh(T, new T.SphereGeometry(0.06, 14, 10), mats.accent, 0, 0.09, 0.72));
+
+  // Orejas triangulares con interior de color (detail) — más puntiagudas.
+  const earGeo = new T.ConeGeometry(0.22, 0.56, 4);
+  const earL = mkMesh(T, earGeo, mats.shell, -0.42, 0.82, 0);
+  earL.rotation.z = 0.3;
+  head.add(earL);
+  const earR = mkMesh(T, earGeo, mats.shell, 0.42, 0.82, 0);
+  earR.rotation.z = -0.3;
+  head.add(earR);
+  const innerGeo = new T.ConeGeometry(0.11, 0.3, 4);
+  const innerL = mkMesh(T, innerGeo, mats.detail, -0.42, 0.82, 0.06);
+  innerL.rotation.z = 0.3;
+  innerL.scale.set(0.7, 1, 0.45);
+  head.add(innerL);
+  const innerR = mkMesh(T, innerGeo, mats.detail, 0.42, 0.82, 0.06);
+  innerR.rotation.z = -0.3;
+  innerR.scale.set(0.7, 1, 0.45);
+  head.add(innerR);
+
+  // Rayas en la frente (3 cajas finas, color detail).
+  const stripeGeo = new T.BoxGeometry(0.07, 0.16, 0.03);
+  for (const sx of [-0.16, 0, 0.16]) {
+    const s = mkMesh(T, stripeGeo, mats.detail, sx, 0.78, 0.52);
+    s.rotation.x = -0.25;
+    head.add(s);
+  }
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.36,
+    eyeZ: 0.52,
+    spread: 0.28,
+    eyeR: 0.15,
+    mouthY: -0.08,
+    mouthZ: 0.68,
+    jawY: -0.14,
+    jawZ: 0.45,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.2,
+  });
+  // Mandíbula: hocico inferior.
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.24, 20, 14), mats.face, 0, -0.04, 0.12);
+  jawMesh.scale.set(0.9, 0.5, 0.9);
+  face.jaw.add(jawMesh);
+
+  // Bigotes: 3 por lado, cilindros finos color hueso.
+  const whiskerGeo = new T.CylinderGeometry(0.006, 0.006, 0.5, 6);
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < 3; i++) {
+      const w = mkMesh(T, whiskerGeo, mats.tooth, side * 0.3, -0.02 + i * 0.05, 0.62);
+      w.rotation.z = side * (Math.PI / 2 - 0.15 - i * 0.12);
+      w.rotation.y = side * 0.35;
+      head.add(w);
+    }
+  }
+
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.35, len: 0.8, mat: mats.shell });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.35, len: 0.8, mat: mats.shell });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 1.8, bodyBaseY: 0.5, rootScale: 0.95, tailWag: 6 },
+  };
+}
+
+/** Ululo — el búho: ojos enormes frontales, mechones de plumas,
+ *  pico cónico, disco facial claro y alas en lugar de brazos. */
+function buildOwlRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  // Cuerpo redondo APLOSTADO — el búho es ancho y bajo, no una bola.
+  const owlBody = mkMesh(T, new T.SphereGeometry(0.55, 32, 24), mats.shell, 0, 0.95, 0);
+  owlBody.scale.set(1.2, 0.78, 0.9);
+  body.add(owlBody);
+  const belly = mkMesh(T, new T.SphereGeometry(0.4, 24, 18), mats.face, 0, 0.8, 0.3);
+  belly.scale.set(0.8, 0.95, 0.5);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.13), mats.primary, 0, 1.0, 0.42);
+  body.add(core);
+
+  const head = new T.Group();
+  head.position.y = 1.85;
+  body.add(head);
+
+  // Cabeza grande en domo.
+  const skull = mkMesh(T, new T.SphereGeometry(0.82, 40, 28), mats.shell, 0, 0.28, 0);
+  skull.scale.set(1, 1.05, 0.95);
+  head.add(skull);
+
+  // Mechones de plumas (orejas) en la coronilla.
+  const tuftGeo = new T.ConeGeometry(0.16, 0.45, 4);
+  const tuftL = mkMesh(T, tuftGeo, mats.shellDark, -0.4, 1.05, 0);
+  tuftL.rotation.z = 0.35;
+  head.add(tuftL);
+  const tuftR = mkMesh(T, tuftGeo, mats.shellDark, 0.4, 1.05, 0);
+  tuftR.rotation.z = -0.35;
+  head.add(tuftR);
+
+  // Disco facial claro detrás de los ojos.
+  const disc = mkMesh(T, new T.SphereGeometry(0.55, 32, 24), mats.face, 0, 0.3, 0.3);
+  disc.scale.set(1.05, 0.9, 0.5);
+  head.add(disc);
+
+  // Pico: cono apuntando abajo-adelante.
+  const beak = mkMesh(T, new T.ConeGeometry(0.12, 0.3, 4), mats.accent, 0, 0.02, 0.72);
+  beak.rotation.x = Math.PI - 0.5;
+  head.add(beak);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.38,
+    eyeZ: 0.68,
+    spread: 0.3,
+    eyeR: 0.21,
+    mouthY: -0.22,
+    mouthZ: 0.7,
+    jawY: -0.24,
+    jawZ: 0.52,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.4,
+  });
+  // Boca del búho: óvalo oscuro bajo el pico.
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.16, 16, 12), mats.mouth, 0, -0.03, 0.08);
+  jawMesh.scale.set(1.0, 0.6, 0.8);
+  face.jaw.add(jawMesh);
+
+  // Alas: grupos shoulder con "pluma" aplastada + punta.
+  const wingGeo = new T.SphereGeometry(0.4, 20, 14);
+  const mkWing = (side: 1 | -1) => {
+    const shoulder = new T.Group();
+    shoulder.position.set(0.62 * side, 1.2, 0);
+    shoulder.rotation.set(0.15, 0, 0.5 * side);
+    const wing = mkMesh(T, wingGeo, mats.shellDark, 0, -0.25, 0);
+    wing.scale.set(0.45, 1.1, 0.9);
+    shoulder.add(wing);
+    const tip = mkMesh(T, new T.SphereGeometry(0.14, 14, 10), mats.detail, 0, -0.62, 0);
+    tip.scale.set(0.5, 1.3, 0.8);
+    shoulder.add(tip);
+    const elbow = new T.Group();
+    elbow.position.y = -0.7;
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  };
+  const wingL = mkWing(-1);
+  const wingR = mkWing(1);
+  body.add(wingL.shoulder, wingR.shoulder);
+
+  // Cola de plumas corta.
+  const tail = new T.Group();
+  tail.position.set(0, 0.6, -0.5);
+  tail.rotation.x = 0.7;
+  tail.add(mkMesh(T, new T.ConeGeometry(0.14, 0.4, 4), mats.shellDark, 0, 0.15, 0));
+  body.add(tail);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: wingL.shoulder,
+    shoulderR: wingR.shoulder,
+    elbowL: wingL.elbow,
+    elbowR: wingR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 1.85, bodyBaseY: 0.55, rootScale: 0.95, tailWag: 3 },
+  };
+}
+
+/** Nimbo — el conejo: orejas largas con interior, dientes de conejo,
+ *  hocico rosa y cola esponjosa. */
+function buildRabbitRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.5;
+  root.add(body);
+
+  // Cuerpo en PERA: esfera alta y redonda en vez de cápsula — la
+  // silueta del conejo es compacta, con la cabeza chiquita abajo.
+  const pear = mkMesh(T, new T.SphereGeometry(0.5, 28, 22), mats.shell, 0, 0.95, 0);
+  pear.scale.set(0.95, 1.25, 0.85);
+  body.add(pear);
+  const belly = mkMesh(T, new T.SphereGeometry(0.4, 24, 18), mats.face, 0, 0.85, 0.22);
+  belly.scale.set(0.8, 1.1, 0.5);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.13), mats.primary, 0, 1.1, 0.44);
+  body.add(core);
+
+  // Cola esponjosa blanca atrás.
+  const tail = new T.Group();
+  tail.position.set(0, 0.7, -0.5);
+  tail.add(mkMesh(T, new T.SphereGeometry(0.18, 16, 12), mats.face, 0, 0, -0.08));
+  body.add(tail);
+
+  const head = new T.Group();
+  head.position.y = 1.9;
+  body.add(head);
+
+  // Cabeza chiquita — el protagonismo lo tienen las orejas.
+  const skull = mkMesh(T, new T.SphereGeometry(0.5, 40, 28), mats.shell, 0, 0.28, 0);
+  skull.scale.set(1.0, 0.95, 0.92);
+  head.add(skull);
+  const muzzle = mkMesh(T, new T.SphereGeometry(0.24, 24, 18), mats.face, 0, 0.0, 0.44);
+  muzzle.scale.set(0.95, 0.75, 1.0);
+  head.add(muzzle);
+  head.add(mkMesh(T, new T.SphereGeometry(0.05, 14, 10), mats.accent, 0, 0.08, 0.66));
+
+  // Orejas largas: cápsulas verticales + interior de color.
+  const earGeo = new T.CapsuleGeometry(0.1, 0.9, 6, 12);
+  const earL = mkMesh(T, earGeo, mats.shell, -0.24, 1.2, 0);
+  earL.rotation.z = 0.15;
+  earL.rotation.x = -0.15;
+  head.add(earL);
+  const earR = mkMesh(T, earGeo, mats.shell, 0.24, 1.2, 0);
+  earR.rotation.z = -0.15;
+  earR.rotation.x = -0.15;
+  head.add(earR);
+  const innerGeo = new T.CapsuleGeometry(0.05, 0.72, 6, 10);
+  const innerL = mkMesh(T, innerGeo, mats.detail, -0.24, 1.16, 0.06);
+  innerL.rotation.z = 0.15;
+  innerL.rotation.x = -0.15;
+  head.add(innerL);
+  const innerR = mkMesh(T, innerGeo, mats.detail, 0.24, 1.16, 0.06);
+  innerR.rotation.z = -0.15;
+  innerR.rotation.x = -0.15;
+  head.add(innerR);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.36,
+    eyeZ: 0.5,
+    spread: 0.24,
+    eyeR: 0.14,
+    mouthY: -0.1,
+    mouthZ: 0.66,
+    jawY: -0.16,
+    jawZ: 0.44,
+    lidMat: mats.shell,
+    noTeeth: false,
+    eyeScale: 1.25,
+  });
+  // Dientes de conejo: dos cajitas blancas bajo la boca.
+  const toothGeo = new T.BoxGeometry(0.09, 0.12, 0.04);
+  face.jaw.add(mkMesh(T, toothGeo, mats.tooth, -0.05, -0.02, 0.14));
+  face.jaw.add(mkMesh(T, toothGeo, mats.tooth, 0.05, -0.02, 0.14));
+
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.4, len: 0.75, mat: mats.shell });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.4, len: 0.75, mat: mats.shell });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 1.9, bodyBaseY: 0.5, rootScale: 0.95, tailWag: 4 },
+  };
+}
+
+/** Zyx — el alienígena: ojos enormes juntos, antenas con puntas
+ *  luminosas, cuerpo esbelto sin cuello. */
+function buildAlienRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  // Cuerpo pequeño y esbelto — la cabeza alienígena es lo grande.
+  body.add(mkMesh(T, new T.CapsuleGeometry(0.34, 0.6, 8, 24), mats.shell, 0, 1.0, 0));
+  const belly = mkMesh(T, new T.SphereGeometry(0.3, 20, 14), mats.face, 0, 0.95, 0.15);
+  belly.scale.set(0.8, 1.1, 0.5);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.13), mats.primary, 0, 1.15, 0.3);
+  body.add(core);
+
+  const head = new T.Group();
+  head.position.y = 2.05;
+  body.add(head);
+
+  // Cráneo enorme y liso — cabeza más grande que el torso.
+  const skull = mkMesh(T, new T.SphereGeometry(0.78, 40, 28), mats.shell, 0, 0.22, 0);
+  skull.scale.set(1.0, 1.05, 0.95);
+  head.add(skull);
+
+  // Antenas curvadas con puntas luminosas (primary).
+  const antGeo = new T.CylinderGeometry(0.018, 0.025, 0.5, 8);
+  const tipGeo = new T.SphereGeometry(0.09, 14, 10);
+  for (const [ax, tilt] of [
+    [-0.28, 0.35],
+    [0.28, -0.35],
+  ] as const) {
+    const ant = mkMesh(T, antGeo, mats.shellDark, ax, 1.0, 0);
+    ant.rotation.z = tilt;
+    head.add(ant);
+    head.add(mkMesh(T, tipGeo, mats.primary, ax + tilt * 0.4, 1.24, 0));
+  }
+
+  // Ojos alienígenas: enormes, juntos y altos.
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.42,
+    eyeZ: 0.55,
+    spread: 0.2,
+    eyeR: 0.19,
+    mouthY: -0.18,
+    mouthZ: 0.62,
+    jawY: -0.2,
+    jawZ: 0.48,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.35,
+  });
+  // Boca pequeña: línea de sonrisa (sin mandíbula grande).
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.14, 14, 10), mats.mouth, 0, -0.03, 0.06);
+  jawMesh.scale.set(1.3, 0.5, 0.7);
+  face.jaw.add(jawMesh);
+
+  // Brazos largos y finos.
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.6, len: 0.9, mat: mats.shell });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.6, len: 0.9, mat: mats.shell });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 2.05, bodyBaseY: 0.55, rootScale: 0.95 },
+  };
+}
+
+/** Brasa — el dragón bebé: cuernos, alas de membrana, púas en la
+ *  espalda, cola con punta de flecha y dientes. */
+function buildDragonRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  body.add(mkMesh(T, new T.CapsuleGeometry(0.56, 0.65, 8, 24), mats.shell, 0, 1.0, 0));
+  const belly = mkMesh(T, new T.SphereGeometry(0.46, 24, 18), mats.face, 0, 0.9, 0.2);
+  belly.scale.set(0.85, 1.05, 0.55);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.15), mats.primary, 0, 1.15, 0.46);
+  body.add(core);
+
+  // Púas en la espalda: conos decrecientes de cuello a cola.
+  const spikeGeo = new T.ConeGeometry(0.09, 0.3, 4);
+  for (const [sy, sz, ss] of [
+    [1.55, -0.15, 1.0],
+    [1.35, -0.3, 0.9],
+    [1.15, -0.42, 0.8],
+  ] as const) {
+    const sp = mkMesh(T, spikeGeo, mats.detail, 0, sy, sz);
+    sp.scale.setScalar(ss);
+    sp.rotation.x = -0.5;
+    body.add(sp);
+  }
+
+  // Alas de membrana: conos aplanados a los costados, apuntando arriba.
+  const wingGeo = new T.ConeGeometry(0.42, 0.85, 4);
+  const wingL = mkMesh(T, wingGeo, mats.detail, -0.55, 1.45, -0.25);
+  wingL.scale.set(1.3, 1, 0.18);
+  wingL.rotation.z = 0.9;
+  wingL.rotation.y = 0.4;
+  body.add(wingL);
+  const wingR = mkMesh(T, wingGeo, mats.detail, 0.55, 1.45, -0.25);
+  wingR.scale.set(1.3, 1, 0.18);
+  wingR.rotation.z = -0.9;
+  wingR.rotation.y = -0.4;
+  body.add(wingR);
+  // Borde luminoso de las alas.
+  const edgeGeo = new T.ConeGeometry(0.06, 0.6, 4);
+  const edgeL = mkMesh(T, edgeGeo, mats.accent, -0.82, 1.55, -0.28);
+  edgeL.scale.set(1.2, 1, 0.15);
+  edgeL.rotation.z = 0.9;
+  edgeL.rotation.y = 0.4;
+  body.add(edgeL);
+  const edgeR = mkMesh(T, edgeGeo, mats.accent, 0.82, 1.55, -0.28);
+  edgeR.scale.set(1.2, 1, 0.15);
+  edgeR.rotation.z = -0.9;
+  edgeR.rotation.y = -0.4;
+  body.add(edgeR);
+
+  // Cola con punta de flecha (acento).
+  const tail = new T.Group();
+  tail.position.set(0, 0.8, -0.55);
+  tail.rotation.x = -0.6;
+  const td1 = mkMesh(T, new T.SphereGeometry(0.18, 16, 12), mats.shell, 0, 0.1, -0.15);
+  const td2 = mkMesh(T, new T.SphereGeometry(0.13, 14, 10), mats.shell, 0, 0.3, -0.35);
+  const spade = mkMesh(T, new T.ConeGeometry(0.16, 0.4, 4), mats.accent, 0, 0.52, -0.42);
+  spade.rotation.x = -0.4;
+  tail.add(td1, td2, spade);
+  body.add(tail);
+
+  const head = new T.Group();
+  head.position.y = 2.1;
+  body.add(head);
+
+  // Cráneo + hocico prominente.
+  const skull = mkMesh(T, new T.SphereGeometry(0.62, 40, 28), mats.shell, 0, 0.32, 0);
+  skull.scale.set(1, 0.92, 0.95);
+  head.add(skull);
+  const muzzle = mkMesh(T, new T.SphereGeometry(0.3, 24, 18), mats.face, 0, 0.05, 0.5);
+  muzzle.scale.set(0.95, 0.75, 1.15);
+  head.add(muzzle);
+  head.add(mkMesh(T, new T.SphereGeometry(0.06, 14, 10), mats.accent, 0, 0.12, 0.8));
+
+  // Cuernos curvados hacia atrás (acento).
+  const hornGeo = new T.ConeGeometry(0.11, 0.55, 6);
+  const hornL = mkMesh(T, hornGeo, mats.accent, -0.4, 0.75, -0.05);
+  hornL.rotation.z = 0.55;
+  hornL.rotation.x = -0.35;
+  head.add(hornL);
+  const hornR = mkMesh(T, hornGeo, mats.accent, 0.4, 0.75, -0.05);
+  hornR.rotation.z = -0.55;
+  hornR.rotation.x = -0.35;
+  head.add(hornR);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.36,
+    eyeZ: 0.55,
+    spread: 0.28,
+    eyeR: 0.14,
+    mouthY: -0.08,
+    mouthZ: 0.78,
+    jawY: -0.16,
+    jawZ: 0.55,
+    lidMat: mats.shell,
+    noTeeth: false,
+    eyeScale: 1.15,
+  });
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.24, 20, 14), mats.face, 0, -0.04, 0.15);
+  jawMesh.scale.set(0.9, 0.5, 0.95);
+  face.jaw.add(jawMesh);
+
+  // Garras en las manos.
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.45, len: 0.85, mat: mats.shell });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.45, len: 0.85, mat: mats.shell });
+  const clawGeo = new T.ConeGeometry(0.045, 0.16, 4);
+  for (const el of [armL.elbow, armR.elbow]) {
+    for (const cx of [-0.07, 0, 0.07]) {
+      const claw = mkMesh(T, clawGeo, mats.accent, cx, -0.62, 0.06);
+      claw.rotation.x = Math.PI;
+      el.add(claw);
+    }
+  }
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 2.1, bodyBaseY: 0.55, rootScale: 0.95, tailWag: 5 },
+  };
+}
+
+/** Capi — la tortuga: caparazón domo con reborde y placas, aletas
+ *  laterales y cabeza asomando del frente. */
+function buildTurtleRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.5;
+  root.add(body);
+
+  // Patas cortas abajo.
+  const footGeo = new T.SphereGeometry(0.14, 14, 10);
+  for (const [fx, fz] of [
+    [-0.3, 0.25],
+    [0.3, 0.25],
+    [-0.3, -0.3],
+    [0.3, -0.3],
+  ] as const) {
+    const f = mkMesh(T, footGeo, mats.detail, fx, 0.15, fz);
+    f.scale.set(1.1, 0.6, 1.3);
+    body.add(f);
+  }
+
+  // Caparazón domo + reborde.
+  const shell = mkMesh(
+    T,
+    new T.SphereGeometry(0.72, 36, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+    mats.shell,
+    0,
+    0.55,
+    -0.05
+  );
+  shell.scale.set(1.15, 0.95, 1.1);
+  body.add(shell);
+  const rim = mkMesh(T, new T.TorusGeometry(0.78, 0.07, 10, 40), mats.detail, 0, 0.58, -0.05);
+  rim.rotation.x = Math.PI / 2;
+  rim.scale.set(1.15, 1.1, 1);
+  body.add(rim);
+  // Placas del caparazón (discos detail sobre el domo).
+  const plateGeo = new T.SphereGeometry(0.16, 14, 10);
+  for (const [px, py, pz] of [
+    [0, 1.15, -0.1],
+    [-0.3, 1.0, -0.15],
+    [0.3, 1.0, -0.15],
+    [-0.15, 0.95, 0.35],
+    [0.15, 0.95, 0.35],
+  ] as const) {
+    const p = mkMesh(T, plateGeo, mats.detail, px, py, pz);
+    p.scale.set(1, 0.4, 1);
+    body.add(p);
+  }
+  const core = mkMesh(T, new T.OctahedronGeometry(0.13), mats.primary, 0, 0.95, 0.5);
+  body.add(core);
+
+  const head = new T.Group();
+  head.position.y = 1.35;
+  head.position.z = 0.35;
+  body.add(head);
+
+  // Cabeza que asoma del caparazón.
+  const skull = mkMesh(T, new T.SphereGeometry(0.42, 32, 22), mats.shell, 0, 0.1, 0);
+  skull.scale.set(1, 0.95, 0.95);
+  head.add(skull);
+  const snout = mkMesh(T, new T.SphereGeometry(0.2, 18, 12), mats.face, 0, -0.02, 0.32);
+  snout.scale.set(0.9, 0.7, 1.0);
+  head.add(snout);
+  head.add(mkMesh(T, new T.SphereGeometry(0.045, 12, 8), mats.accent, 0, 0.03, 0.48));
+
+  // Ojos pequeños y juntos arriba del hocico.
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.3,
+    eyeZ: 0.32,
+    spread: 0.18,
+    eyeR: 0.11,
+    mouthY: -0.14,
+    mouthZ: 0.4,
+    jawY: -0.18,
+    jawZ: 0.28,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.0,
+  });
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.14, 14, 10), mats.face, 0, -0.03, 0.1);
+  jawMesh.scale.set(0.9, 0.55, 0.8);
+  face.jaw.add(jawMesh);
+
+  // Aletas: grupos shoulder con "remo" aplastado (como el búho).
+  const mkFlipper = (side: 1 | -1) => {
+    const shoulder = new T.Group();
+    shoulder.position.set(0.72 * side, 0.85, 0.05);
+    shoulder.rotation.set(0.2, 0, 0.9 * side);
+    const paddle = mkMesh(T, new T.SphereGeometry(0.32, 18, 12), mats.shell, 0, -0.3, 0);
+    paddle.scale.set(0.4, 1.4, 0.9);
+    shoulder.add(paddle);
+    const tip = mkMesh(T, new T.SphereGeometry(0.12, 12, 8), mats.detail, 0, -0.68, 0);
+    tip.scale.set(0.5, 1.4, 0.8);
+    shoulder.add(tip);
+    const elbow = new T.Group();
+    elbow.position.y = -0.75;
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  };
+  const flL = mkFlipper(-1);
+  const flR = mkFlipper(1);
+  body.add(flL.shoulder, flR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: flL.shoulder,
+    shoulderR: flR.shoulder,
+    elbowL: flL.elbow,
+    elbowR: flR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 1.35, bodyBaseY: 0.5, rootScale: 0.95 },
+  };
+}
+
+/** Cadena de esferas colgante — tentáculo de medusa. `matFn` elige
+ *  material por segmento ( punta de color). */
+function mkTentacle(T: ThreeModule, mats: Mats, segments = 4, spread = 0.06): THREE_TYPE.Group {
+  const g = new T.Group();
+  for (let i = 0; i < segments; i++) {
+    const r = 0.1 * (1 - i * 0.16);
+    const s = mkMesh(
+      T,
+      new T.SphereGeometry(r, 12, 10),
+      i === segments - 1 ? mats.accent : mats.shell,
+      Math.sin(i * 1.4 + spread * 10) * 0.06,
+      -i * 0.17,
+      Math.cos(i * 1.1) * 0.04
+    );
+    g.add(s);
+  }
+  return g;
+}
+
+/** Medusa — campana Translúcida con núcleo luminoso y 5 tentáculos
+ *  colgando; flota (sin patas). Los tentáculos laterales van en los
+ *  grupos shoulder/elbow para que los emotes los balanceen. */
+function buildMedusaRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.85;
+  root.add(body);
+
+  // Falda interna de la campana (bajo el domo).
+  const skirt = mkMesh(
+    T,
+    new T.CylinderGeometry(0.42, 0.62, 0.5, 24, 1, true),
+    mats.shellDark,
+    0,
+    1.15,
+    0
+  );
+  body.add(skirt);
+
+  const head = new T.Group();
+  head.position.y = 1.55;
+  body.add(head);
+
+  // Campana: domo aplanado + reborde.
+  const bell = mkMesh(T, new T.SphereGeometry(0.78, 40, 28), mats.shell, 0, 0.4, 0);
+  bell.scale.set(1.08, 0.82, 0.95);
+  head.add(bell);
+  const rim = mkMesh(T, new T.TorusGeometry(0.72, 0.05, 10, 44), mats.accent, 0, 0.12, 0);
+  rim.rotation.x = Math.PI / 2;
+  rim.scale.set(1.05, 0.95, 1);
+  head.add(rim);
+
+  // Núcleo luminoso dentro de la campana.
+  const core = mkMesh(T, new T.OctahedronGeometry(0.17), mats.primary, 0, 0.28, 0.5);
+  head.add(core);
+  const coreGlow = mkMesh(T, new T.SphereGeometry(0.1, 14, 10), mats.primary, 0, 0.28, 0.52);
+  head.add(coreGlow);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.48,
+    eyeZ: 0.6,
+    spread: 0.28,
+    eyeR: 0.14,
+    mouthY: 0.18,
+    mouthZ: 0.66,
+    jawY: 0.1,
+    jawZ: 0.5,
+    lidMat: mats.shellDark,
+    noTeeth: true,
+    eyeScale: 1.15,
+  });
+  // Sonrisa de medusa: línea corta.
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.13, 14, 10), mats.mouth, 0, -0.02, 0.06);
+  jawMesh.scale.set(1.2, 0.5, 0.7);
+  face.jaw.add(jawMesh);
+
+  // Tentáculos: 2 laterales articulados (shoulder+elbow) + 3 estáticos.
+  const tentL = mkTentacle(T, mats, 5);
+  const shoulderL = new T.Group();
+  shoulderL.position.set(-0.6, 1.15, 0);
+  shoulderL.rotation.set(0.1, 0, 0.5);
+  tentL.position.y = 0;
+  shoulderL.add(tentL);
+  const elbowL = new T.Group();
+  elbowL.position.y = -0.7;
+  const tentL2 = mkTentacle(T, mats, 4);
+  elbowL.add(tentL2);
+  shoulderL.add(elbowL);
+
+  const tentR = mkTentacle(T, mats, 5, 2);
+  const shoulderR = new T.Group();
+  shoulderR.position.set(0.6, 1.15, 0);
+  shoulderR.rotation.set(0.1, 0, -0.5);
+  shoulderR.add(tentR);
+  const elbowR = new T.Group();
+  elbowR.position.y = -0.7;
+  const tentR2 = mkTentacle(T, mats, 4, 5);
+  elbowR.add(tentR2);
+  shoulderR.add(elbowR);
+
+  body.add(shoulderL, shoulderR);
+
+  // Tentáculos estáticos bajo la falda.
+  for (const tx of [-0.35, 0, 0.35]) {
+    const t = mkTentacle(T, mats, 4, tx * 8);
+    t.position.set(tx, 1.0, tx * 0.3);
+    body.add(t);
+  }
+
+  // Cola-tentáculo central con wag.
+  const tail = new T.Group();
+  tail.position.set(0, 0.95, -0.45);
+  tail.rotation.x = 0.9;
+  tail.add(mkTentacle(T, mats, 5));
+  body.add(tail);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL,
+    shoulderR,
+    elbowL,
+    elbowR,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 1.55, bodyBaseY: 0.85, rootScale: 0.95, tailWag: 4 },
+  };
+}
+
+/** Tibu — el tiburón: hocico redondo, aleta dorsal, cola doble,
+ *  sonrisa con dientes y agallas laterales. */
+function buildSharkRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  // Cuerpo TORPEDO: esfera alargada horizontal — nada que ver con las
+  // mascotas redondas; la cabeza va adelantada.
+  const torpedo = mkMesh(T, new T.SphereGeometry(0.55, 32, 24), mats.shell, 0, 0.95, -0.05);
+  torpedo.scale.set(1.45, 0.72, 0.9);
+  body.add(torpedo);
+  const belly = mkMesh(T, new T.SphereGeometry(0.42, 24, 18), mats.face, 0, 0.85, 0.2);
+  belly.scale.set(1.3, 0.85, 0.55);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.14), mats.primary, 0, 1.05, 0.42);
+  body.add(core);
+
+  // Cola: aleta caudal doble (arriba y abajo, detalle).
+  const tail = new T.Group();
+  tail.position.set(0, 0.9, -0.5);
+  tail.rotation.x = -0.4;
+  const up = mkMesh(T, new T.ConeGeometry(0.16, 0.55, 4), mats.detail, 0, 0.35, -0.15);
+  up.rotation.x = -0.5;
+  up.scale.set(0.6, 1, 1.4);
+  const down = mkMesh(T, new T.ConeGeometry(0.14, 0.45, 4), mats.detail, 0, -0.3, -0.15);
+  down.rotation.x = Math.PI + 0.5;
+  down.scale.set(0.6, 1, 1.4);
+  tail.add(up, down);
+  body.add(tail);
+
+  const head = new T.Group();
+  head.position.y = 1.75;
+  body.add(head);
+
+  // Cráneo + hocico.
+  const skull = mkMesh(T, new T.SphereGeometry(0.62, 40, 28), mats.shell, 0, 0.3, 0);
+  skull.scale.set(1.05, 0.9, 0.95);
+  head.add(skull);
+  const muzzle = mkMesh(T, new T.SphereGeometry(0.3, 24, 18), mats.face, 0, 0.0, 0.5);
+  muzzle.scale.set(1.0, 0.65, 1.0);
+  head.add(muzzle);
+
+  // Aleta dorsal en la coronilla.
+  const dorsal = mkMesh(T, new T.ConeGeometry(0.2, 0.5, 4), mats.detail, 0, 0.85, -0.15);
+  dorsal.rotation.x = -0.35;
+  dorsal.scale.set(0.7, 1, 1.6);
+  head.add(dorsal);
+
+  // Agallas: 3 líneas curvas por lado (toroides finos).
+  const gillGeo = new T.TorusGeometry(0.14, 0.015, 6, 16, Math.PI * 0.8);
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < 3; i++) {
+      const g = mkMesh(T, gillGeo, mats.detail, side * 0.58, 0.15 - i * 0.14, 0.15);
+      g.rotation.y = side * Math.PI * 0.5;
+      g.rotation.z = side * (Math.PI * 0.1);
+      head.add(g);
+    }
+  }
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.42,
+    eyeZ: 0.52,
+    spread: 0.3,
+    eyeR: 0.13,
+    mouthY: -0.12,
+    mouthZ: 0.72,
+    jawY: -0.16,
+    jawZ: 0.5,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.1,
+  });
+  // Sonrisa de tiburón: fila de dientes blancos alrededor de la boca.
+  const toothGeo = new T.ConeGeometry(0.05, 0.12, 4);
+  for (const tx of [-0.3, -0.15, 0, 0.15, 0.3]) {
+    const up2 = mkMesh(T, toothGeo, mats.tooth, tx, -0.06, 0.78);
+    up2.rotation.x = Math.PI;
+    head.add(up2);
+    const lo = mkMesh(T, toothGeo, mats.tooth, tx, -0.2, 0.74);
+    head.add(lo);
+  }
+  const jawMesh = mkMesh(T, new T.SphereGeometry(0.22, 18, 12), mats.face, 0, -0.04, 0.14);
+  jawMesh.scale.set(0.95, 0.5, 0.9);
+  face.jaw.add(jawMesh);
+
+  // Aletas pectorales pequeñas a los costados.
+  const mkFin = (side: 1 | -1) => {
+    const shoulder = new T.Group();
+    shoulder.position.set(0.6 * side, 1.15, 0.1);
+    shoulder.rotation.set(0.3, 0, 0.7 * side);
+    const fin = mkMesh(T, new T.SphereGeometry(0.26, 16, 12), mats.detail, 0, -0.25, 0);
+    fin.scale.set(0.4, 1.2, 0.8);
+    shoulder.add(fin);
+    const elbow = new T.Group();
+    elbow.position.y = -0.55;
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  };
+  const finL = mkFin(-1);
+  const finR = mkFin(1);
+  body.add(finL.shoulder, finR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: finL.shoulder,
+    shoulderR: finR.shoulder,
+    elbowL: finL.elbow,
+    elbowR: finR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    tail,
+    anim: { headBaseY: 1.75, bodyBaseY: 0.55, rootScale: 0.95, tailWag: 7 },
+  };
+}
+
+/** Volt — el drone: cuerpo metálico con visor oscuro, dos rotores en
+ *  brazos articulados y propulsores luminosos. Flota. */
+function buildDroneRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'metal');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.9;
+  root.add(body);
+
+  // Casco ANCHO y bajo — el drone es un disco volante, no una cápsula.
+  const hull = mkMesh(T, new T.CapsuleGeometry(0.42, 0.45, 8, 24), mats.shell, 0, 1.0, 0);
+  hull.scale.set(1.45, 0.75, 1.1);
+  body.add(hull);
+  const belly = mkMesh(T, new T.SphereGeometry(0.36, 20, 14), mats.face, 0, 0.9, 0.2);
+  belly.scale.set(0.9, 0.7, 0.5);
+  body.add(belly);
+  const core = mkMesh(T, new T.CylinderGeometry(0.18, 0.18, 0.08, 20), mats.primary, 0, 1.0, 0.4);
+  core.rotation.x = Math.PI / 2;
+  body.add(core);
+
+  // Propulsores: conos invertidos con punta luminosa abajo.
+  for (const px of [-0.22, 0.22]) {
+    const thr = mkMesh(T, new T.ConeGeometry(0.12, 0.35, 10), mats.shellDark, px, 0.45, 0);
+    thr.rotation.x = Math.PI;
+    body.add(thr);
+    body.add(mkMesh(T, new T.SphereGeometry(0.07, 12, 10), mats.primary, px, 0.28, 0));
+  }
+
+  const head = new T.Group();
+  head.position.y = 1.95;
+  body.add(head);
+
+  // Domo del casco + visor oscuro.
+  const dome = mkMesh(
+    T,
+    new T.SphereGeometry(0.6, 36, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+    mats.shell,
+    0,
+    0.15,
+    0
+  );
+  dome.scale.set(1.05, 0.9, 0.95);
+  head.add(dome);
+  const visor = mkMesh(T, new T.BoxGeometry(0.85, 0.22, 0.1), mats.shellDark, 0, 0.28, 0.42);
+  visor.rotation.x = -0.15;
+  head.add(visor);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.32,
+    eyeZ: 0.5,
+    spread: 0.26,
+    eyeR: 0.13,
+    mouthY: -0.12,
+    mouthZ: 0.55,
+    jawY: -0.15,
+    jawZ: 0.4,
+    lidMat: mats.shell,
+    noTeeth: true,
+    eyeScale: 1.1,
+  });
+  // Boca del drone: ranura de ventilación (3 líneas).
+  for (let i = 0; i < 3; i++) {
+    const vent = mkMesh(
+      T,
+      new T.BoxGeometry(0.3 - i * 0.06, 0.02, 0.02),
+      mats.accent,
+      0,
+      -0.18 - i * 0.05,
+      0.52
+    );
+    face.jaw.add(vent);
+  }
+
+  // Brazos con rotores: shoulder = brazo, elbow = mástil + rotor.
+  const mkRotorArm = (side: 1 | -1) => {
+    const shoulder = new T.Group();
+    shoulder.position.set(0.62 * side, 1.55, 0);
+    shoulder.rotation.set(0.1, 0, 0.5 * side);
+    shoulder.add(mkMesh(T, new T.CapsuleGeometry(0.09, 0.4, 6, 12), mats.shellDark, 0, -0.2, 0));
+    const elbow = new T.Group();
+    elbow.position.y = -0.45;
+    // Mástil + disco de rotor (aro accent + 2 aspas detail).
+    elbow.add(mkMesh(T, new T.CylinderGeometry(0.03, 0.03, 0.3, 8), mats.shellDark, 0, 0.15, 0));
+    const ring = mkMesh(T, new T.TorusGeometry(0.3, 0.025, 8, 28), mats.accent, 0, 0.32, 0);
+    ring.rotation.x = Math.PI / 2;
+    elbow.add(ring);
+    const bladeGeo = new T.BoxGeometry(0.55, 0.015, 0.06);
+    const b1 = mkMesh(T, bladeGeo, mats.detail, 0, 0.33, 0);
+    const b2 = mkMesh(T, bladeGeo, mats.detail, 0, 0.33, 0);
+    b2.rotation.y = Math.PI / 2;
+    elbow.add(b1, b2);
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  };
+  const armL = mkRotorArm(-1);
+  const armR = mkRotorArm(1);
+  body.add(armL.shoulder, armR.shoulder);
+
+  // Antena con luz.
+  head.add(mkMesh(T, new T.CylinderGeometry(0.015, 0.015, 0.35, 8), mats.shellDark, 0.3, 0.85, 0));
+  head.add(mkMesh(T, new T.SphereGeometry(0.05, 12, 10), mats.primary, 0.3, 1.05, 0));
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 1.95, bodyBaseY: 0.9, rootScale: 0.95 },
+  };
+}
+
+/** Serafín — el ángel: túnica acampanada, alas de plumas en la
+ *  espalda, halo luminoso sobre la cabeza y cachetes. */
+function buildAngelRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+
+  const body = new T.Group();
+  body.position.y = 0.5;
+  root.add(body);
+
+  // Túnica acampanada (cilindro que ensancha abajo) + fajín.
+  body.add(mkMesh(T, new T.CylinderGeometry(0.34, 0.62, 1.25, 28), mats.shell, 0, 0.95, 0));
+  const sash = mkMesh(T, new T.TorusGeometry(0.5, 0.05, 8, 32), mats.accent, 0, 0.6, 0);
+  sash.rotation.x = Math.PI / 2;
+  body.add(sash);
+  // Panza de la túnica.
+  const belly = mkMesh(T, new T.SphereGeometry(0.36, 20, 14), mats.face, 0, 0.95, 0.22);
+  belly.scale.set(0.85, 1.0, 0.55);
+  body.add(belly);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.14), mats.primary, 0, 1.1, 0.4);
+  body.add(core);
+
+  // Alas: dos capas de plumas aplanadas en la espalda.
+  for (const side of [-1, 1] as const) {
+    const wing = new T.Group();
+    wing.position.set(0.45 * side, 1.45, -0.3);
+    wing.rotation.z = side * 0.5;
+    wing.rotation.y = side * -0.4;
+    const inner = mkMesh(
+      T,
+      new T.SphereGeometry(0.34, 18, 12),
+      mats.shellDark,
+      0.15 * side,
+      0.15,
+      0
+    );
+    inner.scale.set(1.4, 0.5, 0.7);
+    wing.add(inner);
+    for (let i = 0; i < 3; i++) {
+      const feather = mkMesh(
+        T,
+        new T.SphereGeometry(0.12 - i * 0.02, 12, 10),
+        mats.detail,
+        0.4 * side + i * 0.12 * side,
+        0.05 - i * 0.16,
+        0.05
+      );
+      feather.scale.set(1.6, 0.5, 0.6);
+      wing.add(feather);
+    }
+    body.add(wing);
+  }
+
+  const head = new T.Group();
+  head.position.y = 2.0;
+  body.add(head);
+
+  // Cabeza + cabello rizado (esferas detail en la coronilla).
+  const skull = mkMesh(T, new T.SphereGeometry(0.56, 40, 28), mats.face, 0, 0.28, 0);
+  skull.scale.set(1, 0.95, 0.95);
+  head.add(skull);
+  for (const [hx, hy] of [
+    [-0.35, 0.75],
+    [0, 0.82],
+    [0.35, 0.75],
+  ] as const) {
+    head.add(mkMesh(T, new T.SphereGeometry(0.13, 14, 10), mats.detail, hx, hy, -0.05));
+  }
+
+  // Halo luminoso sobre la cabeza.
+  const halo = mkMesh(T, new T.TorusGeometry(0.3, 0.035, 10, 40), mats.accent, 0, 1.05, 0);
+  halo.rotation.x = Math.PI / 2 - 0.15;
+  head.add(halo);
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.34,
+    eyeZ: 0.5,
+    spread: 0.27,
+    eyeR: 0.14,
+    mouthY: -0.1,
+    mouthZ: 0.62,
+    jawY: -0.15,
+    jawZ: 0.45,
+    lidMat: mats.face,
+    noTeeth: true,
+    eyeScale: 1.15,
+  });
+  // Cachetes rosados.
+  const cheekGeo = new T.SphereGeometry(0.07, 12, 10);
+  const cheekL = mkMesh(T, cheekGeo, mats.accent, -0.38, -0.02, 0.48);
+  cheekL.scale.set(1, 0.7, 0.5);
+  head.add(cheekL);
+  const cheekR = mkMesh(T, cheekGeo, mats.accent, 0.38, -0.02, 0.48);
+  cheekR.scale.set(1, 0.7, 0.5);
+  head.add(cheekR);
+
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.5, len: 0.8, mat: mats.face });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.5, len: 0.8, mat: mats.face });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 2.0, bodyBaseY: 0.5, rootScale: 0.95 },
+  };
+}
+
 // ─── Dispatcher ──────────────────────────────────────────────────────
 
 export function buildAvatarRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
@@ -864,6 +2183,26 @@ export function buildAvatarRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
       return buildGhostRig(T, spec);
     case 'brain':
       return buildBrainRig(T, spec);
+    case 'cat':
+      return buildCatRig(T, spec);
+    case 'owl':
+      return buildOwlRig(T, spec);
+    case 'rabbit':
+      return buildRabbitRig(T, spec);
+    case 'alien':
+      return buildAlienRig(T, spec);
+    case 'dragon':
+      return buildDragonRig(T, spec);
+    case 'turtle':
+      return buildTurtleRig(T, spec);
+    case 'medusa':
+      return buildMedusaRig(T, spec);
+    case 'shark':
+      return buildSharkRig(T, spec);
+    case 'drone':
+      return buildDroneRig(T, spec);
+    case 'angel':
+      return buildAngelRig(T, spec);
     default:
       return buildRobotRig(T, spec);
   }

@@ -27,6 +27,19 @@ import {
   recordEmissionActivity,
   registerEac,
 } from '../services/carbonOrgReport.js';
+import {
+  addFootprintItem,
+  buildProductFootprint,
+  createProductDefinition,
+  getProductDefinition,
+  listFootprintItems,
+  listProductDefinitions,
+} from '../services/carbonProductFootprint.js';
+import {
+  listProviderCredentials,
+  revokeProviderCredential,
+  upsertProviderCredential,
+} from '../services/carbonProviderCredentials.js';
 import { cacheGetOrSet, cacheInvalidatePattern } from '../lib/redis.js';
 
 const router = express.Router();
@@ -556,6 +569,227 @@ router.delete('/org/:id/api-keys/:keyId', async (req: Request, res: Response) =>
   }
 });
 
+// ─── Product carbon footprint (CBAM readiness / ISO 14067 lite) ─────────────
+// Huella por unidad funcional: materiales + electricidad + proceso con
+// factores snapshot. Electricity location-based usa la red regional vigente;
+// market-based usa el factor declarado en el ítem (instrumento contractual).
+
+router.post('/org/:id/products', async (req: Request, res: Response) => {
+  try {
+    if (!(await guardOrg(req, res))) return;
+    const product = await createProductDefinition(
+      String(req.params.id),
+      req.body || {},
+      req.user!.id
+    );
+    res.status(201).json({ product });
+  } catch (error: any) {
+    const msg = String(error?.message || error);
+    if (msg.startsWith('INVALID_')) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: msg });
+      return;
+    }
+    logger.error('Product create failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create product' });
+  }
+});
+
+router.get('/org/:id/products', async (req: Request, res: Response) => {
+  try {
+    if (!(await guardOrg(req, res))) return;
+    const products = await listProductDefinitions(String(req.params.id));
+    res.json({ products });
+  } catch (error) {
+    logger.error('Product list failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list products' });
+  }
+});
+
+router.post('/org/:id/products/:productId/items', async (req: Request, res: Response) => {
+  try {
+    if (!(await guardOrg(req, res))) return;
+    const item = await addFootprintItem(
+      String(req.params.id),
+      String(req.params.productId),
+      req.body || {},
+      req.user!.id
+    );
+    cacheInvalidatePattern(`byebut:carbon:footprint:${String(req.params.productId)}`).catch((err) =>
+      logger.warn('Footprint cache invalidation failed', { error: String(err) })
+    );
+    res.status(201).json({ item });
+  } catch (error: any) {
+    const msg = String(error?.message || error);
+    if (msg === 'PRODUCT_NOT_FOUND') {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found' });
+      return;
+    }
+    if (msg.startsWith('INVALID_') || msg.startsWith('FACTOR_')) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: msg });
+      return;
+    }
+    logger.error('Footprint item create failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to add footprint item' });
+  }
+});
+
+router.get('/org/:id/products/:productId/items', async (req: Request, res: Response) => {
+  try {
+    if (!(await guardOrg(req, res))) return;
+    const items = await listFootprintItems(String(req.params.id), String(req.params.productId));
+    res.json({ items });
+  } catch (error: any) {
+    if (String(error?.message) === 'PRODUCT_NOT_FOUND') {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found' });
+      return;
+    }
+    logger.error('Footprint items list failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list footprint items' });
+  }
+});
+
+router.get('/org/:id/products/:productId/footprint', async (req: Request, res: Response) => {
+  try {
+    if (!(await guardOrg(req, res))) return;
+    const orgId = String(req.params.id);
+    const productId = String(req.params.productId);
+    const cacheKey = `byebut:carbon:footprint:${productId}`;
+    const footprint = await cacheGetOrSet(
+      cacheKey,
+      () => buildProductFootprint(orgId, productId),
+      CACHE_TTL_REPORT_S
+    );
+    if (!footprint) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found' });
+      return;
+    }
+    res.json(footprint);
+  } catch (error) {
+    logger.error('Product footprint failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to build footprint' });
+  }
+});
+
+/**
+ * POST /org/:id/products/:productId/attest — atestación criptográfica de la
+ * huella de producto (mismo patrón que /org/:id/attest pero snapshot del
+ * footprint). Solo owner/admin. Self-attestation, NO verificación CBAM.
+ */
+router.post('/org/:id/products/:productId/attest', async (req: Request, res: Response) => {
+  try {
+    const org = await guardOrg(req, res);
+    if (!org) return;
+    const orgId = String(req.params.id);
+    const productId = String(req.params.productId);
+    const userId = req.user!.id;
+
+    if (!(await isOrgAdmin(org, userId))) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Only org owner or admin can attest a product footprint',
+      });
+      return;
+    }
+
+    const footprint = await buildProductFootprint(orgId, productId);
+    if (!footprint) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found' });
+      return;
+    }
+    if (footprint.items_count === 0) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Cannot attest a product with no footprint items',
+      });
+      return;
+    }
+
+    const snapshot = {
+      organization_id: orgId,
+      product_id: productId,
+      attested_at: new Date().toISOString(),
+      product: footprint.product,
+      grid_region: footprint.grid_region,
+      grid_factor_source: footprint.grid_factor_source,
+      emissions_kg_co2e_per_functional_unit: footprint.emissions_kg_co2e_per_functional_unit,
+      embedded_emissions_kg_co2e_per_tonne: footprint.embedded_emissions_kg_co2e_per_tonne,
+      breakdown: footprint.breakdown,
+      items_count: footprint.items_count,
+      methodology: {
+        framework: 'ISO_14067_LITE',
+        electricity_location: 'regional_grid_factor_live',
+        electricity_market: 'declared_contractual_factor_per_item',
+      },
+      verification_type: 'product_footprint_self_attestation',
+      accredited: false,
+      note: 'Auto-atestación criptográfica de la huella declarada — no equivale a verificación acreditada ni a declaración CBAM.',
+    };
+
+    const attestationHash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+
+    const { data: verification, error: verError } = await supabaseAdmin
+      .from('carbon_verifications')
+      .insert({
+        organization_id: orgId,
+        attestation_hash: attestationHash,
+        snapshot,
+        credits_attested: 0,
+        co2_attested_kg:
+          footprint.emissions_kg_co2e_per_functional_unit.location_based *
+          (footprint.product.declared_output?.quantity ?? 1),
+        verification_type: 'product_footprint_self_attestation',
+        accredited: false,
+      })
+      .select('id, attestation_hash, created_at')
+      .single();
+
+    if (verError) {
+      logger.error('Product footprint attestation record failed', verError);
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to record attestation' });
+      return;
+    }
+
+    let anchoredTxHash: string | null = null;
+    try {
+      const anchor = await anchorOnChainAudited({
+        kind: 'carbon_attestation',
+        ref_id: verification.id,
+        userId,
+        payload: {
+          attestation_hash: attestationHash,
+          organization_id: orgId,
+          scope: 'product_footprint',
+          product_id: productId,
+          emissions_per_fu_kg: footprint.emissions_kg_co2e_per_functional_unit.location_based,
+          attested_at: snapshot.attested_at,
+        },
+      });
+      anchoredTxHash = anchor?.attestation?.hash ?? null;
+      if (anchoredTxHash) {
+        await supabaseAdmin
+          .from('carbon_verifications')
+          .update({ anchored_tx_hash: anchoredTxHash })
+          .eq('id', verification.id);
+      }
+    } catch (anchorErr) {
+      logger.warn('Product footprint anchor failed (non-fatal)', { error: String(anchorErr) });
+    }
+
+    res.status(201).json({
+      attestation_hash: attestationHash,
+      verification_id: verification.id,
+      anchored_tx_hash: anchoredTxHash,
+      attested_at: snapshot.attested_at,
+      product_id: productId,
+      verification_type: 'product_footprint_self_attestation',
+      accredited: false,
+    });
+  } catch (error) {
+    logger.error('Product footprint attestation failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to attest footprint' });
+  }
+});
+
 // ─── EACs ────────────────────────────────────────────────────────────────────
 
 router.post('/org/:id/eacs', async (req: Request, res: Response) => {
@@ -590,5 +824,96 @@ router.get('/org/:id/eacs', async (req: Request, res: Response) => {
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list EACs' });
   }
 });
+
+// ─── Credenciales de registries de carbono (provider keys por org) ──────────
+// Credenciales de Verra/Gold Standard/ClimateTrade/Puro.earth cifradas
+// AES-256-GCM. Los secretos NUNCA se devuelven: list expone solo metadata.
+// Prioridad sobre env vars en /api/carbon/credits/search?organizationId=.
+
+router.get('/org/:id/provider-credentials', async (req: Request, res: Response) => {
+  try {
+    const org = await guardOrg(req, res);
+    if (!org) return;
+    if (!(await isOrgAdmin(org, req.user!.id))) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Only org owner or admin can manage provider credentials',
+      });
+      return;
+    }
+    const credentials = await listProviderCredentials(String(req.params.id));
+    res.json({ credentials });
+  } catch (error) {
+    logger.error('List provider credentials failed', error);
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to list provider credentials' });
+  }
+});
+
+router.post('/org/:id/provider-credentials', async (req: Request, res: Response) => {
+  try {
+    const org = await guardOrg(req, res);
+    if (!org) return;
+    if (!(await isOrgAdmin(org, req.user!.id))) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Only org owner or admin can manage provider credentials',
+      });
+      return;
+    }
+    const credential = await upsertProviderCredential(
+      String(req.params.id),
+      req.body || {},
+      req.user!.id
+    );
+    logger.info('Provider credential upserted', {
+      org_id: req.params.id,
+      provider: credential.provider,
+    });
+    res.status(201).json({ credential });
+  } catch (error: any) {
+    const msg = String(error?.message || error);
+    if (msg.startsWith('INVALID_')) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: msg });
+      return;
+    }
+    logger.error('Provider credential upsert failed', error);
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to save provider credential' });
+  }
+});
+
+router.delete(
+  '/org/:id/provider-credentials/:credentialId',
+  async (req: Request, res: Response) => {
+    try {
+      const org = await guardOrg(req, res);
+      if (!org) return;
+      if (!(await isOrgAdmin(org, req.user!.id))) {
+        res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Only org owner or admin can manage provider credentials',
+        });
+        return;
+      }
+      const revoked = await revokeProviderCredential(
+        String(req.params.id),
+        String(req.params.credentialId)
+      );
+      if (!revoked) {
+        res.status(404).json({ error: 'NOT_FOUND', message: 'Credential not found' });
+        return;
+      }
+      res.json({ revoked: true, credential: revoked });
+    } catch (error) {
+      logger.error('Provider credential revoke failed', error);
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to revoke provider credential' });
+    }
+  }
+);
 
 export default router;

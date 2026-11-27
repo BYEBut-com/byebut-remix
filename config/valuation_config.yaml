@@ -1,293 +1,115 @@
-# =====================================================================
-# CONFIGURACIÓN DEL SISTEMA DE VALORACIÓN TÉCNICO-FINANCIERA
-# ByeBut - Plataforma de Control Parental y EdTech
-# =====================================================================
+# Configuración de Valoración Técnico-Financiera de ByeBut
+# Última actualización: 2026-08-27
+#
+# IMPORTANTE: Solo incluir campos especificados en src/config/schema.ts
+# Otros campos no se permiten debido a .strict() del validador Zod
 
-# Versión de configuración
-versión: "1.0"
-fechaDeActualización: "2026-08-27"
-
-# =====================================================================
-# SECCIÓN 1: TARIFAS DE DESARROLLADOR POR REGIÓN
-# =====================================================================
-tasasDeDesarrollador:
+# Tasas de Desarrolladores (USD/hora por región)
+tasasDEDesarrollador:
   latAm:
-    bajo: 45      # USD/hora - Junior, onshore LatAm
-    medio: 60     # USD/hora - Mid-level
-    alto: 75      # USD/hora - Senior, especialista
-  
+    bajo: 45
+    medio: 57.5
+    alto: 70
   us:
-    bajo: 120     # USD/hora - Junior, US market
-    medio: 150    # USD/hora - Mid-level
-    alto: 180     # USD/hora - Senior, especialista
-  
+    bajo: 120
+    medio: 150
+    alto: 180
   eu:
-    bajo: 110     # EUR/hora - Junior, EU market
-    medio: 140    # EUR/hora - Mid-level
-    alto: 165     # EUR/hora - Senior, especialista
+    bajo: 110
+    medio: 137.5
+    alto: 165
 
-# Horas efectivas de trabajo por mes
-horasPorMes: 152
-
-# =====================================================================
-# SECCIÓN 2: FACTORES DE ACELERACIÓN POR IA
-# =====================================================================
-factoresDeAceleraciónDeIA:
+# Factores de Aceleración por IA
+# Multiplicadores que representan aceleración cuando se usa asistencia IA
+factoresDEaceleraciónDEIA:
   ui:
-    bajo: 3.0     # Componentes, layouts, formularios
+    bajo: 3
     medio: 4.5
-    alto: 6.0
-  
+    alto: 6
   backend:
-    bajo: 2.0     # APIs, lógica de negocio
-    medio: 3.0
-    alto: 4.0
-  
+    bajo: 2
+    medio: 3
+    alto: 4
   sistemas:
-    bajo: 1.2     # Rust, WebSocket, bajo nivel
+    bajo: 1.2
     medio: 1.6
-    alto: 2.0
-  
+    alto: 2
   baseDatos:
-    bajo: 2.0     # SQL, migraciones, queries
+    bajo: 2
     medio: 2.5
-    alto: 3.0
+    alto: 3
 
-# =====================================================================
-# SECCIÓN 3: PARÁMETROS DE COCOMO II
-# =====================================================================
-parámetrosDeCOCOMO:
-  # Constante de modo orgánico (startup, pequeño equipo)
+# Parámetros COCOMO II
+# Constantes para la fórmula: PM = A × (SLOC/1000)^B × EAF
+parámetrosDECOCOMO:
   a: 2.94
-  
-  # Exponente de modo orgánico
   b: 1.08
-  
-  # Factores de escala (valores totales)
-  precedencia: 4.0        # Baja, dominio nuevo
-  flexibilidad: 3.0       # Media, algunas restricciones
-  resoluciónDeRiesgo: 3.5 # Media-alta, cierta incertidumbre
-  cohesiónDelEquipo: 2.0  # Alta, liderado por fundador
-  madurezDelProceso: 4.5  # Baja, etapa temprana
-  
-  # Conductores de costo (EAF components)
-  eaf: 0.756              # Factor de ajuste de esfuerzo final
 
-# =====================================================================
-# SECCIÓN 4: FUNCTION POINTS
-# =====================================================================
-tasasDeFunction Point:
-  horasPorFP:
-    bajo: 6      # Mínimo, con IA muy acelerada
-    medio: 9     # Promedio
-    alto: 12     # Máximo, sin aceleración
-
-# =====================================================================
-# SECCIÓN 5: DEUDA TÉCNICA (CAST Methodology)
-# =====================================================================
-tasasDeDeudaTécnica:
-  díasPorKLOC:
-    bajo: 1.6    # Deuda leve
-    medio: 1.85  # Deuda moderada
-    alto: 2.1    # Deuda severa
-
-# =====================================================================
-# SECCIÓN 6: DESCUENTOS POR OBSOLESCENCIA
-# =====================================================================
-tasasDeObsolescencia:
-  bajo: 0.10     # 10% - Tecnología reciente, bien mantenida
-  medio: 0.20    # 20% - Tecnología estándar, algo deprecada
-  alto: 0.30     # 30% - Tecnología antigua o próxima a reemplazo
-
-# =====================================================================
-# SECCIÓN 7: WACC (Costo Promedio Ponderado del Capital)
-# =====================================================================
+# Rango de WACC (Weighted Average Cost of Capital)
+# Tasas de descuento por región y escenario de riesgo
 rangoDeWACC:
   latAm:
     bajo: 0.35
     medio: 0.45
     alto: 0.55
-  
   us:
     bajo: 0.15
     medio: 0.20
     alto: 0.25
-  
   eu:
     bajo: 0.12
     medio: 0.17
     alto: 0.22
 
-# Prima de riesgo de país (descuentos relativos a US baseline)
-primaDeRiesgo:
-  latAm: 0.30    # +30% sobre US baseline
-  eu: 0.10       # +10% sobre US baseline
+# Tasas de Obsolescencia (depreciación por antigüedad tecnológica)
+tasasDEObsolescencia:
+  bajo: 0.10 # 10% (tecnología reciente)
+  medio: 0.20 # 20% (tecnología estándar)
+  alto: 0.30 # 30% (tecnología antigua)
 
-# =====================================================================
-# SECCIÓN 8: DATOS DE MERCADO Y MÚLTIPLOS SAAS
-# =====================================================================
+# Horas de Persona-Mes (horas productivas por mes)
+horasDEPersonMes: 152
+
+# Datos de Mercado
+# Benchmarks, líneas base de valoración, múltiplos SaaS
 datosDelMercado:
-  # Línea de base para Scorecard (SaaS seed-stage en LatAm)
+  # Líneas base de valoración Seed en LatAm (USD)
   líneasLatAmSeed:
-    bajo: 2000000      # USD 2M
-    medio: 3500000     # USD 3.5M
-    alto: 5000000      # USD 5M
-  
+    bajo: 1500000
+    medio: 3500000
+    alto: 6000000
+
   # Múltiplos de valoración SaaS (ARR × múltiplo)
-  múltiplosDeARR:
-    bajo: 0.5          # Pre-PMF, high risk
-    medio: 3.0         # Growth stage
-    alto: 8.0          # Mature, high growth
-  
-  # Descuento de riesgo LatAm (relativo a US comparable)
+  múltiplosDeSaaS:
+    bajo: 0.5
+    medio: 2
+    alto: 8
+
+  # Descuento de riesgo regional (relativo a US baseline)
   descuentoLatAm:
-    bajo: 0.20         # 20% descuento
-    medio: 0.30        # 30% descuento
-    alto: 0.40         # 40% descuento
+    bajo: 0.20 # 20% descuento
+    medio: 0.30 # 30% descuento
+    alto: 0.40 # 40% descuento
 
-# =====================================================================
-# SECCIÓN 9: PARÁMETROS DE DCF (Discounted Cash Flow)
-# =====================================================================
-parámetrosDeDCF:
-  # Horizonte de proyección (años)
-  horizonteDeProyección: 5
-  
-  # Crecimiento terminal perpetuo
-  tasaDECrecimientoTerminal:
-    bajo: 0.02
-    medio: 0.03
-    alto: 0.04
-  
-  # Múltiplo de salida (ingresos año 5)
-  múltiploDeS alida:
-    bajo: 3.0
-    medio: 5.0
-    alto: 8.0
-
-# =====================================================================
-# SECCIÓN 10: EXCLUSIONES DE ESCANEO
-# =====================================================================
-exclusionesDeEscaneo:
-  - node_modules/**
-  - .git/**
-  - dist/**
-  - build/**
-  - vendor/**
-  - migrations.DEPRECATED/**
-  - .next/**
-  - .venv/**
-  - __pycache__/**
-  - target/**
-  - .env*
-  - "*.log"
-  - .coverage
-  - htmlcov/**
-  - .vercel/**
-  - .kiro/specs/**
-  - backups/**
-  - test-results/**
-  - playwright-report/**
-
-# =====================================================================
-# SECCIÓN 11: ATRIBUCIONES MANUALES DE CÓDIGO
-# =====================================================================
-atribuciones:
+# Configuración de Atribución Manual (Tarea 4.4)
+# Permite sobrescribir estimaciones automáticas de atribución para archivos específicos
+# Útil cuando el análisis heurístico no captura el contexto real del código
+attributions:
   manual:
-    # Formato: "ruta/archivo.ts": { códigoDeFundador: 85, códigoAsistidoPorIA: 15, códigoDeScaffolding: 0 }
-    # Sobrescribe estimaciones heurísticas si se proporciona
-    
-    # Ejemplo (descomenta para usar):
-    # "landing-next/src/components/Dashboard.tsx":
-    #   códigoDeFundador: 70
-    #   códigoAsistidoPorIA: 25
-    #   códigoDeScaffolding: 5
-    # "server/src/routes/auth.ts":
-    #   códigoDeFundador: 60
-    #   códigoAsistidoPorIA: 35
-    #   códigoDeScaffolding: 5
+    # Ejemplo 1: Archivo escrito completamente por fundador
+    - archivo: 'src/components/ClasificadorDeAtribución.ts'
+      códigoDeFundador: 100
+      códigoAsistidoPorIA: 0
+      códigoDeScaffolding: 0
 
-# =====================================================================
-# SECCIÓN 12: ACTIVOS DE PROPIEDAD INTELECTUAL
-# =====================================================================
-activosDePropiedadIntelectual:
-  algoritmosYSistemas:
-    - nombre: "Rust Swarm Agents (6 agentes: Curfew, Sentiment, CO2, Security, Learning, Relay)"
-      primaDeIP: 0.25          # 25% prima sobre RCN de componente
-      defensibilidad: "alta"   # alta, media, baja
-      potencialDePatente: true
-      descripción: "Agentes ML/heurísticos distribuidos para monitoreo inteligente de dispositivos"
-    
-    - nombre: "DPAPI Encryption Wrapper"
-      primaDeIP: 0.15          # 15% prima
-      defensibilidad: "media"  # Puede ser replicado pero requiere ingeniería
-      potencialDePatente: false
-      descripción: "Encriptación de datos del menor con DPAPI en Windows"
-    
-    - nombre: "Device Telemetry Schema"
-      primaDeIP: 0.20          # 20% prima
-      defensibilidad: "media"
-      potencialDePatente: false
-      descripción: "Esquema de telemetría normalizado para múltiples tipos de dispositivo"
+    # Ejemplo 2: Archivo mayormente scaffolding/boilerplate
+    - archivo: 'config/valuation_config.yaml'
+      códigoDeFundador: 10
+      códigoAsistidoPorIA: 10
+      códigoDeScaffolding: 80
 
-# =====================================================================
-# SECCIÓN 13: PROVEEDORES DE INFRAESTRUCTURA Y COSTOS
-# =====================================================================
-costosDeInfraestructura:
-  supabase:
-    postgres:
-      desarrollo: 25        # USD/mes estimado
-      staging: 50           # USD/mes estimado
-      producción: 150       # USD/mes estimado (ajustar según escala)
-  
-  redis:
-    railway:
-      addon: 7             # USD/mes aproximado
-  
-  hosting:
-    railway:
-      desarrollo: 5        # USD/mes estimado
-      staging: 10          # USD/mes estimado
-      producción: 50       # USD/mes estimado
-  
-  cdn:
-    vercel:
-      base: 20             # USD/mes estimado (con incluído en plan Pro)
-  
-  apisExternas:
-    mercadoPago: 2.9       # Porcentaje + comisión (no monthly)
-    twilio: 0              # Pagado por uso
-    sendgrid: 0            # Free tier hasta 100 emails/día
-    otros: 50              # Buffer para APIs futuras
-
-# =====================================================================
-# SECCIÓN 14: CONFIGURACIÓN DE REPORTES
-# =====================================================================
-reportes:
-  generarMarkdown: true
-  generarExcel: true
-  generarVisualizaciones: true
-  incluirDetallePorArchivo: false  # Ralenta generación para codebases grandes
-  nivelesDeProfundidad:
-    resumenEjecutivo: "ejecutivo"  # ejecutivo, profesional, técnico
-    supuestos: "profesional"
-    validación: "técnico"
-
-# =====================================================================
-# SECCIÓN 15: DIRECTORIOS DE SALIDA
-# =====================================================================
-directoriosSalida:
-  reportes: ./reports/
-  datos: ./data/
-  logs: ./logs/
-  cache: ./cache/
-
-# =====================================================================
-# SECCIÓN 16: LOGGING Y DEBUG
-# =====================================================================
-logging:
-  nivel: "info"            # trace, debug, info, warn, error
-  archivo: "./logs/valuation.log"
-  console: true
-  rotación:
-    tamañoMáximo: "100M"
-    díasRetención: 7
+    # Ejemplo 3: Archivo mixto con asistencia IA
+    - archivo: 'src/components/MotorDeMetodologías.ts'
+      códigoDeFundador: 40
+      códigoAsistidoPorIA: 50
+      códigoDeScaffolding: 10

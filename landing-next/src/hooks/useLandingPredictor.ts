@@ -259,6 +259,23 @@ export function useLandingPredictor() {
         setPersonalizedHero(data.personalized_hero);
         setNextBestAction(data.next_best_action);
         setRecommendationBasis(data.recommendation_basis);
+
+        // Ground truth para el loop de predicción: persistir qué se sirvió
+        // para que los eventos de conversión (click/form_submit) puedan
+        // atribuirse a la recomendación que los precedió.
+        try {
+          sessionStorage.setItem(
+            'byebut_last_recommendations',
+            JSON.stringify({
+              ts: Date.now(),
+              basis: data.recommendation_basis,
+              top: data.recommendations?.[0] ?? null,
+              hero_cta: data.personalized_hero?.cta_action ?? null,
+            })
+          );
+        } catch {
+          /* sessionStorage lleno/bloqueado — telemetría best-effort */
+        }
       } catch (err) {
         backendUnavailableRef.current = true;
         console.warn('[LandingPredictor] Predictor unavailable; using local fallback:', err);

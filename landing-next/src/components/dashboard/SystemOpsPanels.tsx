@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Paneles del Control Center (/dashboard/system) — Fase 2.
+ * Paneles del Control Center (/admin/internal/system) — Fase 2.
  *
  * Eventos: tail del event stream del agent-observer (JSONL por día).
  * Logs:    tail de los .log del repo.
@@ -71,11 +71,19 @@ function fmtBytes(n: number): string {
   return `${n} B`;
 }
 
+interface EventStreamMeta {
+  file_exists?: boolean;
+  file_mtime?: string | null;
+  age_seconds?: number | null;
+  stale?: boolean | null;
+}
+
 // ── Eventos ────────────────────────────────────────────────────────────
 export function SystemEventsPanel() {
   const api = useSystemApi();
   const session = useAuthStore((s) => s.session);
   const [events, setEvents] = useState<Record<string, unknown>[]>([]);
+  const [streamMeta, setStreamMeta] = useState<EventStreamMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
@@ -89,6 +97,12 @@ export function SystemEventsPanel() {
     try {
       const data = await api('/api/v1/system/events?tail=150');
       setEvents(Array.isArray(data.events) ? data.events : []);
+      setStreamMeta({
+        file_exists: data.file_exists,
+        file_mtime: data.file_mtime ?? null,
+        age_seconds: data.age_seconds ?? null,
+        stale: data.stale ?? null,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -114,6 +128,7 @@ export function SystemEventsPanel() {
       return;
     }
     let disposed = false;
+    let subscribed = false;
     const ws = new WebSocket(`${resolveApiWsBaseUrl()}/system/events`);
     wsRef.current = ws;
 
@@ -128,8 +143,10 @@ export function SystemEventsPanel() {
         if (msg.type === 'auth_ok') {
           ws.send(JSON.stringify({ type: 'subscribe', data: { topic: 'system.events' } }));
         } else if (msg.type === 'subscribed') {
+          subscribed = true;
           setTransport('ws');
         } else if (msg.type === 'system_event' && msg.event) {
+          subscribed = true;
           setTransport('ws');
           setEvents((prev) => [msg.event as Record<string, unknown>, ...prev].slice(0, 300));
         } else if (msg.type === 'subscribe_error' || msg.type === 'auth_error') {
@@ -146,9 +163,10 @@ export function SystemEventsPanel() {
         fallbackToPoll();
       }
     };
-    // Si en 4s no hubo subscribe exitoso → polling.
+    // Si en 4s no hubo subscribe exitoso → polling. `subscribed` es un ref
+    // local del efecto: leer `transport` acá sería stale closure.
     const guard = setTimeout(() => {
-      if (!disposed && transport !== 'ws') fallbackToPoll();
+      if (!disposed && !subscribed) fallbackToPoll();
     }, 4000);
 
     return () => {
@@ -157,7 +175,6 @@ export function SystemEventsPanel() {
       ws.close();
       if (wsRef.current === ws) wsRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, session?.access_token]);
 
   // Fallback polling cuando el transporte WS no está disponible.
@@ -194,9 +211,43 @@ export function SystemEventsPanel() {
         </div>
       </div>
       {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
+      {/* Frescura del stream: distingue "observer caído" de "sin eventos" */}
+      {streamMeta && streamMeta.file_exists === false && (
+        <p className="text-xs text-amber-400/90 mb-3">
+          ⚠️ No existe events-&lt;hoy&gt;.jsonl — el observer no escribió hoy (puede estar inactivo
+          o caído). "Sin eventos" acá no significa necesariamente que no pasó nada.
+        </p>
+      )}
+      {streamMeta && streamMeta.file_exists === true && streamMeta.stale === true && (
+        <p className="text-xs text-amber-400/90 mb-3">
+          ⚠️ Último evento hace{' '}
+          {streamMeta.age_seconds != null
+            ? streamMeta.age_seconds >= 3600
+              ? `${Math.round(streamMeta.age_seconds / 3600)}h`
+              : `${Math.round(streamMeta.age_seconds / 60)}min`
+            : 'más de 10min'}{' '}
+          — el observer puede estar detenido; los eventos en vivo (WS/poll) seguirían llegando solo
+          si el proceso de hooks sigue vivo.
+        </p>
+      )}
+      {streamMeta && streamMeta.file_exists === true && streamMeta.stale === false && (
+        <p className="text-[11px] text-slate-500 mb-3">
+          Stream fresco · último write{' '}
+          {streamMeta.age_seconds != null && streamMeta.age_seconds < 90
+            ? `hace ${streamMeta.age_seconds}s`
+            : streamMeta.file_mtime
+              ? new Date(streamMeta.file_mtime).toLocaleTimeString()
+              : ''}
+        </p>
+      )}
       <div className="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 border border-slate-800">
         {events.length === 0 && !loading && (
-          <p className="p-4 text-sm text-slate-500">Sin eventos para hoy.</p>
+          <p className="p-4 text-sm text-slate-500">
+            Sin eventos para hoy.
+            {streamMeta?.stale === true || streamMeta?.file_exists === false
+              ? ' Ojo: el observer puede estar caído — ver aviso arriba.'
+              : ''}
+          </p>
         )}
         {events.map((ev, i) => {
           const e = ev as { ts?: string; type?: string; event?: string; session_id?: string };
@@ -221,6 +272,7 @@ export function SystemLogsPanel() {
   const api = useSystemApi();
   const session = useAuthStore((s) => s.session);
   const [logs, setLogs] = useState<{ name: string; size_bytes: number; mtime: string }[]>([]);
+  const [logsError, setLogsError] = useState<string | null>(null);
   const [selected, setSelected] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
@@ -232,10 +284,13 @@ export function SystemLogsPanel() {
       .then((d) => {
         const list = Array.isArray(d.logs) ? d.logs : [];
         setLogs(list);
+        setLogsError(list.length ? null : 'sin logs disponibles');
         if (list.length && !selected) setSelected(list[0].name);
       })
-      .catch(() => setLogs([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      .catch((e) => {
+        setLogs([]);
+        setLogsError(e instanceof Error ? e.message : 'error al listar logs');
+      });
   }, [api]);
 
   // Push live del log activo (systemEventBus → topic system.logs).
@@ -303,6 +358,7 @@ export function SystemLogsPanel() {
           </button>
         </div>
       </div>
+      {logsError && <p className="text-sm text-amber-400 mb-3">{logsError}</p>}
       <pre className="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 border border-slate-800 p-3 text-[11px] text-slate-300 whitespace-pre-wrap">
         {(content || 'Seleccioná un log.') + (liveLines.length ? '\n' + liveLines.join('\n') : '')}
       </pre>
@@ -321,14 +377,17 @@ export function SystemBatteryPanel() {
   } | null>(null);
   const [withCounts, setWithCounts] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const d = await api(`/api/v1/system/battery${withCounts ? '?count=1' : ''}`);
       setData(d);
-    } catch {
+    } catch (e) {
       setData(null);
+      setError(e instanceof Error ? e.message : 'error al leer la battery');
     }
     setLoading(false);
   }, [api, withCounts]);
@@ -359,6 +418,7 @@ export function SystemBatteryPanel() {
           </button>
         </div>
       </div>
+      {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
       {data && (
         <p className="text-sm text-slate-400 mb-3">
           {data.total_files} archivos · {fmtBytes(data.total_bytes)}

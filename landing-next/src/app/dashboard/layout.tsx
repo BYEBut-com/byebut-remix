@@ -23,9 +23,21 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
         setAll() {},
       },
     });
-    const {
+    let {
       data: { user },
     } = await supabase.auth.getUser();
+
+    // Fallback: cookie httpOnly `byebut_session` que setea Express en
+    // POST /api/auth/login. El cliente supabase-js persiste la sesión en
+    // localStorage (invisible para server components) — sin este fallback
+    // el guard rebota a /login en loop aunque el login haya sido exitoso.
+    if (!user) {
+      const sessionToken = cookieStore.get('byebut_session')?.value;
+      if (sessionToken) {
+        const { data } = await supabase.auth.getUser(sessionToken);
+        user = data.user;
+      }
+    }
     if (!user) {
       redirect('/login');
     }

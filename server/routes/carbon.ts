@@ -332,6 +332,36 @@ router.get('/report', async (req: Request, res: Response) => {
           transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
         const periodCO2 = transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
 
+        // Serie diaria para gráficos del dashboard (CO2TrackingPanel consume
+        // report.daily[]; antes el endpoint no devolvía histórico y el panel
+        // quedaba siempre vacío).
+        const dailyMap = new Map<string, number>();
+        for (const tx of transactions || []) {
+          const day = String(tx.created_at || '').slice(0, 10);
+          if (!day) continue;
+          dailyMap.set(day, (dailyMap.get(day) || 0) + (tx.co2_avoided_kg || 0));
+        }
+        const daily = [...dailyMap.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, co2_avoided_kg]) => ({ date, co2_avoided_kg }));
+
+        // Tendencia vs período anterior (mismo largo de ventana).
+        const prevStart = new Date(startDate);
+        prevStart.setDate(prevStart.getDate() - daysBack);
+        const { data: prevTx } = await supabaseAdmin
+          .from('carbon_transactions')
+          .select('co2_avoided_kg')
+          .eq('organization_id', org.id)
+          .gte('created_at', prevStart.toISOString())
+          .lt('created_at', startDate.toISOString());
+        const prevCO2 = prevTx?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
+        const trendPct =
+          prevCO2 > 0
+            ? Math.round(((periodCO2 - prevCO2) / prevCO2) * 1000) / 10
+            : periodCO2 > 0
+              ? 100
+              : 0;
+
         return {
           report: {
             period,
@@ -349,6 +379,8 @@ router.get('/report', async (req: Request, res: Response) => {
               verified_credits: credentials?.verified_credits || 0,
               total_co2_avoided_kg: credentials?.co2_avoided_kg || 0,
             },
+            daily,
+            monthly_trend_pct: trendPct,
           },
         };
       },

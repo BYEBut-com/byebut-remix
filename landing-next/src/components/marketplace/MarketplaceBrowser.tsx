@@ -43,126 +43,6 @@ import { NFT_TYPE_LABELS } from '@/lib/marketplace-client';
 
 const PAGE_SIZE = 20;
 
-// ── Demo/fallback data ─────────────────────────────────────────────────────
-
-function buildDemoPage(filters: MarketplaceFilters): MarketplacePage {
-  const DEMO: MarketplaceNFT[] = [
-    {
-      id: 'demo-1',
-      nft_id: 'nft-001',
-      name: 'Carbon Saver Badge',
-      description: 'Awarded for saving 10 kg of CO₂ this month.',
-      image_url: null,
-      nft_type: 'achievement_badge',
-      rarity: 'common',
-      price_eco_points: 100,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-    {
-      id: 'demo-2',
-      nft_id: 'nft-002',
-      name: 'Ocean Guardian',
-      description: 'Rare achievement for reducing screen time 30 days in a row.',
-      image_url: null,
-      nft_type: 'achievement_badge',
-      rarity: 'rare',
-      price_eco_points: 350,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-    {
-      id: 'demo-3',
-      nft_id: 'nft-003',
-      name: 'Forest Theme',
-      description: 'Apply a calming forest aesthetic to your dashboard.',
-      image_url: null,
-      nft_type: 'premium_skin',
-      rarity: 'epic',
-      price_eco_points: 750,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-    {
-      id: 'demo-4',
-      nft_id: 'nft-004',
-      name: 'Double Points Boost',
-      description: 'Doubles eco points earned for the next 7 days.',
-      image_url: null,
-      nft_type: 'power_up',
-      rarity: 'rare',
-      price_eco_points: 500,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-    {
-      id: 'demo-5',
-      nft_id: 'nft-005',
-      name: 'Carbon Credit — 1 tonne',
-      description: 'Represents 1 tonne of verified CO₂ offset.',
-      image_url: null,
-      nft_type: 'carbon_credit',
-      rarity: 'legendary',
-      price_eco_points: 2000,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-    {
-      id: 'demo-6',
-      nft_id: 'nft-006',
-      name: 'Sunrise Skin',
-      description: 'Warm sunrise gradient theme for your dashboard.',
-      image_url: null,
-      nft_type: 'premium_skin',
-      rarity: 'common',
-      price_eco_points: 200,
-      seller_member_id: 'member-demo',
-      listed_at: new Date().toISOString(),
-      is_tradeable: true,
-    },
-  ];
-
-  let filtered = [...DEMO];
-  if (filters.category !== 'all') {
-    filtered = filtered.filter((n) => n.nft_type === filters.category);
-  }
-  if (filters.rarity !== 'all') {
-    filtered = filtered.filter((n) => n.rarity === filters.rarity);
-  }
-
-  const RARITY_ORDER: NFTRarity[] = ['common', 'rare', 'epic', 'legendary'];
-  switch (filters.sort) {
-    case 'price_asc':
-      filtered.sort((a, b) => a.price_eco_points - b.price_eco_points);
-      break;
-    case 'price_desc':
-      filtered.sort((a, b) => b.price_eco_points - a.price_eco_points);
-      break;
-    case 'rarity':
-      filtered.sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity));
-      break;
-    case 'oldest':
-      filtered.sort((a, b) => a.listed_at.localeCompare(b.listed_at));
-      break;
-    default: // newest
-      filtered.sort((a, b) => b.listed_at.localeCompare(a.listed_at));
-  }
-
-  const start = (filters.page - 1) * filters.limit;
-  return {
-    listings: filtered.slice(start, start + filters.limit),
-    total: filtered.length,
-    page: filters.page,
-    limit: filters.limit,
-    total_pages: Math.max(1, Math.ceil(filtered.length / filters.limit)),
-  };
-}
-
 // ── Skeleton ───────────────────────────────────────────────────────────────
 
 function NFTCardSkeleton() {
@@ -186,11 +66,19 @@ function NFTCardSkeleton() {
 // ── Main component ─────────────────────────────────────────────────────────
 
 interface MarketplaceBrowserProps {
-  /** Buyer's member ID — used for balance fetch and purchase calls. */
+  /** account_id real (accounts.id) resuelto desde account_members del usuario. */
+  accountId: string | null;
+  /** member_id real (account_members.id) — NO el UUID de Supabase Auth. */
   memberId: string | null;
+  /** true mientras se resuelve la membresía del usuario. */
+  identityLoading?: boolean;
 }
 
-export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
+export function MarketplaceBrowser({
+  accountId,
+  memberId,
+  identityLoading = false,
+}: MarketplaceBrowserProps) {
   // Filter / sort state
   const [category, setCategory] = useState<NFTType | 'all'>('all');
   const [rarity, setRarity] = useState<NFTRarity | 'all'>('all');
@@ -201,7 +89,6 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
   const [pageData, setPageData] = useState<MarketplacePage | null>(null);
   const [balance, setBalance] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDemo, setIsDemo] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Purchase modal state
@@ -226,16 +113,15 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
       const data = await fetchMarketplaceListings(filters);
       if (data) {
         setPageData(data);
-        setIsDemo(false);
+        setFetchError(null);
       } else {
-        // API unavailable — show demo data with visible notice
-        setPageData(buildDemoPage(filters));
-        setIsDemo(true);
+        // API no responde OK: estado vacío honesto, sin datos fabricados.
+        setPageData(null);
+        setFetchError('No se pudieron cargar los listados del marketplace.');
       }
     } catch {
-      setFetchError('Failed to load marketplace listings.');
-      setPageData(buildDemoPage(filters));
-      setIsDemo(true);
+      setPageData(null);
+      setFetchError('No se pudieron cargar los listados del marketplace.');
     } finally {
       setIsLoading(false);
     }
@@ -248,16 +134,16 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
   // ── Fetch eco_points balance ─────────────────────────────────────────────
 
   useEffect(() => {
-    if (!memberId) return;
+    if (!memberId || !accountId) return;
 
-    fetchEcoPointsBalance(memberId)
+    fetchEcoPointsBalance(memberId, accountId)
       .then((b) => {
         if (b) setBalance(b.balance);
       })
       .catch(() => {
         // Balance unavailable — leave at 0
       });
-  }, [memberId]);
+  }, [memberId, accountId]);
 
   // ── Reset page on filter change ──────────────────────────────────────────
 
@@ -277,12 +163,11 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
   // ── Purchase flow ────────────────────────────────────────────────────────
 
   const handleConfirmPurchase = async (nft: MarketplaceNFT) => {
-    // Los listados demo (IDs demo-*) no existen en el backend: no se puede
-    // comprar ni descontar balance de forma real.
-    if (isDemo) return;
+    if (!memberId || !accountId) {
+      throw new Error('No se pudo resolver tu membresía. Recargá la página e intentá de nuevo.');
+    }
 
-    const buyer = memberId ?? 'unknown';
-    await purchaseNFT(nft.id, buyer);
+    await purchaseNFT(nft.id, memberId, accountId);
 
     // Update balance optimistically
     setBalance((prev) => Math.max(0, prev - nft.price_eco_points));
@@ -312,16 +197,16 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
         </span>
       </div>
 
-      {/* ── Demo notice ───────────────────────────────────────────────── */}
-      {isDemo && (
+      {/* ── Identity notice ──────────────────────────────────────────── */}
+      {!identityLoading && (!memberId || !accountId) && (
         <div
           className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
           role="status"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Showing demo listings — marketplace API is not yet connected. Purchases are disabled for
-            demo items.
+            No pudimos resolver tu cuenta o membresía. Iniciá sesión (o creá una cuenta desde el
+            onboarding) para ver tu balance y comprar NFTs.
           </span>
         </div>
       )}
@@ -384,10 +269,9 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="newest">Newest first</SelectItem>
-            <SelectItem value="oldest">Oldest first</SelectItem>
-            <SelectItem value="price_asc">Price: low → high</SelectItem>
-            <SelectItem value="price_desc">Price: high → low</SelectItem>
-            <SelectItem value="rarity">Rarity</SelectItem>
+            <SelectItem value="popular">Most popular</SelectItem>
+            <SelectItem value="price_low">Price: low → high</SelectItem>
+            <SelectItem value="price_high">Price: high → low</SelectItem>
           </SelectContent>
         </Select>
 
@@ -446,7 +330,7 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
                   const full = listings.find((l) => l.id === nft.id);
                   if (full) setSelectedNFT(full);
                 }}
-                disabled={!memberId || !listing.is_tradeable || isDemo}
+                disabled={!memberId || !accountId || !listing.is_tradeable}
               />
             );
           })}

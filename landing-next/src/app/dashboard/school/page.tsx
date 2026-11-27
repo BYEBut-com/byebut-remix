@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 interface SchoolInstitution {
   id: string;
@@ -269,6 +270,8 @@ export default function SchoolDashboard() {
           </div>
         </>
       )}
+
+      <DashboardAvatar vertical="school" />
     </div>
   );
 }

@@ -10,6 +10,7 @@
 
 import { Router, Request, Response } from 'express';
 import logger from '../services/logger.js';
+import { cacheGet, cacheSet } from '../lib/redis.js';
 
 const router = Router();
 const RUST_PREDICTION_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
@@ -66,6 +67,30 @@ interface PredictionTenantUsage {
 
 const predictionTenants = new Map<string, PredictionTenantUsage>();
 
+// Metering persistence: L1 in-memory Map + L2 Redis (30d TTL) so usage
+// survives API restarts. Still NOT a real bill — no invoicing, no payment
+// reconciliation; `simulated` flags stay honest.
+const TENANT_REDIS_TTL = 60 * 60 * 24 * 30;
+const tenantRedisKey = (tenantId: string) => `byebut:predsaas:tenant:${tenantId}`;
+
+async function getTenantRecord(tenantId: string): Promise<PredictionTenantUsage | undefined> {
+  const local = predictionTenants.get(tenantId);
+  if (local) return local;
+  const persisted = await cacheGet<PredictionTenantUsage>(tenantRedisKey(tenantId)).catch(
+    () => null
+  );
+  if (persisted) {
+    predictionTenants.set(tenantId, persisted);
+    return persisted;
+  }
+  return undefined;
+}
+
+async function saveTenantRecord(record: PredictionTenantUsage): Promise<void> {
+  predictionTenants.set(record.tenant_id, record);
+  await cacheSet(tenantRedisKey(record.tenant_id), record, TENANT_REDIS_TTL).catch(() => {});
+}
+
 predictionTenants.set('tenant_demo', {
   tenant_id: 'tenant_demo',
   plan_id: 'pro',
@@ -110,7 +135,7 @@ router.post('/query', async (req: Request, res: Response) => {
   }
 
   // Meter usage
-  let record = predictionTenants.get(tenant_id);
+  let record = await getTenantRecord(tenant_id);
   if (!record) {
     record = {
       tenant_id,
@@ -120,14 +145,18 @@ router.post('/query', async (req: Request, res: Response) => {
       successful_inferences: 0,
       registered_at: new Date().toISOString(),
     };
-    predictionTenants.set(tenant_id, record);
   }
 
   try {
     const upstreamUrl = `${RUST_PREDICTION_URL}/api/v1/predictions/strategic-query`;
     const upstreamRes = await fetch(upstreamUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        // :8087 exige x-sidecar-key en rutas no-health (mismo patrón que
+        // predictions-rust.ts / predictionSidecar.ts).
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+      },
       body: JSON.stringify({
         query,
         domain,
@@ -156,6 +185,7 @@ router.post('/query', async (req: Request, res: Response) => {
     record.predictions_used++;
     record.tokens_evaluated += query.length * 2;
     record.successful_inferences++;
+    await saveTenantRecord(record);
 
     res.status(200).json({
       success: true,
@@ -171,7 +201,8 @@ router.post('/query', async (req: Request, res: Response) => {
         plan: record.plan_id,
         // No hay verificación de accuracy real contra ground truth — no afirmar.
         accuracy_verified: false,
-        storage: 'in_memory',
+        // Metering persisted in Redis (30d TTL) — still not a real invoice.
+        storage: 'redis',
       },
     });
   } catch (err: unknown) {
@@ -189,10 +220,10 @@ router.post('/query', async (req: Request, res: Response) => {
  * GET /api/v1/predictions-saas/billing/:tenantId
  * Current subscription billing preview and accuracy compliance
  */
-router.get('/billing/:tenantId', (req: Request, res: Response) => {
+router.get('/billing/:tenantId', async (req: Request, res: Response) => {
   const tenantId =
     (Array.isArray(req.params.tenantId) ? req.params.tenantId[0] : req.params.tenantId) ?? '';
-  const record = predictionTenants.get(tenantId);
+  const record = await getTenantRecord(tenantId);
 
   if (!record) {
     return res.status(404).json({ success: false, error: `Tenant '${tenantId}' not found` });

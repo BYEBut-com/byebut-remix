@@ -1,4 +1,4 @@
-import { createClient, Session, User } from '@supabase/supabase-js';
+import { createClient, Session, User, AuthChangeEvent } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Soporta la nueva sb_publishable_ key y la legacy anon JWT key como fallback
@@ -321,4 +321,20 @@ export async function verifyPhoneChange(phone: string, token: string) {
   }
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
   return { data, error };
+}
+
+// ─── Auth State Listener ─────────────────────────────────────────────────────
+
+/**
+ * Subscribe to authentication state changes.
+ * Returns an unsubscribe function. No-ops when Supabase is not configured.
+ */
+export function onAuthStateChange(
+  callback: (event: AuthChangeEvent, session: Session | null) => void
+): () => void {
+  if (!supabase) return () => {};
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event, session) => callback(event, session));
+  return () => subscription.unsubscribe();
 }

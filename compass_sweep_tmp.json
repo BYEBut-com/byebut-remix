@@ -1,0 +1,1203 @@
+{
+  "generated_at": "2026-11-27T06:16:31.966Z",
+  "mode": "observe",
+  "sweep_duration_ms": 4776,
+  "sources": { "ok": 11, "total": 11 },
+  "verdict": {
+    "verdict": "yellow",
+    "reasons": ["smoke: nunca corrió"],
+    "pending_approvals": 1,
+    "power_mode": "on"
+  },
+  "fields": [
+    {
+      "id": "connect",
+      "label": "Conectar actores y escalas",
+      "score": 90,
+      "status": "healthy",
+      "signals": [
+        {
+          "key": "services_up_ratio",
+          "label": "Servicios arriba (excluye dormidos)",
+          "value": "11/11",
+          "status": "ok",
+          "source": "power/status + /health probes",
+          "weight": 3
+        },
+        {
+          "key": "edge_alive",
+          "label": "Borde+cerebro nunca duermen (express/landing/:8084/ws)",
+          "value": "all up",
+          "status": "ok",
+          "source": "health probes :3100/:3102/:8084/:8085",
+          "weight": 3
+        },
+        {
+          "key": "asleep_expected",
+          "label": "Servicios dormidos por governor (no es falla)",
+          "value": "ninguno",
+          "status": "ok",
+          "source": "power/status?probe=0",
+          "weight": 1
+        },
+        {
+          "key": "waking",
+          "label": "Servicios despertando",
+          "value": 0,
+          "status": "ok",
+          "source": "power/status",
+          "weight": 1
+        },
+        {
+          "key": "infra_redis",
+          "label": "Infra redis",
+          "value": "21ms",
+          "status": "ok",
+          "source": "probe directo",
+          "weight": 1
+        },
+        {
+          "key": "infra_ollama",
+          "label": "Infra ollama",
+          "value": "101ms",
+          "status": "ok",
+          "source": "probe directo",
+          "weight": 1
+        },
+        {
+          "key": "infra_supabase",
+          "label": "Infra supabase",
+          "value": "152ms",
+          "status": "ok",
+          "source": "probe directo",
+          "weight": 1
+        },
+        {
+          "key": "swarm_dev_reachable",
+          "label": "Swarm dev :8084 alcanzable",
+          "value": "ok",
+          "status": "ok",
+          "source": ":8084 /verdict + /capacity",
+          "weight": 3
+        },
+        {
+          "key": "swarm_product_reachable",
+          "label": "Swarm producto :8080 alcanzable",
+          "value": "ok",
+          "status": "ok",
+          "source": ":8080 /api/swarm/status",
+          "weight": 1
+        },
+        {
+          "key": "prediction_reachable",
+          "label": "Prediction :8087 alcanzable",
+          "value": "ok",
+          "status": "ok",
+          "source": ":8087 /live",
+          "weight": 1
+        },
+        {
+          "key": "wiring_gaps",
+          "label": "Gaps de wiring estático (huérfanos+sin proxy)",
+          "value": 0,
+          "status": "ok",
+          "source": "wiring-audit summary",
+          "weight": 2
+        },
+        {
+          "key": "square_score",
+          "label": "Escuadra: conformidad estructural (squareness)",
+          "value": "43/100 (crooked)",
+          "status": "down",
+          "source": ".agents/data/square/state-latest.json",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "community",
+      "label": "Comunidad de la red",
+      "score": 100,
+      "status": "healthy",
+      "signals": [
+        {
+          "key": "battery_files",
+          "label": "Archivos battery canónica",
+          "value": 39,
+          "status": "ok",
+          "source": ".agents/training/**/*.jsonl",
+          "weight": 2
+        },
+        {
+          "key": "battery_freshness",
+          "label": "Battery — horas desde último write",
+          "value": "0h",
+          "status": "ok",
+          "source": "mtime más reciente",
+          "weight": 2
+        },
+        {
+          "key": "events_today",
+          "label": "Eventos observer hoy",
+          "value": 1947,
+          "status": "ok",
+          "source": ".agents/data/event_stream",
+          "weight": 1
+        },
+        {
+          "key": "missions",
+          "label": "Misiones versionadas",
+          "value": 31,
+          "status": "ok",
+          "source": ".agents/missions/*.json",
+          "weight": 1
+        },
+        {
+          "key": "dataset_examples",
+          "label": "Dataset canónico (self_generated)",
+          "value": 99792,
+          "status": "ok",
+          "source": ":8084 /dataset",
+          "weight": 2
+        },
+        {
+          "key": "agent_coverage",
+          "label": "Agentes con datos de ejecución",
+          "value": "46/48",
+          "status": "ok",
+          "source": ":8084 /capacity",
+          "weight": 2
+        },
+        {
+          "key": "contracts",
+          "label": "Contratos declarativos de agentes",
+          "value": 48,
+          "status": "ok",
+          "source": ":8084 /contracts",
+          "weight": 1
+        },
+        {
+          "key": "duo_traces",
+          "label": "Trazas duo recientes (muestra)",
+          "value": 33,
+          "status": "ok",
+          "source": ".agents/data/duo_traces.jsonl",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "coproduce",
+      "label": "Co-producción",
+      "score": 70,
+      "status": "degraded",
+      "signals": [
+        {
+          "key": "duo_runs",
+          "label": "Corridas duo totales",
+          "value": 33,
+          "status": "ok",
+          "source": ":8084 /duo/stats",
+          "weight": 2
+        },
+        {
+          "key": "duo_approve_rate",
+          "label": "Convergencia duo (approve rate)",
+          "value": "24%",
+          "status": "degraded",
+          "source": ":8084 /duo/stats",
+          "weight": 3
+        },
+        {
+          "key": "tasks_recent",
+          "label": "Tasks async (running/completed/failed)",
+          "value": "0/6/44",
+          "status": "down",
+          "source": ":8084 /tasks",
+          "weight": 2
+        },
+        {
+          "key": "missions_duo",
+          "label": "Misiones duo disponibles",
+          "value": 3,
+          "status": "ok",
+          "source": ".agents/missions/duo-*.json",
+          "weight": 1
+        },
+        {
+          "key": "agent_executions",
+          "label": "Agentes con ejecuciones / total execs",
+          "value": "46 agentes · 6876 execs",
+          "status": "ok",
+          "source": ":8084 /capacity",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "id": "innovate",
+      "label": "Innovación en la red",
+      "score": 100,
+      "status": "healthy",
+      "signals": [
+        {
+          "key": "evolution_proposals",
+          "label": "Propuestas evolution ledger",
+          "value": 1,
+          "status": "ok",
+          "source": ":8084 /evolution/status",
+          "weight": 2
+        },
+        {
+          "key": "prediction_mae",
+          "label": "MAE predicción (agentes con samples)",
+          "value": "0.203",
+          "status": "ok",
+          "source": ":8084 /capacity prediction.mae",
+          "weight": 2
+        },
+        {
+          "key": "prediction_sidecar",
+          "label": "Prediction sidecar :8087",
+          "value": "ok",
+          "status": "ok",
+          "source": ":8087 /live",
+          "weight": 1
+        },
+        {
+          "key": "swarm_product_metrics",
+          "label": "Métricas swarm producto (:8080)",
+          "value": "11 secciones",
+          "status": "ok",
+          "source": ":8080 /api/swarm/metrics",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "forecasts": {
+    "forecasts": [
+      {
+        "field": "connect",
+        "current": 90,
+        "predicted": 81,
+        "delta": -9,
+        "trend_per_sweep": 0.21,
+        "confidence": 0.03,
+        "status": "degrading",
+        "points_used": 50
+      },
+      {
+        "field": "community",
+        "current": 100,
+        "predicted": 100,
+        "delta": 0,
+        "trend_per_sweep": 0,
+        "confidence": 0,
+        "status": "flat",
+        "points_used": 50
+      },
+      {
+        "field": "coproduce",
+        "current": 70,
+        "predicted": 70,
+        "delta": 0,
+        "trend_per_sweep": 0,
+        "confidence": 0,
+        "status": "flat",
+        "points_used": 50
+      },
+      {
+        "field": "innovate",
+        "current": 100,
+        "predicted": 69,
+        "delta": -31,
+        "trend_per_sweep": -0.18,
+        "confidence": 0.03,
+        "status": "degrading",
+        "points_used": 50
+      }
+    ],
+    "degrading": ["connect", "innovate"],
+    "improving": [],
+    "insufficient_data": false
+  },
+  "heading": {
+    "direction": "north",
+    "label": "NORTH",
+    "rationale": "E=90 W=100 N=100 S=70 — Co-producción es el campo más débil (70/100), Comunidad de la red el más fuerte (100/100)."
+  },
+  "strategy": {
+    "portfolio_updated_at": "2026-11-27",
+    "objectives": { "revenue": 30, "traction": 25, "funding_anii": 25, "tech_debt": 20 },
+    "metrics": [
+      {
+        "id": "first-real-payment",
+        "objective": "revenue",
+        "target": "Primer cobro real confirmado (suscripción familiar o licencia CodeCloneArmy)",
+        "portfolio_current": "0 USD — paywall sin verificación e2e; avance: Carbon API B2B quedó vendible E2E el 2026-11-24 (metering+quotas por API key, docs /developers, pricing SSOT)",
+        "measured": { "value": null, "status": "unknown", "source": "sin señal mapeada" }
+      },
+      {
+        "id": "beta-families-active",
+        "objective": "traction",
+        "target": "50 familias piloto activas (beta cerrada del one-pager ANII)",
+        "portfolio_current": "0 familias piloto — 105 usuarios auth totales en Supabase (32 family, 73 sin tipo registrado); producto no lanzado al público",
+        "measured": { "value": null, "status": "unknown", "source": "sin señal mapeada" }
+      },
+      {
+        "id": "anii-funding-approved",
+        "objective": "funding_anii",
+        "target": "USD 50.000-80.000 aprobados en 12 meses",
+        "portfolio_current": "One-pager listo (pitch/ONE_PAGER_ANII.md); postulación no enviada",
+        "measured": { "value": null, "status": "unknown", "source": "sin señal mapeada" }
+      },
+      {
+        "id": "production-incidents-open",
+        "objective": "tech_debt",
+        "target": "0 incidentes P0 abiertos; deploy público estable",
+        "portfolio_current": "Parcial — Proof-of-Uptime firma checkpoints Ed25519 anclados en L1 y Compass+Escuadra (2026-11-27) dan verdict continuo del mesh local (green al 2026-11-27); incidentes P0 en deploy productivo siguen sin verificar",
+        "measured": { "value": null, "status": "unknown", "source": "sin señal mapeada" }
+      }
+    ],
+    "opportunities_ranked": [
+      {
+        "id": "social-marketing-connectors",
+        "title": "Conectores reales de plataformas sociales para el Marketing Nervous System",
+        "status": "proposed",
+        "score": 12,
+        "axes": { "revenue": 4, "traction": 5, "funding": 1, "debt": 2 },
+        "recommended_option_id": "one-platform-deep",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "production-hardening",
+        "title": "Verificar y endurecer el camino a producción real",
+        "status": "proposed",
+        "score": 12,
+        "axes": { "revenue": 2, "traction": 3, "funding": 2, "debt": 5 },
+        "recommended_option_id": "verify-then-harden",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "railway-supabase-runtime-alignment",
+        "title": "Recuperar Sidecar sin perder continuidad pública",
+        "status": "proposed",
+        "score": 12,
+        "axes": { "revenue": 3, "traction": 4, "funding": 1, "debt": 4 },
+        "recommended_option_id": "active-supabase",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "capability-evidence-catalog",
+        "title": "Alinear verticales, permisos, capacidades, código y documentación",
+        "status": "proposed",
+        "score": 12,
+        "axes": { "revenue": 3, "traction": 4, "funding": 2, "debt": 3 },
+        "recommended_option_id": "contract-first",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "paywall-conversion-wiring",
+        "title": "Cerrar el loop de conversión: paywall post-Aha → checkout → revenue",
+        "status": "proposed",
+        "score": 11,
+        "axes": { "revenue": 5, "traction": 3, "funding": 1, "debt": 2 },
+        "recommended_option_id": "e2e-sandbox-first",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "anii-milestone-pack",
+        "title": "Empaquetar hitos ANII: del one-pager al entregable postulable",
+        "status": "proposed",
+        "score": 9,
+        "axes": { "revenue": 1, "traction": 2, "funding": 5, "debt": 1 },
+        "recommended_option_id": "submit-ready-pack",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "secure-rust-agent-gateway",
+        "title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust",
+        "status": "proposed",
+        "score": 9,
+        "axes": { "revenue": 2, "traction": 2, "funding": 1, "debt": 4 },
+        "recommended_option_id": "service-auth-and-private-network",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "internal-ide-adaptive-modes",
+        "title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE",
+        "status": "candidate",
+        "score": 7,
+        "axes": { "revenue": 2, "traction": 2, "funding": 1, "debt": 2 },
+        "recommended_option_id": "one-executor-multiple-reviewers",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "versioned-strategy-portfolio",
+        "title": "Establecer un portfolio estratégico persistente y ramificable",
+        "status": "implemented",
+        "score": 6,
+        "axes": { "revenue": 1, "traction": 1, "funding": 1, "debt": 3 },
+        "recommended_option_id": "repo-ledger-first",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "calibrate-rust-code-inspector",
+        "title": "Calibrar el inspector Rust antes de usarlo para reordenar o promover trabajo",
+        "status": "proposed",
+        "score": 6,
+        "axes": { "revenue": 1, "traction": 1, "funding": 0, "debt": 4 },
+        "recommended_option_id": "calibrate-with-fixtures",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      },
+      {
+        "id": "safe-public-research",
+        "title": "Investigar prácticas públicas sin importar código ni confiar en URLs arbitrarias",
+        "status": "parked",
+        "score": 4,
+        "axes": { "revenue": 1, "traction": 2, "funding": 0, "debt": 1 },
+        "recommended_option_id": "human-curated-public-sources",
+        "human_approval_required": true,
+        "next_review_at": "2026-12-04",
+        "overdue": false
+      }
+    ],
+    "trigger_candidates": [
+      {
+        "hint": "A north_star_metric crosses its target or regresses / system health degrades",
+        "evidence": "verdict=yellow reasons=smoke: nunca corrió"
+      },
+      {
+        "hint": "A decision requiring human_approval blocks an action",
+        "evidence": "pending_approvals=1"
+      }
+    ],
+    "replan_proposals": [
+      {
+        "id": "trigger-0",
+        "type": "replan_trigger",
+        "title": "Replan trigger activo: A north_star_metric crosses its target or regresses / system health degrades",
+        "evidence": "verdict=yellow reasons=smoke: nunca corrió",
+        "suggested_action": "Revisar decision_policy.replan_triggers del portfolio y decidir si corresponde re-priorizar oportunidades o metrics."
+      },
+      {
+        "id": "trigger-1",
+        "type": "replan_trigger",
+        "title": "Replan trigger activo: A decision requiring human_approval blocks an action",
+        "evidence": "pending_approvals=1",
+        "suggested_action": "Revisar decision_policy.replan_triggers del portfolio y decidir si corresponde re-priorizar oportunidades o metrics."
+      }
+    ]
+  },
+  "duo": {
+    "suggestions": [
+      {
+        "field": "coproduce",
+        "pair": "plan-verify",
+        "task_type": "duo_plan",
+        "proposer": "PlanningAgent",
+        "rationale": "Campo \"Co-producción\" en 70/100 — el par plan-verify (PlanningAgent ↔ verifiers) suma co-producción · 4 corridas, 0 convergidas.",
+        "stats": { "runs": 4, "converged": 0, "converge_rate": 0 }
+      }
+    ],
+    "pairs_available": 7
+  },
+  "domains": [
+    {
+      "id": "ai-swarm",
+      "label": "Swarm de agentes (dev)",
+      "status": "ok",
+      "backing": "rust-autonomous-sidecar + rust-llm-sidecar",
+      "detail": "rust-autonomous-sidecar, rust-llm-sidecar",
+      "note": "Motor del propio Compass — siempre debería estar activo."
+    },
+    {
+      "id": "video-studio",
+      "label": "Video Studio / Media",
+      "status": "ok",
+      "backing": "rust-media-sidecar",
+      "detail": "rust-media-sidecar",
+      "note": "Generación de imagen/video (BSRE). Dormible por governor."
+    },
+    {
+      "id": "casino-gaming",
+      "label": "Casino / Gaming",
+      "status": "ok",
+      "backing": "rust-game-dev-sidecar",
+      "detail": "rust-game-dev-sidecar",
+      "note": "Motor de juegos play-money (RNG provably-fair)."
+    },
+    {
+      "id": "carbon-esg",
+      "label": "Carbon / ESG",
+      "status": "ok",
+      "backing": "rust-sidecar-core",
+      "detail": "rust-sidecar-core",
+      "note": "CO2 tracker + ESG reporting (superpoderes en :8091)."
+    },
+    {
+      "id": "web3-blockchain",
+      "label": "Web3 / Blockchain",
+      "status": "ok",
+      "backing": "byebut-sidecar",
+      "detail": "byebut-sidecar",
+      "note": "L1 blockchain + UDLP (:8080)."
+    },
+    {
+      "id": "product-verticals",
+      "label": "Verticales de producto (families, school, enterprise…)",
+      "status": "ok",
+      "backing": "express + landing-next + supabase",
+      "detail": "express, landing-next",
+      "note": "Salud del edge compartido; métricas de uso por vertical pendientes de instrumentación."
+    }
+  ],
+  "learning": {
+    "interventions_total": 35,
+    "last_24h": 35,
+    "improved": 10,
+    "flat": 20,
+    "worsened": 5,
+    "no_baseline": 0,
+    "improve_rate": 0.29,
+    "avg_delta": 3.94,
+    "recent": [
+      {
+        "at": "2026-11-27T06:13:42.142Z",
+        "action_id": "duo-mwyipv6s-2",
+        "kind": "run_duo",
+        "field": "coproduce",
+        "score_before": 70,
+        "score_after": 70,
+        "delta": 0,
+        "verdict": "flat"
+      },
+      {
+        "at": "2026-11-27T06:13:42.142Z",
+        "action_id": "duo-mwyipf7u-2",
+        "kind": "run_duo",
+        "field": "innovate",
+        "score_before": 100,
+        "score_after": 100,
+        "delta": 0,
+        "verdict": "flat"
+      },
+      {
+        "at": "2026-11-27T06:12:47.883Z",
+        "action_id": "duo-mwyipv6s-2",
+        "kind": "run_duo",
+        "field": "coproduce",
+        "score_before": 70,
+        "score_after": 70,
+        "delta": 0,
+        "verdict": "flat"
+      },
+      {
+        "at": "2026-11-27T06:12:47.883Z",
+        "action_id": "duo-mwyipf7u-2",
+        "kind": "run_duo",
+        "field": "innovate",
+        "score_before": 100,
+        "score_after": 100,
+        "delta": 0,
+        "verdict": "flat"
+      },
+      {
+        "at": "2026-11-27T06:12:34.711Z",
+        "action_id": "duo-mwyipv6s-2",
+        "kind": "run_duo",
+        "field": "coproduce",
+        "score_before": 70,
+        "score_after": 70,
+        "delta": 0,
+        "verdict": "flat"
+      }
+    ],
+    "note": "Delta por sweep = correlación, no causalidad. Patrones reales emergen con N acumulado."
+  },
+  "actions": [
+    {
+      "id": "smoke-mwye0e25-4",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (2 fallos)",
+      "rationale": "2 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T02:53:47.693Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T02:54:02.758Z"
+    },
+    {
+      "id": "proposal-mwye0e25-6",
+      "kind": "create_proposal",
+      "title": "Proponer: Conectores reales de plataformas sociales para el Marketing Nervous System",
+      "rationale": "Oportunidad top (score 12) venció su revisión — candidate a evolution proposal.",
+      "field": "innovate",
+      "risk": "process_control",
+      "status": "failed",
+      "auto": false,
+      "params": {
+        "opportunity_id": "social-marketing-connectors",
+        "title": "Conectores reales de plataformas sociales para el Marketing Nervous System"
+      },
+      "created_at": "2026-11-27T02:53:47.693Z",
+      "decided_at": "2026-11-27T04:55:34.284Z",
+      "result": { "error": "HTTP 404: {}" }
+    },
+    {
+      "id": "smoke-mwyifvyk-0",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T04:57:49.196Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T04:58:04.241Z"
+    },
+    {
+      "id": "smoke-mwyiglf0-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T04:58:22.188Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T04:58:37.284Z"
+    },
+    {
+      "id": "smoke-mwyihcdw-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T04:58:57.140Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T04:59:12.273Z"
+    },
+    {
+      "id": "smoke-mwyihu70-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T04:59:20.220Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T04:59:35.227Z"
+    },
+    {
+      "id": "smoke-mwyiiex5-0",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T04:59:47.081Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:00:02.103Z"
+    },
+    {
+      "id": "smoke-mwyiiwig-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:00:09.880Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:00:24.916Z"
+    },
+    {
+      "id": "smoke-mwyije7v-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (2 fallos)",
+      "rationale": "2 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:00:32.827Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:00:47.850Z"
+    },
+    {
+      "id": "smoke-mwyijvs4-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:00:55.588Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:01:10.628Z"
+    },
+    {
+      "id": "smoke-mwyikdxo-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:01:19.116Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:01:34.151Z"
+    },
+    {
+      "id": "smoke-mwyikvg6-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (1 fallos)",
+      "rationale": "1 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:01:41.814Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:01:56.864Z"
+    },
+    {
+      "id": "smoke-mwyild1y-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:02:04.630Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:02:19.671Z"
+    },
+    {
+      "id": "smoke-mwyiltnr-0",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:02:26.151Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:02:41.202Z"
+    },
+    {
+      "id": "smoke-mwyint2m-1",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:03:58.702Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:04:13.744Z"
+    },
+    {
+      "id": "smoke-mwyipf7u-0",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (2 fallos)",
+      "rationale": "2 sondas fallaron en último smoke.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:05:14.058Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:05:29.104Z"
+    },
+    {
+      "id": "duo-mwyipf7u-2",
+      "kind": "run_duo",
+      "title": "Dúo facts-duo para innovate",
+      "rationale": "Campo \"Innovación en la red\" en 63/100 — el par facts-duo (PredictionsAgent ↔ verifiers) suma co-producción · sin corridas registradas.",
+      "field": "innovate",
+      "risk": "process_control",
+      "status": "executed",
+      "auto": false,
+      "params": { "pair": "facts-duo", "task_type": "duo_facts" },
+      "created_at": "2026-11-27T05:05:14.058Z",
+      "decided_at": "2026-11-27T06:12:12.954Z",
+      "result": {
+        "accepted": true,
+        "agent_name": "Agent",
+        "poll": "/api/v1/subagents/tasks/fea393c8-d91c-4e66-8f4a-9b764fb25a07",
+        "status": "running",
+        "task_id": "fea393c8-d91c-4e66-8f4a-9b764fb25a07",
+        "timestamp": "2026-11-27T06:12:12.955298700+00:00"
+      }
+    },
+    {
+      "id": "smoke-mwyipv6s-0",
+      "kind": "run_smoke",
+      "title": "Re-correr smoke (stale)",
+      "rationale": "Último smoke hace ?min — frescura <60min deseable.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "failed",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T05:05:34.756Z",
+      "result": { "error": "The operation was aborted due to timeout" },
+      "decided_at": "2026-11-27T05:05:49.763Z"
+    },
+    {
+      "id": "duo-mwyipv6s-2",
+      "kind": "run_duo",
+      "title": "Dúo patch-verify para coproduce",
+      "rationale": "Campo \"Co-producción\" en 70/100 — el par patch-verify (PatchAgent ↔ verifiers) suma co-producción · 1 corridas, 0 convergidas.",
+      "field": "coproduce",
+      "risk": "process_control",
+      "status": "executed",
+      "auto": false,
+      "params": { "pair": "patch-verify", "task_type": "duo_patch" },
+      "created_at": "2026-11-27T05:05:34.756Z",
+      "decided_at": "2026-11-27T06:12:33.693Z",
+      "result": {
+        "accepted": true,
+        "agent_name": "Agent",
+        "poll": "/api/v1/subagents/tasks/59c5eeda-c5c6-4876-8d2a-72622b3341e3",
+        "status": "running",
+        "task_id": "59c5eeda-c5c6-4876-8d2a-72622b3341e3",
+        "timestamp": "2026-11-27T06:12:33.693430500+00:00"
+      }
+    },
+    {
+      "id": "smoke-mwyl942k-0",
+      "kind": "run_smoke",
+      "title": "Correr smoke inicial",
+      "rationale": "Sin resultado de smoke disponible.",
+      "field": "innovate",
+      "risk": "safe_write",
+      "status": "suggested",
+      "auto": true,
+      "params": {},
+      "created_at": "2026-11-27T06:16:31.964Z"
+    },
+    {
+      "id": "approvals-mwyl942k-1",
+      "kind": "suggest",
+      "title": "Revisar 1 aprobaciones pendientes",
+      "rationale": "repair_policy requiere decisión humana — el compás las hace visibles.",
+      "field": "community",
+      "risk": "read_only",
+      "status": "suggested",
+      "auto": false,
+      "params": {},
+      "created_at": "2026-11-27T06:16:31.964Z"
+    },
+    {
+      "id": "duo-mwyl942k-2",
+      "kind": "run_duo",
+      "title": "Dúo plan-verify para coproduce",
+      "rationale": "Campo \"Co-producción\" en 70/100 — el par plan-verify (PlanningAgent ↔ verifiers) suma co-producción · 4 corridas, 0 convergidas.",
+      "field": "coproduce",
+      "risk": "process_control",
+      "status": "suggested",
+      "auto": false,
+      "params": { "pair": "plan-verify", "task_type": "duo_plan" },
+      "created_at": "2026-11-27T06:16:31.964Z"
+    },
+    {
+      "id": "replan-mwyl942k-3",
+      "kind": "suggest",
+      "title": "2 trigger(s) de replan activos",
+      "rationale": "decision_policy.replan_triggers se cumple — revisar replan_proposals en la estrategia.",
+      "field": "innovate",
+      "risk": "read_only",
+      "status": "suggested",
+      "auto": false,
+      "params": {},
+      "created_at": "2026-11-27T06:16:31.964Z"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "verdict-yellow",
+      "severity": "warning",
+      "area": "agents",
+      "title": "Veredicto del sistema: amarillo",
+      "detail": "smoke: nunca corrió",
+      "evidence": ":8084 /verdict"
+    },
+    {
+      "id": "pending-approvals",
+      "severity": "warning",
+      "area": "agents",
+      "title": "1 aprobaciones pendientes",
+      "detail": "Acciones de agentes esperando decisión humana (repair_policy).",
+      "evidence": ":8084 repair-approvals?status=pending"
+    },
+    {
+      "id": "square-crooked",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra: sistema fuera de escuadra (43/100)",
+      "detail": "Estado crooked — 5 checks con findings.",
+      "evidence": ".agents/data/square/state-latest.json"
+    },
+    {
+      "id": "square-wiring_contract",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra Wiring contract (ratchet de deuda): degraded",
+      "detail": "Check de conformidad degraded — ver /api/v1/square/checks/wiring_contract",
+      "evidence": "reports/wiring-contract-latest.json"
+    },
+    {
+      "id": "square-wiring_audit",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra Wiring audit (conexiones reales): degraded",
+      "detail": "Check de conformidad degraded — ver /api/v1/square/checks/wiring_audit",
+      "evidence": "reports/wiring-audit-2026-11-27.json"
+    },
+    {
+      "id": "square-mock_audit",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra Mock audit (honestidad de producción): degraded",
+      "detail": "Check de conformidad degraded — ver /api/v1/square/checks/mock_audit",
+      "evidence": "reports/mock-audit-2026-11-27.json"
+    },
+    {
+      "id": "square-doc_freshness",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra Doc freshness (docs vs. realidad): degraded",
+      "detail": "Check de conformidad degraded — ver /api/v1/square/checks/doc_freshness",
+      "evidence": "reports/doc-freshness-2026-11-27T06-12-57Z.json"
+    },
+    {
+      "id": "square-envmesh",
+      "severity": "warning",
+      "area": "repo",
+      "title": "Escuadra EnvMesh (config declarada vs. real): degraded",
+      "detail": "Check de conformidad degraded — ver /api/v1/square/checks/envmesh",
+      "evidence": "reports/envmesh-2026-11-27T06-12-58Z.json"
+    },
+    {
+      "id": "field-coproduce-degraded",
+      "severity": "warning",
+      "area": "coproduce",
+      "title": "Campo Co-producción: degradado (70/100)",
+      "detail": "Convergencia duo (approve rate): 24% · Tasks async (running/completed/failed): 0/6/44",
+      "evidence": "scoring.ts"
+    }
+  ],
+  "services": [
+    {
+      "service": "express",
+      "port": 3102,
+      "pm2_app": "byebut-api",
+      "role": "edge",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 11,
+      "dormible": false,
+      "idle_secs": null,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "landing-next",
+      "port": 3100,
+      "pm2_app": "byebut-landing",
+      "role": "edge",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 394,
+      "dormible": false,
+      "idle_secs": null,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-autonomous-sidecar",
+      "port": 8084,
+      "pm2_app": "byebut-autonomous-sidecar",
+      "role": "brain",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 84,
+      "dormible": false,
+      "idle_secs": null,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "ws-server",
+      "port": 8085,
+      "pm2_app": "byebut-ws-server",
+      "role": "edge",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 19,
+      "dormible": false,
+      "idle_secs": null,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "byebut-sidecar",
+      "port": 8080,
+      "pm2_app": "byebut-sidecar-l1",
+      "role": "brain",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 72,
+      "dormible": true,
+      "idle_secs": 1800,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-media-sidecar",
+      "port": 8083,
+      "pm2_app": "byebut-media-sidecar",
+      "role": "dormible",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 20,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-prediction-sidecar",
+      "port": 8087,
+      "pm2_app": "byebut-prediction-sidecar",
+      "role": "brain",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 77,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-game-dev-sidecar",
+      "port": 8090,
+      "pm2_app": "byebut-game-dev-sidecar",
+      "role": "dormible",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 70,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-sidecar-core",
+      "port": 8091,
+      "pm2_app": "byebut-sidecar-core",
+      "role": "dormible",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 95,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-llm-sidecar",
+      "port": 8092,
+      "pm2_app": "byebut-llm-sidecar",
+      "role": "dormible",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 36,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    },
+    {
+      "service": "rust-dev-core-gateway",
+      "port": 4040,
+      "pm2_app": "byebut-dev-gateway",
+      "role": "dormible",
+      "governor_state": "active",
+      "state": "active",
+      "healthy": true,
+      "latency_ms": 20,
+      "dormible": true,
+      "idle_secs": 900,
+      "wake_count": 0,
+      "sleep_count": 0
+    }
+  ],
+  "history_points": 0
+}

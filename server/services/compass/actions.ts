@@ -242,6 +242,19 @@ async function post(path: string, body: Record<string, unknown>, timeoutMs = 15_
  */
 export async function executeAction(action: CompassAction): Promise<CompassAction> {
   const mode = compassMode();
+
+  // Acciones informativas (read_only / kind 'suggest'): no mutan nada —
+  // "aprobarlas" no ejecuta trabajo real. Antes caían en pending_approval
+  // en modos recommend/propose y se acumulaban como falsos pendientes.
+  if (action.risk === 'read_only' || action.kind === 'suggest') {
+    return {
+      ...action,
+      status: 'executed',
+      result: { note: 'suggest — no ejecutable' },
+      decided_at: new Date().toISOString(),
+    };
+  }
+
   const canAuto = mode !== 'observe' && action.auto && action.risk !== 'process_control';
 
   if (!canAuto && action.risk !== 'process_control') {
@@ -263,7 +276,10 @@ export async function executeAction(action: CompassAction): Promise<CompassActio
         result = await post('/api/v1/power/sleep', { service: action.params?.service });
         break;
       case 'run_smoke':
-        result = await post('/api/v1/subagents/smoke', {});
+        // El smoke corre todas las sondas en paralelo con timeout interno
+        // de 50s por sonda (rust-autonomous-sidecar run_smoke_report) —
+        // 15s default siempre abortaba → 17 acciones 'failed' por timeout.
+        result = await post('/api/v1/subagents/smoke', {}, 120_000);
         break;
       case 'trigger_mission':
         result = await post(
@@ -272,11 +288,15 @@ export async function executeAction(action: CompassAction): Promise<CompassActio
         );
         break;
       case 'create_proposal': {
-        // Evolution proposal — mutation de agents, siempre aprobación.
-        result = await post('/api/v1/subagents/evolution/propose', {
+        // Evolution ledger (:8084) — ruta real /evolution/proposals
+        // (plural). kind debe ser uno de EVOLUTION_KINDS; la oportunidad
+        // del portfolio es una mejora de harness/routing → code_improvement.
+        result = await post('/api/v1/subagents/evolution/proposals', {
+          kind: 'code_improvement',
           title: action.params?.title,
-          source: 'compass',
-          opportunity_id: action.params?.opportunity_id,
+          rationale: action.rationale,
+          evidence: [action.params?.opportunity_id ? String(action.params.opportunity_id) : ''],
+          proposed_by: 'compass',
         });
         break;
       }
@@ -284,17 +304,28 @@ export async function executeAction(action: CompassAction): Promise<CompassActio
         // DuoOrchestrator :8084 — proposer↔verifiers con debate real.
         // background:true → 202 + task async; la traza queda en
         // .agents/data/duo/{task_id}.json + duo_traces.jsonl.
+        // task_type namespaced (duo_*) + goal real: sin contenido el
+        // proposer debate sobre la nada y nunca converge.
         result = await post('/api/v1/subagents/duo', {
           duo: { pair: action.params?.pair },
-          task_type: 'duo',
+          task_type:
+            typeof action.params?.task_type === 'string' && action.params.task_type
+              ? action.params.task_type
+              : 'duo',
           background: true,
-          parameters: {},
+          parameters: {
+            goal: `${action.title} — ${action.rationale}`.slice(0, 500),
+            compass_field: action.field,
+          },
         });
         break;
       }
-      case 'suggest':
       default:
-        return { ...action, status: 'executed', result: { note: 'suggest — no ejecutable' } };
+        return {
+          ...action,
+          status: 'executed',
+          result: { note: 'kind sin executor — no ejecutable' },
+        };
     }
     return {
       ...action,

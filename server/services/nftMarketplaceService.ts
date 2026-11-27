@@ -134,6 +134,9 @@ export class NFTMarketplaceService {
           isRetired: nft.is_retired,
           metadataUri: nft.token_uri,
           imageUrl: nft.image_url,
+          // PK del listing (carbon_nft_listings.id) — necesario para
+          // POST /api/v1/nft/listings/:id/buy.
+          listingId: listing.id,
           createdAt: nft.created_at,
         };
       });

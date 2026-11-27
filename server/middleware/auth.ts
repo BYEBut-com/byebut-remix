@@ -410,7 +410,10 @@ export const requireAdmin = async (
     return next();
   }
 
-  const isAdminRole = (role: unknown) => role === 'admin' || role === 'owner';
+  // super_admin incluido: el frontend (isInternalAdmin) y los ADMIN_TOPICS
+  // del websocketServer ya lo reconocen como admin del Control Center.
+  const isAdminRole = (role: unknown) =>
+    role === 'admin' || role === 'super_admin' || role === 'owner';
 
   if (req.user) {
     const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;

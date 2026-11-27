@@ -114,6 +114,32 @@ export async function revokeDataConsent(userId: string): Promise<void> {
     throw new Error(`data_consent_records revocation failed: ${error.message}`);
   }
 
+  // Espejo best-effort en los otros dos stores de consentimientos
+  // (user_consents / consents) — el opt-out de data economy equivale a
+  // revocar el consentimiento de data_sharing. No bloquea si falla.
+  try {
+    const revokedAt = new Date().toISOString();
+    await Promise.allSettled([
+      supabaseAdmin
+        .from('user_consents')
+        .update({ is_active: false, revoked_at: revokedAt })
+        .eq('user_id', userId)
+        .eq('consent_type', 'data_sharing')
+        .eq('is_active', true),
+      supabaseAdmin
+        .from('consents')
+        .update({ granted: false, revoked_at: revokedAt })
+        .eq('user_id', userId)
+        .eq('consent_type', 'data_processing')
+        .is('revoked_at', null),
+    ]);
+  } catch (mirrorErr) {
+    logger.warn('[DataEconomyService] consent mirror failed (non-blocking)', {
+      userId,
+      error: mirrorErr instanceof Error ? mirrorErr.message : String(mirrorErr),
+    });
+  }
+
   logger.info('[DataEconomyService] Data consent revoked', { userId });
 }
 

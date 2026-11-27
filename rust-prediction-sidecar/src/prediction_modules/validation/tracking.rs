@@ -11,8 +11,23 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
+
+/// Cap de registros en memoria: al superarlo se purga por cantidad
+/// (quedan los más recientes). Evita el crecimiento ilimitado que
+/// degradaba update_metrics/get_pending_actualizations a O(N) por request.
+const MAX_RECORDS: usize = 10_000;
+/// Registros con más de 180 días se eliminan (aportar drift/metrics ya no
+/// tiene sentido; la persistencia histórica vive en Postgres si está on).
+const RECORD_TTL_DAYS: i64 = 180;
+/// Predicciones sin actualize por más de 30 días se descartan: en la
+/// práctica nunca se reporta el valor real y solo inflan `pending`.
+const PENDING_TTL_DAYS: i64 = 30;
+/// La limpieza corre cada N inserts de record_prediction (amortizada:
+/// retain es O(N) pero solo 1 de cada 256 writes la dispara).
+const CLEANUP_EVERY_N_RECORDS: usize = 256;
 
 /// Registro de predicción individual
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,6 +81,7 @@ pub struct PredictionTrackingSystem {
     metrics: Arc<RwLock<HashMap<String, PredictorMetrics>>>,
     recalibration_threshold: f64,
     pool: Option<PgPool>,
+    cleanup_counter: Arc<AtomicUsize>,
 }
 
 impl PredictionTrackingSystem {
@@ -75,6 +91,7 @@ impl PredictionTrackingSystem {
             metrics: Arc::new(RwLock::new(HashMap::new())),
             recalibration_threshold: 0.10,
             pool: None,
+            cleanup_counter: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -199,6 +216,13 @@ impl PredictionTrackingSystem {
         predicted_value: f64,
         predicted_confidence: f64,
     ) -> Uuid {
+        // Purga amortizada: cada CLEANUP_EVERY_N_RECORDS inserts corre la
+        // limpieza (edad + pending TTL + cap). Sin esto los registros
+        // crecían sin límite y update_metrics era O(N) por actualize.
+        if self.cleanup_counter.fetch_add(1, Ordering::Relaxed) % CLEANUP_EVERY_N_RECORDS == 0 {
+            self.cleanup_old_records();
+        }
+
         let prediction_id = Uuid::new_v4();
         let record = PredictionRecord {
             prediction_id,
@@ -225,6 +249,7 @@ impl PredictionTrackingSystem {
                 metrics: Arc::new(RwLock::new(HashMap::new())),
                 recalibration_threshold: self.recalibration_threshold,
                 pool: self.pool.clone(),
+                cleanup_counter: self.cleanup_counter.clone(),
             };
             let record_clone = record.clone();
             tokio::spawn(async move {
@@ -286,6 +311,7 @@ impl PredictionTrackingSystem {
                 metrics: Arc::new(RwLock::new(HashMap::new())),
                 recalibration_threshold: self.recalibration_threshold,
                 pool: self.pool.clone(),
+                cleanup_counter: self.cleanup_counter.clone(),
             };
             let updated_clone = updated.clone();
             tokio::spawn(async move {
@@ -400,6 +426,11 @@ impl PredictionTrackingSystem {
     /// Obtener métricas de un predictor
     pub fn get_metrics(&self, predictor_name: &str) -> Option<PredictorMetrics> {
         self.metrics.read().ok()?.get(predictor_name).cloned()
+    }
+
+    /// Cantidad de registros en memoria (observabilidad en /validation/status).
+    pub fn records_len(&self) -> usize {
+        self.records.read().map(|r| r.len()).unwrap_or(0)
     }
 
     /// Obtener todas las métricas
@@ -519,37 +550,102 @@ impl PredictionTrackingSystem {
         }
     }
 
-    /// Obtener predicciones pendientes de actualización
+    /// Obtener predicciones pendientes de actualización.
+    /// Excluye pendientes más viejas que PENDING_TTL_DAYS: en la práctica
+    /// nunca se reporta el valor real y solo inflan la respuesta.
     pub fn get_pending_actualizations(&self) -> Vec<PredictionRecord> {
+        let pending_cutoff = Utc::now() - Duration::days(PENDING_TTL_DAYS);
         self.records
             .read()
             .map(|records| {
                 records
                     .values()
-                    .filter(|r| r.actual_value.is_none())
+                    .filter(|r| {
+                        r.actual_value.is_none() && r.prediction_timestamp >= pending_cutoff
+                    })
                     .cloned()
                     .collect()
             })
             .unwrap_or_default()
     }
 
-    /// Limpiar registros antiguos (mantener últimos 10,000)
+    /// Purgar registros: (1) edad — todo registro > RECORD_TTL_DAYS y toda
+    /// predicción pendiente > PENDING_TTL_DAYS se elimina; (2) cap — si sigue
+    /// excedido MAX_RECORDS quedan los más recientes. Con pool PostgreSQL
+    /// borra también las filas equivalentes (best-effort, no bloquea).
+    ///
+    /// Ojo: `PredictorMetrics` se recomputa desde los records en memoria en
+    /// cada actualize — tras purgar, total_predictions/métricas reflejan la
+    /// ventana retenida (más reciente), no el histórico completo.
     pub fn cleanup_old_records(&self) {
+        let now = Utc::now();
+        let record_cutoff = now - Duration::days(RECORD_TTL_DAYS);
+        let pending_cutoff = now - Duration::days(PENDING_TTL_DAYS);
+        let mut removed_by_age = 0usize;
+        let mut removed_by_cap = 0usize;
+
         if let Ok(mut records) = self.records.write() {
-            if records.len() > 10_000 {
+            records.retain(|_, r| {
+                let keep = r.prediction_timestamp >= record_cutoff
+                    && (r.actual_value.is_some() || r.prediction_timestamp >= pending_cutoff);
+                if !keep {
+                    removed_by_age += 1;
+                }
+                keep
+            });
+
+            if records.len() > MAX_RECORDS {
                 let mut sorted: Vec<_> = records.iter().collect();
                 sorted.sort_by(|a, b| b.1.prediction_timestamp.cmp(&a.1.prediction_timestamp));
 
-                let to_remove: Vec<Uuid> = sorted.iter().skip(10_000).map(|(id, _)| **id).collect();
+                let to_remove: Vec<Uuid> =
+                    sorted.iter().skip(MAX_RECORDS).map(|(id, _)| **id).collect();
+                removed_by_cap = to_remove.len();
 
                 for id in to_remove {
                     records.remove(&id);
                 }
+            }
 
+            if removed_by_age > 0 || removed_by_cap > 0 {
                 tracing::info!(
-                    "[PredictionTracking] Cleaned up old records, remaining: {}",
+                    "[PredictionTracking] Purged {} by age, {} by cap, remaining: {}",
+                    removed_by_age,
+                    removed_by_cap,
                     records.len()
                 );
+            }
+        }
+
+        // Persistencia: borrar en Postgres las filas que ya no están en
+        // memoria (misma regla de edad). Best-effort async — no frena el
+        // request que disparó la limpieza.
+        if self.pool.is_some() && removed_by_age > 0 {
+            if let Some(pool) = self.pool.clone() {
+                tokio::spawn(async move {
+                    let res = sqlx::query(
+                        r#"DELETE FROM prediction_records
+                           WHERE prediction_timestamp < $1
+                              OR (actual_value IS NULL AND prediction_timestamp < $2)"#,
+                    )
+                    .bind(record_cutoff)
+                    .bind(pending_cutoff)
+                    .execute(&pool)
+                    .await;
+                    match res {
+                        Ok(r) => {
+                            if r.rows_affected() > 0 {
+                                tracing::info!(
+                                    "[PredictionTracking] Purged {} persisted records",
+                                    r.rows_affected()
+                                );
+                            }
+                        }
+                        Err(e) => {
+                            tracing::warn!("[PredictionTracking] DB purge failed: {}", e);
+                        }
+                    }
+                });
             }
         }
     }

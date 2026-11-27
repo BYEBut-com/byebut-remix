@@ -16,6 +16,7 @@ import EsgSkeletonLoader from './components/EsgSkeletonLoader';
 import EsgCertificatesTable from './components/EsgCertificatesTable';
 import EsgStandardsBanner from './components/EsgStandardsBanner';
 import { Leaf, RefreshCw, AlertCircle, BarChart3, FileCheck2, BookOpen } from 'lucide-react';
+import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 type Tab = 'overview' | 'certificates' | 'standards';
 
@@ -249,6 +250,8 @@ export default function EsgDashboardPage() {
           <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
         </div>
       )}
+
+      <DashboardAvatar vertical="esg" />
     </div>
   );
 }

@@ -1,25 +1,28 @@
 /**
  * Landing principal ByeBut - Ecosistema Multi-Producto
  *
- * Flujo simplificado de secciones:
+ * Server component: solo exporta metadata SEO y delega el render a
+ * `LandingPageClient` (client component). El flujo real de secciones
+ * vive en `src/app/LandingPageClient.tsx`:
  *
- * 1. Header          → navegación y login
- * 2. HeroPremium     → "¿Qué es ByeBut?" — hook inmediato, CTA único, neutral
- * 3. SegmentSelector → "¿Cuál es tu mejor opción?" — bifurcación: Familia | Empresa | Escuela
- * 4. BenefitsPremium → "¿Por qué ByeBut?" — beneficios contextualizados por segmento
- * 5. SmartQuiz       → "Cuestionario" — personalización breve
- * 6. ImpactCounter   → "¿Funciona?" — métricas reales de impacto
- * 7. EsgCalculatorSection (optional) → "Impacto Ambiental" — toggle para ver módulo opcional
- * 8. PricingReal     → "¿Cuánto cuesta?" — planes simples
- * 9. FooterPremium  → enlaces y legal
+ * 1. UnfoldingHeader   → navegación y login
+ * 2. AnnouncementSlot  → avisos propios (solo si NEXT_PUBLIC_ANNOUNCEMENTS=on)
+ * 3. HeroInnovation    → hero con sugerencia del predictor + fondo HeroQuantumCanvas
+ * 4. SegmentSelector   → bifurcación por segmento (familias, escuelas, empresas, etc.)
+ * 5. ProblemDark       → planteo del problema
+ * 6. BenefitsPremium   → beneficios contextualizados por segmento
+ * 7. PricingReal       → planes
+ * 8. LandingFAQ        → preguntas frecuentes
+ * 9. FooterPremium     → enlaces y legal
+ * 10. ConciergeLayer + Avatar3D → asistente/mascota flotante
  *
- * Principios de diseño:
- * - Segment selector neutral al inicio (no hardcodeado a familias)
- * - Énfasis en bienestar digital como term umbrella
- * - ESG opcional y reposicionado (módulo add-on, no core)
- * - Métricas reales de impacto medible, no simulaciones
- * - Cada sección tiene un propósito claro para el usuario
- * - Navegación intuitiva a soluciones personalizadas
+ * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
+ * (`src/components/seo/StructuredData.tsx`, único schema Organization del
+ * sitio); la landing agrega Product/FAQ/Breadcrumb propios.
+ *
+ * NOTA: secciones viejas (HeroPremium, SmartQuiz, ImpactCounter,
+ * EsgCalculatorSection) fueron eliminadas por código muerto — no volver
+ * a referenciarlas en docs/comentarios.
  */
 
 import type { Metadata } from 'next';

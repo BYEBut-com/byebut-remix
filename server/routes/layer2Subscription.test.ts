@@ -9,16 +9,8 @@ import express, { Express } from 'express';
 import layer2WalletRouter from './layer2Wallet.js';
 import { errorHandler } from '../middleware/errorHandler.js';
 
-// Mock layer2BridgeService
-vi.mock('../services/layer2BridgeService.js', () => ({
-  createLayer2Wallet: vi.fn(),
-  getLayer2Balance: vi.fn(),
-  executeLayer2Transfer: vi.fn(),
-  executeLayer2Stake: vi.fn(),
-  getLayer2MerkleRoot: vi.fn(),
-  bridgeWalletState: vi.fn(),
-  verifyBridgeReceipt: vi.fn(),
-}));
+// NOTE: layer2BridgeService was removed (dead code, 2026-11-27) — the
+// layer2Wallet router does not consume it, so no mock is needed here.
 
 // Mock Supabase
 vi.mock('../services/supabaseClient.js', () => {
@@ -41,7 +33,6 @@ vi.mock('../services/supabaseClient.js', () => {
   };
 });
 
-import * as layer2BridgeService from '../services/layer2BridgeService.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
 describe('POST /api/v1/layer2/subscription/pay', () => {

@@ -3,13 +3,20 @@
  *
  * Detects patterns in code, user behavior, and system metrics
  * to provide proactive suggestions and insights.
+ *
+ * Persistencia: análisis en memoria del componente + cada corrida se
+ * sincroniza best-effort a la battery canónica vía learningBatterySync.ts
+ * (POST /api/v1/system/battery/record → :8087). Se envía solo el
+ * resumen (conteos + ids/severidades de patrones), NO el código —
+ * el battery entry no debe arrastrar código del usuario.
  */
 
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
+import { syncLearningEventToBattery } from './learningBatterySync';
 
 export interface DetectedPattern {
   id: string;
@@ -95,9 +102,12 @@ export function usePatternDetection(
     if (!isFeatureEnabled('PATTERN_DETECTION_ADVANCED')) {
       return EMPTY_ANALYSIS;
     }
+    if (!(await hasAuthSession())) {
+      return EMPTY_ANALYSIS;
+    }
 
     try {
-      const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+      const response = await authenticatedFetch('/api/v1/subagents/execute', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -292,6 +302,28 @@ export function usePatternDetection(
       setAnalysis(newAnalysis);
       setLastAnalysis(Date.now());
 
+      // Sync best-effort a la battery canónica: resumen del análisis,
+      // sin código. dedupKey = firma de los pattern ids detectados —
+      // si el set de patrones no cambia, el registro se deduplica.
+      const patternSignature = newAnalysis.patterns
+        .map((p) => `${p.id}:${p.severity}`)
+        .slice(0, 20)
+        .join('|');
+      void syncLearningEventToBattery({
+        hook: 'usePatternDetection',
+        event: 'pattern_analysis',
+        query: `IDE pattern scan: ${newAnalysis.summary.total} patrones (${Object.keys(newAnalysis.summary.byType).join(',') || 'ninguno'})`,
+        output: {
+          total: newAnalysis.summary.total,
+          by_type: newAnalysis.summary.byType,
+          by_severity: newAnalysis.summary.bySeverity,
+          remote_used: remote.patterns.length > 0,
+          current_file: contextRef.current.currentFile ?? null,
+        },
+        confidence: 0.6,
+        dedupKey: `pattern-scan:${contextRef.current.currentFile ?? 'global'}:${patternSignature}`,
+      });
+
       // Notify callback via ref to avoid dep on potentially unstable function
       newAnalysis.patterns.forEach((pattern) => {
         onPatternDetectedRef.current?.(pattern);
@@ -326,9 +358,10 @@ export function usePatternDetection(
   const applyAutoFix = useCallback(
     async (patternId: string): Promise<boolean> => {
       if (!autoFix) return false;
+      if (!(await hasAuthSession())) return false;
 
       try {
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

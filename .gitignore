@@ -393,6 +393,12 @@ ai_predictor/byebut_canonical_merged.jsonl
 !/.agents/missions/
 !/.agents/missions/**
 
+# JSONL gigantes de runtime (>100MB): se regeneran solos, no van a git.
+# Se ignoran aunque canonical/** esté des-ignorado arriba; los sidecars
+# los siguen escribiendo/leyendo en disco.
+.agents/training/canonical/self_generated/battery_inbox.jsonl
+.agents/training/canonical/self_generated/prediction_feedback.jsonl
+
 # Patent Forge generated artifacts (reports, drafts, ledgers)
 **/.patent-forge/
 

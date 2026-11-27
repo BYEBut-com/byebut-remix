@@ -59,6 +59,10 @@ pub struct DuoSpec {
     /// quedan para fase 2.
     #[serde(default)]
     pub verifier_mode: Option<String>,
+    /// `true` cuando el wrap lo inyectó `BYEBUT_DUO_AUTO` (auditable en
+    /// `result.auto_duo` y en la traza). No cambia la ejecución.
+    #[serde(default)]
+    pub auto: Option<bool>,
 }
 
 /// Spec resuelta y validada — lo que el orchestrator ejecuta.
@@ -72,6 +76,8 @@ pub struct ResolvedDuo {
     pub allow_mutation: bool,
     /// true si vino de DUO_PAIRS (vs proposer/verifiers explícitos).
     pub from_pair: bool,
+    /// true si el wrap fue inyectado por `BYEBUT_DUO_AUTO`.
+    pub auto: bool,
 }
 
 /// ¿Este task debe correr como dúo? Se evalúa en `execute()` ANTES del
@@ -98,6 +104,104 @@ pub fn duo_disabled() -> bool {
             .as_str(),
         "off" | "0" | "false" | "no"
     )
+}
+
+// ─── Auto-dúo (BYEBUT_DUO_AUTO) ────────────────────────────────────────
+//
+// Política que envuelve tasks normales en dúo SIN opt-in explícito:
+// si el agente efectivo del task (agent_name explícito o el que resuelve
+// el routing por task_type) es proposer de un DUO_PAIR permitido, el
+// request corre como debate. El explícito siempre gana — `is_duo_request`
+// y `parameters.chain` se evalúan antes y este check no aplica si el task
+// ya declara duo/chain.
+//
+// Valores de `BYEBUT_DUO_AUTO`:
+// - unset / `off` / `0` / `false` / `no` → deshabilitado (default: el
+//   dúo sigue siendo opt-in, como siempre).
+// - `all` / `on` / `true` / `1` / `*` → cualquier par.
+// - lista separada por comas de nombres de par (`patch-verify,
+//   security-duo`) → solo esos pares. Nombres desconocidos se ignoran.
+//
+// `BYEBUT_DUO=off` sigue siendo el kill-switch mayor: con él, el auto
+// NO envuelve (la ejecución normal sigue funcionando) — solo los requests
+// explícitos de dúo fallan con DUO_DISABLED.
+
+#[derive(Debug, PartialEq)]
+enum DuoAutoPolicy {
+    Disabled,
+    All,
+    Only(Vec<String>),
+}
+
+fn duo_auto_policy_from(v: Option<String>) -> DuoAutoPolicy {
+    let v = v.unwrap_or_default().trim().to_lowercase();
+    if v.is_empty() || matches!(v.as_str(), "off" | "0" | "false" | "no") {
+        return DuoAutoPolicy::Disabled;
+    }
+    if matches!(v.as_str(), "all" | "on" | "true" | "1" | "*") {
+        return DuoAutoPolicy::All;
+    }
+    DuoAutoPolicy::Only(
+        v.split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+    )
+}
+
+fn duo_auto_policy() -> DuoAutoPolicy {
+    duo_auto_policy_from(std::env::var("BYEBUT_DUO_AUTO").ok())
+}
+
+/// Par de auto-dúo para este task, si la política lo permite.
+/// `resolved_agent` es el agente que el routing rule-based eligió para
+/// el task_type (lo calcula `execute()`); `task.agent_name` explícito
+/// gana sobre él — mismo criterio que `execute_for_agent`.
+pub fn auto_duo_pair_for(
+    task: &Task,
+    resolved_agent: Option<&str>,
+) -> Option<&'static agent_contracts::DuoPair> {
+    if duo_disabled() {
+        return None;
+    }
+    auto_duo_pair_for_policy(task, resolved_agent, duo_auto_policy())
+}
+
+fn auto_duo_pair_for_policy(
+    task: &Task,
+    resolved_agent: Option<&str>,
+    policy: DuoAutoPolicy,
+) -> Option<&'static agent_contracts::DuoPair> {
+    if policy == DuoAutoPolicy::Disabled {
+        return None;
+    }
+    // chain explícito es un pipeline, no un debate — no se re-envuelve.
+    if task
+        .parameters
+        .get("chain")
+        .and_then(|v| v.as_array())
+        .map(|c| !c.is_empty())
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    let agent = task
+        .agent_name
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or(resolved_agent)?;
+    let pair = agent_contracts::duo_pair_for_proposer(agent)?;
+    match policy {
+        DuoAutoPolicy::All => Some(pair),
+        DuoAutoPolicy::Only(names) => {
+            if names.iter().any(|n| n == pair.name) {
+                Some(pair)
+            } else {
+                None
+            }
+        }
+        DuoAutoPolicy::Disabled => None,
+    }
 }
 
 /// Default de rondas: env o 3, clamp 1..=5.
@@ -209,6 +313,7 @@ pub fn resolve(task: &Task) -> Result<ResolvedDuo, String> {
         max_rounds,
         allow_mutation: spec.allow_mutation.unwrap_or(true),
         from_pair: pair.is_some(),
+        auto: spec.auto.unwrap_or(false),
     })
 }
 
@@ -231,6 +336,108 @@ pub fn traces_jsonl_path() -> PathBuf {
     repo_root().join(".agents").join("data").join("duo_traces.jsonl")
 }
 
+/// `GET /duo/stats` — agregados de `.agents/data/duo_traces.jsonl`.
+/// Consolida convergencia por par, veredicto y origen (auto vs opt-in)
+/// para evaluar el costo/beneficio de `BYEBUT_DUO_AUTO`. Las líneas
+/// viejas sin campo `auto` cuentan como opt-in (todo dúo previo al
+/// auto-wrap era explícito).
+pub fn duo_stats() -> serde_json::Value {
+    use std::collections::BTreeMap;
+
+    #[derive(Default)]
+    struct PairAgg {
+        runs: u64,
+        converged: u64,
+    }
+
+    let content = std::fs::read_to_string(traces_jsonl_path()).unwrap_or_default();
+    let mut total = 0u64;
+    let mut converged = 0u64;
+    let mut auto = 0u64;
+    let mut rounds_sum = 0u64;
+    let mut by_verdict: BTreeMap<String, u64> = BTreeMap::new();
+    let mut by_pair: BTreeMap<String, PairAgg> = BTreeMap::new();
+    let mut last_ts = String::new();
+
+    for line in content.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        total += 1;
+        let conv = v
+            .get("converged")
+            .and_then(|x| x.as_bool())
+            .unwrap_or(false);
+        if conv {
+            converged += 1;
+        }
+        if v.get("auto").and_then(|x| x.as_bool()).unwrap_or(false) {
+            auto += 1;
+        }
+        rounds_sum += v.get("rounds").and_then(|x| x.as_u64()).unwrap_or(0);
+        let verdict = v
+            .get("final_verdict")
+            .and_then(|x| x.as_str())
+            .unwrap_or("unknown");
+        *by_verdict.entry(verdict.to_string()).or_insert(0) += 1;
+        let pair = v
+            .get("pair")
+            .and_then(|x| x.as_str())
+            .unwrap_or("unknown")
+            .to_string();
+        let agg = by_pair.entry(pair).or_default();
+        agg.runs += 1;
+        if conv {
+            agg.converged += 1;
+        }
+        if let Some(ts) = v.get("ts").and_then(|x| x.as_str()) {
+            if ts > last_ts.as_str() {
+                last_ts = ts.to_string();
+            }
+        }
+    }
+
+    let by_pair_json: serde_json::Map<String, serde_json::Value> = by_pair
+        .into_iter()
+        .map(|(name, a)| {
+            (
+                name,
+                serde_json::json!({
+                    "runs": a.runs,
+                    "converged": a.converged,
+                    "not_converged": a.runs - a.converged,
+                }),
+            )
+        })
+        .collect();
+
+    let avg_rounds = if total > 0 {
+        Some(((rounds_sum as f64) / (total as f64) * 100.0).round() / 100.0)
+    } else {
+        None
+    };
+
+    serde_json::json!({
+        "total": total,
+        "converged": converged,
+        "not_converged": total - converged,
+        "convergence_rate": if total > 0 {
+            serde_json::json!(((converged as f64) / (total as f64) * 1000.0).round() / 1000.0)
+        } else {
+            serde_json::Value::Null
+        },
+        "avg_rounds": avg_rounds,
+        "by_origin": {
+            "auto": auto,
+            "explicit": total - auto,
+        },
+        "by_verdict": by_verdict,
+        "by_pair": by_pair_json,
+        "last_recorded_at": if last_ts.is_empty() { serde_json::Value::Null } else { serde_json::json!(last_ts) },
+        "source": ".agents/data/duo_traces.jsonl",
+    })
+}
+
 /// Path del trace completo de un task (nombre sanitizado — sin traversal).
 pub fn trace_path_for(task_id: &str) -> PathBuf {
     let safe: String = task_id
@@ -245,4 +452,89 @@ pub fn trace_path_for(task_id: &str) -> PathBuf {
         .take(128)
         .collect();
     data_dir().join(format!("{safe}.json"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn task(task_type: &str, agent_name: Option<&str>) -> Task {
+        Task {
+            task_id: "t-auto".to_string(),
+            task_type: task_type.to_string(),
+            parameters: HashMap::new(),
+            context: None,
+            required_capability: None,
+            agent_name: agent_name.map(|s| s.to_string()),
+        }
+    }
+
+    #[test]
+    fn auto_policy_parsing() {
+        assert_eq!(duo_auto_policy_from(None), DuoAutoPolicy::Disabled);
+        assert_eq!(
+            duo_auto_policy_from(Some("off".into())),
+            DuoAutoPolicy::Disabled
+        );
+        assert_eq!(
+            duo_auto_policy_from(Some(" false ".into())),
+            DuoAutoPolicy::Disabled
+        );
+        assert_eq!(
+            duo_auto_policy_from(Some("all".into())),
+            DuoAutoPolicy::All
+        );
+        assert_eq!(
+            duo_auto_policy_from(Some(" patch-verify , security-duo ".into())),
+            DuoAutoPolicy::Only(vec![
+                "patch-verify".to_string(),
+                "security-duo".to_string()
+            ])
+        );
+    }
+
+    #[test]
+    fn auto_wraps_proposer_task() {
+        let t = task("code_patch", None);
+        let pair = auto_duo_pair_for_policy(
+            &t,
+            Some("PatchAgent"),
+            DuoAutoPolicy::All,
+        )
+        .expect("PatchAgent es proposer de patch-verify");
+        assert_eq!(pair.name, "patch-verify");
+    }
+
+    #[test]
+    fn auto_respects_allowlist() {
+        let t = task("code_patch", None);
+        // patch-verify permitido, security-duo no.
+        let policy = DuoAutoPolicy::Only(vec!["security-duo".to_string()]);
+        assert!(auto_duo_pair_for_policy(&t, Some("PatchAgent"), policy).is_none());
+        let policy = DuoAutoPolicy::Only(vec!["patch-verify".to_string()]);
+        assert!(auto_duo_pair_for_policy(&t, Some("PatchAgent"), policy).is_some());
+    }
+
+    #[test]
+    fn auto_skips_non_proposer_and_chain() {
+        // RepoInspectorAgent es verifier, no proposer → no hay par.
+        let t = task("inspect", None);
+        assert!(
+            auto_duo_pair_for_policy(&t, Some("RepoInspectorAgent"), DuoAutoPolicy::All)
+                .is_none()
+        );
+        // chain explícito no se re-envuelve.
+        let mut t = task("code_patch", None);
+        t.parameters.insert(
+            "chain".to_string(),
+            serde_json::json!([{"agent_name": "UnitTestAgent"}]),
+        );
+        assert!(auto_duo_pair_for_policy(&t, Some("PatchAgent"), DuoAutoPolicy::All).is_none());
+        // agent_name explícito gana sobre el resuelto por task_type.
+        let t = task("code_patch", Some("SecurityAgent"));
+        let pair = auto_duo_pair_for_policy(&t, Some("PatchAgent"), DuoAutoPolicy::All)
+            .expect("agent_name explícito es el que manda");
+        assert_eq!(pair.name, "security-duo");
+    }
 }

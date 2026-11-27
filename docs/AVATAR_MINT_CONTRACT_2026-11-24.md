@@ -5,7 +5,9 @@ Fecha: 2026-11-24 · Estado: **v1 implementado (registro)**, firma on-chain pend
 ## Activo
 
 El activo minteable es el **ForgeSpec** (`landing-next/src/components/avatar3d/avatarForge.ts`):
-`{ seed, name, rig: { palette }, voiceDesign }`. Determinista: mismo seed → mismo spec → mismo avatar + misma voz.
+`{ seed, name, rig: { rig_version, palette }, voiceDesign }`. Determinista: mismo seed → mismo spec → mismo avatar + misma voz.
+
+**Versionado del rig**: `rig.rig_version` = `AVATAR_RIG_VERSION` (`avatarRig.ts`). Entra al hash canónico — todo cambio de geometría/anatomía que altere el look de un personaje exige bump de la constante y los specs nuevos salen con hash distinto, mientras los mints viejos conservan hash y look histórico.
 
 ## spec_hash (ID del mint)
 

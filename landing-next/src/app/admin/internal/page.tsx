@@ -10,6 +10,15 @@ import {
   Network,
   MonitorSmartphone,
   ExternalLink,
+  Gauge,
+  Activity,
+  TrendingUp,
+  Calculator,
+  Megaphone,
+  BadgeCheck,
+  Smartphone,
+  Settings,
+  Building2,
 } from 'lucide-react';
 
 export const metadata = {
@@ -17,6 +26,60 @@ export const metadata = {
 };
 
 const CONSOLES = [
+  {
+    href: '/admin/internal/system',
+    icon: Gauge,
+    title: 'Sistema',
+    desc: 'Compass, Escuadra, Pulso, agentes, eventos, logs, batería y código.',
+  },
+  {
+    href: '/admin/internal/monitoring',
+    icon: Activity,
+    title: 'Monitoreo',
+    desc: 'Analytics y reportes de plataforma (B2B, en evaluación de scope).',
+  },
+  {
+    href: '/admin/internal/predictions',
+    icon: TrendingUp,
+    title: 'Predicciones',
+    desc: 'Métricas del motor de predicción por dominio y auto-tuning.',
+  },
+  {
+    href: '/admin/internal/valuation',
+    icon: Calculator,
+    title: 'Valuation',
+    desc: 'Valoración interna de la plataforma (admin-only).',
+  },
+  {
+    href: '/admin/internal/marketing',
+    icon: Megaphone,
+    title: 'Marketing',
+    desc: 'Métricas de funnel, campañas y audiencia.',
+  },
+  {
+    href: '/admin/internal/kyc',
+    icon: BadgeCheck,
+    title: 'KYC',
+    desc: 'Verificación de identidad y compliance.',
+  },
+  {
+    href: '/admin/internal/devices',
+    icon: Smartphone,
+    title: 'Dispositivos',
+    desc: 'Flota de dispositivos, Smart TVs, reglas y vinculación.',
+  },
+  {
+    href: '/admin/internal/settings',
+    icon: Settings,
+    title: 'Ajustes',
+    desc: 'Configuración de cuenta y preferencias.',
+  },
+  {
+    href: '/admin/internal/org-admin',
+    icon: Building2,
+    title: 'Organizaciones',
+    desc: 'Gestión de orgs, miembros e invitaciones.',
+  },
   {
     href: '/admin/internal/innovation',
     icon: Sparkles,

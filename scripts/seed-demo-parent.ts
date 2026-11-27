@@ -26,6 +26,25 @@ if (!supabaseUrl || !supabaseServiceKey) {
   process.exit(1);
 }
 
+// ─── Guard de entorno ──────────────────────────────────────────────────────
+// Los seeds escriben datos reales: abortar en producción o contra URLs que
+// no sean locales/dev, salvo opt-in explícito.
+//   ALLOW_REMOTE_SEED=true  → permite URLs remotas (ej. proyecto Supabase dev)
+//   ALLOW_PROD_SEED=true    → permite correr con NODE_ENV=production (peligroso)
+const looksLocal = /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[?::1\]?)([:/]|$)/.test(supabaseUrl);
+const allowRemoteSeed = process.env.ALLOW_REMOTE_SEED === 'true';
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+  console.error('❌ Abortado: NODE_ENV=production. Los seeds no corren contra producción.');
+  process.exit(1);
+}
+if (!looksLocal && !allowRemoteSeed) {
+  console.error(
+    `❌ Abortado: SUPABASE_URL="${supabaseUrl}" no parece local/dev. ` +
+      'Si es un proyecto de desarrollo remoto, reintentar con ALLOW_REMOTE_SEED=true.'
+  );
+  process.exit(1);
+}
+
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
     persistSession: false,

@@ -39,7 +39,9 @@ export function useInactiveRewards(): UseInactiveRewardsReturn {
     setLoading(true);
     setError(null);
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+      // '' = same-origin: Next rewrites proxyan /api/* al backend.
+      const backendUrl =
+        process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || '';
 
       const res = await fetch(`${backendUrl}/api/dashboard/inactive-rewards?period=${period}`, {
         headers: { 'Content-Type': 'application/json' },

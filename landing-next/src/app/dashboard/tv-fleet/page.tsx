@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useAuthStore } from '@/contexts/auth-store';
 import type { Organization } from '@/lib/api';
 
 // ─── Tipos (espejo del contrato Express smartTvService.ts) ───────────────────
@@ -161,6 +162,9 @@ const optimisticStatus = (status: string, cmd: Command): string | undefined => {
 
 export default function TvFleetPage() {
   const { organizations, loading: orgsLoading } = useOrganization();
+  const { user } = useAuthStore();
+  const role = user?.app_metadata?.role as string | undefined;
+  const isInternalAdmin = role === 'admin' || role === 'super_admin';
   const [selectedOrgId, setSelectedOrgId] = useState<string>('');
   const [fleet, setFleet] = useState<FleetResponse | null>(null);
   const [fleetLoading, setFleetLoading] = useState(false);
@@ -374,12 +378,14 @@ export default function TvFleetPage() {
             El fleet de pantallas es una funcionalidad para organizaciones (empresas, casinos,
             hoteles, escuelas). Vinculá tus dispositivos desde Mis Dispositivos.
           </p>
-          <Link
-            href="/dashboard/devices"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
-          >
-            Ir a Mis Dispositivos
-          </Link>
+          {isInternalAdmin && (
+            <Link
+              href="/admin/internal/devices"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
+            >
+              Ir a Dispositivos
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -527,12 +533,14 @@ export default function TvFleetPage() {
               Esta organización todavía no tiene Smart TVs vinculadas. Vinculá una TV desde Mis
               Dispositivos y volvé acá.
             </p>
-            <Link
-              href="/dashboard/devices"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
-            >
-              Ir a Mis Dispositivos
-            </Link>
+            {isInternalAdmin && (
+              <Link
+                href="/admin/internal/devices"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
+              >
+                Ir a Dispositivos
+              </Link>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

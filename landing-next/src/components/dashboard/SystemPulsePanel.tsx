@@ -78,24 +78,27 @@ interface AgentStat {
   executions: number;
   successes: number;
   failures: number;
-  success_rate: number;
+  // null cuando no hay ejecuciones decididas (event_hub.rs) — no es 0%.
+  success_rate: number | null;
   p50_ms: number;
   p95_ms: number;
   p99_ms: number;
   avg_ms: number;
   wall_p95_ms?: number;
+  capacity_pct?: number;
+  undecided?: number;
   prediction?: {
     mae?: number;
     samples?: number;
     avg_predicted?: number;
     avg_actual?: number;
   };
-  contract?: { purpose?: string };
 }
 
+// Shape real de GET /api/v1/autonomous-rust/capacity (event_hub.rs):
+// { agents, agents_with_data, total_events, timestamp, scope }.
 interface Capacity {
   agents: AgentStat[];
-  agents_registered: number;
   agents_with_data: number;
   total_events: number;
 }
@@ -196,7 +199,10 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
         authenticatedFetch('/api/v1/subagents/verdict'),
         authenticatedFetch('/api/v1/subagents/power/status?probe=1'),
         authenticatedFetch('/api/v1/autonomous-rust/capacity'),
-        authenticatedFetch('/api/v1/autonomous-rust/repair-approvals?status=pending'),
+        // readOnly (no-admin) no renderiza approvals — no gastar el fetch.
+        readOnly
+          ? Promise.resolve(null)
+          : authenticatedFetch('/api/v1/autonomous-rust/repair-approvals?status=pending'),
       ]);
       if (vRes.status === 'fulfilled' && vRes.value.ok) {
         setVerdict(await vRes.value.json());
@@ -207,8 +213,9 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
       if (cRes.status === 'fulfilled' && cRes.value.ok) {
         setCapacity(await cRes.value.json());
       }
-      if (aRes.status === 'fulfilled' && aRes.value.ok) {
-        const data = await aRes.value.json();
+      const aVal = aRes.status === 'fulfilled' ? aRes.value : null;
+      if (aVal?.ok) {
+        const data = await aVal.json();
         setApprovals(Array.isArray(data?.approvals) ? data.approvals : []);
       }
       const anyOk = [vRes, pRes, cRes].some((r) => r.status === 'fulfilled' && r.value.ok);
@@ -217,7 +224,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [readOnly]);
 
   useEffect(() => {
     load();
@@ -586,8 +593,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
           {capacity && (
             <div className="text-xs text-slate-400 flex gap-4">
               <span>
-                <span className="text-slate-200 font-medium">{capacity.agents_registered}</span>{' '}
-                registrados
+                <span className="text-slate-200 font-medium">{capacity.agents.length}</span> agentes
               </span>
               <span>
                 <span className="text-slate-200 font-medium">{capacity.agents_with_data}</span> con
@@ -629,22 +635,32 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
                   <tr
                     key={a.agent}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30"
-                    title={a.contract?.purpose ?? ''}
+                    title={
+                      a.undecided
+                        ? `${a.undecided} ejecuciones sin decidir · capacity ${a.capacity_pct ?? '?'}%`
+                        : undefined
+                    }
                   >
                     <td className="py-2.5 pr-4 pl-4 text-slate-200 font-medium">{a.agent}</td>
                     <td className="py-2.5 pr-4 text-right text-slate-300">{a.executions}</td>
                     <td className="py-2.5 pr-4 text-right">
-                      <span
-                        className={
-                          a.success_rate >= 0.8
-                            ? 'text-emerald-400'
-                            : a.success_rate >= 0.5
-                              ? 'text-amber-400'
-                              : 'text-red-400'
-                        }
-                      >
-                        {(a.success_rate * 100).toFixed(0)}%
-                      </span>
+                      {a.success_rate === null || a.success_rate === undefined ? (
+                        <span className="text-slate-500" title="sin ejecuciones decididas">
+                          —
+                        </span>
+                      ) : (
+                        <span
+                          className={
+                            a.success_rate >= 0.8
+                              ? 'text-emerald-400'
+                              : a.success_rate >= 0.5
+                                ? 'text-amber-400'
+                                : 'text-red-400'
+                          }
+                        >
+                          {(a.success_rate * 100).toFixed(0)}%
+                        </span>
+                      )}
                     </td>
                     <td className="py-2.5 pr-4 text-right text-slate-400">
                       {a.p50_ms ? `${(a.p50_ms / 1000).toFixed(1)}s` : '—'}

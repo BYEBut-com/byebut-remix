@@ -62,7 +62,9 @@ const URLS = {
   gameDev: `http://127.0.0.1:${envPort('GAME_DEV_SIDECAR_PORT', 8090)}`,
   core: `http://127.0.0.1:${envPort('RUST_SIDECAR_CORE_PORT', 8091)}`,
   llm: `http://127.0.0.1:${envPort('BYEBUT_LLM_SIDECAR_PORT', 8092)}`,
-  ws: `http://127.0.0.1:${envPort('WS_PORT', 8085)}`,
+  // OJO: WS_PORT es del WS embebido de Express (legacy :8082), NO del
+  // ws-server Rust. El upstream canónico es RUST_WS_UPSTREAM_URL (:8085).
+  ws: envUrl('RUST_WS_UPSTREAM_URL') ?? `http://127.0.0.1:${envPort('RUST_WS_PORT', 8085)}`,
   gateway: `http://127.0.0.1:${envPort('GATEWAY_PORT', 4040)}`,
   express: envUrl('EXPRESS_URL', 'API_URL', 'BACKEND_URL') ?? 'http://127.0.0.1:3102',
   landing: envUrl('FRONTEND_URL', 'LANDING_URL', 'NEXT_PUBLIC_SITE_URL') ?? 'http://127.0.0.1:3100',
@@ -483,6 +485,9 @@ async function collectInfra(): Promise<InfraNode[]> {
 
 // ─── Repo probes ───────────────────────────────────────────────────────
 
+/** Event stream del observer: >10min sin writes = stale (posible caída). */
+const OBSERVER_STALE_SECONDS = 10 * 60;
+
 function countFileLines(file: string): number {
   try {
     const buf = fs.readFileSync(file);
@@ -510,13 +515,35 @@ function collectRepo(): Record<string, unknown> {
     out.battery = { error: String(e) };
   }
 
-  // Event stream de hoy
+  // Event stream de hoy — actividad del observer. Incluye frescura
+  // (mtime vs ahora): si el observer muere, el tab Eventos muestra
+  // "sin eventos" igual que un día tranquilo; el mtime lo distingue.
+  // Umbral: >10min sin writes = stream potencialmente stale (el observer
+  // solo escribe cuando hay hooks; en idle prolongado es esperado).
   try {
     const today = new Date().toISOString().slice(0, 10);
     const f = path.join(root, '.agents', 'data', 'event_stream', `events-${today}.jsonl`);
-    out.events_today = fs.existsSync(f)
-      ? { file: `events-${today}.jsonl`, lines: countFileLines(f), size_bytes: fs.statSync(f).size }
-      : { file: `events-${today}.jsonl`, lines: 0 };
+    if (fs.existsSync(f)) {
+      const st = fs.statSync(f);
+      const ageSeconds = Math.max(0, Math.round((Date.now() - st.mtimeMs) / 1000));
+      out.events_today = {
+        file: `events-${today}.jsonl`,
+        exists: true,
+        lines: countFileLines(f),
+        size_bytes: st.size,
+        mtime_ms: st.mtimeMs,
+        age_seconds: ageSeconds,
+        stale: ageSeconds > OBSERVER_STALE_SECONDS,
+      };
+    } else {
+      out.events_today = {
+        file: `events-${today}.jsonl`,
+        exists: false,
+        lines: 0,
+        age_seconds: null,
+        stale: null,
+      };
+    }
   } catch (e) {
     out.events_today = { error: String(e) };
   }
@@ -574,9 +601,100 @@ async function collectWiring(): Promise<Record<string, unknown>> {
       new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
     ]);
     if (!report) return { deferred: true, reason: 'audit excedió timeout del sweep' };
+
+    // Secciones de detalle para gaps accionables (roadmap: "enriquecer
+    // Gap[] con secciones proxy/orphans/env del reporte completo").
+    // Solo resúmenes acotados — el reporte completo puede ser MBs.
+    const orphansBySidecar: Record<string, number> = {};
+    const rustOrphans = report.rust_orphans as
+      Record<string, { total_public_items?: number }> | undefined;
+    if (rustOrphans && typeof rustOrphans === 'object') {
+      for (const [sc, v] of Object.entries(rustOrphans)) {
+        if (typeof v?.total_public_items === 'number') {
+          orphansBySidecar[sc] = v.total_public_items;
+        }
+      }
+    }
+
+    const proxyNeverProxied: Record<string, number> = {};
+    const proxyReport = report.proxy_report as
+      Record<string, { rust_routes_never_proxied?: unknown[] }> | undefined;
+    if (proxyReport && typeof proxyReport === 'object') {
+      for (const [sc, v] of Object.entries(proxyReport)) {
+        const n = Array.isArray(v?.rust_routes_never_proxied)
+          ? v.rust_routes_never_proxied.length
+          : 0;
+        if (n > 0) proxyNeverProxied[sc] = n;
+      }
+    }
+
+    const envMissing = (report.env_vars as { missing?: { name?: string }[] } | undefined)?.missing;
+
+    const uncalled = report.express_uncalled_routes as
+      { method?: string; path?: string }[] | undefined;
+
     return {
       generated_at: report.generated_at,
       summary: report.summary,
+      detail: {
+        rust_orphans_by_sidecar: orphansBySidecar,
+        proxy_never_proxied_by_sidecar: proxyNeverProxied,
+        env_missing_names: (envMissing ?? [])
+          .map((e) => e?.name)
+          .filter((n): n is string => typeof n === 'string')
+          .slice(0, 25),
+        env_missing_total: envMissing?.length ?? 0,
+        uncalled_sample: (uncalled ?? [])
+          .slice(0, 10)
+          .map((r) => `${r?.method ?? '?'} ${r?.path ?? '?'}`),
+      },
+    };
+  } catch (e) {
+    return { error: String(e) };
+  }
+}
+
+// ─── Square (Escuadra — conformidad, leído de disco) ──────────────────
+// Lee .agents/data/square/state-latest.json — archivo, no HTTP: el
+// Compass nunca depende de que el endpoint /api/v1/square esté vivo.
+
+function collectSquare(): NetworkSnapshot['square'] {
+  try {
+    const f = path.join(repoRoot(), '.agents', 'data', 'square', 'state-latest.json');
+    if (!fs.existsSync(f))
+      return {
+        missing: true,
+        error: 'state-latest.json ausente — correr POST /api/v1/square/sweep',
+      };
+    const st = fs.statSync(f);
+    if (Date.now() - st.mtimeMs > 24 * 3_600_000) {
+      return { missing: true, error: 'square state >24h stale' };
+    }
+    const data = JSON.parse(fs.readFileSync(f, 'utf8')) as {
+      squareness?: number;
+      status?: string;
+      generated_at?: string;
+      checks_unknown?: number;
+      findings_total?: { info: number; warning: number; critical: number };
+      checks?: { id: string; label: string; status: string; source: string }[];
+      forecast?: {
+        status?: string;
+        squareness?: { status?: string; delta?: number | null; predicted?: number | null };
+        degrading_checks?: { id: string; delta: number }[];
+      };
+    };
+    return {
+      squareness: data.squareness,
+      status: data.status,
+      generated_at: data.generated_at,
+      checks_unknown: data.checks_unknown,
+      findings_total: data.findings_total,
+      forecast_status: data.forecast?.squareness?.status ?? data.forecast?.status,
+      squareness_delta: data.forecast?.squareness?.delta ?? null,
+      degrading_checks: (data.forecast?.degrading_checks ?? []).slice(0, 5),
+      failing_checks: (data.checks ?? [])
+        .filter((c) => c.status === 'degraded' || c.status === 'down')
+        .map((c) => ({ id: c.id, label: c.label, status: c.status, source: c.source })),
     };
   } catch (e) {
     return { error: String(e) };
@@ -597,15 +715,17 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
 
   inFlight = (async () => {
     const started = Date.now();
-    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring] = await Promise.all([
-      collectPowerGovernor(),
-      collectSwarmDev(),
-      collectSwarmProduct(),
-      collectPrediction(),
-      collectInfra(),
-      Promise.resolve(collectRepo()),
-      collectWiring(),
-    ]);
+    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring, square] =
+      await Promise.all([
+        collectPowerGovernor(),
+        collectSwarmDev(),
+        collectSwarmProduct(),
+        collectPrediction(),
+        collectInfra(),
+        Promise.resolve(collectRepo()),
+        collectWiring(),
+        Promise.resolve(collectSquare()),
+      ]);
 
     const services = await collectServices(governor.byName);
 
@@ -619,6 +739,7 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
       prediction,
       repo,
       wiring,
+      square,
       fields: [], // los completa scoring.ts
       gaps: [], // los completa scoring.ts/gaps.ts
     };

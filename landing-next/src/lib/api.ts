@@ -175,6 +175,26 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+/**
+ * True si hay una sesión usable (store o Supabase con token fresco).
+ * Para que componentes públicos (IDE, avatar) no spameen 401 contra
+ * endpoints autenticados cuando el visitante es anónimo.
+ */
+export async function hasAuthSession(): Promise<boolean> {
+  const storeSession = useAuthStore.getState().session;
+  if (
+    storeSession?.access_token &&
+    (!storeSession.expires_at || storeSession.expires_at * 1000 > Date.now() + 30_000)
+  ) {
+    return true;
+  }
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    return !!data.session?.access_token;
+  }
+  return false;
+}
+
 export async function authenticatedFetch(
   path: string,
   options: RequestInit = {}
@@ -788,12 +808,8 @@ export interface RAGQueryResponse {
 }
 
 export const contextApi = {
-  detect: (data: ContextDetectionRequest) =>
-    request<ContextDetectionResponse>('POST', '/api/context/detect', data),
-
-  getPricing: (data: PricingRequest) =>
-    request<PricingResponse>('POST', '/api/context/pricing', data),
-
+  // detect/getPricing eliminados: ningún consumidor los llamaba y pegaban a
+  // endpoints inexistentes. La detección de contexto real es getDashboardConfig.
   getDashboardConfig: (contextType: string) =>
     request<ContextDetectionResponse['dashboard_config']>(
       'GET',

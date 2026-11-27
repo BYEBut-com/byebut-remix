@@ -421,6 +421,7 @@ export type SidebarMode =
   | 'quantum-swarm'
   | 'quantum-speculative'
   | 'knowledge-synthesizer'
+  | 'evolution-ledger'
   | 'energy-lab'
   | 'chat-build'
   | 'workflows'
@@ -498,6 +499,7 @@ const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
     items: [
       { panel: 'predictions', label: 'Predicciones', icon: <Brain size={17} /> },
       { panel: 'auto-discovery', label: 'Auto Discovery', icon: <Sparkles size={17} /> },
+      { panel: 'evolution-ledger', label: 'Evolución', icon: <Dna size={17} /> },
       { panel: 'technical-debt', label: 'Deuda Técnica', icon: <Zap size={17} /> },
       { panel: 'chat-build', label: 'Chat Build', icon: <MessageSquare size={17} /> },
     ],
@@ -735,6 +737,13 @@ export function SemanticSidebar({
           icon={<Sparkles size={13} />}
           label="Auto Discovery"
           active={activePanel === 'auto-discovery'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="evolution-ledger"
+          icon={<Dna size={13} />}
+          label="Evolución"
+          active={activePanel === 'evolution-ledger'}
           onSelect={onPanelSelect}
         />
         <PanelBtn

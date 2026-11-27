@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import {
   Wand2,
   Film,
@@ -18,6 +18,7 @@ import {
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { SovereignTimelineAndMotionBrush } from './SovereignTimelineAndMotionBrush';
+import { authenticatedFetch } from '@/lib/api';
 
 // Fase 2: Timeline + Motion Brush (lazy para no afectar bundle inicial)
 const TimelineTab = lazy(() => import('@/components/ide/NeuralMediaStudioPanel/TimelineTab'));
@@ -50,9 +51,25 @@ interface AdaptiveVideoJob {
   video_base64: string;
 }
 
+interface LibraryAsset {
+  id: string;
+  project_id: string | null;
+  kind: 'image' | 'video' | 'audio' | 'thumbnail' | 'other';
+  prompt: string | null;
+  provider: string | null;
+  mime_type: string;
+  size_bytes: number | null;
+  width: number | null;
+  height: number | null;
+  duration_seconds: number | null;
+  created_at: string;
+}
+
 export default function NeuralStudioSovereign() {
   const [prompt, setPrompt] = useState('Cyberpunk neon metropolis with rain reflections');
-  const [activeTab, setActiveTab] = useState<'image' | 'video' | 'timeline' | 'adaptive'>('image');
+  const [activeTab, setActiveTab] = useState<
+    'image' | 'video' | 'timeline' | 'adaptive' | 'library'
+  >('image');
   const [confidenceScore, setConfidenceScore] = useState(0.85);
   const [adaptiveJob, setAdaptiveJob] = useState<AdaptiveVideoJob | null>(null);
   const [style, setStyle] = useState('cyberpunk');
@@ -62,12 +79,14 @@ export default function NeuralStudioSovereign() {
   const [history, setHistory] = useState<GenerationResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sidecarOnline, setSidecarOnline] = useState<boolean | null>(null);
+  const [libraryAssets, setLibraryAssets] = useState<LibraryAsset[]>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [previewAsset, setPreviewAsset] = useState<{ url: string; kind: string } | null>(null);
 
   // Health check real contra el Rust Media Sidecar a través del backend Express
   useEffect(() => {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
     let cancelled = false;
-    fetch(`${backendUrl}/api/v1/media/cache-status`, {
+    fetch('/api/v1/media/cache-status', {
       signal: AbortSignal.timeout(6000),
     })
       .then((r) => {
@@ -84,7 +103,6 @@ export default function NeuralStudioSovereign() {
   const handleGenerate = async () => {
     setIsGenerating(true);
     setError(null);
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
     const endpoint =
       activeTab === 'image' ? '/api/v1/media/generate-image' : '/api/v1/media/generate-video';
 
@@ -94,7 +112,8 @@ export default function NeuralStudioSovereign() {
           ? { prompt, provider: 'sovereign', size, style }
           : { prompt, duration_seconds: 3, fps: 15, resolution: '720p', frames_per_second: 15 };
 
-      const res = await fetch(`${backendUrl}${endpoint}`, {
+      // authenticatedFetch: los endpoints POST de /media ahora exigen JWT.
+      const res = await authenticatedFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -107,6 +126,7 @@ export default function NeuralStudioSovereign() {
       const data: GenerationResult = await res.json();
       setCurrentResult(data);
       setHistory((prev) => [data, ...prev]);
+      void saveToLibrary(data, activeTab === 'image' ? 'image' : 'video');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error desconocido de generación');
     } finally {
@@ -114,14 +134,72 @@ export default function NeuralStudioSovereign() {
     }
   };
 
+  /**
+   * Persiste la generación en la biblioteca (media_assets + Storage).
+   * Fire-and-forget: si falla (sin sesión, sidecar caído) no rompe el render.
+   */
+  const saveToLibrary = async (result: GenerationResult, kind: 'image' | 'video') => {
+    const payload = kind === 'image' ? result.image_base64 : result.video_base64;
+    if (!payload) return;
+    const match = /^data:([^;]+);base64,(.+)$/.exec(payload);
+    const mimeType = match?.[1] || (kind === 'image' ? 'image/png' : 'video/mp4');
+    const base64 = match?.[2] || payload;
+    try {
+      await authenticatedFetch('/api/v1/media/library/assets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          prompt: result.prompt,
+          provider: 'sovereign',
+          mime_type: mimeType,
+          data_base64: base64,
+          prompt_params: { style, size },
+          generation_meta: { execution_time_ms: result.execution_time_ms, source: 'neural_studio' },
+        }),
+      });
+    } catch {
+      /* biblioteca es best-effort */
+    }
+  };
+
+  const loadLibrary = useCallback(async () => {
+    setLibraryLoading(true);
+    try {
+      const res = await authenticatedFetch('/api/v1/media/library/assets?limit=100');
+      if (res.ok) {
+        const json = await res.json();
+        setLibraryAssets(json.assets || []);
+      }
+    } catch {
+      /* sin sesión o backend caído */
+    } finally {
+      setLibraryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'library') void loadLibrary();
+  }, [activeTab, loadLibrary]);
+
+  const openAssetPreview = async (asset: LibraryAsset) => {
+    try {
+      const res = await authenticatedFetch(`/api/v1/media/library/assets/${asset.id}/url`);
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.url) setPreviewAsset({ url: json.url, kind: asset.mime_type });
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleAdaptiveGenerate = async () => {
     setIsGenerating(true);
     setError(null);
     setAdaptiveJob(null);
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
     try {
-      const response = await fetch(`${backendUrl}/api/v1/media/adaptive/generate`, {
+      const response = await authenticatedFetch('/api/v1/media/adaptive/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, confidence_score: confidenceScore, duration_seconds: 3 }),
@@ -146,6 +224,7 @@ export default function NeuralStudioSovereign() {
       };
       setCurrentResult(generationResult);
       setHistory((previous) => [generationResult, ...previous]);
+      void saveToLibrary(generationResult, 'video');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error desconocido de render adaptativo');
     } finally {
@@ -238,6 +317,17 @@ export default function NeuralStudioSovereign() {
             >
               <Sparkles className="w-4 h-4" />
               Adaptive
+            </button>
+            <button
+              onClick={() => setActiveTab('library')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'library'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              Biblioteca
             </button>
           </div>
         </div>
@@ -405,6 +495,82 @@ export default function NeuralStudioSovereign() {
             <TimelineTab />
           </Suspense>
         </div>
+      ) : activeTab === 'library' ? (
+        /* Biblioteca persistente: assets guardados en media_assets + Storage */
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold text-white">
+              Biblioteca de assets ({libraryAssets.length})
+            </span>
+            <button
+              onClick={() => void loadLibrary()}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${libraryLoading ? 'animate-spin' : ''}`} />
+              Recargar
+            </button>
+          </div>
+
+          {libraryAssets.length === 0 ? (
+            <div className="p-10 rounded-3xl border border-dashed border-slate-800 text-center text-slate-500">
+              <Layers className="w-10 h-10 mx-auto mb-3 opacity-30" />
+              <p className="text-xs">
+                Todavía no hay assets guardados. Cada render de imagen o video se persiste
+                automáticamente acá.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {libraryAssets.map((asset) => (
+                <button
+                  key={asset.id}
+                  onClick={() => void openAssetPreview(asset)}
+                  className="group relative aspect-square rounded-2xl bg-slate-950/80 border border-slate-800 overflow-hidden hover:border-cyan-500/50 transition-colors text-left"
+                >
+                  <AssetThumb asset={asset} />
+                  <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    <p className="text-[10px] text-white truncate">{asset.prompt || '—'}</p>
+                    <p className="text-[9px] text-slate-400 font-mono">
+                      {asset.kind} · {new Date(asset.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {previewAsset && (
+            <div
+              className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6"
+              onClick={() => setPreviewAsset(null)}
+            >
+              <div
+                className="max-w-4xl w-full bg-slate-900 rounded-2xl border border-slate-700 p-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {previewAsset.kind.startsWith('video') ? (
+                  <video src={previewAsset.url} controls autoPlay className="w-full rounded-xl" />
+                ) : previewAsset.kind.startsWith('audio') ? (
+                  <audio src={previewAsset.url} controls autoPlay className="w-full" />
+                ) : (
+                  <img
+                    src={previewAsset.url}
+                    alt="asset preview"
+                    className="w-full max-h-[70vh] object-contain rounded-xl"
+                  />
+                )}
+                <div className="flex justify-end mt-3">
+                  <button
+                    onClick={() => setPreviewAsset(null)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Panel de Controles */}
@@ -547,5 +713,61 @@ export default function NeuralStudioSovereign() {
       {/* ── Timeline Multi-Track & Motion Brush (Fase 2 Soberana) ── */}
       <SovereignTimelineAndMotionBrush />
     </div>
+  );
+}
+
+/**
+ * Thumbnail lazy de un asset de la biblioteca: baja el binario por el proxy
+ * autenticado (/assets/:id/file) y crea un object URL. Las imágenes se
+ * muestran directo; los videos muestran el primer frame (preload metadata).
+ */
+function AssetThumb({ asset }: { asset: LibraryAsset }) {
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let revoked = false;
+    let url: string | null = null;
+    authenticatedFetch(`/api/v1/media/library/assets/${asset.id}/file`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const blob = await res.blob();
+        url = URL.createObjectURL(blob);
+        if (!revoked) setObjectUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      revoked = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [asset.id]);
+
+  if (!objectUrl) {
+    return (
+      <div className="w-full h-full flex items-center justify-center text-slate-600">
+        {asset.kind === 'video' ? (
+          <Film className="w-6 h-6" />
+        ) : asset.kind === 'audio' ? (
+          <Clock className="w-6 h-6" />
+        ) : (
+          <Palette className="w-6 h-6" />
+        )}
+      </div>
+    );
+  }
+
+  if (asset.mime_type.startsWith('video/')) {
+    return (
+      <video src={objectUrl} muted preload="metadata" className="w-full h-full object-cover" />
+    );
+  }
+  if (asset.mime_type.startsWith('audio/')) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-slate-900">
+        <Play className="w-8 h-8 text-cyan-500/60" />
+      </div>
+    );
+  }
+  return (
+    <img src={objectUrl} alt={asset.prompt || 'asset'} className="w-full h-full object-cover" />
   );
 }

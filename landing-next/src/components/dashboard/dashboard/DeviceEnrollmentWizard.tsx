@@ -73,7 +73,7 @@ export function DeviceEnrollmentWizard({
       name: 'Windows',
       icon: Monitor,
       description: 'Windows 10/11',
-      downloadUrl: '/api/download/agent/windows',
+      downloadUrl: '/api/v1/downloads/windows/exe',
       isExe: true,
       available: true,
     },

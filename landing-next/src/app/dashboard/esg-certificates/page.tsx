@@ -66,7 +66,7 @@ export default function EsgCertificatesPage() {
         reportHash: cert.merkle_proof ? cert.merkle_proof.slice(0, 64) : null,
         merkleProof: cert.merkle_proof || undefined,
         certificateId: cert.id,
-        verificationUrl: `https://byebut.com/api/v1/esg/certificates/${cert.id}/audit`,
+        verificationUrl: `/api/v1/esg/certificates/${cert.id}/audit`,
       };
 
       const doc = <ESGReportDocument data={reportData} />;

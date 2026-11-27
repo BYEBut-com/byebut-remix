@@ -22,9 +22,18 @@ Un agente solo propone y se auto-perdona. Con contraparte, la propuesta enfrenta
 
 También por `agent_name`: si el request nombra un proposer que encabeza un par (`duo_pair_for_proposer`) y `parameters.duo` está presente.
 
+### Auto-dúo (`BYEBUT_DUO_AUTO`)
+
+Con la variable seteada, `execute()` envuelve **sin opt-in** cualquier task cuyo agente efectivo (`agent_name` explícito o el que resuelve el routing por `task_type`) sea proposer de un par permitido — el request corre como debate con `parameters.duo = {"pair": <par>, "auto": true}` inyectado. El resultado lleva `auto_duo: true` y la traza lo marca igual.
+
+- Valores: `off`/unset (default, opt-in como siempre) · `all`/`on`/`true`/`1`/`*` · lista por comas de nombres de par (`patch-verify,security-duo`).
+- El explícito siempre gana: `parameters.duo`, `task_type duo_*`/`debate_*` y `parameters.chain` no se re-envuelven (chain se evalúa antes).
+- `BYEBUT_DUO=off` también desactiva el auto-wrap: con él, los tasks normales siguen su curso y solo los requests explícitos de dúo fallan `DUO_DISABLED`.
+- Uso típico: `BYEBUT_DUO_AUTO=patch-verify,codegen-verify,security-duo` para que todo cambio de código/documento que pase por esos agentes quede verificado por defecto en vez de revisión manual.
+
 ## El loop
 
-```
+```text
 por ronda (1..=max_rounds, default 3, clamp 1..=5):
   1. PROPOSER ejecuta la task completa vía execute_for_agent
      (predictor + nervio + carbon + battery + learning hooks —
@@ -68,18 +77,20 @@ Agregar un par ⇒ proposer y verifiers **deben** existir en `CONTRACTS` y los v
 - `POST /api/v1/subagents/duo` — body `AgentExecutionRequest`-like: `{task_id?, agent_name?, task_type?, task?, parameters, context}`. La spec del dúo va en `parameters.duo` (objeto `DuoSpec`, string con nombre de par, o `true` para defaults). Responde `SubagentResult` del `DuoOrchestrator` con `result.rounds[]`, `final_verdict`, `converged`, `trace_path`, `next_steps`. Errores `DUO_SPEC:`/`DUO_*` → 400/409.
 - `GET /api/v1/subagents/duo/pairs` — lista `DUO_PAIRS` con proposer, verifiers, task_types, max_rounds, notes.
 - `GET /api/v1/subagents/duo/trace/{task_id}` — traza JSONL completa del debate.
+- `GET /api/v1/subagents/duo/stats` — agregados de `.agents/data/duo_traces.jsonl`: total, `convergence_rate`, `avg_rounds`, breakdown `by_verdict`/`by_pair`/`by_origin` (auto vs opt-in), `last_recorded_at`. Pensado para evaluar el costo/beneficio de `BYEBUT_DUO_AUTO`.
 
 ### Express (:3002) — `server/routes/autonomous-rust.ts`
 
 - `POST /api/v1/autonomous-rust/duo`
 - `GET /api/v1/autonomous-rust/duo/pairs`
 - `GET /api/v1/autonomous-rust/duo/trace/:id`
+- `GET /api/v1/autonomous-rust/duo/stats`
 
 POST exige admin (`requireAdmin` — mismo middleware que el resto de mutaciones del router).
 
 ## Persistencia y aprendizaje
 
-- **Traza por debate**: `.agents/data/duo/{task_id}.json` (completa: spec, rondas, veredictos, issues) + resumen append-only en `.agents/data/duo_traces.jsonl`.
+- **Traza por debate**: `.agents/data/duo/{task_id}.json` (completa: spec, rondas, veredictos, issues, `auto`) + resumen append-only en `.agents/data/duo_traces.jsonl` (incluye `auto` para separar corridas de `BYEBUT_DUO_AUTO` de las opt-in).
 - **Event bus**: eventos `duo.round` / `duo.completed` vía `event_hub::publish_custom` — visibles en `/capacity` y métricas.
 - **Learning**: cada ejecución de proposer y verifier pasa por `execute_for_agent` → PredictionBridge + battery + `learning_hook` + feedback `duo:{pair}` a :8087 agent-performance. El debate alimenta el loop predict→execute→learn sin código extra.
 - **Async**: el dúo puede tardar minutos (LLM en CPU). Para corridas largas usar el flujo async estándar (`POST /api/v1/subagents/tasks` con `parameters.duo` en el task) — el intercept en `execute()` aplica igual.
@@ -89,6 +100,7 @@ POST exige admin (`requireAdmin` — mismo middleware que el resto de mutaciones
 | Env                     | Default | Efecto                                                                        |
 | ----------------------- | ------- | ----------------------------------------------------------------------------- |
 | `BYEBUT_DUO`            | on      | `off`/`0`/`false`/`no` → kill-switch, el request falla honesto `DUO_DISABLED` |
+| `BYEBUT_DUO_AUTO`       | off     | Auto-wrap de tasks de proposers: `all` o lista de pares (`patch-verify,...`)  |
 | `BYEBUT_DUO_MAX_ROUNDS` | 3       | Rondas default (clamp 1..=5)                                                  |
 | `BYEBUT_DUO_TIMEOUT_MS` | 600000  | Presupuesto wall-clock total del debate                                       |
 

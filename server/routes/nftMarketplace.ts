@@ -296,4 +296,71 @@ router.post(
   })
 );
 
+/**
+ * POST /api/v1/nft/listings
+ * Crear listing de un Carbon NFT propio en el marketplace (Supabase).
+ * Body: { tokenId, priceUSD, listingType: 'direct'|'auction', auctionEndTime? }
+ * sellerId se toma del JWT — nunca del body.
+ */
+router.post(
+  '/listings',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const { tokenId, priceUSD, listingType, auctionEndTime } = req.body ?? {};
+
+    if (!tokenId || typeof tokenId !== 'string') {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'tokenId es requerido' });
+    }
+    const price = Number(priceUSD);
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'priceUSD debe ser > 0' });
+    }
+    if (listingType !== 'direct' && listingType !== 'auction') {
+      return res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: "listingType debe ser 'direct' o 'auction'" });
+    }
+
+    try {
+      const nft = await nftMarketplaceService.createListing({
+        tokenId,
+        sellerId: userId,
+        priceUSD: price,
+        listingType,
+        auctionEndTime: auctionEndTime ? new Date(auctionEndTime) : undefined,
+      });
+      return res.status(201).json({ success: true, listing: nft });
+    } catch (error: any) {
+      const msg = String(error?.message || error);
+      if (msg.includes('not found') || msg.includes('not owned')) {
+        return res
+          .status(404)
+          .json({ error: 'NFT_NOT_FOUND', message: 'NFT no encontrado o no te pertenece' });
+      }
+      throw error;
+    }
+  })
+);
+
+/**
+ * POST /api/v1/nft/listings/:id/buy
+ * Compra de listing — NO IMPLEMENTADO: no hay checkout de pago para NFTs
+ * (carbon_nft_listings tiene precio pero no existe orden/escrow/payout).
+ * Transferir el NFT sin cobrar sería regalarlo — 501 honesto.
+ */
+router.post(
+  '/listings/:id/buy',
+  asyncHandler(async (req: Request, res: Response) => {
+    logger.warn(
+      `[NFTMarketplace] buy attempt on listing ${req.params.id} — payment not implemented`
+    );
+    return res.status(501).json({
+      success: false,
+      error: 'PAYMENT_NOT_IMPLEMENTED',
+      message:
+        'La compra de Carbon NFTs aún no tiene checkout de pago integrado. No se movió ningún NFT ni fondo.',
+    });
+  })
+);
+
 export default router;

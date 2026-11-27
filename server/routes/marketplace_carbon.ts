@@ -82,8 +82,14 @@ router.get('/balance', extractJWT(), authenticateUser(), async (req: Request, re
 
 // POST /api/v1/carbon-marketplace/buy — sandbox settlement flow:
 // listing → carbon_orders(pending) → Mercado Pago order → webhook marca completed.
-// Los "credits" comprados quedan registrados en carbon_orders; la entrega de
-// créditos verificables (retire/on-chain) es el siguiente paso.
+// Los "credits" comprados quedan registrados en carbon_orders (ledger interno:
+// GET /balance = SUM(credits_purchased) de órdenes completed).
+//
+// PENDIENTE HONESTO (audit P3 2026-11-27): la entrega de créditos VERIFICABLES
+// al comprador NO está implementada — no hay mint/retire on-chain ni emisión de
+// NFTs de carbono al completar la orden. Hoy el "balance" es un número en DB,
+// no un activo transferible. Implementar cuando exista el contrato/flujo de
+// entrega (carbon_nfts retire flow / carbon_credentials).
 router.post(
   '/buy',
   userRateLimiter,

@@ -43,6 +43,7 @@ import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
 import { startQueueProcessor } from './jobs/queue-processor.js';
 import { graphqlHandler } from './graphql/handler.js';
+import { requireAuthDevBypass } from './middleware/auth.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
@@ -455,8 +456,12 @@ app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
 // ─── Rate limiting general ─────────────────────────────────────────────────
 app.use('/api', generalRateLimiter);
 
-// ─── GraphQL endpoint (SECURED: AFTER rate limiting) ──────────────────────
-app.post('/graphql', generalRateLimiter, graphqlHandler);
+// ─── GraphQL endpoint (SECURED: AFTER rate limiting, REQUIRES AUTH) ────────
+// P0 audit 2026-11-27: /graphql era público y los resolvers usaban
+// supabaseAdmin (service role) sin verificar membresía de org.
+// requireAuthDevBypass = requireAuth en producción; en dev bypasea solo si
+// no hay Authorization header (los clientes GraphQL mandan Bearer igual).
+app.post('/graphql', generalRateLimiter, requireAuthDevBypass, graphqlHandler);
 
 // ─── Ruta raíz ─────────────────────────────────────────────────────────────
 app.get('/', (_req: Request, res: Response) => {
@@ -848,6 +853,19 @@ async function startServer() {
     } catch (error) {
       logger.error('Failed to initialize WebSocket server', { error });
     }
+
+    try {
+      // Compass + Escuadra scheduler: sweeps programados (square → compass)
+      // para que history/forecasts tengan serie temporal sin depender de
+      // que alguien abra el dashboard. BYEBUT_COMPASS_SCHEDULER=off lo apaga.
+      const { startCompassScheduler } = await import('./services/compass/scheduler.js');
+      startCompassScheduler();
+    } catch (error) {
+      logger.warn('Compass scheduler initialization failed - continuing without scheduled sweeps', {
+        error: String(error),
+      });
+    }
+
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
     server.on('error', (error: any) => {

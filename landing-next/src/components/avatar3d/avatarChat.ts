@@ -25,6 +25,8 @@ import {
   syncAvatarMemory,
 } from './avatarMemory';
 import { loadForgeSpec, type ForgeVoiceDesign } from './avatarForge';
+import { avatarPersonaFor } from './avatarPersona';
+import type { AvatarCharacterId } from './avatarRig';
 
 const LLM_MODEL = 'qwen2.5:1.5b-instruct';
 
@@ -33,6 +35,27 @@ Respondé en español rioplatense, breve (máx 3 líneas), cálido y concreto.
 Nunca inventes precios ni funciones.`;
 
 const CHAT_FALLBACK = 'Perdoná, estoy con la cabeza en otro lado. Probá de nuevo.';
+
+/** Timeout del chat: si el LLM sidecar cuelga, el fetch aborta solo. */
+const CHAT_TIMEOUT_MS = 60_000;
+
+/**
+ * Signal compuesta: aborta por cancelación del usuario (stop) o por
+ * timeout. Devuelve el signal para fetch y `done()` para limpiar.
+ */
+function chatSignal(external?: AbortSignal): { signal: AbortSignal; done: () => void } {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), CHAT_TIMEOUT_MS);
+  const onAbort = () => ctl.abort();
+  external?.addEventListener('abort', onAbort);
+  return {
+    signal: ctl.signal,
+    done: () => {
+      clearTimeout(timer);
+      external?.removeEventListener('abort', onAbort);
+    },
+  };
+}
 
 export interface AvatarVoice {
   id: string;
@@ -117,8 +140,16 @@ export function setAvatarVoiceId(id: string): void {
   }
 }
 
-/** Mensajes del chat: system + memoria + últimos turnos + mensaje actual. */
-function buildChatMessages(message: string, context?: { page?: string }) {
+interface AvatarChatContext {
+  page?: string;
+  /** Personaje activo — define la personalidad del system prompt. */
+  character?: AvatarCharacterId | null;
+  /** Contexto del vertical donde vive el avatar (ej. "dashboard de familias"). */
+  hint?: string;
+}
+
+/** Mensajes del chat: system (+traits del personaje) + memoria + turnos. */
+function buildChatMessages(message: string, context?: AvatarChatContext) {
   const mem = loadAvatarMemory();
   const name = detectUserName(message);
   if (name && name !== mem.name) {
@@ -133,18 +164,25 @@ function buildChatMessages(message: string, context?: { page?: string }) {
   const history = loadAvatarMemory()
     .turns.slice(-8)
     .map((t) => ({ role: t.role, content: t.content }));
-  const system = SYSTEM_PROMPT + memoryContext(loadAvatarMemory());
+  const persona = avatarPersonaFor(context?.character);
+  const hint = context?.hint
+    ? `\nEstás en ${context.hint}: mencioná temas de ese vertical cuando aporten, sin forzarlo.`
+    : '';
+  const system = `${SYSTEM_PROMPT}\n${persona.traits}${hint}` + memoryContext(loadAvatarMemory());
   return [{ role: 'system', content: system }, ...history, { role: 'user', content: userContent }];
 }
 
 export async function sendAvatarChat(
   message: string,
-  context?: { page?: string }
+  context?: AvatarChatContext,
+  signal?: AbortSignal
 ): Promise<string> {
+  const { signal: sig, done } = chatSignal(signal);
   try {
     const res = await fetch('/api/llm/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: sig,
       body: JSON.stringify({
         model: LLM_MODEL,
         stream: false,
@@ -161,6 +199,8 @@ export async function sendAvatarChat(
     return reply;
   } catch {
     return CHAT_FALLBACK;
+  } finally {
+    done();
   }
 }
 
@@ -175,8 +215,10 @@ const CODE_CHAT_FALLBACK =
  */
 export async function sendCodeAvatarChat(
   message: string,
-  context?: { page?: string }
+  context?: { page?: string },
+  signal?: AbortSignal
 ): Promise<string> {
+  const { signal: sig, done } = chatSignal(signal);
   try {
     const history = loadAvatarMemory()
       .turns.slice(-8)
@@ -184,6 +226,7 @@ export async function sendCodeAvatarChat(
     const res = await fetch('/api/v1/avatar/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: sig,
       body: JSON.stringify({ message, page: context?.page, history }),
     });
     if (!res.ok) return CODE_CHAT_FALLBACK;
@@ -195,6 +238,8 @@ export async function sendCodeAvatarChat(
     return reply;
   } catch {
     return CODE_CHAT_FALLBACK;
+  } finally {
+    done();
   }
 }
 
@@ -280,13 +325,16 @@ async function pumpNdjsonStream(res: Response, handlers: AvatarStreamHandlers): 
  */
 export async function sendAvatarChatStream(
   message: string,
-  context: { page?: string } | undefined,
-  handlers: AvatarStreamHandlers
+  context: AvatarChatContext | undefined,
+  handlers: AvatarStreamHandlers,
+  signal?: AbortSignal
 ): Promise<string> {
+  const { signal: sig, done } = chatSignal(signal);
   try {
     const res = await fetch('/api/llm/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: sig,
       body: JSON.stringify({
         model: LLM_MODEL,
         stream: true,
@@ -302,6 +350,8 @@ export async function sendAvatarChatStream(
     return full;
   } catch {
     return '';
+  } finally {
+    done();
   }
 }
 
@@ -313,8 +363,10 @@ export async function sendAvatarChatStream(
 export async function sendCodeAvatarChatStream(
   message: string,
   context: { page?: string } | undefined,
-  handlers: AvatarStreamHandlers
+  handlers: AvatarStreamHandlers,
+  signal?: AbortSignal
 ): Promise<string> {
+  const { signal: sig, done } = chatSignal(signal);
   try {
     const history = loadAvatarMemory()
       .turns.slice(-8)
@@ -322,6 +374,7 @@ export async function sendCodeAvatarChatStream(
     const res = await fetch('/api/v1/avatar/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: sig,
       body: JSON.stringify({
         message,
         page: context?.page,
@@ -337,6 +390,8 @@ export async function sendCodeAvatarChatStream(
     return full;
   } catch {
     return '';
+  } finally {
+    done();
   }
 }
 
@@ -356,9 +411,13 @@ export async function synthesizeAvatarSpeech(
     const forgeDesign = loadForgeSpec()?.voiceDesign;
     const design: ForgeVoiceDesign = { ...(forgeDesign ?? {}), ...(opts?.design ?? {}) };
     const hasDesign = Object.values(design).some((v) => v !== undefined);
+    // Timeout propio: si el sidecar de voz cuelga, no puede trabar el chat.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 30_000);
     const res = await fetch('/api/v1/speech/synthesize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: ctl.signal,
       body: JSON.stringify({
         text,
         config: {
@@ -373,6 +432,7 @@ export async function synthesizeAvatarSpeech(
         },
       }),
     });
+    clearTimeout(timer);
     if (!res.ok) return null;
     const data = await res.json();
     if (!data?.audio_base64) return null;
@@ -400,4 +460,121 @@ export function detectAvatarEmotion(text: string): 'happy' | 'sad' | 'surprised'
   if (SAD_RE.test(text)) return 'sad';
   if (HAPPY_RE.test(text)) return 'happy';
   return 'thinking';
+}
+
+// ─── Intents de la mascota (lectura + navegación, sin LLM) ───────────
+// "Llevame a wallet" / "abrí el dashboard de carbono" navega directo;
+// "cómo está el sistema" lee /api/v1/avatar/state. Nada escribe ni
+// ejecuta agentes — eso queda para soul='code' con sus confirmaciones.
+
+export type AvatarIntent = { type: 'navigate'; path: string; label: string } | { type: 'status' };
+
+interface NavDestination {
+  re: RegExp;
+  path: string;
+  label: string;
+}
+
+const NAV_DESTINATIONS: NavDestination[] = [
+  { re: /wallet|billetera|cripto/i, path: '/dashboard/wallet', label: 'tu wallet' },
+  { re: /carbon|co2|huella/i, path: '/dashboard/carbon', label: 'Carbono' },
+  {
+    re: /billing|facturaci[oó]n|pagos|cobros|suscripci[oó]n/i,
+    path: '/dashboard/billing',
+    label: 'Billing',
+  },
+  { re: /marketplace|mercado/i, path: '/dashboard/marketplace', label: 'el Marketplace' },
+  { re: /nft/i, path: '/dashboard/nft', label: 'NFTs' },
+  { re: /familia|family/i, path: '/dashboard/family', label: 'Familia' },
+  { re: /escuela|school|colegio|estudiante/i, path: '/dashboard/school', label: 'Escuela' },
+  { re: /enterprise|empresa|negocio/i, path: '/dashboard/enterprise', label: 'Enterprise' },
+  { re: /salud|health|m[eé]dic|doctor/i, path: '/dashboard/healthcare', label: 'Salud' },
+  { re: /gobierno|government|municipal/i, path: '/dashboard/government', label: 'Gobierno' },
+  { re: /retail|tienda|comercio/i, path: '/dashboard/retail', label: 'Retail' },
+  { re: /casino|tragamonedas|blackjack|ruleta/i, path: '/dashboard/casino', label: 'el Casino' },
+  { re: /video|studio/i, path: '/dashboard/video-studio', label: 'Video Studio' },
+  { re: /esg|sostenibilidad/i, path: '/dashboard/esg', label: 'ESG' },
+  {
+    re: /dispositivo|device|smart ?tv|tele/i,
+    path: '/admin/internal/devices',
+    label: 'Dispositivos',
+  },
+  {
+    re: /ajustes|settings|configuraci[oó]n|perfil/i,
+    path: '/admin/internal/settings',
+    label: 'Ajustes',
+  },
+  { re: /predicci[oó]n|prediction/i, path: '/admin/internal/predictions', label: 'Predicciones' },
+  { re: /referid|referral/i, path: '/dashboard/referrals', label: 'Referidos' },
+  { re: /marketing|campaña/i, path: '/admin/internal/marketing', label: 'Marketing' },
+  {
+    re: /monitoreo|monitoring|m[eé]tricas/i,
+    path: '/admin/internal/monitoring',
+    label: 'Monitoreo',
+  },
+  { re: /tv.?fleet|flota/i, path: '/dashboard/tv-fleet', label: 'TV Fleet' },
+  { re: /zkp|zero.?knowledge/i, path: '/dashboard/zkp', label: 'ZKP' },
+  { re: /mis apps|my.?apps/i, path: '/dashboard', label: 'el Dashboard' },
+  { re: /kyc|verificaci[oó]n/i, path: '/admin/internal/kyc', label: 'Verificación KYC' },
+  { re: /sistema|system|dashboard|panel|inicio|home/i, path: '/dashboard', label: 'el Dashboard' },
+  { re: /ide|editor|c[oó]digo|code/i, path: '/ide', label: 'el IDE' },
+];
+
+// Solo imperativos claros — evita falsos positivos ("¿cómo está el
+// dashboard de ayer?"). El destino puede ir antes o después del verbo.
+const NAV_VERB_RE =
+  /(?:llevame|ll[eé]vame|and[aá]|abr[ií]|mostrame|mostr[aá]|sacame|sac[aá]|entr[aá]|quiero ir|vamos a|ir a|pasame a|pasame al|show me|take me|open|go to|navigate)\b/i;
+
+const STATUS_RE =
+  /(?:c[oó]mo est[aá]|como esta|estado de|salud de|status de|qu[eé] tal|anda bien)?\s*(?:el |la |los |las )?(?:sistema|sidecar|servidor|backend|repo|servicios|agentes)\b/i;
+
+export function detectAvatarIntent(message: string): AvatarIntent | null {
+  const m = message.trim();
+  if (!m) return null;
+
+  if (NAV_VERB_RE.test(m)) {
+    for (const d of NAV_DESTINATIONS) {
+      if (d.re.test(m)) return { type: 'navigate', path: d.path, label: d.label };
+    }
+  }
+
+  // "cómo está el sistema" / "estado del repo" — solo si no hay verbo
+  // de navegación ("llevame al sistema" navega, no consulta).
+  if (!NAV_VERB_RE.test(m) && STATUS_RE.test(m)) {
+    return { type: 'status' };
+  }
+
+  return null;
+}
+
+/** Resumen honesto del estado del sistema para la mascota (2 líneas). */
+export async function fetchAvatarSystemStatus(): Promise<string> {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15_000);
+    const res = await fetch('/api/v1/avatar/state', {
+      cache: 'no-store',
+      signal: ctl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return 'No pude leer el estado del sistema ahora.';
+    const s = (await res.json()) as {
+      autonomous_sidecar?: { reachable?: boolean; agents_online?: number };
+      prediction_sidecar?: { reachable?: boolean };
+      llm_sidecar?: { reachable?: boolean };
+    };
+    const sc = s.autonomous_sidecar;
+    const parts: string[] = [];
+    parts.push(
+      sc?.reachable
+        ? `Sidecar autónomo online (${sc.agents_online ?? '?'} agentes)`
+        : 'Sidecar autónomo CAÍDO'
+    );
+    parts.push(s.prediction_sidecar?.reachable ? 'predicción ok' : 'predicción caída');
+    if (s.llm_sidecar) parts.push(s.llm_sidecar.reachable ? 'LLM ok' : 'LLM caído');
+    const allOk = sc?.reachable && s.prediction_sidecar?.reachable !== false;
+    return `${allOk ? 'Todo en verde' : 'Ojo, hay cosas caídas'}: ${parts.join(' · ')}.`;
+  } catch {
+    return 'No pude leer el estado del sistema ahora.';
+  }
 }

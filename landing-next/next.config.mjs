@@ -247,20 +247,19 @@ const nextConfig = {
         source: '/api/v1/zkp/:path*',
         destination: `${rustSidecarCoreUrl}/api/v1/zkp/:path*`,
       },
-      {
-        source: '/api/v1/auth/:path*',
-        destination: `${rustSidecarUrl}/api/v1/auth/:path*`,
-      },
+      // NOTA (audit 2026-11-27): se eliminaron los rewrites muertos
+      // /api/v1/apps/:path* y /api/v1/auth/:path* → :8080. Ningún caller en
+      // landing-next/src los usa; además /api/v1/auth/* ahora cae al
+      // catch-all /api/v1/:path* → Express, que SÍ implementa /auth/*
+      // (authRoutes), cosa que el rewrite a :8080 sombreaba.
       // Rust-only /api/v1 surfaces with no Express equivalent (2026-11-11, 2026-11-16):
       // file/image analysis, 5-apps container, UDLP and Presentation Agent live only in rust-sidecar.
       {
         source: '/api/v1/analyze/:path*',
         destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
       },
-      {
-        source: '/api/v1/apps/:path*',
-        destination: `${rustSidecarUrl}/api/v1/apps/:path*`,
-      },
+      // /api/v1/apps/* eliminado (rewrite muerto, sin scope real en :8080
+      // ni callers). Caía al catch-all → Express de todas formas.
       {
         source: '/api/v1/udlp/:path*',
         destination: `${rustSidecarUrl}/api/v1/udlp/:path*`,

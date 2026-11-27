@@ -60,7 +60,9 @@ Tu trabajo:
 ### Componentes PÚBLICOS (usuario final — Landing & Dashboards de vertical)
 
 **Rutas verificadas** (`landing-next/src/app/dashboard/`, verificar contra disco — la lista rota):
-`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/my-apps`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/devices`, `/dashboard/settings`, `/dashboard/kyc`, `/dashboard/marketing`, `/dashboard/monitoring`, `/dashboard/office`, `/dashboard/org-admin`, `/dashboard/predictions`, `/dashboard/referrals`, `/dashboard/system`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/api`
+`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/my-apps`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/api`
+
+**Movidas a internas** (2026-11-27, `/admin/internal/*` — gate `checkAdminAccess`, no visibles para usuarios finales): `/dashboard/system`→`/admin/internal/system`, `/dashboard/monitoring`→`/admin/internal/monitoring`, `/dashboard/predictions`→`/admin/internal/predictions` (+`/validation`), `/dashboard/valuation`→`/admin/internal/valuation`, `/dashboard/marketing`→`/admin/internal/marketing`, `/dashboard/kyc`→`/admin/internal/kyc`, `/dashboard/settings`→`/admin/internal/settings`, `/dashboard/devices`→`/admin/internal/devices` (+`/[id]`), `/dashboard/org-admin`→`/admin/internal/org-admin` (+`/create`). Las rutas `/dashboard/*` viejas fueron eliminadas (404).
 
 **5 Superpoderes Rust** (usuario final):
 Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry

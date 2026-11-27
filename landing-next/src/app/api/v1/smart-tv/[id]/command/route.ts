@@ -15,12 +15,14 @@ export async function POST(request: Request, { params }: RouteParams) {
     const { id } = await params;
     const body = await request.json();
     const authHeader = request.headers.get('authorization') || '';
+    const cookieHeader = request.headers.get('cookie') || '';
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/${id}/command`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: authHeader,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
@@ -54,9 +56,13 @@ export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
     const authHeader = request.headers.get('authorization') || '';
+    const cookieHeader = request.headers.get('cookie') || '';
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/${id}/poll-commands`, {
-      headers: { Authorization: authHeader },
+      headers: {
+        Authorization: authHeader,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      },
       signal: AbortSignal.timeout(4000),
     }).catch(() => null);
 

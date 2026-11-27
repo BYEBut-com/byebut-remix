@@ -39,8 +39,29 @@ const parseDatabaseUrl = () => {
   return `postgresql://${user}:${password}@${host}:${port}/${database}`;
 };
 
+const databaseUrl = parseDatabaseUrl();
+
+// ─── Guard de entorno ──────────────────────────────────────────────────────
+// Los seeds escriben datos reales: abortar en producción o contra URLs que
+// no sean locales/dev, salvo opt-in explícito.
+//   ALLOW_REMOTE_SEED=true  → permite hosts remotos (ej. Supabase pooler dev)
+//   ALLOW_PROD_SEED=true    → permite correr con NODE_ENV=production (peligroso)
+const looksLocalDb = /\/\/(?:[^@/]*@)?(localhost|127\.0\.0\.1|\[?::1\]?)([:/]|$)/.test(databaseUrl);
+const allowRemoteSeed = process.env.ALLOW_REMOTE_SEED === 'true';
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+  console.error('❌ Abortado: NODE_ENV=production. Los seeds no corren contra producción.');
+  process.exit(1);
+}
+if (!looksLocalDb && !allowRemoteSeed) {
+  console.error(
+    '❌ Abortado: DATABASE_URL no parece local/dev. ' +
+      'Si es una base de desarrollo remota, reintentar con ALLOW_REMOTE_SEED=true.'
+  );
+  process.exit(1);
+}
+
 const pool = new Pool({
-  connectionString: parseDatabaseUrl(),
+  connectionString: databaseUrl,
   ssl:
     process.env.DB_SSL === 'false'
       ? false

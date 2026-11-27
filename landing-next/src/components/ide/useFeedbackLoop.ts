@@ -3,13 +3,19 @@
  *
  * Implements a feedback loop system that collects user feedback,
         learns from it, and improves predictions and suggestions over time.
+ *
+ * Persistencia: historial en localStorage (solo este browser) + sync
+ * best-effort a la battery canónica vía learningBatterySync.ts
+ * (POST /api/v1/system/battery/record → :8087). Si el usuario no es
+ * admin o el sidecar está caído, queda solo local — degradación honesta.
  */
 
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
+import { syncLearningEventToBattery } from './learningBatterySync';
 
 export interface FeedbackItem {
   id: string;
@@ -186,11 +192,14 @@ export function useFeedbackLoop(
       if (!isFeatureEnabled('FEEDBACK_LOOP')) {
         return false;
       }
+      if (!(await hasAuthSession())) {
+        return false;
+      }
 
       setIsSubmitting(true);
 
       try {
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -245,11 +254,30 @@ export function useFeedbackLoop(
               : 'neutral',
       };
 
-      // Add to local history
+      // Add to local history (localStorage — solo este browser/dispositivo)
       const newHistory = [...feedbackHistory, feedback];
       setFeedbackHistory(newHistory);
       saveFeedbackHistory(newHistory);
       calculateStats(newHistory);
+
+      // Sync best-effort a la battery canónica (POST /api/v1/system/battery/record
+      // → :8087 /api/v1/battery/record → self_generated/ide_learning.jsonl).
+      // Sin sesión admin el endpoint da 403 y el sync se saltea en silencio.
+      void syncLearningEventToBattery({
+        hook: 'useFeedbackLoop',
+        event: 'feedback_recorded',
+        query: `IDE feedback: ${feedback.type} en ${feedback.context.feature}`,
+        output: {
+          type: feedback.type,
+          severity: feedback.severity,
+          feature: feedback.context.feature,
+          file: feedback.context.file,
+          has_comment: Boolean(feedback.userComment),
+        },
+        confidence: 0.7,
+        dedupKey: `feedback:${feedback.id}`,
+        metadata: { timestamp: feedback.timestamp },
+      });
 
       // Submit to subagent if auto-submit is enabled
       if (autoSubmit) {

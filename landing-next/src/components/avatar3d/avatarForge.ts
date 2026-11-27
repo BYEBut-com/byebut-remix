@@ -10,7 +10,7 @@
  * `null`/ausente = avatar ByeBut default (paleta original).
  */
 
-import type { AvatarSpec } from './avatarRig';
+import { AVATAR_RIG_VERSION, type AvatarSpec } from './avatarRig';
 
 /** Espejo frontend del contrato `config.design` del speech API. */
 export interface ForgeVoiceDesign {
@@ -91,6 +91,7 @@ export const CASINO_HOST_SPEC: ForgeSpec = {
   seed: 'casino-host',
   name: 'Crupier-7',
   rig: {
+    rig_version: AVATAR_RIG_VERSION,
     palette: {
       shell: 0x2a0f16,
       shellDark: 0x170a0e,
@@ -114,6 +115,7 @@ export function forgeFromSeed(seed: string): ForgeSpec {
     seed,
     name,
     rig: {
+      rig_version: AVATAR_RIG_VERSION,
       palette: {
         shell: hsl(hue, 28, 13),
         shellDark: hsl(hue, 32, 8),

@@ -15,12 +15,7 @@ import { Avatar3D } from '@/components/avatar3d/Avatar3D';
 import { avatarForSegment } from '@/components/concierge/avatars';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
-import {
-  OrganizationSchema,
-  ProductSchema,
-  FAQSchema,
-  BreadcrumbSchema,
-} from '@/components/seo/StructuredData';
+import { ProductSchema, FAQSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
 
 // Secciones below-the-fold: code-splitting con SSR (default) — el HTML se
 // sigue renderizando en servidor para SEO, pero el JS se baja/evalúa en
@@ -315,8 +310,9 @@ export default function LandingPageClient() {
         <HeroQuantumCanvas segment={selectedSegment} />
       </div>
 
-      {/* Structured Data for SEO */}
-      <OrganizationSchema />
+      {/* Structured Data for SEO — Organization/WebSite los emite el layout
+          raíz (una sola vez, global). Acá solo los schemas propios de la
+          landing para no duplicar JSON-LD. */}
       <ProductSchema />
       <FAQSchema />
       <BreadcrumbSchema />

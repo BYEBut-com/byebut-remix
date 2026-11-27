@@ -10,7 +10,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type * as monaco from 'monaco-editor';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
 
 interface HoverInfo {
   symbol: string;
@@ -58,9 +58,12 @@ export function useSmartHover(
       if (!isFeatureEnabled('SMART_HOVER_CONTEXT')) {
         return null;
       }
+      if (!(await hasAuthSession())) {
+        return null;
+      }
 
       try {
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

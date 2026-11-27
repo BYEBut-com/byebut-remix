@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
+import { authenticatedFetch } from '@/lib/api';
 import {
   parsePredictionLearningSnapshot,
   type PredictionLearningSnapshot,
@@ -30,7 +31,7 @@ export default function ContinuousLearningPanel() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/v1/predictions/metrics', {
+      const response = await authenticatedFetch('/api/v1/predictions/metrics', {
         cache: 'no-store',
         signal,
       });

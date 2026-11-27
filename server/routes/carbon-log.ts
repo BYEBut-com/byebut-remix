@@ -443,9 +443,20 @@ async function maybeAutoIssueCertificate(userId: string): Promise<void> {
     .insert({
       user_id: userId,
       org_id: orgRow?.id ?? null,
+      certificate_type: 'co2_savings_claim',
+      co2_offset_kg: totalG / 1000,
       merkle_root: merkleRoot,
       issued_at: now.toISOString(),
       valid_until: validUntil.toISOString(),
+      // metadata con el claim real: mapCertificateRow lo usa para
+      // co2_claimed_g/period/region — sin esto el cert auto-emitido mostraba 0 kg.
+      metadata: {
+        period: 'lifetime',
+        region: 'global',
+        co2_claimed_g: totalG,
+        auto_issued: true,
+        data_source: 'IPCC_2023_AR6_ByeBut',
+      },
     })
     .select('id')
     .single();

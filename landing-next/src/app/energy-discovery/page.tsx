@@ -57,14 +57,24 @@ export default function EnergyDiscoveryDashboard() {
     iterations: 1000,
   });
 
-  // Discover energy sources
+  // Discover energy sources — POST /discover dispara el engine del sidecar
+  // (GET /discover da 405; el listado es GET /discoveries). La respuesta del
+  // sidecar es { success, data: EnergyDiscovery[] } — antes se leía
+  // data.discoveries y nunca poblaba la grilla (wiring fix 2026-11-27).
   const handleDiscover = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/v1/energy/discover');
+      const response = await fetch('/api/v1/energy/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
       const data = await response.json();
       if (data.success) {
-        setDiscoveries(data.discoveries);
+        const list = Array.isArray(data.data)
+          ? data.data
+          : (data.data?.discoveries ?? data.discoveries ?? []);
+        setDiscoveries(list);
       }
     } catch (error) {
       console.error('Error discovering energy:', error);

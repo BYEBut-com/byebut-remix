@@ -1249,8 +1249,16 @@ const agentExecClient = axios.create({
   },
 });
 
-router.post('/auto-execute', async (_req, res) => {
+router.post('/auto-execute', async (req, res) => {
   try {
+    // El cliente declara su modo de autonomía; solo 'autopilot' autoriza
+    // ejecución automática. Otros clientes que no manden el campo siguen
+    // funcionando (default histórico = autopilot).
+    const autonomy = (req.body as { autonomy?: string } | undefined)?.autonomy;
+    if (autonomy && autonomy !== 'autopilot') {
+      res.json({ executed: false, reason: `autonomy_${autonomy}` });
+      return;
+    }
     if (Date.now() - autoExec.lastRunAt < AUTO_EXEC_COOLDOWN_MS) {
       res.json({ executed: false, reason: 'cooldown' });
       return;

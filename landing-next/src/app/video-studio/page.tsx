@@ -9,8 +9,6 @@ import React, { useState, useEffect } from 'react';
 import { Play, Edit, Clock, Image as ImageIcon, Video, Loader2, Sparkles } from 'lucide-react';
 import {
   VideoPlayer,
-  VideoComposer,
-  ImageGallery,
   ScheduledVideoUploader,
   VideoSearch,
   OptimizedThumbnail,
@@ -359,9 +357,7 @@ function VideoGeneratorTabContent() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-      // Obtiene token fresco de Supabase
-      const { createClient } = await import('@supabase/supabase-js');
-      // Usa el cliente ya instanciado del proyecto
+      // Obtener token fresco de Supabase (sesión del cliente ya instanciado)
       const sbModule = await import('@/lib/supabase');
       const sb = sbModule.supabase;
       const token = sb ? (await sb.auth.getSession()).data.session?.access_token : null;
@@ -376,13 +372,19 @@ function VideoGeneratorTabContent() {
       });
 
       if (!response.ok) {
-        // Fallback graceful si el endpoint aún no está implementado o no hay auth en dev
-        if (response.status === 404 || response.status === 405 || response.status === 401) {
-          setResult({
-            message:
-              '✅ Video encolado (simulado) — Conectando con el motor Rust en la próxima iteración.',
-            job_id: `sim-${Date.now()}`,
-          });
+        // Error honesto según status — nunca reportar éxito simulado
+        // (audit 2026-11-27: antes devolvía "✅ Video encolado (simulado)"
+        // ante 401/404/405, un éxito falso).
+        if (response.status === 401 || response.status === 403) {
+          setError(
+            'Tu sesión expiró o no tenés permisos. Iniciá sesión de nuevo e intentá otra vez.'
+          );
+          return;
+        }
+        if (response.status === 404 || response.status === 405) {
+          setError(
+            `El endpoint de generación de video no está disponible todavía (HTTP ${response.status}). El motor de video aún no está conectado en este entorno.`
+          );
           return;
         }
         throw new Error(`Error ${response.status}: ${await response.text()}`);

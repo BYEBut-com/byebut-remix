@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronDown, Building2, Plus } from 'lucide-react';
 import { useOrg } from '@/lib/OrgContext';
+import { useAuthStore } from '@/contexts/auth-store';
 import { getTierLabel, getTierBgColor, getTierColor, getRoleLabel } from '@/lib/orgHelpers';
 
 interface OrgSelectorProps {
@@ -12,7 +13,11 @@ interface OrgSelectorProps {
 
 export function OrgSelector({ className = '' }: OrgSelectorProps) {
   const { currentOrg, orgs, setCurrentOrg, loading } = useOrg();
+  const { user } = useAuthStore();
   const [isOpen, setIsOpen] = useState(false);
+  // Crear orgs vive en /admin/internal — solo admins internos ven el CTA.
+  const role = user?.app_metadata?.role as string | undefined;
+  const canCreateOrg = role === 'admin' || role === 'super_admin';
 
   // Multi-tenant disabled: render nothing
   if (!currentOrg && !loading && orgs.length === 0) {
@@ -63,13 +68,15 @@ export function OrgSelector({ className = '' }: OrgSelectorProps) {
           {orgs.length === 0 ? (
             <div className="p-4 text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">No organizations yet</p>
-              <Link
-                href="/dashboard/org-admin/create"
-                className="inline-flex items-center gap-2 px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                Create Organization
-              </Link>
+              {canCreateOrg && (
+                <Link
+                  href="/admin/internal/org-admin/create"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Organization
+                </Link>
+              )}
             </div>
           ) : (
             <>
@@ -109,15 +116,17 @@ export function OrgSelector({ className = '' }: OrgSelectorProps) {
                 ))}
               </div>
 
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700">
-                <Link
-                  href="/dashboard/org-admin/create"
-                  className="block w-full text-center px-3 py-2 rounded text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                >
-                  <Plus className="h-4 w-4 inline mr-2" />
-                  New Organization
-                </Link>
-              </div>
+              {canCreateOrg && (
+                <div className="p-3 border-t border-gray-200 dark:border-gray-700">
+                  <Link
+                    href="/admin/internal/org-admin/create"
+                    className="block w-full text-center px-3 py-2 rounded text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  >
+                    <Plus className="h-4 w-4 inline mr-2" />
+                    New Organization
+                  </Link>
+                </div>
+              )}
             </>
           )}
         </div>

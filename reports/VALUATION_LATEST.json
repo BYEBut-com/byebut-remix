@@ -1,24 +1,25 @@
 {
   "schema": "valuation-latest/v1",
-  "run_id": "2026-11-18_qkr618",
-  "measured_at": "2026-11-18T17:53:24.318Z",
-  "git_sha": "2271225d",
+  "project_id": "default",
+  "run_id": "2026-11-27_v3cjms",
+  "measured_at": "2026-11-27T03:05:37.433Z",
+  "git_sha": "3cc2e4a3",
   "metrics": [
     {
       "name": "repo.total_lines",
-      "value": 916691,
+      "value": 999024,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.308Z"
+      "measured_at": "2026-11-27T03:05:37.419Z"
     },
     {
       "name": "repo.total_files",
-      "value": 3550,
+      "value": 3631,
       "unit": "files",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z"
+      "measured_at": "2026-11-27T03:05:37.419Z"
     },
     {
       "name": "repo.test_files",
@@ -26,34 +27,34 @@
       "unit": "files",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z"
+      "measured_at": "2026-11-27T03:05:37.420Z"
     },
     {
       "name": "repo.area.rust-workspace.lines",
-      "value": 462215,
+      "value": 501341,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
-      "files": 1215
+      "measured_at": "2026-11-27T03:05:37.420Z",
+      "files": 1274
     },
     {
       "name": "repo.area.server-express.lines",
-      "value": 175252,
+      "value": 195669,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
-      "files": 571
+      "measured_at": "2026-11-27T03:05:37.420Z",
+      "files": 638
     },
     {
       "name": "repo.area.frontend-next.lines",
-      "value": 210349,
+      "value": 228312,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
-      "files": 1423
+      "measured_at": "2026-11-27T03:05:37.420Z",
+      "files": 1363
     },
     {
       "name": "repo.area.packages.lines",
@@ -61,17 +62,17 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
+      "measured_at": "2026-11-27T03:05:37.420Z",
       "files": 5
     },
     {
       "name": "repo.area.scripts.lines",
-      "value": 43977,
+      "value": 47806,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
-      "files": 259
+      "measured_at": "2026-11-27T03:05:37.420Z",
+      "files": 273
     },
     {
       "name": "repo.area.contracts-solidity.lines",
@@ -79,17 +80,17 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
+      "measured_at": "2026-11-27T03:05:37.420Z",
       "files": 8
     },
     {
       "name": "repo.area.specs.lines",
-      "value": 18336,
+      "value": 19334,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
-      "files": 52
+      "measured_at": "2026-11-27T03:05:37.420Z",
+      "files": 53
     },
     {
       "name": "repo.area.generated-apps.lines",
@@ -97,7 +98,7 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
+      "measured_at": "2026-11-27T03:05:37.420Z",
       "files": 17
     },
     {
@@ -106,32 +107,32 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-18T17:53:24.309Z",
+      "measured_at": "2026-11-27T03:05:37.420Z",
       "files": 0
     },
     {
       "name": "engine.sloc_total",
-      "value": 1892677,
+      "value": 2659770,
       "unit": "sloc",
       "status": "verified",
       "source": "valuation-engine analyze (incluye JSON/MD)",
-      "measured_at": "2026-11-18T17:53:24.309Z"
+      "measured_at": "2026-11-27T03:05:37.420Z"
     },
     {
       "name": "engine.sloc_code_only",
-      "value": 793782,
+      "value": 880535,
       "unit": "sloc",
       "status": "verified",
       "source": "valuation-engine analyze",
-      "measured_at": "2026-11-18T17:53:24.309Z"
+      "measured_at": "2026-11-27T03:05:37.420Z"
     },
     {
       "name": "runtime.services_up",
-      "value": 8,
+      "value": 6,
       "unit": "services",
       "status": "verified",
       "source": "GET /health ×8",
-      "measured_at": "2026-11-18T17:53:24.313Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "runtime.services_total",
@@ -139,15 +140,31 @@
       "unit": "services",
       "status": "verified",
       "source": "config",
-      "measured_at": "2026-11-18T17:53:24.313Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "runtime.subagents_live",
-      "value": 41,
+      "value": 48,
       "unit": "agents",
       "status": "verified",
       "source": ":8084/health",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "billing.cca_licenses",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "billing.cca_purchases",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.subscriptions",
@@ -155,7 +172,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.subscription_events",
@@ -163,15 +180,15 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.billing_ledger",
-      "value": 0,
+      "value": 13,
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.wallet_transfers",
@@ -179,15 +196,15 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.bye_wallets",
-      "value": 0,
+      "value": 1,
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "business.mrr_usd",
@@ -195,7 +212,7 @@
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger MRR",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "business.arr_usd",
@@ -203,15 +220,15 @@
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger ARR",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "business.one_time_revenue_usd",
-      "value": 0,
+      "value": 266,
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "billing.recurring_active_rows",
@@ -219,7 +236,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "billing_ledger",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "ip.patent_pending_filings",
@@ -227,7 +244,7 @@
       "unit": "filings",
       "status": "claimed",
       "source": "IP_REGISTRY_INDEX.md — sin número de solicitud verificado",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "token.bye.users",
@@ -235,7 +252,7 @@
       "unit": "users",
       "status": "verified",
       "source": "docs/BYE_TOKENOMICS_PREDICTION — autodeclarado 0",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "deploy.sidecars_in_railway",
@@ -243,7 +260,7 @@
       "unit": "services",
       "status": "claimed",
       "source": "deploy workflows: solo rust-sidecar manual",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
     },
     {
       "name": "llm.production_gpu",
@@ -251,23 +268,111 @@
       "unit": "gpus",
       "status": "verified",
       "source": "Ollama local CPU — sin GPU en prod",
-      "measured_at": "2026-11-18T17:53:24.314Z"
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "deploy.targets_up",
+      "value": 4,
+      "unit": "targets",
+      "status": "verified",
+      "source": "ground-truth S9 HTTP probes",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "deploy.targets_total",
+      "value": 5,
+      "unit": "targets",
+      "status": "verified",
+      "source": "ground-truth S9 config .env",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "market.research_sources",
+      "value": 5,
+      "unit": "sources",
+      "status": "verified",
+      "source": "prediction-sidecar :8087 research",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "market.research_queries_ok",
+      "value": 2,
+      "unit": "queries",
+      "status": "verified",
+      "source": "ground-truth S10",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "ip.novelty_delta",
+      "value": 0.9840653,
+      "unit": "score",
+      "status": "verified",
+      "source": ".patent-forge\\patent-report.json",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "ip.semantic_novelty_delta",
+      "value": 0.86271054,
+      "unit": "score",
+      "status": "verified",
+      "source": ".patent-forge\\patent-report.json",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "ip.invariants_extracted",
+      "value": 34069,
+      "unit": "invariants",
+      "status": "verified",
+      "source": ".patent-forge\\patent-report.json",
+      "measured_at": "2026-11-27T03:05:37.425Z"
+    },
+    {
+      "name": "business.wedges_total",
+      "value": 7,
+      "unit": "wedges",
+      "status": "claimed",
+      "source": "wedge-orchestrator",
+      "measured_at": "2026-11-27T03:05:37.426Z"
+    },
+    {
+      "name": "business.wedges_auto",
+      "value": 2,
+      "unit": "wedges",
+      "status": "claimed",
+      "source": "wedge-orchestrator",
+      "measured_at": "2026-11-27T03:05:37.426Z"
+    },
+    {
+      "name": "business.wedges_with_billing_evidence",
+      "value": 2,
+      "unit": "wedges",
+      "status": "verified",
+      "source": "wedge-orchestrator",
+      "measured_at": "2026-11-27T03:05:37.426Z"
+    },
+    {
+      "name": "business.wedges_status_warnings",
+      "value": 5,
+      "unit": "count",
+      "status": "verified",
+      "source": "wedge-orchestrator",
+      "measured_at": "2026-11-27T03:05:37.426Z"
     }
   ],
   "valuation": {
     "replication_cost_usd": {
-      "gross_loc": 916691,
-      "wired_loc_estimate": 916691,
+      "gross_loc": 999024,
+      "wired_loc_estimate": 999024,
       "orphan_ratio_rust": null,
-      "low_usd": 2750073,
-      "mid_usd": 4125110,
-      "high_usd": 5500146,
+      "low_usd": 2997072,
+      "mid_usd": 4495608,
+      "high_usd": 5994144,
       "basis": "LOC wired × USD/LOC (rango industria para desarrollo asistido por IA)"
     },
     "business_dcf_usd": {
-      "low": 0,
-      "mid": 1266943,
-      "high": 5677876,
+      "low": 147643,
+      "mid": 1636050,
+      "high": 6342269,
       "wedges": [
         {
           "name": "factcheck-b2b-api",
@@ -288,6 +393,22 @@
             "high": 1800000
           },
           "note": "pipeline verificado + billing implementado; falta GTM",
+          "origin": "config",
+          "evidence": {
+            "pricing_matches": 1,
+            "pricing_match_names": ["apiaccess"],
+            "billing_tables": [],
+            "billing_rows_total": 0,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "candidate",
+            "suggested": "live",
+            "warnings": ["evidencia_sugiere_live"]
+          },
           "dcf_usd": {
             "low": 0,
             "mid": 259778,
@@ -313,6 +434,22 @@
             "high": 2880000
           },
           "note": "detectar+reparar ya existe; falta wrapper SaaS y auth por repo",
+          "origin": "config",
+          "evidence": {
+            "pricing_matches": 0,
+            "pricing_match_names": [],
+            "billing_tables": [],
+            "billing_rows_total": 0,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "candidate",
+            "suggested": "candidate",
+            "warnings": []
+          },
           "dcf_usd": {
             "low": 0,
             "mid": 393167,
@@ -338,6 +475,27 @@
             "high": 4800000
           },
           "note": "pricing SSOT listo; falta conversión real y retención medida",
+          "origin": "config",
+          "evidence": {
+            "pricing_matches": 1,
+            "pricing_match_names": ["enterprisefamily"],
+            "billing_tables": [
+              {
+                "table": "subscriptions",
+                "rows": 2
+              }
+            ],
+            "billing_rows_total": 2,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "candidate",
+            "suggested": "live",
+            "warnings": ["evidencia_sugiere_live"]
+          },
           "dcf_usd": {
             "low": 0,
             "mid": 526556,
@@ -363,6 +521,31 @@
             "high": 750000
           },
           "note": "checkout real por MercadoPago; escala limitada por audiencia",
+          "origin": "config",
+          "evidence": {
+            "pricing_matches": 0,
+            "pricing_match_names": [],
+            "billing_tables": [
+              {
+                "table": "cca_licenses",
+                "rows": 0
+              },
+              {
+                "table": "cca_purchases",
+                "rows": 0
+              }
+            ],
+            "billing_rows_total": 0,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "live",
+            "suggested": "live",
+            "warnings": ["status_live_sin_ingresos_medidos"]
+          },
           "dcf_usd": {
             "low": 0,
             "mid": 87442,
@@ -388,23 +571,128 @@
             "high": 0
           },
           "note": "launch gate: 4 bloqueos legales sin resolver — valor especulativo, no operativo",
+          "origin": "config",
+          "evidence": {
+            "pricing_matches": 0,
+            "pricing_match_names": [],
+            "billing_tables": [
+              {
+                "table": "bye_wallets",
+                "rows": 1
+              }
+            ],
+            "billing_rows_total": 1,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "blocked",
+            "suggested": "blocked",
+            "warnings": ["bloqueado_manual"]
+          },
           "dcf_usd": {
             "low": 0,
             "mid": 0,
             "high": 0
           }
+        },
+        {
+          "name": "usage-based-api",
+          "status": "candidate",
+          "arr_y1": {
+            "low": 10692,
+            "mid": 26730,
+            "high": 48114
+          },
+          "arr_y2": {
+            "low": 28512,
+            "mid": 71280,
+            "high": 128304
+          },
+          "arr_y3": {
+            "low": 49896,
+            "mid": 124740,
+            "high": 224532
+          },
+          "note": "auto: API usage-based billing — pricing SSOT + endpoints Express verificados",
+          "origin": "auto",
+          "rule_match": null,
+          "evidence": {
+            "pricing_matches": 1,
+            "pricing_match_names": ["apiaccess"],
+            "billing_tables": [],
+            "billing_rows_total": 0,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "candidate",
+            "suggested": "live",
+            "warnings": ["evidencia_sugiere_live"]
+          },
+          "dcf_usd": {
+            "low": 40310,
+            "mid": 100774,
+            "high": 181393
+          }
+        },
+        {
+          "name": "data-licensing",
+          "status": "candidate",
+          "arr_y1": {
+            "low": 24000,
+            "mid": 60000,
+            "high": 108000
+          },
+          "arr_y2": {
+            "low": 72000,
+            "mid": 180000,
+            "high": 324000
+          },
+          "arr_y3": {
+            "low": 144000,
+            "mid": 360000,
+            "high": 648000
+          },
+          "note": "auto: licenciamiento de datos/IP — novelty_delta del patent-forge como evidencia",
+          "origin": "auto",
+          "rule_match": null,
+          "evidence": {
+            "pricing_matches": 0,
+            "pricing_match_names": [],
+            "billing_tables": [],
+            "billing_rows_total": 0,
+            "market_sources": 5,
+            "ip_novelty_delta": 0.9840653,
+            "runtime_services_up": 6,
+            "deploy_targets_up": 4
+          },
+          "status_audit": {
+            "declared": "candidate",
+            "suggested": "candidate",
+            "warnings": []
+          },
+          "dcf_usd": {
+            "low": 107333,
+            "mid": 268333,
+            "high": 483000
+          }
         }
       ]
     },
     "headline": {
-      "floor_usd": 4125110,
-      "current_realizable_usd": 1266943,
+      "floor_usd": 4495608,
+      "current_realizable_usd": 1636050,
       "arr_measured_usd": 0,
       "arr_measured_label": "medido: $0",
       "scenario_seed_usd": {
-        "low": 4125110,
-        "mid": 5392053,
-        "high": 11178022
+        "low": 4495608,
+        "mid": 6131658,
+        "high": 12336413
       },
       "note": "floor = costo de replicación del código verificado. scenario_seed = piso + DCF de wedges si se ejecuta GTM. ARR sale de billing_ledger si el sensor respondió; si no, queda claimed."
     },

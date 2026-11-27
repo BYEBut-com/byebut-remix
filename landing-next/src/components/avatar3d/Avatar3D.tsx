@@ -15,8 +15,12 @@
  */
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import {
+  Bell,
+  BellOff,
+  Bot,
   Check,
   ChevronDown,
   Copy,
@@ -36,17 +40,13 @@ import {
   X,
 } from 'lucide-react';
 import type { Material, Mesh, MeshStandardMaterial } from 'three';
-import { buildAvatarRig, type AvatarRig, type AvatarSpec } from './avatarRig';
-import {
-  EMOTES,
-  NON_IDLE_EMOTES,
-  pickIdlePhrase,
-  pickPhrase,
-  randomItem,
-  type Emote,
-} from './avatarEmotes';
+import { buildAvatarRig, AVATAR_RIG_VERSION, type AvatarRig, type AvatarSpec } from './avatarRig';
+import { EMOTES, NON_IDLE_EMOTES, pickPhrase, randomItem, type Emote } from './avatarEmotes';
+import { avatarMoodTone, bumpAvatarMood, pickTimedIdlePhrase } from './avatarMood';
 import {
   detectAvatarEmotion,
+  detectAvatarIntent,
+  fetchAvatarSystemStatus,
   getAvatarVoiceId,
   listAvatarVoices,
   sendAvatarChat,
@@ -70,10 +70,21 @@ import {
   runAutoPlanStep,
   runNextPlanStep,
   type CodeSubsystemMoods,
+  type PlanStepResult,
 } from './avatarCodeState';
-import { greetingFor, hydrateAvatarMemory, touchAvatarVisit } from './avatarMemory';
+import { greetingFor, hydrateAvatarMemory, rememberTurn, touchAvatarVisit } from './avatarMemory';
+import {
+  AUTONOMY_META,
+  AUTONOMY_MODES,
+  loadAvatarAutonomy,
+  mayAutoWork,
+  maySpeakProactive,
+  saveAvatarAutonomy,
+  type AvatarAutonomy,
+} from './avatarAutonomy';
 import { avatarSpecHash, registerAvatarMint } from './avatarMint';
 import { AvatarSkinSelector } from './AvatarSkinSelector';
+import { AvatarVault } from './AvatarVault';
 import { useInteractionMetrics } from '@/hooks/useInteractionMetrics';
 import { AVATAR_SKINS, getAvatarSkinById } from './types';
 
@@ -116,14 +127,24 @@ interface Avatar3DProps {
    * 'mascot' (default): chat genérico de ByeBut vía /api/llm/chat.
    * 'code': "espíritu del repo" — el backend agrega estado real del
    * sistema (sidecars, agentes, git) y el LLM narra. Usado en /ide y
-   * /dashboard/system.
+   * /admin/internal/system.
    */
   soul?: 'mascot' | 'code';
   /** localStorage key para persistir la posición (default: landing). */
   storageKey?: string;
+  /** Skin inicial (verticales traen la suya; el usuario puede cambiarla). */
+  defaultSkinId?: string;
+  /** Contexto del vertical para el system prompt de la mascota. */
+  contextHint?: string;
 }
 
-export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
+export function Avatar3D({
+  soul = 'mascot',
+  storageKey,
+  defaultSkinId,
+  contextHint,
+}: Avatar3DProps = {}) {
+  const router = useRouter();
   const posStorageKey = storageKey ?? STORAGE_KEY;
   const wrapRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
@@ -136,6 +157,15 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatReply, setChatReply] = useState<string | null>(null);
+  // Aviso transitorio dentro del panel (errores de voz, avatar
+  // despertando) — la burbuja está oculta cuando el chat está abierto.
+  const [chatNotice, setChatNotice] = useState<string | null>(null);
+  const chatNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notifyChat = (msg: string) => {
+    setChatNotice(msg);
+    if (chatNoticeTimer.current) clearTimeout(chatNoticeTimer.current);
+    chatNoticeTimer.current = setTimeout(() => setChatNotice(null), 3500);
+  };
   const [forgeTick, setForgeTick] = useState(0);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [socialDropdownOpen, setSocialDropdownOpen] = useState(false);
@@ -146,8 +176,12 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
   const recognitionRef = useRef<any>(null);
   const transcriptRef = useRef('');
   const chatApiRef = useRef<{ ask: (t: string) => Promise<void> } | null>(null);
+  // Abort del request LLM en vuelo (botón stop) + espejo de chatLoading
+  // para closures viejas (onend del reconocedor de voz).
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const chatLoadingRef = useRef(false);
   const { recordInteraction } = useInteractionMetrics();
-  const [selectedSkin, setSelectedSkin] = useState('byte');
+  const [selectedSkin, setSelectedSkin] = useState(defaultSkinId ?? 'byte');
   const [chatW, setChatW] = useState(300);
   const [chatReplyH, setChatReplyH] = useState(150);
   const [copiedReply, setCopiedReply] = useState(false);
@@ -162,6 +196,16 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     total: number;
   } | null>(null);
   const planConfirmRef = useRef<((ok: boolean) => void) | null>(null);
+  // Autonomía del espíritu del repo (solo soul='code'): quiet/notify/
+  // autopilot. autonomyRef la leen los timers de la escena sin
+  // re-suscribir el efecto; uiBusyRef evita que el avatar interrumpa
+  // una conversación o un confirm de etapa en curso.
+  const [autonomy, setAutonomyState] = useState<AvatarAutonomy>('autopilot');
+  const autonomyRef = useRef<AvatarAutonomy>('autopilot');
+  const uiBusyRef = useRef(false);
+  // true mientras una etapa manual (🔧) está corriendo — el closure de
+  // la escena no ve el state de React, por eso va en ref aparte.
+  const planBusyRef = useRef(false);
 
   // Cargar skin + tamaño del chat guardados solo en el cliente
   // (localStorage no existe en SSR).
@@ -169,6 +213,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     const saved = localStorage.getItem('byebut-avatar-skin');
     // Solo ids válidos — los ids de skins-viejas (colores) ya no existen.
     if (saved && AVATAR_SKINS.some((s) => s.id === saved)) setSelectedSkin(saved);
+    setAutonomyState(loadAvatarAutonomy());
     try {
       const raw = localStorage.getItem('byebut-avatar3d:chatpanel');
       if (raw) {
@@ -182,6 +227,28 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
   }, []);
 
   const skin = getAvatarSkinById(selectedSkin);
+
+  // Espejos para los closures de la escena Three.js (efecto montado una
+  // sola vez): la autonomía y el "usuario ocupado" se leen en vivo.
+  useEffect(() => {
+    autonomyRef.current = autonomy;
+  }, [autonomy]);
+  useEffect(() => {
+    uiBusyRef.current = chatOpen || chatLoading || pendingPlan !== null;
+  }, [chatOpen, chatLoading, pendingPlan]);
+
+  const setAutonomy = (mode: AvatarAutonomy) => {
+    setAutonomyState(mode);
+    autonomyRef.current = mode;
+    saveAvatarAutonomy(mode);
+    const meta = AUTONOMY_META[mode];
+    const b = bubbleRef.current;
+    if (b) {
+      b.textContent = `Autonomía: ${meta.label} — ${meta.description}`;
+      b.classList.add('avatar3d-bubble--show');
+      setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 3600);
+    }
+  };
 
   // Spec del rig: personaje de la skin + paleta (skin base, forge pisa).
   const avatarSpec: AvatarSpec = (() => {
@@ -198,10 +265,15 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         shell: hex(skinPal?.shell) ?? forgePal?.shell,
         shellDark: hex(skinPal?.shellDark) ?? forgePal?.shellDark,
         face: hex(skinPal?.face) ?? forgePal?.face,
+        detail: hex(skinPal?.detail) ?? forgePal?.detail,
         ...forgePal,
       },
+      rig_version: forge?.rig?.rig_version ?? AVATAR_RIG_VERSION,
     };
   })();
+
+  // Personaje activo — define la personalidad del chat y las frases.
+  const avatarCharacter = avatarSpec.character ?? 'robot';
 
   // Portal a <body>: el avatar es position:fixed y NO debe quedar atrapado
   // por overflow/transform de las secciones de la landing que lo montan.
@@ -336,12 +408,14 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       };
       window.addEventListener('pointermove', onMouse, { passive: true });
 
-      const playEmote = (e: Emote) => {
+      const playEmote = (e: Emote, opts?: { mutePhrase?: boolean }) => {
         if (e === 'idle') return;
         activeEmote = e;
         const t = clock.getElapsedTime();
         emoteStart = t;
-        const phrase = pickPhrase(e);
+        // mutePhrase: el emote se ve (vida visual) pero no glosa texto —
+        // lo usan los auto-emotes cuando la autonomía no es autopilot.
+        const phrase = opts?.mutePhrase ? null : pickPhrase(e, avatarCharacter);
         if (phrase) {
           showBubble(phrase);
           talkingUntil = t + Math.min(EMOTES[e].durationMs / 1000, 3.4);
@@ -381,6 +455,11 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
 
       chatApiRef.current = {
         ask: async (text: string) => {
+          // Un solo request LLM en vuelo: el botón stop aborta este
+          // controller y los fetch de avatarChat lo propagan.
+          const ac = new AbortController();
+          chatAbortRef.current = ac;
+          const cancelled = () => ac.signal.aborted;
           playEmote('thinking');
           if (soul === 'code') {
             // Espíritu del repo: streaming NDJSON con TTS por oración
@@ -396,13 +475,20 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                 onSentence: (s) => {
                   void enqueueSpeech(s);
                 },
-              }
+              },
+              ac.signal
             );
+            if (cancelled()) return;
             if (!reply) {
               speechQueue.length = 0;
-              reply = await sendCodeAvatarChat(text, {
-                page: window.location.pathname,
-              });
+              reply = await sendCodeAvatarChat(
+                text,
+                {
+                  page: window.location.pathname,
+                },
+                ac.signal
+              );
+              if (cancelled()) return;
               setChatReply(reply);
               showBubble(reply.slice(0, 140));
               const audio = await synthesizeAvatarSpeech(reply);
@@ -419,9 +505,41 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
             emoteStart = clock.getElapsedTime();
             return;
           }
+          // Intents sin LLM (solo mascota): navegación y estado del
+          // sistema — lectura pura, nada escribe ni ejecuta agentes.
+          const intent = detectAvatarIntent(text);
+          if (intent?.type === 'navigate') {
+            const reply = `Te llevo a ${intent.label}.`;
+            setChatReply(reply);
+            showBubble(reply);
+            rememberTurn(text, reply);
+            playEmote('wave');
+            router.push(intent.path);
+            return;
+          }
+          if (intent?.type === 'status') {
+            const reply = await fetchAvatarSystemStatus();
+            if (cancelled()) return;
+            setChatReply(reply);
+            showBubble(reply.slice(0, 140));
+            rememberTurn(text, reply);
+            const audio = await synthesizeAvatarSpeech(reply);
+            if (audio) {
+              const dur = Number.isFinite(audio.duration) ? audio.duration : 3;
+              talkingUntil = clock.getElapsedTime() + Math.max(1.5, dur);
+              void audio.play().catch(() => {});
+            }
+            activeEmote = detectAvatarEmotion(reply);
+            emoteStart = clock.getElapsedTime();
+            return;
+          }
           let reply = await sendAvatarChatStream(
             text,
-            { page: window.location.pathname },
+            {
+              page: window.location.pathname,
+              character: avatarCharacter,
+              hint: contextHint,
+            },
             {
               onPartial: (t) => {
                 setChatReply(t);
@@ -430,14 +548,23 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
               onSentence: (s) => {
                 void enqueueSpeech(s);
               },
-            }
+            },
+            ac.signal
           );
+          if (cancelled()) return;
           if (!reply) {
             // Fallback honesto: stream falló → chat completo + voz entera.
             speechQueue.length = 0;
-            reply = await sendAvatarChat(text, {
-              page: window.location.pathname,
-            });
+            reply = await sendAvatarChat(
+              text,
+              {
+                page: window.location.pathname,
+                character: avatarCharacter,
+                hint: contextHint,
+              },
+              ac.signal
+            );
+            if (cancelled()) return;
             setChatReply(reply);
             showBubble(reply.slice(0, 140));
             const audio = await synthesizeAvatarSpeech(reply);
@@ -452,6 +579,11 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
           }
           activeEmote = detectAvatarEmotion(reply);
           emoteStart = clock.getElapsedTime();
+          // Ánimo persistente: la emoción de la respuesta lo mueve.
+          const emo = activeEmote;
+          if (emo === 'happy') bumpAvatarMood(0.4);
+          else if (emo === 'surprised') bumpAvatarMood(0.2);
+          else if (emo === 'sad') bumpAvatarMood(-0.4);
         },
       };
 
@@ -475,7 +607,24 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       let lastBriefingKey = '';
       let briefingSpoke = false;
 
-      const speakProactively = (text: string, emote: Emote) => {
+      // Anti-spam + no interrumpir: los mensajes proactivos normales
+      // respetan un gap mínimo y se descartan si el usuario está
+      // chateando o hay un confirm de etapa pendiente. 'high' (crítico)
+      // pasa siempre.
+      let lastProactiveAt = 0;
+      const PROACTIVE_MIN_GAP_MS = 75_000;
+      const speakProactively = (
+        text: string,
+        emote: Emote,
+        priority: 'low' | 'normal' | 'high' = 'normal'
+      ) => {
+        if (priority !== 'high') {
+          // 'low' (novedades amables) espera 3× más que lo normal.
+          const gap = priority === 'low' ? PROACTIVE_MIN_GAP_MS * 3 : PROACTIVE_MIN_GAP_MS;
+          if (Date.now() - lastProactiveAt < gap) return;
+          if (uiBusyRef.current || planBusyRef.current) return;
+        }
+        lastProactiveAt = Date.now();
         showBubble(text.slice(0, 140));
         playEmote(emote);
         talkingUntil = clock.getElapsedTime() + Math.min(3.2, 1 + text.length / 18);
@@ -495,23 +644,32 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         if (lastCodeMood === -1) {
           lastCodeMood = mood;
         } else if (mood > lastCodeMood) {
-          speakProactively(moodWorsenedMessage(state, mood), 'sad');
+          const critical = mood >= 2;
+          if (maySpeakProactive(autonomyRef.current, { critical })) {
+            speakProactively(moodWorsenedMessage(state, mood), 'sad', critical ? 'high' : 'normal');
+          }
         } else if (mood < lastCodeMood) {
-          speakProactively(moodRecoveredMessage(), 'excited');
+          if (maySpeakProactive(autonomyRef.current)) {
+            speakProactively(moodRecoveredMessage(), 'excited', 'low');
+          }
         }
         lastCodeMood = mood;
       };
 
       const briefingTick = async () => {
+        // En quiet ni siquiera se consulta — modo completamente mudo.
+        if (autonomyRef.current === 'quiet') return;
         const b = await fetchGuardianBriefing();
         if (!b?.status || b.status === 'ok') return;
+        const critical = b.status === 'critical';
+        if (!maySpeakProactive(autonomyRef.current, { critical })) return;
         const key = `${b.generated_at ?? ''}:${b.status}`;
         if (key === lastBriefingKey) return;
         lastBriefingKey = key;
         const msg = briefingProactiveMessage(b);
-        if (msg && (b.status === 'critical' || !briefingSpoke)) {
+        if (msg && (critical || !briefingSpoke)) {
           briefingSpoke = true;
-          speakProactively(msg, b.status === 'critical' ? 'sad' : 'thinking');
+          speakProactively(msg, critical ? 'sad' : 'thinking', critical ? 'high' : 'normal');
         }
       };
 
@@ -549,7 +707,15 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
           }
           playEmote('thinking');
           showBubble(`Ejecutando etapa ${peek.index + 1}…`);
-          const r = await runNextPlanStep();
+          // Mientras corre una etapa manual el avatar cuenta como
+          // "ocupado" — ni auto-execute ni proactivos interrumpen.
+          planBusyRef.current = true;
+          let r: PlanStepResult;
+          try {
+            r = await runNextPlanStep();
+          } finally {
+            planBusyRef.current = false;
+          }
           showBubble(r.text.slice(0, 140));
           setChatReply(r.text);
           talkingUntil = clock.getElapsedTime() + Math.min(4, 1.2 + r.text.length / 16);
@@ -563,9 +729,18 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       // decide, deduplica y respeta cooldown — acá solo se narra el
       // resultado si hubo ejecución real.
       const autoTick = async () => {
-        const r = await runAutoPlanStep();
+        const mode = autonomyRef.current;
+        if (!mayAutoWork(mode)) return;
+        // No auto-ejecutar mientras el usuario está en una conversación
+        // o esperando un confirm de etapa — el plan sigue ahí cuando
+        // termine de interactuar.
+        if (uiBusyRef.current || planBusyRef.current) return;
+        const r = await runAutoPlanStep(mode);
         if (r.spoke && r.text) {
-          speakProactively(r.text, r.ok === false ? 'sad' : 'thinking');
+          // 'high': la etapa ya se ejecutó en el server — ocultar el
+          // resultado sería peor que un aviso extra (la burbuja igual
+          // se esconde sola si el chat está abierto).
+          speakProactively(r.text, r.ok === false ? 'sad' : 'thinking', 'high');
         }
       };
 
@@ -597,7 +772,8 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       void hydrateAvatarMemory().then(() => {
         const mem = touchAvatarVisit();
         const greet = greetingFor(mem);
-        if (greet) {
+        // En modo silencioso ni el saludo interrumpe.
+        if (greet && autonomyRef.current !== 'quiet') {
           setTimeout(() => {
             showBubble(greet);
             playEmote('happy');
@@ -638,13 +814,28 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
         const ep = activeEmote === 'idle' ? 0 : Math.min(1, (t - emoteStart) / 0.18);
         const ewave = activeEmote === 'idle' ? 0 : Math.sin((t - emoteStart) * 9) * ep;
 
-        // Auto-emotes e idle phrases.
+        // Auto-emotes e idle phrases — el ánimo persistente modula la
+        // frecuencia y el tono (mood bajo = menos fiesta, mood alto =
+        // más emojis positivos).
         if (t > nextAutoEmote) {
-          playEmote(randomItem(NON_IDLE_EMOTES));
+          const tone = avatarMoodTone();
+          const skip = tone === 'low' ? 0.5 : tone === 'high' ? 0 : 0.15;
+          if (Math.random() >= skip) {
+            const pool =
+              tone === 'high' ? (['happy', 'excited', 'surprised'] as Emote[]) : NON_IDLE_EMOTES;
+            // Fuera de autopilot el emote se anima pero no glosa texto.
+            playEmote(randomItem(pool), {
+              mutePhrase: autonomyRef.current !== 'autopilot',
+            });
+          }
           nextAutoEmote = t + 22 + Math.random() * 20;
         }
         if (t > nextIdlePhrase) {
-          showBubble(pickIdlePhrase());
+          // Small talk del repo solo en autopilot — notify y quiet
+          // quedan mudos hasta que pase algo crítico.
+          if (autonomyRef.current === 'autopilot') {
+            showBubble(pickTimedIdlePhrase(avatarCharacter));
+          }
           nextIdlePhrase = t + 26 + Math.random() * 20;
         }
 
@@ -947,6 +1138,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       // Click = emote aleatorio + frase.
       apiRef.current?.play(randomItem(NON_IDLE_EMOTES));
       recordInteraction('avatarClicks');
+      bumpAvatarMood(0.15);
     } else {
       try {
         localStorage.setItem(posStorageKey, JSON.stringify(posRef.current));
@@ -964,17 +1156,30 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
 
   const sendChat = (override?: string) => {
     const text = (override ?? chatInput).trim();
-    if (!text || chatLoading) return;
+    if (!text || chatLoadingRef.current) return;
+    const api = chatApiRef.current;
+    if (!api) {
+      // Escena todavía inicializando: no borrar lo que escribió.
+      notifyChat('El avatar todavía está despertando, probá en un segundo.');
+      return;
+    }
     setChatInput('');
     setChatLoading(true);
+    chatLoadingRef.current = true;
     setChatReply(null);
     recordInteraction('chatMessages');
-    const pending = chatApiRef.current?.ask(text);
-    if (pending) {
-      void pending.finally(() => setChatLoading(false));
-    } else {
+    const pending = api.ask(text);
+    const done = () => {
       setChatLoading(false);
-    }
+      chatLoadingRef.current = false;
+      chatAbortRef.current = null;
+    };
+    void pending.then(done, done);
+  };
+
+  /** Stop: aborta el fetch LLM en vuelo; ask() sale por `cancelled()`. */
+  const stopChat = () => {
+    chatAbortRef.current?.abort();
   };
 
   const toggleRecording = () => {
@@ -987,9 +1192,11 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     const SpeechRecognitionCtor =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) {
+      const msg = 'Tu navegador no soporta reconocimiento de voz — usá Chrome.';
+      notifyChat(msg);
       const b = bubbleRef.current;
       if (b) {
-        b.textContent = 'Tu navegador no soporta reconocimiento de voz — usá Chrome.';
+        b.textContent = msg;
         b.classList.add('avatar3d-bubble--show');
         setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
       }
@@ -998,27 +1205,47 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
     const recognition = new SpeechRecognitionCtor();
     recognition.lang = 'es-AR';
     recognition.continuous = true;
-    recognition.interimResults = false;
+    // interimResults=true: Chrome con continuous+sin-interim muchas veces
+    // no devuelve nada hasta el final (o corta sin resultados). Con interim
+    // el texto aparece en vivo en el input y los finales se acumulan.
+    recognition.interimResults = true;
     transcriptRef.current = '';
     setTranscript('');
     recognition.onresult = (event: any) => {
-      let text = '';
+      let finals = '';
+      let interim = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          text += event.results[i][0].transcript;
-        }
+        const r = event.results[i];
+        const piece = r?.[0]?.transcript ?? '';
+        if (r.isFinal) finals += piece;
+        else interim += piece;
       }
-      if (text) {
+      if (finals.trim()) {
         transcriptRef.current = transcriptRef.current
-          ? `${transcriptRef.current} ${text.trim()}`
-          : text.trim();
-        setTranscript(transcriptRef.current);
-        setChatInput(transcriptRef.current);
+          ? `${transcriptRef.current} ${finals.trim()}`
+          : finals.trim();
       }
+      const live = `${transcriptRef.current} ${interim}`.trim();
+      setTranscript(live);
+      setChatInput(live);
     };
-    recognition.onerror = () => {
+    recognition.onerror = (e: any) => {
       setIsRecording(false);
       recognitionRef.current = null;
+      const code = e?.error as string | undefined;
+      const msg =
+        code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'No me diste permiso de micrófono — habilitalo en el navegador.'
+          : code === 'network'
+            ? 'El dictado necesita internet — probá de nuevo.'
+            : 'No te escuché bien. Probá de nuevo, más cerca del mic.';
+      notifyChat(msg);
+      const b = bubbleRef.current;
+      if (b) {
+        b.textContent = msg;
+        b.classList.add('avatar3d-bubble--show');
+        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 3000);
+      }
     };
     recognition.onend = () => {
       setIsRecording(false);
@@ -1026,8 +1253,14 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
       const text = transcriptRef.current.trim();
       transcriptRef.current = '';
       setTranscript('');
-      if (text) sendChat(text);
+      // Si hay un pedido en vuelo no se pierde lo dictado: queda en el
+      // input para enviar cuando termine (o tras stop).
+      if (text) {
+        if (chatLoadingRef.current) setChatInput(text);
+        else sendChat(text);
+      }
     };
+    recognitionRef.current?.abort?.();
     recognitionRef.current = recognition;
     setIsRecording(true);
     recordInteraction('voiceInteractions');
@@ -1225,6 +1458,19 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
               </div>
             )}
 
+            {chatNotice && (
+              <div
+                role="status"
+                style={{
+                  fontSize: 11,
+                  color: '#fbbf24',
+                  padding: '2px 4px',
+                }}
+              >
+                {chatNotice}
+              </div>
+            )}
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1234,6 +1480,9 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
               style={{ display: 'flex', gap: 6 }}
             >
               <input
+                id="avatar3d-chat-input"
+                name="avatar3d-chat"
+                autoComplete="off"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={
@@ -1246,7 +1495,6 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                       : 'Preguntale a Bye…'
                 }
                 maxLength={300}
-                disabled={chatLoading}
                 style={{
                   flex: 1,
                   minWidth: 0,
@@ -1279,26 +1527,49 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
               >
                 {isRecording ? <Square size={13} /> : <Mic size={14} />}
               </button>
-              <button
-                type="submit"
-                disabled={chatLoading || !chatInput.trim()}
-                aria-label="Enviar"
-                title="Enviar"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  border: 'none',
-                  background: '#10b981',
-                  color: '#04110B',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                <Send size={14} />
-              </button>
+              {chatLoading ? (
+                <button
+                  type="button"
+                  onClick={stopChat}
+                  aria-label="Detener respuesta"
+                  title="Detener respuesta"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 10,
+                    border: 'none',
+                    background: 'rgba(239, 68, 68, 0.85)',
+                    color: '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Square size={13} />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!chatInput.trim()}
+                  aria-label="Enviar"
+                  title="Enviar"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 10,
+                    border: 'none',
+                    background: '#10b981',
+                    color: '#04110B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Send size={14} />
+                </button>
+              )}
             </form>
 
             {/* Handle de resize (esquina inferior derecha) */}
@@ -1403,6 +1674,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
             onSkinSelect={(skin) => setSelectedSkin(skin.id)}
             onSkinChange={() => recordInteraction('skinChanges')}
           />
+          <AvatarVault />
           {/* Más: forjar + sellar avatar (features secundarias). */}
           <div style={{ position: 'relative' }}>
             <button
@@ -1434,6 +1706,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                     setMoreOpen(false);
                     const spec = forgeRandomSpec();
                     saveForgeSpec(spec);
+                    bumpAvatarMood(0.4);
                     setForgeTick((t) => t + 1);
                     const b = bubbleRef.current;
                     if (b) {
@@ -1463,6 +1736,7 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                     void (async () => {
                       const hash = await avatarSpecHash(spec);
                       const rec = await registerAvatarMint(spec, hash);
+                      bumpAvatarMood(0.5);
                       if (b) {
                         b.textContent =
                           rec.status === 'registered'
@@ -1477,9 +1751,64 @@ export function Avatar3D({ soul = 'mascot', storageKey }: Avatar3DProps = {}) {
                 >
                   <Hexagon size={11} /> Sellar avatar (mint)
                 </button>
+                {soul === 'code' && (
+                  <>
+                    <div
+                      style={{
+                        fontSize: 10,
+                        color: '#64748b',
+                        padding: '6px 8px 2px',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.5,
+                      }}
+                    >
+                      Autonomía
+                    </div>
+                    {AUTONOMY_MODES.map((m) => {
+                      const active = autonomy === m;
+                      const ModeIcon = m === 'quiet' ? BellOff : m === 'notify' ? Bell : Bot;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            setMoreOpen(false);
+                            setAutonomy(m);
+                          }}
+                          style={{
+                            ...socialItemStyle,
+                            background: active ? 'rgba(16,185,129,0.22)' : 'transparent',
+                          }}
+                        >
+                          <ModeIcon size={11} /> {AUTONOMY_META[m].label}
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
               </div>
             )}
           </div>
+          {soul === 'code' && (
+            <button
+              type="button"
+              title={
+                autonomy === 'quiet'
+                  ? 'Silencioso — tocá para volver a Autónomo (los 3 modos están en ⋯)'
+                  : 'Silenciar al espíritu — solo responde si le hablás (modos en ⋯)'
+              }
+              aria-label={
+                autonomy === 'quiet' ? 'Activar autonomía del avatar' : 'Silenciar avatar'
+              }
+              onClick={() => setAutonomy(autonomy === 'quiet' ? 'autopilot' : 'quiet')}
+            >
+              {autonomy === 'quiet' ? (
+                <BellOff size={13} strokeWidth={2.4} />
+              ) : (
+                <Bell size={13} strokeWidth={2.4} />
+              )}
+            </button>
+          )}
           {soul === 'code' && (
             <button
               type="button"

@@ -92,11 +92,12 @@ router.get('/', requireMultiTenant, async (req: Request, res: Response) => {
     }
 
     const memberIds = new Set((memberships ?? []).map((m: any) => m.org_id));
+    const roleByOrg = new Map((memberships ?? []).map((m: any) => [m.org_id, m.role]));
 
     const { data: owned, error: ownedError } = await supabaseAdmin
       .from('organizations')
-      .select('id, name, slug, owner_id, created_at')
-      .eq('owner_id', user.id);
+      .select('id, name, slug, owner_id, owner_user_id, plan_tier, created_at')
+      .or(`owner_id.eq.${user.id},owner_user_id.eq.${user.id}`);
 
     if (ownedError) {
       logger.error('GET /organizations: owned query failed', {
@@ -109,7 +110,7 @@ router.get('/', requireMultiTenant, async (req: Request, res: Response) => {
     const { data: memberOrgs, error: orgsError } = memberIds.size
       ? await supabaseAdmin
           .from('organizations')
-          .select('id, name, slug, owner_id, created_at')
+          .select('id, name, slug, owner_id, owner_user_id, plan_tier, created_at')
           .in('id', [...memberIds])
       : { data: [], error: null };
 
@@ -125,7 +126,22 @@ router.get('/', requireMultiTenant, async (req: Request, res: Response) => {
       if (o?.id) merged.set(o.id, o);
     }
 
-    res.json({ data: [...merged.values()] });
+    // Shape consumido por OrgContext (landing-next): tier/role/is_active.
+    const organizations = [...merged.values()].map((o: any) => ({
+      id: o.id,
+      name: o.name,
+      slug: o.slug,
+      owner_id: o.owner_id ?? o.owner_user_id ?? null,
+      tier: o.plan_tier ?? 'free',
+      role:
+        o.owner_id === user.id || o.owner_user_id === user.id
+          ? 'owner'
+          : (roleByOrg.get(o.id) ?? 'member'),
+      is_active: true,
+      created_at: o.created_at,
+    }));
+
+    res.json({ data: organizations, organizations });
   } catch (error) {
     logger.error('GET /organizations: Error', error, { user_id: user.id });
     res.status(500).json({ error: 'Failed to fetch organizations' });
@@ -253,6 +269,18 @@ router.get('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res:
   }
 
   return;
+});
+
+// PUT /demo — modo demo del EnterpriseOnboardingWizard (branding step).
+// DEBE registrarse ANTES de PUT /:id: si no, Express matchea id='demo' y
+// cae en el handler de update real (wiring fix auditoría 2026-11-27).
+// No persiste nada — responde `demo: true` para que el front lo etiquete.
+router.put('/demo', (_req: Request, res: Response) => {
+  res.json({
+    demo: true,
+    updated: false,
+    note: 'Demo mode: nothing was persisted. Create a real organization to save branding.',
+  });
 });
 
 /**
@@ -682,6 +710,21 @@ router.get('/demo/sso/config', (_req: Request, res: Response) => {
     issuer: 'https://byebut.example.com/sp',
     certificate: null,
     note: 'Demo configuration — replace with your real IdP metadata.',
+  });
+});
+
+// POST /demo/sso/config — el wizard demo envía la config SAML/OIDC elegida.
+// No persiste nada (modo demo) — devuelve eco + demo:true (wiring fix 2026-11-27).
+router.post('/demo/sso/config', (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    demo: true,
+    configured: false,
+    received: {
+      enabled: req.body?.enabled ?? null,
+      provider: req.body?.provider ?? null,
+    },
+    note: 'Demo mode: SSO configuration was not persisted. Configure SSO on a real organization.',
   });
 });
 

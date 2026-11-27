@@ -123,8 +123,128 @@ function getDateRangeBoundaries(
   return { start: startDate || start, end };
 }
 
+// ============================================
+// LIVE SCHEMA (verified against remote PostgREST 2026-12-01)
+// ============================================
+// public.carbon_logs columns: id, device_id (uuid -> devices_unified.id),
+// org_id, user_id, event_type, co2_grams, energy_kwh, duration_seconds,
+// app_identifier, carbon_intensity_factor, country_code, processing_mode,
+// merkle_leaf, metadata jsonb, created_at, dedup_key.
+// Activity type and member live inside metadata:
+//   metadata->>'activity_type', metadata->>'member_id', metadata->>'device_ref'.
+// NOTE: the `carbon_stats` aggregate table has no account/member/device
+// dimensions (id, total_co2_saved_kg, total_duration_seconds,
+// activity_breakdown, created_at) and nothing writes to it — all stats are
+// computed on the fly from carbon_logs.
+
+interface CarbonLogRow {
+  id: string;
+  device_id: string | null;
+  user_id: string | null;
+  co2_grams: number | null;
+  duration_seconds: number | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOGS_SELECT = 'id, device_id, user_id, co2_grams, duration_seconds, metadata, created_at';
+const LOGS_LIMIT = 10000;
+
+function metaString(row: CarbonLogRow, key: string): string | null {
+  const v = row.metadata?.[key];
+  return typeof v === 'string' && v.length > 0 ? v : null;
+}
+
+function logCo2Kg(row: CarbonLogRow): number {
+  return (row.co2_grams ?? 0) / 1000;
+}
+
+/** Device UUIDs that belong to an account (devices_unified.account_id). */
+async function getAccountDeviceIds(accountId: string): Promise<string[]> {
+  const { data, error } = await supabaseAdmin
+    .from('devices_unified')
+    .select('id')
+    .eq('account_id', accountId);
+
+  if (error) {
+    logger.error('Failed to fetch account devices:', error);
+    return [];
+  }
+  return (data || []).map((d: { id: string }) => d.id);
+}
+
 /**
- * Build activity breakdown from carbon logs
+ * Resolve the API-facing device_id (devices_unified.device_id text or the
+ * uuid PK) to the devices_unified.id uuid stored in carbon_logs.device_id.
+ */
+async function resolveDeviceUuid(deviceId: string): Promise<string | null> {
+  if (UUID_RE.test(deviceId)) return deviceId;
+  const { data, error } = await supabaseAdmin
+    .from('devices_unified')
+    .select('id')
+    .eq('device_id', deviceId)
+    .maybeSingle();
+  if (error) {
+    logger.error('Failed to resolve device_id:', error);
+    return null;
+  }
+  return data?.id ?? null;
+}
+
+interface FetchLogsParams {
+  deviceIds?: string[];
+  userIds?: string[];
+  memberId?: string;
+  deviceUuid?: string;
+  start?: Date;
+  end?: Date;
+}
+
+/**
+ * Fetch carbon_logs rows scoped to a set of devices and/or user ids.
+ * memberId filters on metadata->>'member_id' (stored inside jsonb).
+ */
+async function fetchCarbonLogs(params: FetchLogsParams): Promise<CarbonLogRow[]> {
+  const { deviceIds, userIds, memberId, deviceUuid, start, end } = params;
+
+  let query = supabaseAdmin.from('carbon_logs').select(LOGS_SELECT);
+
+  const orParts: string[] = [];
+  if (deviceIds && deviceIds.length > 0) {
+    orParts.push(`device_id.in.(${deviceIds.join(',')})`);
+  }
+  if (userIds && userIds.length > 0) {
+    orParts.push(`user_id.in.(${userIds.join(',')})`);
+  }
+  if (orParts.length > 0) {
+    query = query.or(orParts.join(','));
+  }
+  if (deviceUuid) {
+    query = query.eq('device_id', deviceUuid);
+  }
+  if (memberId) {
+    query = query.eq('metadata->>member_id', memberId);
+  }
+  if (start) {
+    query = query.gte('created_at', start.toISOString());
+  }
+  if (end) {
+    query = query.lte('created_at', end.toISOString());
+  }
+
+  const { data, error } = await query.limit(LOGS_LIMIT);
+
+  if (error) {
+    logger.error('Failed to fetch carbon_logs:', error);
+    return [];
+  }
+  return (data || []) as CarbonLogRow[];
+}
+
+/**
+ * Build activity breakdown from carbon logs.
+ * activity_type lives in metadata->>'activity_type'; CO₂ in co2_grams.
  */
 async function buildActivityBreakdown(
   accountId: string,
@@ -133,46 +253,30 @@ async function buildActivityBreakdown(
   startDate?: Date,
   endDate?: Date
 ): Promise<Record<string, number>> {
-  let query = supabaseAdmin
-    .from('carbon_logs')
-    .select('activity_type, co2_saved_kg')
-    .eq('account_id', accountId);
+  const deviceIds = await getAccountDeviceIds(accountId);
+  const deviceUuid = deviceId ? await resolveDeviceUuid(deviceId) : undefined;
 
-  if (memberId) {
-    query = query.eq('member_id', memberId);
-  }
-
-  if (deviceId) {
-    query = query.eq('device_id', deviceId);
-  }
-
-  if (startDate) {
-    query = query.gte('logged_at', startDate.toISOString());
-  }
-
-  if (endDate) {
-    query = query.lte('logged_at', endDate.toISOString());
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    logger.error('Failed to build activity breakdown:', error);
-    return {};
-  }
+  const rows = await fetchCarbonLogs({
+    deviceIds,
+    memberId,
+    deviceUuid: deviceUuid ?? undefined,
+    start: startDate,
+    end: endDate,
+  });
 
   const breakdown: Record<string, number> = {};
-
-  (data || []).forEach((log) => {
-    const activityType = log.activity_type || 'unknown';
-    breakdown[activityType] = (breakdown[activityType] || 0) + log.co2_saved_kg;
+  rows.forEach((log) => {
+    const activityType = metaString(log, 'activity_type') || 'unknown';
+    breakdown[activityType] = (breakdown[activityType] || 0) + logCo2Kg(log);
   });
 
   return breakdown;
 }
 
 /**
- * Build device breakdown from carbon logs
+ * Build device breakdown from carbon logs.
+ * carbon_logs.device_id is the devices_unified.id uuid; labels come from
+ * devices_unified.device_name / device_id / device_type.
  */
 async function buildDeviceBreakdown(
   accountId: string,
@@ -180,50 +284,41 @@ async function buildDeviceBreakdown(
   startDate?: Date,
   endDate?: Date
 ): Promise<Array<{ device_id: string; device_name: string; co2_saved_kg: number }>> {
-  let query = supabaseAdmin
-    .from('carbon_logs')
-    .select('device_id, co2_saved_kg, devices_unified(device_id, device_name)')
-    .eq('account_id', accountId);
+  const deviceIds = await getAccountDeviceIds(accountId);
 
-  if (memberId) {
-    query = query.eq('member_id', memberId);
-  }
-
-  if (startDate) {
-    query = query.gte('logged_at', startDate.toISOString());
-  }
-
-  if (endDate) {
-    query = query.lte('logged_at', endDate.toISOString());
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    logger.error('Failed to build device breakdown:', error);
-    return [];
-  }
-
-  const breakdown: Record<string, { device_name: string; co2_saved_kg: number }> = {};
-
-  (data || []).forEach((log) => {
-    const deviceId = log.device_id;
-    const deviceName = (log.devices_unified as any)?.device_name || deviceId;
-
-    if (!breakdown[deviceId]) {
-      breakdown[deviceId] = {
-        device_name: deviceName,
-        co2_saved_kg: 0,
-      };
-    }
-
-    breakdown[deviceId].co2_saved_kg += log.co2_saved_kg;
+  const rows = await fetchCarbonLogs({
+    deviceIds,
+    memberId,
+    start: startDate,
+    end: endDate,
   });
 
-  return Object.entries(breakdown).map(([deviceId, data]) => ({
-    device_id: deviceId,
-    device_name: data.device_name,
-    co2_saved_kg: data.co2_saved_kg,
+  const byDevice = new Map<string, number>();
+  rows.forEach((log) => {
+    if (!log.device_id) return;
+    byDevice.set(log.device_id, (byDevice.get(log.device_id) || 0) + logCo2Kg(log));
+  });
+
+  if (byDevice.size === 0) return [];
+
+  const { data: devices, error } = await supabaseAdmin
+    .from('devices_unified')
+    .select('id, device_id, device_name, device_type')
+    .in('id', Array.from(byDevice.keys()));
+
+  if (error) {
+    logger.error('Failed to resolve device labels:', error);
+  }
+
+  const labelById = new Map<string, string>();
+  (devices || []).forEach((d: any) => {
+    labelById.set(d.id, d.device_name || d.device_id || d.device_type || d.id);
+  });
+
+  return Array.from(byDevice.entries()).map(([deviceUuid, co2Kg]) => ({
+    device_id: deviceUuid,
+    device_name: labelById.get(deviceUuid) || deviceUuid,
+    co2_saved_kg: Math.round(co2Kg * 1000000) / 1000000,
   }));
 }
 
@@ -324,47 +419,31 @@ router.get('/stats', async (req: AuthenticatedRequest, res: Response) => {
       end_date ? new Date(end_date) : undefined
     );
 
-    // 4. Query carbon_stats table for aggregated data
-    let query = supabaseAdmin
-      .from('carbon_stats')
-      .select('total_co2_saved_kg, total_duration_seconds, activity_breakdown')
-      .eq('account_id', account_id)
-      .eq('period_type', period)
-      .gte('period_start', start.toISOString())
-      .lte('period_start', end.toISOString());
+    // 4. Fetch carbon_logs rows for the account scope and aggregate in JS.
+    //    Live schema has no pre-aggregated carbon_stats rows — totals are
+    //    computed from carbon_logs (co2_grams -> kg, metadata->>activity_type).
+    const deviceIds = await getAccountDeviceIds(account_id);
+    const deviceUuid = device_id ? await resolveDeviceUuid(device_id) : undefined;
 
-    if (member_id) {
-      query = query.eq('member_id', member_id);
-    }
+    const rows = await fetchCarbonLogs({
+      deviceIds,
+      memberId: member_id,
+      deviceUuid: deviceUuid ?? undefined,
+      start,
+      end,
+    });
 
-    if (device_id) {
-      query = query.eq('device_id', device_id);
-    }
-
-    const { data: stats, error: statsError } = await query;
-
-    if (statsError) {
-      logger.error('Failed to query carbon stats:', statsError);
-      return res.status(500).json({
-        error: 'Internal Server Error',
-        message: 'Failed to retrieve carbon statistics',
-      });
-    }
-
-    // 5. Aggregate multiple stat records if any
-    const totalCo2Kg = (stats || []).reduce((sum, stat) => sum + stat.total_co2_saved_kg, 0);
-    const totalDurationSeconds = (stats || []).reduce(
-      (sum, stat) => sum + stat.total_duration_seconds,
-      0
-    );
+    const totalCo2Kg = rows.reduce((sum, row) => sum + logCo2Kg(row), 0);
+    const totalDurationSeconds = rows.reduce((sum, row) => sum + (row.duration_seconds ?? 0), 0);
 
     const aggregatedActivityBreakdown: Record<string, number> = {};
-    (stats || []).forEach((stat) => {
-      const breakdown = stat.activity_breakdown || {};
-      Object.entries(breakdown).forEach(([activity, value]) => {
-        aggregatedActivityBreakdown[activity] =
-          (aggregatedActivityBreakdown[activity] || 0) + (value as number);
-      });
+    const dailyMap = new Map<string, number>();
+    rows.forEach((row) => {
+      const activity = metaString(row, 'activity_type') || 'unknown';
+      const kg = logCo2Kg(row);
+      aggregatedActivityBreakdown[activity] = (aggregatedActivityBreakdown[activity] || 0) + kg;
+      const day = row.created_at.slice(0, 10);
+      dailyMap.set(day, (dailyMap.get(day) || 0) + kg);
     });
 
     // 6. Calculate efficiency score
@@ -559,70 +638,70 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
     // 4. Get period start date
     const periodStart = getPeriodStartDate(period);
 
-    // 5. Query carbon_stats for rankings
-    let query = supabaseAdmin
-      .from('carbon_stats')
-      .select(
-        `
-        member_id,
-        total_co2_saved_kg,
-        account_members(
-          id,
-          display_name,
-          avatar_url,
-          account_members.user_id
-        )
-        `
-      )
-      .gte('period_start', periodStart.toISOString())
-      .is('device_id', null); // Aggregate by member, not device-specific
+    // 5. Fetch carbon_logs rows for the requested scope.
+    //    family: devices of the account (+ rows keyed directly by user_id).
+    //    global: all rows since period start (bounded by LOGS_LIMIT).
+    let deviceIds: string[] | undefined;
+    let userIds: string[] | undefined;
 
-    // Apply scope filter
     if (scope === 'family') {
-      query = query.eq('account_id', account_id);
-    } else {
-      // Global scope: get user's accessible accounts
-      // Query only accounts where user is active member
-      const { data: userAccounts, error: accountsError } = await supabaseAdmin
-        .from('account_members')
-        .select('account_id')
-        .eq('user_id', userId)
-        .eq('status', 'active');
-
-      if (accountsError) {
-        logger.error('Failed to fetch user accounts:', accountsError);
-        return res.status(500).json({
-          error: 'Internal Server Error',
-          message: 'Failed to retrieve user accounts',
-        });
-      }
-
-      const accessibleAccountIds = (userAccounts || []).map((am) => am.account_id);
-      if (accessibleAccountIds.length === 0) {
-        // User has no accounts, return empty leaderboard
-        const emptyResponse: LeaderboardResponse = {
-          rankings: [],
-          user_rank: null,
-          user_co2_saved_kg: 0,
-        };
-        await cacheSet(cacheKey, emptyResponse, 300).catch(() => {});
-        return res.status(200).json(emptyResponse);
-      }
-
-      query = query.in('account_id', accessibleAccountIds);
+      deviceIds = await getAccountDeviceIds(account_id);
+      // carbon_logs.user_id may hold the account owner id or a member user id;
+      // include both conventions so rows without a device link still count.
+      const { data: accountRow } = await supabaseAdmin
+        .from('accounts')
+        .select('owner_id')
+        .eq('id', account_id)
+        .maybeSingle();
+      userIds = Array.from(new Set([account_id, accountRow?.owner_id].filter(Boolean) as string[]));
     }
 
-    const { data: stats, error: statsError } = await query;
-
-    if (statsError) {
-      logger.error('Failed to query carbon stats for leaderboard:', statsError);
-      return res.status(500).json({
-        error: 'Internal Server Error',
-        message: 'Failed to retrieve leaderboard rankings',
+    const deviceMemberById = new Map<string, string>();
+    if (deviceIds && deviceIds.length > 0) {
+      const { data: devRows, error: devErr } = await supabaseAdmin
+        .from('devices_unified')
+        .select('id, assigned_member_id')
+        .in('id', deviceIds);
+      if (devErr) {
+        logger.error('Failed to fetch device member mapping:', devErr);
+      }
+      (devRows || []).forEach((d: any) => {
+        if (d.assigned_member_id) deviceMemberById.set(d.id, d.assigned_member_id);
       });
     }
 
-    // 6. Aggregate by member_id (sum CO₂ across all periods and devices)
+    const rows = await fetchCarbonLogs({
+      deviceIds,
+      userIds,
+      start: periodStart,
+    });
+
+    // Collect member ids present in the data for name resolution.
+    const memberKeys = new Set<string>();
+    rows.forEach((row) => {
+      const memberId =
+        metaString(row, 'member_id') ??
+        (row.device_id ? deviceMemberById.get(row.device_id) : null);
+      if (memberId) memberKeys.add(memberId);
+    });
+
+    // 5. Aggregate carbon_logs by member.
+    //    member identity: metadata->>'member_id' first, then the device's
+    //    assigned_member_id (devices_unified), then the row's user_id.
+    const { data: memberRows, error: membersError } = await supabaseAdmin
+      .from('account_members')
+      .select('id, display_name, avatar_url')
+      .in('id', Array.from(memberKeys));
+
+    if (membersError) {
+      logger.error('Failed to resolve member info:', membersError);
+    }
+
+    const memberInfoById = new Map<string, { display_name?: string; avatar_url?: string }>();
+    (memberRows || []).forEach((m: any) => {
+      memberInfoById.set(m.id, { display_name: m.display_name, avatar_url: m.avatar_url });
+    });
+
     const memberAggregates: Record<
       string,
       {
@@ -632,20 +711,23 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
       }
     > = {};
 
-    (stats || []).forEach((stat: any) => {
-      const memberId = stat.member_id;
-      if (!memberId) return; // Skip records without member_id
+    rows.forEach((row) => {
+      const memberId =
+        metaString(row, 'member_id') ??
+        (row.device_id ? deviceMemberById.get(row.device_id) : null) ??
+        null;
+      if (!memberId) return; // Skip records without member attribution
 
       if (!memberAggregates[memberId]) {
-        const memberInfo = stat.account_members as any;
+        const info = memberInfoById.get(memberId);
         memberAggregates[memberId] = {
           total_co2_kg: 0,
-          member_name: memberInfo?.display_name || `Member ${memberId.substring(0, 8)}`,
-          avatar_url: memberInfo?.avatar_url,
+          member_name: info?.display_name || `Member ${memberId.substring(0, 8)}`,
+          avatar_url: info?.avatar_url,
         };
       }
 
-      memberAggregates[memberId].total_co2_kg += stat.total_co2_saved_kg || 0;
+      memberAggregates[memberId].total_co2_kg += logCo2Kg(row);
     });
 
     // 7. Convert to sorted rankings
@@ -743,10 +825,11 @@ router.post('/log', async (req: AuthenticatedRequest, res: Response) => {
   try {
     logger.debug('Carbon log endpoint called');
 
-    // Placeholder: Returns 501 Not Implemented
+    // Canonical implementation lives in server/routes/carbon-log.ts,
+    // mounted at POST /api/carbon/log (device-JWT authenticated).
     return res.status(501).json({
       error: 'Not Implemented',
-      message: 'Carbon log endpoint not yet implemented (Task 3.2)',
+      message: 'Use POST /api/carbon/log instead (device-authenticated carbon logging)',
     });
   } catch (error) {
     logger.error('Carbon log endpoint error:', error);

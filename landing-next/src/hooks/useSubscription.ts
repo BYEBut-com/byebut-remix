@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase-client';
+import { supabase } from '@/lib/supabase';
 
 export interface SubscriptionStatus {
   hasActiveSubscription: boolean;
@@ -63,6 +63,7 @@ export function useSubscription() {
 
     async function fetchSubscription() {
       try {
+        if (!supabase) return;
         // Source 1: user_metadata.subscription (fastest path, no network round-trip)
         const {
           data: { user },

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/contexts/auth-store';
 import {
   Search,
   CornerDownLeft,
@@ -40,6 +41,16 @@ interface HubEntry {
   accent: string;
   keywords: string;
   group: HubGroupId;
+  /** Entradas que apuntan a /admin/internal — solo visibles para admins internos. */
+  internal?: boolean;
+}
+
+// Mismo criterio que /dashboard/system (antes) — rol admin/super_admin en
+// app_metadata. Las herramientas internas nunca se muestran a usuarios finales.
+function isInternalAdmin(user: unknown): boolean {
+  const u = user as { app_metadata?: { role?: string } } | null;
+  const role = u?.app_metadata?.role;
+  return role === 'admin' || role === 'super_admin';
 }
 
 const GROUPS: { id: string; label: string; match: (e: HubEntry) => boolean }[] = [
@@ -52,13 +63,14 @@ const GROUPS: { id: string; label: string; match: (e: HubEntry) => boolean }[] =
 const ENTRIES: HubEntry[] = [
   // ── Principal: uso diario ────────────────────────────────────────────────
   {
-    href: '/dashboard/devices',
+    href: '/admin/internal/devices',
     label: 'Dispositivos',
     description: 'Flota, reglas y Smart TVs',
     icon: MonitorSmartphone,
     accent: 'text-emerald-400',
     keywords: 'devices dispositivos tv reglas',
     group: 'principal',
+    internal: true,
   },
   {
     href: '/dashboard/carbon',
@@ -126,13 +138,14 @@ const ENTRIES: HubEntry[] = [
   },
   // ── Gestión: operación y cuenta ──────────────────────────────────────────
   {
-    href: '/dashboard/predictions',
+    href: '/admin/internal/predictions',
     label: 'Predicciones',
     description: 'Pronósticos por dominio',
     icon: TrendingUp,
     accent: 'text-sky-400',
     keywords: 'predicciones forecast ai',
     group: 'gestion',
+    internal: true,
   },
   {
     href: '/dashboard/tv-fleet',
@@ -144,13 +157,14 @@ const ENTRIES: HubEntry[] = [
     group: 'gestion',
   },
   {
-    href: '/dashboard/monitoring',
+    href: '/admin/internal/monitoring',
     label: 'Monitoreo',
     description: 'Analytics y reportes',
     icon: Eye,
     accent: 'text-cyan-300',
     keywords: 'monitoring analytics métricas',
     group: 'gestion',
+    internal: true,
   },
   {
     href: '/dashboard/billing',
@@ -162,22 +176,24 @@ const ENTRIES: HubEntry[] = [
     group: 'gestion',
   },
   {
-    href: '/dashboard/kyc',
+    href: '/admin/internal/kyc',
     label: 'KYC',
     description: 'Verificación de identidad',
     icon: BadgeCheck,
     accent: 'text-teal-300',
     keywords: 'kyc identidad verificación',
     group: 'gestion',
+    internal: true,
   },
   {
-    href: '/dashboard/marketing',
+    href: '/admin/internal/marketing',
     label: 'Marketing',
     description: 'Campañas y audiencia',
     icon: Megaphone,
     accent: 'text-pink-400',
     keywords: 'marketing campañas',
     group: 'gestion',
+    internal: true,
   },
   {
     href: '/dashboard/referrals',
@@ -198,22 +214,24 @@ const ENTRIES: HubEntry[] = [
     group: 'gestion',
   },
   {
-    href: '/dashboard/system',
+    href: '/admin/internal/system',
     label: 'Sistema',
     description: 'Salud de la plataforma',
     icon: Cpu,
     accent: 'text-slate-300',
     keywords: 'sistema health status',
     group: 'gestion',
+    internal: true,
   },
   {
-    href: '/dashboard/settings',
+    href: '/admin/internal/settings',
     label: 'Configuración',
     description: 'Preferencias de cuenta',
     icon: Settings,
     accent: 'text-slate-400',
     keywords: 'settings ajustes cuenta',
     group: 'gestion',
+    internal: true,
   },
 ];
 
@@ -223,6 +241,13 @@ export function CommandHub() {
   const [active, setActive] = useState('todo');
   const [query, setQuery] = useState('');
   const router = useRouter();
+  const { user } = useAuthStore();
+  const admin = isInternalAdmin(user);
+  // Las herramientas internas (/admin/internal/*) solo las ve un admin.
+  const visibleEntries = useMemo(
+    () => (admin ? ALL_ENTRIES : ALL_ENTRIES.filter((e) => !e.internal)),
+    [admin]
+  );
 
   // Paleta Ctrl+K
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -232,14 +257,14 @@ export function CommandHub() {
 
   const paletteResults = useMemo(() => {
     const q = paletteQuery.trim().toLowerCase();
-    if (!q) return ALL_ENTRIES;
-    return ALL_ENTRIES.filter(
+    if (!q) return visibleEntries;
+    return visibleEntries.filter(
       (e) =>
         e.label.toLowerCase().includes(q) ||
         e.description.toLowerCase().includes(q) ||
         e.keywords.includes(q)
     );
-  }, [paletteQuery]);
+  }, [paletteQuery, visibleEntries]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -271,13 +296,13 @@ export function CommandHub() {
   const group = GROUPS.find((g) => g.id === active) ?? GROUPS[0];
   const q = query.trim().toLowerCase();
   const entries = q
-    ? ALL_ENTRIES.filter(
+    ? visibleEntries.filter(
         (e) =>
           e.label.toLowerCase().includes(q) ||
           e.description.toLowerCase().includes(q) ||
           e.keywords.includes(q)
       )
-    : ENTRIES.filter(group.match);
+    : visibleEntries.filter(group.match);
 
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-[#0D1117]/60 overflow-hidden">
@@ -296,7 +321,7 @@ export function CommandHub() {
             >
               {g.label}
               <span className="ml-1.5 text-[10px] text-slate-500">
-                {ENTRIES.filter(g.match).length}
+                {visibleEntries.filter(g.match).length}
               </span>
             </button>
           ))}

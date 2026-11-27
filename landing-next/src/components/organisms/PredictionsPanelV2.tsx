@@ -2,23 +2,28 @@
 
 import React, { useState } from 'react';
 import { Card } from '@/components/atoms/Card';
-import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { PanelHeader } from '@/components/molecules/PanelHeader';
-import { PredictionCard } from '@/components/molecules/PredictionCard';
+import { PredictionCard, type PredictionEngineHealth } from '@/components/molecules/PredictionCard';
 import { usePredictions } from '@/hooks/usePredictions';
-import { RotateCw, AlertCircle } from 'lucide-react';
+import { RotateCw, AlertCircle, ServerOff } from 'lucide-react';
 
 /**
- * Panel de Predicciones (Versión 2 - Mejorada)
+ * Panel de Predicciones — health REAL de los 6 engines del sidecar :8087.
  *
- * Muestra los 7 motores de predicción del Rust Sidecar en tarjetas visuales
- * con estado, progreso, botón "Run Now" y conexión real-time opcional vía WS.
+ * GET /api/v1/predictions/engines devuelve {id, engine_id, name,
+ * status: online|offline|unknown, latency_ms} por engine (probe HTTP
+ * real). El hook usePredictions tipa un shape viejo (idle/running/success)
+ * que ya no existe — acá se castea al contrato real sin tocar el hook.
  */
 export const PredictionsPanelV2: React.FC = () => {
   const { engines, isLoading, isError, error, runEngine, isRunningEngine, refetch } =
     usePredictions();
   const [runningEngineId, setRunningEngineId] = useState<string | null>(null);
+
+  // Cast honesto: el hook declara el shape viejo; el payload real es
+  // PredictionEngineHealth (ver PredictionCard).
+  const engineHealth = (engines ?? []) as unknown as PredictionEngineHealth[];
 
   const handleRunEngine = (engineId: string) => {
     setRunningEngineId(engineId);
@@ -69,16 +74,18 @@ export const PredictionsPanelV2: React.FC = () => {
     );
   }
 
-  const runningCount = engines.filter((e) => e.status === 'running').length;
-  const successCount = engines.filter((e) => e.status === 'success').length;
-  const errorCount = engines.filter((e) => e.status === 'error').length;
+  const onlineCount = engineHealth.filter((e) => e.status === 'online').length;
+  const offlineCount = engineHealth.filter((e) => e.status === 'offline').length;
+  const unknownCount = engineHealth.filter((e) => e.status === 'unknown').length;
+  // Si TODOS dan offline, probablemente el sidecar entero (:8087) está caído.
+  const sidecarProbablyDown = engineHealth.length > 0 && offlineCount === engineHealth.length;
 
   return (
     <Card className="space-y-lg">
       <PanelHeader
         title="Motores de Predicción"
-        subtitle={`${engines.length} motores detectados`}
-        status={runningCount > 0 ? 'running' : successCount === engines.length ? 'success' : 'idle'}
+        subtitle={`${engineHealth.length} engines · health real contra :8087`}
+        status={onlineCount > 0 ? 'success' : sidecarProbablyDown ? 'error' : 'idle'}
         actions={
           <Button
             variant="secondary"
@@ -95,26 +102,36 @@ export const PredictionsPanelV2: React.FC = () => {
       {/* Stats Row */}
       <div className="grid grid-cols-4 gap-md p-md bg-surface border-b border-border-light">
         <div className="text-center">
-          <p className="text-2xl font-bold text-primary">{engines.length}</p>
+          <p className="text-2xl font-bold text-primary">{engineHealth.length}</p>
           <p className="text-xs text-text-secondary mt-xs">Total</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-info">{runningCount}</p>
-          <p className="text-xs text-text-secondary mt-xs">En ejecución</p>
+          <p className="text-2xl font-bold text-success">{onlineCount}</p>
+          <p className="text-xs text-text-secondary mt-xs">En línea</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-success">{successCount}</p>
-          <p className="text-xs text-text-secondary mt-xs">Completados</p>
+          <p className="text-2xl font-bold text-danger">{offlineCount}</p>
+          <p className="text-xs text-text-secondary mt-xs">Caídos</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-danger">{errorCount}</p>
-          <p className="text-xs text-text-secondary mt-xs">Errores</p>
+          <p className="text-2xl font-bold text-text-secondary">{unknownCount}</p>
+          <p className="text-xs text-text-secondary mt-xs">Sin health</p>
         </div>
       </div>
 
+      {sidecarProbablyDown && (
+        <div className="mx-md flex items-center gap-md p-md bg-danger/10 border border-danger/30 rounded">
+          <ServerOff className="w-5 h-5 text-danger flex-shrink-0" />
+          <p className="text-xs text-danger">
+            Los 6 engines reportan offline — el prediction sidecar (:8087) probablemente está caído
+            o dormido, no son fallas individuales.
+          </p>
+        </div>
+      )}
+
       {/* Engine Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md p-md">
-        {engines.map((engine) => (
+        {engineHealth.map((engine) => (
           <PredictionCard
             key={engine.engine_id}
             engine={engine}
@@ -125,9 +142,9 @@ export const PredictionsPanelV2: React.FC = () => {
       </div>
 
       {/* Empty State */}
-      {engines.length === 0 && (
+      {engineHealth.length === 0 && (
         <div className="p-lg text-center">
-          <p className="text-sm text-text-secondary">No hay motores disponibles</p>
+          <p className="text-sm text-text-secondary">No hay engines disponibles</p>
         </div>
       )}
     </Card>

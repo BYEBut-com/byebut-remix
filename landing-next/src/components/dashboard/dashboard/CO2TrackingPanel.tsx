@@ -48,6 +48,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
   const [co2Data, setCO2Data] = useState<CO2Data[]>([]);
   const [totalCO2Avoided, setTotalCO2Avoided] = useState(0);
   const [monthlyTrend, setMonthlyTrend] = useState(0);
+  const [transactionCount, setTransactionCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('30d');
   const [activeTab, setActiveTab] = useState<'overview' | 'trends' | 'comparisons'>('overview');
@@ -68,19 +69,34 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
       }
 
       const data = await response.json();
+      // Shape real de GET /api/v1/carbon/report:
+      // { report: { period_stats, total_stats, daily[], monthly_trend_pct } }
+      const report = data?.report ?? data;
+      const periodStats = report?.period_stats ?? {};
+      const totalStats = report?.total_stats ?? {};
 
-      // Process the data for visualization
-      const processedData: CO2Data[] = data.historicalData || [];
+      const processedData: CO2Data[] = Array.isArray(report?.daily)
+        ? report.daily.map((d: any) => ({
+            date: d.date,
+            co2_avoided_kg: Number(d.co2_avoided_kg) || 0,
+            screen_time_hours: Number(d.screen_time_hours) || 0,
+          }))
+        : [];
 
+      setTransactionCount(Number(periodStats.transaction_count) || 0);
       if (processedData.length === 0) {
-        // Show empty state instead of mock data
+        // Sin serie diaria pero puede haber totales reales del período.
+        const totalKg =
+          Number(periodStats.co2_avoided_kg) || Number(totalStats.total_co2_avoided_kg) || 0;
         setCO2Data([]);
-        setTotalCO2Avoided(0);
-        setMonthlyTrend(0);
+        setTotalCO2Avoided(totalKg);
+        setMonthlyTrend(Number(report?.monthly_trend_pct) || 0);
       } else {
         setCO2Data(processedData);
-        setTotalCO2Avoided(data.totalCO2Avoided || 0);
-        setMonthlyTrend(data.monthlyTrend || 0);
+        setTotalCO2Avoided(
+          Number(periodStats.co2_avoided_kg) || Number(totalStats.total_co2_avoided_kg) || 0
+        );
+        setMonthlyTrend(Number(report?.monthly_trend_pct) || 0);
       }
     } catch (error) {
       console.error('Error fetching CO₂ data:', error);
@@ -114,7 +130,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
     );
   }
 
-  if (co2Data.length === 0) {
+  if (co2Data.length === 0 && totalCO2Avoided === 0) {
     return (
       <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
         <div className="text-center py-8">
@@ -174,12 +190,10 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Zap className="w-4 h-4" />
-              <span className="text-xs text-white/80">Tiempo Pantalla Reducido</span>
+              <span className="text-xs text-white/80">Transacciones de carbono</span>
             </div>
-            <p className="text-3xl font-bold">
-              {co2Data.reduce((sum, d) => sum + d.screen_time_hours, 0).toFixed(1)}h
-            </p>
-            <p className="text-sm text-white/70 mt-1">Promedio diario</p>
+            <p className="text-3xl font-bold">{transactionCount}</p>
+            <p className="text-sm text-white/70 mt-1">en el período seleccionado</p>
           </div>
         </div>
       </div>

@@ -83,7 +83,7 @@
       "name": "Configurar Dispositivos",
       "short_name": "Dispositivos",
       "description": "Gestionar dispositivos conectados",
-      "url": "/dashboard/devices",
+      "url": "/enroll",
       "icons": [
         {
           "src": "/icons/icon-192x192.png",

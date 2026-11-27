@@ -1853,7 +1853,11 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           setWorkingState('executing');
           setShowLiveConsole(true);
           try {
-            const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', {
+            // Alineado con /admin/internal/subagent-executor: el executor
+            // real responde 501 honesto (motor archivado en _attic del
+            // sidecar); el alias /api/v1/subagents/executor/* proxaba a
+            // /autonomous/execute y no era el endpoint correcto.
+            const res = await fetch('/api/v1/autonomous-rust/executor/run-all-roadmaps', {
               method: 'POST',
             });
             const data: unknown = await res.json();

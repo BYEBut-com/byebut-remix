@@ -67,8 +67,6 @@ export { RippleButton } from './RippleButton';
 
 // Animation Components
 export { ScrollAnimatedSection, StaggeredList } from './ScrollAnimatedSection';
-export { ScrollReveal } from './ScrollReveal';
-export { FloatingParticles } from './FloatingParticles';
 
 // Error/State Illustrations
 export { ErrorIllustration } from '../errors/ErrorIllustration';

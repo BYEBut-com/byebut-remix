@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { authorizeIDEAccess } from '@/lib/ide-access';
 
 const RUST_SIDECAR_URL =
   process.env.RUST_SIDECAR_URL ||
@@ -8,6 +10,14 @@ const BACKEND_URL =
   process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
 export async function GET(req: NextRequest) {
+  const access = await authorizeIDEAccess(
+    req.headers,
+    (await cookies()).get('byebut_session')?.value
+  );
+  if (!access.allowed) {
+    return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+  }
+
   const { searchParams } = new URL(req.url);
   const action = searchParams.get('action') || 'status';
 
@@ -39,6 +49,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await authorizeIDEAccess(
+      req.headers,
+      (await cookies()).get('byebut_session')?.value
+    );
+    if (!access.allowed) {
+      return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+    }
+
     const body = await req.json();
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action') || 'fork';

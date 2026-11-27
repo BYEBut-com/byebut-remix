@@ -7,6 +7,7 @@ import TierSelector from './TierSelector';
 import DocumentUpload from './DocumentUpload';
 import SelfieCapture from './SelfieCapture';
 import SOWSOFUpload from './SOWSOFUpload';
+import { authenticatedFetch } from '@/lib/api';
 
 export type KYCStatus = 'pending' | 'approved' | 'rejected' | 'in_review';
 export type KYCTier = 1 | 2 | 3 | 4;
@@ -88,18 +89,12 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      // Submit to backend
-      const apiUrl =
-        process.env.NODE_ENV === 'production'
-          ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/kyc/tier${selectedTier}-submit`
-          : 'http://localhost:3002/api/v1/kyc/tier' + selectedTier + '-submit';
-
-      const response = await fetch(apiUrl, {
+      // Submit to backend — same-origin via rewrite, con Bearer si aplica.
+      const response = await authenticatedFetch(`/api/v1/kyc/tier${selectedTier}-submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        credentials: 'include',
         body: JSON.stringify(kycData),
       });
 

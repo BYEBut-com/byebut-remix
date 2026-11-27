@@ -3,13 +3,20 @@
  *
  * Learns from user coding patterns, preferences, and style
  * to provide personalized suggestions and auto-formatting.
+ *
+ * Persistencia: perfil en localStorage (solo este browser) + cada
+ * análisis nuevo sincroniza la firma del estilo best-effort a la
+ * battery canónica vía learningBatterySync.ts (POST
+ * /api/v1/system/battery/record → :8087). dedupKey = firma del estilo,
+ * así re-analizar el mismo estilo no genera registros duplicados.
  */
 
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { buildApiUrl } from '@/lib/api';
+import { authenticatedFetch, hasAuthSession } from '@/lib/api';
+import { syncLearningEventToBattery } from './learningBatterySync';
 
 export interface CodeStylePattern {
   id: string;
@@ -87,9 +94,12 @@ export function useUserStyleLearning(
       if (!isFeatureEnabled('USER_STYLE_LEARNING')) {
         return null;
       }
+      if (!(await hasAuthSession())) {
+        return null;
+      }
 
       try {
-        const response = await fetch(buildApiUrl('/api/v1/subagents/execute'), {
+        const response = await authenticatedFetch('/api/v1/subagents/execute', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -252,6 +262,31 @@ export function useUserStyleLearning(
 
       // Fallback to local detection if remote unavailable
       const newProfile = remoteProfile ?? detectStyleLocallyRef.current(samples);
+
+      // Sync best-effort a la battery canónica: solo la firma del estilo
+      // (naming/semicolon/quote/function), NO las muestras de código —
+      // el battery entry no debe arrastrar código del usuario.
+      const styleSignature = [
+        newProfile.namingConvention,
+        newProfile.semicolonUsage,
+        newProfile.quoteStyle,
+        newProfile.functionStyle,
+      ].join('|');
+      void syncLearningEventToBattery({
+        hook: 'useUserStyleLearning',
+        event: 'style_profile',
+        query: `IDE user style: ${styleSignature}`,
+        output: {
+          naming_convention: newProfile.namingConvention,
+          semicolon_usage: newProfile.semicolonUsage,
+          quote_style: newProfile.quoteStyle,
+          function_style: newProfile.functionStyle,
+          source: remoteProfile ? 'sidecar' : 'local_fallback',
+          samples_analyzed: samples.length,
+        },
+        confidence: 0.6,
+        dedupKey: `style-profile:${styleSignature}`,
+      });
 
       saveProfileRef.current(newProfile);
       setLastAnalyzed(Date.now());

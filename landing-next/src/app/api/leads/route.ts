@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { persistLeadEvent, getLeadAttribution } from '@/lib/leadAttribution';
 import { retrySubmitLead } from '@/lib/crmIntegration';
 import { recordLeadSubmission, recordEnterpriseInquiry } from '@/lib/metrics';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 export async function POST(request: Request) {
   try {
@@ -69,13 +70,31 @@ export async function POST(request: Request) {
       });
     }
 
-    recordLeadSubmission(true);
+    // Persistir en el backend propio (Express → Postgres public.leads).
+    // Antes este branch solo guardaba en localStorage del browser: el lead
+    // "se capturaba" pero nunca llegaba a ningún sistema del negocio.
+    let backendPersisted = false;
+    try {
+      const backendRes = await fetch(`${getBackendBaseUrl()}/api/leads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lead),
+      });
+      backendPersisted = backendRes.ok;
+    } catch (backendErr) {
+      console.warn('[Lead API] Backend persist failed', backendErr);
+    }
+
+    recordLeadSubmission(backendPersisted);
     return NextResponse.json({
       success: true,
       storedLocally: true,
+      persisted: backendPersisted,
       source: lead.attribution.source,
       campaign: lead.attribution.campaign,
-      message: 'Lead capturado en local fallback; CRM no está habilitado.',
+      message: backendPersisted
+        ? 'Lead registrado.'
+        : 'Lead capturado en local fallback; backend no disponible.',
     });
   } catch (error) {
     recordLeadSubmission(false);

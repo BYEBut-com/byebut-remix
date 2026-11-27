@@ -4,12 +4,4 @@
  */
 
 export { UnfoldingHeader } from './UnfoldingHeader';
-export { HoverCardTilt } from './HoverCardTilt';
 export { ScrollReveal } from './ScrollReveal';
-export { MorphingButton } from './MorphingButton';
-export { SlidingTabs } from './SlidingTabs';
-export { CursorReactive, CursorGlow } from './CursorReactive';
-export { WheelPhysics, SmoothScroll } from './WheelPhysics';
-export { AdaptiveGrid } from './AdaptiveGrid';
-export { FluidCard } from './FluidCard';
-export { ThemeSwitcher } from './ThemeSwitcher';

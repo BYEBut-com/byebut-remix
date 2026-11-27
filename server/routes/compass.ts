@@ -91,9 +91,10 @@ function compassAuth(req: Request, res: Response, next: NextFunction): void {
 // service key (scope reducido) o extractJWT→authenticateUser→requireAdmin.
 router.use(compassAuth);
 
-router.get('/state', async (_req: Request, res: Response) => {
+router.get('/state', async (req: Request, res: Response) => {
   try {
-    const state = await getStateOrSweep();
+    // ?force=1 → sweep fresco ignorando el cache de 60s del state.
+    const state = await getStateOrSweep(req.query.force === '1');
     res.json(state);
   } catch (error) {
     logger.error('compass state failed', { error });
