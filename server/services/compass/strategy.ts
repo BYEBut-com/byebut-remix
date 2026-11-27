@@ -16,6 +16,7 @@ import type {
   NetworkSnapshot,
   NorthStarMetricState,
   RankedOpportunity,
+  ReplanProposal,
   StrategyAlignment,
 } from './types.js';
 import { repoRoot } from '../batteryStats.js';
@@ -77,36 +78,60 @@ function measureMetric(
   if (has('agent') && has('data') && capacity && !('error' in capacity)) {
     const reg = capacity.agents_registered ?? 0;
     const withData = capacity.agents_with_data ?? 0;
-    return { value: reg > 0 ? `${withData}/${reg}` : null, status: reg > 0 ? 'ok' : 'unknown', source: ':8084 /capacity' };
+    return {
+      value: reg > 0 ? `${withData}/${reg}` : null,
+      status: reg > 0 ? 'ok' : 'unknown',
+      source: ':8084 /capacity',
+    };
   }
   if (has('smoke') || has('probe')) {
     const smoke = dev.smoke as Record<string, any> | undefined;
     if (smoke && !('error' in smoke) && smoke.total) {
-      return { value: `${smoke.passed}/${smoke.total}`, status: smoke.failed > 0 ? 'degraded' : 'ok', source: ':8084 /smoke/last' };
+      return {
+        value: `${smoke.passed}/${smoke.total}`,
+        status: smoke.failed > 0 ? 'degraded' : 'ok',
+        source: ':8084 /smoke/last',
+      };
     }
   }
   if (has('verdict') || has('system')) {
     if (verdict && !('error' in verdict)) {
-      return { value: verdict.verdict ?? null, status: verdict.verdict === 'green' ? 'ok' : 'degraded', source: ':8084 /verdict' };
+      return {
+        value: verdict.verdict ?? null,
+        status: verdict.verdict === 'green' ? 'ok' : 'degraded',
+        source: ':8084 /verdict',
+      };
     }
   }
   if (has('battery') || has('record')) {
     const repo = snap.repo as Record<string, any>;
     const b = repo.battery as Record<string, any> | undefined;
     if (b && !b.error) {
-      return { value: `${b.total_files} files · ${(b.total_bytes / 1e6).toFixed(1)}MB`, status: 'ok', source: '.agents/training' };
+      return {
+        value: `${b.total_files} files · ${(b.total_bytes / 1e6).toFixed(1)}MB`,
+        status: 'ok',
+        source: '.agents/training',
+      };
     }
   }
   if (has('pending') || has('approval')) {
     if (verdict && !('error' in verdict)) {
-      return { value: verdict.pending_approvals ?? 0, status: (verdict.pending_approvals ?? 0) > 0 ? 'degraded' : 'ok', source: ':8084 /verdict' };
+      return {
+        value: verdict.pending_approvals ?? 0,
+        status: (verdict.pending_approvals ?? 0) > 0 ? 'degraded' : 'ok',
+        source: ':8084 /verdict',
+      };
     }
   }
   if (has('dataset') || has('example')) {
     const ds = dev.dataset as Record<string, any> | undefined;
     if (ds && !('error' in ds)) {
       const ex = ds.examples ?? ds.dataset_examples ?? ds.len ?? null;
-      return { value: ex, status: typeof ex === 'number' && ex > 0 ? 'ok' : 'unknown', source: ':8084 /dataset' };
+      return {
+        value: ex,
+        status: typeof ex === 'number' && ex > 0 ? 'ok' : 'unknown',
+        source: ':8084 /dataset',
+      };
     }
   }
 
@@ -182,6 +207,48 @@ function detectTriggers(snap: NetworkSnapshot): StrategyAlignment['trigger_candi
   return out;
 }
 
+// ─── Replan proposals (portfolio vivo) ─────────────────────────────────
+// El portfolio.json es la estrategia declarada; esto la convierte en
+// estrategia VIVA: cada sweep propone re-planificaciones concretas
+// cuando un trigger se cumple o una oportunidad vence su revisión.
+// Las propuestas las decide un humano (o el evolution ledger) — el
+// Compass nunca re-planifica solo.
+
+function buildReplanProposals(
+  opportunities: RankedOpportunity[],
+  triggers: StrategyAlignment['trigger_candidates']
+): ReplanProposal[] {
+  const out: ReplanProposal[] = [];
+
+  for (const t of triggers.slice(0, 3)) {
+    out.push({
+      id: `trigger-${out.length}`,
+      type: 'replan_trigger',
+      title: `Replan trigger activo: ${t.hint.slice(0, 80)}`,
+      evidence: t.evidence,
+      suggested_action:
+        'Revisar decision_policy.replan_triggers del portfolio y decidir si corresponde re-priorizar oportunidades o metrics.',
+    });
+  }
+
+  for (const o of opportunities) {
+    if (out.length >= 6) break;
+    if (!o.overdue) continue;
+    if (o.status === 'done' || o.status === 'rejected' || o.status === 'archived') continue;
+    if (o.score < 40) continue; // vencida pero de bajo valor — no molestar
+    out.push({
+      id: `opp-${o.id}`,
+      type: 'opportunity_review',
+      title: `Revisar oportunidad vencida: ${o.title}`,
+      evidence: `score=${o.score} status=${o.status} next_review_at=${o.next_review_at ?? 'n/a'}`,
+      suggested_action:
+        'Decidir: renovar next_review_at, subir prioridad, o cerrar la oportunidad en portfolio.json.',
+    });
+  }
+
+  return out;
+}
+
 // ─── API pública ───────────────────────────────────────────────────────
 
 export function buildStrategyAlignment(snap: NetworkSnapshot): StrategyAlignment | null {
@@ -196,11 +263,15 @@ export function buildStrategyAlignment(snap: NetworkSnapshot): StrategyAlignment
     measured: measureMetric(m, snap),
   }));
 
+  const opportunities = rankOpportunities(p.opportunities ?? []);
+  const triggers = detectTriggers(snap);
+
   return {
     portfolio_updated_at: p.updated_at ?? 'unknown',
     objectives: p.objectives ?? {},
     metrics,
-    opportunities_ranked: rankOpportunities(p.opportunities ?? []),
-    trigger_candidates: detectTriggers(snap),
+    opportunities_ranked: opportunities,
+    trigger_candidates: triggers,
+    replan_proposals: buildReplanProposals(opportunities, triggers),
   };
 }

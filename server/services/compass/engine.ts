@@ -19,6 +19,10 @@ import { getNetworkSnapshot } from './network.js';
 import { scoreSnapshot } from './scoring.js';
 import { buildStrategyAlignment } from './strategy.js';
 import { compassMode, deriveActions, executeAction, approveAndExecute } from './actions.js';
+import { forecastSummary } from './predictions.js';
+import { suggestDuos, duoPairsCatalog } from './duo.js';
+import { collectDomains } from './domains.js';
+import { recordOutcomes, learningSummary } from './outcomes.js';
 import type { CompassAction, CompassState, CompassMode } from './types.js';
 import { repoRoot } from '../batteryStats.js';
 
@@ -38,9 +42,7 @@ function ensureDir() {
 // Deriva la dirección del compás desde los 4 scores.
 // Norte = conectar+innovar fuertes; Sur = community+coproduce débiles, etc.
 
-function computeHeading(
-  fields: CompassState['fields']
-): CompassState['heading'] {
+function computeHeading(fields: CompassState['fields']): CompassState['heading'] {
   const get = (id: string) => fields.find((f) => f.id === id)?.score ?? 0;
   const connect = get('connect');
   const community = get('community');
@@ -54,7 +56,14 @@ function computeHeading(
 
   const angle = (Math.atan2(y, x) * 180) / Math.PI; // -180..180, 0=E, 90=N
   const dirs: CompassState['heading']['direction'][] = [
-    'east', 'northeast', 'north', 'northwest', 'west', 'southwest', 'south', 'southeast',
+    'east',
+    'northeast',
+    'north',
+    'northwest',
+    'west',
+    'southwest',
+    'south',
+    'southeast',
   ];
   // atan2: 0=E, 90=N, 180=W, -90=S → map a 8 direcciones
   const idx = Math.round(((angle + 360) % 360) / 45) % 8;
@@ -132,26 +141,36 @@ export async function runSweep(force = false): Promise<CompassState> {
 
   sweepInFlight = (async () => {
     const started = Date.now();
+    // Estado previo ANTES del sweep — base para outcomes del loop cerrado
+    // y para no pisar state-latest hasta el final.
+    const prevState = loadState();
     const snap = await getNetworkSnapshot(force);
     const { fields, gaps } = scoreSnapshot(snap);
     const strategy = buildStrategyAlignment(snap);
     const heading = computeHeading(fields);
+    const duoSuggestions = suggestDuos(snap, fields);
+    const domains = collectDomains(snap);
 
     // Acciones: merge con las persistidas (no perder pending_approval)
     const prevActions = loadActions();
-    const derived = deriveActions(snap, strategy);
-    const freshIds = new Set(derived.map((a) => a.kind + ':' + (a.params?.service ?? a.params?.mission ?? '')));
+    const derived = deriveActions(snap, strategy, duoSuggestions);
 
-    // Mantener acciones pending/failed recientes; agregar las nuevas derived
-    const kept = prevActions.filter(
-      (a) =>
-        a.status === 'pending_approval' ||
-        a.status === 'failed' ||
-        // dedup: si ya existe una executed/auto_executed del mismo kind+target, no re-derivar
-        !derived.some(
-          (d) => d.kind === a.kind && (d.params?.service ?? '') === (a.params?.service ?? '')
-        )
-    );
+    const sameTarget = (d: CompassAction, a: CompassAction) =>
+      d.kind === a.kind &&
+      (d.params?.service ?? '') === (a.params?.service ?? '') &&
+      (d.params?.mission ?? '') === (a.params?.mission ?? '') &&
+      (d.params?.pair ?? '') === (a.params?.pair ?? '');
+
+    // - pending_approval/failed: siempre se conservan (decisión humana).
+    // - suggested: se regeneran en cada sweep → las viejas se descartan
+    //   (si no, una acción stale queda sugerida para siempre).
+    // - executed/auto_executed: historial — se conservan salvo que el
+    //   mismo kind+target se re-derive (lo reemplaza la acción fresca).
+    const kept = prevActions.filter((a) => {
+      if (a.status === 'pending_approval' || a.status === 'failed') return true;
+      if (a.status === 'suggested') return false;
+      return !derived.some((d) => sameTarget(d, a));
+    });
 
     const merged = [...kept, ...derived].slice(-ACTIONS_KEEP);
     persistActions(merged);
@@ -178,15 +197,21 @@ export async function runSweep(force = false): Promise<CompassState> {
 
     persistActions(finalActions);
 
+    // Loop cerrado: medir outcomes de acciones ejecutadas desde el
+    // sweep anterior (correlación honesta, no causalidad).
+    recordOutcomes(prevState, fields, finalActions);
+
     const verdict = (snap.swarm_dev as Record<string, any>)?.verdict as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
 
     const state: CompassState = {
       generated_at: new Date().toISOString(),
       mode,
       sweep_duration_ms: Date.now() - started,
-      sources: { ok: snap.services.filter((s) => s.state === 'active').length, total: snap.services.length },
+      sources: {
+        ok: snap.services.filter((s) => s.state === 'active').length,
+        total: snap.services.length,
+      },
       verdict: verdict
         ? {
             verdict: verdict.verdict as string | undefined,
@@ -196,8 +221,15 @@ export async function runSweep(force = false): Promise<CompassState> {
           }
         : null,
       fields,
+      forecasts: forecastSummary(fields),
       heading,
       strategy,
+      duo: {
+        suggestions: duoSuggestions,
+        pairs_available: duoPairsCatalog(snap).length,
+      },
+      domains,
+      learning: learningSummary(),
       actions: finalActions,
       gaps,
       services: snap.services,
@@ -233,13 +265,16 @@ export function getHistory(limit = 100): unknown[] {
   try {
     if (!fs.existsSync(HISTORY_FILE())) return [];
     const lines = fs.readFileSync(HISTORY_FILE(), 'utf8').split('\n').filter(Boolean);
-    return lines.slice(-limit).map((l) => {
-      try {
-        return JSON.parse(l);
-      } catch {
-        return null;
-      }
-    }).filter(Boolean);
+    return lines
+      .slice(-limit)
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
   } catch {
     return [];
   }

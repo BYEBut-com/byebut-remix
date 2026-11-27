@@ -15,11 +15,14 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CompassAction, NetworkSnapshot } from './types.js';
+import type { CompassAction, FieldId, NetworkSnapshot } from './types.js';
+import type { DuoSuggestion } from './duo.js';
 import { repoRoot } from '../batteryStats.js';
 
-const AUTONOMOUS_URL =
-  (process.env.RUST_AUTONOMOUS_SIDECAR_URL ?? 'http://127.0.0.1:8084').replace(/\/$/, '');
+const AUTONOMOUS_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL ?? 'http://127.0.0.1:8084').replace(
+  /\/$/,
+  ''
+);
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
 
 export function compassMode(): 'observe' | 'recommend' | 'propose' | 'act' {
@@ -42,7 +45,18 @@ export function compassMode(): 'observe' | 'recommend' | 'propose' | 'act' {
 
 export function deriveActions(
   snap: NetworkSnapshot,
-  strategy?: { opportunities_ranked?: { id: string; title: string; status: string; score: number; overdue: boolean }[] } | null
+  strategy?: {
+    opportunities_ranked?: {
+      id: string;
+      title: string;
+      status: string;
+      score: number;
+      overdue: boolean;
+    }[];
+    trigger_candidates?: { hint: string; evidence: string }[];
+    replan_proposals?: { type: string; title: string }[];
+  } | null,
+  duoSuggestions: DuoSuggestion[] = []
 ): CompassAction[] {
   const actions: CompassAction[] = [];
   const now = new Date().toISOString();
@@ -80,9 +94,10 @@ export function deriveActions(
         id: nid('smoke'),
         kind: 'run_smoke',
         title: failed > 0 ? `Re-correr smoke (${failed} fallos)` : 'Re-correr smoke (stale)',
-        rationale: failed > 0
-          ? `${failed} sondas fallaron en último smoke.`
-          : `Último smoke hace ${Number.isFinite(ageMin) ? Math.round(ageMin) : '?'}min — frescura <60min deseable.`,
+        rationale:
+          failed > 0
+            ? `${failed} sondas fallaron en último smoke.`
+            : `Último smoke hace ${Number.isFinite(ageMin) ? Math.round(ageMin) : '?'}min — frescura <60min deseable.`,
         field: 'innovate',
         risk: 'safe_write',
         status: 'suggested',
@@ -145,7 +160,9 @@ export function deriveActions(
 
   // 5. Oportunidad top overdue → suggest proposal
   //    (la decisión de crear proposals queda en propose mode + aprobación)
-  const topOpp = strategy?.opportunities_ranked?.find((o) => o.status !== 'done' && o.status !== 'rejected');
+  const topOpp = strategy?.opportunities_ranked?.find(
+    (o) => o.status !== 'done' && o.status !== 'rejected'
+  );
   if (topOpp?.overdue) {
     actions.push({
       id: nid('proposal'),
@@ -157,6 +174,43 @@ export function deriveActions(
       status: 'suggested',
       auto: false,
       params: { opportunity_id: topOpp.id, title: topOpp.title },
+      created_at: now,
+    });
+  }
+
+  // 6. Duo dinámico: el campo más débil sugiere un par proposer↔verifier.
+  //    Correr un dúo gasta cómputo real → process_control, siempre
+  //    pending_approval (el humano decide si la co-producción vale la pena).
+  const topDuo = duoSuggestions[0];
+  if (topDuo) {
+    actions.push({
+      id: nid('duo'),
+      kind: 'run_duo',
+      title: `Dúo ${topDuo.pair} para ${topDuo.field}`,
+      rationale: topDuo.rationale,
+      field: topDuo.field as FieldId,
+      risk: 'process_control',
+      status: 'suggested',
+      auto: false,
+      params: { pair: topDuo.pair, task_type: topDuo.task_type },
+      created_at: now,
+    });
+  }
+
+  // 7. Replan triggers activos → visibilidad como acción suggested
+  //    (la decisión de re-planificar es humana; queda en la bandeja).
+  if ((strategy?.trigger_candidates?.length ?? 0) > 0) {
+    actions.push({
+      id: nid('replan'),
+      kind: 'suggest',
+      title: `${strategy!.trigger_candidates!.length} trigger(s) de replan activos`,
+      rationale:
+        'decision_policy.replan_triggers se cumple — revisar replan_proposals en la estrategia.',
+      field: 'innovate',
+      risk: 'read_only',
+      status: 'suggested',
+      auto: false,
+      params: {},
       created_at: now,
     });
   }
@@ -223,6 +277,18 @@ export async function executeAction(action: CompassAction): Promise<CompassActio
           title: action.params?.title,
           source: 'compass',
           opportunity_id: action.params?.opportunity_id,
+        });
+        break;
+      }
+      case 'run_duo': {
+        // DuoOrchestrator :8084 — proposer↔verifiers con debate real.
+        // background:true → 202 + task async; la traza queda en
+        // .agents/data/duo/{task_id}.json + duo_traces.jsonl.
+        result = await post('/api/v1/subagents/duo', {
+          duo: { pair: action.params?.pair },
+          task_type: 'duo',
+          background: true,
+          parameters: {},
         });
         break;
       }

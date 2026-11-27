@@ -53,11 +53,11 @@ function envPort(name: string, fallback: number): number {
 
 const URLS = {
   autonomous: envUrl('RUST_AUTONOMOUS_SIDECAR_URL') ?? 'http://127.0.0.1:8084',
-  sidecarL1: envUrl('RUST_SIDECAR_URL', 'SIDECAR_URL', 'BYEBUT_SIDECAR_URL') ?? 'http://127.0.0.1:8080',
-  prediction: envUrl(
-    'RUST_PREDICTION_SIDECAR_URL',
-    'PREDICTION_SIDECAR_URL'
-  ) ?? `http://127.0.0.1:${envPort('RUST_PREDICTION_SIDECAR_PORT', 8087)}`,
+  sidecarL1:
+    envUrl('RUST_SIDECAR_URL', 'SIDECAR_URL', 'BYEBUT_SIDECAR_URL') ?? 'http://127.0.0.1:8080',
+  prediction:
+    envUrl('RUST_PREDICTION_SIDECAR_URL', 'PREDICTION_SIDECAR_URL') ??
+    `http://127.0.0.1:${envPort('RUST_PREDICTION_SIDECAR_PORT', 8087)}`,
   media: `http://127.0.0.1:${envPort('RUST_MEDIA_SIDECAR_PORT', 8083)}`,
   gameDev: `http://127.0.0.1:${envPort('GAME_DEV_SIDECAR_PORT', 8090)}`,
   core: `http://127.0.0.1:${envPort('RUST_SIDECAR_CORE_PORT', 8091)}`,
@@ -86,17 +86,105 @@ interface ServiceSpec {
 }
 
 const SERVICE_SPECS: ServiceSpec[] = [
-  { service: 'express', port: 3102, url: URLS.express, health_path: '/health', role: 'edge', dormible: false, governor_name: 'express' },
-  { service: 'landing-next', port: 3100, url: URLS.landing, health_path: '/', role: 'edge', dormible: false, governor_name: 'landing-next' },
-  { service: 'rust-autonomous-sidecar', port: 8084, url: URLS.autonomous, health_path: '/health', role: 'brain', dormible: false, governor_name: 'rust-autonomous-sidecar' },
-  { service: 'ws-server', port: 8085, url: URLS.ws, health_path: '/health', role: 'edge', dormible: false, governor_name: 'ws-server' },
-  { service: 'byebut-sidecar', port: 8080, url: URLS.sidecarL1, health_path: '/health', role: 'brain', dormible: true, governor_name: 'byebut-sidecar' },
-  { service: 'rust-media-sidecar', port: 8083, url: URLS.media, health_path: '/health', role: 'dormible', dormible: true, governor_name: 'rust-media-sidecar' },
-  { service: 'rust-prediction-sidecar', port: 8087, url: URLS.prediction, health_path: '/health', role: 'brain', dormible: true, governor_name: 'rust-prediction-sidecar' },
-  { service: 'rust-game-dev-sidecar', port: 8090, url: URLS.gameDev, health_path: '/health', role: 'dormible', dormible: true, governor_name: 'rust-game-dev-sidecar' },
-  { service: 'rust-sidecar-core', port: 8091, url: URLS.core, health_path: '/health', role: 'dormible', dormible: true, governor_name: 'rust-sidecar-core' },
-  { service: 'rust-llm-sidecar', port: 8092, url: URLS.llm, health_path: '/health', role: 'dormible', dormible: true, governor_name: 'rust-llm-sidecar' },
-  { service: 'rust-dev-core-gateway', port: 4040, url: URLS.gateway, health_path: '/health', role: 'dormible', dormible: true, governor_name: 'rust-dev-core-gateway' },
+  {
+    service: 'express',
+    port: 3102,
+    url: URLS.express,
+    health_path: '/health',
+    role: 'edge',
+    dormible: false,
+    governor_name: 'express',
+  },
+  {
+    service: 'landing-next',
+    port: 3100,
+    url: URLS.landing,
+    health_path: '/',
+    role: 'edge',
+    dormible: false,
+    governor_name: 'landing-next',
+  },
+  {
+    service: 'rust-autonomous-sidecar',
+    port: 8084,
+    url: URLS.autonomous,
+    health_path: '/health',
+    role: 'brain',
+    dormible: false,
+    governor_name: 'rust-autonomous-sidecar',
+  },
+  {
+    service: 'ws-server',
+    port: 8085,
+    url: URLS.ws,
+    health_path: '/health',
+    role: 'edge',
+    dormible: false,
+    governor_name: 'ws-server',
+  },
+  {
+    service: 'byebut-sidecar',
+    port: 8080,
+    url: URLS.sidecarL1,
+    health_path: '/health',
+    role: 'brain',
+    dormible: true,
+    governor_name: 'byebut-sidecar',
+  },
+  {
+    service: 'rust-media-sidecar',
+    port: 8083,
+    url: URLS.media,
+    health_path: '/health',
+    role: 'dormible',
+    dormible: true,
+    governor_name: 'rust-media-sidecar',
+  },
+  {
+    service: 'rust-prediction-sidecar',
+    port: 8087,
+    url: URLS.prediction,
+    health_path: '/health',
+    role: 'brain',
+    dormible: true,
+    governor_name: 'rust-prediction-sidecar',
+  },
+  {
+    service: 'rust-game-dev-sidecar',
+    port: 8090,
+    url: URLS.gameDev,
+    health_path: '/health',
+    role: 'dormible',
+    dormible: true,
+    governor_name: 'rust-game-dev-sidecar',
+  },
+  {
+    service: 'rust-sidecar-core',
+    port: 8091,
+    url: URLS.core,
+    health_path: '/health',
+    role: 'dormible',
+    dormible: true,
+    governor_name: 'rust-sidecar-core',
+  },
+  {
+    service: 'rust-llm-sidecar',
+    port: 8092,
+    url: URLS.llm,
+    health_path: '/health',
+    role: 'dormible',
+    dormible: true,
+    governor_name: 'rust-llm-sidecar',
+  },
+  {
+    service: 'rust-dev-core-gateway',
+    port: 4040,
+    url: URLS.gateway,
+    health_path: '/health',
+    role: 'dormible',
+    dormible: true,
+    governor_name: 'rust-dev-core-gateway',
+  },
 ];
 
 // ─── HTTP probe helper ─────────────────────────────────────────────────
@@ -243,23 +331,38 @@ async function collectSwarmDev(): Promise<Record<string, unknown>> {
       timeoutMs,
       headers: sidecarHeaders(),
     });
-    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error ?? `HTTP ${r.status}`, status: r.status };
+    return r.ok
+      ? { ok: true, data: r.data }
+      : { ok: false, error: r.error ?? `HTTP ${r.status}`, status: r.status };
   };
 
-  const [verdict, power, capacity, contracts, duo, evolution, dataset, learning, smoke, deps, tasks] =
-    await Promise.all([
-      get('/api/v1/subagents/verdict', 6000),
-      get('/api/v1/power/status', 5000),
-      get('/api/v1/subagents/capacity', 9000),
-      get('/api/v1/subagents/contracts', 6000),
-      get('/api/v1/subagents/duo/stats', 6000),
-      get('/api/v1/subagents/evolution/status', 6000),
-      get('/api/v1/subagents/dataset', 5000),
-      get('/api/v1/autonomous/learning/metrics', 6000),
-      get('/api/v1/subagents/smoke/last', 5000),
-      get('/api/health/dependencies', 6000),
-      get('/api/v1/subagents/tasks', 5000),
-    ]);
+  const [
+    verdict,
+    power,
+    capacity,
+    contracts,
+    duo,
+    duoPairs,
+    evolution,
+    dataset,
+    learning,
+    smoke,
+    deps,
+    tasks,
+  ] = await Promise.all([
+    get('/api/v1/subagents/verdict', 6000),
+    get('/api/v1/power/status', 5000),
+    get('/api/v1/subagents/capacity', 9000),
+    get('/api/v1/subagents/contracts', 6000),
+    get('/api/v1/subagents/duo/stats', 6000),
+    get('/api/v1/subagents/duo/pairs', 6000),
+    get('/api/v1/subagents/evolution/status', 6000),
+    get('/api/v1/subagents/dataset', 5000),
+    get('/api/v1/autonomous/learning/metrics', 6000),
+    get('/api/v1/subagents/smoke/last', 5000),
+    get('/api/health/dependencies', 6000),
+    get('/api/v1/subagents/tasks', 5000),
+  ]);
 
   return {
     verdict: verdict.ok ? verdict.data : { error: verdict.error },
@@ -267,6 +370,7 @@ async function collectSwarmDev(): Promise<Record<string, unknown>> {
     capacity: capacity.ok ? capacity.data : { error: capacity.error },
     contracts: contracts.ok ? contracts.data : { error: contracts.error },
     duo: duo.ok ? duo.data : { error: duo.error },
+    duo_pairs: duoPairs.ok ? duoPairs.data : { error: duoPairs.error },
     evolution: evolution.ok ? evolution.data : { error: evolution.error },
     dataset: dataset.ok ? dataset.data : { error: dataset.error },
     learning: learning.ok ? learning.data : { error: learning.error },
@@ -420,9 +524,7 @@ function collectRepo(): Record<string, unknown> {
   // Missions
   try {
     const dir = path.join(root, '.agents', 'missions');
-    const files = fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => f.endsWith('.json'))
-      : [];
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
     out.missions = { count: files.length, names: files.map((f) => f.replace(/\.json$/, '')) };
   } catch (e) {
     out.missions = { error: String(e) };
@@ -495,16 +597,15 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
 
   inFlight = (async () => {
     const started = Date.now();
-    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring] =
-      await Promise.all([
-        collectPowerGovernor(),
-        collectSwarmDev(),
-        collectSwarmProduct(),
-        collectPrediction(),
-        collectInfra(),
-        Promise.resolve(collectRepo()),
-        collectWiring(),
-      ]);
+    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring] = await Promise.all([
+      collectPowerGovernor(),
+      collectSwarmDev(),
+      collectSwarmProduct(),
+      collectPrediction(),
+      collectInfra(),
+      Promise.resolve(collectRepo()),
+      collectWiring(),
+    ]);
 
     const services = await collectServices(governor.byName);
 

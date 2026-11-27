@@ -13,8 +13,11 @@
  *   GET  /mode             → modo actual
  */
 
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { authenticateUser, extractJWT } from '../middleware/auth.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 import {
   approveAction,
   getActions,
@@ -31,9 +34,62 @@ import logger from '../services/logger.js';
 
 const router = Router();
 
-// Todo el surface del compás es interno — auth la hizo el mount
-// (extractJWT + authenticateUser); acá exigimos rol admin.
-router.use(requireAdmin);
+// Auth dual del compás:
+//  1. Usuario admin (JWT Supabase + rol admin/owner/super_admin) — path
+//     completo, incluidas mutations (mode, approve).
+//  2. Service key `x-sidecar-key` == SIDECAR_API_KEY — para agentes del
+//     swarm (CompassAgent y futuros) que necesitan leer estado y forzar
+//     sweeps. Scope reducido: solo GET + POST /sweep; mutations quedan
+//     reservadas al admin humano.
+// extractJWT + authenticateUser se aplican SOLO en el path JWT —
+// extractJWT montado a nivel router rechazaría el service key con 401
+// antes de llegar acá (bug encontrado: CompassAgent recibía 401).
+const extractJWTmw = extractJWT();
+const authenticateUserMw = authenticateUser();
+
+function isServiceKey(req: Request): boolean {
+  const expected = process.env.SIDECAR_API_KEY?.trim();
+  const key = req.headers['x-sidecar-key'];
+  if (!expected || typeof key !== 'string' || key.length === 0) return false;
+  // Hash primero → timingSafeEqual siempre compara 32 bytes (sin leak
+  // de longitud del secreto).
+  const a = createHash('sha256').update(key).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
+function serviceScopeOk(req: Request): boolean {
+  if (req.method === 'GET') return true;
+  return req.method === 'POST' && req.path === '/sweep';
+}
+
+function compassAuth(req: Request, res: Response, next: NextFunction): void {
+  if (isServiceKey(req)) {
+    if (!serviceScopeOk(req)) {
+      res.status(403).json({ error: 'service key scope: GET + POST /sweep only' });
+      return;
+    }
+    (req as AuthenticatedRequest).user = {
+      id: 'byebut-sidecar',
+      email: '',
+      aud: 'service',
+      role: 'service',
+      app_metadata: { role: 'service' },
+    };
+    next();
+    return;
+  }
+  extractJWTmw(req as AuthenticatedRequest, res, () => {
+    authenticateUserMw(req as AuthenticatedRequest, res, (err?: unknown) => {
+      if (err) return next(err as Error);
+      requireAdmin(req, res, next);
+    });
+  });
+}
+
+// El router se monta sin middleware en loader.ts — compassAuth decide:
+// service key (scope reducido) o extractJWT→authenticateUser→requireAdmin.
+router.use(compassAuth);
 
 router.get('/state', async (_req: Request, res: Response) => {
   try {

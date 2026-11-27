@@ -32,8 +32,8 @@ use std::time::{Duration, Instant};
 /// Servicios observados: nombre → (puerto, path de health).
 /// Expande el allowlist de ServiceGuardianAgent con Express y Next.
 const SERVICES: &[(&str, u16, &str)] = &[
-    ("express", 3002, "/health"),
-    ("landing-next", 3000, "/"),
+    ("express", 3102, "/health"),
+    ("landing-next", 3100, "/"),
     ("byebut-sidecar", 8080, "/health"),
     ("rust-sidecar-core", 8091, "/health"),
     ("rust-media-sidecar", 8083, "/health"),
@@ -251,7 +251,7 @@ async fn finalize_check(mut check: Value, prev_hash: &str, key: Option<&ed25519_
 /// en el bus y en el resultado del agente).
 async fn post_checks(checks: &[Value]) {
     let express_url = std::env::var("BYEBUT_EXPRESS_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:3002".to_string());
+        .unwrap_or_else(|_| "http://127.0.0.1:3102".to_string());
     // Mismo default que Express (publish-queue): 'change-me' en dev;
     // en prod ambos lados deben definir INTERNAL_QUEUE_TOKEN real.
     let token = std::env::var("INTERNAL_QUEUE_TOKEN")

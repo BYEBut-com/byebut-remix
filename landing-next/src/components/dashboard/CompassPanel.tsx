@@ -26,7 +26,11 @@ import {
   Cpu,
   Database,
   GitBranch,
+  Globe,
   Lightbulb,
+  Repeat,
+  TrendingDown,
+  TrendingUp,
   Moon,
   Network,
   Play,
@@ -95,11 +99,70 @@ interface ServiceNode {
   note?: string;
 }
 
+interface FieldForecast {
+  field: FieldId;
+  current: number;
+  predicted: number | null;
+  delta: number | null;
+  trend_per_sweep: number | null;
+  confidence: number | null;
+  status: 'ok' | 'insufficient_data' | 'flat' | 'improving' | 'degrading';
+  points_used: number;
+}
+
+interface DuoSuggestion {
+  field: FieldId;
+  pair: string;
+  task_type: string;
+  proposer: string;
+  rationale: string;
+  stats: { runs: number; converged: number; converge_rate: number | null } | null;
+}
+
+interface CompassDomain {
+  id: string;
+  label: string;
+  status: string;
+  backing: string;
+  detail: string;
+  note: string;
+}
+
+interface LearningSummary {
+  interventions_total: number;
+  last_24h: number;
+  improved: number;
+  flat: number;
+  worsened: number;
+  improve_rate: number | null;
+  avg_delta: number | null;
+  recent: {
+    at: string;
+    action_id: string;
+    kind: string;
+    field: FieldId;
+    score_before: number | null;
+    score_after: number | null;
+    delta: number | null;
+    verdict: string;
+  }[];
+  note: string;
+}
+
 interface CompassState {
   generated_at: string;
   mode: 'off' | 'observe' | 'recommend' | 'propose' | 'act';
   sweep_duration_ms: number;
   sources: { ok: number; total: number };
+  forecasts?: {
+    forecasts: FieldForecast[];
+    degrading: FieldId[];
+    improving: FieldId[];
+    insufficient_data: boolean;
+  };
+  duo?: { suggestions: DuoSuggestion[]; pairs_available: number };
+  domains?: CompassDomain[];
+  learning?: LearningSummary;
   verdict?: {
     verdict?: string;
     reasons?: string[];
@@ -125,6 +188,13 @@ interface CompassState {
       overdue: boolean;
     }[];
     trigger_candidates: { hint: string; evidence: string }[];
+    replan_proposals?: {
+      id: string;
+      type: 'replan_trigger' | 'opportunity_review';
+      title: string;
+      evidence: string;
+      suggested_action: string;
+    }[];
   } | null;
   actions: CompassAction[];
   gaps: Gap[];
@@ -141,10 +211,30 @@ const FIELD_ICONS: Record<FieldId, typeof Network> = {
 };
 
 const FIELD_COLORS: Record<FieldId, { ring: string; text: string; bg: string; bar: string }> = {
-  connect: { ring: 'border-sky-500/40', text: 'text-sky-300', bg: 'bg-sky-500/10', bar: 'bg-sky-400' },
-  community: { ring: 'border-orange-500/40', text: 'text-orange-300', bg: 'bg-orange-500/10', bar: 'bg-orange-400' },
-  coproduce: { ring: 'border-amber-500/40', text: 'text-amber-300', bg: 'bg-amber-500/10', bar: 'bg-amber-400' },
-  innovate: { ring: 'border-emerald-500/40', text: 'text-emerald-300', bg: 'bg-emerald-500/10', bar: 'bg-emerald-400' },
+  connect: {
+    ring: 'border-sky-500/40',
+    text: 'text-sky-300',
+    bg: 'bg-sky-500/10',
+    bar: 'bg-sky-400',
+  },
+  community: {
+    ring: 'border-orange-500/40',
+    text: 'text-orange-300',
+    bg: 'bg-orange-500/10',
+    bar: 'bg-orange-400',
+  },
+  coproduce: {
+    ring: 'border-amber-500/40',
+    text: 'text-amber-300',
+    bg: 'bg-amber-500/10',
+    bar: 'bg-amber-400',
+  },
+  innovate: {
+    ring: 'border-emerald-500/40',
+    text: 'text-emerald-300',
+    bg: 'bg-emerald-500/10',
+    bar: 'bg-emerald-400',
+  },
 };
 
 function scoreColor(score: number): string {
@@ -155,30 +245,44 @@ function scoreColor(score: number): string {
 
 function signalDot(status: string): string {
   switch (status) {
-    case 'ok': return 'bg-emerald-400';
-    case 'degraded': return 'bg-amber-400';
-    case 'down': return 'bg-red-400';
-    case 'asleep': return 'bg-sky-400';
-    default: return 'bg-slate-500';
+    case 'ok':
+      return 'bg-emerald-400';
+    case 'degraded':
+      return 'bg-amber-400';
+    case 'down':
+      return 'bg-red-400';
+    case 'asleep':
+      return 'bg-sky-400';
+    default:
+      return 'bg-slate-500';
   }
 }
 
 function svcStyle(state: string): { dot: string; text: string; label: string } {
   switch (state) {
-    case 'active': return { dot: 'bg-emerald-400', text: 'text-emerald-300', label: 'activo' };
-    case 'asleep': return { dot: 'bg-sky-400', text: 'text-sky-300', label: 'dormido' };
-    case 'waking': return { dot: 'bg-amber-400 animate-pulse', text: 'text-amber-300', label: 'despertando' };
-    case 'standby': return { dot: 'bg-slate-400', text: 'text-slate-300', label: 'standby' };
-    case 'down': return { dot: 'bg-red-400', text: 'text-red-300', label: 'caído' };
-    default: return { dot: 'bg-slate-500', text: 'text-slate-400', label: state };
+    case 'active':
+      return { dot: 'bg-emerald-400', text: 'text-emerald-300', label: 'activo' };
+    case 'asleep':
+      return { dot: 'bg-sky-400', text: 'text-sky-300', label: 'dormido' };
+    case 'waking':
+      return { dot: 'bg-amber-400 animate-pulse', text: 'text-amber-300', label: 'despertando' };
+    case 'standby':
+      return { dot: 'bg-slate-400', text: 'text-slate-300', label: 'standby' };
+    case 'down':
+      return { dot: 'bg-red-400', text: 'text-red-300', label: 'caído' };
+    default:
+      return { dot: 'bg-slate-500', text: 'text-slate-400', label: state };
   }
 }
 
 function gapBorder(sev: string): string {
   switch (sev) {
-    case 'critical': return 'border-red-500/40';
-    case 'warning': return 'border-amber-500/40';
-    default: return 'border-slate-700';
+    case 'critical':
+      return 'border-red-500/40';
+    case 'warning':
+      return 'border-amber-500/40';
+    default:
+      return 'border-slate-700';
   }
 }
 
@@ -192,7 +296,15 @@ const MODE_BADGE: Record<string, string> = {
 
 // ─── Sub-componentes ──────────────────────────────────────────────────
 
-function FieldCard({ field, open, onToggle }: { field: CompassField; open: boolean; onToggle: () => void }) {
+function FieldCard({
+  field,
+  open,
+  onToggle,
+}: {
+  field: CompassField;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const Icon = FIELD_ICONS[field.id];
   const c = FIELD_COLORS[field.id];
   return (
@@ -205,13 +317,17 @@ function FieldCard({ field, open, onToggle }: { field: CompassField; open: boole
           </div>
           <div className="flex items-center gap-2">
             <span className={`text-2xl font-bold ${scoreColor(field.score)}`}>{field.score}</span>
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
+            />
           </div>
         </div>
         <div className="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
           <div className={`h-full ${c.bar} transition-all`} style={{ width: `${field.score}%` }} />
         </div>
-        <div className="mt-1 text-[10px] uppercase tracking-wide text-slate-500">{field.status}</div>
+        <div className="mt-1 text-[10px] uppercase tracking-wide text-slate-500">
+          {field.status}
+        </div>
       </button>
       {open && (
         <div className="mt-3 space-y-1.5 border-t border-slate-700/50 pt-3">
@@ -278,7 +394,9 @@ export default function CompassPanel() {
     setBusyAction(id);
     setMsg(null);
     try {
-      const res = await authenticatedFetch(`/api/v1/compass/actions/${id}/approve`, { method: 'POST' });
+      const res = await authenticatedFetch(`/api/v1/compass/actions/${id}/approve`, {
+        method: 'POST',
+      });
       const data = await res.json().catch(() => ({}));
       setMsg(res.ok ? `✓ acción ${data.status ?? 'ejecutada'}` : `✗ ${data.error ?? res.status}`);
       await load(true);
@@ -329,7 +447,9 @@ export default function CompassPanel() {
           <p className="text-slate-400 mt-1 text-sm">
             Navegación estratégica de la red: 4 campos · gaps · acciones · rumbo
             <span className="text-slate-500">
-              {' '}· sweep {state.sweep_duration_ms}ms · {new Date(state.generated_at).toLocaleTimeString()}
+              {' '}
+              · sweep {state.sweep_duration_ms}ms ·{' '}
+              {new Date(state.generated_at).toLocaleTimeString()}
             </span>
           </p>
         </div>
@@ -353,7 +473,9 @@ export default function CompassPanel() {
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border ${
-              autoRefresh ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-300 border-slate-700'
+              autoRefresh
+                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                : 'bg-slate-800 text-slate-300 border-slate-700'
             }`}
           >
             <Zap className="w-3.5 h-3.5" /> Auto
@@ -370,7 +492,9 @@ export default function CompassPanel() {
       </div>
 
       {msg && (
-        <div className="bg-slate-800/80 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200">{msg}</div>
+        <div className="bg-slate-800/80 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200">
+          {msg}
+        </div>
       )}
 
       {/* Rumbo + veredicto */}
@@ -388,7 +512,9 @@ export default function CompassPanel() {
           </div>
         </div>
         <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-6">
-          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2">Veredicto del swarm</div>
+          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2">
+            Veredicto del swarm
+          </div>
           {state.verdict ? (
             <>
               <div
@@ -405,10 +531,14 @@ export default function CompassPanel() {
               <div className="text-xs text-slate-400 mt-1 space-y-0.5">
                 <div>power mode: {state.verdict.power_mode ?? '—'}</div>
                 {(state.verdict.pending_approvals ?? 0) > 0 && (
-                  <div className="text-amber-300">{state.verdict.pending_approvals} aprobaciones pendientes</div>
+                  <div className="text-amber-300">
+                    {state.verdict.pending_approvals} aprobaciones pendientes
+                  </div>
                 )}
                 {state.verdict.reasons?.slice(0, 3).map((r, i) => (
-                  <div key={i} className="text-slate-500 truncate">• {r}</div>
+                  <div key={i} className="text-slate-500 truncate">
+                    • {r}
+                  </div>
                 ))}
               </div>
             </>
@@ -435,6 +565,129 @@ export default function CompassPanel() {
         </div>
       </div>
 
+      {/* Forecast + Duo + Dominios + Loop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Forecast */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-sky-400" /> Forecast 24h
+          </div>
+          {state.forecasts?.insufficient_data ? (
+            <p className="text-xs text-slate-500">
+              Historia insuficiente — se necesitan ≥5 sweeps para proyectar.
+            </p>
+          ) : (
+            <div className="space-y-1.5">
+              {state.forecasts?.forecasts.map((f) => (
+                <div key={f.field} className="flex items-center gap-2 text-xs">
+                  <span className="text-slate-400 w-20 truncate">{f.field}</span>
+                  <span className="text-slate-500">
+                    {f.current}→{f.predicted ?? '—'}
+                  </span>
+                  {f.delta !== null && f.delta !== 0 && (
+                    <span
+                      className={`flex items-center ${f.delta > 0 ? 'text-emerald-400' : 'text-red-400'}`}
+                    >
+                      {f.delta > 0 ? (
+                        <TrendingUp className="w-3 h-3" />
+                      ) : (
+                        <TrendingDown className="w-3 h-3" />
+                      )}
+                      {Math.abs(f.delta)}
+                    </span>
+                  )}
+                  {f.confidence !== null && (
+                    <span className="text-slate-600 text-[10px]">r²={f.confidence}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Duo dinámico */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-violet-400" /> Co-producción sugerida
+          </div>
+          {!state.duo || state.duo.suggestions.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              {state.duo ? 'Todos los campos sanos — sin dúo sugerido.' : 'sin datos'}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {state.duo.suggestions.map((d) => (
+                <div key={d.pair} className="text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-200 font-medium">{d.pair}</span>
+                    <span className="text-slate-500">para {d.field}</span>
+                  </div>
+                  <div className="text-slate-500 text-[10px] mt-0.5">
+                    {d.proposer} ↔ verifiers
+                    {d.stats ? ` · ${d.stats.runs} runs` : ' · sin corridas'}
+                  </div>
+                </div>
+              ))}
+              <div className="text-[10px] text-slate-600">
+                {state.duo.pairs_available} pares disponibles · se ejecutan vía acción aprobada
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Dominios */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-emerald-400" /> Dominios del portfolio
+          </div>
+          {!state.domains || state.domains.length === 0 ? (
+            <p className="text-xs text-slate-500">sin datos</p>
+          ) : (
+            <div className="space-y-1.5">
+              {state.domains.map((d) => (
+                <div key={d.id} className="flex items-center gap-2 text-xs">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${signalDot(d.status)}`} />
+                  <span className="text-slate-300 flex-1 truncate">{d.label}</span>
+                  <span className="text-[10px] text-slate-600">{d.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Loop cerrado */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="text-xs uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+            <Repeat className="w-3.5 h-3.5 text-amber-400" /> Loop de aprendizaje
+          </div>
+          {!state.learning || state.learning.interventions_total === 0 ? (
+            <p className="text-xs text-slate-500">
+              Sin intervenciones medidas todavía — se registran al ejecutar acciones.
+            </p>
+          ) : (
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-300">{state.learning.interventions_total}</span>
+                <span className="text-slate-500">intervenciones</span>
+                <span className="text-slate-600">· {state.learning.last_24h} hoy</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-400">{state.learning.improved}↑</span>
+                <span className="text-slate-500">mejoraron</span>
+                <span className="text-red-400">{state.learning.worsened}↓</span>
+                <span className="text-slate-500">empeoraron</span>
+              </div>
+              {state.learning.improve_rate !== null && (
+                <div className="text-[10px] text-slate-500">
+                  improve rate {(state.learning.improve_rate * 100).toFixed(0)}% · avg delta{' '}
+                  {state.learning.avg_delta}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Gaps + Estrategia + Acciones + Servicios */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* Gaps */}
@@ -453,13 +706,20 @@ export default function CompassPanel() {
               )}
               <span className="text-slate-500 text-sm font-normal">({state.gaps.length})</span>
             </h3>
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'gaps' ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'gaps' ? 'rotate-180' : ''}`}
+            />
           </button>
           {openSection === 'gaps' && (
             <div className="px-5 pb-5 space-y-2 max-h-96 overflow-y-auto">
-              {state.gaps.length === 0 && <p className="text-sm text-slate-500">Sin gaps — la red está conectada.</p>}
+              {state.gaps.length === 0 && (
+                <p className="text-sm text-slate-500">Sin gaps — la red está conectada.</p>
+              )}
               {state.gaps.map((g) => (
-                <div key={g.id} className={`rounded-lg border ${gapBorder(g.severity)} bg-slate-800/40 p-3`}>
+                <div
+                  key={g.id}
+                  className={`rounded-lg border ${gapBorder(g.severity)} bg-slate-800/40 p-3`}
+                >
                   <div className="flex items-center gap-2">
                     {g.severity === 'critical' ? (
                       <XCircle className="w-4 h-4 text-red-400 shrink-0" />
@@ -492,7 +752,9 @@ export default function CompassPanel() {
                 </span>
               )}
             </h3>
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'actions' ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'actions' ? 'rotate-180' : ''}`}
+            />
           </button>
           {openSection === 'actions' && (
             <div className="px-5 pb-5 space-y-2 max-h-96 overflow-y-auto">
@@ -500,7 +762,10 @@ export default function CompassPanel() {
                 <p className="text-sm text-slate-500">Sin acciones — todo en orden.</p>
               )}
               {[...pendingActions, ...suggestedActions].map((a) => (
-                <div key={a.id} className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-3">
+                <div
+                  key={a.id}
+                  className="rounded-lg border border-slate-700/60 bg-slate-800/40 p-3"
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-slate-200">{a.title}</span>
                     <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-400">
@@ -524,17 +789,29 @@ export default function CompassPanel() {
                   )}
                 </div>
               ))}
-              {state.actions.filter((a) => a.status === 'executed' || a.status === 'auto_executed' || a.status === 'failed').length > 0 && (
+              {state.actions.filter(
+                (a) =>
+                  a.status === 'executed' || a.status === 'auto_executed' || a.status === 'failed'
+              ).length > 0 && (
                 <details className="text-xs text-slate-500">
                   <summary className="cursor-pointer hover:text-slate-300">
-                    Historial ({state.actions.filter((a) => ['executed', 'auto_executed', 'failed'].includes(a.status)).length})
+                    Historial (
+                    {
+                      state.actions.filter((a) =>
+                        ['executed', 'auto_executed', 'failed'].includes(a.status)
+                      ).length
+                    }
+                    )
                   </summary>
                   <div className="mt-2 space-y-1 font-mono text-[10px]">
                     {state.actions
                       .filter((a) => ['executed', 'auto_executed', 'failed'].includes(a.status))
                       .slice(-10)
                       .map((a) => (
-                        <div key={a.id} className={a.status === 'failed' ? 'text-red-400' : 'text-slate-500'}>
+                        <div
+                          key={a.id}
+                          className={a.status === 'failed' ? 'text-red-400' : 'text-slate-500'}
+                        >
                           {a.status === 'failed' ? '✗' : '✓'} {a.title}
                         </div>
                       ))}
@@ -563,21 +840,32 @@ export default function CompassPanel() {
                 </span>
               )}
             </h3>
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'strategy' ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'strategy' ? 'rotate-180' : ''}`}
+            />
           </button>
           {openSection === 'strategy' && (
             <div className="px-5 pb-5 space-y-4 max-h-[28rem] overflow-y-auto">
               {!state.strategy ? (
-                <p className="text-sm text-slate-500">Portfolio no encontrado (.harness/strategy/portfolio.json).</p>
+                <p className="text-sm text-slate-500">
+                  Portfolio no encontrado (.harness/strategy/portfolio.json).
+                </p>
               ) : (
                 <>
                   {state.strategy.metrics.length > 0 && (
                     <div>
-                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">North-star metrics</div>
+                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">
+                        North-star metrics
+                      </div>
                       <div className="space-y-1.5">
                         {state.strategy.metrics.map((m) => (
-                          <div key={m.id} className="flex items-center gap-2 text-xs bg-slate-800/40 rounded-lg px-3 py-2">
-                            <span className={`w-2 h-2 rounded-full ${signalDot(m.measured.status)}`} />
+                          <div
+                            key={m.id}
+                            className="flex items-center gap-2 text-xs bg-slate-800/40 rounded-lg px-3 py-2"
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full ${signalDot(m.measured.status)}`}
+                            />
                             <span className="text-slate-300 font-mono">{m.id}</span>
                             <span className="text-slate-500 truncate flex-1">{m.objective}</span>
                             <span className="text-slate-200 font-medium">
@@ -591,14 +879,21 @@ export default function CompassPanel() {
                   )}
                   {state.strategy.opportunities_ranked.length > 0 && (
                     <div>
-                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">Oportunidades rankeadas</div>
+                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">
+                        Oportunidades rankeadas
+                      </div>
                       <div className="space-y-1.5">
                         {state.strategy.opportunities_ranked.slice(0, 5).map((o) => (
-                          <div key={o.id} className="flex items-center gap-2 text-xs bg-slate-800/40 rounded-lg px-3 py-2">
+                          <div
+                            key={o.id}
+                            className="flex items-center gap-2 text-xs bg-slate-800/40 rounded-lg px-3 py-2"
+                          >
                             <ArrowUpRight className="w-3.5 h-3.5 text-slate-500" />
                             <span className="text-slate-300 flex-1 truncate">{o.title}</span>
                             <span className="text-slate-500">{o.score}</span>
-                            {o.overdue && <span className="text-amber-400 text-[10px]">vencida</span>}
+                            {o.overdue && (
+                              <span className="text-amber-400 text-[10px]">vencida</span>
+                            )}
                             <span className="text-[10px] text-slate-600">{o.status}</span>
                           </div>
                         ))}
@@ -607,17 +902,48 @@ export default function CompassPanel() {
                   )}
                   {state.strategy.trigger_candidates.length > 0 && (
                     <div>
-                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">Triggers activos</div>
+                      <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">
+                        Triggers activos
+                      </div>
                       <div className="space-y-1.5">
                         {state.strategy.trigger_candidates.map((t, i) => (
-                          <div key={i} className="text-xs bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2">
+                          <div
+                            key={i}
+                            className="text-xs bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2"
+                          >
                             <div className="text-amber-300/80">{t.hint}</div>
-                            <div className="text-slate-500 font-mono text-[10px] mt-0.5 truncate">{t.evidence}</div>
+                            <div className="text-slate-500 font-mono text-[10px] mt-0.5 truncate">
+                              {t.evidence}
+                            </div>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
+                  {state.strategy.replan_proposals &&
+                    state.strategy.replan_proposals.length > 0 && (
+                      <div>
+                        <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">
+                          Propuestas de re-planificación
+                        </div>
+                        <div className="space-y-1.5">
+                          {state.strategy.replan_proposals.map((p) => (
+                            <div
+                              key={p.id}
+                              className="text-xs bg-violet-500/5 border border-violet-500/20 rounded-lg px-3 py-2"
+                            >
+                              <div className="text-violet-300/90">{p.title}</div>
+                              <div className="text-slate-500 font-mono text-[10px] mt-0.5 truncate">
+                                {p.evidence}
+                              </div>
+                              <div className="text-slate-600 text-[10px] mt-0.5">
+                                → {p.suggested_action}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 </>
               )}
             </div>
@@ -637,16 +963,23 @@ export default function CompassPanel() {
                 {state.sources.ok}/{state.sources.total} activos
               </span>
             </h3>
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'services' ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${openSection === 'services' ? 'rotate-180' : ''}`}
+            />
           </button>
           {openSection === 'services' && (
             <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[28rem] overflow-y-auto">
               {state.services.map((s) => {
                 const st = svcStyle(s.state);
                 return (
-                  <div key={s.service} className="bg-slate-800/40 border border-slate-700/50 rounded-lg px-3 py-2">
+                  <div
+                    key={s.service}
+                    className="bg-slate-800/40 border border-slate-700/50 rounded-lg px-3 py-2"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-200 truncate">{s.service}</span>
+                      <span className="text-xs font-medium text-slate-200 truncate">
+                        {s.service}
+                      </span>
                       <span className={`flex items-center gap-1 text-[10px] ${st.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                         {st.label}
@@ -658,7 +991,9 @@ export default function CompassPanel() {
                       {s.latency_ms !== undefined && <span>{s.latency_ms}ms</span>}
                       {s.dormible && <span className="text-slate-600">dormible</span>}
                     </div>
-                    {s.note && <div className="text-[10px] text-amber-500/80 mt-0.5 truncate">{s.note}</div>}
+                    {s.note && (
+                      <div className="text-[10px] text-amber-500/80 mt-0.5 truncate">{s.note}</div>
+                    )}
                   </div>
                 );
               })}
@@ -669,10 +1004,14 @@ export default function CompassPanel() {
 
       {/* Footer meta */}
       <div className="text-[10px] text-slate-600 flex items-center gap-4 flex-wrap">
-        <span className="flex items-center gap-1"><Database className="w-3 h-3" /> .agents/data/compass/</span>
+        <span className="flex items-center gap-1">
+          <Database className="w-3 h-3" /> .agents/data/compass/
+        </span>
         <span>mode override: .agents/data/compass/mode.json</span>
         <span>BYEBUT_COMPASS_MODE env: {state.mode}</span>
-        <span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> {state.sweep_duration_ms}ms/sweep</span>
+        <span className="flex items-center gap-1">
+          <Cpu className="w-3 h-3" /> {state.sweep_duration_ms}ms/sweep
+        </span>
       </div>
     </div>
   );

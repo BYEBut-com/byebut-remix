@@ -20,6 +20,7 @@ pub mod learning_hook;
 pub mod nervio_hook;
 pub mod chronos_agent;
 pub mod code_generation_agent;
+pub mod compass_agent;
 pub mod codegen_verifier;
 pub mod context_agent;
 pub mod context_broker;
@@ -30,8 +31,10 @@ pub mod doc_freshness_agent;
 pub mod duo;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
+pub mod evolution;
 pub mod fusion_delegate_agent;
 pub mod goal_pipeline;
+pub mod ground_truth_agent;
 pub mod guardian_briefing_agent;
 pub mod improvement_discovery_agent;
 pub mod migration_validator_agent;
@@ -284,6 +287,12 @@ impl AgentRegistry {
             "EnvMeshAgent".to_string(),
             vec!["env_mesh".to_string(), "env_audit".to_string(), "env_drift".to_string(), "env_sync".to_string(), "secrets_inventory".to_string(), "envvar".to_string(), "environment_variables".to_string(), "dotenv".to_string(), "vercel_envs".to_string(), "railway_vars".to_string()],
         );
+        // GroundTruthAgent — corre/reporta el Ground Truth Engine
+        // (valuación canónica verified/claimed/dead del repo).
+        agents.insert(
+            "GroundTruthAgent".to_string(),
+            vec!["ground_truth".to_string(), "groundtruth".to_string(), "valuation".to_string(), "valuate".to_string(), "repo_valuation".to_string(), "project_eval".to_string(), "business_metrics".to_string()],
+        );
         // DocFreshnessAgent — docs stale + learnings en el olvido.
         agents.insert(
             "DocFreshnessAgent".to_string(),
@@ -459,6 +468,15 @@ impl AgentRegistry {
             return Some("EnvMeshAgent".to_string());
         }
 
+        // GroundTruthAgent — antes de branches genéricos: "valuation" /
+        // "ground_truth" no deben caer en Planning/DocFreshness.
+        if normalized.contains("ground_truth") || normalized.contains("groundtruth")
+            || normalized.contains("valuation") || normalized.contains("valuate")
+            || normalized.contains("project_eval")
+        {
+            return Some("GroundTruthAgent".to_string());
+        }
+
         // DocFreshnessAgent — antes de branches genéricos de docs/code:
         // "docs"/"documentation" a secas pueden ser DocumentationAgent;
         // acá solo freshness/stale/dormant explícitos.
@@ -562,6 +580,15 @@ impl AgentRegistry {
             || normalized == "innovate"
         {
             return Some("ImprovementDiscoveryAgent".to_string());
+        }
+
+        // CompassAgent — ANTES de branches genéricos: "compass"/"heading"/
+        // "network_health" no deben caer en agentes de código/test.
+        if normalized.contains("compass") || normalized.contains("network_compass")
+            || normalized.contains("strategic_heading") || normalized.contains("swarm_compass")
+            || normalized == "compass_state" || normalized == "compass_sweep"
+        {
+            return Some("CompassAgent".to_string());
         }
 
         // WiringAuditAgent / SemanticReviewAgent — ANTES del branch
@@ -724,6 +751,11 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
                 }
             }
         }
+        "CompassAgent" => {
+            push(&mut steps, "Leer el rumbo y los gaps del último sweep", "parameters.mode=\"fields\"", "CompassState: heading + 4 scores + gaps con evidencia");
+            push(&mut steps, "Si hay gaps accionables, encadenar con el agente del área", "POST /api/v1/subagents/execute", "wiring→WiringAuditAgent, docs→DocFreshnessAgent, co-producción→duo pairs");
+            push(&mut steps, "Para forzar lectura fresca de todo el stack", "parameters.mode=\"sweep\"", "POST /api/v1/compass/sweep vía CompassAgent (~10s)");
+        }
         "DocFreshnessAgent" => {
             push(&mut steps, "Para cada doc stale: agregar ADDENDUM fechado (nunca reescribir)", "editar docs/*.md + AGENTS.md", "Convención del repo: disco > AGENTS.md > memoria");
             push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/regulate o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
@@ -800,8 +832,12 @@ impl SubagentOrchestrator {
         agents.insert("WebSearchAgent".to_string(), Box::new(search_agents::WebSearchAgent));
         agents.insert("DocumentationAgent".to_string(), Box::new(search_agents::DocumentationAgent));
         // WiringAuditAgent: detector de wiriado real → GET /api/v1/wiring-audit
-        // en Express (:3002), que corre scripts/wiring-audit/audit-wiring.mjs.
+        // en Express (:3102), que corre scripts/wiring-audit/audit-wiring.mjs.
         agents.insert("WiringAuditAgent".to_string(), Box::new(wiring_audit_agent::WiringAuditAgent));
+        // CompassAgent: delegate del ByeBut Compass (Express
+        // /api/v1/compass/*, auth x-sidecar-key) — el "sentido
+        // direccional" del swarm: estado, sweep, gaps, estrategia.
+        agents.insert("CompassAgent".to_string(), Box::new(compass_agent::CompassAgent));
         // SemanticReviewAgent: review semántica de código muerto —
         // clasifica archivos unreachable/dead por INTENCIÓN (header +
         // path) en wire_learning/impact/security/studio/devtools vs
@@ -920,6 +956,13 @@ impl SubagentOrchestrator {
         agents.insert(
             "EnvMeshAgent".to_string(),
             Box::new(env_mesh_agent::EnvMeshAgent::new()),
+        );
+        // GroundTruthAgent: ejecuta/reporta scripts/ground-truth/collect.mjs
+        // — valuación canónica del repo con provenance verified/claimed.
+        // Determinista (fs/spawn node), sin LLM.
+        agents.insert(
+            "GroundTruthAgent".to_string(),
+            Box::new(ground_truth_agent::GroundTruthAgent),
         );
         // DocFreshnessAgent: docs canonicos (AGENTS.md, docs/*.md) vs
         // actividad real del repo + learnings dormidos en la battery.
@@ -1062,6 +1105,19 @@ impl SubagentOrchestrator {
             .filter(|c| !c.is_empty())
         {
             return self.execute_chain(task, chain).await;
+        }
+        // Auto-dúo (`BYEBUT_DUO_AUTO`): si el agente efectivo del task es
+        // proposer de un par permitido, se envuelve en debate sin opt-in.
+        // Explícito (duo/chain) siempre gana — este check va último.
+        if let Some(pair) =
+            duo::auto_duo_pair_for(task, self.registry.resolve_agent(task).as_deref())
+        {
+            let mut auto_task = task.clone();
+            auto_task.parameters.insert(
+                "duo".to_string(),
+                serde_json::json!({ "pair": pair.name, "auto": true }),
+            );
+            return self.execute_duo(&auto_task).await;
         }
         self.execute_for_agent(task, task.agent_name.as_deref()).await
     }
@@ -1585,6 +1641,11 @@ impl SubagentOrchestrator {
         // los 30 agentes se enchufan desde este único punto de convergencia
         // (los chains también pasan por execute_for_agent por paso).
         battery_hook::maybe_record(task, &agent_name, &result);
+
+        // Evolution feed: ImprovementDiscoveryAgent → proposal cards al
+        // ledger de evolución (dedup por pattern_id; respeta el gate
+        // humano — solo crea propuestas en estado `proposed`).
+        evolution::maybe_feed_discovery(&agent_name, &result);
 
         // Learning loop: cada ejecución (éxito Y falla) se reporta a
         // :8080 /api/v1/learning/metrics → CohesionBridge →

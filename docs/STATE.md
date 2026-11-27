@@ -11,8 +11,8 @@
 
 | Servicio                  | Puerto | Rol                                                                          | Env override                   |
 | ------------------------- | ------ | ---------------------------------------------------------------------------- | ------------------------------ |
-| `landing-next` (Next.js)  | 3100   | Frontend público + dashboards (pm2 `byebut-landing`)                           | —                              |
-| `server/` (Express)       | 3102   | API pública, proxies a sidecars (pm2 `byebut-api`, `PORT` en ecosystem)        | —                              |
+| `landing-next` (Next.js)  | 3100   | Frontend público + dashboards (pm2 `byebut-landing`)                         | —                              |
+| `server/` (Express)       | 3102   | API pública, proxies a sidecars (pm2 `byebut-api`, `PORT` en ecosystem)      | —                              |
 | `rust-sidecar` (monolito) | 8080   | Blockchain L1 RPC, UDLP module, nervio endpoint                              | `RUST_SIDECAR_PORT`            |
 | `rust-media-sidecar`      | 8083   | Fusion engines, asset postprocess                                            | —                              |
 | `rust-autonomous-sidecar` | 8084   | Subagents orchestrator, event hub                                            | —                              |
@@ -23,7 +23,20 @@
 | `ws-server`               | 8085   | WebSocket `/ws`, `/landing/ws` (101), `/broadcast`, `/landing/metrics`       | `WS_PORT`/`WS_HOST`            |
 | dev-core-gateway          | 4040   | Gateway dev                                                                  | —                              |
 
-## Capacidades verificadas (2026-11-27 — ByeBut Compass)
+## Capacidades verificadas (2026-11-27 — Compass v2: las 6 features)
+
+- **CompassAgent (48º subagente)**: `rust-autonomous-sidecar/src/subagents/compass_agent.rs` — `delegates_http` a Express `/api/v1/compass/*` con `x-sidecar-key`. Registrado en `mod.rs` (routing + next_steps) y contrato+smoke probe en `agent_contracts.rs`. Auth dual en `routes/compass.ts`: admin JWT completo / service key scope `GET + POST /sweep` solamente. **Bug real fixeado**: `extractJWT()` estaba montado antes del router y devolvía 401 a agentes sin Bearer — ahora la cadena JWT corre solo en el branch admin. Verificado E2E: `POST :8084/subagents/execute {agent_name:"CompassAgent"}` → success con fields/heading/duo/domains reales.
+- **`predictions.ts`**: forecast determinista por campo — regresión lineal sobre `history.jsonl` (ventana 50, horizonte 24 sweeps, confidence=R²). `<5` puntos → `insufficient_data`. Expone `state.forecasts`.
+- **Dúo dinámico (`duo.ts`)**: el Compass sugiere par proposer↔verifier por campo débil (community→docs-duo/facts-duo, coproduce→plan-verify/patch-verify/analysis-duo, innovate→analysis-duo/facts-duo) rankeando por diversidad de corridas + convergencia (`/duo/stats by_pair`, catálogo `/duo/pairs`). `state.duo.suggestions` + acción `run_duo` (process_control → siempre aprobación) → `POST :8084/api/v1/subagents/duo`.
+- **Portfolio vivo**: `strategy.replan_proposals[]` — triggers activos + oportunidades vencidas (score≥40) generan propuestas con evidencia y acción sugerida.
+- **Multi-dominio (`domains.ts`)**: `state.domains[]` — pulso por vertical (ai-swarm, video-studio, casino-gaming, carbon-esg, web3-blockchain, product-verticals) desde el backing service real. Honesto: salud del backing, no métricas de uso.
+- **Loop cerrado (`outcomes.ts`)**: acciones executed/auto_executed se miden contra el sweep anterior → `interventions.jsonl` (score_before/after/delta/verdict). `state.learning` = improve_rate + avg_delta. Correlación declarada, no causalidad.
+- **Fix merge de acciones**: `suggested` viejas sin re-derivar se descartan (antes persistían stale para siempre).
+- **Contratos**: `cargo test --lib agent_contracts` 8/8 OK — se agregó contrato faltante de `GroundTruthAgent` (agente preexistente sin contrato, detectado por el test).
+- **Puertos stale restantes fixeados**: `uptime_sentry_agent.rs` (express 3002→3102, landing 3000→3100, fallback URL) y `wiring_audit_agent.rs` (:3002→:3102).
+- **Pendiente**: pm2 `restart --update-env` es necesario tras cambios de env en ecosystem.config.cjs (el daemon conserva env del primer start); `predictions` se vuelve útil con ≥5 sweeps de historia; `act` mode y métricas de uso por dominio siguen en roadmap (`docs/COMPASS.md`).
+
+## Capacidades verificadas (2026-11-27 — ByeBut Compass v1)
 
 - **Motor de navegación estratégica propio** (`server/services/compass/`): data plane (`network.ts` — snapshot unificado de los 11 servicios + infra + swarms :8080/:8084/:8087 + repo + wiring audit, probes paralelos <10s, caché 15s), scoring determinista de los 4 campos del Network Compass (`scoring.ts` — connect/community/coproduce/innovate, signals auditables, `asleep`≠`down`), alineación con `.harness/strategy/portfolio.json` (`strategy.ts` — north-star metrics medidas en vivo, oportunidades rankeadas, trigger_candidates), acciones con modos de autonomía `observe|recommend|propose|act` (`actions.ts` — process_control siempre requiere aprobación humana) y engine con persistencia en `.agents/data/compass/` (`engine.ts`). Doc completa: `docs/COMPASS.md`.
 - **Endpoints**: `GET/POST /api/v1/compass/{state,sweep,network,history,actions,mode}` + `GET /api/v1/system/network` — todo `requireAdmin` (montado en `loader.ts` con extractJWT+authenticateUser). Verificado: sweep real 8.7s → connect 60/degraded, community+coproduce+innovate 100, 4 gaps, estrategia ok (11 oportunidades, 4 métricas), modo observe.

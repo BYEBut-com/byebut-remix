@@ -16,7 +16,7 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::json;
 
-const DEFAULT_API: &str = "http://127.0.0.1:3002";
+const DEFAULT_API: &str = "http://127.0.0.1:3102";
 
 fn api_url() -> String {
     std::env::var("BYEBUT_API_URL")

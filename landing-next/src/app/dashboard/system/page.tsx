@@ -56,7 +56,7 @@ export default function SystemPulsePage() {
   }
 
   const visibleTabs = TABS.filter((t) => admin || !t.adminOnly);
-  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : visibleTabs[0]?.id ?? 'pulso';
+  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : (visibleTabs[0]?.id ?? 'pulso');
 
   return (
     <div className="min-h-screen bg-[#0B0F19]">

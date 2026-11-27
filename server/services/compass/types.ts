@@ -20,13 +20,7 @@ export type CompassMode = 'off' | 'observe' | 'recommend' | 'propose' | 'act';
 export type ServiceRole = 'edge' | 'brain' | 'dormible' | 'infra';
 
 export type ServiceState =
-  | 'active'
-  | 'standby'
-  | 'asleep'
-  | 'waking'
-  | 'down'
-  | 'stopped'
-  | 'unknown';
+  'active' | 'standby' | 'asleep' | 'waking' | 'down' | 'stopped' | 'unknown';
 
 export interface ServiceNode {
   service: string;
@@ -110,18 +104,13 @@ export interface CompassAction {
     | 'run_smoke'
     | 'trigger_mission'
     | 'create_proposal'
+    | 'run_duo'
     | 'suggest';
   title: string;
   rationale: string;
   field: FieldId;
   risk: 'read_only' | 'safe_write' | 'process_control';
-  status:
-    | 'suggested'
-    | 'auto_executed'
-    | 'pending_approval'
-    | 'executed'
-    | 'failed'
-    | 'blocked';
+  status: 'suggested' | 'auto_executed' | 'pending_approval' | 'executed' | 'failed' | 'blocked';
   /** true si el engine puede ejecutarla solo en mode>=recommend. */
   auto: boolean;
   params?: Record<string, unknown>;
@@ -162,13 +151,45 @@ export interface StrategyAlignment {
   opportunities_ranked: RankedOpportunity[];
   /** Disparadores machine-checkable del decision_policy que hoy disparan. */
   trigger_candidates: { hint: string; evidence: string }[];
+  /** Portfolio vivo: propuestas de re-planificación derivadas de
+   *  triggers activos + oportunidades vencidas. Las decide un humano. */
+  replan_proposals?: ReplanProposal[];
 }
+
+export interface ReplanProposal {
+  id: string;
+  type: 'replan_trigger' | 'opportunity_review';
+  title: string;
+  evidence: string;
+  suggested_action: string;
+}
+
+/** Pulso de un dominio del portfolio (vertical de producto). */
+export interface CompassDomain {
+  id: string;
+  label: string;
+  status: ProbeStatus;
+  /** Backing que lo respalda (servicios + infra). */
+  backing: string;
+  detail: string;
+  /** Alcance honesto de la medición. */
+  note: string;
+}
+
+import type { FieldForecast } from './predictions.js';
 
 export interface CompassState {
   generated_at: string;
   mode: CompassMode;
   sweep_duration_ms: number;
   sources: { ok: number; total: number };
+  /** Forecast determinista de scores (history.jsonl + regresión lineal). */
+  forecasts?: {
+    forecasts: FieldForecast[];
+    degrading: FieldId[];
+    improving: FieldId[];
+    insufficient_data: boolean;
+  };
   verdict?: {
     verdict?: string;
     reasons?: string[];
@@ -178,11 +199,21 @@ export interface CompassState {
   fields: CompassField[];
   heading: {
     /** Dirección cardinal del rumbo estratégico actual. */
-    direction: 'north' | 'northeast' | 'east' | 'southeast' | 'south' | 'southwest' | 'west' | 'northwest';
+    direction:
+      'north' | 'northeast' | 'east' | 'southeast' | 'south' | 'southwest' | 'west' | 'northwest';
     label: string;
     rationale: string;
   };
   strategy: StrategyAlignment | null;
+  /** Duo dinámico: pares proposer↔verifier sugeridos por campo débil. */
+  duo?: {
+    suggestions: import('./duo.js').DuoSuggestion[];
+    pairs_available: number;
+  };
+  /** Compass multi-dominio: pulso por vertical del portfolio. */
+  domains?: CompassDomain[];
+  /** Loop cerrado: outcomes de intervenciones previas. */
+  learning?: import('./outcomes.js').LearningSummary;
   actions: CompassAction[];
   gaps: Gap[];
   services: ServiceNode[];

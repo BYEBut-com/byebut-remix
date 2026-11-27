@@ -135,6 +135,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC, "docs/STUDIO.md"],
     },
     AgentContract {
+        agent: "CompassAgent",
+        purpose: "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
+        task_types: &["compass", "compass_state", "compass_sweep", "network_compass", "strategic_heading", "swarm_compass", "network_health", "gap_detection"],
+        inputs: &["parameters.mode (state|sweep|network|history|actions|mode_get|fields)", "parameters.limit (history)"],
+        outputs: &["fields", "heading", "gaps", "actions", "strategy", "services", "verdict"],
+        limits: &[
+            "delegates_http a Express :3102 — scope service: GET + POST /sweep solamente",
+            "Mutations del compass (mode, approve) requieren admin JWT — NO accesibles con sidecar key",
+            "GET /state puede disparar sweep (~10s) si el último tiene >60s",
+            "BYEBUT_API_URL/API_URL override; default http://127.0.0.1:3102",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("GET /api/v1/compass/state directo con JWT admin"),
+        references: &[REGISTRY_DOC, "docs/COMPASS.md"],
+    },
+    AgentContract {
         agent: "CompilerFixAgent",
         purpose: "Parsea UN error de rustc/cargo puntual y sugiere el fix — NO es un runner genérico de cargo check.",
         task_types: &["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
@@ -278,6 +294,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "read_only",
         fallback: Some("GET /api/v1/subagents/guardian/briefing (último persistido)"),
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "GroundTruthAgent",
+        purpose: "Ejecuta/reporta el Ground Truth Engine (scripts/ground-truth/collect.mjs): valuación canónica del repo — métricas verified/claimed/dead + DCF de wedges. Determinista, sin LLM.",
+        task_types: &["ground_truth", "groundtruth", "valuation", "valuate", "repo_valuation", "project_eval", "business_metrics"],
+        inputs: &["parameters.mode (status|run|full)", "parameters.engine (bool)", "parameters.timeout_secs", "parameters.project", "parameters.root"],
+        outputs: &["valuation_latest", "latest_snapshot", "sensor_health", "run"],
+        limits: &[
+            "mode=run spawnea collect.mjs bloqueante — timeout GROUND_TRUTH_TIMEOUT_SECS (default 600s)",
+            "Nunca lee .env ni secretos — solo JSON de reports/",
+            "Multi-tenant por parameters.project (default \"default\")",
+        ],
+        write_scope: "read_only",
+        fallback: Some("Leer reports/VALUATION_LATEST.json directo o ruta Express /api/v1/valuation"),
+        references: &[REGISTRY_DOC, "scripts/ground-truth/collect.mjs"],
     },
     AgentContract {
         agent: "InsightsAgent",
@@ -661,6 +692,13 @@ pub struct SmokeProbe {
 /// Sondas de humo canónicas — una por agente `delegates_http`.
 pub const SMOKE_PROBES: &[SmokeProbe] = &[
     SmokeProbe {
+        agent: "CompassAgent",
+        task_type: "compass_state",
+        // GET /state con caché <60s es barato; si dispara sweep son ~10s
+        // — dentro del budget delegates_http (300s).
+        parameters: r#"{"mode":"state"}"#,
+    },
+    SmokeProbe {
         agent: "CasinoGameAgent",
         task_type: "casino",
         parameters: r#"{"action":"list"}"#,
@@ -1041,6 +1079,7 @@ pub fn duo_pairs_report() -> serde_json::Value {
             "BYEBUT_DUO": std::env::var("BYEBUT_DUO").unwrap_or_else(|_| "on".to_string()),
             "BYEBUT_DUO_MAX_ROUNDS": std::env::var("BYEBUT_DUO_MAX_ROUNDS").unwrap_or_else(|_| "3".to_string()),
             "BYEBUT_DUO_TIMEOUT_MS": std::env::var("BYEBUT_DUO_TIMEOUT_MS").unwrap_or_else(|_| "600000".to_string()),
+            "BYEBUT_DUO_AUTO": std::env::var("BYEBUT_DUO_AUTO").unwrap_or_else(|_| "off".to_string()),
         },
     })
 }

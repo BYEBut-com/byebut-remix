@@ -296,12 +296,7 @@ export function loadRoutes(app: Express) {
   // Adaptive Video Generation (Innovation #3)
   apiV1Router.use('/media/adaptive', adaptiveVideoRoutes);
   // Media Studio library (proyectos + assets persistentes, auth requerida)
-  apiV1Router.use(
-    '/media/library',
-    extractJWT(),
-    authenticateUser(),
-    mediaLibraryRoutes
-  );
+  apiV1Router.use('/media/library', extractJWT(), authenticateUser(), mediaLibraryRoutes);
   // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
@@ -425,8 +420,10 @@ export function loadRoutes(app: Express) {
   // requireAdmin va dentro del router: TODO el surface es admin-only.
   apiV1Router.use('/system', extractJWT(), authenticateUser(), systemRoutes);
   // ByeBut Compass — motor de navegación estratégica (2026-11-21).
-  // requireAdmin va dentro del router igual que /system.
-  apiV1Router.use('/compass', extractJWT(), authenticateUser(), compassRoutes);
+  // Auth dual dentro del router: admin JWT o x-sidecar-key (agentes).
+  // compassAuth (dentro del router) maneja JWT admin + service key —
+  // NO montar extractJWT acá: rechaza requests sin Bearer token.
+  apiV1Router.use('/compass', compassRoutes);
   apiV1Router.use('/audit', auditRoutes);
   // Detector de wiriado real (2026-11-13): auditoría estática de todas las
   // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.

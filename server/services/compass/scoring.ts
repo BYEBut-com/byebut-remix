@@ -131,7 +131,14 @@ function scoreConnect(snap: NetworkSnapshot): CompassField {
   // Infra
   for (const n of snap.infra) {
     signals.push(
-      sig(`infra_${n.name}`, `Infra ${n.name}`, n.latency_ms ? `${n.latency_ms}ms` : n.status, n.status, 'probe directo', 1)
+      sig(
+        `infra_${n.name}`,
+        `Infra ${n.name}`,
+        n.latency_ms ? `${n.latency_ms}ms` : n.status,
+        n.status,
+        'probe directo',
+        1
+      )
     );
   }
 
@@ -255,7 +262,14 @@ function scoreCommunity(snap: NetworkSnapshot): CompassField {
   if (missions && !missions.error) {
     const count = (missions.count as number) ?? 0;
     signals.push(
-      sig('missions', 'Misiones versionadas', count, count > 0 ? 'ok' : 'down', '.agents/missions/*.json', 1)
+      sig(
+        'missions',
+        'Misiones versionadas',
+        count,
+        count > 0 ? 'ok' : 'down',
+        '.agents/missions/*.json',
+        1
+      )
     );
   }
 
@@ -265,7 +279,8 @@ function scoreCommunity(snap: NetworkSnapshot): CompassField {
   const capacity = dev.capacity as Record<string, unknown> | undefined;
 
   if (dataset && !isErr(dataset)) {
-    const examples = (dataset as any).examples ?? (dataset as any).dataset_examples ?? (dataset as any).len;
+    const examples =
+      (dataset as any).examples ?? (dataset as any).dataset_examples ?? (dataset as any).len;
     signals.push(
       sig(
         'dataset_examples',
@@ -277,7 +292,16 @@ function scoreCommunity(snap: NetworkSnapshot): CompassField {
       )
     );
   } else {
-    signals.push(sig('dataset', 'Dataset canónico', errMsg(dataset) || 'sin datos', 'unknown', ':8084 /dataset', 2));
+    signals.push(
+      sig(
+        'dataset',
+        'Dataset canónico',
+        errMsg(dataset) || 'sin datos',
+        'unknown',
+        ':8084 /dataset',
+        2
+      )
+    );
   }
 
   if (capacity && !isErr(capacity)) {
@@ -297,7 +321,9 @@ function scoreCommunity(snap: NetworkSnapshot): CompassField {
   }
 
   if (contracts && !isErr(contracts)) {
-    const list = Array.isArray(contracts) ? contracts : (contracts as any).contracts ?? (contracts as any).agents ?? [];
+    const list = Array.isArray(contracts)
+      ? contracts
+      : ((contracts as any).contracts ?? (contracts as any).agents ?? []);
     signals.push(
       sig(
         'contracts',
@@ -361,15 +387,21 @@ function scoreCoproduce(snap: NetworkSnapshot): CompassField {
       )
     );
   } else {
-    signals.push(sig('duo', 'Duo Engine stats', errMsg(duo) || 'sin datos', 'unknown', ':8084 /duo/stats', 3));
+    signals.push(
+      sig('duo', 'Duo Engine stats', errMsg(duo) || 'sin datos', 'unknown', ':8084 /duo/stats', 3)
+    );
   }
 
   // Tasks async recientes
   const tasks = dev.tasks as Record<string, unknown> | undefined;
   if (tasks && !isErr(tasks)) {
-    const list = Array.isArray(tasks) ? tasks : (tasks as any).tasks ?? [];
-    const running = Array.isArray(list) ? list.filter((t: any) => t.status === 'running').length : 0;
-    const completed = Array.isArray(list) ? list.filter((t: any) => t.status === 'completed').length : 0;
+    const list = Array.isArray(tasks) ? tasks : ((tasks as any).tasks ?? []);
+    const running = Array.isArray(list)
+      ? list.filter((t: any) => t.status === 'running').length
+      : 0;
+    const completed = Array.isArray(list)
+      ? list.filter((t: any) => t.status === 'completed').length
+      : 0;
     const failed = Array.isArray(list) ? list.filter((t: any) => t.status === 'failed').length : 0;
     signals.push(
       sig(
@@ -406,7 +438,9 @@ function scoreCoproduce(snap: NetworkSnapshot): CompassField {
   const capacity = dev.capacity as Record<string, unknown> | undefined;
   if (capacity && !isErr(capacity)) {
     const agents = (capacity as any).agents ?? [];
-    const withExec = Array.isArray(agents) ? agents.filter((a: any) => (a.executions ?? 0) > 0).length : 0;
+    const withExec = Array.isArray(agents)
+      ? agents.filter((a: any) => (a.executions ?? 0) > 0).length
+      : 0;
     const totalExec = Array.isArray(agents)
       ? agents.reduce((s: number, a: any) => s + (a.executions ?? 0), 0)
       : 0;
@@ -460,7 +494,9 @@ function scoreInnovate(snap: NetworkSnapshot): CompassField {
       );
     }
   } else {
-    signals.push(sig('evolution', 'Evolution ledger', errMsg(evo) || 'sin datos', 'unknown', ':8084', 2));
+    signals.push(
+      sig('evolution', 'Evolution ledger', errMsg(evo) || 'sin datos', 'unknown', ':8084', 2)
+    );
   }
 
   // Smoke + maintenance (salud del mecanismo de auto-mejora)
@@ -661,10 +697,11 @@ export function detectGaps(snap: NetworkSnapshot, fields: CompassField[]): Gap[]
         severity: 'critical',
         area: f.id,
         title: `Campo ${f.label}: CRÍTICO (${f.score}/100)`,
-        detail: f.signals
-          .filter((s) => s.status === 'down')
-          .map((s) => `${s.label}: ${s.value}`)
-          .join(' · ') || 'sin señales down específicas',
+        detail:
+          f.signals
+            .filter((s) => s.status === 'down')
+            .map((s) => `${s.label}: ${s.value}`)
+            .join(' · ') || 'sin señales down específicas',
         evidence: 'scoring.ts',
       });
     } else if (f.status === 'degraded') {
@@ -673,10 +710,11 @@ export function detectGaps(snap: NetworkSnapshot, fields: CompassField[]): Gap[]
         severity: 'warning',
         area: f.id,
         title: `Campo ${f.label}: degradado (${f.score}/100)`,
-        detail: f.signals
-          .filter((s) => s.status === 'degraded' || s.status === 'down')
-          .map((s) => `${s.label}: ${s.value}`)
-          .join(' · ') || 'score por debajo de 80',
+        detail:
+          f.signals
+            .filter((s) => s.status === 'degraded' || s.status === 'down')
+            .map((s) => `${s.label}: ${s.value}`)
+            .join(' · ') || 'score por debajo de 80',
         evidence: 'scoring.ts',
       });
     }
