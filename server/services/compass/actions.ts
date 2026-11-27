@@ -1,0 +1,252 @@
+/**
+ * Compass Actions — derivación y ejecución de acciones desde gaps.
+ *
+ * Modos (BYEBUT_COMPASS_MODE, default 'observe'):
+ *   observe    → solo reporta, no ejecuta nada
+ *   recommend  → ejecuta acciones `auto` seguras (power_ensure, run_smoke)
+ *   propose    → idem + crea proposals en evolution ledger (requieren aprobación)
+ *   act        → reservado para autonomía mayor (aún no implementado → = propose)
+ *
+ * Jerarquía de riesgo:
+ *   read_only       → nunca se "ejecuta" (son GETs)
+ *   safe_write      → power_ensure, power_sleep, run_smoke, touch — reversibles
+ *   process_control → mutations de agentes/proposals — SIEMPRE pending_approval
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import type { CompassAction, NetworkSnapshot } from './types.js';
+import { repoRoot } from '../batteryStats.js';
+
+const AUTONOMOUS_URL =
+  (process.env.RUST_AUTONOMOUS_SIDECAR_URL ?? 'http://127.0.0.1:8084').replace(/\/$/, '');
+const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+
+export function compassMode(): 'observe' | 'recommend' | 'propose' | 'act' {
+  // Override runtime en .agents/data/compass/mode.json (escrito por
+  // POST /api/v1/compass/mode) tiene prioridad sobre el env.
+  try {
+    const f = path.join(repoRoot(), '.agents', 'data', 'compass', 'mode.json');
+    if (fs.existsSync(f)) {
+      const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (['observe', 'recommend', 'propose', 'act'].includes(j.mode)) return j.mode;
+    }
+  } catch {
+    /* fallback env */
+  }
+  const m = (process.env.BYEBUT_COMPASS_MODE ?? 'observe').toLowerCase();
+  return m === 'recommend' || m === 'propose' || m === 'act' ? m : 'observe';
+}
+
+// ─── Derivación: gaps + campos → acciones candidatas ───────────────────
+
+export function deriveActions(
+  snap: NetworkSnapshot,
+  strategy?: { opportunities_ranked?: { id: string; title: string; status: string; score: number; overdue: boolean }[] } | null
+): CompassAction[] {
+  const actions: CompassAction[] = [];
+  const now = new Date().toISOString();
+  const dev = snap.swarm_dev as Record<string, any>;
+  const verdict = dev.verdict as Record<string, any> | undefined;
+  let seq = 0;
+  const nid = (p: string) => `${p}-${Date.now().toString(36)}-${seq++}`;
+
+  // 1. Servicios dormibles caídos → power_ensure (auto en recommend+)
+  for (const s of snap.services) {
+    if (s.state === 'down' && s.dormible) {
+      actions.push({
+        id: nid('ensure'),
+        kind: 'power_ensure',
+        title: `Despertar ${s.service}`,
+        rationale: `Servicio dormible caído en :${s.port} — governor no lo registra asleep.`,
+        field: 'connect',
+        risk: 'safe_write',
+        status: 'suggested',
+        auto: true,
+        params: { service: s.service, port: s.port },
+        created_at: now,
+      });
+    }
+  }
+
+  // 2. Smoke stale o con fallos → run_smoke
+  const smoke = dev.smoke as Record<string, any> | undefined;
+  if (smoke && !('error' in smoke)) {
+    const failed = smoke.failed ?? 0;
+    const lastRun = smoke.finished_at ?? smoke.started_at ?? smoke.at;
+    const ageMin = lastRun ? (Date.now() - Date.parse(String(lastRun))) / 60_000 : Infinity;
+    if (failed > 0 || ageMin > 60) {
+      actions.push({
+        id: nid('smoke'),
+        kind: 'run_smoke',
+        title: failed > 0 ? `Re-correr smoke (${failed} fallos)` : 'Re-correr smoke (stale)',
+        rationale: failed > 0
+          ? `${failed} sondas fallaron en último smoke.`
+          : `Último smoke hace ${Number.isFinite(ageMin) ? Math.round(ageMin) : '?'}min — frescura <60min deseable.`,
+        field: 'innovate',
+        risk: 'safe_write',
+        status: 'suggested',
+        auto: true,
+        params: {},
+        created_at: now,
+      });
+    }
+  } else {
+    actions.push({
+      id: nid('smoke'),
+      kind: 'run_smoke',
+      title: 'Correr smoke inicial',
+      rationale: 'Sin resultado de smoke disponible.',
+      field: 'innovate',
+      risk: 'safe_write',
+      status: 'suggested',
+      auto: true,
+      params: {},
+      created_at: now,
+    });
+  }
+
+  // 3. Aprobaciones pendientes → suggest (el humano decide; no auto)
+  if (verdict && !('error' in verdict) && (verdict.pending_approvals ?? 0) > 0) {
+    actions.push({
+      id: nid('approvals'),
+      kind: 'suggest',
+      title: `Revisar ${verdict.pending_approvals} aprobaciones pendientes`,
+      rationale: 'repair_policy requiere decisión humana — el compás las hace visibles.',
+      field: 'community',
+      risk: 'read_only',
+      status: 'suggested',
+      auto: false,
+      params: {},
+      created_at: now,
+    });
+  }
+
+  // 4. Battery stale → suggest mission (no auto — gasta cómputo)
+  const repo = snap.repo as Record<string, any>;
+  const battery = repo.battery as Record<string, any> | undefined;
+  if (battery && !battery.error && battery.newest_mtime) {
+    const ageH = (Date.now() - Date.parse(String(battery.newest_mtime))) / 3_600_000;
+    if (ageH > 48) {
+      actions.push({
+        id: nid('battery'),
+        kind: 'trigger_mission',
+        title: 'Disparar misión de destilación',
+        rationale: `Battery sin writes en ${Math.round(ageH)}h — la comunidad de aprendizaje está quieta.`,
+        field: 'community',
+        risk: 'safe_write',
+        status: 'suggested',
+        auto: false,
+        params: { mission: 'battery-refresh' },
+        created_at: now,
+      });
+    }
+  }
+
+  // 5. Oportunidad top overdue → suggest proposal
+  //    (la decisión de crear proposals queda en propose mode + aprobación)
+  const topOpp = strategy?.opportunities_ranked?.find((o) => o.status !== 'done' && o.status !== 'rejected');
+  if (topOpp?.overdue) {
+    actions.push({
+      id: nid('proposal'),
+      kind: 'create_proposal',
+      title: `Proponer: ${topOpp.title}`,
+      rationale: `Oportunidad top (score ${topOpp.score}) venció su revisión — candidate a evolution proposal.`,
+      field: 'innovate',
+      risk: 'process_control',
+      status: 'suggested',
+      auto: false,
+      params: { opportunity_id: topOpp.id, title: topOpp.title },
+      created_at: now,
+    });
+  }
+
+  return actions;
+}
+
+// ─── Ejecución ─────────────────────────────────────────────────────────
+
+async function post(path: string, body: Record<string, unknown>, timeoutMs = 15_000) {
+  const res = await fetch(`${AUTONOMOUS_URL}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(SIDECAR_KEY ? { 'x-sidecar-key': SIDECAR_KEY } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(data).slice(0, 200)}`);
+  return data;
+}
+
+/**
+ * Ejecuta una acción. Devuelve la acción actualizada.
+ * Solo las `auto` se ejecutan solas (en mode>=recommend); el resto quedan
+ * pending_approval hasta que un admin las apruebe vía /actions/:id/approve.
+ */
+export async function executeAction(action: CompassAction): Promise<CompassAction> {
+  const mode = compassMode();
+  const canAuto = mode !== 'observe' && action.auto && action.risk !== 'process_control';
+
+  if (!canAuto && action.risk !== 'process_control') {
+    return { ...action, status: 'pending_approval', decided_at: new Date().toISOString() };
+  }
+
+  // Las process_control SIEMPRE requieren aprobación humana explícita.
+  if (action.status !== 'pending_approval' && action.risk === 'process_control') {
+    return { ...action, status: 'pending_approval', decided_at: new Date().toISOString() };
+  }
+
+  try {
+    let result: unknown;
+    switch (action.kind) {
+      case 'power_ensure':
+        result = await post('/api/v1/power/ensure', { service: action.params?.service });
+        break;
+      case 'power_sleep':
+        result = await post('/api/v1/power/sleep', { service: action.params?.service });
+        break;
+      case 'run_smoke':
+        result = await post('/api/v1/subagents/smoke', {});
+        break;
+      case 'trigger_mission':
+        result = await post(
+          `/api/v1/subagents/mission/${encodeURIComponent(String(action.params?.mission ?? ''))}`,
+          {}
+        );
+        break;
+      case 'create_proposal': {
+        // Evolution proposal — mutation de agents, siempre aprobación.
+        result = await post('/api/v1/subagents/evolution/propose', {
+          title: action.params?.title,
+          source: 'compass',
+          opportunity_id: action.params?.opportunity_id,
+        });
+        break;
+      }
+      case 'suggest':
+      default:
+        return { ...action, status: 'executed', result: { note: 'suggest — no ejecutable' } };
+    }
+    return {
+      ...action,
+      status: 'executed',
+      result,
+      decided_at: new Date().toISOString(),
+    };
+  } catch (e) {
+    return {
+      ...action,
+      status: 'failed',
+      result: { error: e instanceof Error ? e.message : String(e) },
+      decided_at: new Date().toISOString(),
+    };
+  }
+}
+
+/** Aprueba y ejecuta una acción pending_approval (endpoint admin). */
+export async function approveAndExecute(action: CompassAction): Promise<CompassAction> {
+  return executeAction({ ...action, status: 'pending_approval' });
+}

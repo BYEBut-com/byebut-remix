@@ -16,7 +16,7 @@
 //! - `on`      — ejecuta sleep/wake reales vía PM2.
 //!
 //! Reglas duras:
-//! - NEVER_SLEEP: Express :3002, Next :3000, este sidecar :8084 (brain
+//! - NEVER_SLEEP: Express :3102, Next :3100, este sidecar :8084 (brain
 //!   stem — si él muere no hay quien despierte a nadie) y ws-server :8085.
 //! - Las sondas (uptime/smoke/maintenance) reportan `asleep`, nunca
 //!   `down` — dormir un servicio NO es una falla.
@@ -89,20 +89,20 @@ const SERVICES: &[ServiceSpec] = &[
     ServiceSpec {
         canonical: "express",
         pm2_app: "byebut-api",
-        port: 3002,
+        port: 3102,
         health_path: "/health",
         dormible: false,
         idle_secs: 0,
-        aliases: &["byebut-api", "3002"],
+        aliases: &["byebut-api", "3102", "3002"],
     },
     ServiceSpec {
         canonical: "landing-next",
         pm2_app: "byebut-landing",
-        port: 3000,
+        port: 3100,
         health_path: "/",
         dormible: false,
         idle_secs: 0,
-        aliases: &["byebut-landing", "3000", "next"],
+        aliases: &["byebut-landing", "3100", "3000", "next"],
     },
     ServiceSpec {
         canonical: "rust-autonomous-sidecar",

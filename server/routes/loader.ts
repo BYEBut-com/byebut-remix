@@ -117,8 +117,10 @@ import verifiableCredentialsRoutes from './verifiable_credentials.js';
 import predictionRoutes from './predictions.js';
 import predictionLearningRoutes from './prediction-learning.js';
 import predictionRustRoutes from './predictions-rust.js';
+import groundTruthRoutes from './groundTruth.js';
 import autonomousRustRoutes from './autonomous-rust.js';
 import systemRoutes from './system.js';
+import compassRoutes from './compass.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
@@ -141,6 +143,7 @@ import quantumSwarmRoutes from './quantum_swarm.js';
 import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
+import mediaLibraryRoutes from './mediaLibrary.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
 import autorouterRoutes from './autorouter.js';
@@ -292,6 +295,13 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/media', neuralMediaRoutes);
   // Adaptive Video Generation (Innovation #3)
   apiV1Router.use('/media/adaptive', adaptiveVideoRoutes);
+  // Media Studio library (proyectos + assets persistentes, auth requerida)
+  apiV1Router.use(
+    '/media/library',
+    extractJWT(),
+    authenticateUser(),
+    mediaLibraryRoutes
+  );
   // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
@@ -404,6 +414,7 @@ export function loadRoutes(app: Express) {
 
   // Prediction Engine - Proxy to rust-prediction-sidecar — PRIMERO (rutas públicas: /landing/*, /health, /recommendations, /metrics)
   apiV1Router.use('/predictions', predictionRustRoutes);
+  apiV1Router.use('/ground-truth', groundTruthRoutes);
   // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9) — requieren auth
   apiV1Router.use('/predictions', predictionRoutes);
   // Prediction Learning with Domain Support (2026-10-15) — requieren auth
@@ -413,6 +424,9 @@ export function loadRoutes(app: Express) {
   // Control Center interno — telemetría viva (eventos, logs, battery).
   // requireAdmin va dentro del router: TODO el surface es admin-only.
   apiV1Router.use('/system', extractJWT(), authenticateUser(), systemRoutes);
+  // ByeBut Compass — motor de navegación estratégica (2026-11-21).
+  // requireAdmin va dentro del router igual que /system.
+  apiV1Router.use('/compass', extractJWT(), authenticateUser(), compassRoutes);
   apiV1Router.use('/audit', auditRoutes);
   // Detector de wiriado real (2026-11-13): auditoría estática de todas las
   // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.

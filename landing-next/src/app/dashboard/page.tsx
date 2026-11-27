@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { COLORS } from '@/lib/design-system-v2';
 import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
+import { CompassSummaryCard } from '@/components/dashboard/CompassSummaryCard';
 import { CommandHub } from '@/components/dashboard/CommandHub';
 import { ClientVerticals } from '@/components/dashboard/ClientVerticals';
 import { RecentActivityFeed } from '@/components/dashboard/RecentActivityFeed';
@@ -425,6 +426,9 @@ export default async function DashboardPage() {
 
       {/* Command Hub — herramientas personales */}
       <CommandHub />
+
+      {/* Compass — vitrina interna del motor de navegación (solo admins) */}
+      <CompassSummaryCard />
 
       {/* Verticales B2B — bloque separado, no mezclar con lo personal */}
       <ClientVerticals currentAccountType={userAccountType} />

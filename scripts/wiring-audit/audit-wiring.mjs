@@ -217,6 +217,26 @@ function parseNextApiRoutes() {
   return routes;
 }
 
+// ─── A3b) Next.js rewrites (next.config) — /api/* proxied a sidecars ──────
+// Un fetch('/api/llm/chat') puede estar wireado vía rewrite de Next
+// (source → destination sidecar), no vía route handler ni Express.
+// Sin esto el check frontend→backend marca falsos positivos.
+
+function parseNextRewrites() {
+  const dir = path.join(ROOT, 'landing-next');
+  const files = walk(dir, ['next.config.ts', 'next.config.js', 'next.config.mjs']).filter(
+    (f) => path.dirname(f) === dir
+  );
+  const sources = [];
+  for (const f of files) {
+    const src = read(f);
+    for (const m of src.matchAll(/source:\s*['"`]([^'"`]+)['"`]/g)) {
+      sources.push({ method: 'REWRITE', path: m[1], file: rel(f) });
+    }
+  }
+  return sources;
+}
+
 // ─── B) Rust sidecar routes + Express proxies ────────────────────────────────
 
 function parseRustRoutes() {
@@ -608,7 +628,8 @@ function main() {
 
   const { routes: expressRoutes, v1Aliases } = parseExpressRoutes();
   const nextApiRoutes = parseNextApiRoutes();
-  const allBackendRoutes = [...expressRoutes, ...nextApiRoutes];
+  const nextRewrites = parseNextRewrites();
+  const allBackendRoutes = [...expressRoutes, ...nextApiRoutes, ...nextRewrites];
   const frontendCalls = parseFrontendCalls();
   const rustRoutes = parseRustRoutes();
   const proxies = parseProxies();

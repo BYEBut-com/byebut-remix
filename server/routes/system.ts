@@ -14,6 +14,8 @@ import { Router, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { getBatteryStats } from '../services/batteryStats.js';
+import { getNetworkSnapshot } from '../services/compass/network.js';
 
 const router = Router();
 
@@ -147,53 +149,25 @@ router.get('/file', (req: Request, res: Response) => {
   }
 });
 
-// ── Battery de entrenamiento (.agents/training/**/*.jsonl) ─────────────
-function countLines(file: string): number {
-  // Buffer scan — 140MB tarda ~1s, aceptable para endpoint admin.
-  const buf = fs.readFileSync(file);
-  let n = 0;
-  for (let i = 0; i < buf.length; i++) if (buf[i] === 10) n++;
-  return n;
-}
+// ── Network snapshot unificado (data plane del Compass) ────────────────
+// GET /api/v1/system/network?force=1 → todos los probes del stack en
+// paralelo: servicios, infra, swarms, prediction, repo, wiring audit.
+router.get('/network', async (req: Request, res: Response) => {
+  try {
+    const snap = await getNetworkSnapshot(req.query.force === '1');
+    return res.json(snap);
+  } catch (err) {
+    return res.status(503).json({ error: 'network_snapshot_failed', message: String(err) });
+  }
+});
 
+// ── Battery de entrenamiento (.agents/training/**/*.jsonl) ─────────────
+// Walk compartido en services/batteryStats.ts — el Compass usa la misma
+// fuente para no duplicar el inventario.
 router.get('/battery', (req: Request, res: Response) => {
   try {
-    const withCounts = req.query.count === '1';
-    const root = path.join(repoRoot(), '.agents', 'training');
-    if (!fs.existsSync(root)) return res.json({ files: [], total_records: 0, total_bytes: 0 });
-
-    const files: { path: string; size_bytes: number; mtime: string; records?: number }[] = [];
-    const walk = (dir: string) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name !== 'quarantine') walk(full); // cuarentena no cuenta como battery activa
-        } else if (entry.name.endsWith('.jsonl')) {
-          const st = fs.statSync(full);
-          const item: (typeof files)[number] = {
-            path: path.relative(root, full).replace(/\\/g, '/'),
-            size_bytes: st.size,
-            mtime: st.mtime.toISOString(),
-          };
-          if (withCounts) {
-            try {
-              item.records = countLines(full);
-            } catch {
-              /* archivo bloqueado — size igual sirve */
-            }
-          }
-          files.push(item);
-        }
-      }
-    };
-    walk(root);
-    files.sort((a, b) => b.size_bytes - a.size_bytes);
-    return res.json({
-      files,
-      total_files: files.length,
-      total_bytes: files.reduce((s, f) => s + f.size_bytes, 0),
-      total_records: withCounts ? files.reduce((s, f) => s + (f.records ?? 0), 0) : undefined,
-    });
+    const stats = getBatteryStats(req.query.count === '1');
+    return res.json(stats);
   } catch (err) {
     return res.status(500).json({ error: 'battery_read_failed', message: String(err) });
   }
