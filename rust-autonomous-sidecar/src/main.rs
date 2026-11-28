@@ -20,7 +20,9 @@ use uuid::Uuid;
 use rust_autonomous_sidecar::agents::{UXMasterOrchestrator, TaskStatus as UXTaskStatus};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
 use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
-use rust_shared_modules::common::{GenerationalHandle, GenerationalSlab};
+use rust_shared_modules::common::{
+    GenerationalHandle, GenerationalSlab, SpecMachine,
+};
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -1160,6 +1162,13 @@ async fn agent_contracts() -> HttpResponse {
         .filter(|c| registered.contains(c.agent))
         .map(|c| {
             let mut obj = serde_json::json!(c);
+            // Alloy 3e: deps reales agente→agente (duo verifier→proposer
+            // + consumidores de reports/*.json). Aditivo — no rompe el
+            // shape del contrato.
+            let deps = rust_autonomous_sidecar::agent_contracts::agent_dependencies(c.agent);
+            if !deps.is_empty() {
+                obj["depends_on"] = serde_json::json!(deps);
+            }
             if let Some(stats) = stats_by_agent.get(c.agent) {
                 obj["stats"] = serde_json::json!({
                     "executions": stats["executions"],
@@ -2400,6 +2409,122 @@ fn run_rag_eval() -> Result<serde_json::Value, String> {
             let _ = writeln!(f, "{}", serde_json::to_string(&out).unwrap_or_default());
         }
         Ok(out)
+}
+
+/// POST /rag/pull — Fase C: la battery EMPUJA conocimiento al que lo
+/// pide ("tomá esto de favor"). Cualquier sidecar/agente manda
+/// {query, k, caller} y recibe los ejemplos canónicos relevantes:
+/// retrieve_hybrid (keyword FTS5 + semántico si el índice Gemini está
+/// listo) + `few_shot` formateado para prompt.
+///
+/// Efecto lateral clave: `format_few_shot_for` appenda a rag_usage.jsonl
+/// con el `caller` — es la correlación conocimiento↔outcome que alimenta
+/// el aprendizaje (qué se inyectó vs cómo le fue al agente).
+#[derive(serde::Deserialize)]
+struct RagPullRequest {
+    query: String,
+    #[serde(default)]
+    k: Option<usize>,
+    /// Quién consume el conocimiento (agente/task) — va a rag_usage.jsonl.
+    #[serde(default)]
+    caller: Option<String>,
+    /// Filtro opcional de dominio (substring, case-insensitive).
+    #[serde(default)]
+    domain: Option<String>,
+    /// false = forzar keyword aunque el índice semántico esté listo.
+    #[serde(default)]
+    semantic: Option<bool>,
+}
+
+async fn rag_pull(body: web::Json<RagPullRequest>) -> HttpResponse {
+    let req = body.into_inner();
+    if req.query.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false, "error": "query vacía"
+        }));
+    }
+    let k = req.k.unwrap_or(5).clamp(1, 20);
+    let ds = match rust_autonomous_sidecar::subagents::predictions::canonical_dataset() {
+        Ok(d) => d,
+        Err(e) => {
+            return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false, "error": format!("canonical dataset: {e}")
+            }));
+        }
+    };
+    let semantic_ready = ds.semantic_index_ready();
+
+    // Query embedding solo si el índice semántico está listo — si no,
+    // retrieve_hybrid cae a keyword igual y ahorramos la llamada a :8092.
+    let mut qvec: Option<Vec<f32>> = None;
+    if semantic_ready && req.semantic.unwrap_or(true) {
+        let base = std::env::var("BYEBUT_EMBED_URL")
+            .ok()
+            .filter(|u| !u.trim().is_empty())
+            .or_else(|| std::env::var("BYEBUT_EMBED_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .or_else(|| std::env::var("BYEBUT_LLM_URL").ok().filter(|u| !u.trim().is_empty()))
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
+        let model = std::env::var("BYEBUT_EMBED_MODEL")
+            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
+        if let Ok(mut v) = rust_shared_modules::llm::canonical_rag::ollama_embed(
+            &base,
+            &model,
+            &[req.query.clone()],
+        )
+        .await
+        {
+            qvec = v.pop();
+        }
+    }
+
+    let query = req.query.clone();
+    let domain_filter = req.domain.clone().map(|d| d.to_lowercase());
+    let caller = req.caller.clone();
+    let want_semantic = qvec.is_some();
+    let fetch_k = if domain_filter.is_some() { k * 4 } else { k };
+
+    let result = web::block(move || {
+        let mut examples = ds.retrieve_hybrid(&query, fetch_k, qvec.as_deref());
+        if let Some(df) = &domain_filter {
+            examples.retain(|ex| ex.domain.to_lowercase().contains(df.as_str()));
+            examples.truncate(k);
+        }
+        let few_shot = ds.format_few_shot_for(&examples, caller.as_deref());
+        let items: Vec<serde_json::Value> = examples
+            .iter()
+            .map(|ex| {
+                serde_json::json!({
+                    "query": &ex.query,
+                    "domain": &ex.domain,
+                    "source_file": &ex.source_file,
+                    "dedup_key": &ex.dedup_key,
+                    "output": &ex.output,
+                })
+            })
+            .collect();
+        (items, few_shot, examples.len())
+    })
+    .await;
+
+    match result {
+        Ok((items, few_shot, _n)) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "kind": "rag_pull",
+            "query": req.query,
+            "count": items.len(),
+            "k": k,
+            "semantic_used": want_semantic,
+            "semantic_index_ready": semantic_ready,
+            "dataset_examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
+            "examples": items,
+            "few_shot": few_shot,
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "success": false, "error": format!("retrieve: {e}")
+        })),
+    }
 }
 
 async fn rag_eval() -> HttpResponse {
@@ -3690,6 +3815,85 @@ fn complete_async_task(handle: GenerationalHandle, response: AgentExecutionRespo
     persist_async_tasks(&store);
 }
 
+// ─── Agent-task FSM trace (alloy 5c — pendiente cerrado) ──────────────
+//
+// Cada task async conduce su ciclo `queued → running → {succeeded,
+// failed}` por la spec canónica `agent` de `common/lifecycle.rs` y el
+// snapshot (estado final + trace de transiciones) se appenda a
+// `.agents/data/agent_fsm_traces.jsonl` — evidencia JSONL del ciclo de
+// vida por task, mismo patrón que agent_audit/agent_dlq. Barato: una
+// SpecMachine chica + un append por task → default ON;
+// `BYEBUT_AGENT_FSM=off` lo apaga (cero máquinas ni escrituras).
+//
+// NOTA — `common/vector_clock.rs` (VectorClock + CausalLog): evaluado y
+// descartado como fit acá. La primitiva sirve para orden causal entre
+// réplicas/nodos que comparten estado (snapshot/delta sync estilo CRDT);
+// este crate es single-process: las tasks async no comparten reloj
+// causal entre sí (cada una es una raíz independiente) y no hay capa de
+// replicación que consumir `CausalLog`. Si en el futuro aparece sync
+// multi-nodo (p.ej. entre sidecars), el candidato natural es estampar el
+// `VectorClock` por task en `agent_fsm_traces.jsonl` — hoy sería
+// ceremonial, no aporta orden real.
+
+fn agent_fsm_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var("BYEBUT_AGENT_FSM")
+            .map(|v| !v.eq_ignore_ascii_case("off"))
+            .unwrap_or(true)
+    })
+}
+
+fn agent_fsm_trace_path() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../.agents/data/agent_fsm_traces.jsonl")
+}
+
+/// Abre la máquina `agent` y dispara `dispatch` (queued→running).
+/// `None` si el trace está apagado — el caller no paga nada.
+fn agent_fsm_start(_task_id: &str) -> Option<SpecMachine> {
+    if !agent_fsm_enabled() {
+        return None;
+    }
+    let mut m = SpecMachine::canonical("agent")
+        .expect("agent lifecycle spec is static and duplicate-free");
+    let _ = m.fire("dispatch", &serde_json::Value::Null);
+    Some(m)
+}
+
+/// Dispara el evento final (`succeed`/`fail`) y appenda el snapshot a
+/// `.agents/data/agent_fsm_traces.jsonl`. Best-effort: un fallo de IO
+/// no debe tumbar la task.
+fn agent_fsm_finish(
+    machine: Option<SpecMachine>,
+    task_id: &str,
+    agent_name: Option<&str>,
+    success: bool,
+) {
+    let Some(mut m) = machine else { return };
+    let _ = m.fire(
+        if success { "succeed" } else { "fail" },
+        &serde_json::Value::Null,
+    );
+    let mut line = m.snapshot_json("agent");
+    line["task_id"] = serde_json::json!(task_id);
+    line["agent"] = serde_json::json!(agent_name);
+    line["ts"] = serde_json::json!(chrono::Utc::now().to_rfc3339());
+
+    let path = agent_fsm_trace_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
 /// Versión genérica de submit_async_task para futures que ya producen un
 /// AgentExecutionResponse (pipeline, goal). Misma semántica: 202 + poll.
 fn submit_tracked_task(
@@ -3697,10 +3901,14 @@ fn submit_tracked_task(
     agent_name: Option<String>,
     fut: impl std::future::Future<Output = AgentExecutionResponse> + Send + 'static,
 ) {
-    let handle = register_async_task(&task_id, agent_name);
+    let handle = register_async_task(&task_id, agent_name.clone());
+    let fsm = agent_fsm_start(&task_id);
+    let trace_agent = agent_name.clone();
     tokio::spawn(async move {
         let response = fut.await;
+        let success = response.success;
         complete_async_task(handle, response);
+        agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
     });
 }
 
@@ -3713,10 +3921,17 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     let agent_name = payload.agent_name.clone();
 
     let handle = register_async_task(&task_id, agent_name.clone());
+    let fsm = agent_fsm_start(&task_id);
+    let trace_agent = agent_name.clone();
 
-    tokio::spawn(async move {
-        let response = execute_agent_request(payload).await;
-        complete_async_task(handle, response);
+    tokio::spawn({
+        let task_id = task_id.clone();
+        async move {
+            let response = execute_agent_request(payload).await;
+            let success = response.success;
+            complete_async_task(handle, response);
+            agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
+        }
     });
 
     (task_id, agent_name)
@@ -3860,12 +4075,13 @@ async fn dependency_health() -> HttpResponse {
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
 
-    let ollama_url = env::var("BYEBUT_OLLAMA_URL")
+    let llm_url = env::var("BYEBUT_LLM_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
+        .or_else(|| env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .or_else(|| env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
-    let ollama_ok = probe_url(&client, &format!("{}/api/tags", ollama_url)).await;
+    let ollama_ok = probe_url(&client, &format!("{}/api/tags", llm_url)).await;
 
     let sidecars = [
         ("media", env::var("MEDIA_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8083".to_string())),
@@ -3887,7 +4103,8 @@ async fn dependency_health() -> HttpResponse {
         "timestamp": chrono::Utc::now().to_rfc3339(),
         "uptime_seconds": (chrono::Utc::now().timestamp() - start_time).max(0) as u64,
         "dependencies": {
-            "ollama": { "url": ollama_url, "healthy": ollama_ok, "model": "byebut-mistral:latest" },
+            "llm": { "url": llm_url, "healthy": ollama_ok, "model": env::var("BYEBUT_LLM_MODEL").unwrap_or_else(|_| "openai/gpt-oss-120b".to_string()) },
+            "ollama": { "url": llm_url, "healthy": ollama_ok, "deprecated": true },
             "sidecars": sidecar_status,
         },
         "dataset_examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
@@ -4098,6 +4315,8 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(rag_feedback),
             )
             .route("/api/v1/subagents/rag/eval", web::get().to(rag_eval))
+            .route("/api/v1/subagents/rag/pull", web::post().to(rag_pull))
+            .route("/api/v1/autonomous/rag/pull", web::post().to(rag_pull))
             .route("/api/v1/subagents/events", web::get().to(event_bus_stats))
             .route("/api/v1/subagents/capacity", web::get().to(agent_capacity))
             .route(
@@ -4593,5 +4812,32 @@ mod tests {
             store.get("reused-id").unwrap().status,
             AsyncTaskStatus::Completed
         ));
+    }
+
+    /// Alloy 5c: el ciclo queued→running→succeeded de una task async
+    /// queda en `.agents/data/agent_fsm_traces.jsonl` con su trace.
+    #[actix_web::test]
+    async fn agent_fsm_trace_records_dispatch_and_final_state() {
+        let task_id = format!("fsm-test-{}", Uuid::new_v4());
+        let m = agent_fsm_start(&task_id).expect("BYEBUT_AGENT_FSM default on");
+        agent_fsm_finish(Some(m), &task_id, Some("TestAgent"), true);
+
+        let raw = std::fs::read_to_string(agent_fsm_trace_path())
+            .expect("agent_fsm_traces.jsonl debe existir tras finish");
+        let line = raw
+            .lines()
+            .rev()
+            .find(|l| l.contains(&task_id))
+            .expect("línea FSM para el task_id");
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        assert_eq!(v["machine"], "agent");
+        assert_eq!(v["state"], "succeeded");
+        assert_eq!(v["agent"], "TestAgent");
+        let trace = v["trace"].as_array().unwrap();
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[0]["on"], "dispatch");
+        assert_eq!(trace[0]["to"], "running");
+        assert_eq!(trace[1]["on"], "succeed");
+        assert_eq!(trace[1]["to"], "succeeded");
     }
 }

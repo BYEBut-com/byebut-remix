@@ -108,7 +108,7 @@ function proxyConnection(client: WebSocket, targetUrl: string): void {
 export function attachRustWsProxy(server: HttpServer): void {
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const rawUrl = req.url || '/';
-    const pathname = rawUrl.split('?')[0];
+    const pathname = rawUrl.split('?')[0] ?? '/';
     if (!isRustWsProxyPath(pathname)) return;
 
     // /rust-ws/ws → /ws ; /rust-ws/landing/ws → /landing/ws

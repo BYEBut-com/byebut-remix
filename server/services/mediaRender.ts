@@ -277,7 +277,8 @@ function buildFfmpegArgs(opts: {
   let cur = '0:v';
   for (let k = 0; k < videoChains.length; k++) {
     const inputIdx = k + 1;
-    const clip = visualClips[k].clip;
+    const clip = visualClips[k]?.clip;
+    if (!clip) continue;
     const start = clip.startSec.toFixed(3);
     const end = (clip.startSec + clip.durationSec).toFixed(3);
     const out = k === videoChains.length - 1 ? 'vbase' : `vov${k}`;

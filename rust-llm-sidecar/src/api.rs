@@ -317,6 +317,9 @@ pub async fn generate(
             "error": format!("model '{}' is an embedding model — use /api/embed", model.name)
         })));
     }
+    if crate::remote::is_remote(&model.source) {
+        return generate_remote(state, auth, model, &body, start).await;
+    }
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
@@ -556,6 +559,9 @@ pub async fn chat(
             "error": format!("model '{}' is an embedding model — use /api/embed", model.name)
         })));
     }
+    if crate::remote::is_remote(&model.source) {
+        return chat_remote(state, auth, model, &body, start).await;
+    }
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
@@ -708,6 +714,31 @@ pub async fn embed(
     };
     if inputs.is_empty() {
         return Ok(HttpResponse::BadRequest().json(json!({"error": "input must be string or array"})));
+    }
+    if crate::remote::is_remote(&model.source) {
+        let n = inputs.len() as i64;
+        return match remote_embed_raw(&state, &model, &inputs).await {
+            Ok(v) => {
+                let embeddings: Vec<Value> = v
+                    .get("data")
+                    .and_then(|d| d.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|item| item.get("embedding").cloned())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                record_task(&auth, &model.name, "embed", n, 0, start, "ok", body.task_type.as_deref());
+                Ok(HttpResponse::Ok().json(json!({
+                    "model": model.name,
+                    "embeddings": embeddings,
+                })))
+            }
+            Err(e) => {
+                record(&auth, &model.name, "embed", 0, 0, start, "remote_error");
+                Ok(HttpResponse::BadGateway().json(json!({"error": e})))
+            }
+        };
     }
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
@@ -998,6 +1029,29 @@ pub async fn openai_embeddings(
         Ok(m) => m,
         Err(r) => return Ok(r),
     };
+    let inputs: Vec<String> = match &body.input {
+        Value::String(s) => vec![s.clone()],
+        Value::Array(a) => a.iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+        _ => Vec::new(),
+    };
+    if crate::remote::is_remote(&model.source) {
+        let n = inputs.len() as i64;
+        return match remote_embed_raw(&state, &model, &inputs).await {
+            Ok(mut v) => {
+                if let Some(obj) = v.as_object_mut() {
+                    obj.insert("model".to_string(), json!(model.name));
+                }
+                record_task(&auth, &model.name, "openai_embed", n, 0, start, "ok", body.task_type.as_deref());
+                Ok(HttpResponse::Ok().json(v))
+            }
+            Err(e) => {
+                record(&auth, &model.name, "openai_embed", 0, 0, start, "remote_error");
+                Ok(HttpResponse::BadGateway().json(json!({
+                    "error": {"message": e, "type": "server_error"}
+                })))
+            }
+        };
+    }
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
@@ -1006,11 +1060,6 @@ pub async fn openai_embeddings(
                 "error": {"message": e, "type": "server_error"}
             })));
         }
-    };
-    let inputs: Vec<String> = match &body.input {
-        Value::String(s) => vec![s.clone()],
-        Value::Array(a) => a.iter().filter_map(|v| v.as_str().map(String::from)).collect(),
-        _ => Vec::new(),
     };
     let payload = json!({"model": model.name, "input": inputs});
     let out = state
@@ -1050,20 +1099,28 @@ pub async fn openai_embeddings(
 /// Tabla de routing: task_type/dominio → modelo preferido.
 /// Se puede override por env BYEBUT_LLM_ROUTE_<KEY> o por request.
 fn route_table() -> Vec<(&'static str, &'static str)> {
+    // Solo modelos REMOTOS vivos (Groq + Gemini free) — llama.cpp está
+    // muerto permanente; un route a modelo local = error seguro.
+    // Orden: primer match gana — los patrones específicos van primero.
     vec![
-        ("code_generation", "qwen2.5-coder:7b"),
-        ("code_analysis", "qwen2.5-coder:7b"),
-        ("compiler_fix", "qwen2.5-coder:7b"),
-        ("repair", "qwen2.5-coder:7b"),
-        ("embed", "nomic-embed-text"),
-        ("embeddings", "nomic-embed-text"),
-        ("rag", "nomic-embed-text"),
-        ("document", "qwen2.5:1.5b-instruct"),
-        ("summary", "qwen2.5:1.5b-instruct"),
-        ("classification", "qwen2.5:1.5b-instruct"),
-        ("marketing", "byebut-mistral"),
-        ("chat", "byebut-mistral"),
-        ("general", "byebut-mistral"),
+        ("code_generation", "openai/gpt-oss-120b"),
+        ("code_analysis", "openai/gpt-oss-120b"),
+        ("compiler_fix", "openai/gpt-oss-120b"),
+        ("repair", "openai/gpt-oss-120b"),
+        ("code", "openai/gpt-oss-120b"),
+        ("embed", "gemini-embedding-001"),
+        ("embeddings", "gemini-embedding-001"),
+        ("rag", "gemini-embedding-001"),
+        // Documentos y auditorías = el core del producto → el mejor free.
+        ("audit", "gemini-3.6-flash"),
+        ("document", "gemini-3.6-flash"),
+        ("report", "gemini-3.6-flash"),
+        ("analysis", "gemini-3.6-flash"),
+        ("summary", "gemini-flash-lite-latest"),
+        ("classification", "gemini-flash-lite-latest"),
+        ("marketing", "gemini-3.6-flash"),
+        ("chat", "gemini-3.6-flash"),
+        ("general", "gemini-3.6-flash"),
     ]
 }
 
@@ -1126,13 +1183,27 @@ pub async fn route_model(
         }
     }
 
-    // 4) Default: byebut-mistral si existe, si no el primero chat
+    // 4) Default: env override → gemini-3.6-flash (free, bueno) → primer
+    // chat remoto → primer chat que exista. Nunca un modelo local muerto.
     let models = models::discover(&state.cfg);
-    let default_chat = models
-        .iter()
-        .find(|m| m.name == "byebut-mistral:latest")
-        .or_else(|| models.iter().find(|m| m.kind == ModelKind::Chat && !m.name.contains("coder")))
-        .map(|m| m.name.clone());
+    let default_chat = std::env::var("BYEBUT_LLM_DEFAULT_MODEL")
+        .ok()
+        .and_then(|n| models::resolve(&models, &n).map(|m| m.name.clone()))
+        .or_else(|| {
+            models::resolve(&models, "gemini-3.6-flash").map(|m| m.name.clone())
+        })
+        .or_else(|| {
+            models
+                .iter()
+                .find(|m| m.kind == ModelKind::Chat && crate::remote::is_remote(&m.source))
+                .map(|m| m.name.clone())
+        })
+        .or_else(|| {
+            models
+                .iter()
+                .find(|m| m.kind == ModelKind::Chat)
+                .map(|m| m.name.clone())
+        });
     let chosen = model_name
         .and_then(|n| models::resolve(&models, &n).map(|m| m.name.clone()))
         .or(default_chat.clone());
@@ -1241,6 +1312,226 @@ enum StreamEmit {
 /// `parse` define cómo extraer el delta del evento SSE; `emit` define
 /// la shape Ollama de salida (generate ≠ chat aunque ambos parseen
 /// chat completions).
+// --- Cache de respuestas (semantic gate) -------------------------------------
+
+fn llm_cache_enabled() -> bool {
+    std::env::var("BYEBUT_LLM_CACHE")
+        .map(|v| !matches!(v.trim(), "0" | "off" | "false" | "no"))
+        .unwrap_or(true)
+}
+
+/// Cache key normalizada: endpoint + modelo + contenido (lowercase,
+/// whitespace colapsado, truncado). Respuestas idénticas a la misma
+/// pregunta no vuelven a gastar tokens.
+fn cache_key(endpoint: &str, model: &str, content: &str) -> String {
+    let norm = content
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    let truncated: String = norm.chars().take(4000).collect();
+    format!("{endpoint}|{model}|{truncated}")
+}
+
+// --- Provider remoto (DeepSeek) ----------------------------------------------
+
+/// Forward {model,input} a {provider}/embeddings (shape OpenAI). Devuelve
+/// el JSON crudo del remoto; Err String para errores HTTP/red.
+async fn remote_embed_raw(
+    state: &web::Data<AppState>,
+    model: &ModelEntry,
+    inputs: &[String],
+) -> Result<Value, String> {
+    let rcfg = crate::remote::provider_of(&model.source)
+        .and_then(crate::remote::config_for)
+        .ok_or_else(|| format!("remote model '{}' has no API key configured", model.name))?;
+    let payload = json!({"model": model.name, "input": inputs});
+    let r = crate::remote::embeddings(&state.http, &rcfg, &payload).await?;
+    if !r.status().is_success() {
+        let status = r.status();
+        let text = r.text().await.unwrap_or_default();
+        return Err(format!("remote {}: {}", status, &text[..text.len().min(500)]));
+    }
+    r.json().await.map_err(|e| e.to_string())
+}
+
+/// /api/generate sobre modelo remote → DeepSeek /chat/completions.
+/// Traduce prompt+system a messages OpenAI y la respuesta a shape Ollama.
+async fn generate_remote(
+    state: web::Data<AppState>,
+    auth: AuthCtx,
+    model: ModelEntry,
+    body: &GenerateReq,
+    start: Instant,
+) -> Result<HttpResponse, actix_web::Error> {
+    let Some(rcfg) = crate::remote::provider_of(&model.source)
+        .and_then(crate::remote::config_for)
+    else {
+        record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::ServiceUnavailable().json(json!({
+            "error": format!("remote model '{}' has no API key configured", model.name)
+        })));
+    };
+    let opts = body.options.as_ref();
+    let mut messages = Vec::new();
+    if let Some(sys) = &body.system {
+        messages.push(json!({"role": "system", "content": sys}));
+    }
+    messages.push(json!({"role": "user", "content": body.prompt}));
+    let payload = crate::remote::openai_payload(
+        &model.name,
+        messages,
+        body.stream.unwrap_or(false),
+        opts.and_then(|o| o.num_predict).map(|n| n as u64).unwrap_or(512),
+        opts.and_then(|o| o.temperature).unwrap_or(0.7),
+        opts.and_then(|o| o.top_p).unwrap_or(0.9),
+        opts.and_then(|o| o.stop.clone()),
+    );
+    // Cache gate: solo no-stream (streaming no se cachea en v1).
+    let ck = if llm_cache_enabled() && !body.stream.unwrap_or(false) {
+        let content = format!(
+            "{}\n{}",
+            body.system.clone().unwrap_or_default(),
+            body.prompt
+        );
+        Some(cache_key("generate", &model.name, &content))
+    } else {
+        None
+    };
+    if let Some(key) = &ck {
+        if let Some(cached) = store::cache_get(key) {
+            if let Ok(v) = serde_json::from_str::<Value>(&cached) {
+                record_task(&auth, &model.name, "generate", 0, 0, start, "cache_hit", body.task_type.as_deref());
+                return Ok(HttpResponse::Ok().json(v));
+            }
+        }
+    }
+    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
+        Ok(r) => r,
+        Err(e) => {
+            record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+            return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
+        }
+    };
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::BadGateway().json(json!({
+            "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
+        })));
+    }
+    if body.stream.unwrap_or(false) {
+        record(&auth, &model.name, "generate", 0, 0, start, "stream");
+        return Ok(stream_sse(resp, StreamParse::Chat, StreamEmit::Generate, model.name.clone()));
+    }
+    let v: Value = resp.json().await.unwrap_or(json!({}));
+    let content = crate::remote::extract_content(&v);
+    let (pt, ct) = crate::remote::extract_usage(&v);
+    record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
+    let out = json!({
+        "model": model.name,
+        "created_at": now_ts(),
+        "response": content,
+        "done": true,
+        "done_reason": "stop",
+        "prompt_eval_count": pt,
+        "eval_count": ct,
+        "total_duration": start.elapsed().as_nanos() as i64,
+    });
+    if let Some(key) = &ck {
+        store::cache_put(key, "generate", &model.name, &out.to_string());
+    }
+    Ok(HttpResponse::Ok().json(out))
+}
+
+/// /api/chat sobre modelo remote → DeepSeek /chat/completions.
+async fn chat_remote(
+    state: web::Data<AppState>,
+    auth: AuthCtx,
+    model: ModelEntry,
+    body: &ChatReq,
+    start: Instant,
+) -> Result<HttpResponse, actix_web::Error> {
+    let Some(rcfg) = crate::remote::provider_of(&model.source)
+        .and_then(crate::remote::config_for)
+    else {
+        record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::ServiceUnavailable().json(json!({
+            "error": format!("remote model '{}' has no API key configured", model.name)
+        })));
+    };
+    let opts = body.options.as_ref();
+    let messages: Vec<Value> = body
+        .messages
+        .iter()
+        .map(|m| json!({"role": m.role, "content": m.content}))
+        .collect();
+    // Cache key antes de mover `messages` al payload.
+    let ck = if llm_cache_enabled() && !body.stream.unwrap_or(false) {
+        let content = serde_json::to_string(&messages).unwrap_or_default();
+        Some(cache_key("chat", &model.name, &content))
+    } else {
+        None
+    };
+    if let Some(key) = &ck {
+        if let Some(cached) = store::cache_get(key) {
+            if let Ok(v) = serde_json::from_str::<Value>(&cached) {
+                record_task(&auth, &model.name, "chat", 0, 0, start, "cache_hit", body.task_type.as_deref());
+                return Ok(HttpResponse::Ok().json(v));
+            }
+        }
+    }
+    let mut payload = crate::remote::openai_payload(
+        &model.name,
+        messages,
+        body.stream.unwrap_or(false),
+        opts.and_then(|o| o.num_predict).map(|n| n as u64).unwrap_or(512),
+        opts.and_then(|o| o.temperature).unwrap_or(0.7),
+        opts.and_then(|o| o.top_p).unwrap_or(0.9),
+        opts.and_then(|o| o.stop.clone()),
+    );
+    if let Some(tk) = opts.and_then(|o| o.top_k) {
+        payload["top_k"] = json!(tk);
+    }
+    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
+        Ok(r) => r,
+        Err(e) => {
+            record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+            return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
+        }
+    };
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::BadGateway().json(json!({
+            "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
+        })));
+    }
+    if body.stream.unwrap_or(false) {
+        record(&auth, &model.name, "chat", 0, 0, start, "stream");
+        return Ok(stream_sse(resp, StreamParse::Chat, StreamEmit::Chat, model.name.clone()));
+    }
+    let v: Value = resp.json().await.unwrap_or(json!({}));
+    let content = crate::remote::extract_content(&v);
+    let (pt, ct) = crate::remote::extract_usage(&v);
+    record_task(&auth, &model.name, "chat", pt, ct, start, "ok", body.task_type.as_deref());
+    let out = json!({
+        "model": model.name,
+        "created_at": now_ts(),
+        "message": {"role": "assistant", "content": content},
+        "done": true,
+        "done_reason": "stop",
+        "prompt_eval_count": pt,
+        "eval_count": ct,
+    });
+    if let Some(key) = &ck {
+        store::cache_put(key, "chat", &model.name, &out.to_string());
+    }
+    Ok(HttpResponse::Ok().json(out))
+}
+
 fn stream_sse(
     resp: reqwest::Response,
     parse: StreamParse,

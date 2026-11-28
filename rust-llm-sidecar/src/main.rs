@@ -14,6 +14,7 @@ mod billing;
 mod config;
 mod fusion;
 mod models;
+mod remote;
 mod runner;
 mod store;
 

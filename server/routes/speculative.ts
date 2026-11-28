@@ -42,6 +42,7 @@ const ExecuteSchema = z.object({
   parameters: z.record(z.string(), z.unknown()).optional(),
   candidates: z.array(CandidateSchema).min(2).max(8),
   collapse: z.enum(['fastest', 'best']).optional(),
+  judge: z.enum(['heuristic', 'llm']).optional(),
   timeout_ms: z.number().int().min(1000).max(600_000).optional(),
   keep_loser_outputs: z.boolean().optional(),
 });
@@ -84,7 +85,8 @@ router.post(
   })
 );
 
-// GET /runs — últimos runs en memoria (efímeros, máximo 25).
+// GET /runs — histórico de runs: memoria (ring 25) + .agents/data/
+// speculative_runs.jsonl (hasta 500 runs persistidos, sobrevive reinicios).
 router.get(
   '/runs',
   asyncHandler(async (_req: Request, res: Response) => {
@@ -92,7 +94,7 @@ router.get(
   })
 );
 
-// GET /runs/:id — un run completo con todas sus ramas.
+// GET /runs/:id — un run completo con todas sus ramas (memoria o disco).
 router.get(
   '/runs/:id',
   asyncHandler(async (req: Request, res: Response) => {

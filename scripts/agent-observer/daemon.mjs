@@ -19,7 +19,10 @@
 //      BYEBUT_SCRIBE_RING (default 20000 records ≈ varios días).
 
 import http from 'node:http';
-import { ingestPayload } from './ingest.mjs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ingestPayload, EVENTS_DIR } from './ingest.mjs';
 
 const HOST = process.env.BYEBUT_SCRIBE_HOST || '127.0.0.1';
 const PORT = parseInt(process.env.BYEBUT_SCRIBE_PORT || '8790', 10);
@@ -31,11 +34,40 @@ let accepted = 0;
 const ring = []; // [{seq, record}] — FIFO, se recorta a RING_MAX
 const startedAt = Date.now();
 
+// Líneas appendadas por archivo (events-YYYY-MM-DD.jsonl → count).
+// Sembrado desde disco al boot (incluye líneas escritas por capture.mjs
+// en fallbacks) y ++ por cada ingest — los consumidores lo usan para
+// avanzar sus watermarks de archivo sin leer los JSONL.
+const fileLines = new Map();
+// boot_id cambia en cada arranque: seq y ring son en memoria, así que un
+// restart resetea seq — los consumidores comparan boot_id para detectar
+// el restart y reconciliar vía file-scan (el ring viejo ya no existe).
+const BOOT_ID = randomUUID();
+function seedFileLines() {
+  const day = new Date().toISOString().slice(0, 10);
+  const name = `events-${day}.jsonl`;
+  try {
+    const p = join(EVENTS_DIR, name);
+    if (existsSync(p)) {
+      const txt = readFileSync(p, 'utf8');
+      fileLines.set(name, txt.length ? txt.split('\n').length - (txt.endsWith('\n') ? 1 : 0) : 0);
+    }
+  } catch {
+    /* sin seed */
+  }
+}
+seedFileLines();
+
 function push(record) {
   seq += 1;
   accepted += 1;
   ring.push({ seq, record });
   if (ring.length > RING_MAX) ring.splice(0, ring.length - RING_MAX);
+  const day = String(record.ts || '').slice(0, 10);
+  if (day) {
+    const name = `events-${day}.jsonl`;
+    fileLines.set(name, (fileLines.get(name) || 0) + 1);
+  }
 }
 
 function readBody(req) {
@@ -73,6 +105,8 @@ const server = http.createServer(async (req, res) => {
         buffered: ring.length,
         oldest_seq: ring.length ? ring[0].seq : seq + 1,
         latest_seq: seq,
+        boot_id: BOOT_ID,
+        file_lines: Object.fromEntries(fileLines),
         uptime_s: Math.round((Date.now() - startedAt) / 1000),
       });
       return;
@@ -88,7 +122,9 @@ const server = http.createServer(async (req, res) => {
         events,
         oldest_seq: ring.length ? ring[0].seq : seq + 1,
         latest_seq: seq,
+        boot_id: BOOT_ID,
         total: accepted,
+        file_lines: Object.fromEntries(fileLines),
       });
       return;
     }

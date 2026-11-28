@@ -52,7 +52,10 @@ impl LearningState {
 
         // Rebuild desde la battery canónica: domain_metrics y el tail de
         // feedback_history sobreviven restarts (antes eran 100% volátiles).
-        let (domain_metrics, feedback_history) = load_feedback_state_from_battery();
+        // El tercer elemento (pares domain/p/y para calibration) lo usa
+        // PredictionState::build, no LearningState.
+        let (domain_metrics, feedback_history, _calibration_pairs) =
+            load_feedback_state_from_battery();
 
         Self {
             domain_metrics,
@@ -231,6 +234,10 @@ pub struct PredictionState {
     /// emitida se registra (impact/cost/time) y el feedback la actualiza.
     tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
     learning: Arc<RwLock<LearningState>>,
+    /// Calibration suite (JKL-M): Brier + curva + drift sobre outcomes
+    /// binarios (confidence_pct × was_successful). Sembrado desde
+    /// prediction_feedback.jsonl al boot, alimentado por register_feedback.
+    pub(crate) calibration: Arc<RwLock<crate::api::calibration::CalibrationState>>,
     diana: Arc<rust_shared_modules::DianaEngine>,
     spark: Arc<RwLock<rust_shared_modules::SparkEngine>>,
     omni_test: Arc<RwLock<rust_shared_modules::OmniTestEngine>>,
@@ -262,6 +269,13 @@ impl PredictionState {
             agent_perf: Arc::new(RwLock::new(load_agent_perf())),
             tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
+            // CalibrationState se siembra desde la MISMA pasada de la
+            // battery que LearningState (OnceLock compartido → parse único).
+            calibration: Arc::new(RwLock::new(
+                crate::api::calibration::CalibrationState::from_pairs(
+                    &load_feedback_state_from_battery().2,
+                ),
+            )),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
             spark: Arc::new(RwLock::new(rust_shared_modules::SparkEngine::new(
                 "rust-prediction-sidecar",
@@ -285,6 +299,7 @@ impl Clone for PredictionState {
             agent_perf: Arc::clone(&self.agent_perf),
             tracker: Arc::clone(&self.tracker),
             learning: Arc::clone(&self.learning),
+            calibration: Arc::clone(&self.calibration),
             diana: Arc::clone(&self.diana),
             spark: Arc::clone(&self.spark),
             omni_test: Arc::clone(&self.omni_test),
@@ -2309,6 +2324,18 @@ async fn register_feedback(
         })
         .unwrap_or(0);
 
+    // Calibration suite (JKL-M): par (p = confidence normalizada,
+    // y = was_successful) alimenta BrierIncremental + CalibrationBuckets +
+    // BrierDriftDetector — global y por dominio. Solo cuando hay outcome
+    // binario real; sin was_successful no hay ground truth para Brier.
+    if let (Some(p), Some(y)) = (confidence_normalized, req.was_successful) {
+        let mut cal = state
+            .calibration
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cal.record(p, y, record.domain.as_deref());
+    }
+
     let domain = record
         .domain
         .clone()
@@ -3904,6 +3931,10 @@ pub struct AgentPerfRecord {
     pub success: bool,
     #[serde(default)]
     pub execution_time_ms: u64,
+    /// Task que originó la ejecución — join con rag_usage.jsonl para
+    /// medir impacto de la inyección de conocimiento (battery_sense).
+    #[serde(default)]
+    pub task_id: Option<String>,
 }
 
 /// Path del JSONL de métricas de agentes (una línea por ejecución real).
@@ -3983,6 +4014,7 @@ fn append_agent_perf(req: &AgentPerfRecord) {
         "task_type": req.task_type,
         "success": req.success,
         "execution_time_ms": req.execution_time_ms,
+        "task_id": req.task_id.clone().unwrap_or_default(),
     });
     if let Ok(s) = serde_json::to_string(&line) {
         use std::io::Write;
@@ -4045,23 +4077,34 @@ fn prediction_feedback_path() -> std::path::PathBuf {
 ///
 /// Cache OnceLock: el archivo supera las 100k líneas — se parsea UNA vez
 /// por proceso (snapshot al boot, mismo criterio que load_agent_perf).
-fn load_feedback_state_from_battery() -> (HashMap<String, DomainMetrics>, VecDeque<FeedbackRecord>) {
+/// Tercer elemento del retorno: pares (domain, p, observed) para la
+/// calibration suite — `p` = confidence_pct normalizada a [0,1] (el
+/// writer guarda el valor crudo [0,100] del request; records viejos
+/// pueden venir ya normalizados — se detecta por magnitud), `observed` =
+/// `was_successful`. Solo entran records con AMBOS campos.
+fn load_feedback_state_from_battery() -> (
+    HashMap<String, DomainMetrics>,
+    VecDeque<FeedbackRecord>,
+    Vec<(String, f64, bool)>,
+) {
     const FEEDBACK_HISTORY_TAIL: usize = 100;
 
     static CACHE: std::sync::OnceLock<(
         HashMap<String, DomainMetrics>,
         VecDeque<FeedbackRecord>,
+        Vec<(String, f64, bool)>,
     )> = std::sync::OnceLock::new();
 
     CACHE
         .get_or_init(|| {
             let mut metrics: HashMap<String, DomainMetrics> = HashMap::new();
             let mut history: VecDeque<FeedbackRecord> = VecDeque::new();
+            let mut calibration_pairs: Vec<(String, f64, bool)> = Vec::new();
             let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
 
             let path = prediction_feedback_path();
             let Ok(content) = std::fs::read_to_string(&path) else {
-                return (metrics, history);
+                return (metrics, history, calibration_pairs);
             };
 
             for line in content.lines() {
@@ -4158,6 +4201,19 @@ fn load_feedback_state_from_battery() -> (HashMap<String, DomainMetrics>, VecDeq
                     }
                 }
 
+                // Par de calibración: confidence predicha × outcome binario.
+                // El writer persiste `req.confidence_pct` crudo [0,100];
+                // records viejos/normalizados vienen en [0,1] — se
+                // normaliza por magnitud y se clampea.
+                if let Some(y) = out.get("was_successful").and_then(|b| b.as_bool()) {
+                    if let Some(raw_p) = num(out, "confidence_pct") {
+                        if raw_p.is_finite() {
+                            let p = if raw_p > 1.0 { raw_p / 100.0 } else { raw_p };
+                            calibration_pairs.push((domain.clone(), p.clamp(0.0, 1.0), y));
+                        }
+                    }
+                }
+
                 history.push_back(record);
                 if history.len() > FEEDBACK_HISTORY_TAIL {
                     history.pop_front();
@@ -4166,12 +4222,13 @@ fn load_feedback_state_from_battery() -> (HashMap<String, DomainMetrics>, VecDeq
 
             if !metrics.is_empty() {
                 info!(
-                    "[Predictions] Rebuilt learning state from battery: {} domains, {} feedback records",
+                    "[Predictions] Rebuilt learning state from battery: {} domains, {} feedback records, {} calibration pairs",
                     metrics.len(),
-                    content.lines().count()
+                    content.lines().count(),
+                    calibration_pairs.len()
                 );
             }
-            (metrics, history)
+            (metrics, history, calibration_pairs)
         })
         .clone()
 }
@@ -4209,18 +4266,37 @@ async fn agent_performance_predict(
             .map(|b| (b.samples, b.successes, b.total_ms))
     };
 
-    let (predicted, confidence, source, samples) = match bucket {
+    let (predicted, confidence, source, samples, posterior) = match bucket {
         Some((samples, successes, total_ms)) if samples > 0 => {
-            let success_rate = successes as f64 / samples as f64;
+            // Posterior Beta-Bernoulli (prior Beta(1,1) = uniforme) sobre
+            // la tasa de éxito: mean() es el success-rate con shrinkage
+            // hacia 0.5 cuando hay pocos samples (menos varianza que la
+            // tasa cruda); var() cuantifica la incertidumbre residual.
+            // Primitiva: rust_shared_modules::common::posteriors.
+            let mut post = rust_shared_modules::common::BetaBernoulli::new(1.0, 1.0);
+            post.alpha += successes as f64;
+            post.beta += (samples - successes) as f64;
+            let success_rate = post.mean();
             let avg_ms = total_ms as f64 / samples as f64;
             // speed_score: 1.0 si avg ≤ 1s, decae lineal hasta 0 a los 30s.
             let speed_score = (1.0 - (avg_ms / 30_000.0)).clamp(0.0, 1.0);
             let score = (0.75 * success_rate + 0.25 * speed_score).clamp(0.0, 1.0);
             // Confianza crece con samples: 5 samples ≈ 0.5, 20+ ≈ 0.8+.
             let conf = (samples as f64 / (samples as f64 + 5.0)).min(0.9);
-            (score, conf, "agent_metrics", samples)
+            (
+                score,
+                conf,
+                "agent_metrics",
+                samples,
+                serde_json::json!({
+                    "mean": success_rate,
+                    "var": post.var(),
+                    "alpha": post.alpha,
+                    "beta": post.beta,
+                }),
+            )
         }
-        _ => (0.5, 0.1, "prior_uninformed", 0u64),
+        _ => (0.5, 0.1, "prior_uninformed", 0u64, serde_json::Value::Null),
     };
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -4228,6 +4304,7 @@ async fn agent_performance_predict(
         "confidence": confidence,
         "samples": samples,
         "source": source,
+        "success_posterior": posterior,
         "agent_name": req.agent_name,
         "task_type": req.task_type,
     }))
@@ -4335,6 +4412,12 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/thresholds",
             web::get().to(get_thresholds),
+        )
+        // Calibration suite (JKL-M) — ANTES de /{id} para que el path
+        // param no capture "calibration".
+        .route(
+            "/api/v1/predictions/calibration",
+            web::get().to(crate::api::calibration::calibration_handler),
         )
         .route("/api/v1/predictions/{id}", web::get().to(get_prediction))
         .route("/api/v1/predictions/tune", web::post().to(tune_thresholds))
@@ -4806,8 +4889,10 @@ mod health_tests {
         .await
         .ok()
         .expect("guardian audit body");
-        let report: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
-        assert_eq!(report["engine_version"], "1.0.0-alpha");
+        let body: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
+        let report = &body["report"];
+        // engine_version = CARGO_PKG_VERSION de rust-shared-modules (guardian).
+        assert!(report["engine_version"].as_str().is_some_and(|v| !v.is_empty()));
         assert_eq!(report["security_scan"]["total_vulnerabilities"], 1);
         assert_eq!(
             report["available_security_patches"]

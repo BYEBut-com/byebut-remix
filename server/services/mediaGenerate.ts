@@ -85,7 +85,9 @@ async function genPollinations(prompt: string, w: number, h: number): Promise<Pr
     `${POLLINATIONS_BASE}/prompt/${encodeURIComponent(prompt)}` +
     `?width=${w}&height=${h}&nologo=true&model=flux`;
   const { buffer, contentType } = await fetchBuffer(url);
-  const mime = contentType.startsWith('image/') ? contentType.split(';')[0] : 'image/jpeg';
+  const mime = contentType.startsWith('image/')
+    ? (contentType.split(';')[0] ?? 'image/jpeg')
+    : 'image/jpeg';
   return {
     buffer,
     mimeType: mime,
@@ -210,7 +212,7 @@ export async function generateVideo(ownerUserId: string, input: GenerateVideoInp
   };
   const b64url = data.video_base64;
   if (!b64url) throw new Error('PROVIDER_EMPTY_OUTPUT');
-  const b64 = b64url.includes('base64,') ? b64url.split('base64,')[1] : b64url;
+  const b64 = b64url.includes('base64,') ? (b64url.split('base64,')[1] ?? '') : b64url;
   const buffer = Buffer.from(b64, 'base64');
   if (buffer.length < 1000) throw new Error('PROVIDER_EMPTY_OUTPUT');
 

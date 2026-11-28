@@ -22,6 +22,8 @@ import {
   CreateTradeOfferSchema,
   AcceptTradeOfferSchema,
   CancelTradeOfferSchema,
+  CreateMarketplaceListingSchema,
+  BuyMarketplaceListingSchema,
 } from '../../schemas/dashboard';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { logger } from '../../services/logger';
@@ -550,7 +552,7 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
     // ── 1. Fetch NFT to validate is_tradeable and existence ────────────────
     const { data: nft, error: nftError } = await supabaseAdmin
       .from('nft_collection')
-      .select('id, owner_member_id, is_tradeable, price_eco_points, nft_type, name')
+      .select('id, owner_member_id, is_tradeable, price_eco_points, nft_type, name, attributes')
       .eq('id', nft_id)
       .maybeSingle();
 
@@ -624,6 +626,26 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
       buyer_member_id,
       buyer_account_id: account_id,
     });
+
+    // ── 5b. Marcar como vendido (misma semántica que /listings/:id/buy) ────
+    const soldAt = new Date().toISOString();
+    const nftAttrs = (nftRow as { attributes?: Record<string, unknown> | null }).attributes;
+    const soldAttributes = { ...(nftAttrs ?? {}) };
+    soldAttributes['marketplace_listing'] = {
+      status: 'sold',
+      price_eco_points: price,
+      sold_at: soldAt,
+      buyer_member_id,
+    };
+    const { error: soldError } = await supabaseAdmin
+      .from('nft_collection')
+      .update({ is_tradeable: false, attributes: soldAttributes, updated_at: soldAt })
+      .eq('id', nft_id);
+    if (soldError) {
+      logger.warn('NFT purchase: sold-marking failed (non-fatal)', {
+        error: soldError.message,
+      });
+    }
 
     logger.info(
       `✓ NFT purchased: nft_id=${nft_id} buyer=${buyer_member_id} price=${price} eco_points`
@@ -854,6 +876,337 @@ router.put(
       return res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to cancel trade offer',
+      });
+    }
+  }
+);
+
+// ============================================
+// MARKETPLACE LISTINGS (eco_points)
+// ============================================
+
+/**
+ * POST /api/marketplace/listings
+ *
+ * Crea (o actualiza) un listing propio en el marketplace de eco_points.
+ * En el modelo real NO hay tabla de listings separada: un listing es un
+ * nft_collection propio con is_tradeable=true y price_eco_points>0 —
+ * GET /nfts ya los expone en el browse.
+ *
+ * Body: { nft_id, member_id, account_id, price_eco_points, active? }
+ *   - active=false → des-lista (is_tradeable=false), el NFT vuelve a ser
+ *     privado del dueño.
+ *
+ * Solo el dueño del NFT puede listar/des-listar → 403/404.
+ */
+router.post(
+  '/listings',
+  validate(CreateMarketplaceListingSchema),
+  async (req: Request, res: Response) => {
+    const { nft_id, member_id, account_id, price_eco_points, active = true } =
+      req.body as {
+        nft_id: string;
+        member_id: string;
+        account_id: string;
+        price_eco_points: number;
+        active?: boolean;
+      };
+
+    const userId = (req as any).user?.id;
+    logger.debug(
+      `NFT create listing: user=${userId} nft_id=${nft_id} member=${member_id} price=${price_eco_points} active=${active}`
+    );
+
+    try {
+      // ── 1. Verificar member ↔ account (multi-tenant) ─────────────────────
+      const { data: member, error: memberError } = await supabaseAdmin
+        .from('account_members')
+        .select('id, account_id')
+        .eq('id', member_id)
+        .eq('account_id', account_id)
+        .maybeSingle();
+
+      if (memberError) {
+        logger.error('NFT listing: member lookup failed', memberError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to verify member',
+        });
+      }
+      if (!member) {
+        return res.status(404).json({
+          error: 'Not Found',
+          message: 'Member not found in account',
+        });
+      }
+
+      // ── 2. Fetch NFT (acepta PK id o token nft_id, como /equip) ──────────
+      const { data: nft, error: nftError } = await supabaseAdmin
+        .from('nft_collection')
+        .select('id, nft_id, owner_member_id, account_id, attributes, is_tradeable')
+        .or(`id.eq.${nft_id},nft_id.eq.${nft_id}`)
+        .maybeSingle();
+
+      if (nftError) {
+        logger.error('NFT listing: NFT lookup failed', nftError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to fetch NFT',
+        });
+      }
+      if (!nft) {
+        return res.status(404).json({ error: 'Not Found', message: 'NFT not found' });
+      }
+
+      const nftRow = nft as {
+        id: string;
+        owner_member_id: string | null;
+        account_id: string | null;
+        attributes: Record<string, unknown> | null;
+      };
+
+      // ── 3. Solo el dueño lista, y dentro de la misma cuenta ──────────────
+      if (nftRow.owner_member_id !== member_id) {
+        return res.status(403).json({
+          error: 'Forbidden',
+          message: 'You can only list NFTs you own',
+        });
+      }
+      if (nftRow.account_id && nftRow.account_id !== account_id) {
+        return res.status(403).json({
+          error: 'Forbidden',
+          message: 'NFT does not belong to this account',
+        });
+      }
+
+      // ── 4. Escribir listing state ────────────────────────────────────────
+      const now = new Date().toISOString();
+      const attributes = { ...(nftRow.attributes ?? {}) };
+      if (active) {
+        attributes['marketplace_listing'] = {
+          status: 'active',
+          price_eco_points,
+          listed_by_member_id: member_id,
+          listed_at: now,
+        };
+      } else {
+        // Des-listar: limpiar el bloque pero conservar historial.
+        const prev = attributes['marketplace_listing'] as Record<string, unknown> | undefined;
+        attributes['marketplace_listing'] = {
+          ...(prev ?? {}),
+          status: 'delisted',
+          delisted_at: now,
+        };
+      }
+
+      // price_eco_points lo cobra purchaseNFT; purchase_price_eco_points
+      // es el que ordena el browse — mantener ambos sincronizados al listar.
+      // Al des-listar NO se tocan los precios (quedan para un re-listing).
+      const updatePayload: Record<string, unknown> = {
+        is_tradeable: active,
+        attributes,
+        updated_at: now,
+      };
+      if (active) {
+        updatePayload['price_eco_points'] = price_eco_points;
+        updatePayload['purchase_price_eco_points'] = price_eco_points;
+      }
+
+      const { error: updateError } = await supabaseAdmin
+        .from('nft_collection')
+        .update(updatePayload)
+        .eq('id', nftRow.id);
+      if (updateError) {
+        logger.error('NFT listing: update failed', updateError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to save listing',
+        });
+      }
+
+      logger.info(
+        `✓ NFT listing ${active ? 'created' : 'removed'}: nft_id=${nftRow.id} member=${member_id} price=${price_eco_points}`
+      );
+
+      return res.status(active ? 201 : 200).json({
+        success: true,
+        listing: {
+          nft_id: nftRow.id,
+          member_id,
+          price_eco_points: active ? price_eco_points : null,
+          is_tradeable: active,
+          listed_at: active ? now : null,
+        },
+      });
+    } catch (error) {
+      logger.error('NFT create listing exception:', error);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to create listing',
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/marketplace/listings/:id/buy
+ *
+ * Compra un listing con eco_points. Equivale a POST /purchase pero con
+ * semántica de listing: tras la compra el NFT se des-lista
+ * (is_tradeable=false + attributes.marketplace_listing.status='sold')
+ * para que no quede exhibido en el browse bajo el nuevo dueño.
+ *
+ * :id = PK `id` de nft_collection (el mismo que expone GET /nfts).
+ * Body: { buyer_member_id, account_id }
+ *
+ * Transferencia: nftService.purchaseNFT() debita eco_points del buyer
+ * (eco_points_transactions), acredita al seller y mueve owner_member_id —
+ * misma secuencia compensable que /purchase.
+ */
+router.post(
+  '/listings/:id/buy',
+  validate(BuyMarketplaceListingSchema, 'body'),
+  async (req: Request, res: Response) => {
+    const listingId = String(req.params.id);
+    const { buyer_member_id, account_id } = req.body as {
+      buyer_member_id: string;
+      account_id: string;
+    };
+
+    const userId = (req as any).user?.id;
+    logger.debug(
+      `NFT buy listing: user=${userId} listing=${listingId} buyer=${buyer_member_id}`
+    );
+
+    try {
+      // ── 1. Fetch NFT (el listing ES la fila nft_collection) ───────────────
+      const { data: nft, error: nftError } = await supabaseAdmin
+        .from('nft_collection')
+        .select(
+          'id, owner_member_id, is_tradeable, price_eco_points, nft_type, name, attributes'
+        )
+        .eq('id', listingId)
+        .maybeSingle();
+
+      if (nftError) {
+        logger.error('NFT buy listing: fetch failed', nftError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to fetch listing',
+        });
+      }
+      if (!nft) {
+        return res.status(404).json({ error: 'Not Found', message: 'Listing not found' });
+      }
+
+      const nftRow = nft as {
+        id: string;
+        owner_member_id: string;
+        is_tradeable: boolean;
+        price_eco_points: number;
+        nft_type: string;
+        name: string;
+        attributes: Record<string, unknown> | null;
+      };
+
+      // ── 2. Debe ser un listing activo ────────────────────────────────────
+      if (!nftRow.is_tradeable) {
+        return res.status(404).json({
+          error: 'Not Found',
+          message: 'Listing not found or no longer active',
+        });
+      }
+      if (nftRow.owner_member_id === buyer_member_id) {
+        return res.status(400).json({
+          error: 'Bad Request',
+          message: 'You cannot purchase your own listing',
+        });
+      }
+
+      // ── 3. Balance del buyer (mismo chequeo que /purchase) ───────────────
+      const { data: balanceRow } = await supabaseAdmin
+        .from('eco_points_transactions')
+        .select('balance_after')
+        .eq('member_id', buyer_member_id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const currentBalance = (balanceRow as { balance_after: number } | null)?.balance_after ?? 0;
+      const price = Number(nftRow.price_eco_points ?? 0);
+
+      if (currentBalance < price) {
+        return res.status(400).json({
+          error: 'Bad Request',
+          message: 'Insufficient eco points balance',
+          details: {
+            required: price,
+            available: currentBalance,
+            shortfall: price - currentBalance,
+          },
+        });
+      }
+
+      // ── 4. Transferencia atómica-ish (debit/credit/ownership) ────────────
+      await purchaseNFT({
+        nft_id: nftRow.id,
+        buyer_member_id,
+        buyer_account_id: account_id,
+      });
+
+      // ── 5. Marcar el listing como vendido (post-compra, best-effort) ─────
+      const soldAt = new Date().toISOString();
+      const soldAttributes = { ...(nftRow.attributes ?? {}) };
+      soldAttributes['marketplace_listing'] = {
+        status: 'sold',
+        price_eco_points: price,
+        sold_at: soldAt,
+        buyer_member_id,
+      };
+      const { error: soldError } = await supabaseAdmin
+        .from('nft_collection')
+        .update({
+          is_tradeable: false,
+          attributes: soldAttributes,
+          updated_at: soldAt,
+        })
+        .eq('id', nftRow.id);
+      if (soldError) {
+        // La compra ya se concretó — loguear y seguir (el NFT cambió de
+        // dueño; lo único que queda es que siga visible en el browse).
+        logger.warn('NFT buy listing: sold-marking failed (non-fatal)', {
+          error: soldError.message,
+        });
+      }
+
+      logger.info(
+        `✓ NFT listing bought: nft_id=${nftRow.id} buyer=${buyer_member_id} price=${price}`
+      );
+
+      return res.status(200).json({
+        success: true,
+        listing_id: nftRow.id,
+        nft_id: nftRow.id,
+        eco_points_spent: price,
+        new_balance: currentBalance - price,
+        sold_at: soldAt,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error('NFT buy listing exception:', err);
+
+      if (
+        message === 'Insufficient eco points balance' ||
+        message === 'Cannot buy your own NFT'
+      ) {
+        return res.status(400).json({ error: 'Bad Request', message });
+      }
+      if (message === 'NFT not found') {
+        return res.status(404).json({ error: 'Not Found', message });
+      }
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to complete listing purchase',
       });
     }
   }

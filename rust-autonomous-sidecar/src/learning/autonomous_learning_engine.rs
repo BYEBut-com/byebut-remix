@@ -386,6 +386,7 @@ impl PredictionBridge {
         task_type: &str,
         success: bool,
         execution_time_ms: u64,
+        task_id: Option<&str>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(3))
@@ -397,6 +398,7 @@ impl PredictionBridge {
             "task_type": task_type,
             "success": success,
             "execution_time_ms": execution_time_ms,
+            "task_id": task_id.unwrap_or(""),
         }));
         if let Some(key) = Self::api_key() {
             req = req.header("X-Sidecar-Key", key);

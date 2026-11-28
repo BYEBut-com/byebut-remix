@@ -6,6 +6,21 @@ import nextConfig from '../../next.config.mjs';
 import FamilyDashboard from '../app/dashboard/family/page';
 import ChildProfileManager from '../components/dashboard/dashboard/ChildProfileManager';
 
+vi.mock('@/contexts/AuthContext', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@/contexts/AuthContext')>();
+  return {
+    ...mod,
+    useAuth: () => ({
+      session: {
+        user: {
+          app_metadata: { role: 'admin' },
+          user_metadata: { full_name: 'Test Admin' },
+        },
+      },
+    }),
+  };
+});
+
 const realProfile = {
   id: 'profile-real',
   child_id: 'child-real',

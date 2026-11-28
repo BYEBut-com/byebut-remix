@@ -556,9 +556,10 @@ router.post('/code-analysis/analyze', async (req: Request, res: Response) => {
 // Genéricos por engine — se registran AL FINAL para que las rutas específicas
 // de arriba (/spark/analyze, /omni-test/*, etc.) sigan ganando por orden.
 // `omni-test` (guión) se traduce a `omni_test` (underscore, nombre en sidecar).
-const normalizeEngine = (raw: string | string[]) => {
+const normalizeEngine = (raw: string | string[] | undefined) => {
   const engine = Array.isArray(raw) ? raw[0] : raw;
-  return engine === 'omni-test' ? 'omni_test' : engine;
+  const name = engine === 'omni-test' ? 'omni_test' : engine;
+  return name ?? '';
 };
 
 router.post('/:engine/analyze', async (req: Request, res: Response) => {

@@ -436,4 +436,57 @@ router.get(
   })
 );
 
+/**
+ * GET /api/gamification/device/:deviceId
+ * Datos de gamificación de un dispositivo hijo del usuario autenticado.
+ * Devuelve el device, el family_state del padre y los eventos de
+ * gamificación recientes del dispositivo (xp_transactions con
+ * reference_id = device_id). 404 si el device no existe o no es del user.
+ * Consumido por gamificationApi.getDeviceData (landing-next/src/lib/api.ts).
+ */
+router.get(
+  '/device/:deviceId',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const deviceId = String(req.params.deviceId);
+    const userId = req.user!.id;
+
+    const { data: device, error: deviceError } = await supabaseAdmin
+      .from('child_devices')
+      .select('device_id, device_name, parent_user_id, status, last_heartbeat')
+      .eq('device_id', deviceId)
+      .maybeSingle();
+
+    if (deviceError) {
+      throw new BadRequestError('Failed to fetch device');
+    }
+    if (!device || (device as any).parent_user_id !== userId) {
+      throw new NotFoundError('Device not found');
+    }
+
+    const [stateRes, eventsRes] = await Promise.all([
+      supabaseAdmin
+        .from('family_state')
+        .select('family_xp, kid_coins, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle(),
+      supabaseAdmin
+        .from('xp_transactions')
+        .select('amount, reason, category, created_at')
+        .eq('user_id', userId)
+        .eq('reference_id', deviceId)
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ]);
+
+    res.json({
+      data: {
+        device,
+        family_state: stateRes.data ?? null,
+        recent_events: eventsRes.data ?? [],
+      },
+    });
+  })
+);
+
 export default router;

@@ -183,6 +183,7 @@ import codeCloneArmyRoutes from './codeCloneArmy.js';
 import ecoPointsRoutes from './ecoPoints.js';
 import contentGenerationRoutes from './content-generation.js';
 import wiringAuditRoutes from './wiringAudit.js';
+import assetTrackerRoutes from './assetTracker.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -409,6 +410,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/speculative', extractJWT(), authenticateUser(), speculativeRoutes);
   // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
   apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
+  // Asset Tracker - Sistema unificado de tracking de activos con gamificación
+  apiV1Router.use('/assets', extractJWT(), authenticateUser(), assetTrackerRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
   // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
   // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.

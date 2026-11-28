@@ -2580,6 +2580,136 @@
       "description": "Primeras N preguntas del ciclo verificadas via Duo Engine (approve+converge -> confidence 0.8 curriculum:duo-verified). 0=off. Declarada 2026-11-28."
     },
     {
+      "key": "BYEBUT_CALIBRATION_BUCKETS",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar"],
+      "values_hint": {
+        "default": "10"
+      },
+      "description": "Buckets de la curva de calibración (mean predicted vs observed) en GET /api/v1/predictions/calibration. Declarada 2026-11-28 (squad B)."
+    },
+    {
+      "key": "BYEBUT_CALIBRATION_DRIFT_WINDOW",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar"],
+      "values_hint": {
+        "default": "50"
+      },
+      "description": "Ventana de samples para BrierDriftDetector (brier reciente vs histórico). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CALIBRATION_DRIFT_THRESHOLD",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar"],
+      "values_hint": {
+        "default": "0.10"
+      },
+      "description": "Umbral de drift de Brier score para flag en /predictions/calibration. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CANONICAL_SIDECAR_URL",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["scripts/canonical-sync/pull.mjs"],
+      "values_hint": {
+        "default": "http://127.0.0.1:8087"
+      },
+      "description": "URL base del prediction-sidecar para npm run sync:canonical (pull consumer de /api/v1/state/canonical/{snapshot,delta}). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CANONICAL_MIRROR_DIR",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["scripts/canonical-sync/pull.mjs"],
+      "values_hint": {
+        "default": ".agents/data/canonical_mirror"
+      },
+      "description": "Directorio mirror local del dataset canónico (append-only por byte-offset). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CANONICAL_MAX_FILES",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["scripts/canonical-sync/pull.mjs"],
+      "values_hint": {
+        "default": "0"
+      },
+      "description": "Cap de archivos por pasada de sync:canonical (0=sin cap). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CANONICAL_MAX_BYTES",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["scripts/canonical-sync/pull.mjs"],
+      "values_hint": {
+        "default": "0"
+      },
+      "description": "Cap de bytes por pasada de sync:canonical (0=sin cap). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AGENT_FSM",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "on"
+      },
+      "description": "FSM trace por agent-task (agent_task_specs de lifecycle.rs) → .agents/data/agent_fsm_traces.jsonl. off desactiva. Declarada 2026-11-28 (squad A)."
+    },
+    {
+      "key": "BYEBUT_GUARDIAN_LEASE_RENEW",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "on"
+      },
+      "description": "Auto-renovación del file-lease de ServiceGuardian durante cargo build largo en restart_execute (evita lease_lost mid-build). off desactiva. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_SPECULATIVE_JUDGE",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"],
+      "values_hint": {
+        "default": "on"
+      },
+      "description": "LLM-judge para collapse de speculative executor (judge:'llm' en POST /api/v1/speculative/execute). off = siempre heurístico. Declarada 2026-11-28 (squad C)."
+    },
+    {
+      "key": "BYEBUT_SPECULATIVE_JUDGE_MODEL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"],
+      "values_hint": {
+        "default": "gemini-flash-lite-latest"
+      },
+      "description": "Modelo del LLM-judge de speculative executor (:8092 /api/chat). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_SPECULATIVE_JUDGE_TIMEOUT_MS",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"],
+      "values_hint": {
+        "default": "15000"
+      },
+      "description": "Timeout del LLM-judge; al expirar cae a heuristic_fallback honesto. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_SPECULATIVE_RUNS_FILE",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["server"],
+      "values_hint": {
+        "default": ".agents/data/speculative_runs.jsonl"
+      },
+      "description": "JSONL de persistencia de runs del speculative executor (cap 500 líneas lazy-compact). Declarada 2026-11-28."
+    },
+    {
       "key": "MFA_CHALLENGE_SECRET",
       "kind": "secret",
       "targets": ["local-root", "local-landing", "railway-backend", "vercel-landing"],

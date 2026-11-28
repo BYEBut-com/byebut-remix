@@ -180,8 +180,8 @@ const TEST_DIRS = Array.isArray(CFG.test_dirs) ? CFG.test_dirs
     'rust-autonomous-sidecar', 'rust-media-sidecar', 'rust-prediction-sidecar',
     'rust-shared-modules', 'packages', 'scripts'];
 const SERVICES = Array.isArray(CFG.services)
-  ? CFG.services.map((s) => [s.name, s.port])
-  : DEFAULT_SERVICES;
+  ? CFG.services.map((s) => [s.name, s.port, s.health_path || '/health'])
+  : DEFAULT_SERVICES.map(([n, p]) => [n, p, '/health']);
 const SUPABASE_TABLES = Array.isArray(CFG.supabase_tables)
   ? CFG.supabase_tables
   : ['cca_licenses', 'cca_purchases', 'subscriptions', 'subscription_events',
@@ -358,12 +358,12 @@ function sensorReports() {
 
 async function sensorRuntime() {
   const results = [];
-  await Promise.all(SERVICES.map(async ([name, port]) => {
+  await Promise.all(SERVICES.map(async ([name, port, healthPath]) => {
     const entry = { service: name, port, status: 'down' };
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 2500);
-      const res = await fetch(`http://127.0.0.1:${port}/health`, { signal: ctrl.signal });
+      const res = await fetch(`http://127.0.0.1:${port}${healthPath}`, { signal: ctrl.signal });
       clearTimeout(t);
       if (res.ok) {
         entry.status = 'up';
@@ -606,6 +606,233 @@ function sensorPatentForge() {
   }
 }
 
+// ─── S12: census — inventario total de superficie funcional ─────────────────
+// Cuenta TODO lo contable del repo: páginas/dashboards/componentes/hooks del
+// frontend, endpoints/tablas del backend, agentes/datos/IP/tests/deps/docs.
+// Determinista (filesystem + regex), status verified — cada número es un
+// conteo real sobre disco, no una estimación.
+
+function censusWalk(dir, exts = null) {
+  const out = [];
+  const rec = (d) => {
+    if (!fs.existsSync(d)) return;
+    let entries;
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name)) rec(p);
+      } else if (!exts || exts.has(path.extname(e.name).toLowerCase())) {
+        out.push(p);
+      }
+    }
+  };
+  rec(dir);
+  return out;
+}
+
+const CODE_TS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
+const CODE_RS = new Set(['.rs']);
+
+function countRegexFiles(files, re) {
+  let n = 0;
+  for (const f of files) {
+    try {
+      const src = fs.readFileSync(f, 'utf8');
+      const m = src.match(re);
+      if (m) n += m.length;
+    } catch { /* skip */ }
+  }
+  return n;
+}
+
+function countLinesIn(files) {
+  let n = 0;
+  for (const f of files) n += countLines(f);
+  return n;
+}
+
+function dirSizeAndFiles(dir) {
+  let bytes = 0, files = 0;
+  for (const f of censusWalk(dir)) {
+    files++;
+    try { bytes += fs.statSync(f).size; } catch { /* skip */ }
+  }
+  return { files, bytes };
+}
+
+function sensorCensus() {
+  const root = SCAN_ROOT;
+  const c = {};
+  const rel = (p) => path.relative(root, p).replace(/\\/g, '/');
+
+  // ── FRONTEND (Next.js App Router) ──
+  const appDir = path.join(root, 'landing-next', 'src', 'app');
+  const allPages = censusWalk(appDir, CODE_TS).filter((f) => /page\.tsx?$/.test(path.basename(f)));
+  const under = (files, seg) => files.filter((f) => rel(f).includes(`/${seg}/`));
+  c.frontend = {
+    pages_total: allPages.length,
+    pages_dashboard: under(allPages, 'dashboard').length,
+    pages_admin: under(allPages, 'admin').length,
+    pages_ide: under(allPages, 'ide').length,
+    pages_public: allPages.length - under(allPages, 'dashboard').length
+      - under(allPages, 'admin').length - under(allPages, 'ide').length,
+    dashboard_verticals: (() => {
+      const d = path.join(appDir, 'dashboard');
+      try {
+        return fs.readdirSync(d, { withFileTypes: true })
+          .filter((e) => e.isDirectory()).length;
+      } catch { return 0; }
+    })(),
+    components_tsx: censusWalk(path.join(root, 'landing-next', 'src', 'components'), CODE_TS).length,
+    components_stories: censusWalk(path.join(root, 'landing-next', 'src'), CODE_TS)
+      .filter((f) => /\.stories\.tsx?$/.test(f)).length,
+    hooks: censusWalk(path.join(root, 'landing-next', 'src'), CODE_TS)
+      .filter((f) => /use[A-Z][A-Za-z]*\.tsx?$/.test(path.basename(f))).length,
+  };
+  // LOC por capa frontend
+  for (const [key, dir] of [['app', 'app'], ['components', 'components'], ['lib', 'lib'], ['hooks', 'hooks']]) {
+    const files = censusWalk(path.join(root, 'landing-next', 'src', dir), CODE_TS);
+    c.frontend[`loc_${key}`] = countLinesIn(files);
+  }
+
+  // ── BACKEND (Express + sidecars) ──
+  const routeFiles = censusWalk(path.join(root, 'server', 'routes'), CODE_TS);
+  const serviceFiles = censusWalk(path.join(root, 'server', 'services'), CODE_TS);
+  const middlewareFiles = censusWalk(path.join(root, 'server', 'middleware'), CODE_TS);
+  const endpointRe = /\b(?:router|app)\.(get|post|put|delete|patch|options|head)\s*\(/g;
+  c.backend = {
+    route_files: routeFiles.length,
+    service_files: serviceFiles.length,
+    middleware_files: middlewareFiles.length,
+    express_endpoints: countRegexFiles(routeFiles, endpointRe)
+      + countRegexFiles(censusWalk(path.join(root, 'server'), CODE_TS)
+          .filter((f) => /^(index|loader|app)\.tsx?$/.test(path.basename(f))), endpointRe),
+  };
+  // sidecar endpoints: .route("/path", web::get()...) en Rust actix
+  const rustFiles = [];
+  const rustDirs = ['rust-sidecar', 'rust-sidecar-core', 'rust-autonomous-sidecar',
+    'rust-media-sidecar', 'rust-prediction-sidecar', 'rust-game-dev-sidecar',
+    'rust-dev-core-gateway', 'rust-llm-sidecar', 'rust-shared-modules',
+    'rust-intelligent-cache', 'rust-patent-forge', 'rust-device-agent'];
+  for (const rd of rustDirs) {
+    for (const f of censusWalk(path.join(root, rd, 'src'), CODE_RS)) rustFiles.push(f);
+  }
+  c.backend.rust_source_files = rustFiles.length;
+  c.backend.rust_route_defs = countRegexFiles(rustFiles, /\.route\s*\(\s*"/g);
+  // LOC backend por capa
+  const serverRel = (f) => path.relative(path.join(root, 'server'), f).replace(/\\/g, '/');
+  const EXCLUDED_LAYERS = new Set(['routes/', 'services/', 'middleware/']);
+  for (const [key, dir] of [['routes', 'routes'], ['services', 'services'], ['middleware', 'middleware'], ['root', '.']]) {
+    const base = dir === '.' ? path.join(root, 'server') : path.join(root, 'server', dir);
+    const files = censusWalk(base, CODE_TS)
+      .filter((f) => dir !== '.' || ![...EXCLUDED_LAYERS].some((p) => serverRel(f).startsWith(p)));
+    c.backend[`loc_${key}`] = countLinesIn(files);
+  }
+
+  // ── DATA / DB ──
+  const migrations = censusWalk(path.join(root, 'supabase', 'migrations'), new Set(['.sql']));
+  let createTables = 0;
+  for (const f of migrations) {
+    try {
+      const m = fs.readFileSync(f, 'utf8').match(/create\s+table\s+(if\s+not\s+exists\s+)?/gi);
+      if (m) createTables += m.length;
+    } catch { /* skip */ }
+  }
+  const canon = dirSizeAndFiles(path.join(root, '.agents', 'training', 'canonical'));
+  c.data = {
+    migrations: migrations.length,
+    tables_created: createTables,
+    canonical_files: canon.files,
+    canonical_mb: Math.round(canon.bytes / 1048576),
+    battery_domains: (() => {
+      try {
+        return fs.readdirSync(path.join(root, '.agents', 'training', 'canonical', 'self_generated'))
+          .filter((f) => f.endsWith('.jsonl')).length;
+      } catch { return 0; }
+    })(),
+  };
+
+  // ── AGENTS / AI ──
+  const subagentFiles = censusWalk(path.join(root, 'rust-autonomous-sidecar', 'src', 'subagents'), CODE_RS);
+  const skillsDir = path.join(root, '.agents', 'skills');
+  let skillCount = 0;
+  try {
+    skillCount = fs.readdirSync(skillsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory()).length;
+  } catch { /* skip */ }
+  c.agents = {
+    subagent_modules: subagentFiles.length,
+    agent_contract_file: fs.existsSync(path.join(root, 'rust-autonomous-sidecar', 'src', 'agent_contracts.rs')),
+    skills: skillCount,
+    sidecars: SERVICES.length,
+  };
+
+  // ── IP ──
+  const ipDocs = censusWalk(path.join(root, 'docs'), new Set(['.md']))
+    .filter((f) => /IP_|PATENT|PATENTE/i.test(path.basename(f)));
+  const registryV4 = path.join(root, 'docs', 'IP_REGISTRY_V4.md');
+  let ipEntries = null;
+  if (fs.existsSync(registryV4)) {
+    const src = fs.readFileSync(registryV4, 'utf8');
+    ipEntries = new Set(src.match(/IP-V4-\d{3}/g) || []).size;
+  }
+  c.ip = { registry_docs: ipDocs.length, registry_v4_ids: ipEntries };
+
+  // ── TESTS / DEPS / DOCS / OPS ──
+  c.tests = { files: repo_test_count(c) };
+  c.deps = {};
+  for (const pj of ['package.json', 'landing-next/package.json', 'server/package.json']) {
+    const p = path.join(root, pj);
+    if (!fs.existsSync(p)) continue;
+    try {
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      c.deps[pj] = {
+        deps: Object.keys(j.dependencies || {}).length,
+        devDeps: Object.keys(j.devDependencies || {}).length,
+      };
+    } catch { /* skip */ }
+  }
+  const cargoToml = path.join(root, 'Cargo.toml');
+  if (fs.existsSync(cargoToml)) {
+    const src = fs.readFileSync(cargoToml, 'utf8');
+    const members = src.match(/members\s*=\s*\[([\s\S]*?)\]/);
+    c.deps['cargo_workspace_members'] = members
+      ? (members[1].match(/"[^"]+"/g) || []).length : null;
+  }
+  c.docs = {
+    md_files: censusWalk(path.join(root, 'docs'), new Set(['.md'])).length,
+    workflows: censusWalk(path.join(root, '.github', 'workflows')).length,
+  };
+  c.ops = {
+    scripts: censusWalk(path.join(root, 'scripts'), CODE_TS).length
+      + censusWalk(path.join(root, 'scripts'), new Set(['.mjs', '.cjs', '.py', '.sh', '.ps1'])).length,
+  };
+  // markers de deuda inline
+  const markerFiles = [
+    ...censusWalk(path.join(root, 'server'), CODE_TS),
+    ...censusWalk(path.join(root, 'landing-next', 'src'), CODE_TS),
+    ...rustFiles,
+  ];
+  c.markers = {
+    todo_fixme_hack: countRegexFiles(markerFiles, /\b(TODO|FIXME|HACK|XXX)\b/g),
+  };
+
+  return { sensor: 'census', status: 'verified', measured_at: new Date().toISOString(), census: c };
+}
+
+// test file count reutiliza la misma heurística de S1 (TEST_DIRS)
+function repo_test_count() {
+  let n = 0;
+  for (const d of TEST_DIRS) {
+    for (const f of walk(path.join(SCAN_ROOT, d))) {
+      const b = path.basename(f);
+      if (/\.(test|spec)\.[tj]sx?$/.test(b) || /_test\.rs$|\.test\.rs$|tests?\//.test(f)) n++;
+    }
+  }
+  return n;
+}
+
 // ─── Orquestador de wedges ──────────────────────────────────────────────────
 // Convierte los wedges declarados en config en hipótesis auditadas: adjunta
 // evidencia medida (pricing extraído, filas billing, deploy, market, IP) y
@@ -749,6 +976,30 @@ function wedgeOrchestrationSummary(wedgesOrq) {
 }
 
 // ─── Capa canónica: métricas + valuación ─────────────────────────────────────
+
+function censusMetrics(censusRes) {
+  const c = censusRes?.census;
+  if (!c) return [];
+  const out = [];
+  const push = (name, value, unit = 'count') => {
+    if (value === null || value === undefined) return;
+    out.push(metric(`census.${name}`, value, unit, 'verified', 'ground-truth S12 census'));
+  };
+  for (const [k, v] of Object.entries(c.frontend || {})) push(`frontend.${k}`, v);
+  for (const [k, v] of Object.entries(c.backend || {})) push(`backend.${k}`, v);
+  for (const [k, v] of Object.entries(c.data || {})) push(`data.${k}`, v, k === 'canonical_mb' ? 'mb' : 'count');
+  for (const [k, v] of Object.entries(c.agents || {})) push(`agents.${k}`, v);
+  for (const [k, v] of Object.entries(c.ip || {})) push(`ip.${k}`, v);
+  for (const [k, v] of Object.entries(c.tests || {})) push(`tests.${k}`, v);
+  for (const [k, v] of Object.entries(c.deps || {})) {
+    if (typeof v === 'number') push(`deps.${k}`, v);
+    else for (const [k2, v2] of Object.entries(v)) push(`deps.${k}.${k2}`, v2);
+  }
+  for (const [k, v] of Object.entries(c.docs || {})) push(`docs.${k}`, v);
+  for (const [k, v] of Object.entries(c.ops || {})) push(`ops.${k}`, v);
+  for (const [k, v] of Object.entries(c.markers || {})) push(`markers.${k}`, v);
+  return out;
+}
 
 function metric(name, value, unit, status, source, extra = {}) {
   return { name, value, unit, status, source, measured_at: new Date().toISOString(), ...extra };
@@ -966,6 +1217,16 @@ function renderMd(snapshot) {
   } else if (snapshot.billing_summary) {
     L.push(`- Billing live: ${snapshot.billing_summary.status} (${snapshot.billing_summary.reason || 'sin detalle'})`);
   }
+  if (snapshot.census) {
+    const c = snapshot.census;
+    L.push('');
+    L.push('## Censo de superficie (S12 — todo conteo verified)');
+    L.push(`- **Frontend**: ${c.frontend?.pages_total ?? '?'} páginas (${c.frontend?.pages_dashboard ?? '?'} dashboard en ${c.frontend?.dashboard_verticals ?? '?'} verticales, ${c.frontend?.pages_admin ?? '?'} admin, ${c.frontend?.pages_ide ?? '?'} IDE) · ${c.frontend?.components_tsx ?? '?'} componentes · ${c.frontend?.hooks ?? '?'} hooks`);
+    L.push(`- **Backend**: ${c.backend?.route_files ?? '?'} route files · ~${c.backend?.express_endpoints ?? '?'} endpoints Express · ${c.backend?.rust_route_defs ?? '?'} route defs Rust · ${c.backend?.service_files ?? '?'} services`);
+    L.push(`- **Datos**: ${c.data?.migrations ?? '?'} migraciones · ~${c.data?.tables_created ?? '?'} CREATE TABLE · canonical battery ${c.data?.canonical_mb ?? '?'}MB / ${c.data?.canonical_files ?? '?'} archivos`);
+    L.push(`- **Agentes**: ${c.agents?.subagent_modules ?? '?'} módulos subagentes · ${c.agents?.skills ?? '?'} skills · ${c.agents?.sidecars ?? '?'} sidecars`);
+    L.push(`- **Tests/deps/docs**: ${c.tests?.files ?? '?'} test files · ${c.docs?.md_files ?? '?'} docs · ${c.ops?.scripts ?? '?'} scripts · ${c.markers?.todo_fixme_hack ?? '?'} markers TODO/FIXME`);
+  }
   L.push('');
   L.push(`## Wedges (escenarios DCF — NO son forecasts)`);
   L.push(`| Wedge | Estado | DCF mid USD | Nota |`);
@@ -1132,8 +1393,10 @@ async function main() {
   const deploy = await sensorDeployLive();
   const market = await sensorMarketData();
   const ip = sensorPatentForge();
+  const census = sensorCensus();
 
   const metrics = buildCanonical(repo, engine, reports, runtime, pricing, billing, deploy, market, ip);
+  metrics.push(...censusMetrics(census));
 
   // Orquestador de wedges: evidencia + auto-propuestas antes del DCF.
   const wedgesOrq = orchestrateWedges({ repo, reports, runtime, pricing, billing, deploy, market, ip });
@@ -1168,6 +1431,7 @@ async function main() {
       ? { status: 'verified', novelty_delta: ip.novelty_delta, semantic_novelty_delta: ip.semantic_novelty_delta, fto_risk: ip.fto_risk, age_days: ip.age_days }
       : { status: ip.status, reason: ip.reason },
     metrics, valuation,
+    census: census.census || null,
     wedges_orchestration: wedgesSummary,
     wedges: wedgesOrq.map((w) => ({
       name: w.name, status: w.status, origin: w.origin || 'config',

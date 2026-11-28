@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { publishEvent, closeEventBus } from './event_bus.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT_DIR = join(ROOT, '.agents', 'data', 'event_stream');
+export const EVENTS_DIR = join(ROOT, '.agents', 'data', 'event_stream');
+const OUT_DIR = EVENTS_DIR;
 const MAX_STR = 2000;
 const MAX_OUTPUT = 4000;
 

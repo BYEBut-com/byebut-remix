@@ -393,7 +393,11 @@ async function readStreamTail(key: string, count: number): Promise<StreamEntry[]
     const out: StreamEntry[] = [];
     for (const [id, flat] of rows) {
       const fields: Record<string, string> = {};
-      for (let i = 0; i + 1 < flat.length; i += 2) fields[flat[i]] = flat[i + 1];
+      for (let i = 0; i + 1 < flat.length; i += 2) {
+        const key = flat[i];
+        const value = flat[i + 1];
+        if (key !== undefined && value !== undefined) fields[key] = value;
+      }
       out.push({ id, at: fields.timestamp ?? id, fields });
     }
     // xrevrange devuelve newest-first → invertir a cronológico.
@@ -405,7 +409,7 @@ async function readStreamTail(key: string, count: number): Promise<StreamEntry[]
 
 function sidecarNameFromTaskId(taskId: string): string | null {
   const m = /^sidecar:(.+)$/.exec(taskId);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 function eventNote(e: StreamEntry): string {

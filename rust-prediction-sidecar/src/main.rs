@@ -402,6 +402,30 @@ async fn main() -> std::io::Result<()> {
         }
     }
 
+    // Battery Sense — los sentidos de la batería (Fase A). Cada
+    // BYEBUT_BATTERY_SENSE_SECS (default 1h) lee llm_sidecar.db (:8092) +
+    // BatteryStats y produce findings: cuota free-tier por provider,
+    // hit-rate del cache semántico, task_types, dominios hambrientos.
+    // BYEBUT_BATTERY_SENSE=off desactiva el loop (el endpoint /battery/sense
+    // sigue respondiendo siempre — cálculo live, sin loop).
+    {
+        let enabled = std::env::var("BYEBUT_BATTERY_SENSE")
+            .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+            .unwrap_or(true);
+        if enabled {
+            let interval = std::env::var("BYEBUT_BATTERY_SENSE_SECS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(3_600);
+            tokio::spawn(async move {
+                rust_prediction_sidecar::prediction_modules::battery_sense::run_loop(interval).await;
+            });
+            info!("[BatterySense] activo: cada {}s", interval);
+        } else {
+            info!("[BatterySense] desactivado (BYEBUT_BATTERY_SENSE=off)");
+        }
+    }
+
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();

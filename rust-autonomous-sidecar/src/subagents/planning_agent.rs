@@ -229,10 +229,22 @@ impl PlanningAgent {
     /// defecto, override con BYEBUT_PLANNING_MODEL). Devuelve None si el
     /// modelo no está disponible o la respuesta no es JSON válido — el
     /// caller cae al template determinista.
-    async fn llm_decompose(&self, goal: &str, domain: &str) -> Option<Vec<PlannedStep>> {
+    async fn llm_decompose(
+        &self,
+        goal: &str,
+        domain: &str,
+        few_shot: Option<&str>,
+    ) -> Option<Vec<PlannedStep>> {
         let agents = self.agent_registry.join(", ");
+        // Battery push: few-shot canónico inyectado por el orchestrator
+        // (context.battery_context) — grounding del plan en ejemplos reales.
+        let rag_block = few_shot
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("\n\n{s}"))
+            .unwrap_or_default();
         let prompt = format!(
-            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.
+            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.{rag_block}
 
 Goal: {goal}"
         );
@@ -1173,16 +1185,24 @@ Goal: {goal}"
         let mut steps = match evidence_steps {
             Some(s) => s,
             None => match mode.as_str() {
-                "llm" => match self.llm_decompose(&request.goal, &domain).await {
-                    Some(steps) if !steps.is_empty() => steps,
-                    _ => {
-                        if Self::classify_goal_type(&request.goal) == "noncode" {
-                            self.decompose_goal_nocode(&request.goal, &domain)
-                        } else {
-                            self.decompose_goal_fast(&request.goal, &domain)
+                "llm" => {
+                    let few_shot = request
+                        .context
+                        .as_ref()
+                        .and_then(|c| c.get("battery_context"))
+                        .and_then(|b| b.get("few_shot"))
+                        .and_then(|v| v.as_str());
+                    match self.llm_decompose(&request.goal, &domain, few_shot).await {
+                        Some(steps) if !steps.is_empty() => steps,
+                        _ => {
+                            if Self::classify_goal_type(&request.goal) == "noncode" {
+                                self.decompose_goal_nocode(&request.goal, &domain)
+                            } else {
+                                self.decompose_goal_fast(&request.goal, &domain)
+                            }
                         }
                     }
-                },
+                }
                 _ => {
                     if Self::classify_goal_type(&request.goal) == "noncode" {
                         self.decompose_goal_nocode(&request.goal, &domain)

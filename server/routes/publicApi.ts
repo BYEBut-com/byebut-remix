@@ -524,7 +524,7 @@ router.post('/devices', async (req: Request, res: Response): Promise<void> => {
  */
 router.get('/devices/:id', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const deviceId = (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id) ?? '';
     const organizationId = req.organizationId;
 
     // La vista expone `id` (uuid) y `device_id` (texto): aceptar ambos.
@@ -560,7 +560,7 @@ router.get('/devices/:id', async (req: Request, res: Response): Promise<void> =>
  */
 router.post('/devices/:id/pause', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const deviceId = (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id) ?? '';
     const organizationId = req.organizationId;
 
     // devices_unified.status CHECK: ('online','offline','locked','suspended')
@@ -604,7 +604,7 @@ router.post('/devices/:id/pause', async (req: Request, res: Response): Promise<v
  */
 router.post('/devices/:id/resume', async (req: Request, res: Response): Promise<void> => {
   try {
-    const deviceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const deviceId = (Array.isArray(req.params.id) ? req.params.id[0] : req.params.id) ?? '';
     const organizationId = req.organizationId;
 
     // resume = 'online' (mismo valor que usa deviceRegistration.registerDevice;

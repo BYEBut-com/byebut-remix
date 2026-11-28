@@ -1460,10 +1460,22 @@ impl CanonicalDataset {
         examples: &[CanonicalExample],
         caller: Option<&str>,
     ) -> String {
+        self.format_few_shot_task(examples, caller, None)
+    }
+
+    /// Igual que `format_few_shot_for` pero graba `task_id` en
+    /// rag_usage.jsonl — habilita el join conocimiento↔outcome por task
+    /// (battery_sense correlaciona inyección vs agent_perf por task_id).
+    pub fn format_few_shot_task(
+        &self,
+        examples: &[CanonicalExample],
+        caller: Option<&str>,
+        task_id: Option<&str>,
+    ) -> String {
         if examples.is_empty() {
             return String::new();
         }
-        self.record_usage(examples, caller);
+        self.record_usage(examples, caller, task_id);
         let mut out = String::from("Ejemplos relevantes del dataset canónico ByeBut:\n\n");
         for ex in examples {
             out.push_str(&format!(
@@ -1477,7 +1489,12 @@ impl CanonicalDataset {
     /// Append best-effort de los ejemplos inyectados a rag_usage.jsonl.
     /// Nunca propaga errores: el RAG no debe fallar por telemetría.
     /// `id` = dedup_key del record o `auto:{file}:{fnv(query)}` para docs.
-    fn record_usage(&self, examples: &[CanonicalExample], caller: Option<&str>) {
+    fn record_usage(
+        &self,
+        examples: &[CanonicalExample],
+        caller: Option<&str>,
+        task_id: Option<&str>,
+    ) {
         let Some(path) = &self.usage_path else {
             return;
         };
@@ -1493,12 +1510,13 @@ impl CanonicalDataset {
             // query_head truncado: correlación sin inflar el log.
             let head: String = ex.query.chars().take(160).collect();
             buf.push_str(&format!(
-                "{{\"ts\":{},\"id\":{},\"domain\":{},\"source_file\":{},\"caller\":{},\"query_head\":{}}}\n",
+                "{{\"ts\":{},\"id\":{},\"domain\":{},\"source_file\":{},\"caller\":{},\"task_id\":{},\"query_head\":{}}}\n",
                 ts,
                 serde_json::to_string(&id).unwrap_or_default(),
                 serde_json::to_string(&ex.domain).unwrap_or_default(),
                 serde_json::to_string(&ex.source_file).unwrap_or_default(),
                 serde_json::to_string(&caller.unwrap_or("unknown")).unwrap_or_default(),
+                serde_json::to_string(&task_id.unwrap_or("")).unwrap_or_default(),
                 serde_json::to_string(&head).unwrap_or_default(),
             ));
         }

@@ -115,12 +115,13 @@ export function suggestDuos(snap: NetworkSnapshot, fields: CompassField[]): DuoS
         return { p, st, score: diversity + practice + (100 - f.score) };
       })
       .sort((a, b) => b.score - a.score)[0];
+    if (!best) continue;
 
     const st = best.st ?? null;
     out.push({
       field: f.id,
       pair: best.p.name,
-      task_type: best.p.task_types.find((t) => t.startsWith('duo_')) ?? best.p.task_types[0],
+      task_type: best.p.task_types.find((t) => t.startsWith('duo_')) ?? best.p.task_types[0] ?? '',
       proposer: best.p.proposer,
       rationale:
         `Campo "${f.label}" en ${f.score}/100 — el par ${best.p.name} ` +

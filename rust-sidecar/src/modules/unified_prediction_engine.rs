@@ -3948,11 +3948,17 @@ mod orchestrator_tests {
 // OLLAMA INTEGRATION (para potenciar predicciones con modelo fine-tuneado)
 // ============================================================================
 
-/// Base URL del backend LLM — BYEBUT_OLLAMA_URL > OLLAMA_URL > Ollama local.
+/// Base URL del backend LLM — BYEBUT_LLM_URL > BYEBUT_OLLAMA_URL (legacy)
+/// > OLLAMA_URL (legacy) > default.
 fn ollama_base() -> String {
-    std::env::var("BYEBUT_OLLAMA_URL")
+    std::env::var("BYEBUT_LLM_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .map(|u| u.trim().trim_end_matches('/').to_string())
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())

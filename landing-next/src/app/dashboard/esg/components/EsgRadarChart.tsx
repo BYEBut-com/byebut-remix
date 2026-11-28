@@ -43,7 +43,8 @@ export default function EsgRadarChart({
     { metric: 'Energía', value: Math.min((total_kwh_avoided / 600000) * 100, 100) },
     { metric: 'Árboles', value: Math.min((equivalent_trees / 5000) * 100, 100) },
     { metric: 'Eventos', value: Math.min((events_verified / 50000) * 100, 100) },
-    { metric: 'Auditoría', value: 72 }, // Representative audit score
+    // Sin eje "Auditoría": no existe un score de auditoría real en el backend
+    // (antes había un 72 hardcodeado presentado como dato).
   ];
 
   return (

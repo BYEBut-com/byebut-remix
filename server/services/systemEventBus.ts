@@ -121,7 +121,8 @@ function newestLogFile(): string {
         return { f, mtime: st.mtimeMs };
       })
       .sort((a, b) => b.mtime - a.mtime);
-    return files.length ? path.join(dir, files[0].f) : '';
+    const newest = files[0];
+    return newest ? path.join(dir, newest.f) : '';
   } catch {
     return '';
   }

@@ -212,6 +212,33 @@ pub fn discover(cfg: &Config) -> Vec<ModelEntry> {
         }
     }
 
+    // 3) Modelos remotos (provider=remote:<id>) — APIs OpenAI-compatible.
+    // No tienen gguf ni runner: api.rs los intercepta antes de pool.ensure.
+    // Solo se listan providers con API key configurada (honestidad: sin
+    // key no se ofrece un modelo que no puede responder).
+    for provider in crate::remote::providers() {
+        if crate::remote::config_for(provider.id).is_none() {
+            continue;
+        }
+        for name in provider.models {
+            if seen_names.insert((*name).to_string()) {
+                entries.push(ModelEntry {
+                    // kind_for detecta "embed" en el nombre → ModelKind::Embed
+                    // (gemini-embedding-001). El resto queda Chat.
+                    kind: kind_for(name),
+                    name: (*name).to_string(),
+                    gguf_path: PathBuf::from(format!("remote://{name}")),
+                    size_bytes: 0,
+                    modified: String::new(),
+                    source: format!("remote:{}", provider.id),
+                    system_prompt: None,
+                    default_params: None,
+                    template: None,
+                });
+            }
+        }
+    }
+
     entries.sort_by(|a, b| a.name.cmp(&b.name));
     entries
 }

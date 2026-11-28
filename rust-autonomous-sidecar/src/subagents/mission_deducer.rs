@@ -33,7 +33,7 @@ use std::time::Instant;
 use super::goal_pipeline::{infer_crate_dir, infer_inspector_pattern, PipelineStepRequest};
 use super::SubagentOrchestrator;
 use crate::agent_contracts::{self, AgentContract};
-use rust_shared_modules::common::SpecMachine;
+use rust_shared_modules::common::{PropagatedTaskState, SpecMachine};
 
 /// Máximo de agentes que el deductor puede componer en una misión.
 /// Por encima de esto el plan deja de ser auditable de un vistazo.
@@ -412,6 +412,7 @@ fn deduced_step(
         parameters: Some(parameters),
         context: None,
         required_capability,
+        depends_on: None,
     }
 }
 
@@ -736,6 +737,12 @@ impl SubagentOrchestrator {
     /// grupo que falló (los steps en vuelo del grupo completan — no se
     /// puede deshacer un agente ya corriendo).
     ///
+    /// `depends_on` (índices, ver goal_pipeline): una dep dentro del
+    /// MISMO grupo paralelo no puede respetarse (correrían a la vez) →
+    /// ese step se difiere a la pasada secuencial final; una dep ya
+    /// resuelta en grupos anteriores se chequea vía `FailurePropagator`
+    /// y el step skipeado no corre con inputs rotos.
+    ///
     /// Resultados siempre en el orden original de `steps`.
     pub async fn execute_steps_parallel(
         &self,
@@ -743,65 +750,106 @@ impl SubagentOrchestrator {
         base_id: &str,
         stop_on_failure: bool,
     ) -> Vec<super::SubagentResult> {
+        use super::goal_pipeline::{
+            run_step_tracked, skipped_step_result, step_dep_indices, step_failure_graph,
+        };
         let groups = group_steps_for_parallel(&steps);
+        let mut fp = step_failure_graph(&steps);
         let mut ordered: Vec<Option<super::SubagentResult>> =
             (0..steps.len()).map(|_| None).collect();
+        let mut deferred: Vec<usize> = Vec::new();
         let mut failed = false;
 
         for group in groups {
             if failed && stop_on_failure {
                 break;
             }
-            if group.len() == 1 {
-                let i = group[0];
-                let step = steps[i].clone();
-                let task = step.into_task("workflow", i, base_id);
-                let task_type = task.task_type.clone();
-                let task_id = task.task_id.clone();
-                let result = self.execute(&task).await;
-                crate::event_hub::publish_agent_completed(
-                    &task_id,
-                    &result.agent_name,
-                    &task_type,
-                    result.success,
-                    result.execution_time_ms,
-                    None,
-                    None,
-                    Some(serde_json::json!({"via": "mission_step"})),
-                );
-                if !result.success {
+            // Partición honesta del grupo: skipped por dep rota → result
+            // inmediato; dep dentro del mismo grupo → diferido a la
+            // pasada final (no puede correr en paralelo con su dep);
+            // el resto corre concurrente.
+            let mut runnable: Vec<usize> = Vec::new();
+            for &i in &group {
+                if matches!(
+                    fp.state_of(i as u32),
+                    Some(PropagatedTaskState::Skipped)
+                ) {
+                    ordered[i] = Some(skipped_step_result(&steps[i], i, base_id, &fp));
+                    continue;
+                }
+                let same_group_dep = step_dep_indices(&steps[i], i, steps.len())
+                    .iter()
+                    .any(|d| group.contains(&(*d as usize)));
+                if same_group_dep {
+                    deferred.push(i);
+                } else {
+                    runnable.push(i);
+                }
+            }
+            if runnable.is_empty() {
+                continue;
+            }
+            if runnable.len() == 1 {
+                let i = runnable[0];
+                let result =
+                    run_step_tracked(self, steps[i].clone(), i, base_id, "mission_step").await;
+                if result.success {
+                    fp.complete(i as u32);
+                } else {
+                    fp.fail(i as u32);
                     failed = true;
                 }
                 ordered[i] = Some(result);
                 continue;
             }
             // Grupo paralelo: un future por step, mismo &self.
-            let futures: Vec<_> = group
+            let futures: Vec<_> = runnable
                 .iter()
                 .map(|&i| {
                     let step = steps[i].clone();
-                    let task = step.into_task("workflow", i, base_id);
-                    let task_type = task.task_type.clone();
-                    let task_id = task.task_id.clone();
-                    async move { (i, task_id, task_type, self.execute(&task).await) }
+                    async move {
+                        (
+                            i,
+                            run_step_tracked(self, step, i, base_id, "mission_step").await,
+                        )
+                    }
                 })
                 .collect();
-            for (i, task_id, task_type, result) in futures_util::future::join_all(futures).await {
-                crate::event_hub::publish_agent_completed(
-                    &task_id,
-                    &result.agent_name,
-                    &task_type,
-                    result.success,
-                    result.execution_time_ms,
-                    None,
-                    None,
-                    Some(serde_json::json!({"via": "mission_step"})),
-                );
-                if !result.success {
+            for (i, result) in futures_util::future::join_all(futures).await {
+                if result.success {
+                    fp.complete(i as u32);
+                } else {
+                    fp.fail(i as u32);
                     failed = true;
                 }
                 ordered[i] = Some(result);
             }
+        }
+
+        // Pasada final secuencial: los steps diferidos (dep dentro de su
+        // grupo paralelo) corren en orden de índice con la misma
+        // semántica skip/fail — su dep ya resolvió en el grupo.
+        deferred.sort_unstable();
+        for i in deferred {
+            if failed && stop_on_failure {
+                break;
+            }
+            if matches!(
+                fp.state_of(i as u32),
+                Some(PropagatedTaskState::Skipped)
+            ) {
+                ordered[i] = Some(skipped_step_result(&steps[i], i, base_id, &fp));
+                continue;
+            }
+            let result = run_step_tracked(self, steps[i].clone(), i, base_id, "mission_step")
+                .await;
+            if result.success {
+                fp.complete(i as u32);
+            } else {
+                fp.fail(i as u32);
+                failed = true;
+            }
+            ordered[i] = Some(result);
         }
 
         ordered
@@ -1157,6 +1205,7 @@ mod tests {
             parameters: None,
             context: None,
             required_capability: None,
+            depends_on: None,
         }
     }
 

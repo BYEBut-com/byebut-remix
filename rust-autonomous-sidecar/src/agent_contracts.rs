@@ -23,6 +23,7 @@
 //! un agente registrado no tiene contrato (o viceversa).
 
 use serde::Serialize;
+use rust_shared_modules::common::DependencyGraph;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentContract {
@@ -1105,6 +1106,111 @@ pub fn duo_pairs_report() -> serde_json::Value {
     })
 }
 
+// ─── Dependencias agente→agente (alloy 3e) ────────────────────────────
+//
+// `depends_on` REAL: qué agentes consumen output de otros. Solo deps
+// verificadas contra el código — no se declaran aristas "porque suena
+// bien". Dos fuentes:
+//
+// 1. **DUO_PAIRS** (`subagents/duo/orchestrator.rs`): cada verifier
+//    ejecuta después del proposer y recibe su output en la ronda —
+//    verifier depends_on proposer. Se deriva de DUO_PAIRS en runtime
+//    para no duplicar la fuente de verdad.
+// 2. **REPORT_DEPENDENCIES**: agentes que leen los `reports/*.json`
+//    que otros agentes ya escribieron (verificado en cada consumidor).
+
+/// Deps por consumo de reportes persistidos. Cada entrada fue verificada
+/// leyendo el código del agente consumidor:
+/// - `guardian_briefing_agent.rs`: lee `reports/doc-freshness-*.json`
+///   (DocFreshnessAgent), `reports/envmesh-*.json` (EnvMeshAgent),
+///   `reports/wiring-audit-*.json` (WiringAuditAgent) y
+///   `research_learnings.jsonl` (señales que WebSearchAgent/
+///   ContextBrokerAgent alimentan vía :8087 `learn=true`).
+/// - `improvement_discovery_agent.rs`: lee `semantic-review-latest.json`
+///   y `orphan-analysis-*.json` (SemanticReviewAgent) y
+///   `doc-freshness-latest.json` (DocFreshnessAgent).
+const REPORT_DEPENDENCIES: &[(&str, &[&str])] = &[
+    (
+        "GuardianBriefingAgent",
+        &[
+            "DocFreshnessAgent",
+            "EnvMeshAgent",
+            "WiringAuditAgent",
+            "WebSearchAgent",
+            "ContextBrokerAgent",
+        ],
+    ),
+    (
+        "ImprovementDiscoveryAgent",
+        &["SemanticReviewAgent", "DocFreshnessAgent"],
+    ),
+];
+
+/// Deps directas de `agent` (nombres de agentes, orden de aparición,
+/// deduplicadas). Vacío si el agente no consume output de otro.
+pub fn agent_dependencies(agent: &str) -> Vec<&'static str> {
+    let mut deps: Vec<&'static str> = Vec::new();
+    // Aristas duo: `agent` como verifier depende del proposer del par.
+    for pair in DUO_PAIRS {
+        if pair.verifiers.contains(&agent) {
+            deps.push(pair.proposer);
+        }
+    }
+    for (a, ds) in REPORT_DEPENDENCIES {
+        if *a == agent {
+            deps.extend_from_slice(ds);
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    deps.retain(|d| seen.insert(*d));
+    deps
+}
+
+/// Grafo de dependencias del registry completo: un nodo por contrato +
+/// las aristas declaradas. `topo_order()` da el orden de "arranque"
+/// conceptual (deps primero) — hoy es declarativo: los agentes se
+/// registran todos juntos, las deps documentan quién consume a quién.
+pub fn agent_dependency_graph() -> DependencyGraph<String> {
+    let mut g = DependencyGraph::new();
+    for c in CONTRACTS {
+        g.add_node(c.agent.to_string());
+    }
+    for c in CONTRACTS {
+        let deps: Vec<String> = agent_dependencies(c.agent)
+            .iter()
+            .map(|d| d.to_string())
+            .collect();
+        g.depends_on(&c.agent.to_string(), deps);
+    }
+    g
+}
+
+/// Valida el grafo de deps UNA vez por proceso (los contratos son
+/// estáticos — re-validar en cada `build_orchestrator` sería ruido).
+/// `topo_order` debe resolver sin ciclos ni deps faltantes; cualquier
+/// problema se loguea como warn y NO rompe el arranque — las deps son
+/// declarativas, el runtime no las fuerza.
+pub fn ensure_agent_dependencies_validated() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let g = agent_dependency_graph();
+        match g.topo_order() {
+            Ok(order) => {
+                tracing::info!(
+                    "agent dependency graph OK: {} agentes, orden de deps: {:?}",
+                    order.len(),
+                    order
+                );
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "agent dependency graph inválido (no rompe el arranque, deps son declarativas): {e}"
+                );
+            }
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1323,5 +1429,61 @@ mod tests {
         assert_eq!(resolved.as_deref(), Some("WiringAuditAgent"));
         let c = contract_for("WiringAuditAgent").expect("contract");
         assert!(c.task_types.contains(&"wiring_audit"));
+    }
+
+    /// Toda dep declarada apunta a un agente con contrato — una arista a
+    /// un nombre fantasma es un typo de wiring que el grafo reportaría
+    /// como MissingDependencies en runtime.
+    #[test]
+    fn agent_dependencies_reference_existing_contracts() {
+        for c in CONTRACTS {
+            for dep in agent_dependencies(c.agent) {
+                assert!(
+                    contract_for(dep).is_some(),
+                    "{} depends_on '{}' sin contrato",
+                    c.agent,
+                    dep
+                );
+            }
+        }
+    }
+
+    /// El grafo completo resuelve topológicamente: un ciclo o dep
+    /// faltante rompería `ensure_agent_dependencies_validated` con warn.
+    #[test]
+    fn agent_dependency_graph_is_acyclic_and_complete() {
+        let g = agent_dependency_graph();
+        let order = g
+            .topo_order()
+            .expect("agent dep graph debe ser acíclico y completo");
+        assert_eq!(order.len(), CONTRACTS.len());
+    }
+
+    /// Spot-check de las dos fuentes de deps: duo (verifier→proposer)
+    /// y reportes (consumidor→productor del .json).
+    #[test]
+    fn agent_dependencies_match_verified_edges() {
+        // Duo codegen-verify + patch-verify: UnitTestAgent verifica ambos.
+        let deps = agent_dependencies("UnitTestAgent");
+        assert!(deps.contains(&"CodeGenerationAgent"));
+        assert!(deps.contains(&"PatchAgent"));
+        // Reportes: GuardianBriefingAgent consume doc-freshness/envmesh/
+        // wiring-audit reports + learnings de búsqueda.
+        let deps = agent_dependencies("GuardianBriefingAgent");
+        for expected in [
+            "DocFreshnessAgent",
+            "EnvMeshAgent",
+            "WiringAuditAgent",
+            "WebSearchAgent",
+            "ContextBrokerAgent",
+        ] {
+            assert!(deps.contains(&expected), "falta dep {expected}");
+        }
+        // ImprovementDiscoveryAgent consume semantic-review + doc-freshness.
+        let deps = agent_dependencies("ImprovementDiscoveryAgent");
+        assert!(deps.contains(&"SemanticReviewAgent"));
+        assert!(deps.contains(&"DocFreshnessAgent"));
+        // Un agente sin consumo de output ajeno no tiene deps.
+        assert!(agent_dependencies("AutoDiscoveryAgent").is_empty());
     }
 }

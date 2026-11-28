@@ -330,6 +330,90 @@ fn release_lease(lease: &Lease) {
     }
 }
 
+// ─── Lease auto-renew (alloy 2c/2b — file-lease) ──────────────────────
+//
+// `AutoRenewLock` (common/auto_renew.rs) envuelve `LeaseManager` en
+// memoria; el lease de reparación es un ARCHIVO cross-process, así que
+// el renew equivalente es re-escribir el archivo con el MISMO pid|epoch
+// y timestamp nuevo: `lease_still_ours` sigue pasando (parse ignora el
+// campo timestamp) y el write refresca el mtime que `acquire_lease`
+// usa para el check `fresh` (mtime < LEASE_TTL_SECS).
+//
+// Se usa solo alrededor de `cargo_build`: es la única operación que
+// puede superar el TTL (build timeout default 900s > TTL 600s). Sin
+// renew, otro proceso podía robar el lease a mitad del build y el
+// fencing check #2 abortaba el relanzamiento con el servicio caído.
+// Kill-switch: `BYEBUT_GUARDIAN_LEASE_RENEW=off`.
+
+/// Intervalo de renew: TTL/3 (mismo criterio que AutoRenewLock —
+/// renovar cómodamente antes de expirar).
+const LEASE_RENEW_INTERVAL: Duration = Duration::from_secs(LEASE_TTL_SECS / 3);
+
+/// Guard RAII del renew del lease de archivo: al dropear limpia el flag
+/// y aborta la task. Si el lease se perdió, la task termina sola —
+/// nunca "resucita" un lease robado.
+struct LeaseRenewal {
+    task: tokio::task::JoinHandle<()>,
+    active: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Drop for LeaseRenewal {
+    fn drop(&mut self) {
+        self.active
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        self.task.abort();
+    }
+}
+
+/// Re-escribe el lease con el mismo pid|epoch y timestamp nuevo.
+/// tmp+rename atómico (mismo patrón que persist_async_tasks) para que
+/// un lector concurrente nunca vea contenido parcial.
+fn renew_lease_file(lease: &Lease) {
+    let tmp = lease.path.with_extension("lease.tmp");
+    let content = format!(
+        "{}|{}|{}\n",
+        lease.pid,
+        chrono::Utc::now().to_rfc3339(),
+        lease.epoch
+    );
+    if std::fs::write(&tmp, content).is_ok() {
+        let _ = std::fs::rename(&tmp, &lease.path);
+    }
+}
+
+/// Spawnea el renew del lease cada `interval`. Requiere runtime tokio
+/// (solo se llama desde `restart_execute`, async). La task corta sola
+/// si `lease_still_ours` falla — un lease robado no se renueva.
+fn spawn_lease_renewal_with(lease: &Lease, interval: Duration) -> LeaseRenewal {
+    let lease = lease.clone();
+    let active = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let task_active = std::sync::Arc::clone(&active);
+    let task = tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(interval).await;
+            if !task_active.load(std::sync::atomic::Ordering::SeqCst) {
+                break;
+            }
+            if !lease_still_ours(&lease) {
+                break;
+            }
+            renew_lease_file(&lease);
+        }
+    });
+    LeaseRenewal { task, active }
+}
+
+/// Wrapper con intervalo canónico + kill-switch `BYEBUT_GUARDIAN_LEASE_RENEW`.
+fn spawn_lease_renewal(lease: &Lease) -> Option<LeaseRenewal> {
+    if std::env::var("BYEBUT_GUARDIAN_LEASE_RENEW")
+        .map(|v| v.eq_ignore_ascii_case("off"))
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    Some(spawn_lease_renewal_with(lease, LEASE_RENEW_INTERVAL))
+}
+
 // ─── Health check ──────────────────────────────────────────────────────
 
 async fn health_ok(port: u16) -> bool {
@@ -850,6 +934,11 @@ async fn restart_execute(
     // viejo igual — recuperación best-effort.
     let mut build: Value = Value::Null;
     if let Some(crate_name) = build_crate {
+        // Lease auto-renew (alloy 2c): el build puede durar más que el
+        // TTL del lease — sin renew otro proceso lo robaba mid-build y
+        // el fencing check #2 abortaba el relanzamiento con el servicio
+        // caído. El guard se dropea al salir del bloque (antes del check).
+        let _lease_renewal = spawn_lease_renewal(&lease);
         match cargo_build(crate_name).await {
             Ok(()) => build = json!({ "crate": crate_name, "status": "ok" }),
             Err(tail) => {
@@ -1407,6 +1496,41 @@ mod tests {
         // B release → borra.
         release_lease(&lease_b);
         assert!(!lease_b.path.exists());
+    }
+
+    #[tokio::test]
+    async fn lease_renewal_refreshes_file_keeping_epoch() {
+        let key = format!("test|{}", uuid::Uuid::new_v4());
+        let lease = acquire_lease(&key).expect("acquire");
+        let content_before = std::fs::read_to_string(&lease.path).unwrap();
+        let (pid_before, epoch_before) = parse_lease_token(&content_before);
+        let mtime_before = std::fs::metadata(&lease.path)
+            .unwrap()
+            .modified()
+            .unwrap();
+        // Renew cada 40ms; esperar >2 intervalos para ver refrescos.
+        let renewal = spawn_lease_renewal_with(&lease, Duration::from_millis(40));
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        let content_after = std::fs::read_to_string(&lease.path).unwrap();
+        let (pid_after, epoch_after) = parse_lease_token(&content_after);
+        assert_eq!(pid_before, pid_after, "pid no cambia en renew");
+        assert_eq!(epoch_before, epoch_after, "epoch no cambia en renew");
+        assert!(
+            lease_still_ours(&lease),
+            "lease renovado sigue siendo nuestro"
+        );
+        let mtime_after = std::fs::metadata(&lease.path)
+            .unwrap()
+            .modified()
+            .unwrap();
+        assert!(
+            mtime_after > mtime_before || content_after != content_before,
+            "el renew debe refrescar el archivo (mtime nuevo o timestamp nuevo)"
+        );
+        // Drop aborta la task: el lease sigue intacto y releaseable.
+        drop(renewal);
+        release_lease(&lease);
+        assert!(!lease.path.exists(), "release tras drop del renewal");
     }
 
     #[test]

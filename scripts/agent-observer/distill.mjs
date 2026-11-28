@@ -15,12 +15,13 @@
 //      es lento pero produce learnings válidos).
 // Never crashes the caller: exits 0 on any failure (logged to stderr).
 
-import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishEvent } from './event_bus.mjs';
+import { collectScribeEvents } from './daemonFeed.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
@@ -78,27 +79,6 @@ function syncVerifyWatermark() {
   }
   if (n) saveState(state);
   return n;
-}
-
-function* newEvents(state) {
-  if (!existsSync(STREAM_DIR)) return;
-  const files = readdirSync(STREAM_DIR).filter((f) => f.startsWith('events-') && f.endsWith('.jsonl')).sort();
-  for (const f of files) {
-    const path = join(STREAM_DIR, f);
-    const seen = state.files[f] || 0;
-    const lines = readFileSync(path, 'utf8').split('\n');
-    // File may have been truncated/rotated: if shorter than watermark, restart.
-    const start = lines.length < seen ? 0 : seen;
-    for (let i = start; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      // Advance the watermark BEFORE yielding so a consumer break still
-      // records progress — otherwise every run reprocesses the same batch.
-      state.files[f] = i + 1;
-      try { yield { file: f, line: i, record: JSON.parse(line) }; }
-      catch { /* skip malformed */ }
-    }
-  }
 }
 
 function summarize(record) {
@@ -269,11 +249,8 @@ ${transcript.slice(0, 16000)}`;
 
 async function runOnce() {
   const state = loadState();
-  const batch = [];
-  for (const ev of newEvents(state)) {
-    batch.push(ev);
-    if (batch.length >= MAX_EVENTS) break;
-  }
+  // Daemon feed (ring buffer) con fallback a file-scan — ver daemonFeed.mjs.
+  const { events: batch, source } = await collectScribeEvents(state, { cap: MAX_EVENTS, streamDir: STREAM_DIR });
   if (batch.length === 0) {
     saveState(state);
     return 0;
@@ -325,17 +302,31 @@ async function runOnce() {
   // (dedup por query evita duplicar learnings ya escritos). Sin esto, un
   // Ollama caído perdía batches enteros en silencio.
   if (failedSessions.size) {
-    const failedLines = new Map(); // file → earliest failed line index
-    for (const sid of failedSessions) {
-      for (const ev of bySession.get(sid)) {
-        const cur = failedLines.get(ev.file);
-        if (cur === undefined || ev.line < cur) failedLines.set(ev.file, ev.line);
+    if (source === 'daemon') {
+      // Eventos del ring: retroceder daemon_since al primer fallo — el
+      // ring re-entrega esos eventos en la próxima corrida. Los file
+      // watermarks ya quedaron en latest (los eventos están en el archivo
+      // también, pero daemon_since es la fuente activa mientras el daemon viva).
+      let minSeq = Infinity;
+      for (const sid of failedSessions) {
+        for (const ev of bySession.get(sid)) {
+          if (ev.seq != null && ev.seq < minSeq) minSeq = ev.seq;
+        }
       }
-    }
-    for (const [f, minLine] of failedLines) {
-      // state.files[f] quedó en (última línea yieldada + 1); retroceder
-      // al primer fallo para que newEvents lo re-lea (start = watermark).
-      state.files[f] = Math.min(state.files[f] ?? minLine, minLine);
+      if (minSeq < Infinity) state.daemon_since = Math.max(0, minSeq - 1);
+    } else {
+      const failedLines = new Map(); // file → earliest failed line index
+      for (const sid of failedSessions) {
+        for (const ev of bySession.get(sid)) {
+          const cur = failedLines.get(ev.file);
+          if (cur === undefined || ev.line < cur) failedLines.set(ev.file, ev.line);
+        }
+      }
+      for (const [f, minLine] of failedLines) {
+        // state.files[f] quedó en (última línea yieldada + 1); retroceder
+        // al primer fallo para que fileEvents lo re-lea (start = watermark).
+        state.files[f] = Math.min(state.files[f] ?? minLine, minLine);
+      }
     }
     process.stderr.write(
       `[scribe] ${failedSessions.size} sesión(es) fallaron — watermark retrocedido, se reintenta\n`,

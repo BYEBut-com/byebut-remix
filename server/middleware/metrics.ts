@@ -126,7 +126,7 @@ export function getUpstreamLatency(): {
   const upstreams: UpstreamLatencyResult[] = [];
 
   for (const [key, metrics] of upstreamMetrics.entries()) {
-    const [upstream, portStr] = key.split(':');
+    const [upstream = '', portStr = '0'] = key.split(':');
     const sortedDurations = [...metrics.durations].sort((a, b) => a - b);
     const sum = sortedDurations.reduce((acc, val) => acc + val, 0);
     upstreams.push({
@@ -137,7 +137,7 @@ export function getUpstreamLatency(): {
       p50_ms: percentile(sortedDurations, P50_PERCENTILE),
       p95_ms: percentile(sortedDurations, P95_PERCENTILE),
       p99_ms: percentile(sortedDurations, P99_PERCENTILE),
-      max_ms: sortedDurations.length > 0 ? sortedDurations[sortedDurations.length - 1] : 0,
+      max_ms: sortedDurations.length > 0 ? (sortedDurations[sortedDurations.length - 1] ?? 0) : 0,
     });
   }
 

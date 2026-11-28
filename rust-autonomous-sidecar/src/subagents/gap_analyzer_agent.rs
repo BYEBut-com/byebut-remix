@@ -1,0 +1,159 @@
+/**
+ * GapAnalyzerAgent - Analiza gaps con priorización automática
+ */
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GapAnalyzerRequest {
+    pub asset_id: String,
+    pub code_files: Vec<String>,
+    pub test_files: Vec<String>,
+    pub doc_files: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GapAnalysis {
+    pub asset_id: String,
+    pub gaps: Vec<DetectedGap>,
+    pub total_gaps: usize,
+    pub analysis_duration_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DetectedGap {
+    pub category: String,
+    pub gap_description: String,
+    pub severity: String,
+    pub estimated_effort_hours: f64,
+    pub estimated_cost_usd: f64,
+}
+
+pub struct GapAnalyzerAgent;
+
+impl GapAnalyzerAgent {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub fn analyze(&self, req: GapAnalyzerRequest) -> GapAnalysis {
+        let start = std::time::Instant::now();
+        let mut gaps = Vec::new();
+
+        // Analizar gaps de desarrollo (código sin tests)
+        let code_without_tests = self.find_code_without_tests(&req.code_files, &req.test_files);
+        for file in code_without_tests {
+            gaps.push(DetectedGap {
+                category: "dev".to_string(),
+                gap_description: format!("Código sin tests: {}", file),
+                severity: "medium".to_string(),
+                estimated_effort_hours: 4.0,
+                estimated_cost_usd: 200.0,
+            });
+        }
+
+        // Analizar gaps de documentación
+        let undocumented = self.find_undocumented(&req.code_files, &req.doc_files);
+        for file in undocumented {
+            gaps.push(DetectedGap {
+                category: "prod".to_string(),
+                gap_description: format!("Falta documentación: {}", file),
+                severity: "low".to_string(),
+                estimated_effort_hours: 2.0,
+                estimated_cost_usd: 100.0,
+            });
+        }
+
+        // Analizar gaps de producción (endpoints sin auth)
+        let unprotected_endpoints = self.find_unprotected_endpoints(&req.code_files);
+        for endpoint in unprotected_endpoints {
+            gaps.push(DetectedGap {
+                category: "prod".to_string(),
+                gap_description: format!("Endpoint sin auth: {}", endpoint),
+                severity: "critical".to_string(),
+                estimated_effort_hours: 8.0,
+                estimated_cost_usd: 400.0,
+            });
+        }
+
+        let duration_ms = start.elapsed().as_millis() as u64;
+        let total_gaps = gaps.len();
+
+        // Ordenar por severidad
+        gaps.sort_by(|a, b| {
+            let severity_order = |s: &str| match s {
+                "critical" => 0,
+                "high" => 1,
+                "medium" => 2,
+                "low" => 3,
+                _ => 4,
+            };
+            severity_order(&a.severity).cmp(&severity_order(&b.severity))
+        });
+
+        GapAnalysis {
+            asset_id: req.asset_id,
+            gaps,
+            total_gaps,
+            analysis_duration_ms: duration_ms,
+        }
+    }
+
+    fn find_code_without_tests(&self, code_files: &[String], test_files: &[String]) -> Vec<String> {
+        let test_basenames: Vec<String> = test_files
+            .iter()
+            .filter_map(|f| f.split('/').last())
+            .filter_map(|f| f.strip_suffix(".test.ts").or_else(|| f.strip_suffix(".test.rs")))
+            .map(|s| s.to_string())
+            .collect();
+
+        code_files
+            .iter()
+            .filter(|f| {
+                let basename = f.split('/').last().unwrap_or_default();
+                let stem = basename.strip_suffix(".ts").or_else(|| basename.strip_suffix(".rs")).unwrap_or_default();
+                !test_basenames.contains(&stem.to_string())
+            })
+            .cloned()
+            .collect()
+    }
+
+    fn find_undocumented(&self, code_files: &[String], doc_files: &[String]) -> Vec<String> {
+        // Simplificado: detectar archivos sin docstring al inicio
+        code_files
+            .iter()
+            .filter(|f| f.ends_with(".rs") || f.ends_with(".ts"))
+            .filter(|f| !doc_files.contains(f))
+            .cloned()
+            .collect()
+    }
+
+    fn find_unprotected_endpoints(&self, code_files: &[String]) -> Vec<String> {
+        // Simplificado: detectar routes sin requireAuth
+        code_files
+            .iter()
+            .filter(|f| f.contains("routes/") && f.ends_with(".ts"))
+            .filter(|f| !f.contains("auth") && !f.contains("public"))
+            .cloned()
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_gap_analysis() {
+        let agent = GapAnalyzerAgent::new();
+        let req = GapAnalyzerRequest {
+            asset_id: "test-asset".to_string(),
+            code_files: vec!["src/foo.ts".to_string()],
+            test_files: vec![],
+            doc_files: vec![],
+        };
+        let response = agent.analyze(req);
+        assert_eq!(response.asset_id, "test-asset");
+        assert!(response.total_gaps > 0);
+    }
+}

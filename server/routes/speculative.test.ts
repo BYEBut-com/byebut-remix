@@ -1,6 +1,9 @@
 import express from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
@@ -36,12 +39,40 @@ async function createApp(role: string = 'admin') {
 }
 
 describe('Speculative execution contract', () => {
+  let runsFile: string;
+  const savedEnv: Record<string, string | undefined> = {};
+
   beforeEach(() => {
     mocks.post.mockReset();
     mocks.get.mockReset();
+    // Aislar la persistencia JSONL en un archivo temporal por test.
+    runsFile = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'spec-runs-')),
+      'speculative_runs.jsonl'
+    );
+    for (const key of [
+      'BYEBUT_SPECULATIVE_RUNS_FILE',
+      'BYEBUT_SPECULATIVE_JUDGE',
+      'BYEBUT_SPECULATIVE_JUDGE_MODEL',
+      'BYEBUT_SPECULATIVE_JUDGE_TIMEOUT_MS',
+      'BYEBUT_LLM_URL',
+      'BYEBUT_OLLAMA_URL',
+      'BYEBUT_LLM_API_KEY',
+    ]) {
+      savedEnv[key] = process.env[key];
+    }
+    process.env.BYEBUT_SPECULATIVE_RUNS_FILE = runsFile;
+    process.env.BYEBUT_LLM_URL = 'http://127.0.0.1:8092';
+    delete process.env.BYEBUT_SPECULATIVE_JUDGE;
+    delete process.env.BYEBUT_SPECULATIVE_JUDGE_MODEL;
+    delete process.env.BYEBUT_LLM_API_KEY;
   });
 
   afterEach(() => {
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     vi.restoreAllMocks();
   });
 
@@ -149,5 +180,145 @@ describe('Speculative execution contract', () => {
 
     const missing = await request(app).get('/api/v1/speculative/runs/nope');
     expect(missing.status).toBe(404);
+  });
+
+  it('persists runs to JSONL and serves history after a "restart" (fresh modules)', async () => {
+    mocks.post.mockResolvedValue({
+      status: 200,
+      data: { success: true, result: { ok: 1 } },
+    });
+
+    const app1 = await createApp();
+    const exec = await request(app1)
+      .post('/api/v1/speculative/execute')
+      .send({ candidates: [{ name: 'a' }, { name: 'b' }] });
+    const runId = exec.body.run_id;
+    expect(exec.body.judge).toBe('heuristic');
+
+    // El archivo JSONL existe y tiene la línea del run.
+    expect(fs.existsSync(runsFile)).toBe(true);
+    const lines = fs.readFileSync(runsFile, 'utf8').trim().split('\n');
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0]).run_id).toBe(runId);
+
+    // "Restart": createApp hace vi.resetModules() → memoria vacía.
+    // GET /runs y /runs/:id deben leer del disco.
+    const app2 = await createApp();
+    const list = await request(app2).get('/api/v1/speculative/runs');
+    expect(list.status).toBe(200);
+    expect(list.body.runs.some((r: { run_id: string }) => r.run_id === runId)).toBe(true);
+
+    const one = await request(app2).get(`/api/v1/speculative/runs/${runId}`);
+    expect(one.status).toBe(200);
+    expect(one.body.run_id).toBe(runId);
+    expect(one.body.branches).toHaveLength(2);
+  });
+
+  it('judge=llm lets the LLM sidecar pick the winner over the heuristic', async () => {
+    // Rama 'a' es la más rápida (heurístico la elegiría), pero el LLM judge
+    // elige 'b' → el winner debe ser 'b' con judge='llm'.
+    mocks.post.mockImplementation((url: string, body: { task_id?: string }) => {
+      if (String(url).includes(':8092')) {
+        return Promise.resolve({
+          status: 200,
+          data: {
+            model: 'gemini-flash-lite-latest',
+            message: { role: 'assistant', content: '{"winner": "b"}' },
+            done: true,
+          },
+        });
+      }
+      const isA = String(body?.task_id ?? '').includes('branch-0');
+      return Promise.resolve({
+        status: 200,
+        data: {
+          success: true,
+          task_id: body.task_id,
+          result: { ok: true },
+          execution_time_ms: isA ? 5 : 50,
+        },
+      });
+    });
+
+    const app = await createApp();
+    const res = await request(app)
+      .post('/api/v1/speculative/execute')
+      .send({
+        task_type: 'repo_inspect',
+        judge: 'llm',
+        candidates: [
+          { name: 'a', parameters: { x: 1 } },
+          { name: 'b', parameters: { x: 2 } },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('collapsed');
+    expect(res.body.judge).toBe('llm');
+    expect(res.body.winner.name).toBe('b');
+    // El judge pegó al LLM sidecar una sola vez.
+    const llmCalls = mocks.post.mock.calls.filter(([url]) =>
+      String(url).includes(':8092')
+    );
+    expect(llmCalls).toHaveLength(1);
+    expect(String(llmCalls[0][0])).toContain('/api/chat');
+  });
+
+  it('falls back to heuristic_fallback when the LLM judge fails', async () => {
+    mocks.post.mockImplementation((url: string, body: { task_id?: string }) => {
+      if (String(url).includes(':8092')) {
+        return Promise.reject(new Error('connect ECONNREFUSED'));
+      }
+      const isA = String(body?.task_id ?? '').includes('branch-0');
+      return Promise.resolve({
+        status: 200,
+        data: {
+          success: true,
+          task_id: body.task_id,
+          result: { ok: true },
+          execution_time_ms: isA ? 5 : 50,
+        },
+      });
+    });
+
+    const app = await createApp();
+    const res = await request(app)
+      .post('/api/v1/speculative/execute')
+      .send({
+        task_type: 'repo_inspect',
+        judge: 'llm',
+        candidates: [{ name: 'a' }, { name: 'b' }],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.judge).toBe('heuristic_fallback');
+    expect(res.body.judge_detail).toContain('llm judge failed');
+    // Fallback = heurístico fastest → 'a' (branch-0, más rápido).
+    expect(res.body.winner.name).toBe('a');
+  });
+
+  it('BYEBUT_SPECULATIVE_JUDGE=off never calls the LLM', async () => {
+    process.env.BYEBUT_SPECULATIVE_JUDGE = 'off';
+    mocks.post.mockResolvedValue({
+      status: 200,
+      data: { success: true, result: { ok: true } },
+    });
+
+    const app = await createApp();
+    const res = await request(app)
+      .post('/api/v1/speculative/execute')
+      .send({
+        task_type: 'repo_inspect',
+        judge: 'llm',
+        candidates: [{ name: 'a' }, { name: 'b' }],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.judge).toBe('heuristic');
+    expect(res.body.judge_detail).toContain('BYEBUT_SPECULATIVE_JUDGE=off');
+    const llmCalls = mocks.post.mock.calls.filter(([url]) =>
+      String(url).includes(':8092')
+    );
+    expect(llmCalls).toHaveLength(0);
   });
 });

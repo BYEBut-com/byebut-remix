@@ -20,12 +20,13 @@
 // Env: PREDICTION_SIDECAR_URL (default http://127.0.0.1:8087)
 // Never crashes the caller: exits 0 on any failure (logged to stderr).
 
-import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishEvent } from './event_bus.mjs';
+import { collectScribeEvents } from './daemonFeed.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
@@ -77,26 +78,6 @@ function acquireLock() {
   } catch { return false; }
 }
 function releaseLock() { try { unlinkSync(LOCK_FILE); } catch { /* ignore */ } }
-
-function* newEvents(state) {
-  if (!existsSync(STREAM_DIR)) return;
-  const files = readdirSync(STREAM_DIR).filter((f) => f.startsWith('events-') && f.endsWith('.jsonl')).sort();
-  for (const f of files) {
-    const path = join(STREAM_DIR, f);
-    const seen = state.files[f] || 0;
-    const lines = readFileSync(path, 'utf8').split('\n');
-    const start = lines.length < seen ? 0 : seen;
-    for (let i = start; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      // Advance the watermark BEFORE yielding so a consumer break still
-      // records progress — otherwise every run reprocesses the same batch.
-      state.files[f] = i + 1;
-      try { yield { file: f, line: i, record: JSON.parse(line) }; }
-      catch { /* skip malformed */ }
-    }
-  }
-}
 
 // Heuristic domain classification from the user's prompt text.
 function classifyDomain(prompt) {
@@ -261,13 +242,10 @@ async function postFeedback(payload) {
 }
 
 async function runOnce() {
-  const state = loadJson(STATE_FILE, { files: {} });
+  const state = loadJson(STATE_FILE, { files: {}, daemon_since: null });
   const sent = new Set(loadJson(OUT_FILE, []));
-  const batch = [];
-  for (const ev of newEvents(state)) {
-    batch.push(ev);
-    if (batch.length >= 4000) break; // safety cap on raw events per run
-  }
+  // Daemon feed (ring buffer) con fallback a file-scan — ver daemonFeed.mjs.
+  const { events: batch } = await collectScribeEvents(state, { cap: 4000, streamDir: STREAM_DIR });
   saveJson(STATE_FILE, state);
   if (batch.length === 0) return 0;
 

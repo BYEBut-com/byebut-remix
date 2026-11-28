@@ -6,6 +6,7 @@ import Link from 'next/link';
 import SystemPulsePanel from '@/components/dashboard/SystemPulsePanel';
 import CompassPanel from '@/components/dashboard/CompassPanel';
 import SystemAgentsPanel from '@/components/dashboard/SystemAgentsPanel';
+import SquarePanel from '@/components/dashboard/SquarePanel';
 import {
   SystemBatteryPanel,
   SystemEventsPanel,
@@ -13,7 +14,7 @@ import {
 } from '@/components/dashboard/SystemOpsPanels';
 import { SystemCodePanel } from '@/components/dashboard/SystemCodePanel';
 import { Avatar3D } from '@/components/avatar3d/Avatar3D';
-import { Activity, Bot, Code2, Compass, Database, FileText, Gauge } from 'lucide-react';
+import { Activity, Bot, Code2, Compass, Database, FileText, Gauge, Ruler } from 'lucide-react';
 
 // Mismo criterio que lib/ide-access.ts::isInternalIDEUser — el Control
 // Center (controles + ejecución de agentes) es interno, nunca para
@@ -24,12 +25,13 @@ function isInternalAdmin(user: unknown): boolean {
   return role === 'admin' || role === 'super_admin';
 }
 
-type Tab = 'compass' | 'pulso' | 'agentes' | 'eventos' | 'logs' | 'battery' | 'codigo';
+type Tab = 'compass' | 'pulso' | 'agentes' | 'escuadra' | 'eventos' | 'logs' | 'battery' | 'codigo';
 
 const TABS: { id: Tab; label: string; icon: typeof Gauge; adminOnly?: boolean }[] = [
   { id: 'compass', label: 'Compass', icon: Compass, adminOnly: true },
   { id: 'pulso', label: 'Pulso', icon: Gauge },
   { id: 'agentes', label: 'Agentes', icon: Bot, adminOnly: true },
+  { id: 'escuadra', label: 'Escuadra', icon: Ruler, adminOnly: true },
   { id: 'eventos', label: 'Eventos', icon: Activity, adminOnly: true },
   { id: 'logs', label: 'Logs', icon: FileText, adminOnly: true },
   { id: 'battery', label: 'Batería', icon: Database, adminOnly: true },
@@ -82,6 +84,7 @@ export default function SystemPulsePage() {
         {activeTab === 'compass' && admin && <CompassPanel />}
         {activeTab === 'pulso' && <SystemPulsePanel readOnly={!admin} />}
         {activeTab === 'agentes' && admin && <SystemAgentsPanel />}
+        {activeTab === 'escuadra' && admin && <SquarePanel />}
         {activeTab === 'eventos' && admin && <SystemEventsPanel />}
         {activeTab === 'logs' && admin && <SystemLogsPanel />}
         {activeTab === 'battery' && admin && <SystemBatteryPanel />}

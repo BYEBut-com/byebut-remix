@@ -48,6 +48,12 @@ impl RunnerPool {
 
     /// URL base del runner que sirve `model` (lo spawnea si hace falta).
     pub async fn ensure(&self, model: &ModelEntry) -> Result<u16, String> {
+        if self.cfg.disable_local_llm {
+            return Err(format!(
+                "local llama-server disabled (BYEBUT_LLM_DISABLE_LOCAL) — model '{}' requires remote provider",
+                model.name
+            ));
+        }
         let key = model.gguf_path.to_string_lossy().to_string();
         let mut inner = self.inner.lock().await;
 

@@ -399,6 +399,9 @@ export interface ZeroKnowledgeEnvelope {
   encrypted_payload: string;
   payload_sha256: string;
   sender_signature: string;
+  /** G2.3: clave del KeyRing del verificador. Ausente = envelope legacy
+   * (se verifica contra `senderPublicKeyHex` explícito). */
+  key_id?: string;
 }
 
 export interface EnvelopeValidationResult {

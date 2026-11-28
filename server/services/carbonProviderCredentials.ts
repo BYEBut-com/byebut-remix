@@ -54,6 +54,9 @@ function decryptSecret(payload: string): string {
     throw new Error('CREDENTIALS_PAYLOAD_INVALID');
   }
   const [, ivB64, tagB64, ctB64] = parts;
+  if (!ivB64 || !tagB64 || !ctB64) {
+    throw new Error('CREDENTIALS_PAYLOAD_INVALID');
+  }
   const decipher = crypto.createDecipheriv(
     ALGORITHM,
     encryptionKey(),

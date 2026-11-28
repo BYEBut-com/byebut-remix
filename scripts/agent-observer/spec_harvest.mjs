@@ -20,12 +20,13 @@
 //   node scripts/agent-observer/spec_harvest.mjs --bg
 //   node scripts/agent-observer/spec_harvest.mjs --max 50
 
-import { existsSync, mkdirSync, readFileSync, appendFileSync, readdirSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishEvent } from './event_bus.mjs';
+import { collectScribeEvents } from './daemonFeed.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
@@ -63,24 +64,6 @@ function acquireLock() {
 }
 function releaseLock() { try { unlinkSync(LOCK_FILE); } catch { /* ignore */ } }
 
-function* newEvents(state) {
-  if (!existsSync(STREAM_DIR)) return;
-  const files = readdirSync(STREAM_DIR).filter((f) => f.startsWith('events-') && f.endsWith('.jsonl')).sort();
-  for (const f of files) {
-    const path = join(STREAM_DIR, f);
-    const seen = state.files[f] || 0;
-    const lines = readFileSync(path, 'utf8').split('\n');
-    const start = lines.length < seen ? 0 : seen;
-    for (let i = start; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      state.files[f] = i + 1;
-      try { yield { record: JSON.parse(line) }; }
-      catch { /* skip malformed */ }
-    }
-  }
-}
-
 function cleanGoal(prompt) {
   return String(prompt || '')
     .replace(/<quoted_artifact[\s\S]*?<\/quoted_artifact>/g, ' ')
@@ -100,9 +83,11 @@ async function runOnce() {
   }
 
   // Group turn evidence: goal + tool stats + touched files.
+  // Daemon feed (ring buffer) con fallback a file-scan — ver daemonFeed.mjs.
+  const { events } = await collectScribeEvents(state, { streamDir: STREAM_DIR });
   const turns = new Map();
   let scanned = 0;
-  for (const { record } of newEvents(state)) {
+  for (const { record } of events) {
     scanned++;
     const sid = record.session_id || '_nosession';
     const pid = record.prompt_id || '_noprompt';

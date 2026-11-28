@@ -1,4 +1,5 @@
 pub mod battery_regulator;
+pub mod battery_sense;
 pub mod biological_engine;
 pub mod business_context;
 pub mod combination_search;

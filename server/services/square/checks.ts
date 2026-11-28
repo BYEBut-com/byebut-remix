@@ -678,6 +678,18 @@ function checkDocRoutes(): SquareCheck {
     );
     docRoutes.add('/dashboard');
 
+    // Rutas documentadas como movidas a /admin/internal/* (líneas que
+    // mencionan el destino) no son rutas vivas — no deben contar como
+    // missing aunque ya no existan en app/dashboard.
+    const movedRoutes: string[] = [];
+    for (const line of agents.split('\n')) {
+      if (!line.includes('/admin/internal')) continue;
+      for (const m of line.matchAll(/`(\/dashboard\/[a-z0-9-]*)`/g)) {
+        const r = m[1];
+        if (r && docRoutes.delete(r)) movedRoutes.push(r);
+      }
+    }
+
     const dashDir = path.join(repoRoot(), 'landing-next', 'src', 'app', 'dashboard');
     const diskRoutes = new Set<string>();
     if (fs.existsSync(dashDir)) {
@@ -721,7 +733,19 @@ function checkDocRoutes(): SquareCheck {
       100 - missing * 15 - findings.filter((f) => f.severity === 'info').length * 2
     );
     const status: CheckStatus = missing > 3 ? 'degraded' : missing > 0 ? 'degraded' : 'ok';
-    return mkCheck(id, label, weight, source, status, score, findings);
+    const allFindings: SquareFinding[] = [...findings];
+    if (movedRoutes.length > 0) {
+      allFindings.push(
+        finding(
+          'doc-routes-moved',
+          'info',
+          `${movedRoutes.length} rutas documentadas como movidas a /admin/internal (viejas eliminadas): ${movedRoutes.join(', ')}`,
+          '',
+          source
+        )
+      );
+    }
+    return mkCheck(id, label, weight, source, status, score, allFindings);
   } catch {
     return unknownCheck(id, label, weight, source);
   }

@@ -74,9 +74,14 @@ async fn call_ollama(
     max_tokens: u32,
 ) -> Result<String, String> {
     let client = reqwest::Client::new();
-    let ollama_url = std::env::var("BYEBUT_OLLAMA_URL")
+    let llm_url = std::env::var("BYEBUT_LLM_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .or_else(|| {
             std::env::var("OLLAMA_URL")
                 .ok()
@@ -95,7 +100,7 @@ async fn call_ollama(
     });
 
     let response = client
-        .post(&format!("{}/api/generate", ollama_url))
+        .post(&format!("{}/api/generate", llm_url))
         .json(&request_body)
         .timeout(std::time::Duration::from_secs(180))
         .send()

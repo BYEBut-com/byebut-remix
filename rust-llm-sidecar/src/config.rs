@@ -33,6 +33,9 @@ pub struct Config {
     pub env_api_keys: Vec<(String, String)>,
     /// Admin key para gestión de keys (BYEBUT_LLM_ADMIN_KEY).
     pub admin_key: Option<String>,
+    /// Si true, NUNCA spawnear llama-server local (BYEBUT_LLM_DISABLE_LOCAL).
+    /// Los modelos remotos (provider=remote, ej. DeepSeek) siguen funcionando.
+    pub disable_local_llm: bool,
 }
 
 fn env_or(key: &str, default: &str) -> String {
@@ -114,6 +117,9 @@ impl Config {
                 .ok()
                 .map(|k| k.trim().to_string())
                 .filter(|k| !k.is_empty()),
+            disable_local_llm: env::var("BYEBUT_LLM_DISABLE_LOCAL")
+                .map(|v| matches!(v.trim(), "1" | "true" | "on" | "yes"))
+                .unwrap_or(false),
         }
     }
 }

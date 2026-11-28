@@ -67,10 +67,13 @@ function computeHeading(fields: CompassState['fields']): CompassState['heading']
   ];
   // atan2: 0=E, 90=N, 180=W, -90=S → map a 8 direcciones
   const idx = Math.round(((angle + 360) % 360) / 45) % 8;
-  const direction = dirs[idx];
+  const direction = dirs[idx] ?? 'north';
 
   const weakest = [...fields].sort((a, b) => a.score - b.score)[0];
   const strongest = [...fields].sort((a, b) => b.score - a.score)[0];
+  if (!weakest || !strongest) {
+    return { direction: 'north', label: 'NORTH', rationale: 'Sin datos de campos.' };
+  }
 
   return {
     direction,
@@ -326,8 +329,9 @@ export function getActions(): CompassAction[] {
 export async function approveAction(id: string): Promise<CompassAction | null> {
   const actions = loadActions();
   const idx = actions.findIndex((a) => a.id === id);
-  if (idx === -1) return null;
-  const updated = await approveAndExecute(actions[idx]);
+  const action = idx === -1 ? undefined : actions[idx];
+  if (!action) return null;
+  const updated = await approveAndExecute(action);
   actions[idx] = updated;
   persistActions(actions);
 

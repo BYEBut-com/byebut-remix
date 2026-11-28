@@ -11,6 +11,9 @@
 //! rescatados del attic. Código muerto en `subagents/_attic/` (fuera
 //! del build): investigation.rs (stubs), orchestrator.rs, etc.
 
+pub mod asset_discovery_agent;
+pub mod gap_analyzer_agent;
+pub mod revenue_validator_agent;
 pub mod agent_instinct;
 pub mod autodiscovery;
 pub mod auto_repair_agent;
@@ -1007,6 +1010,11 @@ impl SubagentOrchestrator {
             Box::new(casino_game_agent::CasinoGameAgent),
         );
 
+        // Alloy 3e: validar el grafo de deps agente→agente una vez por
+        // proceso (topo_order sin ciclos ni deps faltantes; warn-only,
+        // las deps son declarativas y no bloquean el registro).
+        crate::agent_contracts::ensure_agent_dependencies_validated();
+
         Self {
             registry: AgentRegistry::new(),
             agents,
@@ -1700,6 +1708,16 @@ impl SubagentOrchestrator {
                 task
             }
         };
+        // Battery push (Fase C.2): inyección automática de few-shot
+        // canónico en task.context — ver `rag_inject_context`.
+        let rag_task_storage;
+        let agent_task = match rag_inject_context(agent_task, &agent_name).await {
+            Some(t) => {
+                rag_task_storage = t;
+                &rag_task_storage
+            }
+            None => agent_task,
+        };
         let agent_start = std::time::Instant::now();
         // Supervisor (alloys F3.2/A2.3): el agente corre en una task
         // spawneada — un panic se aísla como JoinError y se reintenta
@@ -1816,6 +1834,7 @@ impl SubagentOrchestrator {
                     &task_type,
                     success,
                     exec_ms,
+                    Some(&task_id),
                 )
                 .await
             {
@@ -2077,6 +2096,118 @@ impl Default for SubagentOrchestrator {
 }
 
 /// Subagent trait - base for all autonomous agents
+/// Inyección automática de contexto canónico (battery push — Fase C.2).
+///
+/// TODO task que pasa por `execute_for_agent` recibe few-shot del dataset
+/// canónico en `task.context["battery_context"]` — los agentes
+/// generativos (Planning/Codegen/PanelRag/docs) lo consumen en sus prompts;
+/// el resto lo ignora (context es mapa libre, no rompe schemas estrictos
+/// que cuelgan de `parameters`).
+///
+/// Costo: una query FTS5 (~ms) por task. El path semántico (embed remoto
+/// por task) queda detrás de `BYEBUT_RAG_INJECT_SEMANTIC=on`.
+/// Kill-switch: `BYEBUT_RAG_INJECT=off`. Tunables: `BYEBUT_RAG_INJECT_K`
+/// (default 3, clamp 1..=10).
+async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
+    let disabled = std::env::var("BYEBUT_RAG_INJECT")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+        .unwrap_or(false);
+    if disabled {
+        return None;
+    }
+    if task
+        .context
+        .as_ref()
+        .map(|c| c.contains_key("battery_context"))
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    let query = rag_query_for(task)?;
+    if query.trim().len() < 8 {
+        return None;
+    }
+    let ds = predictions::canonical_dataset().ok()?;
+    let k = std::env::var("BYEBUT_RAG_INJECT_K")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(3)
+        .clamp(1, 10);
+    // Semántico opt-in: un embed remoto por task tiene costo real; FTS5
+    // keyword ya da recall razonable. Se prende cuando el índice Gemini
+    // termine de reconstruirse y se quiera pagar el embed por task.
+    let semantic_on = std::env::var("BYEBUT_RAG_INJECT_SEMANTIC")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .unwrap_or(false);
+    let qvec = if semantic_on && ds.semantic_index_ready() {
+        let base = std::env::var("BYEBUT_EMBED_URL")
+            .ok()
+            .filter(|u| !u.trim().is_empty())
+            .or_else(|| std::env::var("BYEBUT_EMBED_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .or_else(|| std::env::var("BYEBUT_LLM_URL").ok().filter(|u| !u.trim().is_empty()))
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
+        let model = std::env::var("BYEBUT_EMBED_MODEL")
+            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
+        rust_shared_modules::llm::canonical_rag::ollama_embed(&base, &model, &[query.clone()])
+            .await
+            .ok()
+            .and_then(|mut v| v.pop())
+    } else {
+        None
+    };
+    let examples = ds.retrieve_hybrid(&query, k, qvec.as_deref());
+    if examples.is_empty() {
+        return None;
+    }
+    let caller = format!("auto:{}", agent_name);
+    // task_id en rag_usage → join con agent_perf por task para medir
+    // impacto real de la inyección (battery_sense::rag_impact).
+    let few_shot = ds.format_few_shot_task(&examples, Some(&caller), Some(&task.task_id));
+    let mut t = task.clone();
+    t.context
+        .get_or_insert_with(HashMap::new)
+        .insert(
+            "battery_context".to_string(),
+            serde_json::json!({
+                "few_shot": few_shot,
+                "examples": examples.len(),
+                "query": query,
+            }),
+        );
+    Some(t)
+}
+
+/// Query de retrieval: el primer string con contenido entre las keys
+/// semánticas habituales de `parameters`, si no `task_type + agent`.
+fn rag_query_for(task: &Task) -> Option<String> {
+    const KEYS: &[&str] = &[
+        "goal", "instruction", "task", "prompt", "query", "description", "mission",
+    ];
+    for k in KEYS {
+        if let Some(s) = task.parameters.get(*k).and_then(|v| v.as_str()) {
+            let s = s.trim();
+            if s.len() >= 8 {
+                return Some(s.chars().take(500).collect());
+            }
+        }
+    }
+    // parameters anidados comunes (context.goal, request.goal…)
+    for container in ["context", "request", "params"] {
+        if let Some(obj) = task.parameters.get(container).and_then(|v| v.as_object()) {
+            for k in KEYS {
+                if let Some(s) = obj.get(*k).and_then(|v| v.as_str()) {
+                    let s = s.trim();
+                    if s.len() >= 8 {
+                        return Some(s.chars().take(500).collect());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 #[async_trait]
 pub trait Subagent: Send + Sync {
     /// Execute the subagent task

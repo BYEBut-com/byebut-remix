@@ -94,7 +94,13 @@ async fn main() {
     );
 
     // ── 4. Embed latency (solo si Ollama responde) ───────────────────
-    let base = std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".into());
+    let base = std::env::var("BYEBUT_EMBED_URL")
+        .ok()
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| std::env::var("BYEBUT_EMBED_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .or_else(|| std::env::var("BYEBUT_LLM_URL").ok().filter(|u| !u.trim().is_empty()))
+        .or_else(|| std::env::var("OLLAMA_URL").ok())
+        .unwrap_or_else(|| "http://127.0.0.1:8092".into());
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(3))
         .build()

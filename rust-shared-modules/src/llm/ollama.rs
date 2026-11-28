@@ -24,19 +24,22 @@ pub struct OllamaConfig {
 
 impl Default for OllamaConfig {
     fn default() -> Self {
-        // BYEBUT_OLLAMA_TIMEOUT_SECS permite subir el timeout en hardware
-        // lento (p.ej. codegen de archivos completos en CPU tarda >120s).
-        let timeout_secs = std::env::var("BYEBUT_OLLAMA_TIMEOUT_SECS")
+        // BYEBUT_LLM_TIMEOUT_SECS (canonical) / BYEBUT_OLLAMA_TIMEOUT_SECS
+        // (legacy) permite subir el timeout en hardware lento.
+        let timeout_secs = std::env::var("BYEBUT_LLM_TIMEOUT_SECS")
             .ok()
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_TIMEOUT_SECS").ok())
             .and_then(|v| v.parse::<u64>().ok())
             .filter(|v| *v > 0)
             .unwrap_or(120);
-        // BYEBUT_OLLAMA_URL / OLLAMA_URL permiten apuntar a cualquier backend
-        // compatible con el protocolo Ollama — incluido rust-llm-sidecar
-        // (:8092). Sin env → Ollama local :11434 (comportamiento histórico).
-        let base_url = std::env::var("BYEBUT_OLLAMA_URL")
+        // BYEBUT_LLM_URL es el nombre canónico: apunta al LLM sidecar
+        // (:8092, rust-llm-sidecar). BYEBUT_OLLAMA_URL / OLLAMA_URL quedan
+        // como aliases legacy — el protocolo es compatible-Ollama pero el
+        // backend ya no es Ollama.
+        let base_url = std::env::var("BYEBUT_LLM_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .map(|u| u.trim().trim_end_matches('/').to_string())
             .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
@@ -56,6 +59,22 @@ pub struct OllamaClient {
 }
 
 impl OllamaClient {
+    /// Kill-switch global: `BYEBUT_LLM_DISABLE` (canonical) o
+    /// `BYEBUT_OLLAMA_DISABLE` (legacy) en `1|true|on|yes` hace que
+    /// TODA generación vía LLM sidecar falle rápido. Los agentes deben usar
+    /// rutas deterministas (Adaptive Memory, canonical RAG, templates)
+    /// o el provider DeepSeek — Ollama nunca debe poder wedgear un
+    /// sidecar (incidente 2026-11-28: llama-server 10K CPU-segundos,
+    /// :8084 health muerto 22min por una generación sin timeout útil).
+    fn ollama_disabled() -> bool {
+        let disabled = std::env::var("BYEBUT_LLM_DISABLE")
+            .ok()
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_DISABLE").ok())
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
+            .unwrap_or(false);
+        disabled
+    }
+
     /// Crear nuevo cliente Ollama
     pub fn new(config: OllamaConfig) -> Self {
         let http_client = Client::builder()
@@ -181,6 +200,9 @@ impl OllamaClient {
         prompt: &str,
         max_tokens: usize,
     ) -> Result<GenerateResponse, String> {
+        if Self::ollama_disabled() {
+            return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+        }
         let url = format!("{}/api/generate", self.config.base_url);
         // Wake-on-demand: si el LLM endpoint es un servicio gobernable
         // (:8092 llm-sidecar), ensure lo despierta antes de generar.
@@ -235,6 +257,9 @@ impl OllamaClient {
     where
         F: FnMut(String),
     {
+        if Self::ollama_disabled() {
+            return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+        }
         let url = format!("{}/api/generate", self.config.base_url);
         // Wake-on-demand: si el LLM endpoint es un servicio gobernable
         // (:8092 llm-sidecar), ensure lo despierta antes de generar.
@@ -538,6 +563,9 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         prompt: &str,
         context: Vec<String>,
     ) -> Result<String, String> {
+        if Self::ollama_disabled() {
+            return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+        }
         let url = format!("{}/api/generate", self.config.base_url);
         // Wake-on-demand: si el LLM endpoint es un servicio gobernable
         // (:8092 llm-sidecar), ensure lo despierta antes de generar.

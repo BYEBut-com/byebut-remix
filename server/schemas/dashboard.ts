@@ -202,6 +202,31 @@ export const EquipNFTSchema = z.object({
 
 export type EquipNFTRequest = z.infer<typeof EquipNFTSchema>;
 
+/**
+ * POST /api/marketplace/listings — crear/quitar un listing propio.
+ * En el modelo real un "listing" es un nft_collection propio con
+ * is_tradeable=true + price_eco_points>0 (GET /nfts ya los expone).
+ */
+export const CreateMarketplaceListingSchema = z.object({
+  /** PK `id` o token `nft_id` del NFT a listar (mismo criterio que /equip). */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  price_eco_points: z.number().positive('price_eco_points must be > 0'),
+  /** false = des-listar (is_tradeable=false). Default true. */
+  active: z.boolean().optional(),
+});
+
+export type CreateMarketplaceListingRequest = z.infer<typeof CreateMarketplaceListingSchema>;
+
+/** POST /api/marketplace/listings/:id/buy — el :id es el nft_collection.id. */
+export const BuyMarketplaceListingSchema = z.object({
+  buyer_member_id: z.string().uuid('buyer_member_id must be a valid UUID'),
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+});
+
+export type BuyMarketplaceListingRequest = z.infer<typeof BuyMarketplaceListingSchema>;
+
 // ── Trade offer schemas (Task 3.15, Requirements 23.1-23.11) ─────────────────
 
 /** POST /api/marketplace/trade/offer */

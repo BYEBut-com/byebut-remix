@@ -104,6 +104,7 @@ impl CodeGenerationAgent {
         &self,
         task_id: &str,
         request: CodeGenerationRequest,
+        few_shot: Option<&str>,
     ) -> Result<(serde_json::Value, Vec<(String, String)>), String> {
         validate_request(&request)?;
         let language = detect_language(&request)?;
@@ -195,6 +196,7 @@ impl CodeGenerationAgent {
             self.template_registry.clone(),
             &self.training_registry,
             &existing_files,
+            few_shot,
         )?;
         let response = match self
             .ollama
@@ -283,6 +285,7 @@ impl CodeGenerationAgent {
         &self,
         task_id: &str,
         request: &CodeGenerationRequest,
+        few_shot: Option<&str>,
     ) -> Result<serde_json::Value, String> {
         let mut all_files = Vec::new();
         let mut context = String::new();
@@ -312,7 +315,7 @@ impl CodeGenerationAgent {
                 natural_language: request.natural_language.clone(),
             };
             let (value, contents) = self
-                .generate_and_write(&format!("{task_id}:file{}", index + 1), single)
+                .generate_and_write(&format!("{task_id}:file{}", index + 1), single, few_shot)
                 .await?;
             for (path, content) in contents {
                 context.push_str(&format!(
@@ -346,13 +349,25 @@ impl Subagent for CodeGenerationAgent {
         let result = serde_json::from_value::<CodeGenerationRequest>(parameters)
             .map_err(|error| format!("Parámetros inválidos para generación de código: {error}"));
 
+        // Battery push: few-shot canónico inyectado por el orchestrator
+        // en task.context["battery_context"] — ejemplos reales de código
+        // del repo para grounding (acotado a 4KB por MAX_PROMPT_BYTES).
+        let few_shot = task
+            .context
+            .as_ref()
+            .and_then(|c| c.get("battery_context"))
+            .and_then(|b| b.get("few_shot"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty());
+
         let result = match result {
             Ok(request) => {
                 if request.allowed_files.len() > 1 {
-                    self.generate_files_sequentially(&task.task_id, &request)
+                    self.generate_files_sequentially(&task.task_id, &request, few_shot)
                         .await
                 } else {
-                    self.generate_and_write(&task.task_id, request)
+                    self.generate_and_write(&task.task_id, request, few_shot)
                         .await
                         .map(|(value, _)| value)
                 }
@@ -905,6 +920,7 @@ fn build_prompt(
     _registry: TemplateRegistry,
     training_registry: &CodeTrainingRegistry,
     existing_files: &[(String, String)],
+    few_shot: Option<&str>,
 ) -> Result<String, String> {
     let lang_instructions = language_instructions(language);
     let nat_lang_instructions = natural_language_instructions(request.natural_language.as_deref());
@@ -991,6 +1007,18 @@ fn build_prompt(
         section
     };
 
+    // Battery push: ejemplos canónicos relevantes (grounding con código
+    // real del repo). Acotado — el prompt tiene MAX_PROMPT_BYTES.
+    let rag_section = few_shot
+        .map(|s| {
+            let truncated: String = s.chars().take(4_000).collect();
+            format!(
+                "\n\nEJEMPLOS CANÓNICOS RELEVANTES DEL REPO (dataset byebut — \
+                 imita convenciones, no copies literal):\n{truncated}"
+            )
+        })
+        .unwrap_or_default();
+
     let prompt = format!(
         "Genera únicamente el contenido completo del archivo de código indicado. \
          Devuelve SOLO el archivo con este formato exacto, sin Markdown, sin fences, \
@@ -1007,6 +1035,7 @@ fn build_prompt(
          {style_instructions}\n\
          {patterns_hint}\n\
          {template_hint}\n\
+         {rag_section}\n\
          {exemplar}Instrucción:\n{}",
         request.instruction
     );

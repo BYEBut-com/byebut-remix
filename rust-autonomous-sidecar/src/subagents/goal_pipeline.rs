@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use super::{SubagentOrchestrator, SubagentResult, Task};
+use rust_shared_modules::common::{FailurePropagator, PropagatedTaskState};
 
 /// Un paso de pipeline tal como llega por HTTP. Es un `Task` más la
 /// capacidad de fijar el agente explícito (`agent_name` tiene prioridad
@@ -36,6 +37,12 @@ pub struct PipelineStepRequest {
     pub context: Option<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     pub required_capability: Option<String>,
+    /// Deps por ÍNDICE dentro del array `steps` (solo hacia atrás: un
+    /// step no puede depender de uno posterior). Si una dep falla, este
+    /// step se skipea honesto vía `FailurePropagator` en vez de correr
+    /// con inputs rotos. Opt-in — sin `depends_on` nada cambia.
+    #[serde(default)]
+    pub depends_on: Option<Vec<usize>>,
 }
 
 impl PipelineStepRequest {
@@ -297,6 +304,7 @@ pub fn plan_to_pipeline_steps(
                 parameters: Some(parameters),
                 context: None,
                 required_capability,
+                depends_on: None,
             }
         })
         .collect()
@@ -462,6 +470,145 @@ fn infer_module_wiring(text: &str) -> Vec<(String, String)> {
     out
 }
 
+// ─── Failure propagation entre steps (alloy JKL-M → FailurePropagator) ──
+//
+// `PipelineStepRequest.depends_on` declara deps por índice dentro del
+// array `steps`. Cuando una dep falla, `FailurePropagator::fail` cascada
+// `Skipped` a todos sus descendientes: el step dependiente NO corre con
+// inputs rotos — su resultado es un `SkippedStep` honesto en la misma
+// posición del array `results`. Opt-in puro: sin `depends_on` ninguna
+// arista existe y el comportamiento es idéntico al anterior.
+//
+// Por qué NO `saga.rs` acá: Saga compensa side-effects de steps
+// completados (forward/backward), pero los steps del pipeline son
+// tareas de agente sin operación inversa declarada — no hay "undo" de
+// un PatchAgent o un cargo test. La compensación real tendría que
+// vivir en el agente (p.ej. snapshot previo al write), no en el
+// orquestador. Queda como candidato si algún dominio gana
+// reversibilidad.
+
+/// Deps válidas de un step: índices estrictamente anteriores y
+/// existentes, deduplicadas. Índices inválidos (self, forward, fuera de
+/// rango) se descartan con warn — nunca rompen la ejecución.
+pub(crate) fn step_dep_indices(
+    step: &PipelineStepRequest,
+    index: usize,
+    total: usize,
+) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    let Some(deps) = &step.depends_on else {
+        return out;
+    };
+    for &d in deps {
+        if d >= index || d >= total {
+            tracing::warn!(
+                "pipeline step {index}: depends_on[{d}] inválido (solo índices anteriores) — ignorado"
+            );
+            continue;
+        }
+        let d = d as u32;
+        if !out.contains(&d) {
+            out.push(d);
+        }
+    }
+    out
+}
+
+/// Grafo `FailurePropagator` con un nodo por step (nodo = índice u32).
+/// Las deps hacia adelante/self ya fueron filtradas por
+/// `step_dep_indices`, así que el DAG es el orden declarado.
+pub(crate) fn step_failure_graph(steps: &[PipelineStepRequest]) -> FailurePropagator {
+    let mut fp = FailurePropagator::new();
+    for (i, s) in steps.iter().enumerate() {
+        fp.add(i as u32, step_dep_indices(s, i, steps.len()));
+    }
+    fp
+}
+
+/// Primer dep del step que no resolvió bien (Failed o Skipped), si hay.
+fn failed_dependency(
+    fp: &FailurePropagator,
+    step: &PipelineStepRequest,
+    index: usize,
+) -> Option<(usize, PropagatedTaskState)> {
+    step.depends_on
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .filter(|&&d| d < index)
+        .find_map(|&d| match fp.state_of(d as u32) {
+            Some(PropagatedTaskState::Failed) => {
+                Some((d, PropagatedTaskState::Failed))
+            }
+            Some(PropagatedTaskState::Skipped) => {
+                Some((d, PropagatedTaskState::Skipped))
+            }
+            _ => None,
+        })
+}
+
+/// Resultado `SkippedStep` honesto: ocupa la posición del step en
+/// `results` sin ejecutarlo (mismo patrón que el skip por
+/// `stop_on_failure`, pero por dependencia rota).
+pub(crate) fn skipped_step_result(
+    step: &PipelineStepRequest,
+    index: usize,
+    base_id: &str,
+    fp: &FailurePropagator,
+) -> SubagentResult {
+    let task_id = step
+        .task_id
+        .clone()
+        .filter(|id| !id.trim().is_empty())
+        .unwrap_or_else(|| format!("{base_id}-step-{index}"));
+    let agent = step
+        .agent_name
+        .clone()
+        .unwrap_or_else(|| "SkippedStep".to_string());
+    let why = failed_dependency(fp, step, index)
+        .map(|(d, st)| {
+            let st = match st {
+                PropagatedTaskState::Failed => "failed",
+                PropagatedTaskState::Skipped => "skipped",
+                _ => "unresolved",
+            };
+            format!("step {d} {st}")
+        })
+        .unwrap_or_else(|| "dependency did not succeed".to_string());
+    SubagentResult::failure(task_id, agent, format!("skipped: {why}"), 0)
+}
+
+/// Ejecuta un step por el pipeline completo del orchestrator (predictor,
+/// cache, feedback :8087) y publica `agent.completed` con `via` en el
+/// payload. Devuelve el resultado; el caller actualiza el
+/// `FailurePropagator` (complete/fail) — así sequential y parallel
+/// comparten la misma semántica de propagación.
+pub(crate) async fn run_step_tracked(
+    orch: &SubagentOrchestrator,
+    step: PipelineStepRequest,
+    index: usize,
+    base_id: &str,
+    via: &str,
+) -> SubagentResult {
+    let task = step.into_task("workflow", index, base_id);
+    let task_type = task.task_type.clone();
+    let task_id = task.task_id.clone();
+    let result = orch.execute(&task).await;
+    // Visibilidad: sin este evento los steps de misión/pipeline
+    // eran invisibles en /events (parecían stall — F13).
+    crate::event_hub::publish_agent_completed(
+        &task_id,
+        &result.agent_name,
+        &task_type,
+        result.success,
+        result.execution_time_ms,
+        None,
+        None,
+        Some(serde_json::json!({"via": via})),
+    );
+    result
+}
+
 /// Resumen agregado de una corrida de pipeline.
 fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
     let total = results.len();
@@ -487,29 +634,32 @@ impl SubagentOrchestrator {
         base_id: &str,
         stop_on_failure: bool,
     ) -> Vec<SubagentResult> {
-        let mut results = Vec::with_capacity(steps.len());
+        let total = steps.len();
+        let mut fp = step_failure_graph(&steps);
+        let mut results = Vec::with_capacity(total);
         for (index, step) in steps.into_iter().enumerate() {
-            let task = step.into_task("workflow", index, base_id);
+            // Skip honesto: una dep falló → este step no corre con inputs
+            // rotos (FailurePropagator ya lo marcó Skipped en cascada).
+            if matches!(
+                fp.state_of(index as u32),
+                Some(PropagatedTaskState::Skipped)
+            ) {
+                results.push(skipped_step_result(&step, index, base_id, &fp));
+                continue;
+            }
             tracing::info!(
-                "pipeline step {}/{} → agent={:?} type={}",
+                "pipeline step {}/{} → agent={:?} type={:?}",
                 index + 1,
-                results.capacity(),
-                task.agent_name,
-                task.task_type
+                total,
+                step.agent_name,
+                step.task_type
             );
-            let result = self.execute(&task).await;
-            // Visibilidad: sin este evento los steps de misión/pipeline
-            // eran invisibles en /events (parecían stall — F13).
-            crate::event_hub::publish_agent_completed(
-                &task.task_id,
-                &result.agent_name,
-                &task.task_type,
-                result.success,
-                result.execution_time_ms,
-                None,
-                None,
-                Some(serde_json::json!({"via": "pipeline_step"})),
-            );
+            let result = run_step_tracked(self, step, index, base_id, "pipeline_step").await;
+            if result.success {
+                fp.complete(index as u32);
+            } else {
+                fp.fail(index as u32);
+            }
             let failed = !result.success;
             results.push(result);
             if failed && stop_on_failure {
@@ -726,7 +876,14 @@ impl SubagentOrchestrator {
                 .iter()
                 .enumerate()
                 .take(steps_backup.len())
-                .filter(|(_, r)| !r.success)
+                .filter(|(_, r)| {
+                    !r.success
+                        // Steps skipeados por dep rota ("skipped: ...")
+                        // no se reparan: el problema es la dep, no el
+                        // step — reintentarlo sería repetir el mismo
+                        // skip o correr con inputs rotos.
+                        && !r.error.as_deref().unwrap_or("").starts_with("skipped:")
+                })
                 .map(|(i, _)| i)
                 .collect();
             if failed_idxs.is_empty() {
@@ -776,6 +933,9 @@ impl SubagentOrchestrator {
                     parameters: Some(params),
                     context: cs.context.clone(),
                     required_capability: cs.required_capability.clone(),
+                    // depends_on del step original indexa sobre el array
+                    // original — en repair_steps los índices no aplican.
+                    depends_on: None,
                 });
             }
             // Wiring determinista: los módulos src/*.rs nuevos necesitan
@@ -808,6 +968,7 @@ impl SubagentOrchestrator {
                     parameters: Some(params),
                     context: None,
                     required_capability: None,
+                    depends_on: None,
                 });
                 wire_count += 1;
             }
@@ -819,6 +980,9 @@ impl SubagentOrchestrator {
                 rerun_idxs.push(i);
                 let mut s = steps_backup[i].clone();
                 s.task_id = Some(format!("{base_id}-repair{round}-step{i}"));
+                // depends_on indexa sobre el array original — en
+                // repair_steps los índices no aplican.
+                s.depends_on = None;
                 repair_steps.push(s);
             }
 
@@ -1080,10 +1244,190 @@ mod tests {
             parameters: None,
             context: None,
             required_capability: None,
+            depends_on: None,
         };
         let task = step.into_task("workflow", 0, "base");
         assert_eq!(task.task_type, "security audit");
         assert_eq!(task.task_id, "base-step-0");
         assert!(task.agent_name.is_none());
+    }
+
+    // ── FailurePropagator wiring (alloy JKL-M) ──────────────────────
+
+    use crate::subagents::{Subagent, SubagentOrchestrator};
+    use async_trait::async_trait;
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    /// Agente mock para pipeline: `fail=true` devuelve SubagentResult
+    /// failure; cuenta invocaciones para verificar que un step skipeado
+    /// NUNCA ejecutó su future.
+    struct PipeAgent {
+        name: String,
+        fail: bool,
+        calls: Arc<AtomicUsize>,
+    }
+
+    #[async_trait]
+    impl Subagent for PipeAgent {
+        async fn execute(&self, task: &crate::subagents::Task) -> SubagentResult {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            if self.fail {
+                SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name.clone(),
+                    "mock failure".to_string(),
+                    1,
+                )
+            } else {
+                SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name.clone(),
+                    json!({"ok": true}),
+                    1,
+                )
+            }
+        }
+        fn name(&self) -> String {
+            self.name.clone()
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec![]
+        }
+        fn priority(&self) -> u32 {
+            0
+        }
+        fn clone_box(&self) -> Box<dyn Subagent> {
+            Box::new(Self {
+                name: self.name.clone(),
+                fail: self.fail,
+                calls: self.calls.clone(),
+            })
+        }
+    }
+
+    /// Orchestrator con dos agentes mock: "PipeOk" (éxito) y "PipeFail"
+    /// (falla). Devuelve los contadores de invocación en orden.
+    fn pipe_orch() -> (SubagentOrchestrator, Vec<Arc<AtomicUsize>>) {
+        let mut orch = SubagentOrchestrator::new_without_predictor();
+        let mut counters = Vec::new();
+        for (name, fail) in [("PipeOk", false), ("PipeFail", true)] {
+            let calls = Arc::new(AtomicUsize::new(0));
+            orch.agents.insert(
+                name.to_string(),
+                Box::new(PipeAgent {
+                    name: name.to_string(),
+                    fail,
+                    calls: calls.clone(),
+                }),
+            );
+            counters.push(calls);
+        }
+        (orch, counters)
+    }
+
+    fn pipe_step(agent: &str, depends_on: Option<Vec<usize>>) -> PipelineStepRequest {
+        PipelineStepRequest {
+            task_id: None,
+            agent_name: Some(agent.to_string()),
+            task_type: Some("pipe_test".to_string()),
+            task: None,
+            parameters: None,
+            context: None,
+            required_capability: None,
+            depends_on,
+        }
+    }
+
+    #[tokio::test]
+    async fn failed_dependency_skips_dependent_step_honestly() {
+        let (orch, counters) = pipe_orch();
+        // 0=ok, 1=fail, 2 depends_on[1] (skipea), 3 depends_on[0] (corre).
+        let steps = vec![
+            pipe_step("PipeOk", None),
+            pipe_step("PipeFail", None),
+            pipe_step("PipeOk", Some(vec![1])),
+            pipe_step("PipeOk", Some(vec![0])),
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t1", false).await;
+        assert_eq!(results.len(), 4);
+        assert!(results[0].success);
+        assert!(!results[1].success);
+        assert!(!results[2].success);
+        assert!(
+            results[2]
+                .error
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("skipped:"),
+            "step dependiente debe reportar skipped: {:?}",
+            results[2].error
+        );
+        assert!(results[3].success, "dep en step 0 (ok) → corre");
+        // Contadores: PipeOk corrió steps 0 y 3 = 2 veces; el skipeado
+        // (step 2) NUNCA ejecutó su future.
+        assert_eq!(counters[0].load(Ordering::SeqCst), 2);
+        assert_eq!(counters[1].load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn skip_cascades_transitively_to_descendants() {
+        let (orch, counters) = pipe_orch();
+        // 0=fail → 1 depends_on[0] → 2 depends_on[1]: ambos skipeados;
+        // 3 sin deps corre igual (hermano no afectado).
+        let steps = vec![
+            pipe_step("PipeFail", None),
+            pipe_step("PipeOk", Some(vec![0])),
+            pipe_step("PipeOk", Some(vec![1])),
+            pipe_step("PipeOk", None),
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t2", false).await;
+        assert!(!results[0].success);
+        assert!(results[1].error.as_deref().unwrap_or("").starts_with("skipped:"));
+        assert!(results[2].error.as_deref().unwrap_or("").starts_with("skipped:"));
+        assert!(results[3].success);
+        // Solo step 0 (fail) y step 3 (ok) ejecutaron: 1 cada uno.
+        assert_eq!(counters[1].load(Ordering::SeqCst), 1);
+        assert_eq!(counters[0].load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn invalid_dep_indices_are_ignored() {
+        let (orch, counters) = pipe_orch();
+        // depends_on hacia adelante/self/fuera de rango → warn + ignorado:
+        // step0 corre (y falla) a pesar de sus deps inválidas; step1
+        // depende de step0 → skipea honesto.
+        let steps = vec![
+            pipe_step("PipeFail", Some(vec![5, 0])), // self + fuera de rango
+            pipe_step("PipeOk", Some(vec![0])),     // dep válida → skipea
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t3", false).await;
+        assert!(!results[0].success, "deps inválidas no skipean: corre y falla");
+        assert!(results[1].error.as_deref().unwrap_or("").starts_with("skipped:"));
+        assert_eq!(counters[1].load(Ordering::SeqCst), 1, "PipeFail corrió una vez");
+        assert_eq!(counters[0].load(Ordering::SeqCst), 0, "PipeOk nunca corrió");
+    }
+
+    #[tokio::test]
+    async fn steps_without_depends_on_behave_as_before() {
+        let (orch, _counters) = pipe_orch();
+        // Sin depends_on: un fail no skipea a nadie — comportamiento
+        // histórico intacto (stop_on_failure=false corre todo).
+        let steps = vec![
+            pipe_step("PipeFail", None),
+            pipe_step("PipeOk", None),
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t4", false).await;
+        assert!(!results[0].success);
+        assert!(results[1].success);
+    }
+
+    #[test]
+    fn step_dep_indices_filters_invalid() {
+        let step = pipe_step("A", Some(vec![0, 2, 9]));
+        // index=2: dep 0 válida, 2=self inválida, 9>total inválida.
+        assert_eq!(step_dep_indices(&step, 2, 3), vec![0]);
+        assert!(step_dep_indices(&pipe_step("A", None), 0, 1).is_empty());
     }
 }

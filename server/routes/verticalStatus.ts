@@ -154,7 +154,7 @@ function statusFor(completeness: number): 'alpha' | 'beta' | 'rc' | 'ga' {
   return 'ga';
 }
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
+const STATUS_META: Record<ReturnType<typeof statusFor>, { label: string; color: string }> = {
   alpha: { label: 'Alpha', color: 'text-slate-400' },
   beta: { label: 'Beta', color: 'text-amber-400' },
   rc: { label: 'Release Candidate', color: 'text-cyan-400' },

@@ -109,7 +109,14 @@ module.exports = {
       name: 'byebut-prediction-sidecar',
       cwd: path.join(ROOT, 'rust-prediction-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'rust-prediction-sidecar.exe'),
-      env: { HOST: '127.0.0.1', RUST_LOG: 'info' },
+      env: {
+        HOST: '127.0.0.1',
+        RUST_LOG: 'info',
+        // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
+        // OJO: vectores nuevos en espacio Gemini (3072d) — los viejos
+        // nomic/768 quedan en semantic_store pero no se mezclan (key por modelo).
+        BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
+      },
       ...base,
       ...logs('prediction'),
     },
@@ -135,6 +142,35 @@ module.exports = {
         BATTERY_VERIFIER_INTERVAL_SECS: '600',
         // Self-audit del swarm cada 1h en desarrollo activo (default code: 6h).
         BYEBUT_SELF_AUDIT_SECS: '3600',
+        // Programa swarm 6-missions (2026-11-28): bypass del capability gate
+        // para process_control — los agentes escriben código sin aprobación
+        // humana por task. destructive (borrados) SIGUE gated siempre.
+        // Sacar esta línea para volver al gate humano (mission-bridge).
+        BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
+        // Loop self-heal (doctrina teaching): self-heal-scan cada 6h.
+        // Primera corrida ~2min post-boot (warmup del scheduler).
+        BYEBUT_MISSION_SCHEDULE: 'self-heal-scan:21600',
+        // LLM mesh remoto (2026-11-28): los agentes vuelven a generar,
+        // pero TODO pega a :8092 → providers remotos (Groq/Gemini free).
+        // llama.cpp sigue muerto: :8092 rechaza spawn local
+        // (BYEBUT_LLM_DISABLE_LOCAL=1) — imposible que reviva.
+        // Modelos por env (los agentes leen estos overrides):
+        // gpt-oss-120b (Groq) como default: gemini-3.6-flash está saturado
+        // (503 Google) — cuando libere se puede volver por env sin rebuild.
+        BYEBUT_LLM_MODEL: 'openai/gpt-oss-120b',
+        BYEBUT_FAST_MODEL: 'gemini-flash-lite-latest',
+        BYEBUT_PLANNING_MODEL: 'openai/gpt-oss-120b',
+        // Modo generativo ON: antes default 'fast' (template determinista)
+        // porque Ollama local tardaba minutos; con :8092 remoto vuela.
+        BYEBUT_PLANNING_MODE: 'llm',
+        BYEBUT_CODEGEN_MODEL: 'openai/gpt-oss-120b',
+        BYEBUT_CODEGEN_FALLBACK_MODEL: 'gemini-3.6-flash',
+        // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
+        // en cohesion-remediate step 9). Apuntar al mesh :8092.
+        BYEBUT_REVIEW_MODEL: 'openai/gpt-oss-120b',
+        BYEBUT_SURGEON_MODEL: 'openai/gpt-oss-120b',
+        // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
+        BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...base,
@@ -162,6 +198,10 @@ module.exports = {
         BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
         BYEBUT_LLM_SIDECAR_PORT: '8092',
         RUST_LOG: 'info',
+        // Cero llama.cpp global (2026-11-28): nunca spawnear llama-server.
+        // Los modelos locales devuelven error honesto hasta que exista
+        // provider remoto (DeepSeek — misión deepseek-provider-8092).
+        BYEBUT_LLM_DISABLE_LOCAL: '1',
       },
       ...base,
       ...logs('llm'),
@@ -206,7 +246,7 @@ module.exports = {
       name: 'byebut-scribe',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
-      args: path.join(ROOT, 'scripts', 'agent-observer', 'daemon.mjs'),
+      args: 'scripts/agent-observer/daemon.mjs',
       interpreter: 'none',
       env: { BYEBUT_SCRIBE_PORT: '8790' },
       ...base,

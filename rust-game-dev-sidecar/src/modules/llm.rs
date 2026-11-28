@@ -1,10 +1,12 @@
 //! Game Dev LLM — wrapper sobre Ollama compartido (rust-shared-modules)
 //!
 //! Config por env (mismo contrato que rust-prediction-sidecar):
-//! - BYEBUT_OLLAMA_URL      (default http://127.0.0.1:11434)
-//! - BYEBUT_OLLAMA_MODEL    (default byebut-mistral:latest)
-//! - BYEBUT_OLLAMA_TIMEOUT  (default 420s — CPU local es lento)
+//! - BYEBUT_LLM_URL         (canonical; default http://127.0.0.1:11434)
+//! - BYEBUT_LLM_MODEL       (default openai/gpt-oss-120b)
+//! - BYEBUT_LLM_TIMEOUT     (default 420s)
 //! - BYEBUT_MAX_TOKENS      (default 2000)
+//! Legacy aliases (siguen funcionando): BYEBUT_OLLAMA_URL/_MODEL/_TIMEOUT,
+//! OLLAMA_URL.
 
 use rust_shared_modules::llm::{OllamaClient, OllamaConfig};
 use std::time::Duration;
@@ -18,15 +20,17 @@ impl GameDevLlm {
     /// Cliente con un modelo explícito (routing por tarea: qwen2.5-coder
     /// para traducción, modelo chico para drafts rápidos, etc.).
     pub fn with_model(model: String) -> Self {
-        let timeout_secs = std::env::var("BYEBUT_OLLAMA_TIMEOUT")
+        let timeout_secs = std::env::var("BYEBUT_LLM_TIMEOUT")
             .ok()
+            .or_else(|| std::env::var("BYEBUT_OLLAMA_TIMEOUT").ok())
             .and_then(|v| v.parse::<u64>().ok())
             .filter(|v| *v > 0)
             .unwrap_or(420);
         let config = OllamaConfig {
-            base_url: std::env::var("BYEBUT_OLLAMA_URL")
+            base_url: std::env::var("BYEBUT_LLM_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty())
+                .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
                 .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
                 .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())
                 .trim_end_matches('/')

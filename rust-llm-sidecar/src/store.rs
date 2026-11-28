@@ -7,6 +7,7 @@
 //! - Keys válidas = DB ∪ `BYEBUT_LLM_API_KEYS` env (DB gana en plan).
 
 use rusqlite::{params, Connection};
+use serde_json::json;
 use std::sync::{Mutex, OnceLock};
 
 pub struct LlmStore {
@@ -61,7 +62,16 @@ fn open(path: &str) -> rusqlite::Result<LlmStore> {
              created_at TEXT NOT NULL,
              paid_at TEXT
          );
-         CREATE INDEX IF NOT EXISTS idx_llm_subs_status ON llm_subscriptions(status);",
+         CREATE INDEX IF NOT EXISTS idx_llm_subs_status ON llm_subscriptions(status);
+         CREATE TABLE IF NOT EXISTS llm_cache (
+             cache_key TEXT PRIMARY KEY,
+             endpoint TEXT NOT NULL,
+             response_json TEXT NOT NULL,
+             model TEXT NOT NULL,
+             hits INTEGER NOT NULL DEFAULT 0,
+             created_at TEXT NOT NULL,
+             last_hit_at TEXT
+         );",
     )?;
     // Columna task_type para routing aprendido (agregado por task_type
     // en /api/v1/route y llamadas fusion_*). ALTER ignorando error si la
@@ -245,9 +255,9 @@ pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
     let Ok(conn) = s.conn.lock() else { return Vec::new() };
     let mut stmt = match conn.prepare(
         "SELECT model, COUNT(*) as n,
-                AVG(CASE WHEN status = 'ok' THEN 1.0 ELSE 0.0 END) as ok_rate,
-                AVG(latency_ms) as avg_lat,
-                AVG(prompt_tokens + completion_tokens) as avg_tok
+                AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END) as ok_rate,
+                AVG(CASE WHEN status = 'ok' THEN latency_ms END) as avg_lat,
+                AVG(CASE WHEN status = 'ok' THEN prompt_tokens + completion_tokens END) as avg_tok
          FROM llm_requests
          WHERE task_type = ?1 AND endpoint != 'route'
          GROUP BY model",
@@ -362,4 +372,53 @@ pub fn plan_daily_limit(plan: &str) -> Option<i64> {
         "business" | "enterprise" | "internal" => None,
         _ => Some(1_000), // plan desconocido → default pro-lite
     }
+}
+
+// --- Cache de respuestas (semantic/exact) ------------------------------------
+
+/// Busca una respuesta cacheada. Devuelve el JSON de respuesta guardado.
+pub fn cache_get(cache_key: &str) -> Option<String> {
+    let s = db()?;
+    let conn = s.conn.lock().ok()?;
+    let row: Option<String> = conn
+        .query_row(
+            "UPDATE llm_cache SET hits = hits + 1, last_hit_at = ?2 WHERE cache_key = ?1 RETURNING response_json",
+            params![cache_key, now_rfc3339()],
+            |r| r.get(0),
+        )
+        .ok();
+    row
+}
+
+/// Guarda una respuesta en cache (upsert).
+pub fn cache_put(cache_key: &str, endpoint: &str, model: &str, response_json: &str) {
+    let Some(s) = db() else { return };
+    let Ok(conn) = s.conn.lock() else { return };
+    let _ = conn.execute(
+        "INSERT INTO llm_cache (cache_key, endpoint, response_json, model, hits, created_at)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5)
+         ON CONFLICT(cache_key) DO UPDATE SET
+             response_json = excluded.response_json,
+             model = excluded.model,
+             endpoint = excluded.endpoint",
+        params![cache_key, endpoint, response_json, model, now_rfc3339()],
+    );
+}
+
+/// Estadísticas del cache para /api/v1/stats o debugging.
+pub fn cache_stats() -> serde_json::Value {
+    let Some(s) = db() else {
+        return json!({"enabled": false});
+    };
+    let Ok(conn) = s.conn.lock() else {
+        return json!({"enabled": false});
+    };
+    let (entries, hits): (i64, i64) = conn
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(hits),0) FROM llm_cache",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap_or((0, 0));
+    json!({"enabled": true, "entries": entries, "total_hits": hits})
 }

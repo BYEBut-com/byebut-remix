@@ -82,21 +82,31 @@ pub(crate) async fn assemble_context_scored(
     let mut semantic_used = false;
     let mut query_vec: Option<Vec<f32>> = None;
     if semantic && dataset.semantic_index_ready() {
-        // Misma resolución que el rebuild del índice: BYEBUT_EMBED_OLLAMA_URL
-        // → BYEBUT_OLLAMA_URL → OLLAMA_URL → Ollama default. Los embeds no
-        // deben encolarse detrás del modelo de chat en :8092.
-        let base = std::env::var("BYEBUT_EMBED_OLLAMA_URL")
+        // Misma resolución que el rebuild del índice: BYEBUT_EMBED_URL
+        // → BYEBUT_EMBED_OLLAMA_URL (legacy) → BYEBUT_LLM_URL →
+        // BYEBUT_OLLAMA_URL → OLLAMA_URL → default :8092.
+        let base = std::env::var("BYEBUT_EMBED_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
+            .or_else(|| {
+                std::env::var("BYEBUT_EMBED_OLLAMA_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
+            .or_else(|| {
+                std::env::var("BYEBUT_LLM_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
             .or_else(|| {
                 std::env::var("BYEBUT_OLLAMA_URL")
                     .ok()
                     .filter(|u| !u.trim().is_empty())
             })
             .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
-            .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
+            .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
-            .unwrap_or_else(|_| "nomic-embed-text".to_string());
+            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
         query_vec = rust_shared_modules::llm::canonical_rag::ollama_embed(
             &base,
             &model,

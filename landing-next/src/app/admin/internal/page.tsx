@@ -20,6 +20,7 @@ import {
   Smartphone,
   Settings,
   Building2,
+  BarChart3,
 } from 'lucide-react';
 
 export const metadata = {
@@ -140,6 +141,12 @@ const CONSOLES = [
     icon: MonitorSmartphone,
     title: 'UI Optimization',
     desc: 'Predicciones y A/B tests de optimización de interfaz.',
+  },
+  {
+    href: '/admin/internal/asset-tracker',
+    icon: BarChart3,
+    title: 'Asset Tracker',
+    desc: 'Sistema unificado de tracking de activos con gamificación.',
   },
 ];
 

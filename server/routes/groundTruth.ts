@@ -120,7 +120,9 @@ router.get('/snapshots/:run_id', (req: Request, res: Response) => {
     ? [exact]
     : all.filter((f) => f.includes(id) && snapshotMatchesProject(f, project));
   if (!candidates.length) return res.status(404).json({ error: 'snapshot no encontrado' });
-  const file = path.join(GT_DIR, candidates[candidates.length - 1]);
+  const snapshotName = candidates[candidates.length - 1];
+  if (!snapshotName) return res.status(404).json({ error: 'snapshot no encontrado' });
+  const file = path.join(GT_DIR, snapshotName);
   return res.json(readJsonSafe(file));
 });
 

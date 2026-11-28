@@ -1811,14 +1811,15 @@ mod orchestrator_tests {
 // OLLAMA INTEGRATION (para potenciar predicciones con modelo fine-tuneado)
 // ============================================================================
 
-/// Base URL del backend LLM — BYEBUT_OLLAMA_URL > OLLAMA_URL > Ollama local.
-/// Permite apuntar al rust-llm-sidecar (:8092) sin tocar código.
+/// Base URL del backend LLM — BYEBUT_LLM_URL > BYEBUT_OLLAMA_URL (legacy)
+/// > OLLAMA_URL (legacy) > default. Permite apuntar al rust-llm-sidecar
+/// (:8092) sin tocar código.
 fn ollama_base() -> String {
-    std::env::var("BYEBUT_OLLAMA_URL")
+    std::env::var("BYEBUT_LLM_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
         .or_else(|| {
-            std::env::var("OLLAMA_URL")
+            std::env::var("BYEBUT_OLLAMA_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty())
         })

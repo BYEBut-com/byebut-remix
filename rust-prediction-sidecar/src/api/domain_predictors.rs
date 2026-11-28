@@ -1283,6 +1283,8 @@ pub fn configure_domain_predictors(
         web::get().to(battery_finetune_progress),
     )
     .route("/api/v1/battery/record", web::post().to(battery_record))
+    .route("/api/v1/battery/sense", web::get().to(battery_sense))
+    .route("/api/v1/battery/act", web::post().to(battery_act))
     .route("/api/v1/battery/balance", web::post().to(battery_balance))
     .route(
         "/api/v1/battery/adaptive-memory",
@@ -2035,6 +2037,43 @@ async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
 /// hits/misses/shadow_hits y errores del último rebuild. Solo lectura.
 async fn battery_adaptive_memory_status() -> impl Responder {
     HttpResponse::Ok().json(rust_shared_modules::llm::adaptive_memory::status_json())
+}
+
+/// GET /api/v1/battery/sense?hours=24 — los sentidos de la batería (Fase A):
+/// consumo/cuota de providers LLM remotos desde llm_sidecar.db, hit-rate
+/// del cache semántico, task_types, cobertura de dominios y findings
+/// deterministas. Cálculo live (SQLite local, ms) — no depende del loop.
+#[derive(Debug, Deserialize)]
+pub struct SenseQuery {
+    pub hours: Option<u64>,
+}
+
+async fn battery_sense(query: web::Query<SenseQuery>) -> impl Responder {
+    let hours = query.hours.unwrap_or(24).clamp(1, 24 * 30);
+    HttpResponse::Ok().json(
+        crate::prediction_modules::battery_sense::sense_once(hours),
+    )
+}
+
+/// POST /api/v1/battery/act — dispara un ciclo de acción manual (Fase B):
+/// sense live + act sobre dominios hambrientos (research web → battery) +
+/// recomendaciones de routing. Body opcional: {"max_domains": N}.
+#[derive(Debug, Deserialize)]
+pub struct BatteryActRequest {
+    pub max_domains: Option<usize>,
+}
+
+async fn battery_act(body: Option<web::Json<BatteryActRequest>>) -> impl Responder {
+    let max_domains = body
+        .and_then(|b| b.into_inner().max_domains)
+        .unwrap_or(2)
+        .min(5);
+    let report = crate::prediction_modules::battery_sense::sense_once(24);
+    let act = crate::prediction_modules::battery_sense::act_once(&report, max_domains).await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "sense_findings": report.findings.len(),
+        "act": act,
+    }))
 }
 
 #[derive(Debug, Deserialize)]

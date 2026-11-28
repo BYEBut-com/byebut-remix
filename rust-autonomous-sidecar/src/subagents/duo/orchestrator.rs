@@ -592,7 +592,7 @@ impl SubagentOrchestrator {
             let task_type = format!("duo:{}", resolved.name);
             tokio::spawn(async move {
                 let _ = bridge
-                    .record_execution("DuoOrchestrator", &task_type, converged, wall_ms)
+                    .record_execution("DuoOrchestrator", &task_type, converged, wall_ms, None)
                     .await;
                 let _ = bridge.record_timing(&task_type, wall_ms).await;
             });

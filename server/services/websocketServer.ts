@@ -68,7 +68,7 @@ class FamilyChatWebSocket {
       this.embedded = true;
       this.wss = new WebSocketServer({ noServer: true });
       mode.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-        const pathname = (req.url || '').split('?')[0];
+        const pathname = (req.url || '').split('?')[0] ?? '/';
         // El proxy /rust-ws/* al ws-server Rust tiene prioridad; este
         // handler acepta cualquier otro path (contrato histórico).
         if (isRustWsProxyPath(pathname)) return;

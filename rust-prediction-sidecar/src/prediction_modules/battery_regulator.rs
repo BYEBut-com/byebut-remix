@@ -245,7 +245,9 @@ pub async fn balance_once(
 
 /// Digest compacto de la evidencia — estructura equivalente al
 /// fast-path del research endpoint pero autocontenida en el regulador.
-fn build_regulated_digest(
+/// `pub(crate)`: battery_sense::act_once lo reusa para dominios hambrientos
+/// detectados por los sentidos (no solo la watchlist estratégica).
+pub(crate) fn build_regulated_digest(
     keywords: &str,
     domain: &str,
     sources: &[crate::prediction_modules::validation::DataSource],

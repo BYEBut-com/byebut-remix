@@ -350,7 +350,7 @@ function moodPhrase(mood: string): string {
 }
 
 function cap(s: string): string {
-  return s.length ? s[0].toUpperCase() + s.slice(1) : s;
+  return s.length ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
 // ─── Herramientas de análisis determinista ────────────────────────────
@@ -407,10 +407,12 @@ function extractPathMention(m: string): string | null {
   const file = m.match(
     /(?:^|[\s(])((?:[\w.@-]+\/)*[\w.@-]+\.(?:ts|tsx|js|jsx|mjs|cjs|rs|py|go|java|rb|php|cs|cpp|c|h|hpp|json|jsonc|md|mdx|yml|yaml|toml|ini|cfg|conf|sql|css|scss|less|html?|vue|svelte|sh|ps1|bat|env|example|graphql|proto|prisma|lock|txt|csv|xml))(?:[\s),.;:!?]|$)/i
   );
-  if (file) return file[1].replace(/^[./]+/, '');
+  const fileGroup = file?.[1];
+  if (fileGroup) return fileGroup.replace(/^[./]+/, '');
   const dir = m.match(/(?:^|[\s(])((?:[\w.@-]+\/)+[\w.@-]+)(?:[\s),.;:!?]|$)/);
-  if (dir) {
-    const cand = dir[1].replace(/^[./]+/, '');
+  const dirGroup = dir?.[1];
+  if (dirGroup) {
+    const cand = dirGroup.replace(/^[./]+/, '');
     if (cand.length > 2 && !/^(https?|www\.|y\/o$|etc\/)/i.test(cand)) return cand;
   }
   return null;
@@ -653,7 +655,9 @@ async function deterministicReply(
     /carpeta|directorio|dentro de|qu[eé] hay|lista|muestra|archivos? (de|en)|contenido de/i.test(m)
   ) {
     const files = await repoFiles();
-    const tops = [...new Set(files.map((f) => f.split('/')[0]))].filter((t) => t.length >= 4);
+    const tops = [...new Set(files.map((f) => f.split('/')[0] ?? ''))].filter(
+      (t) => t.length >= 4
+    );
     const hit = tops.find((t) =>
       new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(m)
     );
@@ -692,7 +696,7 @@ async function deterministicReply(
       const hits = files
         .filter((f) => path.basename(f).toLowerCase() === base.toLowerCase())
         .slice(0, 4);
-      if (hits.length === 1) {
+      if (hits.length === 1 && hits[0]) {
         const vit2 = await fileVitals(hits[0]);
         if (vit2)
           return `No encontré "${pathMention}" tal cual, pero sí ${vit2.path} — ${vit2.language}, ${vit2.lines} líneas, ${vit2.functions} funciones, ${vit2.todos} TODOs.`;
@@ -853,7 +857,7 @@ async function deterministicReply(
     if (files.length === 0) return 'No pude listar los archivos del repo ahora.';
     const byTop = new Map<string, number>();
     for (const f of files) {
-      const top = f.includes('/') ? f.split('/')[0] : '(root)';
+      const top = f.includes('/') ? (f.split('/')[0] ?? '(root)') : '(root)';
       byTop.set(top, (byTop.get(top) ?? 0) + 1);
     }
     const top5 = [...byTop.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -911,7 +915,11 @@ async function deterministicReply(
       return `Lo más urgente según el briefing: ${top.title ?? top.detail}. Hay ${briefing?.priority_items?.length ?? 0} pendientes en total. Si querés el plan completo, preguntame "qué hago primero".`;
     }
     if (steps.length > 0) {
-      return `Mi recomendación: ${steps[0].text}${steps.length > 1 ? ` Después: ${steps[1].text}` : ''}`;
+      const first = steps[0];
+      const second = steps[1];
+      if (first) {
+        return `Mi recomendación: ${first.text}${second ? ` Después: ${second.text}` : ''}`;
+      }
     }
     return 'Sin urgencias detectadas — el sistema está sano. Si querés profundizar, el panel de deuda técnica del IDE o un WiringAuditAgent te dan el próximo paso.';
   }

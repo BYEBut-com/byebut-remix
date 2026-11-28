@@ -2143,8 +2143,9 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
     // NO es retiro de crédito en registry ni transferencia de token —
     // ver docs/CARBON_DOMAIN.md §4c.
     const cbcRef = /^cbc_([0-9a-f-]{36})$/i.exec(record.externalReference || '');
-    if (cbcRef) {
-      const orderId = cbcRef[1];
+    const carbonOrderId = cbcRef?.[1];
+    if (cbcRef && carbonOrderId) {
+      const orderId = carbonOrderId;
       try {
         let status: 'completed' | 'failed' | 'cancelled' | null = null;
         if (record.status === 'approved') status = 'completed';

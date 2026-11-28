@@ -1,5 +1,6 @@
 pub mod autopilot;
 pub mod business_oracle;
+pub mod calibration;
 pub mod crypto_health;
 pub mod domain_predictors;
 pub mod distill;

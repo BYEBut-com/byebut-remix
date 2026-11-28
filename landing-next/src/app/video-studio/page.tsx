@@ -5,8 +5,9 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Play, Edit, Clock, Image as ImageIcon, Video, Loader2, Sparkles } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 import {
   VideoPlayer,
   ScheduledVideoUploader,
@@ -161,129 +162,200 @@ export default function VideoStudioPage() {
 }
 
 /**
+ * Video tal como lo devuelve GET /api/v1/video (server/routes/video.ts).
+ * El endpoint exige sesión (optionalAuth → 401 si no hay JWT válido).
+ */
+interface VideoItem {
+  id: string;
+  title: string;
+  description: string | null;
+  storage_url: string;
+  thumbnail_url: string | null;
+  status: 'draft' | 'scheduled' | 'published' | 'failed' | 'archived';
+  scheduled_at: string | null;
+  created_at: string;
+  duration_seconds: number | null;
+  resolution: string | null;
+  bitrate_kbps: number | null;
+}
+
+interface VideoFilters {
+  query: string;
+  status?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+const EMPTY_FILTERS: VideoFilters = { query: '' };
+
+const STATUS_LABELS: Record<VideoItem['status'], string> = {
+  draft: 'Borrador',
+  scheduled: 'Programado',
+  published: 'Publicado',
+  failed: 'Error',
+  archived: 'Archivado',
+};
+
+function formatVideoDate(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString();
+}
+
+/**
  * Library Tab Content
+ *
+ * Antes mostraba 4 items inventados con imágenes de Unsplash y reproducía un
+ * video de prueba ajeno para cualquier selección (mock fabricado). Ahora
+ * consulta GET /api/v1/video (videos reales del usuario) y muestra estados
+ * honestos de carga / error / vacío.
  */
 function LibraryTabContent() {
-  // Mock gallery data
-  const mockGalleryItems = [
-    {
-      id: '1',
-      title: 'Beach Sunset',
-      imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&h=300&fit=crop',
-      date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-      tags: ['nature', 'outdoor'],
-      videoId: 'vid-1',
-      status: 'published',
-    },
-    {
-      id: '2',
-      title: 'Mountain View',
-      imageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop',
-      date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-      tags: ['landscape', 'mountain'],
-      videoId: 'vid-2',
-      status: 'scheduled',
-    },
-    {
-      id: '3',
-      title: 'City Lights',
-      imageUrl: 'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=400&h=300&fit=crop',
-      date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-      tags: ['urban', 'night'],
-      videoId: 'vid-3',
-      status: 'published',
-    },
-    {
-      id: '4',
-      title: 'Forest Path',
-      imageUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&fit=crop',
-      date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-      tags: ['nature', 'forest'],
-      videoId: 'vid-4',
-      status: 'draft',
-    },
-  ];
+  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [isLoadingVideos, setIsLoadingVideos] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<VideoFilters>(EMPTY_FILTERS);
 
-  type GalleryItem = {
-    id: string;
-    title: string;
-    imageUrl: string;
-    date: Date;
-    tags?: string[];
-    videoId?: string;
-    status?: string;
-  };
-
-  const [selectedItem, setSelectedItem] = useState<GalleryItem>(mockGalleryItems[0]);
-  const [filters, setFilters] = useState({ query: '' });
-
-  // Filtrar videos basado en búsqueda
-  const filteredItems = mockGalleryItems.filter((item) => {
-    if (filters.query && !item.title.toLowerCase().includes(filters.query.toLowerCase())) {
-      return false;
+  const loadVideos = useCallback(async () => {
+    setIsLoadingVideos(true);
+    setFetchError(null);
+    try {
+      const res = await authenticatedFetch('/api/v1/video?limit=100', { cache: 'no-store' });
+      if (res.status === 401 || res.status === 403) {
+        setVideos([]);
+        setFetchError('Iniciá sesión para ver tu biblioteca de videos.');
+        return;
+      }
+      if (!res.ok) {
+        setVideos([]);
+        setFetchError(`No se pudo cargar la biblioteca de videos (HTTP ${res.status}).`);
+        return;
+      }
+      const body = (await res.json()) as { data?: VideoItem[] };
+      const list = Array.isArray(body.data) ? body.data : [];
+      setVideos(list);
+      setSelectedId((prev) => (prev && list.some((v) => v.id === prev) ? prev : (list[0]?.id ?? null)));
+    } catch {
+      setVideos([]);
+      setFetchError('No se pudo conectar con el servicio de videos.');
+    } finally {
+      setIsLoadingVideos(false);
     }
+  }, []);
+
+  useEffect(() => {
+    void loadVideos();
+  }, [loadVideos]);
+
+  // Filtrado client-side: el backend solo soporta status/limit/offset en el
+  // query schema; la búsqueda por texto y rango de fechas se resuelven acá.
+  const filteredItems = videos.filter((item) => {
+    if (filters.query) {
+      const q = filters.query.toLowerCase();
+      const haystack = `${item.title} ${item.description ?? ''}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    if (filters.status && item.status !== filters.status) return false;
+    if (filters.dateFrom && item.created_at < filters.dateFrom) return false;
+    if (filters.dateTo && item.created_at > `${filters.dateTo}T23:59:59`) return false;
     return true;
   });
+
+  const selectedItem = videos.find((v) => v.id === selectedId) ?? null;
 
   return (
     <div className="space-y-6">
       {/* Search and Filters */}
       <VideoSearch
-        onSearch={(newFilters) => setFilters(newFilters)}
-        onClear={() => setFilters({ query: '' })}
+        onSearch={(newFilters) => setFilters(newFilters as VideoFilters)}
+        onClear={() => setFilters(EMPTY_FILTERS)}
       />
 
       {/* Video and Gallery */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Video Player */}
         <div className="lg:col-span-2">
-          <div className="bg-black rounded-lg overflow-hidden shadow-lg">
-            <VideoPlayer
-              src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_1MB.mp4"
-              title={selectedItem.title}
-              thumbnail={selectedItem.imageUrl}
-              metadata={{
-                duration_seconds: 10,
-                resolution: '1920x1080',
-                bitrate_kbps: 8000,
-              }}
-            />
-          </div>
+          {selectedItem ? (
+            <div className="bg-black rounded-lg overflow-hidden shadow-lg">
+              <VideoPlayer
+                src={selectedItem.storage_url}
+                title={selectedItem.title}
+                thumbnail={selectedItem.thumbnail_url ?? undefined}
+                metadata={{
+                  duration_seconds: selectedItem.duration_seconds ?? undefined,
+                  resolution: selectedItem.resolution ?? undefined,
+                  bitrate_kbps: selectedItem.bitrate_kbps ?? undefined,
+                }}
+              />
+            </div>
+          ) : (
+            <div className="bg-black rounded-lg overflow-hidden shadow-lg aspect-video flex flex-col items-center justify-center gap-3 text-gray-400">
+              <Video className="w-10 h-10" />
+              <p className="text-sm">
+                {isLoadingVideos
+                  ? 'Cargando tus videos…'
+                  : 'No hay videos para reproducir. Subí o generá uno desde las otras pestañas.'}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Gallery Sidebar with Optimized Thumbnails */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">Videos</h3>
-          <div className="space-y-2 max-h-[600px] overflow-y-auto">
-            {filteredItems.length === 0 ? (
-              <div className="text-center text-gray-500 py-8">No se encontraron videos</div>
-            ) : (
-              filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => setSelectedItem(item)}
-                  className={`rounded-lg overflow-hidden transition-all ${
-                    selectedItem.id === item.id
-                      ? 'ring-2 ring-blue-500 shadow-lg'
-                      : 'hover:shadow-md'
-                  }`}
-                >
-                  <OptimizedThumbnail
-                    src={item.imageUrl}
-                    alt={item.title}
-                    width={300}
-                    height={225}
-                    className="h-32 w-full cursor-pointer hover:opacity-90"
-                    onClick={() => setSelectedItem(item)}
-                  />
-                  <div className="p-2 bg-white">
-                    <p className="text-xs font-medium text-gray-900 truncate">{item.title}</p>
-                    <p className="text-xs text-gray-500">{item.status || 'Sin estado'}</p>
-                  </div>
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">Tus videos</h3>
+          {fetchError && (
+            <p className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {fetchError}
+            </p>
+          )}
+          {isLoadingVideos ? (
+            <p className="text-sm text-gray-500 py-8 text-center">Cargando biblioteca…</p>
+          ) : (
+            <div className="space-y-2 max-h-[600px] overflow-y-auto">
+              {filteredItems.length === 0 ? (
+                <div className="text-center text-gray-500 py-8">
+                  {videos.length === 0
+                    ? 'Todavía no tenés videos. Generá uno en la pestaña «Video Generator» o subilo desde «Schedule Publishing».'
+                    : 'No se encontraron videos con esos filtros.'}
                 </div>
-              ))
-            )}
-          </div>
+              ) : (
+                filteredItems.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedId(item.id)}
+                    className={`rounded-lg overflow-hidden transition-all ${
+                      selectedId === item.id
+                        ? 'ring-2 ring-blue-500 shadow-lg'
+                        : 'hover:shadow-md'
+                    }`}
+                  >
+                    {item.thumbnail_url ? (
+                      <OptimizedThumbnail
+                        src={item.thumbnail_url}
+                        alt={item.title}
+                        width={300}
+                        height={225}
+                        className="h-32 w-full cursor-pointer hover:opacity-90"
+                        onClick={() => setSelectedId(item.id)}
+                      />
+                    ) : (
+                      <div className="flex h-32 w-full cursor-pointer items-center justify-center bg-gray-800 text-gray-500">
+                        <Video className="w-8 h-8" aria-hidden="true" />
+                      </div>
+                    )}
+                    <div className="p-2 bg-white">
+                      <p className="text-xs font-medium text-gray-900 truncate">{item.title}</p>
+                      <p className="text-xs text-gray-500">
+                        {STATUS_LABELS[item.status] ?? item.status}
+                        {item.scheduled_at ? ` · ${formatVideoDate(item.scheduled_at)}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

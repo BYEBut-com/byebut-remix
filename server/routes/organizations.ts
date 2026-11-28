@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { logger } from '../services/logger.js';
 import { requireMultiTenant } from '../middleware/extractTenantId.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { buildOrgCarbonReport } from '../services/carbonOrgReport.js';
 
 // === Zod Schemas ===
 
@@ -653,6 +654,178 @@ router.delete(
         removed_user_id: userId,
       });
       res.status(500).json({ error: 'Failed to remove member' });
+    }
+
+    return;
+  }
+);
+
+/**
+ * GET /api/v1/organizations/:id/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD
+ * Serie diaria REAL de organization_metrics (co2_kg, screen_time_hours,
+ * burnout_risk_score, focus_score, active_devices). La tabla existe en el
+ * schema (ghost_tables_restore) — si nadie escribe todavía, devuelve [].
+ * Consumido por organizationsApi.getMetrics / useOrganization.getOrganizationMetrics.
+ */
+router.get(
+  '/:id/metrics',
+  requireMultiTenant,
+  async (req: Request<{ id: string }>, res: Response) => {
+    const user = (req as any).user;
+    const { id } = req.params;
+
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+      const role = await getOrgRole(id, user.id);
+      if (!role) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const { from, to } = req.query as { from?: string; to?: string };
+      let query = supabaseAdmin
+        .from('organization_metrics')
+        .select(
+          'id, org_id, date, co2_kg, screen_time_hours, burnout_risk_score, focus_score, active_devices, created_at'
+        )
+        .eq('org_id', id)
+        .order('date', { ascending: true })
+        .limit(400);
+
+      if (from) query = query.gte('date', from);
+      if (to) query = query.lte('date', to);
+
+      const { data: metrics, error } = await query;
+      if (error) {
+        logger.error('GET /organizations/:id/metrics: query failed', {
+          error: error.message,
+          org_id: id,
+        });
+        return res.status(500).json({ error: 'Failed to fetch organization metrics' });
+      }
+
+      res.json({ metrics: metrics ?? [] });
+    } catch (error) {
+      logger.error('GET /organizations/:id/metrics: Error', error, {
+        user_id: user.id,
+        org_id: id,
+      });
+      res.status(500).json({ error: 'Failed to fetch organization metrics' });
+    }
+
+    return;
+  }
+);
+
+/**
+ * GET /api/v1/organizations/:id/esg-report?period=YYYY | YYYY-Qn | last365
+ * Reporte ESG de la organización. Primero busca un reporte persistido en
+ * `esg_reports` (period_start/period_end); si no hay, lo construye EN VIVO
+ * con buildOrgCarbonReport (mismo motor que GET /api/v1/carbon/org/:id/report)
+ * y lo persiste best-effort para auditoría. `period` default: último año.
+ * Consumido por organizationsApi.getEsgReport / useOrganization.getEsgReport.
+ */
+router.get(
+  '/:id/esg-report',
+  requireMultiTenant,
+  async (req: Request<{ id: string }>, res: Response) => {
+    const user = (req as any).user;
+    const { id } = req.params;
+
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+      const role = await getOrgRole(id, user.id);
+      if (!role) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      // Resolver ventana temporal desde `period`.
+      const periodParam = String(req.query.period ?? '').trim();
+      const now = new Date();
+      let start: Date;
+      let end = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999)
+      );
+      const yearMatch = /^(\d{4})$/.exec(periodParam);
+      const quarterMatch = /^(\d{4})-Q([1-4])$/.exec(periodParam);
+      if (yearMatch) {
+        start = new Date(Date.UTC(Number(yearMatch[1]), 0, 1));
+        end = new Date(Date.UTC(Number(yearMatch[1]), 11, 31, 23, 59, 59, 999));
+      } else if (quarterMatch) {
+        const y = Number(quarterMatch[1]);
+        const q = Number(quarterMatch[2]);
+        start = new Date(Date.UTC(y, (q - 1) * 3, 1));
+        end = new Date(Date.UTC(y, q * 3, 0, 23, 59, 59, 999));
+      } else {
+        // Default / 'last365': último año móvil.
+        start = new Date(end.getTime() - 365 * 864e5);
+        start.setUTCHours(0, 0, 0, 0);
+      }
+
+      // 1) Reporte persistido que cubra exactamente esta ventana.
+      const { data: stored } = await supabaseAdmin
+        .from('esg_reports')
+        .select('*')
+        .eq('org_id', id)
+        .eq('period_start', start.toISOString().slice(0, 10))
+        .eq('period_end', end.toISOString().slice(0, 10))
+        .order('generated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (stored) {
+        return res.json({ report: stored });
+      }
+
+      // 2) Construcción en vivo con el motor de reportes de carbono org.
+      const report = (await buildOrgCarbonReport(
+        id,
+        start.toISOString(),
+        end.toISOString()
+      )) as Record<string, any>;
+
+      // total_co2_kg para la fila esg_reports = suma de scopes gross (t→kg).
+      const gross = (report.scopes_gross_tCO2e ?? {}) as Record<string, any>;
+      const totalCo2Kg =
+        (Number(gross.scope_1?.value ?? 0) +
+          Number(gross.scope_2?.location_based_tCO2e ?? 0) +
+          Number(gross.scope_3?.value ?? 0)) *
+        1000;
+
+      // Persistencia best-effort: deja rastro auditable del reporte entregado.
+      const { data: inserted } = await supabaseAdmin
+        .from('esg_reports')
+        .insert({
+          org_id: id,
+          period_start: start.toISOString().slice(0, 10),
+          period_end: end.toISOString().slice(0, 10),
+          total_co2_kg: totalCo2Kg,
+          report_json: report,
+        })
+        .select('*')
+        .maybeSingle();
+
+      res.json({
+        report: inserted ?? {
+          org_id: id,
+          period_start: start.toISOString().slice(0, 10),
+          period_end: end.toISOString().slice(0, 10),
+          report_json: report,
+          generated_at: new Date().toISOString(),
+          persisted: false,
+        },
+      });
+    } catch (error) {
+      logger.error('GET /organizations/:id/esg-report: Error', error, {
+        user_id: user.id,
+        org_id: id,
+      });
+      res.status(500).json({ error: 'Failed to build ESG report' });
     }
 
     return;

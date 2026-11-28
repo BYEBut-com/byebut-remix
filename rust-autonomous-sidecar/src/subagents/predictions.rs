@@ -161,18 +161,28 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
     // comparte el runner pool con el modelo de chat — con mistral al
     // 100% CPU los /api/embed encolan y el rebuild parece colgado
     // (detectado 2026-11-22). BYEBUT_EMBED_OLLAMA_URL permite override.
-    let base = std::env::var("BYEBUT_EMBED_OLLAMA_URL")
+    let base = std::env::var("BYEBUT_EMBED_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_EMBED_OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
+        .or_else(|| {
+            std::env::var("BYEBUT_LLM_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .or_else(|| {
             std::env::var("BYEBUT_OLLAMA_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty())
         })
         .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
-        .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
+        .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
     let model = std::env::var("BYEBUT_EMBED_MODEL")
-        .unwrap_or_else(|_| "nomic-embed-text".to_string());
+        .unwrap_or_else(|_| "gemini-embedding-001".to_string());
     tokio::spawn(async move {
         if !rust_shared_modules::llm::canonical_rag::semantic_rebuild_due(dataset.len()) {
             return;

@@ -80,10 +80,12 @@ function linreg(ys: number[]): { a: number; b: number; r2: number } | null {
   let sxy = 0;
   let sxx = 0;
   let syy = 0;
-  for (let i = 0; i < n; i++) {
-    sxy += (xs[i] - mx) * (ys[i] - my);
-    sxx += (xs[i] - mx) ** 2;
-    syy += (ys[i] - my) ** 2;
+  for (const [i, y] of ys.entries()) {
+    const dx = i - mx;
+    const dy = y - my;
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
   }
   if (sxx === 0 || syy === 0) return { a: my, b: 0, r2: 0 };
   const b = sxy / sxx;

@@ -46,11 +46,14 @@
     { "name": "rust-sidecar", "port": 8080 },
     { "name": "rust-media-sidecar", "port": 8083 },
     { "name": "rust-autonomous-sidecar", "port": 8084 },
+    { "name": "ws-server", "port": 8085 },
     { "name": "rust-prediction-sidecar", "port": 8087 },
-    { "name": "rust-sidecar-core", "port": 8091 },
     { "name": "rust-game-dev-sidecar", "port": 8090 },
+    { "name": "rust-sidecar-core", "port": 8091 },
+    { "name": "rust-llm-sidecar", "port": 8092 },
     { "name": "rust-dev-core-gateway", "port": 4040 },
-    { "name": "express-server", "port": 3002 }
+    { "name": "express-server", "port": 3102 },
+    { "name": "landing-next", "port": 3100, "health_path": "/" }
   ],
 
   "supabase_tables": [
