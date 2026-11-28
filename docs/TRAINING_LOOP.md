@@ -88,6 +88,63 @@ El path de peso real (QLoRA/unsloth) requiere GPU y queda como trabajo separado.
 - **External LLM provider** (2026-11-06): `rust-shared-modules::llm::external::ExternalLlmClient` — cualquier endpoint OpenAI-compatible (`EXTERNAL_LLM_URL`, `EXTERNAL_LLM_API_KEY`, `EXTERNAL_LLM_MODEL`). Opt-in por task (`parameters.provider="external"`) o global (`BYEBUT_LLM_PROVIDER=external`). Usa el mismo RAG canónico (keyword retrieve) + `BYEBUT_SYSTEM_PROMPT`; errores se reportan sin fallback silencioso. Cuando haya acceso a modelos más potentes, solo hacen falta las env vars — el wiring ya está.
 - **Circuit breaker** (2026-11-06): `server/routes/autonomous-rust.ts` — 3 fallos consecutivos (red/5xx) abre el circuito por upstream 30s → `503 CIRCUIT_OPEN` rápido en vez de colgar requests.
 
+## Peso Cero — Adaptive Memory (2026-11-28)
+
+Fine-tuning **sin GPU y sin tocar pesos**: la battery deja de ser insumo
+pasivo de un fine-tune futuro y pasa a ser memoria activa que se sirve en
+inference time. 4 loops que comparten el mismo dataset:
+
+```
+gap-analysis (:8084)          battery verified (:8087)
+      │                              │
+      ▼                              ▼
+curriculum (auto-preguntas)   Adaptive Memory (cache semántico)
+      │                        sirve respuestas en ~ms sin LLM
+      ▼                              ▲
+fast model responde ──► battery ◄────┘
+      │
+      ▼ (opt-in)
+Duo Engine verifica → confidence 0.8
+```
+
+1. **Adaptive Memory** (`rust-shared-modules/src/llm/adaptive_memory.rs`):
+   subset elegible de `self_generated/*.jsonl` (output string, dominio no
+   selfplay, repo local, `legitimacy_check` OK, confidence ≥
+   `BYEBUT_AM_MIN_CONFIDENCE` default 0.7) indexado por embeddings
+   (`nomic-embed-text`, vectores persistentes en
+   `.agents/data/adaptive_memory_vectors.sqlite`, rebuild incremental por
+   fingerprint de archivos). En `generate_with_rag_semantic_for`, si el
+   coseno query↔record ≥ `BYEBUT_AM_THRESHOLD` (default 0.90) el modo
+   `live` sirve la respuesta almacenada **sin llamar al LLM**.
+   - `BYEBUT_AM_MODE`: `shadow` (default, solo loguea hits hipotéticos en
+     `.agents/data/adaptive_memory/usage.jsonl`), `live`, `off`.
+   - Status: `GET :8087/api/v1/battery/adaptive-memory`.
+   - Auto-destilación post-LLM: `BYEBUT_AM_DISTILL=on` re-ingesta la
+     respuesta del cache-miss al battery con confidence 0.5 (tier honesto
+     `adaptive_memory_distill`); allowlist `BYEBUT_AM_DISTILL_CALLERS`.
+2. **Auto-curriculum** (`rust-autonomous-sidecar/src/training/curriculum.rs`):
+   scheduler cada `BYEBUT_CURRICULUM_INTERVAL_SECS` (default 6h, primer
+   ciclo tras 300s). `gap_analysis` → `generate_questions` (sin LLM) →
+   fast model (`BYEBUT_FAST_MODEL`) responde con RAG → POST
+   `/api/v1/battery/record` en `curriculum_learnings.jsonl` con
+   confidence 0.6 (`curriculum:auto`) — alimenta few-shot pero NO es
+   eligible para AM ni fine-tune. `BYEBUT_CURRICULUM_DUO_TOP=N` deriva las
+   primeras N preguntas al Duo Engine: si converge con verdict `approve`
+   entran con confidence 0.8 (`curriculum:duo-verified`). Estado en
+   `.agents/data/curriculum/state.json`. `BYEBUT_CURRICULUM=off` apaga.
+3. **Export de graduación**: `GET :8087/api/v1/battery/export/sft?format=
+chatml&exclude_selfplay=1&min_confidence=0.7` — el flag
+   `exclude_selfplay` saca las ~226K métricas selfplay del dataset SFT
+   para que el LoRA real futuro no se contamine. Es el mismo dataset que
+   alimenta AM/curriculum: cuando haya GPU, este export es el insumo.
+4. **Fine-tune de pesos (pendiente, requiere GPU)**: sin cambios — QLoRA/
+   unsloth sobre el export SFT cuando exista hardware o GPU rentada.
+
+Regla de honestidad: AM solo sirve records `verified`/confidence ≥0.7;
+las respuestas `curriculum:auto` (0.6) y `adaptive_memory_distill` (0.5)
+nunca se promueven solas — la promoción a verified pasa por los
+verificadores objetivos existentes (battery_verifier, Duo, fact-check).
+
 ## Estado conocido
 
 - Dataset canónico actual: 14 archivos / 214 records JSONL (195 curated + 19 `self_generated/` append-only; ver `MANIFEST.md`). `CanonicalDataset::load_repo` indexa SFT + knowledge + chunks de docs + self-generated; el conteo exacto de ejemplos recuperables se reporta en `GET /api/v1/subagents/dataset`.

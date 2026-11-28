@@ -94,7 +94,7 @@ NO reemplaza al account — coexisten por diseño del bridge.
 
 ## 4. Qué se implementó (no destructivo)
 
-### 4.1 Migración `supabase/migrations/20261128000001_tenants_unified_views.sql` (NUEVA, NO aplicada)
+### 4.1 Migración `supabase/migrations/20261128000001_tenants_unified_views.sql` (APLICADA a remoto 2026-11-28)
 
 - `ALTER TABLE organizations ADD COLUMN IF NOT EXISTS` de las 11 columnas de
   drift prod (`owner_id`, `owner_user_id`, `organization_type`, `plan_type`,
@@ -125,8 +125,8 @@ código nuevo y para la migración gradual planificada abajo.
 
 ## 5. Plan que requiere aprobación humana (NO ejecutado)
 
-1. **`supabase db push`** de `20261128000001_tenants_unified_views.sql` —
-   pendiente como todas las migraciones del repo (verificar en prod que las
+1. ~~**`supabase db push`** de `20261128000001_tenants_unified_views.sql`~~ —
+   APLICADA 2026-11-28 (verificado: tenants_unified + tenant_memberships_unified existen en prod).
    columnas ALTER no colisionan con tipos distintos).
 2. **Reconciliación de columnas prod vs migraciones**: `organizations` en prod
    tiene ~11 columnas que el ghost DDL no declara (mismo problema puede

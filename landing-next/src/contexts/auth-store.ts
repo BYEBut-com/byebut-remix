@@ -34,6 +34,13 @@ export type MfaMethod = 'totp' | 'sms' | 'recovery';
 export interface MfaChallengeState {
   mfaToken: string;
   methods: MfaMethod[];
+  /**
+   * Backend que emitió el mfa_token. 'next' = route handler same-origin
+   * (/api/auth/mfa/challenge — login web y OAuth); 'express' = sidecar
+   * (:3002 /api/v1/auth/mfa/challenge/*). Default: se deriva de apiBase
+   * como antes (dev → express, prod → next).
+   */
+  backend?: 'next' | 'express';
 }
 
 export type LoginResult = 'authenticated' | 'mfa_required';
@@ -46,6 +53,23 @@ function getApiBaseUrl(): string {
   }
 
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+}
+
+/**
+ * URL del verify/resend del challenge MFA. El mfa_token solo es válido
+ * en el backend que lo emitió: si el challenge declara `backend` se usa
+ * ese; si no (login por password), se deriva de apiBase como siempre
+ * (dev localhost → Express :3002, prod same-origin → route handler Next).
+ */
+function mfaChallengeUrl(challenge: MfaChallengeState, path: 'verify' | 'sms'): string {
+  const apiBase = getApiBaseUrl();
+  const backend = challenge.backend ?? (apiBase === '' ? 'next' : 'express');
+  if (backend === 'next') {
+    return path === 'verify' ? '/api/auth/mfa/challenge' : '/api/auth/mfa/challenge/sms';
+  }
+  return path === 'verify'
+    ? `${apiBase}/api/v1/auth/mfa/challenge/verify`
+    : `${apiBase}/api/v1/auth/mfa/challenge/sms/send`;
 }
 
 function toSupabaseSession(payload: BackendAuthPayload): Session | null {
@@ -94,6 +118,8 @@ interface AuthState {
 
   // Auth methods
   login: (email: string, password: string) => Promise<LoginResult>;
+  /** Registra un challenge MFA emitido por un backend externo al form (ej. OAuth callback). */
+  startMfaChallenge: (challenge: MfaChallengeState) => void;
   completeMfaLogin: (method: MfaMethod, code: string) => Promise<void>;
   resendMfaSmsCode: () => Promise<void>;
   cancelMfaChallenge: () => void;
@@ -235,6 +261,14 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
   },
 
+  startMfaChallenge: (challenge) =>
+    set({
+      mfaChallenge: challenge,
+      actionLoading: false,
+      actionError: null,
+      actionSuccess: false,
+    }),
+
   completeMfaLogin: async (method: MfaMethod, code: string) => {
     const challenge = get().mfaChallenge;
     if (!challenge) {
@@ -242,14 +276,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
     set({ actionLoading: true, actionError: null, actionSuccess: false });
     try {
-      // El mfa_token solo es válido en el backend que emitió el challenge:
-      // en dev login va a Express (:3102 → /api/v1/auth/mfa/challenge/verify),
-      // en prod va al route handler de Next (same-origin → /api/auth/mfa/challenge).
-      const apiBase = getApiBaseUrl();
-      const url =
-        apiBase === '' ? '/api/auth/mfa/challenge' : `${apiBase}/api/v1/auth/mfa/challenge/verify`;
-
-      const response = await fetch(url, {
+      const response = await fetch(mfaChallengeUrl(challenge, 'verify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -285,13 +312,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     if (!challenge) {
       throw new Error('No hay un desafío MFA en curso.');
     }
-    const apiBase = getApiBaseUrl();
-    const url =
-      apiBase === ''
-        ? '/api/auth/mfa/challenge/sms'
-        : `${apiBase}/api/v1/auth/mfa/challenge/sms/send`;
-
-    const response = await fetch(url, {
+    const response = await fetch(mfaChallengeUrl(challenge, 'sms'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

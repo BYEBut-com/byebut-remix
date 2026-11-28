@@ -24,8 +24,17 @@
 --   * permanent_minor_data_deletion y process_pending_deletions NO borran
 --     datos de todas las tablas (el alcance real en prod es desconocido);
 --     hacen lo mínimo seguro y lo documentan. Revisión manual pendiente.
---   * CREATE OR REPLACE FUNCTION es idempotente; en prod pisa la definición
---     manual → comparar con \df+ antes de aplicar si prod tiene lógica extra.
+--   * §0b dropea TODAS las variantes de las 14 funciones antes de crearlas:
+--     prod ya tiene 4 creadas a mano y CREATE OR REPLACE no puede cambiar
+--     el tipo de retorno (causa del fallo de apply original). Verificado
+--     contra reports/prod-schema-2026-11-28.json (schema real de prod).
+--   * Ajustes hechos contra el schema REAL de prod (dump 2026-11-28):
+--     deletion_requests le faltan email/reason/requested_by_type/
+--     scheduled_deletion_at/completed_at (se agregan); cancelled_by es
+--     UUID (cast guardado); requested_by y grace_period_days tienen CHECKs
+--     (se amplía el primero, se clampea el segundo); verification_codes.
+--     device_id es uuid e ip_address es inet (casts en el INSERT); falta
+--     verified_at (se agrega).
 -- ============================================================================
 
 -- ─── 0. Columnas que las tablas base no tenían en las migraciones ──────────
@@ -53,25 +62,121 @@ ALTER TABLE IF EXISTS public.profiles
   ADD COLUMN IF NOT EXISTS data_retention_until TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS birth_date DATE;
 
--- deletion_requests (ghost_tables_restore 20261124): el servicio espera
--- requested_by/grace_period_*/admin_notes/cancelled_*. Además el CHECK de
--- status original no admite 'cancelled'/'pending_deletion'/'processing' que
--- el código usa → se amplía.
+-- deletion_requests: schema REAL de prod (verificado contra
+-- reports/prod-schema-2026-11-28.json). Prod ya tiene requested_by (NOT NULL,
+-- CHECK user/admin/system/legal), grace_period_*, cancelled_by UUID,
+-- cancellation_reason, cancelled_at, processed_at, admin_notes, attempts,
+-- last_error, last_retry_at, next_retry_at, deletion_metadata,
+-- effective_deletion_at. FALTAN las columnas que los INSERT/UPDATE de las
+-- funciones usan → se agregan acá (aditivo).
 ALTER TABLE IF EXISTS public.deletion_requests
   ADD COLUMN IF NOT EXISTS requested_by TEXT,
   ADD COLUMN IF NOT EXISTS requested_by_type TEXT,
+  ADD COLUMN IF NOT EXISTS reason TEXT,
+  ADD COLUMN IF NOT EXISTS email TEXT,
   ADD COLUMN IF NOT EXISTS grace_period_days INTEGER,
   ADD COLUMN IF NOT EXISTS admin_notes TEXT,
   ADD COLUMN IF NOT EXISTS grace_period_ends_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS cancelled_by TEXT,
-  ADD COLUMN IF NOT EXISTS cancellation_reason TEXT,
+  ADD COLUMN IF NOT EXISTS scheduled_deletion_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS effective_deletion_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS cancellation_reason TEXT,
   ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
+-- NOTA: cancelled_by NO se agrega — en prod ya existe como UUID y los
+-- callers siempre pasan uuids (req.user.id / userId del body). Las funciones
+-- castean el param TEXT a uuid de forma guardada.
+
+-- CHECK de status: el de prod no admite 'in_progress' (que el código usa en
+-- filtros). Se dropea el constraint por nombre y se recrea con el set
+-- completo — superset del de prod, así que las filas existentes siempre
+-- validan. Si prod lo hubiera creado con otro nombre, hardening (§1 de
+-- 20261129000001) lo cubre; acá se intenta por nombre canónico.
 ALTER TABLE IF EXISTS public.deletion_requests
   DROP CONSTRAINT IF EXISTS deletion_requests_status_check;
+-- NOT VALID: no escanea filas existentes (evita fallar el apply si prod
+-- tiene statuses históricos raros); se sigue enforceando en INSERT/UPDATE.
+-- Correr después, a mano: ALTER TABLE public.deletion_requests
+--   VALIDATE CONSTRAINT deletion_requests_status_check;
 ALTER TABLE IF EXISTS public.deletion_requests
   ADD CONSTRAINT deletion_requests_status_check
-  CHECK (status IN ('pending','pending_deletion','processing','in_progress','completed','failed','cancelled'));
+  CHECK (status IN ('pending','pending_deletion','processing','in_progress','completed','failed','cancelled'))
+  NOT VALID;
+
+-- CHECK de requested_by: prod solo admite ('user','admin','system','legal')
+-- pero los callers mandan también 'parent', 'legal_guardian',
+-- 'legal_authority' (MinorDeletionRequester / body de /api/data/deletion/
+-- request). Se dropean TODOS los CHECK de la tabla que mencionen
+-- requested_by y se recrea uno canónico con el set ampliado (superset →
+-- filas existentes válidas). La función además sanea el valor por si entra
+-- basura por body.
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  IF to_regclass('public.deletion_requests') IS NULL THEN
+    RETURN;
+  END IF;
+  FOR r IN
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = 'public.deletion_requests'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%requested_by%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.deletion_requests DROP CONSTRAINT %I', r.conname);
+  END LOOP;
+END $$;
+
+ALTER TABLE IF EXISTS public.deletion_requests
+  ADD CONSTRAINT deletion_requests_requested_by_check
+  CHECK (requested_by IN ('user','admin','system','legal','parent',
+                          'legal_guardian','legal_authority','gdpr'))
+  NOT VALID;
+
+-- ─── 0b. Drop de TODAS las variantes/overloads de las funciones de este
+-- archivo ────────────────────────────────────────────────────────────────
+-- Prod YA tiene 4 de estas funciones creadas a mano
+-- (create_deletion_request, cancel_deletion_request,
+-- process_pending_deletions, cleanup_expired_unlock_tokens — verificado en
+-- reports/prod-schema-2026-11-28.json). CREATE OR REPLACE FUNCTION no puede
+-- cambiar el tipo de retorno de una función existente → falló en el apply
+-- ("cannot change return type"). Además, si prod tiene una firma con tipos
+-- de arg distintos (ej. cancel_deletion_request.cancelled_by_param es UUID
+-- en prod vs TEXT acá), OR REPLACE crearía un OVERLOAD ambiguo para
+-- supabase.rpc con named params. Se dropean todas las variantes y se
+-- recrean limpias abajo. Es seguro: las funciones se recrean en esta misma
+-- migración dentro de la misma transacción del push.
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  FOR r IN
+    SELECT n.nspname || '.' || p.proname || '(' ||
+           pg_get_function_identity_arguments(p.oid) || ')' AS sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'generate_verification_code',
+        'verify_code',
+        'request_minor_data_deletion',
+        'check_retention_policies',
+        'permanent_minor_data_deletion',
+        'create_deletion_request',
+        'cancel_deletion_request',
+        'process_pending_deletions',
+        'cleanup_expired_unlock_tokens',
+        'cleanup_expired_data_exports',
+        'cleanup_old_data',
+        'check_database_health',
+        'pg_try_advisory_lock_helper',
+        'pg_advisory_unlock_helper'
+      )
+  LOOP
+    EXECUTE format('DROP FUNCTION %s', r.sig);
+  END LOOP;
+END $$;
 
 -- ─── 1. Verificación de códigos (verificationCodeService.ts) ───────────────
 -- Firma exacta de los named params que manda supabase.rpc().
@@ -101,11 +206,20 @@ BEGIN
 
   v_code := lpad(floor(random() * 1000000)::TEXT, 6, '0');
 
+  -- NOTA prod (dump 2026-11-28): verification_codes.device_id es UUID e
+  -- ip_address es INET (no text). deviceId llega libre desde callers (puede
+  -- ser un device_id de texto, ej. Smart TV) → se guarda solo si castea a
+  -- uuid; ip_address se castea a inet (viene de req.ip, siempre válido).
   INSERT INTO public.verification_codes
     (code, email, purpose, device_id, user_id, ip_address, user_agent, expires_at)
   VALUES
-    (v_code, email_param, purpose_param, device_id_param, user_id_param,
-     ip_address_param, user_agent_param, v_expires);
+    (v_code, email_param, purpose_param,
+     CASE WHEN device_id_param ~*
+                '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          THEN device_id_param::uuid ELSE NULL END,
+     user_id_param,
+     NULLIF(ip_address_param, '')::inet,
+     user_agent_param, v_expires);
 
   code := v_code;
   expires_at := v_expires;
@@ -292,21 +406,33 @@ SET search_path = public
 AS $$
 DECLARE
   v_id UUID;
-  v_end TIMESTAMPTZ := now() + make_interval(days => COALESCE(grace_period_days_param, 7));
+  -- Prod: grace_period_days tiene CHECK (0..90) → clamp al rango válido.
+  v_grace INTEGER := GREATEST(0, LEAST(COALESCE(grace_period_days_param, 7), 90));
+  v_end TIMESTAMPTZ := now() + make_interval(days => GREATEST(0, LEAST(COALESCE(grace_period_days_param, 7), 90)));
+  -- Prod: requested_by tiene CHECK (set ampliado en el ALTER de arriba).
+  -- requestedBy llega sin validar desde req.body → se sanea al set permitido
+  -- con fallback 'user'; el valor crudo queda en requested_by_type.
+  v_requested_by TEXT := CASE
+    WHEN requested_by_param IN ('user','admin','system','legal','parent',
+                                'legal_guardian','legal_authority','gdpr')
+      THEN requested_by_param
+    ELSE 'user'
+  END;
 BEGIN
   INSERT INTO public.deletion_requests
     (user_id, email, reason, status, requested_by, requested_by_type,
-     grace_period_days, admin_notes, grace_period_ends_at, scheduled_deletion_at,
-     requested_at)
+     grace_period_days, admin_notes, grace_period_ends_at,
+     scheduled_deletion_at, effective_deletion_at, requested_at)
   VALUES
     (user_id_param,
-     COALESCE((SELECT email FROM public.profiles WHERE id = user_id_param), ''),
+     COALESCE((SELECT email::text FROM public.profiles WHERE id = user_id_param), ''),
      NULL,
      'pending',
+     v_requested_by,
      requested_by_param,
-     requested_by_param,
-     COALESCE(grace_period_days_param, 7),
+     v_grace,
      admin_notes_param,
+     v_end,
      v_end,
      v_end,
      now())
@@ -315,8 +441,8 @@ BEGIN
   id := v_id;
   user_id := user_id_param;
   status := 'pending';
-  requested_by := requested_by_param;
-  grace_period_days := COALESCE(grace_period_days_param, 7);
+  requested_by := v_requested_by;
+  grace_period_days := v_grace;
   grace_period_ends_at := v_end;
   scheduled_deletion_at := v_end;
   RETURN NEXT;
@@ -338,13 +464,22 @@ AS $$
 DECLARE
   v_status TEXT;
 BEGIN
+  -- Prod: cancelled_by es UUID. cancelled_by_param llega TEXT (named param /
+  -- positional); se castea solo si tiene formato uuid, si no queda NULL
+  -- (nunca rompe la cancelación por un requester no-uuid).
   UPDATE public.deletion_requests
   SET status = 'cancelled',
-      cancelled_by = cancelled_by_param,
+      cancelled_by = CASE
+        WHEN cancelled_by_param ~*
+             '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          THEN cancelled_by_param::uuid
+        ELSE NULL END,
       cancellation_reason = cancellation_reason_param,
       cancelled_at = now()
+  -- `status` calificado: la función tiene OUT param `status` (RETURNS TABLE)
+  -- y sin calificar plpgsql lo marca ambiguo con la columna.
   WHERE id = request_id_param
-    AND status IN ('pending','pending_deletion','processing','in_progress');
+    AND deletion_requests.status IN ('pending','pending_deletion','processing','in_progress');
 
   cancelled := FOUND;
   SELECT deletion_requests.status INTO v_status

@@ -74,3 +74,25 @@ export async function POST(request: Request) {
     );
   }
 }
+
+/**
+ * DELETE /api/auth/session
+ * Limpia la cookie byebut_session SIN revocar tokens en Supabase.
+ *
+ * Uso: el callback OAuth limpia la cookie cuando el gate MFA retiene la
+ * sesión (syncSessionCookie la pudo haber seteado durante el exchange
+ * PKCE, antes de que /api/auth/oauth/complete respondiera
+ * mfa_required). No confundir con logout: acá no se invalida nada
+ * server-side — los tokens retenidos en el challenge MFA siguen vivos.
+ */
+export async function DELETE() {
+  const response = NextResponse.json({ success: true });
+  response.cookies.set('byebut_session', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
+  return response;
+}

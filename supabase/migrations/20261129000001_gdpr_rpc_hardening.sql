@@ -120,9 +120,22 @@ ALTER TABLE IF EXISTS public.profiles
   ADD COLUMN IF NOT EXISTS data_retention_policy TEXT;
 
 -- deletionService.retryDeletionRequest escribe last_error/next_retry_at.
+-- (En prod ya existen ambos — IF NOT EXISTS = no-op.)
 ALTER TABLE IF EXISTS public.deletion_requests
   ADD COLUMN IF NOT EXISTS last_error TEXT,
   ADD COLUMN IF NOT EXISTS next_retry_at TIMESTAMPTZ;
+
+-- Columnas que create_deletion_request / process_pending_deletions usan y
+-- que el schema REAL de prod (reports/prod-schema-2026-11-28.json) no tiene:
+-- email, reason, requested_by_type, scheduled_deletion_at, completed_at.
+-- 20261127000002 ya las crea; se repiten acá por si el orden difiere.
+ALTER TABLE IF EXISTS public.deletion_requests
+  ADD COLUMN IF NOT EXISTS email TEXT,
+  ADD COLUMN IF NOT EXISTS reason TEXT,
+  ADD COLUMN IF NOT EXISTS requested_by_type TEXT,
+  ADD COLUMN IF NOT EXISTS scheduled_deletion_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS effective_deletion_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
 
 -- CHECK de status: prod pudo haber creado el constraint con otro nombre
 -- (review §5.2). Se dropean TODOS los CHECK de la tabla que mencionen status
@@ -148,10 +161,42 @@ END $$;
 
 ALTER TABLE IF EXISTS public.deletion_requests
   DROP CONSTRAINT IF EXISTS deletion_requests_status_check;
+-- NOT VALID: no escanea filas existentes (evita fallar el apply si prod
+-- tiene statuses históricos raros); se sigue enforceando en INSERT/UPDATE.
 ALTER TABLE IF EXISTS public.deletion_requests
   ADD CONSTRAINT deletion_requests_status_check
   CHECK (status IN ('pending','pending_deletion','processing','in_progress',
-                    'completed','failed','cancelled'));
+                    'completed','failed','cancelled'))
+  NOT VALID;
+
+-- CHECK de requested_by: el de prod solo admite
+-- ('user','admin','system','legal'); los callers mandan también
+-- 'parent'/'legal_guardian'/'legal_authority' (body sin validar +
+-- MinorDeletionRequester). 20261127000002 ya lo amplía; se repite por si el
+-- orden difiere. Superset del set de prod → filas existentes válidas.
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  IF to_regclass('public.deletion_requests') IS NULL THEN
+    RETURN;
+  END IF;
+  FOR r IN
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = 'public.deletion_requests'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%requested_by%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.deletion_requests DROP CONSTRAINT %I', r.conname);
+  END LOOP;
+END $$;
+
+ALTER TABLE IF EXISTS public.deletion_requests
+  ADD CONSTRAINT deletion_requests_requested_by_check
+  CHECK (requested_by IN ('user','admin','system','legal','parent',
+                          'legal_guardian','legal_authority','gdpr'))
+  NOT VALID;
 
 -- ─── 2. Helpers internos de auth ───────────────────────────────────────────
 -- _gdpr_is_trusted_backend: true si la llamada viene sin JWT de PostgREST
@@ -352,8 +397,13 @@ BEGIN
     v_counts := v_counts || jsonb_build_object('device_telemetry', v_n);
   END IF;
 
-  IF to_regclass('public.carbon_logs') IS NOT NULL AND v_devtext IS NOT NULL THEN
-    DELETE FROM public.carbon_logs WHERE device_id = ANY (v_devtext);
+  -- carbon_logs.device_id es UUID en prod (dump 2026-11-28) y v_devtext es
+  -- text[] → comparar via ::text. Además se cubre user_id directo (uuid):
+  -- hay carbon_logs del usuario sin device_id resoluble.
+  IF to_regclass('public.carbon_logs') IS NOT NULL THEN
+    DELETE FROM public.carbon_logs
+    WHERE user_id = p_user_id
+       OR (v_devtext IS NOT NULL AND device_id::text = ANY (v_devtext));
     GET DIAGNOSTICS v_n = ROW_COUNT;
     v_counts := v_counts || jsonb_build_object('carbon_logs', v_n);
   END IF;
@@ -468,14 +518,17 @@ BEGIN
     v_counts := v_counts || jsonb_build_object('data_consent_records', v_n);
   END IF;
 
+  -- parental_consent*/user_id es TEXT hoy pero type_alignment
+  -- (20261127000003) puede convertirla a uuid → comparar ::text en ambos
+  -- lados funciona para los dos tipos.
   IF to_regclass('public.parental_consent') IS NOT NULL THEN
-    DELETE FROM public.parental_consent WHERE user_id = p_user_id::text;
+    DELETE FROM public.parental_consent WHERE user_id::text = p_user_id::text;
     GET DIAGNOSTICS v_n = ROW_COUNT;
     v_counts := v_counts || jsonb_build_object('parental_consent', v_n);
   END IF;
 
   IF to_regclass('public.parental_consent_audit') IS NOT NULL THEN
-    DELETE FROM public.parental_consent_audit WHERE user_id = p_user_id::text;
+    DELETE FROM public.parental_consent_audit WHERE user_id::text = p_user_id::text;
     GET DIAGNOSTICS v_n = ROW_COUNT;
     v_counts := v_counts || jsonb_build_object('parental_consent_audit', v_n);
   END IF;
@@ -702,7 +755,18 @@ SET search_path = public
 AS $$
 DECLARE
   v_id UUID;
-  v_end TIMESTAMPTZ := now() + make_interval(days => GREATEST(COALESCE(grace_period_days_param, 7), 0));
+  -- Prod: grace_period_days tiene CHECK (0..90) → clamp al rango válido.
+  v_grace INTEGER := GREATEST(0, LEAST(COALESCE(grace_period_days_param, 7), 90));
+  v_end TIMESTAMPTZ := now() + make_interval(days => v_grace);
+  -- Prod: requested_by tiene CHECK (set ampliado en §1). requestedBy llega
+  -- sin validar desde req.body → se sanea; el crudo queda en
+  -- requested_by_type.
+  v_requested_by TEXT := CASE
+    WHEN requested_by_param IN ('user','admin','system','legal','parent',
+                                'legal_guardian','legal_authority','gdpr')
+      THEN requested_by_param
+    ELSE 'user'
+  END;
 BEGIN
   PERFORM public._gdpr_assert_target(user_id_param);
 
@@ -718,17 +782,18 @@ BEGIN
 
   INSERT INTO public.deletion_requests
     (user_id, email, reason, status, requested_by, requested_by_type,
-     grace_period_days, admin_notes, grace_period_ends_at, scheduled_deletion_at,
-     requested_at)
+     grace_period_days, admin_notes, grace_period_ends_at,
+     scheduled_deletion_at, effective_deletion_at, requested_at)
   VALUES
     (user_id_param,
-     COALESCE((SELECT email FROM public.profiles WHERE id = user_id_param), ''),
+     COALESCE((SELECT email::text FROM public.profiles WHERE id = user_id_param), ''),
      NULL,
      'pending',
+     v_requested_by,
      requested_by_param,
-     requested_by_param,
-     GREATEST(COALESCE(grace_period_days_param, 7), 0),
+     v_grace,
      admin_notes_param,
+     v_end,
      v_end,
      v_end,
      now())
@@ -737,8 +802,8 @@ BEGIN
   id := v_id;
   user_id := user_id_param;
   status := 'pending';
-  requested_by := requested_by_param;
-  grace_period_days := GREATEST(COALESCE(grace_period_days_param, 7), 0);
+  requested_by := v_requested_by;
+  grace_period_days := v_grace;
   grace_period_ends_at := v_end;
   scheduled_deletion_at := v_end;
   RETURN NEXT;
@@ -780,13 +845,22 @@ BEGIN
     END IF;
   END IF;
 
+  -- Prod: cancelled_by es UUID (el param queda TEXT para no romper la
+  -- firma/grants). Se castea solo si tiene formato uuid; si no, NULL —
+  -- nunca rompe la cancelación por un requester no-uuid.
   UPDATE public.deletion_requests
   SET status = 'cancelled',
-      cancelled_by = cancelled_by_param,
+      cancelled_by = CASE
+        WHEN cancelled_by_param ~*
+             '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          THEN cancelled_by_param::uuid
+        ELSE NULL END,
       cancellation_reason = cancellation_reason_param,
       cancelled_at = now()
+  -- `status` calificado: la función tiene OUT param `status` (RETURNS TABLE)
+  -- y sin calificar plpgsql lo marca ambiguo con la columna.
   WHERE id = request_id_param
-    AND status IN ('pending','pending_deletion','processing','in_progress');
+    AND deletion_requests.status IN ('pending','pending_deletion','processing','in_progress');
 
   cancelled := FOUND;
   SELECT deletion_requests.status INTO v_status

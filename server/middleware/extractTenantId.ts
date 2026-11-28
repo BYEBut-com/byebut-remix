@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../services/logger.js';
+import { supabaseAdmin } from '../lib/supabase-server.js';
 
 /**
  * Extract tenant ID from request
@@ -66,42 +67,54 @@ export async function extractTenantId(req: Request, res: Response, next: NextFun
     });
   }
 
-  // TODO: Verify user is member of organization
-  // This requires database query, which is optional for now
-  // In production, uncomment the code below and implement database check
-
-  /*
+  // Verifica membresía real: owner de la org u organization_members aceptado
+  // (accepted_at NOT NULL). Mismo criterio que assertOrgAccess en
+  // server/graphql/resolvers.ts y GET /api/v1/organizations.
   try {
-    const db = req.app.locals.db;
-    if (!db) {
-      logger.error('extractTenantId: Database not available in req.app.locals');
-      return res.status(500).json({ error: 'internal_error' });
-    }
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('owner_id, owner_user_id')
+      .eq('id', orgId)
+      .maybeSingle();
 
-    const isMember = await db.query(
-      `SELECT 1 FROM organization_members
-       WHERE organization_id = $1 AND user_id = $2`,
-      [orgId, user.id]
-    );
+    const isOwner = org && (org.owner_id === user.id || org.owner_user_id === user.id);
 
-    if (isMember.rows.length === 0) {
-      logger.warn('extractTenantId: User not member of organization', {
-        user_id: user.id,
-        org_id: orgId,
-      });
-      return res.status(403).json({
-        error: 'forbidden',
-        message: 'You are not a member of this organization',
-      });
+    if (!isOwner) {
+      const { data: member, error: memberError } = await supabaseAdmin
+        .from('organization_members')
+        .select('role')
+        .eq('org_id', orgId)
+        .eq('user_id', user.id)
+        .not('accepted_at', 'is', null)
+        .maybeSingle();
+
+      if (memberError) {
+        logger.error('extractTenantId: membership query failed', {
+          user_id: user.id,
+          org_id: orgId,
+          error: memberError.message,
+        });
+        return res.status(500).json({ error: 'internal_error' });
+      }
+
+      if (!member) {
+        logger.warn('extractTenantId: User not member of organization', {
+          user_id: user.id,
+          org_id: orgId,
+        });
+        return res.status(403).json({
+          error: 'forbidden',
+          message: 'You are not a member of this organization',
+        });
+      }
     }
   } catch (error) {
-    logger.error('extractTenantId: Database error verifying membership', error, {
+    logger.error('extractTenantId: membership verification error', error, {
       user_id: user.id,
       org_id: orgId,
     });
     return res.status(500).json({ error: 'internal_error' });
   }
-  */
 
   (req as any).tenantId = orgId;
   (req as any).organizationId = orgId;

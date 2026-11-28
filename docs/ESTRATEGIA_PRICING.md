@@ -1,5 +1,10 @@
 # Estrategia de Pricing Unificada: ByeBut Familia, Empresas & Escuelas
 
+> ⚠️ **SUPERSEDED (2026-11-29)**: documento histórico/aspiracional. Los precios
+> vigentes y cobrables viven en `packages/pricing/src/constants.ts` (SSOT) —
+> ej. family premium es **$9.99/mes**, no $4.99 como propone este doc. Para
+> decisiones de pricing/veredictos ver `docs/PRICING_TENANCY_STRATEGY.md`.
+
 ## Resumen Ejecutivo
 
 **Objetivo**: Pricing transparente, sin fricción, que comunique valor claramente a cada segmento sin confundir comparativas.

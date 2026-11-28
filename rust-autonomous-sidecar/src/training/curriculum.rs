@@ -94,7 +94,7 @@ pub struct CycleReport {
 /// persistir).
 async fn battery_reachable() -> bool {
     let client = match reqwest::Client::builder()
-        .timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(15))
         .build()
     {
         Ok(c) => c,

@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+/**
+ * session-check.mjs — Preflight de sesión para iteración en ByeBut.
+ *
+ * Un solo comando que responde "¿puedo iterar ya o falta infra?":
+ *   - pm2: procesos online/errored/stopped
+ *   - sidecars Rust: /health en vivo (misma lista que dev.mjs)
+ *   - stack web: landing (Next.js) + API (Express) en puertos prod/dev
+ *   - datos: Postgres local :54322 y Redis :6379
+ *   - estado: último veredicto Compass + squareness Escuadra + antigüedad
+ *
+ * Uso:
+ *   node scripts/setup/session-check.mjs          # reporte humano
+ *   node scripts/setup/session-check.mjs --json   # salida JSON
+ *   node scripts/setup/session-check.mjs --quick  # solo infra (sin Compass/Escuadra)
+ *
+ * Exit code: 0 si lo esencial está sano, 1 si hay críticos caídos.
+ * No levanta nada — solo diagnostica. Para levantar: dev.mjs up / pm2 resurrect.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { request } from 'node:http';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SIDECARS } from './dev.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const JSON_OUT = process.argv.includes('--json');
+const QUICK = process.argv.includes('--quick');
+
+// ---------- helpers ----------
+
+function httpOk(url, timeoutMs = 2000) {
+  return new Promise((resolveOk) => {
+    const req = request(url, { method: 'GET', timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolveOk(res.statusCode === 200);
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      resolveOk(false);
+    });
+    req.on('error', () => resolveOk(false));
+    req.end();
+  });
+}
+
+function tcpOk(port, host = '127.0.0.1', timeoutMs = 1500) {
+  return new Promise((resolveOk) => {
+    import('node:net').then(({ connect }) => {
+      const sock = connect({ port, host, timeout: timeoutMs });
+      const done = (ok) => {
+        sock.destroy();
+        resolveOk(ok);
+      };
+      sock.on('connect', () => done(true));
+      sock.on('timeout', () => done(false));
+      sock.on('error', () => done(false));
+    });
+  });
+}
+
+// ---------- checks ----------
+
+async function checkPm2() {
+  // En Windows pm2 es un .cmd: hay que pasar por cmd.exe (spawnSync no
+  // ejecuta batch files directo y `shell:true` dispara DEP0190).
+  const isWin = process.platform === 'win32';
+  const res = isWin
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'pm2 jlist'], { encoding: 'utf8', timeout: 15000 })
+    : spawnSync('pm2', ['jlist'], { encoding: 'utf8', timeout: 15000 });
+  if (res.error || res.status !== 0) {
+    return { available: false, note: 'pm2 no disponible en PATH' };
+  }
+  try {
+    const list = JSON.parse(res.stdout);
+    const byStatus = {};
+    for (const p of list) byStatus[p.pm2_env?.status ?? 'unknown'] = (byStatus[p.pm2_env?.status ?? 'unknown'] ?? 0) + 1;
+    const bad = list.filter((p) => !['online', 'launching'].includes(p.pm2_env?.status)).map((p) => p.name);
+    return { available: true, total: list.length, byStatus, bad };
+  } catch {
+    return { available: false, note: 'pm2 jlist devolvió JSON inválido' };
+  }
+}
+
+async function checkSidecars() {
+  return Promise.all(
+    SIDECARS.map(async (svc) => ({
+      name: svc.name,
+      port: svc.port,
+      healthy: await httpOk(svc.health),
+    }))
+  );
+}
+
+async function checkWeb() {
+  // Prod via pm2 (3100/3102), dev bare (3000/3002). Reporta el primero vivo.
+  const candidates = [
+    { name: 'landing-next', urls: ['http://127.0.0.1:3100', 'http://127.0.0.1:3000'] },
+    { name: 'express-api', urls: ['http://127.0.0.1:3102', 'http://127.0.0.1:3002'] },
+  ];
+  const out = [];
+  for (const c of candidates) {
+    let up = null;
+    for (const url of c.urls) {
+      if (await httpOk(`${url}/`)) {
+        up = url;
+        break;
+      }
+    }
+    out.push({ name: c.name, url: up });
+  }
+  return out;
+}
+
+async function checkData() {
+  const [pg, redis] = await Promise.all([tcpOk(54322), tcpOk(6379)]);
+  return { postgres: pg, redis };
+}
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function fileAgeMin(path) {
+  try {
+    return Math.round((Date.now() - statSync(path).mtimeMs) / 60000);
+  } catch {
+    return null;
+  }
+}
+
+function checkCompassSquare() {
+  const compassPath = join(ROOT, '.agents', 'data', 'compass', 'state-latest.json');
+  const squarePath = join(ROOT, '.agents', 'data', 'square', 'state-latest.json');
+  const compass = readJson(compassPath);
+  const square = readJson(squarePath);
+  // Compass: fields[] con {id,score,status}; el más débil define el campo a mirar.
+  const weakest = Array.isArray(compass?.fields)
+    ? compass.fields.reduce((min, f) => (!min || (f.score ?? 101) < (min.score ?? 101) ? f : min), null)
+    : null;
+  return {
+    compass: compass
+      ? {
+          mode: compass.mode ?? null,
+          weakestField: weakest ? `${weakest.id}:${weakest.score}/${weakest.status}` : null,
+          ageMin: fileAgeMin(compassPath),
+        }
+      : { missing: true },
+    square: square
+      ? {
+          squareness: square.squareness ?? null,
+          status: square.status ?? null,
+          findings:
+            typeof square.findings_total === 'number'
+              ? square.findings_total
+              : square.findings_total
+                ? `${square.findings_total.critical ?? 0}crit/${square.findings_total.warning ?? 0}warn/${square.findings_total.info ?? 0}info`
+                : null,
+          ageMin: fileAgeMin(squarePath),
+        }
+      : { missing: true },
+  };
+}
+
+// ---------- main ----------
+
+const started = Date.now();
+const [pm2, sidecars, web, data] = await Promise.all([
+  checkPm2(),
+  checkSidecars(),
+  checkWeb(),
+  checkData(),
+]);
+const cs = QUICK ? null : checkCompassSquare();
+
+const sidecarsDown = sidecars.filter((s) => !s.healthy);
+const webDown = web.filter((w) => !w.url);
+const critical = [];
+if (pm2.available && pm2.bad?.length) critical.push(`pm2 con procesos caídos: ${pm2.bad.join(', ')}`);
+if (sidecarsDown.length) critical.push(`sidecars down: ${sidecarsDown.map((s) => s.name).join(', ')}`);
+if (!data.postgres) critical.push('Postgres local :54322 down (Docker?)');
+if (!data.redis) critical.push('Redis :6379 down');
+
+const report = {
+  ok: critical.length === 0,
+  durationMs: Date.now() - started,
+  pm2,
+  sidecars: { up: sidecars.length - sidecarsDown.length, total: sidecars.length, down: sidecarsDown.map((s) => s.name) },
+  web,
+  data,
+  compassSquare: cs,
+  critical,
+};
+
+if (JSON_OUT) {
+  console.log(JSON.stringify(report, null, 2));
+} else {
+  console.log('=== ByeBut session-check ===\n');
+
+  if (pm2.available) {
+    const st = Object.entries(pm2.byStatus).map(([k, v]) => `${k}:${v}`).join(' ');
+    console.log(`pm2          ${pm2.total} procesos (${st})`);
+    if (pm2.bad?.length) console.log(`  ⚠ caídos: ${pm2.bad.join(', ')}`);
+  } else {
+    console.log(`pm2          ${pm2.note}`);
+  }
+
+  console.log(`sidecars     ${report.sidecars.up}/${report.sidecars.total} healthy`);
+  for (const s of sidecars) console.log(`  ${s.healthy ? '✓' : '✗'} ${s.name} :${s.port}`);
+
+  for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
+
+  console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? 'up' : 'DOWN'}`);
+
+  if (cs) {
+    const c = cs.compass;
+    const s = cs.square;
+    console.log(
+      `compass      ${c.missing ? 'sin state' : `mode=${c.mode ?? '?'} campo_mas_debil=${c.weakestField ?? '?'} (hace ${c.ageMin ?? '?'}min)`}`
+    );
+    console.log(
+      `escuadra     ${s.missing ? 'sin state' : `squareness=${s.squareness ?? '?'} status=${s.status ?? '?'} findings=${s.findings ?? '?'} (hace ${s.ageMin ?? '?'}min)`}`
+    );
+  }
+
+  console.log('');
+  if (critical.length === 0) {
+    console.log('✓ Entorno sano — se puede iterar.');
+  } else {
+    console.log('✗ Críticos caídos:');
+    for (const c of critical) console.log(`  - ${c}`);
+    console.log('\nAcciones típicas:');
+    console.log('  sidecars down   → node scripts/setup/dev.mjs up --profile sidecars   (o pm2 resurrect)');
+    console.log('  pm2 stopped     → pm2 resurrect   |   web down → npm run dev:all');
+    console.log('  Postgres/Redis  → levantar Docker Desktop / docker compose up');
+  }
+}
+
+process.exit(report.ok ? 0 : 1);

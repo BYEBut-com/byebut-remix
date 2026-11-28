@@ -43,7 +43,8 @@ const IS_WINDOWS = process.platform === 'win32';
 const EXE = IS_WINDOWS ? '.exe' : '';
 
 // Espejo de scripts/setup/start-all-sidecars.ps1 — mantener sincronizado.
-const SIDECARS = [
+// Exportado para scripts/setup/session-check.mjs (preflight de sesión).
+export const SIDECARS = [
   {
     name: 'byebut-sidecar',
     dir: 'rust-sidecar',
@@ -644,26 +645,32 @@ async function cmdUp(args) {
 
 // ---------- main ----------
 
-const [command, ...rest] = process.argv.slice(2);
-const args = parseArgs(rest);
+// Guard: solo corre el CLI cuando se invoca directo (los imports —
+// ej. session-check.mjs — no disparan comandos).
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-const commands = { up: cmdUp, status: cmdStatus, down: cmdDown, list: cmdList };
+if (isMain) {
+  const [command, ...rest] = process.argv.slice(2);
+  const args = parseArgs(rest);
 
-if (!command || command === 'help' || command === '--help') {
-  console.log('Uso: node scripts/setup/dev.mjs <up|status|down|list> [opciones]');
-  console.log('  up      [--profile web|sidecars|all] [--only a,b] [--build|--no-build] [--detach-web]');
-  console.log('  status  Estado de sesiones dev.mjs + supervisores + health checks.');
-  console.log('  down    [--session <id>|--all] [--web] Detiene sidecars y stacks registrados.');
-  console.log('  list    Lista sidecars con estado en vivo.');
-  process.exit(command ? 0 : 1);
+  const commands = { up: cmdUp, status: cmdStatus, down: cmdDown, list: cmdList };
+
+  if (!command || command === 'help' || command === '--help') {
+    console.log('Uso: node scripts/setup/dev.mjs <up|status|down|list> [opciones]');
+    console.log('  up      [--profile web|sidecars|all] [--only a,b] [--build|--no-build] [--detach-web]');
+    console.log('  status  Estado de sesiones dev.mjs + supervisores + health checks.');
+    console.log('  down    [--session <id>|--all] [--web] Detiene sidecars y stacks registrados.');
+    console.log('  list    Lista sidecars con estado en vivo.');
+    process.exit(command ? 0 : 1);
+  }
+
+  if (!commands[command]) {
+    console.error(`Comando desconocido: ${command}`);
+    process.exit(1);
+  }
+
+  commands[command](args).catch((err) => {
+    console.error(`Error: ${err instanceof Error ? err.message : err}`);
+    process.exit(1);
+  });
 }
-
-if (!commands[command]) {
-  console.error(`Comando desconocido: ${command}`);
-  process.exit(1);
-}
-
-commands[command](args).catch((err) => {
-  console.error(`Error: ${err instanceof Error ? err.message : err}`);
-  process.exit(1);
-});

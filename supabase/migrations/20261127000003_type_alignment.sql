@@ -18,6 +18,14 @@
 --      escribe boolean/array → conversión guardada a boolean/jsonb.
 --
 -- VALIDACIÓN 2026-11-28 (contra disco, sin tocar prod):
+--   * Re-verificado 2026-11-29 contra reports/prod-schema-2026-11-28.json
+--     (schema REAL de prod): las 21 columnas de la sección C existen como
+--     'text' en prod y ninguna tiene CHECK constraint dependiente → la
+--     conversión guardada aplica o skipea con NOTICE según suciedad de
+--     datos. mfa_settings.{totp_enabled,sms_enabled,backup_codes} también
+--     son 'text' en prod → sección D aplica. family_state en prod solo
+--     tiene user_id/family_xp/kid_coins/updated_at → sección B agrega el
+--     resto (todo ADD COLUMN IF NOT EXISTS, seguro).
 --   * Las 21 columnas de la sección C existen como text en batch2
 --     (20261123000008) y NINGUNA migración posterior las retipa
 --     (solo carbon_metrics recibió ALTERs ajenos: device_id/scope/dedup_key/

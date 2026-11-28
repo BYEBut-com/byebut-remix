@@ -121,7 +121,7 @@ Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 
 1. **Elegí el agente por ownership**: el Agente Rust corresponde solo a cambios que pertenecen al Rust Sidecar. No presumas que un agente existe porque lo mencione un documento.
 2. **No bloquees por dependencias innecesarias**: implementá directamente cuando el usuario autorizó y no hay agente apropiado disponible.
-3. **Arranque de servicios bajo demanda**: inicia solo el runtime necesario para la verificación. No levantes los tres servicios por defecto.
+3. **Arranque de servicios bajo demanda**: inicia solo el runtime necesario para la verificación. No levantes los tres servicios por defecto. **Preflight de sesión**: antes de iterar, corré `npm run session:check` (`scripts/setup/session-check.mjs`) — un solo comando reporta pm2, health de los 9 sidecars, stack web, Postgres/Redis y el último estado Compass/Escuadra. Exit 1 = hay críticos caídos; el propio output dice cómo levantarlos (`dev.mjs up`, `pm2 resurrect`). Además hay hooks automáticos en `.devin/hooks.v1.json`: `SessionStart` inyecta este recordatorio solo, y `Stop` bloquea una vez por sesión con el checklist de postflight (test/typecheck, STATE.md, knowledge-distill) — si no aplica nada, se responde breve y se frena.
 4. **Verificación**: quien implementa ejecuta el test/typecheck/lint más específico disponible y reporta qué no pudo ejecutar.
 5. **Idioma 100% Español**: preguntas, opciones y resúmenes al usuario en español.
 6. **IDE es interno**: `/ide` no se expone al usuario final.

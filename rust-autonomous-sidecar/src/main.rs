@@ -2336,6 +2336,33 @@ async fn training_generate_questions(
     }))
 }
 
+/// POST /api/v1/training/curriculum/run — dispara un ciclo del auto-curriculum
+/// ("Peso Cero") manualmente: gap-analysis → preguntas → fast model → battery.
+/// Devuelve el CycleReport. El scheduler corre solo cada
+/// BYEBUT_CURRICULUM_INTERVAL_SECS; este endpoint es para verificación E2E.
+async fn training_curriculum_run() -> HttpResponse {
+    let report = rust_autonomous_sidecar::training::curriculum::run_cycle().await;
+    HttpResponse::Ok().json(report)
+}
+
+/// GET /api/v1/training/curriculum/status — último CycleReport persistido.
+async fn training_curriculum_status() -> HttpResponse {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents")
+        .join("data")
+        .join("curriculum")
+        .join("state.json");
+    match std::fs::read_to_string(&path) {
+        Ok(content) => HttpResponse::Ok()
+            .content_type("application/json")
+            .body(content),
+        Err(_) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "no_cycles_yet",
+        })),
+    }
+}
+
 /// POST /api/v1/training/train-agent — ejecuta una pasada de entrenamiento
 /// real: corre el agente pedido vía el orchestrator (mismo path que
 /// /subagents/execute) con la domain/corpus como parámetros. NO fabrica
@@ -3950,6 +3977,8 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/training/train-agent", web::post().to(train_agent))
             .route("/api/v1/training/gap-analysis", web::get().to(training_gap_analysis))
             .route("/api/v1/training/generate-questions", web::post().to(training_generate_questions))
+            .route("/api/v1/training/curriculum/run", web::post().to(training_curriculum_run))
+            .route("/api/v1/training/curriculum/status", web::get().to(training_curriculum_status))
             // UX Orchestration API
             .route(
                 "/api/v1/ux-orchestration/status",

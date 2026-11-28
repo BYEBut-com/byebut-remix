@@ -38,6 +38,11 @@ begin
   end if;
 end $$;
 
+-- NOT VALID: no escanea filas existentes (blindaje extra si prod tiene
+-- statuses históricos); se sigue enforceando en INSERT/UPDATE.
+-- Opcional post-apply: ALTER TABLE public.carbon_orders
+--   VALIDATE CONSTRAINT carbon_orders_status_check;
 alter table public.carbon_orders
   add constraint carbon_orders_status_check
-  check (status in ('pending', 'completed', 'failed', 'cancelled'));
+  check (status in ('pending', 'completed', 'failed', 'cancelled'))
+  not valid;

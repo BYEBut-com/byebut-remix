@@ -76,6 +76,18 @@ fn am_min_confidence() -> f64 {
         .unwrap_or(0.70)
 }
 
+/// Cap del índice AM: los records se ordenan por confidence desc y se
+/// truncan — el primer build embebe este número de textos vía Ollama y en
+/// CPU saturada miles de embeddings son horas de Ollama ocupado. Default
+/// 5000 ≈ 10-25min de embed único (los vectores persisten en sqlite).
+fn am_max_records() -> usize {
+    std::env::var("BYEBUT_AM_MAX_RECORDS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(5000)
+}
+
 fn battery_base_url() -> String {
     std::env::var("BYEBUT_BATTERY_URL")
         .or_else(|_| std::env::var("RUST_PREDICTION_SIDECAR_URL"))
@@ -231,7 +243,16 @@ fn load_records() -> Vec<AmRecord> {
             }
         }
     }
-    best.into_values().collect()
+    let mut records: Vec<AmRecord> = best.into_values().collect();
+    // Cap por confidence: lo mejor verificado primero; el excedente queda
+    // disponible si se sube BYEBUT_AM_MAX_RECORDS.
+    records.sort_by(|a, b| {
+        b.confidence
+            .partial_cmp(&a.confidence)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    records.truncate(am_max_records());
+    records
 }
 
 // ─── Índice semántico ────────────────────────────────────────────────────

@@ -182,7 +182,7 @@
     {
       "key": "SUPABASE_SERVICE_ROLE_KEY",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend"],
+      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
       "required": ["railway-backend"],
       "consumers": ["server"],
       "notes": "Bypass de RLS — solo backend, nunca frontend."
@@ -268,7 +268,7 @@
     {
       "key": "DEVICE_JWT_SECRET",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend"],
+      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
       "consumers": ["server", "device-agent", "rust-sidecars"]
     },
     {
@@ -673,13 +673,13 @@
     {
       "key": "TWILIO_ACCOUNT_SID",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend"],
+      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
       "consumers": ["server"]
     },
     {
       "key": "TWILIO_AUTH_TOKEN",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend"],
+      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
       "consumers": ["server"]
     },
     {
@@ -691,7 +691,7 @@
     {
       "key": "TWILIO_FROM_NUMBER",
       "kind": "system",
-      "targets": ["local-root", "railway-backend"],
+      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
       "consumers": ["server"]
     },
     {
@@ -2469,6 +2469,123 @@
       "targets": ["local-root", "railway-backend"],
       "consumers": ["server"],
       "description": "off = no arrancar el scheduler de sweeps (server/services/compass/scheduler.ts). Declarada 2026-11-27."
+    },
+    {
+      "key": "BYEBUT_AM_MODE",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules", "rust-autonomous-sidecar", "rust-prediction-sidecar"],
+      "values_hint": {
+        "default": "shadow",
+        "live": "live",
+        "off": "off"
+      },
+      "description": "Adaptive Memory (Peso Cero): shadow=solo loguea hits, live=sirve respuestas verificadas sin LLM, off=desactivado. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AM_THRESHOLD",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules"],
+      "values_hint": {
+        "default": "0.90"
+      },
+      "description": "Coseno mínimo para hit de Adaptive Memory. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AM_MIN_CONFIDENCE",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules"],
+      "values_hint": {
+        "default": "0.70"
+      },
+      "description": "Confidence mínima de records elegibles para el índice AM. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AM_VECTOR_DB",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules"],
+      "description": "Path opcional del SQLite de vectores AM (default .agents/data/adaptive_memory_vectors.sqlite). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AM_DISTILL",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules"],
+      "values_hint": {
+        "default": "off"
+      },
+      "description": "on = re-ingesta respuestas LLM post-cache-miss al battery (confidence 0.5, tier adaptive_memory_distill). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_AM_DISTILL_CALLERS",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules"],
+      "values_hint": {
+        "default": "vacio=todos, none=nadie"
+      },
+      "description": "Allowlist por coma de callers habilitados para auto-destilación AM. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CURRICULUM",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "on"
+      },
+      "description": "Auto-curriculum Peso Cero: gap-analysis -> preguntas -> fast model -> battery cada intervalo. off desactiva. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CURRICULUM_INTERVAL_SECS",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "21600"
+      },
+      "description": "Intervalo del ciclo de curriculum en segundos (min 600). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CURRICULUM_FIRST_DELAY_SECS",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "300"
+      },
+      "description": "Delay inicial antes del primer ciclo de curriculum. Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CURRICULUM_MAX_Q",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "10"
+      },
+      "description": "Máximo de preguntas por ciclo de curriculum (1-50). Declarada 2026-11-28."
+    },
+    {
+      "key": "BYEBUT_CURRICULUM_DUO_TOP",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "values_hint": {
+        "default": "0"
+      },
+      "description": "Primeras N preguntas del ciclo verificadas via Duo Engine (approve+converge -> confidence 0.8 curriculum:duo-verified). 0=off. Declarada 2026-11-28."
+    },
+    {
+      "key": "MFA_CHALLENGE_SECRET",
+      "kind": "secret",
+      "targets": ["local-root", "local-landing", "railway-backend", "vercel-landing"],
+      "required": ["vercel-landing", "railway-backend"],
+      "consumers": ["server", "landing-next"],
+      "notes": "Firma del mfa_token del challenge login (TOTP/SMS). Mismo valor en Express y Next para tokens compartidos; sin él el challenge falla cerrado en Express y degrada a login normal en Next."
     }
   ]
 }
