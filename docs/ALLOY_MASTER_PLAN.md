@@ -2,7 +2,7 @@
 
 > Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
 > Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
-> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Pendientes: wiring 2a/3e, 4a/4b, 4e, Fase 5 completa.
+> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 iniciada: 5a (rules/ module) primitiva lista. Pendientes: wiring 2a/3e, 4a/4b, 4e, 5b-5d.
 
 ---
 
@@ -25,10 +25,10 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 | 9   | Fencing tokens en leases/locks                        | C+H          | **CERRADO**: `fencing.rs` + `auto_renew.rs` en shared-modules + epoch wired en ServiceGuardian lease file                  | 2     |
 | 11  | Gobierno del tiempo (schedule+deadline+lease)         | B+C+D        | schedulers sin misfire policy; timeouts sin propagación                                                                    | **1** |
 | 12  | Degradación en cascada (rate→CB→DLQ)                  | B+D          | **WIRED opt-in**: `common/resilience/` (HierLimiter+CB+DLQ/poison) como capa middleware (`BYEBUT_AGENT_RESILIENCE`)        | 3     |
-| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | **Primitiva lista**: `common/dirty_graph.rs` (DirtyGraph, Kahn+revisions salsa-lite); wiring pendiente                    | 4     |
+| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | **Primitiva lista**: `common/dirty_graph.rs` (DirtyGraph, Kahn+revisions salsa-lite); wiring pendiente                     | 4     |
 | 15  | Confianza verificable (hash-chain + keyring)          | G            | **HashChain ✅ wired** en evolution_traces + nervio events; **KeyRing ✅ wired** en crypto_envelope (rotación verify-only) | 4     |
 | 16  | Supervisión completa (árbol + restart budget + lease) | A+C+F+H      | **restart_budget + supervisor wired** + ServiceGuardian breaker/backoff + lease epoch; árbol unificado parcial             | 3     |
-| 17  | Provenance/lineage de datos                           | G+E          | **WIRED en RAG**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS; battery pendiente                    | 4     |
+| 17  | Provenance/lineage de datos                           | G+E          | **WIRED en RAG**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS; battery pendiente                  | 4     |
 | 18  | **Todo es dato interpretable** (FSM+Rule+deps+dirty)  | A+E+I+ledger | Evolution ledger emite texto; no código-como-dato                                                                          | 5     |
 | 19  | **Agente como middleware stack**                      | I+D+G+B      | **WIRED**: `subagents/middleware.rs` (timing→audit-chain→retry→core) en execute_for_agent                                  | 3     |
 | —   | Cache/TTL/LRU/single-flight                           | E            | LRU+TTL existen; single-flight NO                                                                                          | **1** |
@@ -71,8 +71,8 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 | #   | Aleación                                                | Origen    | Target                                                                                        | Depende de |
 | --- | ------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | ---------- |
-| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | `common/dirty_graph.rs` ✅ (primitiva); wiring pendiente                                       | 2a         |
-| 4b  | Salsa-lite revisions (invalidación por versión de deps) | E1.3      | misma primitiva (`revision`+`verified_deps` snapshot) ✅                                     | 4a         |
+| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | `common/dirty_graph.rs` ✅ (primitiva); wiring pendiente                                      | 2a         |
+| 4b  | Salsa-lite revisions (invalidación por versión de deps) | E1.3      | misma primitiva (`revision`+`verified_deps` snapshot) ✅                                      | 4a         |
 | 4c  | **Hash-chained audit log** (tamper-evident)             | G1.1-G1.3 | evolution ledger + agent action logs + nervio events                                          | 4a         |
 | 4d  | KeyRing rotación para envelopes                         | G2.3      | **WIRED**: `KeyRing` en `rust-sidecar-core::crypto_envelope` + API `/api/v1/crypto/keyring/*` | 4c         |
 | 4e  | Provenanced\<T\> + lineage hops                         | G3.1/G3.2 | **WIRED**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS `provenance`  | 4a         |
@@ -82,7 +82,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 | #   | Aleación                                                                          | Origen             | Target                    | Depende de |
 | --- | --------------------------------------------------------------------------------- | ------------------ | ------------------------- | ---------- |
-| 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | nuevo `rules/` module     | 4c         |
+| 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine) | 4c         |
 | 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | evolution ledger schema   | 5a, 4c, 1c |
 | 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module       | 2a, 3e     |
 | 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync | 4a         |
@@ -249,6 +249,14 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Tests**: 9/9 — propagación transitiva, diamond (rama limpia no se dirtya), verify limpia hasta próximo cambio, dep-added-post-change, dirty-dep-hasta-verify, ciclo no cuelga (topo_order lo reporta), revision monótona.
 - **Verificación**: `cargo test -p rust-shared-modules --lib -- dirty_graph` 9 passed.
 - **Pendiente (wiring)**: consumidor real — candidatos: `CanonicalDataset` (revision bump en reload → invalidar caches derivados), prediction sidecar dependency graph, o task graphs del orchestrator. El valor aparece cuando haya ≥2 niveles de derivación cacheada.
+
+### ✅ FASE 5a — Rule-as-data (I3.3/I3.4, cluster 18) — COMPLETADO (primitiva)
+
+- **Nuevo** (`rust-shared-modules/src/rules/mod.rs`): motor de reglas genérico donde reglas Y contexto son datos — `Condition` (árbol `And`/`Or`/`Not` + `Eq`/`Ne`/`Gt`/`Gte`/`Lt`/`Lte`/`Contains`/`Exists`/`Matches` sobre path dotted en `serde_json::Value`), `Policy` serializable (`Allow`/`Deny`/`Throttle{retry_after_secs}`/`Log`/`Ask`), `Rule{id,priority,when,then}`, `RuleEngine::evaluate` (first-match por prioridad desc, desempate estable por declaración, `default_policy`), `combine()` con `CombineMode::{DenyOverrides,AllowOverrides,First}`.
+- **Decisiones**: (1) sin regex crate — `Matches` es glob `*`/`?` DP propio; (2) números comparan como f64 en Eq y ordenados (`1 == 1.0`); (3) field ausente → predicados false salvo bajo `Not`; (4) keys con `.` no direccionables por path (documentado); (5) NO reemplaza al rule engine de dominio (`rust-sidecar::intelligence_engine`, campos tipados wellness/DPI) — lo complementa para policies de agentes/billing/evolución.
+- **Tests**: 9/9 — path anidado, prioridad>orden, default, comparaciones numéricas+bool, Contains array/glob, Not+missing, combine DenyOverrides/AllowOverrides/First, roundtrip serde (el formato ES el contrato para 5b), edge cases de glob.
+- **Verificación**: `cargo test -p rust-shared-modules rules::` 9 passed.
+- **Pendiente (wiring/5b)**: evolution ledger emite proposals como `Rule`/`Transition`/`DepEdge` serializados — el schema de proposal es el siguiente paso; consumidores naturales: gates de billing, policies de subagentes, validación de propuestas evolutivas.
 
 ---
 

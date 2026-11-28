@@ -37,6 +37,7 @@ pub mod omni_test;
 pub mod power;
 pub mod prediction;
 pub mod prometheus;
+pub mod rules;
 pub mod spark;
 pub mod tech_debt_register;
 pub mod tech_debt_register_scanner;
