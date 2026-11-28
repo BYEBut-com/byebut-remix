@@ -38,77 +38,77 @@ Leyenda: **NUEVA** = no existe equivalente · **YA EXISTE** = equivalente funcio
 
 ### A1 — FSMs (5 variantes)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A1.1 | HashMap + guards + actions | NUEVA | Estados de agentes, evolution ledger |
-| A1.2 | match exhaustivo | NUEVA | FSMs chicos con coverage compile-time |
+| ID   | Variante                                       | Veredicto                          | Fit ByeBut                                                                                                             |
+| ---- | ---------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| A1.1 | HashMap + guards + actions                     | NUEVA                              | Estados de agentes, evolution ledger                                                                                   |
+| A1.2 | match exhaustivo                               | NUEVA                              | FSMs chicos con coverage compile-time                                                                                  |
 | A1.3 | **`Vec<Transition>` intérprete (data-driven)** | **NUEVA — la mejor de la familia** | Transiciones serializables → proposals del evolution ledger podrían SER tablas de transiciones; gates humanos intactos |
-| A1.4 | Matriz densa O(1) | DEMO | Solo si hay FSMs calientes y chicos; estático |
-| A1.5 | on_enter/on_exit | COMPONE | Lifecycle hooks de agentes (init/cleanup) — hoy implícitos en spawn |
+| A1.4 | Matriz densa O(1)                              | DEMO                               | Solo si hay FSMs calientes y chicos; estático                                                                          |
+| A1.5 | on_enter/on_exit                               | COMPONE                            | Lifecycle hooks de agentes (init/cleanup) — hoy implícitos en spawn                                                    |
 
 **Nota**: A1.3 es la aleación pura del grupo — convierte la máquina de estados en **dato**, no en código. Es la pieza que conecta con el evolution ledger: una proposal podría ser "agregar transición X→Y en agente Z" como JSON validado, no como código generado.
 
 ### A2 — Actores + supervisión (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A2.1 | Actor contador mpsc | YA EXISTE (conceptual) | SubagentOrchestrator ya es actor-system informal |
-| A2.2 | Supervisor con backoff | DEMO — **no reinicia nada, solo cuenta** | La idea es buena; la implementación es decorativa |
-| A2.3 | SupervisionTree max_restarts | NUEVA | Formaliza lo que ServiceGuardian hace ad-hoc |
-| A2.4 | One-for-one vs one-for-all | NUEVA | Estrategia de blast radius entre agentes acoplados |
+| ID   | Variante                     | Veredicto                                | Fit ByeBut                                         |
+| ---- | ---------------------------- | ---------------------------------------- | -------------------------------------------------- |
+| A2.1 | Actor contador mpsc          | YA EXISTE (conceptual)                   | SubagentOrchestrator ya es actor-system informal   |
+| A2.2 | Supervisor con backoff       | DEMO — **no reinicia nada, solo cuenta** | La idea es buena; la implementación es decorativa  |
+| A2.3 | SupervisionTree max_restarts | NUEVA                                    | Formaliza lo que ServiceGuardian hace ad-hoc       |
+| A2.4 | One-for-one vs one-for-all   | NUEVA                                    | Estrategia de blast radius entre agentes acoplados |
 
 ### A3 — Event sourcing (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A3.1 | EventStore + replay | YA EXISTE | `modules/event_sourcing.rs` cubre replay; versión genérica sería reusable |
-| A3.2 | **Proyección con cursor incremental** | NUEVA | El store actual solo tiene replay completo — catch_up() por last_seen no existe |
-| A3.3 | **Snapshotting cada N** | NUEVA | Crítico para battery exports (146MB) y canonical RAG (22K records) |
+| ID   | Variante                              | Veredicto | Fit ByeBut                                                                      |
+| ---- | ------------------------------------- | --------- | ------------------------------------------------------------------------------- |
+| A3.1 | EventStore + replay                   | YA EXISTE | `modules/event_sourcing.rs` cubre replay; versión genérica sería reusable       |
+| A3.2 | **Proyección con cursor incremental** | NUEVA     | El store actual solo tiene replay completo — catch_up() por last_seen no existe |
+| A3.3 | **Snapshotting cada N**               | NUEVA     | Crítico para battery exports (146MB) y canonical RAG (22K records)              |
 
 ### A4 — Reactivo (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A4.1 | Signal push con subscribers | NUEVA | `event_hub`/`capacity_snapshot` podría empujar en vez de poll |
-| A4.2 | Stream ops sobre canales | COMPONE | Battery ya hace mpsc+batches manual; combinators formalizarían |
-| A4.3 | Lazy dirty-checking | NUEVA | Métricas derivadas, caches inteligentes |
+| ID   | Variante                             | Veredicto           | Fit ByeBut                                                       |
+| ---- | ------------------------------------ | ------------------- | ---------------------------------------------------------------- |
+| A4.1 | Signal push con subscribers          | NUEVA               | `event_hub`/`capacity_snapshot` podría empujar en vez de poll    |
+| A4.2 | Stream ops sobre canales             | COMPONE             | Battery ya hace mpsc+batches manual; combinators formalizarían   |
+| A4.3 | Lazy dirty-checking                  | NUEVA               | Métricas derivadas, caches inteligentes                          |
 | A4.4 | **BatchedSignal (commit semantics)** | NUEVA — interesante | Coalescing de updates — útil para dashboards, capacity snapshots |
 
 ### A5 — Undo/Redo (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A5.1 | Command trait + target | NUEVA | Rollback de acciones de agentes |
-| A5.2 | History con cursor | NUEVA | Time-travel debugging del swarm |
-| A5.3 | Coalescing de comandos | NUEVA | Edición, logs densos |
+| ID   | Variante                             | Veredicto              | Fit ByeBut                                                |
+| ---- | ------------------------------------ | ---------------------- | --------------------------------------------------------- |
+| A5.1 | Command trait + target               | NUEVA                  | Rollback de acciones de agentes                           |
+| A5.2 | History con cursor                   | NUEVA                  | Time-travel debugging del swarm                           |
+| A5.3 | Coalescing de comandos               | NUEVA                  | Edición, logs densos                                      |
 | A5.4 | **Macro reversible (orden inverso)** | NUEVA — conecta con K1 | Mini-transacción: base para saga de acciones multi-agente |
 
 ### A6 — CRDTs (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A6.1 | G-Counter | NUEVA | Métricas del swarm convergentes entre réplicas |
-| A6.2 | PN-Counter | NUEVA | Contadores con decrementos (failures, debt) |
-| A6.3 | OR-Set add-wins | NUEVA | Sets compartidos multi-sidecar |
-| A6.4 | LWW-Register | NUEVA | Config distribuida simple |
+| ID   | Variante        | Veredicto | Fit ByeBut                                     |
+| ---- | --------------- | --------- | ---------------------------------------------- |
+| A6.1 | G-Counter       | NUEVA     | Métricas del swarm convergentes entre réplicas |
+| A6.2 | PN-Counter      | NUEVA     | Contadores con decrementos (failures, debt)    |
+| A6.3 | OR-Set add-wins | NUEVA     | Sets compartidos multi-sidecar                 |
+| A6.4 | LWW-Register    | NUEVA     | Config distribuida simple                      |
 
 **Nota**: el dedup union-find del compactador de battery es espiritualmente un merge-based convergence — los CRDTs formalizarían esa intuición.
 
 ### A7 — ECS (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A7.1 | **Arena con handles generacionales** | **NUEVA — aleación fuerte** | Entity tracking del swarm, perf records, cualquier referencia que pueda quedar stale |
-| A7.2 | World con storages paralelos | DEMO | Overkill para game-dev (juegos usan estado propio) |
-| A7.3 | Query por composición | DEMO — **bug: ignora generation en el check** | El Entity lleva generation pero `get()` no la compara |
+| ID   | Variante                             | Veredicto                                     | Fit ByeBut                                                                           |
+| ---- | ------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A7.1 | **Arena con handles generacionales** | **NUEVA — aleación fuerte**                   | Entity tracking del swarm, perf records, cualquier referencia que pueda quedar stale |
+| A7.2 | World con storages paralelos         | DEMO                                          | Overkill para game-dev (juegos usan estado propio)                                   |
+| A7.3 | Query por composición                | DEMO — **bug: ignora generation en el check** | El Entity lleva generation pero `get()` no la compara                                |
 
 ### A8 — Type-state (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| A8.1 | Connection`<Disconnected/Connected>` | NUEVA | `rustBridge` a sidecars, lifecycle de conexiones |
-| A8.2 | Request builder con campos requeridos | NUEVA | Builders de requests a los 9 sidecars |
-| A8.3 | File`<Closed/Open>` | NUEVA | Recursos con ciclo de vida estricto |
+| ID   | Variante                              | Veredicto | Fit ByeBut                                       |
+| ---- | ------------------------------------- | --------- | ------------------------------------------------ |
+| A8.1 | Connection`<Disconnected/Connected>`  | NUEVA     | `rustBridge` a sidecars, lifecycle de conexiones |
+| A8.2 | Request builder con campos requeridos | NUEVA     | Builders de requests a los 9 sidecars            |
+| A8.3 | File`<Closed/Open>`                   | NUEVA     | Recursos con ciclo de vida estricto              |
 
 ---
 
@@ -159,12 +159,12 @@ Honestidad sobre la materia prima:
 
 ## 5. Recomendación de corto plazo
 
-| Prioridad | Aleación | Por qué |
-| --- | --- | --- |
-| 1 | A1.3 FSM data-driven | Llena hueco real (no hay FSMs), habilita Cluster 1 |
-| 2 | A7.1 Handles generacionales | Reusable en todo el swarm, aleación pura |
-| 3 | A3.2+A3.3 Cursor+snapshot | Mejora directa de battery/RAG existentes |
-| 4 | A5.4 Macro + K1 saga | Transaccionalidad para acciones de agentes |
-| 5 | A4.4 BatchedSignal | Coalescing para dashboards/capacity |
+| Prioridad | Aleación                    | Por qué                                            |
+| --------- | --------------------------- | -------------------------------------------------- |
+| 1         | A1.3 FSM data-driven        | Llena hueco real (no hay FSMs), habilita Cluster 1 |
+| 2         | A7.1 Handles generacionales | Reusable en todo el swarm, aleación pura           |
+| 3         | A3.2+A3.3 Cursor+snapshot   | Mejora directa de battery/RAG existentes           |
+| 4         | A5.4 Macro + K1 saga        | Transaccionalidad para acciones de agentes         |
+| 5         | A4.4 BatchedSignal          | Coalescing para dashboards/capacity                |
 
 **Siguiente paso sugerido**: FAMILIA B (concurrencia) — es donde más probablemente haya duplicación con `concurrency_patterns.rs` y donde los snippets pueden compilar contra el código real del orchestrator.

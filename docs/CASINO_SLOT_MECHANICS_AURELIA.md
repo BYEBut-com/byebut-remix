@@ -13,12 +13,12 @@ simulación, "provably fair" cosmético (hash client-side sin server seed).
 
 ### Arquitectura (patrón a copiar)
 
-| Capa | Archivo | Rol |
-|---|---|---|
-| Engine puro | `src/engine/` | `types.ts` contratos, `machines.ts` las 4 máquinas **como datos** (`MachineConfig`), `rng.ts` Mulberry32 + hash, `evaluator.ts` despacho por `mechanic`, `casinoStore.ts` store observer, `slotEngine.test.ts` tests con `forcedGrid` |
-| Render | `src/three/` | Todo procedural: lounge (650 ln), gabinete (1.220 ln), mascotas por primitivas (520 ln), texturas canvas (1.038 ln) |
-| Orquestación | `src/casino/CasinoApp.ts` | `xb.Script`: un store → 3 renderers (HUD DOM, UICard XR world-space, gabinete 3D) |
-| Audio | `src/audio/CasinoAudio.ts` | SFX 100% WebAudio sintetizado, cero samples |
+| Capa         | Archivo                    | Rol                                                                                                                                                                                                                                   |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine puro  | `src/engine/`              | `types.ts` contratos, `machines.ts` las 4 máquinas **como datos** (`MachineConfig`), `rng.ts` Mulberry32 + hash, `evaluator.ts` despacho por `mechanic`, `casinoStore.ts` store observer, `slotEngine.test.ts` tests con `forcedGrid` |
+| Render       | `src/three/`               | Todo procedural: lounge (650 ln), gabinete (1.220 ln), mascotas por primitivas (520 ln), texturas canvas (1.038 ln)                                                                                                                   |
+| Orquestación | `src/casino/CasinoApp.ts`  | `xb.Script`: un store → 3 renderers (HUD DOM, UICard XR world-space, gabinete 3D)                                                                                                                                                     |
+| Audio        | `src/audio/CasinoAudio.ts` | SFX 100% WebAudio sintetizado, cero samples                                                                                                                                                                                           |
 
 ### Las 4 mecánicas (enum `EngineMechanic`)
 
@@ -28,6 +28,7 @@ simulación, "provably fair" cosmético (hash client-side sin server seed).
 4. `classic-3x3-hold-wheel` — hold de máx. 2 rodillos (estado cross-spin) + rueda 3D de bonus.
 
 Detalles de diseño notables:
+
 - `forcedGrid` en `evaluateSpin` → tests deterministas sin depender del RNG.
 - `computeFairHash(clientSeed, nonce, machineId)` por spin, visible en historial.
 - Personajes dominio público (Drácula, Cleopatra) + 2 IPs originales — `metadata.json` lo declara: "sin derechos de imagen".
@@ -55,15 +56,15 @@ El engine propio **ya supera a Aurelia en fundamentos**:
 
 ### Brecha vs Aurelia (lo portado en esta iteración)
 
-| Mecánica Aurelia | Estado ByeBut | Acción |
-|---|---|---|
-| paylines | ✅ nativo | — |
-| ways-243-cascade | ❌ | **Portado**: `mechanic = "ways"` |
-| cluster-4x4-cascade (+ multiplicadores en celdas) | ❌ | **Portado**: `mechanic = "cluster"` |
-| hold-wheel (estado cross-spin) | ❌ | Pendiente — requiere estado; documentado abajo |
-| bonus wheel 3D | ❌ | Pendiente — es feature de render + engine, no solo math |
-| gamble red/black | ❌ | Posible como mini-juego aparte (ya hay `dice`/`mines`) |
-| fair hash client-side | ✅ superado | blake3 commit-reveal real |
+| Mecánica Aurelia                                  | Estado ByeBut | Acción                                                  |
+| ------------------------------------------------- | ------------- | ------------------------------------------------------- |
+| paylines                                          | ✅ nativo     | —                                                       |
+| ways-243-cascade                                  | ❌            | **Portado**: `mechanic = "ways"`                        |
+| cluster-4x4-cascade (+ multiplicadores en celdas) | ❌            | **Portado**: `mechanic = "cluster"`                     |
+| hold-wheel (estado cross-spin)                    | ❌            | Pendiente — requiere estado; documentado abajo          |
+| bonus wheel 3D                                    | ❌            | Pendiente — es feature de render + engine, no solo math |
+| gamble red/black                                  | ❌            | Posible como mini-juego aparte (ya hay `dice`/`mines`)  |
+| fair hash client-side                             | ✅ superado   | blake3 commit-reveal real                               |
 
 ## Implementación (engine Rust)
 
@@ -108,12 +109,12 @@ dividiendo el monto final — payouts fraccionarios sin floats.
 
 ### RTP medido (simulación 50k spins, seed fija — `rtp_simulation_v3_mechanics`)
 
-| Factory | Mechanic | RTP simulado |
-|---|---|---|
-| `default_olympus` | paylines | ~1.00 (test v1, 50k) |
-| `default_classic` | paylines | ~1.00 (test v1, 50k) |
-| `default_ways` | ways 5×3 + cascada `[1,2,3,5,5]` | **0.944** |
-| `default_cluster` | cluster 6×4 + meteoritos | **0.981** |
+| Factory           | Mechanic                         | RTP simulado         |
+| ----------------- | -------------------------------- | -------------------- |
+| `default_olympus` | paylines                         | ~1.00 (test v1, 50k) |
+| `default_classic` | paylines                         | ~1.00 (test v1, 50k) |
+| `default_ways`    | ways 5×3 + cascada `[1,2,3,5,5]` | **0.944**            |
+| `default_cluster` | cluster 6×4 + meteoritos         | **0.981**            |
 
 Ojo: olympus/classic simulan ~1.00 (generosos, plays-money). Los factories
 v3 quedaron calibrados a ~0.95-0.98 — primero que el engine tiene RTP

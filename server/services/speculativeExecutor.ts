@@ -329,8 +329,7 @@ export async function executeSpeculative(req: SpeculativeRequest): Promise<Specu
       total_wall_ms: totalWall,
       sum_branch_wall_ms: sumWall,
       // Si las ramas corrieron en paralelo de verdad, sum >> total.
-      measured_speedup:
-        totalWall > 0 ? Math.round((sumWall / totalWall) * 100) / 100 : 0,
+      measured_speedup: totalWall > 0 ? Math.round((sumWall / totalWall) * 100) / 100 : 0,
       successful_branches: successful,
       failed_branches: settled.length - successful,
     },

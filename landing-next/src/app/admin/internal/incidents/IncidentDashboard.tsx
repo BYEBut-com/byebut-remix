@@ -205,7 +205,9 @@ export default function IncidentDashboard() {
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
           <div className="text-slate-400 text-sm font-medium mb-1">Servicios activos</div>
           <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-emerald-400">{summary?.services_up ?? '—'}</span>
+            <span className="text-3xl font-bold text-emerald-400">
+              {summary?.services_up ?? '—'}
+            </span>
             <span className="text-xs text-slate-400">de {summary?.services_total ?? '—'}</span>
           </div>
         </div>
@@ -225,7 +227,9 @@ export default function IncidentDashboard() {
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
           <div className="text-slate-400 text-sm font-medium mb-1">Incidentes abiertos</div>
           <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-slate-100">{summary?.incidents_open ?? '—'}</span>
+            <span className="text-3xl font-bold text-slate-100">
+              {summary?.incidents_open ?? '—'}
+            </span>
             <span className="text-xs text-slate-400">
               {summary?.events_scanned ?? 0} eventos escaneados
             </span>
@@ -252,7 +256,10 @@ export default function IncidentDashboard() {
             const isExpanded = expandedIncident === inc.id;
             const subject = inc.id.replace(/^(svc|evt|rec):/, '');
             return (
-              <div key={inc.id} className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+              <div
+                key={inc.id}
+                className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden"
+              >
                 {/* Incident Summary Header */}
                 <div
                   onClick={() => setExpandedIncident(isExpanded ? null : inc.id)}
@@ -268,7 +275,9 @@ export default function IncidentDashboard() {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded border ${severityBadge(inc.severity)}`}>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-0.5 rounded border ${severityBadge(inc.severity)}`}
+                      >
                         {inc.severity}
                       </span>
                       <span className="text-xs font-mono text-slate-400">{inc.id}</span>
@@ -290,7 +299,11 @@ export default function IncidentDashboard() {
                       <span>{inc.owner}</span>
                       <span className="text-xs">· {fmtTime(inc.startedAt)}</span>
                     </div>
-                    {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                    {isExpanded ? (
+                      <ChevronUp className="w-5 h-5" />
+                    ) : (
+                      <ChevronDown className="w-5 h-5" />
+                    )}
                   </div>
                 </div>
 
@@ -366,9 +379,13 @@ export default function IncidentDashboard() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-100 truncate">{s.service}</span>
+                      <span className="text-sm font-semibold text-slate-100 truncate">
+                        {s.service}
+                      </span>
                       <span className="text-xs font-mono text-slate-500">:{s.port}</span>
-                      <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${badge.cls}`}>
+                      <span
+                        className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${badge.cls}`}
+                      >
                         {badge.label}
                       </span>
                     </div>

@@ -13,16 +13,16 @@
 
 Los operadores/licenciadores exigen antes de firmar:
 
-| Capacidad | Quién la tiene | Nosotros |
-| --- | --- | --- |
-| Provably-fair verificable | Solo los crypto-native (Stake, Rollbit) — y ninguno lo exporta limpio | ✅ Ya lo tenemos, es el diferencial #1 |
-| RTP/volatilidad declarados **y auditables** | Todos declaran; nadie publica simulación reproducible | 🟡 Declaramos `rtp_target`, simulamos en tests — falta cert auto-generado |
-| Multi-mecánica en un engine | Pragmatic/PG: sí (cada juego es un build aparte) | ✅ Ways/cluster/paylines en UN engine config-driven |
-| Bonus features ricas | Hold&Win, pick, wheel, gamble, feature-buy, ante-bet | ❌ Solo free spins + jackpot + cascada |
-| Jackpots de red | Progresivos compartidos entre operadores | ❌ Solo pozo local por paquete |
-| Torneos/ligas | Todos los grandes | ❌ No existe la capa |
-| Math certification por jurisdicción | Reguladores piden RTP bands (96% EU, 92-95% LatAm…) | ✅ Config-driven lo permite — falta exponerlo |
-| Mobile/WebGL liviano | HTML5 std | ✅ Ya somos livianos; falta formalizar "engine weight" |
+| Capacidad                                   | Quién la tiene                                                        | Nosotros                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Provably-fair verificable                   | Solo los crypto-native (Stake, Rollbit) — y ninguno lo exporta limpio | ✅ Ya lo tenemos, es el diferencial #1                                    |
+| RTP/volatilidad declarados **y auditables** | Todos declaran; nadie publica simulación reproducible                 | 🟡 Declaramos `rtp_target`, simulamos en tests — falta cert auto-generado |
+| Multi-mecánica en un engine                 | Pragmatic/PG: sí (cada juego es un build aparte)                      | ✅ Ways/cluster/paylines en UN engine config-driven                       |
+| Bonus features ricas                        | Hold&Win, pick, wheel, gamble, feature-buy, ante-bet                  | ❌ Solo free spins + jackpot + cascada                                    |
+| Jackpots de red                             | Progresivos compartidos entre operadores                              | ❌ Solo pozo local por paquete                                            |
+| Torneos/ligas                               | Todos los grandes                                                     | ❌ No existe la capa                                                      |
+| Math certification por jurisdicción         | Reguladores piden RTP bands (96% EU, 92-95% LatAm…)                   | ✅ Config-driven lo permite — falta exponerlo                             |
+| Mobile/WebGL liviano                        | HTML5 std                                                             | ✅ Ya somos livianos; falta formalizar "engine weight"                    |
 
 ## 2. Catálogo de mecánicas enterprise (qué falta y cómo entra)
 
@@ -37,70 +37,70 @@ orden de consumo fijo y documentado → verify reproduce todo**.
    contador, premio final por suma de valores. Encaja perfecto: es una
    `FeatureTrigger` sobre el grid + estado `sticky_cells` + contador de
    respins. RNG-order: se sortea entrada, luego valores, luego reset/spin-out.
-   *Implementación estimada: ~200 líneas en `games/slots.rs` o módulo
-   `features/hold_win.rs`.*
+   _Implementación estimada: ~200 líneas en `games/slots.rs` o módulo
+   `features/hold_win.rs`._
 
 2. **Feature Buy / Bonus Buy** (el jugador paga X× bet para comprar el
    bonus directo). Es la mecánica que más revenue genera en slots modernos.
    Trivial en nuestro modelo: `spin_with_feature(config, rng, bet, feature)`
    — el API cobra `bet × feature_cost` y fuerza el trigger (grid sorteado
-   con condición o flag `force_feature`). *~80 líneas + flag en API.*
+   con condición o flag `force_feature`). _~80 líneas + flag en API._
 
 3. **Ante Bet** (apostar 25-50% extra por más scatters/features). Mismo
    mecanismo: modificador de probabilidades declarado en config.
-   *~60 líneas.*
+   _~60 líneas._
 
 4. **Mult multiplicadores persistentes en cascada** — ya tenemos
    `mult_step`/`mult_table`; extender a "multiplicador que persiste y
    crece entre cascadas dentro del spin" (estilo Sweet Bonanza/Gates).
-   *~40 líneas.*
+   _~40 líneas._
 
 5. **Pick bonus** (elegir cofres/pelotas → premio oculto). El engine sortea
    un `Vec<Premio>` barajado determinista; el cliente elige índices y el
    engine revela. La elección del jugador es input, el resultado ya está
-   comprometido por RNG → **verificable igual**. *~120 líneas.*
+   comprometido por RNG → **verificable igual**. _~120 líneas._
 
 ### Tier A — segundo release
 
 1. **Gamble / Double-or-nothing** (ya existe en Aurelia solo en Drácula):
    red/black, mayor/menor, escaleras. Reusar `mines`/`dice` como sub-juego.
-   *Bajo costo, alto engagement.*
+   _Bajo costo, alto engagement._
 
 2. **Hold columns** (Aurelia classic): hold de rodillos entre spins —
    requiere `held_cols` como input del spin (estado cross-spin del
-   cliente). *Cambio de firma de `spin()`, ~100 líneas + API.*
+   cliente). _Cambio de firma de `spin()`, ~100 líneas + API._
 
 3. **Bonus wheel** (rueda de multiplicadores): tabla de segmentos +
    resultado en `SpinResult` — mecánica `classic` completa de Aurelia.
-   *~100 líneas.*
+   _~100 líneas._
 
 4. **Jackpots de red**: pozo compartido entre paquetes/operadores.
    El engine ya soporta `pot_before` externo — falta el servicio que
-   consolida pozos por `jackpot_group` y liquida. *Backend, no engine.*
+   consolida pozos por `jackpot_group` y liquida. _Backend, no engine._
 
 5. **Wild features**: expanding wilds (wild que ocupa rodillo entero),
-    walking/sticky wilds con contador, wild con multiplicador propio.
-    *Cada uno ~30-60 líneas como `WildBehavior` en config.*
+   walking/sticky wilds con contador, wild con multiplicador propio.
+   _Cada uno ~30-60 líneas como `WildBehavior` en config._
 
 ### Tier B — lo que nadie más tiene
 
 1. **Mecánica híbrida composable** (NUESTRO diferencial): hoy
-    `mechanic` es un enum excluyente. v4 lo convierte en **pipeline**:
-    `ways → cluster-conversión → cascade → hold&win` en un mismo spin.
-    Ejemplo real: "cluster que al explotar deja símbolos especiales que
-    disparan Hold&Win". Ningún competidor exporta composición — cada juego
-    suyo es un binario cerrado. Nosotros: una config JSON.
+   `mechanic` es un enum excluyente. v4 lo convierte en **pipeline**:
+   `ways → cluster-conversión → cascade → hold&win` en un mismo spin.
+   Ejemplo real: "cluster que al explotar deja símbolos especiales que
+   disparan Hold&Win". Ningún competidor exporta composición — cada juego
+   suyo es un binario cerrado. Nosotros: una config JSON.
 
 2. **Volatility dial certificado**: el mismo manifest declara bandas de
-    volatilidad (low/med/high) y el engine las certifica por simulación.
-    Un operador pide "este juego en versión 96% RTP / volatilidad media
-    para mercado LatAm" → regeneramos la paytable objetivo y emitimos el
-    cert. *Requiere el math-report del punto 3.*
+   volatilidad (low/med/high) y el engine las certifica por simulación.
+   Un operador pide "este juego en versión 96% RTP / volatilidad media
+   para mercado LatAm" → regeneramos la paytable objetivo y emitimos el
+   cert. _Requiere el math-report del punto 3._
 
 3. **Skill-layer declarativo**: mecánicas con decisiones del jugador
-    (hold cols, pick, gamble) que el engine evalúa como input — engagement
-    tipo "casi skill-based" sin violar jurisdicciones de juego puro porque
-    la decisión no cambia el RTP (el resultado ya está sorteado).
+   (hold cols, pick, gamble) que el engine evalúa como input — engagement
+   tipo "casi skill-based" sin violar jurisdicciones de juego puro porque
+   la decisión no cambia el RTP (el resultado ya está sorteado).
 
 ## 3. Arquitectura v4 propuesta — "engine as composable math"
 
@@ -182,14 +182,14 @@ publicar el source del RNG.
 
 ## 5. Roadmap propuesto
 
-| Fase | Entregable | Esfuerzo |
-| --- | --- | --- |
+| Fase     | Entregable                                             | Esfuerzo             |
+| -------- | ------------------------------------------------------ | -------------------- |
 | **v4.1** | Hold & Win + Feature Buy + Ante Bet + Mult persistente | ~1-2 sesiones engine |
-| **v4.2** | Math Cert endpoint + volatility bands | ~medio día |
-| **v4.3** | Pick bonus + gamble + hold columns + bonus wheel | ~1 sesión |
-| **v4.4** | Hybrid pipeline (composición de evaluators) | refactor medio |
-| **v4.5** | Jackpot de red + torneos/ligas (capa de servicio) | backend |
-| **v5** | Skill-layer + carbon-aware mode + on-chain commits | investigación |
+| **v4.2** | Math Cert endpoint + volatility bands                  | ~medio día           |
+| **v4.3** | Pick bonus + gamble + hold columns + bonus wheel       | ~1 sesión            |
+| **v4.4** | Hybrid pipeline (composición de evaluators)            | refactor medio       |
+| **v4.5** | Jackpot de red + torneos/ligas (capa de servicio)      | backend              |
+| **v5**   | Skill-layer + carbon-aware mode + on-chain commits     | investigación        |
 
 ## 6. Estado de implementación (2026-11-28)
 
@@ -220,8 +220,8 @@ publicar el source del RNG.
   — seed **pública derivada**, no usa server_seed ni nonces → reproducible
   por cualquiera SIN reveal y sin contaminar el fairness de rondas reales.
 - Reporte: `{rtp, volatility (σ del múltiplo/spin), hit_freq,
-  max_win_multiple, total_wagered/returned, config_hash, cert_seed,
-  jackpot_excluded, cert_hash}` — `cert_hash` = blake3 del reporte
+max_win_multiple, total_wagered/returned, config_hash, cert_seed,
+jackpot_excluded, cert_hash}` — `cert_hash` = blake3 del reporte
   canónico.
 - Endpoint: `GET /api/v1/game-dev/casino/games/{id}/cert?spins=N&bet=B`
   (default 50k spins, clamp 1k–200k; v1 solo slots).

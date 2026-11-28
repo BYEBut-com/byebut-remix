@@ -5,8 +5,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs",
-          "timeout": 5
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs",
+          "timeout": 8
         }
       ]
     }
@@ -17,8 +17,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs",
-          "timeout": 5
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs",
+          "timeout": 8
         }
       ]
     }
@@ -29,8 +29,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
-          "timeout": 10
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
+          "timeout": 15
         },
         {
           "type": "command",
@@ -58,8 +58,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
-          "timeout": 10
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs && node ./scripts/agent-observer/distill.mjs --bg && node ./scripts/agent-observer/verify.mjs --bg && node ./scripts/agent-observer/spec_harvest.mjs --bg && node ./scripts/agent-observer/retention.mjs && node ./scripts/agent-observer/rag_correlation.mjs --bg",
+          "timeout": 15
         }
       ]
     }
@@ -70,8 +70,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "node ./scripts/agent-observer/capture.mjs",
-          "timeout": 5
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs",
+          "timeout": 8
         }
       ]
     }

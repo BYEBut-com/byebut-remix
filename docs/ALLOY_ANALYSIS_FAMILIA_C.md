@@ -11,12 +11,12 @@
 
 A diferencia de A (casi todo nuevo) y B (mitad tokio), Familia C toca terreno donde ByeBut **ya tiene implementaciones de producción**, y en algunos casos **mejores que los snippets**:
 
-| Pieza existente | Dónde | Nivel |
-| --- | --- | --- |
-| Lease cross-process con `create_new` + TTL + ruptura de huérfanos | `service_guardian_agent.rs` (`acquire_lease`, líneas 145-205) | **Mejor que C1.2/C3.x** — es cross-process, no solo in-memory |
-| Task health con heartbeat + stale detection + timeout | `rust-sidecar/src/modules/task_health_monitor.rs` | Equivalente a C3.2, más completo (registro, monitor, timeouts) |
-| Heartbeat client + agent mesh + auto-healing + deadlock resolver | `rust-shared-modules/src/nexus/` | C3.2 a nivel distributed |
-| File locks / stale locks cleanup | `service_guardian_agent.rs` (`clear_stale_locks`), `repair_policy.rs` | C1.2 cubierto y superado |
+| Pieza existente                                                   | Dónde                                                                 | Nivel                                                          |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Lease cross-process con `create_new` + TTL + ruptura de huérfanos | `service_guardian_agent.rs` (`acquire_lease`, líneas 145-205)         | **Mejor que C1.2/C3.x** — es cross-process, no solo in-memory  |
+| Task health con heartbeat + stale detection + timeout             | `rust-sidecar/src/modules/task_health_monitor.rs`                     | Equivalente a C3.2, más completo (registro, monitor, timeouts) |
+| Heartbeat client + agent mesh + auto-healing + deadlock resolver  | `rust-shared-modules/src/nexus/`                                      | C3.2 a nivel distributed                                       |
+| File locks / stale locks cleanup                                  | `service_guardian_agent.rs` (`clear_stale_locks`), `repair_policy.rs` | C1.2 cubierto y superado                                       |
 
 ### 1.2 El gap real: RAII guards y generational handles
 
@@ -32,37 +32,37 @@ Lo que NO existe como primitiva formal:
 
 ### C1 — RAII guards (5)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| C1.1 | InFlightGuard (gauge ±1) | NUEVA como primitiva | `event_hub`/`agent_perf` cuentan ejecuciones manualmente; el guard eliminaría fugas de decremento en paths de error/panic |
-| C1.2 | FileLock `create_new` | YA EXISTE — **superado** | `acquire_lease()` en ServiceGuardian hace esto + TTL + orphan breaking. El snippet es la versión ingenua (sin stale detection) |
-| C1.3 | TempDir RAII | NUEVA-lite | `temp_dir()` se usa ad-hoc; el guard formaliza limpieza determinista (útil para exports, media temp files) |
-| C1.4 | TimingGuard | **NUEVA — alto valor** | `Instant::now()`/`elapsed()` está disperso en TODO el codebase (agent_perf, p50/p95/p99, health checks). Un guard convierte medición manual en imposible-de-olvidar |
-| C1.5 | ScopeGuard + `defer!` | NUEVA | No hay equivalente a `defer` en std; útil para cleanup en funciones largas (spawn, locks, transacciones) |
+| ID   | Variante                 | Veredicto                | Fit ByeBut                                                                                                                                                          |
+| ---- | ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1.1 | InFlightGuard (gauge ±1) | NUEVA como primitiva     | `event_hub`/`agent_perf` cuentan ejecuciones manualmente; el guard eliminaría fugas de decremento en paths de error/panic                                           |
+| C1.2 | FileLock `create_new`    | YA EXISTE — **superado** | `acquire_lease()` en ServiceGuardian hace esto + TTL + orphan breaking. El snippet es la versión ingenua (sin stale detection)                                      |
+| C1.3 | TempDir RAII             | NUEVA-lite               | `temp_dir()` se usa ad-hoc; el guard formaliza limpieza determinista (útil para exports, media temp files)                                                          |
+| C1.4 | TimingGuard              | **NUEVA — alto valor**   | `Instant::now()`/`elapsed()` está disperso en TODO el codebase (agent_perf, p50/p95/p99, health checks). Un guard convierte medición manual en imposible-de-olvidar |
+| C1.5 | ScopeGuard + `defer!`    | NUEVA                    | No hay equivalente a `defer` en std; útil para cleanup en funciones largas (spawn, locks, transacciones)                                                            |
 
 ### C2 — Pools (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| C2.1 | ObjectPool single-thread | NUEVA | Pools genéricos no existen; usos actuales son ad-hoc (scrapping_engine, database_service) |
-| C2.2 | TimedPool con idle eviction | NUEVA | Conexiones LLM/Ollama, HTTP clients — reusar con TTL evita sockets muertos |
+| ID   | Variante                                   | Veredicto            | Fit ByeBut                                                                                                                                            |
+| ---- | ------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C2.1 | ObjectPool single-thread                   | NUEVA                | Pools genéricos no existen; usos actuales son ad-hoc (scrapping_engine, database_service)                                                             |
+| C2.2 | TimedPool con idle eviction                | NUEVA                | Conexiones LLM/Ollama, HTTP clients — reusar con TTL evita sockets muertos                                                                            |
 | C2.3 | **SharedPool cross-thread + backpressure** | **NUEVA — aleación** | Pool con max_size que BLOQUEA al saturar = bulkhead natural para workers de media generation / LLM calls. Conecta con B5.2 (Semaphore) pero con reuse |
 
 ### C3 — Leases/heartbeat/fencing (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| C3.1 | Lease\<T\> in-memory con TTL | COMPONE | El concepto existe cross-process (ServiceGuardian); la versión in-memory typed es más liviana para recursos internos |
-| C3.2 | Heartbeat con beat()/is_alive() | YA EXISTE | `task_health_monitor.rs` + `nexus/heartbeat_client.rs` — mismo patrón, más completo |
-| C3.3 | **Fencing token monótono** | **NUEVA — gap real** | ServiceGuardian lease valida frescura por TTL pero NO hay fencing: un holder viejo que despierte tarde puede escribir igual. Token monótono + `is_current()` al escribir cierra split-brain |
+| ID   | Variante                        | Veredicto            | Fit ByeBut                                                                                                                                                                                  |
+| ---- | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C3.1 | Lease\<T\> in-memory con TTL    | COMPONE              | El concepto existe cross-process (ServiceGuardian); la versión in-memory typed es más liviana para recursos internos                                                                        |
+| C3.2 | Heartbeat con beat()/is_alive() | YA EXISTE            | `task_health_monitor.rs` + `nexus/heartbeat_client.rs` — mismo patrón, más completo                                                                                                         |
+| C3.3 | **Fencing token monótono**      | **NUEVA — gap real** | ServiceGuardian lease valida frescura por TTL pero NO hay fencing: un holder viejo que despierte tarde puede escribir igual. Token monótono + `is_current()` al escribir cierra split-brain |
 
 ### C4 — Arenas (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| C4.1 | BumpArena con reset | NUEVA | Frame/tick processing en game-dev, batch processing en battery — alloc masivo + liberación en bloque |
-| C4.2 | **ScopedArena con generación por frame** | **NUEVA — conecta con A7.1** | Handles que expiran solos al reset del frame — para game loops y procesamiento por ticks |
-| C4.3 | **Slab free-list + generación** | **NUEVA — la aleación de la familia** | Key = (idx, gen): reciclaje de slots SIN stale handles. Es A7.1 (arena genérica) + free-list — la versión más pulida del patrón generacional |
+| ID   | Variante                                 | Veredicto                             | Fit ByeBut                                                                                                                                   |
+| ---- | ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| C4.1 | BumpArena con reset                      | NUEVA                                 | Frame/tick processing en game-dev, batch processing en battery — alloc masivo + liberación en bloque                                         |
+| C4.2 | **ScopedArena con generación por frame** | **NUEVA — conecta con A7.1**          | Handles que expiran solos al reset del frame — para game loops y procesamiento por ticks                                                     |
+| C4.3 | **Slab free-list + generación**          | **NUEVA — la aleación de la familia** | Key = (idx, gen): reciclaje de slots SIN stale handles. Es A7.1 (arena genérica) + free-list — la versión más pulida del patrón generacional |
 
 ---
 
@@ -74,7 +74,7 @@ Tercera aparición del patrón en dos familias distintas = **señal más fuerte 
 
 ```text
 A7.1 (Arena<T> genérica) + C4.2 (ScopedArena frame) + C4.3 (Slab free-list)
-→ Cualquier referencia que pueda quedar stale: entity IDs, task IDs, 
+→ Cualquier referencia que pueda quedar stale: entity IDs, task IDs,
   session handles, agent execution IDs, perf records
 ```
 
@@ -102,15 +102,15 @@ RAII guards como upgrade transversal: TimingGuard (C1.4) para métricas, ScopeGu
 
 ## 5. Ranking de la familia
 
-| # | Aleación | Veredicto | Razón |
-| --- | --- | --- | --- |
-| 1 | **C4.3 Slab + C4.2 ScopedArena** | NUEVA, conecta Cluster 8 | Generational handles = patrón confirmado por 2 familias |
-| 2 | **C3.3 Fencing token** | NUEVA, gap real | Cierra split-brain en leases de ServiceGuardian |
-| 3 | **C1.4 TimingGuard** | NUEVA, alto valor transversal | Elimina `Instant::now()` manual disperso en todo el repo |
-| 4 | **C2.3 SharedPool** | NUEVA, medio-alto | Bulkhead con reuse para workers LLM/media |
-| 5 | C1.5 ScopeGuard/defer | NUEVA, medio | Cleanup ergonomics |
-| 6 | C1.1 InFlightGuard | NUEVA, medio | Gauge sin fugas |
-| — | C1.2, C3.1, C3.2 | YA EXISTE (superado) | ServiceGuardian lease + task_health_monitor + nexus heartbeat |
+| #   | Aleación                         | Veredicto                     | Razón                                                         |
+| --- | -------------------------------- | ----------------------------- | ------------------------------------------------------------- |
+| 1   | **C4.3 Slab + C4.2 ScopedArena** | NUEVA, conecta Cluster 8      | Generational handles = patrón confirmado por 2 familias       |
+| 2   | **C3.3 Fencing token**           | NUEVA, gap real               | Cierra split-brain en leases de ServiceGuardian               |
+| 3   | **C1.4 TimingGuard**             | NUEVA, alto valor transversal | Elimina `Instant::now()` manual disperso en todo el repo      |
+| 4   | **C2.3 SharedPool**              | NUEVA, medio-alto             | Bulkhead con reuse para workers LLM/media                     |
+| 5   | C1.5 ScopeGuard/defer            | NUEVA, medio                  | Cleanup ergonomics                                            |
+| 6   | C1.1 InFlightGuard               | NUEVA, medio                  | Gauge sin fugas                                               |
+| —   | C1.2, C3.1, C3.2                 | YA EXISTE (superado)          | ServiceGuardian lease + task_health_monitor + nexus heartbeat |
 
 **Comparación entre familias**:
 

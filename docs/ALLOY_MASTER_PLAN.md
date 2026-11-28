@@ -18,21 +18,21 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ## 2. Los 19 clusters (mapa de cohesión completo)
 
-| # | Cluster | Familias | Estado en repo | Fase |
-| --- | --- | --- | --- | --- |
-| 5 | Presupuesto de tiempo divisible | A+B | `wall_budget` plano, sin split | 3 |
-| 8 | Generational handles (slot+generation) | A+C | Handles stale posibles en task graphs | 2 |
-| 9 | Fencing tokens en leases/locks | C+H | **CERRADO**: `fencing.rs` + `auto_renew.rs` en shared-modules + epoch wired en ServiceGuardian lease file | 2 |
-| 11 | Gobierno del tiempo (schedule+deadline+lease) | B+C+D | schedulers sin misfire policy; timeouts sin propagación | **1** |
-| 12 | Degradación en cascada (rate→CB→DLQ) | B+D | RateLimiter naive; DLQ/poison ausentes | 3 |
-| 14 | Estado incremental (DAG dirty + revisions) | E+A | TODO se recomputa; sin memoización de dependencias | 4 |
-| 15 | Confianza verificable (hash-chain + keyring) | G | **HashChain ✅ + WIRED** en `evolution_traces.jsonl` (campos chain embebidos por línea); falta rotación keyring | 4 |
-| 16 | Supervisión completa (árbol + restart budget + lease) | A+C+F+H | ServiceGuardian + catch_unwind sueltos; modelo unificado falta | 3 |
-| 17 | Provenance/lineage de datos | G+E | Sin tracking de origen de valores en RAG/battery | 5 |
-| 18 | **Todo es dato interpretable** (FSM+Rule+deps+dirty) | A+E+I+ledger | Evolution ledger emite texto; no código-como-dato | 5 |
-| 19 | **Agente como middleware stack** | I+D+G+B | Concerns hardcodeados en orchestrator | 3 |
-| — | Cache/TTL/LRU/single-flight | E | LRU+TTL existen; single-flight NO | **1** |
-| — | Jittered scheduling | D | **IMPLEMENTADO** (ver §4) | **1** |
+| #   | Cluster                                               | Familias     | Estado en repo                                                                                                  | Fase  |
+| --- | ----------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- | ----- |
+| 5   | Presupuesto de tiempo divisible                       | A+B          | `wall_budget` plano, sin split                                                                                  | 3     |
+| 8   | Generational handles (slot+generation)                | A+C          | Handles stale posibles en task graphs                                                                           | 2     |
+| 9   | Fencing tokens en leases/locks                        | C+H          | **CERRADO**: `fencing.rs` + `auto_renew.rs` en shared-modules + epoch wired en ServiceGuardian lease file       | 2     |
+| 11  | Gobierno del tiempo (schedule+deadline+lease)         | B+C+D        | schedulers sin misfire policy; timeouts sin propagación                                                         | **1** |
+| 12  | Degradación en cascada (rate→CB→DLQ)                  | B+D          | RateLimiter naive; DLQ/poison ausentes                                                                          | 3     |
+| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | TODO se recomputa; sin memoización de dependencias                                                              | 4     |
+| 15  | Confianza verificable (hash-chain + keyring)          | G            | **HashChain ✅ + WIRED** en `evolution_traces.jsonl` (campos chain embebidos por línea); falta rotación keyring | 4     |
+| 16  | Supervisión completa (árbol + restart budget + lease) | A+C+F+H      | **restart_budget + supervisor wired** + ServiceGuardian breaker/backoff + lease epoch; árbol unificado parcial  | 3     |
+| 17  | Provenance/lineage de datos                           | G+E          | Sin tracking de origen de valores en RAG/battery                                                                | 5     |
+| 18  | **Todo es dato interpretable** (FSM+Rule+deps+dirty)  | A+E+I+ledger | Evolution ledger emite texto; no código-como-dato                                                               | 5     |
+| 19  | **Agente como middleware stack**                      | I+D+G+B      | Concerns hardcodeados en orchestrator                                                                           | 3     |
+| —   | Cache/TTL/LRU/single-flight                           | E            | LRU+TTL existen; single-flight NO                                                                               | **1** |
+| —   | Jittered scheduling                                   | D            | **IMPLEMENTADO** (ver §4)                                                                                       | **1** |
 
 ---
 
@@ -40,52 +40,52 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ### FASE 1 — Quick wins (problemas reales, <1 día c/u)
 
-| # | Aleación | Origen | Target | Estado |
-| --- | --- | --- | --- | --- |
-| 1a | **JitteredInterval** (LCG determinista, ±10% default, `BYEBUT_SCHEDULER_JITTER_PCT`) | D1.4 | `rust-autonomous-sidecar/src/jitter.rs` + 10 schedulers en `main.rs` | ✅ HECHO |
-| 1b | **SingleFlight** (dedup de computaciones concurrentes por key) | E3.4 | `rust-shared-modules/src/common/single_flight.rs` (canónico; autonomous-sidecar re-exporta) | ✅ HECHO |
-| 1c | Misfire policies (Skip/CatchUp/Burst) en JitteredInterval | D1.1 | `jitter.rs` extensión | ✅ HECHO |
-| 1d | RetryBudget + full_jitter | D4.1/D4.2 | `rust-autonomous-sidecar/src/retry.rs` | ✅ HECHO (primitiva) |
-| 1e | Wiring SingleFlight → Ollama `/api/generate` | E3.4 | `rust-shared-modules/src/llm/ollama.rs` | ✅ HECHO |
+| #   | Aleación                                                                             | Origen    | Target                                                                                      | Estado               |
+| --- | ------------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------- | -------------------- |
+| 1a  | **JitteredInterval** (LCG determinista, ±10% default, `BYEBUT_SCHEDULER_JITTER_PCT`) | D1.4      | `rust-autonomous-sidecar/src/jitter.rs` + 10 schedulers en `main.rs`                        | ✅ HECHO             |
+| 1b  | **SingleFlight** (dedup de computaciones concurrentes por key)                       | E3.4      | `rust-shared-modules/src/common/single_flight.rs` (canónico; autonomous-sidecar re-exporta) | ✅ HECHO             |
+| 1c  | Misfire policies (Skip/CatchUp/Burst) en JitteredInterval                            | D1.1      | `jitter.rs` extensión                                                                       | ✅ HECHO             |
+| 1d  | RetryBudget + full_jitter                                                            | D4.1/D4.2 | `rust-autonomous-sidecar/src/retry.rs`                                                      | ✅ HECHO (primitiva) |
+| 1e  | Wiring SingleFlight → Ollama `/api/generate`                                         | E3.4      | `rust-shared-modules/src/llm/ollama.rs`                                                     | ✅ HECHO             |
 
 ### FASE 2 — Fundaciones de coordinación
 
-| # | Aleación | Origen | Target | Depende de |
-| --- | --- | --- | --- | --- |
-| 2a | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1 | `rust-autonomous-sidecar` task/agent handles | — | ✅ HECHO (primitiva; wiring pendiente) |
-| 2b | **Fencing tokens** en leases | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian | 2a |
-| 2c | AutoRenewLock (lease auto-renovado mientras holder vive) | H3.2 | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs` | 2b |
-| 2d | Phantom-type DI builder para orchestrator wiring | I4.2 | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | — |
+| #   | Aleación                                                             | Origen         | Target                                                                                                                  | Depende de                                |
+| --- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| 2a  | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1      | `rust-autonomous-sidecar` task/agent handles                                                                            | — (✅ HECHO: primitiva; wiring pendiente) |
+| 2b  | **Fencing tokens** en leases                                         | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian                                              | 2a                                        |
+| 2c  | AutoRenewLock (lease auto-renovado mientras holder vive)             | H3.2           | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs`                                                                  | 2b                                        |
+| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | —                                         |
 
 ### FASE 3 — Resiliencia y supervisión unificada
 
-| # | Aleación | Origen | Target | Depende de |
-| --- | --- | --- | --- | --- |
-| 3a | **Supervisor con restart budget + backoff** | F3.2+A2.3/A2.4 | subagents/mod.rs task supervision | 1d |
-| 3b | **Agente como middleware stack** (Chain CPS: logging→auth→ratelimit→budget→retry→audit) | I1.4+D2.4+D4.4+G1 | wrapper en `execute_for_agent` | 1d, 3a |
-| 3c | **Degradación en cascada** (HierLimiter + watermark + retry budget + CB + DLQ/poison) | D2.4+B4.4+D4.2+D5.1/D5.3 | nuevo `resilience/` module | 3b |
-| 3d | Deadline propagation (presupuesto divisible en chains) | B6 | orchestrator chain execution | 3b |
-| 3e | Plugin lifecycle FSM + dep-graph topo sort para arranque | I2.2/I2.3+E1.4 | init sequence de sidecars/agentes | 2a |
+| #   | Aleación                                                                                | Origen                   | Target                                                                                         | Depende de |
+| --- | --------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | ---------- |
+| 3a  | **Supervisor con restart budget + backoff**                                             | F3.2+A2.3/A2.4           | `common/restart_budget.rs` ✅ + **WIRED**: `subagents/supervisor.rs` + ServiceGuardian backoff | 1d         |
+| 3b  | **Agente como middleware stack** (Chain CPS: logging→auth→ratelimit→budget→retry→audit) | I1.4+D2.4+D4.4+G1        | wrapper en `execute_for_agent`                                                                 | 1d, 3a     |
+| 3c  | **Degradación en cascada** (HierLimiter + watermark + retry budget + CB + DLQ/poison)   | D2.4+B4.4+D4.2+D5.1/D5.3 | nuevo `resilience/` module                                                                     | 3b         |
+| 3d  | Deadline propagation (presupuesto divisible en chains)                                  | B6                       | orchestrator chain execution                                                                   | 3b         |
+| 3e  | Plugin lifecycle FSM + dep-graph topo sort para arranque                                | I2.2/I2.3+E1.4           | init sequence de sidecars/agentes                                                              | 2a         |
 
 ### FASE 4 — Estado e integridad
 
-| # | Aleación | Origen | Target | Depende de |
-| --- | --- | --- | --- | --- |
-| 4a | **DAG dirty propagation** (invalidación selectiva) | E1.2+E1.4 | caches/battery/predictions dependency graph | 2a |
-| 4b | Salsa-lite revisions (invalidación por versión de deps) | E1.3 | misma infra que 4a | 4a |
-| 4c | **Hash-chained audit log** (tamper-evident) | G1.1-G1.3 | evolution ledger + agent action logs + nervio events | 4a |
-| 4d | KeyRing rotación para envelopes | G2.3 | crypto_envelope.rs | 4c |
-| 4e | Provenanced\<T\> + lineage hops | G3.1/G3.2 | battery records + RAG chunks | 4a |
-| 4f | IdempotencyStore + run-once wrapper | G4.1/G4.2 | agent side-effects | 3c |
+| #   | Aleación                                                | Origen    | Target                                               | Depende de |
+| --- | ------------------------------------------------------- | --------- | ---------------------------------------------------- | ---------- |
+| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | caches/battery/predictions dependency graph          | 2a         |
+| 4b  | Salsa-lite revisions (invalidación por versión de deps) | E1.3      | misma infra que 4a                                   | 4a         |
+| 4c  | **Hash-chained audit log** (tamper-evident)             | G1.1-G1.3 | evolution ledger + agent action logs + nervio events | 4a         |
+| 4d  | KeyRing rotación para envelopes                         | G2.3      | crypto_envelope.rs                                   | 4c         |
+| 4e  | Provenanced\<T\> + lineage hops                         | G3.1/G3.2 | battery records + RAG chunks                         | 4a         |
+| 4f  | IdempotencyStore + run-once wrapper                     | G4.1/G4.2 | agent side-effects                                   | 3c         |
 
 ### FASE 5 — Arquitectura de datos evolutiva (la dirección grande)
 
-| # | Aleación | Origen | Target | Depende de |
-| --- | --- | --- | --- | --- |
-| 5a | **Rule-as-data** (policy enum serializable + eval intérprete) | I3.4+I3.3 | nuevo `rules/` module | 4c |
-| 5b | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18 | evolution ledger schema | 5a, 4c, 1c |
-| 5c | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2 | nuevo `fsm/` module | 2a, 3e |
-| 5d | Snapshot+delta sync entre sidecars | E5.2+E5.1+A6 CRDTs | service_bridge state sync | 4a |
+| #   | Aleación                                                                          | Origen             | Target                    | Depende de |
+| --- | --------------------------------------------------------------------------------- | ------------------ | ------------------------- | ---------- |
+| 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | nuevo `rules/` module     | 4c         |
+| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | evolution ledger schema   | 5a, 4c, 1c |
+| 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module       | 2a, 3e     |
+| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync | 4a         |
 
 ---
 
@@ -171,6 +171,16 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Tests**: 8/8 auto_renew + 12/12 fencing sin regresión.
 - **Nota de wiring**: aplica a leases in-memory del `LeaseManager`; para el file-lease de ServiceGuardian haría falta renew-epoch-in-file (pendiente, mismo patrón). Candidatos: tasks largas del orchestrator con `on_lost` → cancelación cooperativa.
 
+### ✅ FASE 3a — Supervisor restart budget + backoff (F3.2+A2.3/A2.4) — COMPLETADO (primitiva + wiring)
+
+- **Bugs reales corregidos** (disco > docs): (1) circuit breaker de ServiceGuardian era **ciego a fallos** — `record_restart` solo corría si `/health` verificaba post-restart → servicio roto en loop se reiniciaba infinito; (2) TOCTOU en `circuit_check` (check antes del lease → exceso de conteo); (3) orchestrator ejecutaba `agent.execute()` inline — panic del agente tumbaba el request entero sin budget.
+- **Primitiva**: `rust-shared-modules/src/common/restart_budget.rs` — `RestartBudget` (ventana por clave, conteo plano, tiempo lógico inyectado) + `RestartPolicy` (backoff exponencial capeado + `delay_jittered` full-jitter + `required_gap`). Self-contained (shared-modules no puede depender de retry.rs del sidecar).
+- **Wiring ServiceGuardian**: `RESTART_BACKOFF` (120s base/1800s cap, determinista cross-process) — `circuit_check` rechaza con `backoff_active`+`retry_after_secs`; intentos registrados ANTES de mutar (post lease+fencing+re-check → cierra TOCTOU); fallos de verify/spawn también consumen presupuesto.
+- **Wiring Orchestrator**: nuevo `subagents/supervisor.rs` — `execute_guarded` corre cada agente en `tokio::spawn` (panic→JoinError), reintenta con RestartBudget por agente (`BYEBUT_AGENT_RESTART_MAX`/`_WINDOW_SECS`, default 3/10min) + backoff 250ms→8s; budget agotado → `restart_budget_exhausted`; éxito resetea racha; `wall_budget` por intento vía `handle.abort()`. Aplica a tasks directas, chains y dúos vía `execute_for_agent`.
+- **Tests**: 7/7 restart_budget + 16/16 supervisor/guardian (panic→éxito, agotamiento sin loop, wall_budget abort, reset racha, backoff gap).
+- **Quedó afuera**: A2.4 blast-radius entre agentes acoplados (no hay acoplamiento formal aún); supervision tree persistido cross-proceso (equivalente = lease+breaker del guardian).
+- **Verificación**: `cargo check` ambos crates exit 0; tests verdes.
+
 ---
 
 ## 5. Cómo itera el squad (learning loop del programa)
@@ -201,9 +211,9 @@ knowledge record → próximas misiones pueden referenciarlo
 
 ## 7. Backlog mining restante
 
-| Familia | Predicción | Decisión |
-| --- | --- | --- |
-| J — Algoritmos | 80% ya en `algorithms.rs`/`data_structures.rs` | Solo minar si hay estructura nueva (grafos, streaming) |
-| K — Domain modeling | Parcial en `design_patterns.rs` | Valor bajo |
-| L — Testing/property | PropTest-style puede complementar OMNI-TEST | Candidato si Fases 1-3 avanzan |
-| M — Observabilidad | Tracing estructurado puede conectar con Cluster 19 | Candidato junto a 3b |
+| Familia              | Predicción                                         | Decisión                                               |
+| -------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| J — Algoritmos       | 80% ya en `algorithms.rs`/`data_structures.rs`     | Solo minar si hay estructura nueva (grafos, streaming) |
+| K — Domain modeling  | Parcial en `design_patterns.rs`                    | Valor bajo                                             |
+| L — Testing/property | PropTest-style puede complementar OMNI-TEST        | Candidato si Fases 1-3 avanzan                         |
+| M — Observabilidad   | Tracing estructurado puede conectar con Cluster 19 | Candidato junto a 3b                                   |

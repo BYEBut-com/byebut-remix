@@ -17,14 +17,14 @@ Los snippets son std-only (como pedí), pero los sidecars corren sobre **tokio**
 
 ### 1.3 Otras piezas existentes detectadas
 
-| Pieza | Dónde | Cubre a |
-| --- | --- | --- |
-| `parallel_executor.rs` | `rust-sidecar/src/modules/blockchain/` | B7 divide & conquer parcial |
-| `adaptive_batching.rs` | `rust-sidecar/src/modules/` | B4 backpressure adaptativo parcial |
-| `subagents/concurrency.rs` | `rust-sidecar/src/autonomous/subagents/` | B1/B3 conceptual |
-| `concurrency_patterns.rs` | `rust-autonomous-sidecar/src/` | knowledge base (no ejecutable) |
-| `wall_budget_ms` + `tokio::time::timeout` | `subagents/mod.rs` | B5.3, B6 timeouts (flat, no propagado) |
-| `staging_validator.rs` | `rust-sidecar-core/src/` | prioridad/validación de staging |
+| Pieza                                     | Dónde                                    | Cubre a                                |
+| ----------------------------------------- | ---------------------------------------- | -------------------------------------- |
+| `parallel_executor.rs`                    | `rust-sidecar/src/modules/blockchain/`   | B7 divide & conquer parcial            |
+| `adaptive_batching.rs`                    | `rust-sidecar/src/modules/`              | B4 backpressure adaptativo parcial     |
+| `subagents/concurrency.rs`                | `rust-sidecar/src/autonomous/subagents/` | B1/B3 conceptual                       |
+| `concurrency_patterns.rs`                 | `rust-autonomous-sidecar/src/`           | knowledge base (no ejecutable)         |
+| `wall_budget_ms` + `tokio::time::timeout` | `subagents/mod.rs`                       | B5.3, B6 timeouts (flat, no propagado) |
+| `staging_validator.rs`                    | `rust-sidecar-core/src/`                 | prioridad/validación de staging        |
 
 ---
 
@@ -32,62 +32,62 @@ Los snippets son std-only (como pedí), pero los sidecars corren sobre **tokio**
 
 ### B1 — Structured concurrency (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B1.1 | `thread::scope` par_sum | YA EXISTE | `tokio::spawn` + `JoinSet` cubre esto async; `spawn_blocking` para CPU |
-| B1.2 | CancelToken con recv_timeout | DEMO — enroscado | Emula `select!` con threads+timeouts; tokio tiene cancelación nativa. Versión std solo sirve en contextos sin runtime |
-| B1.3 | JoinSet-like std | YA EXISTE | `tokio::task::JoinSet` es exactamente esto, ya en uso |
-| B1.4 | **Cancelación como máquina de estados** | **NUEVA** | Running→Cancelling→Cancelled con ack del task — cancelación VERIFICABLE. Complementa `wall_budget_ms` (que es timeout ciego, no cooperativo) |
+| ID   | Variante                                | Veredicto        | Fit ByeBut                                                                                                                                   |
+| ---- | --------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1.1 | `thread::scope` par_sum                 | YA EXISTE        | `tokio::spawn` + `JoinSet` cubre esto async; `spawn_blocking` para CPU                                                                       |
+| B1.2 | CancelToken con recv_timeout            | DEMO — enroscado | Emula `select!` con threads+timeouts; tokio tiene cancelación nativa. Versión std solo sirve en contextos sin runtime                        |
+| B1.3 | JoinSet-like std                        | YA EXISTE        | `tokio::task::JoinSet` es exactamente esto, ya en uso                                                                                        |
+| B1.4 | **Cancelación como máquina de estados** | **NUEVA**        | Running→Cancelling→Cancelled con ack del task — cancelación VERIFICABLE. Complementa `wall_budget_ms` (que es timeout ciego, no cooperativo) |
 
 ### B2 — Lock-free (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B2.1 | Treiber stack CAS | NUEVA (nicho) | Hot paths sin async; ABA documentado. tokio mpsc cubre el 95% de los casos |
-| B2.2 | PhaseFlag atómico | YA EXISTE (patrón) | Flags `AtomicBool`/`AtomicU8` de shutdown están por todo el código; el enum tipado es formalización menor |
+| ID   | Variante                | Veredicto                                    | Fit ByeBut                                                                                                                            |
+| ---- | ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| B2.1 | Treiber stack CAS       | NUEVA (nicho)                                | Hot paths sin async; ABA documentado. tokio mpsc cubre el 95% de los casos                                                            |
+| B2.2 | PhaseFlag atómico       | YA EXISTE (patrón)                           | Flags `AtomicBool`/`AtomicU8` de shutdown están por todo el código; el enum tipado es formalización menor                             |
 | B2.3 | **MPSC bounded Vyukov** | **NUEVA — la pieza más seria de la familia** | Lock-free real con sequence numbers, unsafe justificado. Candidata para event bus / métricas si profiling muestra contención de Mutex |
 
 ### B3 — Schedulers (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B3.1 | Executor FIFO workers | YA EXISTE | El orchestrator + tokio runtime ya es esto |
-| B3.2 | **Priority executor (heap+condvar)** | **NUEVA** | Priorización real de tasks: smoke probes vs agentes pesados vs maintenance. Hoy todo compite igual |
-| B3.3 | **Work-stealing pool** | **NUEVA — aleación fuerte** | CPU-bound real: sims RTP (50k spins), battery compaction, FTS indexing, media processing. Hoy serial o `spawn_blocking` sin balanceo |
-| B3.4 | **Aging scheduler (anti-starvation)** | **NUEVA** | Par natural de B3.2: prioridad + promoción por espera. Evita que agentes low-priority mueran de hambre — relevante con 41 agentes + sweep probes |
+| ID   | Variante                              | Veredicto                   | Fit ByeBut                                                                                                                                       |
+| ---- | ------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B3.1 | Executor FIFO workers                 | YA EXISTE                   | El orchestrator + tokio runtime ya es esto                                                                                                       |
+| B3.2 | **Priority executor (heap+condvar)**  | **NUEVA**                   | Priorización real de tasks: smoke probes vs agentes pesados vs maintenance. Hoy todo compite igual                                               |
+| B3.3 | **Work-stealing pool**                | **NUEVA — aleación fuerte** | CPU-bound real: sims RTP (50k spins), battery compaction, FTS indexing, media processing. Hoy serial o `spawn_blocking` sin balanceo             |
+| B3.4 | **Aging scheduler (anti-starvation)** | **NUEVA**                   | Par natural de B3.2: prioridad + promoción por espera. Evita que agentes low-priority mueran de hambre — relevante con 41 agentes + sweep probes |
 
 ### B4 — Backpressure (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B4.1 | sync_channel bounded | YA EXISTE | `tokio::sync::mpsc::channel(n)` + battery streaming mpsc(8) ya hacen esto |
-| B4.2 | **DropOldest** | **NUEVA** | Semántica "lo viejo no importa" para telemetría/métricas bajo overload — `capacity_snapshot`, event counters |
-| B4.3 | **Latest/sample (último gana)** | **NUEVA** | Gauges: el consumidor siempre ve el valor más fresco, nunca backlog. Encaja con `capacity_snapshot` y dashboards |
-| B4.4 | **Watermark con histéresis** | **NUEVA — sofisticada** | Flow control high/low watermark entre productores/consumidores de sidecars. OJO: el snippet es single-producer (varios producers rompen el invariante del flag) |
+| ID   | Variante                        | Veredicto               | Fit ByeBut                                                                                                                                                      |
+| ---- | ------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B4.1 | sync_channel bounded            | YA EXISTE               | `tokio::sync::mpsc::channel(n)` + battery streaming mpsc(8) ya hacen esto                                                                                       |
+| B4.2 | **DropOldest**                  | **NUEVA**               | Semántica "lo viejo no importa" para telemetría/métricas bajo overload — `capacity_snapshot`, event counters                                                    |
+| B4.3 | **Latest/sample (último gana)** | **NUEVA**               | Gauges: el consumidor siempre ve el valor más fresco, nunca backlog. Encaja con `capacity_snapshot` y dashboards                                                |
+| B4.4 | **Watermark con histéresis**    | **NUEVA — sofisticada** | Flow control high/low watermark entre productores/consumidores de sidecars. OJO: el snippet es single-producer (varios producers rompen el invariante del flag) |
 
 ### B5 — Resiliencia (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B5.1 | Circuit breaker Closed/Open/HalfOpen | YA EXISTE | `swarm/circuit_breaker.rs` — mismo patrón, más completo |
-| B5.2 | Semaphore bulkhead | YA EXISTE | `tokio::sync::Semaphore` ya en uso (29 refs en autonomous) |
-| B5.3 | Timeout + retry | YA EXISTE parcial | `wall_budget_ms` cubre timeout; retry existe ad-hoc en agents. **OJO**: la técnica de "thread abandonado" FILA threads si el trabajo cuelga — en sidecars es una leak. Tokio timeout es la forma correcta |
+| ID   | Variante                             | Veredicto         | Fit ByeBut                                                                                                                                                                                                |
+| ---- | ------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B5.1 | Circuit breaker Closed/Open/HalfOpen | YA EXISTE         | `swarm/circuit_breaker.rs` — mismo patrón, más completo                                                                                                                                                   |
+| B5.2 | Semaphore bulkhead                   | YA EXISTE         | `tokio::sync::Semaphore` ya en uso (29 refs en autonomous)                                                                                                                                                |
+| B5.3 | Timeout + retry                      | YA EXISTE parcial | `wall_budget_ms` cubre timeout; retry existe ad-hoc en agents. **OJO**: la técnica de "thread abandonado" FILA threads si el trabajo cuelga — en sidecars es una leak. Tokio timeout es la forma correcta |
 
 ### B6 — Deadline propagation (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B6.1 | Deadline + `sub(fraction)` | **NUEVA — de las mejores de la familia** | Presupuesto de tiempo que se REPARTE entre subtareas. `wall_budget_ms` hoy es un timeout plano por agente — no se divide en chains multi-agente |
-| B6.2 | Deadline en recursión (árbol) | NUEVA | Verifica antes/después de hijos — para chains y pipelines de agentes |
-| B6.3 | Rechazo O(1) si expirado | NUEVA (detalle) | Chequeo pre-invocación gratis — complemento de B6.1 |
+| ID   | Variante                      | Veredicto                                | Fit ByeBut                                                                                                                                      |
+| ---- | ----------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| B6.1 | Deadline + `sub(fraction)`    | **NUEVA — de las mejores de la familia** | Presupuesto de tiempo que se REPARTE entre subtareas. `wall_budget_ms` hoy es un timeout plano por agente — no se divide en chains multi-agente |
+| B6.2 | Deadline en recursión (árbol) | NUEVA                                    | Verifica antes/después de hijos — para chains y pipelines de agentes                                                                            |
+| B6.3 | Rechazo O(1) si expirado      | NUEVA (detalle)                          | Chequeo pre-invocación gratis — complemento de B6.1                                                                                             |
 
 ### B7 — Divide & conquer (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| B7.1 | par_map con scope | COMPONE | `parallel_executor.rs` existe en blockchain; versión scope es más limpia para slices |
-| B7.2 | par_reduce árbol | NUEVA | Agregación paralela de stats (battery, métricas) — fit medio |
-| B7.3 | Pipeline producer-consumer chunks | YA EXISTE | Battery streaming hace exactamente esto (producer→mpsc batches→worker) |
+| ID   | Variante                          | Veredicto | Fit ByeBut                                                                           |
+| ---- | --------------------------------- | --------- | ------------------------------------------------------------------------------------ |
+| B7.1 | par_map con scope                 | COMPONE   | `parallel_executor.rs` existe en blockchain; versión scope es más limpia para slices |
+| B7.2 | par_reduce árbol                  | NUEVA     | Agregación paralela de stats (battery, métricas) — fit medio                         |
+| B7.3 | Pipeline producer-consumer chunks | YA EXISTE | Battery streaming hace exactamente esto (producer→mpsc batches→worker)               |
 
 ---
 
@@ -126,15 +126,15 @@ Priority queue + aging = prioridad real sin starvation. Para el swarm: smoke pro
 
 ## 5. Ranking de la familia
 
-| # | Aleación | Veredicto | Razón |
-| --- | --- | --- | --- |
-| 1 | **B6 Deadline propagation** | NUEVA, alto fit | `wall_budget_ms` es plano; presupuesto divisible es upgrade real para chains |
-| 2 | **B3.3 Work-stealing** | NUEVA, alto fit | CPU-bound real (sims, battery, FTS) hoy sin balanceo |
-| 3 | **B3.2+B3.4 Priority+Aging** | NUEVA, medio-alto | Scheduling justo para 41 agentes + probes |
-| 4 | **B4.2/B4.3 DropOldest+Latest** | NUEVA, medio | Degradación graceful para métricas/event bus |
-| 5 | **B2.3 MPSC lock-free** | NUEVA, medio (unsafe) | Solo si profiling justifica; tokio mpsc probablemente alcanza |
-| 6 | B1.4 Cancelación verificable | NUEVA, medio | Complementa timeouts con ack cooperativo |
-| — | B5.x, B7.x, B4.1, B1.x | YA EXISTE | tokio + circuit_breaker.rs + battery streaming ya cubren |
+| #   | Aleación                        | Veredicto             | Razón                                                                        |
+| --- | ------------------------------- | --------------------- | ---------------------------------------------------------------------------- |
+| 1   | **B6 Deadline propagation**     | NUEVA, alto fit       | `wall_budget_ms` es plano; presupuesto divisible es upgrade real para chains |
+| 2   | **B3.3 Work-stealing**          | NUEVA, alto fit       | CPU-bound real (sims, battery, FTS) hoy sin balanceo                         |
+| 3   | **B3.2+B3.4 Priority+Aging**    | NUEVA, medio-alto     | Scheduling justo para 41 agentes + probes                                    |
+| 4   | **B4.2/B4.3 DropOldest+Latest** | NUEVA, medio          | Degradación graceful para métricas/event bus                                 |
+| 5   | **B2.3 MPSC lock-free**         | NUEVA, medio (unsafe) | Solo si profiling justifica; tokio mpsc probablemente alcanza                |
+| 6   | B1.4 Cancelación verificable    | NUEVA, medio          | Complementa timeouts con ack cooperativo                                     |
+| —   | B5.x, B7.x, B4.1, B1.x          | YA EXISTE             | tokio + circuit_breaker.rs + battery streaming ya cubren                     |
 
 **Comparación con Familia A**: A tuvo más aleaciones NUEVAS puras (FSM data-driven, generational handles, undo/redo). B tuvo más "YA EXISTE" porque tokio ya es un framework de concurrencia maduro — el valor de B está en las **políticas** (prioridad, aging, watermark, deadline divisible) no en las **primitivas** (canales, timeouts, semáforos).
 

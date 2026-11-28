@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-28T02:45:05.935Z",
+  "generated_at": "2026-11-28T10:42:50.256Z",
   "summary": {
-    "express_routes": 2808,
+    "express_routes": 2822,
     "next_api_routes": 88,
     "frontend_api_calls": 106,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 2625,
-    "env_vars_missing": 357,
-    "env_vars_default_only": 362,
-    "rust_orphan_items_total": 7619
+    "express_routes_uncalled_by_frontend": 2639,
+    "env_vars_missing": 359,
+    "env_vars_default_only": 365,
+    "rust_orphan_items_total": 7669
   },
   "express_routes": [
     {
@@ -4153,6 +4153,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/monitoring/incident-command",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/monitoring/incident-command/update",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/monitoring/health",
       "file": "server/routes/monitoring.ts"
     },
@@ -4179,6 +4189,16 @@
     {
       "method": "GET",
       "path": "/api/monitoring/r2",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/incident-command",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/incident-command/update",
       "file": "server/routes/monitoring.ts"
     },
     {
@@ -8600,6 +8620,56 @@
       "method": "GET",
       "path": "/api/quantum/health",
       "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/speculative/execute",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/speculative/runs",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/speculative/runs/:id",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/speculative/agents",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/speculative/health",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speculative/execute",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/runs",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/runs/:id",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/agents",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/health",
+      "file": "server/routes/speculative.ts"
     },
     {
       "method": "POST",
@@ -16335,6 +16405,7 @@
       "/api/v1/game-dev/casino/games",
       "/api/v1/game-dev/casino/games/generate",
       "/api/v1/game-dev/casino/games/{id}",
+      "/api/v1/game-dev/casino/games/{id}/cert",
       "/api/v1/game-dev/casino/games/{id}/play",
       "/api/v1/game-dev/casino/games/{id}/verify",
       "/api/v1/game-dev/casino/stats",
@@ -16753,7 +16824,7 @@
     },
     "rust-game-dev-sidecar": {
       "port": 8090,
-      "rust_routes": 22,
+      "rust_routes": 23,
       "proxied_paths": 0,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -16763,6 +16834,7 @@
         "/api/v1/game-dev/casino/games",
         "/api/v1/game-dev/casino/games/generate",
         "/api/v1/game-dev/casino/games/{id}",
+        "/api/v1/game-dev/casino/games/{id}/cert",
         "/api/v1/game-dev/casino/games/{id}/play",
         "/api/v1/game-dev/casino/games/{id}/verify",
         "/api/v1/game-dev/casino/stats",
@@ -18412,8 +18484,8 @@
       "orphan_count": 544
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1115,
-      "wired_in_main_or_lib": 165,
+      "total_public_items": 1146,
+      "wired_in_main_or_lib": 174,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -19216,7 +19288,7 @@
           "file": "rust-autonomous-sidecar/src/cryptography_patterns.rs"
         }
       ],
-      "orphan_count": 662
+      "orphan_count": 679
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -20217,7 +20289,7 @@
       "orphan_count": 605
     },
     "rust-game-dev-sidecar": {
-      "total_public_items": 252,
+      "total_public_items": 285,
       "wired_in_main_or_lib": 19,
       "orphans": [
         {
@@ -20309,6 +20381,10 @@
           "file": "rust-game-dev-sidecar/src/api/casino.rs"
         },
         {
+          "name": "SlotsPickReq",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
           "name": "VerifyRequest",
           "file": "rust-game-dev-sidecar/src/api/casino.rs"
         },
@@ -20334,6 +20410,14 @@
         },
         {
           "name": "verify_round",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "CertQuery",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
+          "name": "game_cert",
           "file": "rust-game-dev-sidecar/src/api/casino.rs"
         },
         {
@@ -20717,6 +20801,66 @@
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
         {
+          "name": "HoldWinConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "HoldWinResult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "HoldWinSpin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "WheelSegment",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "WheelConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "WheelResult",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "PickBonusConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "PickBonusPending",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "PickBonusResolution",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "HeldColumn",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "HoldColsConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "SlotMechanic",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "MechanicsConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "WaysConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "ClusterConfig",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
           "name": "CascadeConfig",
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
@@ -20730,6 +20874,10 @@
         },
         {
           "name": "LineWin",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "MechanicWin",
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
         {
@@ -20757,6 +20905,18 @@
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
         {
+          "name": "mechanic_kind",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "ways_cfg",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "cluster_cfg",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
           "name": "default_olympus",
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
@@ -20773,7 +20933,51 @@
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
         {
+          "name": "default_ways",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_cluster",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_respins",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_wheel",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_pick",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "default_hold",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "spin_with_feature_buy",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
           "name": "spin_with_pot",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "spin_with_holds",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "MathCertReport",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "math_cert",
+          "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
+        },
+        {
+          "name": "resolve_pick_bonus",
           "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs"
         },
         {
@@ -20887,125 +21091,9 @@
         {
           "name": "recommended_ops",
           "file": "rust-game-dev-sidecar/src/modules/genre_playbook.rs"
-        },
-        {
-          "name": "GameDevLlm",
-          "file": "rust-game-dev-sidecar/src/modules/llm.rs"
-        },
-        {
-          "name": "with_model",
-          "file": "rust-game-dev-sidecar/src/modules/llm.rs"
-        },
-        {
-          "name": "fast_model",
-          "file": "rust-game-dev-sidecar/src/modules/llm.rs"
-        },
-        {
-          "name": "task_model",
-          "file": "rust-game-dev-sidecar/src/modules/llm.rs"
-        },
-        {
-          "name": "model_name",
-          "file": "rust-game-dev-sidecar/src/modules/llm.rs"
-        },
-        {
-          "name": "key_for",
-          "file": "rust-game-dev-sidecar/src/modules/llm_cache.rs"
-        },
-        {
-          "name": "extract_source",
-          "file": "rust-game-dev-sidecar/src/modules/llm_cache.rs"
-        },
-        {
-          "name": "asset_context_section",
-          "file": "rust-game-dev-sidecar/src/modules/mod.rs"
-        },
-        {
-          "name": "PaletteError",
-          "file": "rust-game-dev-sidecar/src/modules/palette_scorer.rs"
-        },
-        {
-          "name": "PaletteScore",
-          "file": "rust-game-dev-sidecar/src/modules/palette_scorer.rs"
-        },
-        {
-          "name": "score_pair",
-          "file": "rust-game-dev-sidecar/src/modules/palette_scorer.rs"
-        },
-        {
-          "name": "histogram_from_base64",
-          "file": "rust-game-dev-sidecar/src/modules/palette_scorer.rs"
-        },
-        {
-          "name": "ReferralLink",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "ReferralClick",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "ReferralConversion",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "brand_slug",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "generate_code",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "validate_new_link",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "get_link",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "public_info",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "counts",
-          "file": "rust-game-dev-sidecar/src/modules/referrals.rs"
-        },
-        {
-          "name": "ServiceBridgeError",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "ServiceBridgeResult",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "ServiceRegistry",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "register_service",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "get_service_url",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "ServiceBridge",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "call_service",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
-        },
-        {
-          "name": "HealthStatus",
-          "file": "rust-game-dev-sidecar/src/services/service_bridge.rs"
         }
       ],
-      "orphan_count": 196
+      "orphan_count": 229
     },
     "rust-dev-core-gateway": {
       "total_public_items": 104,
@@ -22095,6 +22183,7 @@
         "defined_in": null,
         "files": [
           "server/routes/health.ts",
+          "server/routes/monitoring.ts",
           "scripts/agent-observer/event_bus.mjs"
         ],
         "kinds": [
@@ -22273,7 +22362,8 @@
         "name": "RUST_AUTONOMOUS_SIDECAR_URL_2",
         "defined_in": null,
         "files": [
-          "server/routes/subagents.ts"
+          "server/routes/subagents.ts",
+          "server/services/speculativeExecutor.ts"
         ],
         "kinds": [
           "node"
@@ -24814,6 +24904,16 @@
         ]
       },
       {
+        "name": "BYEBUT_SCHEDULER_MISFIRE",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_CODEGEN_TIMEOUT_SECS",
         "defined_in": null,
         "files": [
@@ -24869,6 +24969,16 @@
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_AGENT_AUDIT_PATH",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/middleware.rs"
         ],
         "kinds": [
           "rust"
@@ -25598,6 +25708,7 @@
         "defined_in": null,
         "files": [
           "server/routes/health.ts",
+          "server/routes/monitoring.ts",
           "scripts/agent-observer/event_bus.mjs"
         ],
         "kinds": [
@@ -27677,6 +27788,16 @@
         ]
       },
       {
+        "name": "BYEBUT_SCHEDULER_JITTER_PCT",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_SMOKE_INTERVAL_SECS",
         "defined_in": null,
         "files": [
@@ -27688,6 +27809,16 @@
       },
       {
         "name": "BYEBUT_MAINTENANCE_INTERVAL_SECS",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_SELF_AUDIT_SECS",
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/main.rs"
@@ -27988,6 +28119,16 @@
       },
       {
         "name": "BYEBUT_CODEGEN_MODEL",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_LLM",
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
@@ -29272,11 +29413,11 @@
           "server/routes/autonomous-rust.ts",
           "server/routes/avatarCode.ts",
           "server/routes/content-generation.ts",
+          "server/routes/speculative.ts",
           "server/routes/subagents.ts",
           "server/routes/training-feedback-loops.ts",
           "server/routes/voice.ts",
-          "server/services/autonomousAgent.ts",
-          "server/services/compass/actions.ts"
+          "server/services/autonomousAgent.ts"
         ],
         "kinds": [
           "node",
@@ -30079,7 +30220,7 @@
         ]
       }
     ],
-    "total_refs": 808,
+    "total_refs": 813,
     "total_defined": 149
   }
 }

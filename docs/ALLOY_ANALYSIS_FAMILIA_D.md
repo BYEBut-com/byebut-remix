@@ -10,12 +10,12 @@
 
 ### 1.1 Lo que existe hoy es naive en tiempo
 
-| Pieza existente | Estado | vs snippets |
-| --- | --- | --- |
-| `RateLimiter` en `web_search_client.rs` | Sliding-window Vec por minuto — sin burst, sin sostenido, sin jerarquía, solo async Mutex | D2.1/D2.3/D2.4 son upgrades reales |
-| `spawn_*_scheduler` × ~6 en `main.rs` | `tokio::time::interval` fijo — sin misfire policy, sin jitter | D1.1 + D1.4 llenan huecos reales |
-| `error.rs` ErrorContext | Ya tiene `retryable`/`not_retryable` + suggestions | Solapa con D4.3/D4.4 y F1 (error taxonomy) |
-| `tick_scheduler.rs` | Scheduler de ticks del sidecar | Base para D1 |
+| Pieza existente                         | Estado                                                                                    | vs snippets                                |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `RateLimiter` en `web_search_client.rs` | Sliding-window Vec por minuto — sin burst, sin sostenido, sin jerarquía, solo async Mutex | D2.1/D2.3/D2.4 son upgrades reales         |
+| `spawn_*_scheduler` × ~6 en `main.rs`   | `tokio::time::interval` fijo — sin misfire policy, sin jitter                             | D1.1 + D1.4 llenan huecos reales           |
+| `error.rs` ErrorContext                 | Ya tiene `retryable`/`not_retryable` + suggestions                                        | Solapa con D4.3/D4.4 y F1 (error taxonomy) |
+| `tick_scheduler.rs`                     | Scheduler de ticks del sidecar                                                            | Base para D1                               |
 
 ### 1.2 El insight de producción: thundering herd post-boot
 
@@ -31,49 +31,49 @@ Las tasks de agentes que fallan mueren ahí — no hay reason codes, no hay requ
 
 ### D1 — Schedulers (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| D1.1 | Interval con Skip/CatchUp/Burst | **NUEVA** | Los `tokio::interval` actuales no definen qué pasa si el proceso estuvo dormido (laptop suspendida, pm2 restart). Misfire policy explícita = comportamiento definido |
-| D1.2 | DelayedQueue heap min-at | NUEVA | Base para retry queues (D5.2 la extiende) y schedulers de tasks diferidas |
-| D1.3 | Cron-lite HH:MM | DEMO | Parser mínimo; si se necesita cron real hay crates maduros. Fit bajo |
-| D1.4 | **Jittered next_run (LCG reproducible)** | **NUEVA — aplicación inmediata** | Desincronizar los ~6 schedulers post-boot. LCG sembrado = tests deterministas + auditabilidad del jitter |
+| ID   | Variante                                 | Veredicto                        | Fit ByeBut                                                                                                                                                           |
+| ---- | ---------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1.1 | Interval con Skip/CatchUp/Burst          | **NUEVA**                        | Los `tokio::interval` actuales no definen qué pasa si el proceso estuvo dormido (laptop suspendida, pm2 restart). Misfire policy explícita = comportamiento definido |
+| D1.2 | DelayedQueue heap min-at                 | NUEVA                            | Base para retry queues (D5.2 la extiende) y schedulers de tasks diferidas                                                                                            |
+| D1.3 | Cron-lite HH:MM                          | DEMO                             | Parser mínimo; si se necesita cron real hay crates maduros. Fit bajo                                                                                                 |
+| D1.4 | **Jittered next_run (LCG reproducible)** | **NUEVA — aplicación inmediata** | Desincronizar los ~6 schedulers post-boot. LCG sembrado = tests deterministas + auditabilidad del jitter                                                             |
 
 ### D2 — Rate limiters (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| D2.1 | TokenBucket burst+sostenido | **NUEVA — upgrade directo** | Reemplaza el `RateLimiter` naive de web_search; burst permite picos legítimos, sostenido evita abuso |
-| D2.2 | LeakyBucket | NUEVA | Alternativa: suaviza picos mejor que token bucket (encola en vez de rechazar) |
-| D2.3 | GCRA | NUEVA | El más eficiente (1 timestamp de estado) — para hot paths con muchos clientes |
+| ID   | Variante                           | Veredicto                   | Fit ByeBut                                                                                                                                |
+| ---- | ---------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| D2.1 | TokenBucket burst+sostenido        | **NUEVA — upgrade directo** | Reemplaza el `RateLimiter` naive de web_search; burst permite picos legítimos, sostenido evita abuso                                      |
+| D2.2 | LeakyBucket                        | NUEVA                       | Alternativa: suaviza picos mejor que token bucket (encola en vez de rechazar)                                                             |
+| D2.3 | GCRA                               | NUEVA                       | El más eficiente (1 timestamp de estado) — para hot paths con muchos clientes                                                             |
 | D2.4 | **HierLimiter global+por-cliente** | **NUEVA — capacidad nueva** | Límite global de Ollama + límite por agente/vertical. Hoy no hay control de cuota por agente — un agente en loop puede ahogar a los demás |
 
 ### D3 — Debounce/throttle (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| D3.1 | Debounce leading | NUEVA | Primer evento dispara, resto ignora — para triggers de agentes |
-| D3.2 | Debounce trailing | NUEVA | Dispara tras silencio — para metrics batching, writes coalesced |
-| D3.3 | Debounce both | NUEVA | Leading+trailing combinados — la forma completa del patrón |
-| D3.4 | SlidingThrottle ventana real | NUEVA | N eventos por ventana deslizante — más preciso que fixed-window (el RateLimiter actual tiene boundary burst) |
+| ID   | Variante                     | Veredicto | Fit ByeBut                                                                                                   |
+| ---- | ---------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
+| D3.1 | Debounce leading             | NUEVA     | Primer evento dispara, resto ignora — para triggers de agentes                                               |
+| D3.2 | Debounce trailing            | NUEVA     | Dispara tras silencio — para metrics batching, writes coalesced                                              |
+| D3.3 | Debounce both                | NUEVA     | Leading+trailing combinados — la forma completa del patrón                                                   |
+| D3.4 | SlidingThrottle ventana real | NUEVA     | N eventos por ventana deslizante — más preciso que fixed-window (el RateLimiter actual tiene boundary burst) |
 
 **Fit transversal**: `event_hub` graba cada evento crudo; debounce/throttle permitiría coalescer eventos redundantes (ej: 50 capacity updates en 1s → 1). También websocket broadcasts.
 
 ### D4 — Retry (4)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| D4.1 | Full jitter (AWS-style) | NUEVA | Estándar de la industria para retry storms; hoy los retries son ad-hoc por agente |
+| ID   | Variante                              | Veredicto            | Fit ByeBut                                                                                                                                                    |
+| ---- | ------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D4.1 | Full jitter (AWS-style)               | NUEVA                | Estándar de la industria para retry storms; hoy los retries son ad-hoc por agente                                                                             |
 | D4.2 | **RetryBudget (ratio sobre ventana)** | **NUEVA — aleación** | Presupuesto de retries: si >X% de requests están reintentando, para. Evita que un servicio degradado genere tormenta de retries — complementa circuit breaker |
-| D4.3 | Max attempts + max_elapsed | COMPONE | `error.rs` ya marca retryable; esto formaliza los límites duales (cantidad Y tiempo) |
-| D4.4 | Retry circuit-breaker aware | COMPONE | Conecta retry con `swarm/circuit_breaker.rs` existente — retry no debe cruzar un CB Open. Integración natural |
+| D4.3 | Max attempts + max_elapsed            | COMPONE              | `error.rs` ya marca retryable; esto formaliza los límites duales (cantidad Y tiempo)                                                                          |
+| D4.4 | Retry circuit-breaker aware           | COMPONE              | Conecta retry con `swarm/circuit_breaker.rs` existente — retry no debe cruzar un CB Open. Integración natural                                                 |
 
 ### D5 — DLQ y delayed queues (3)
 
-| ID | Variante | Veredicto | Fit ByeBut |
-| --- | --- | --- | --- |
-| D5.1 | DLQ con reason codes | **NUEVA** | Tasks fallidas con razón (timeout/validation/transport) — hoy se pierden en logs. Base para evolution ledger: proposals con evidencia de fallos reales |
-| D5.2 | RequeueQueue con delay | NUEVA | Retry con backoff materializado en heap — para tasks que deben reintentarse más tarde sin ocupar workers |
-| D5.3 | PoisonGuard (cuarentena) | **NUEVA** | Mensaje que falla N veces va a poison, no vuelve a la cola — evita loops infinitos de retry sobre input venenoso |
+| ID   | Variante                 | Veredicto | Fit ByeBut                                                                                                                                             |
+| ---- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D5.1 | DLQ con reason codes     | **NUEVA** | Tasks fallidas con razón (timeout/validation/transport) — hoy se pierden en logs. Base para evolution ledger: proposals con evidencia de fallos reales |
+| D5.2 | RequeueQueue con delay   | NUEVA     | Retry con backoff materializado en heap — para tasks que deben reintentarse más tarde sin ocupar workers                                               |
+| D5.3 | PoisonGuard (cuarentena) | **NUEVA** | Mensaje que falla N veces va a poison, no vuelve a la cola — evita loops infinitos de retry sobre input venenoso                                       |
 
 ---
 
@@ -95,7 +95,7 @@ Hoy hay schedulers sin misfire policy, timeouts planos sin propagación, y lease
 Pipeline completo de overload handling:
 
 ```text
-D2.4 (rate limit por agente) → B4.4 (watermark backpressure) 
+D2.4 (rate limit por agente) → B4.4 (watermark backpressure)
 → D4.2 (retry budget) → B5.1 (circuit breaker existente) → D5.1/D5.3 (DLQ/poison)
 ```
 
@@ -120,16 +120,16 @@ Debounce/throttle + BatchedSignal = coalescing de eventos en dos dimensiones: ti
 
 ## 5. Ranking de la familia
 
-| # | Aleación | Veredicto | Razón |
-| --- | --- | --- | --- |
-| 1 | **D1.4 Jittered schedule** | NUEVA, aplicación inmediata | Resuelve thundering herd post-boot real de pm2 |
-| 2 | **D1.1 Misfire policies** | NUEVA, medio-alto | Comportamiento definido tras suspensión/restart |
-| 3 | **D2.4 HierLimiter** | NUEVA, medio-alto | Cuota por agente — no existe hoy, un loop de agente puede ahogar Ollama |
-| 4 | **D2.1 TokenBucket** | NUEVA, medio | Upgrade del RateLimiter naive existente |
-| 5 | **D4.2 RetryBudget** | NUEVA, medio | Previene retry storms — conecta con CB existente |
-| 6 | **D5.x DLQ/requeue/poison** | NUEVA, medio | Formaliza el destino de tasks fallidas |
-| 7 | D3.x debounce/throttle | NUEVA, medio | Coalescing de eventos para event_hub/ws |
-| — | D1.3 cron-lite | DEMO | Fit bajo |
+| #   | Aleación                    | Veredicto                   | Razón                                                                   |
+| --- | --------------------------- | --------------------------- | ----------------------------------------------------------------------- |
+| 1   | **D1.4 Jittered schedule**  | NUEVA, aplicación inmediata | Resuelve thundering herd post-boot real de pm2                          |
+| 2   | **D1.1 Misfire policies**   | NUEVA, medio-alto           | Comportamiento definido tras suspensión/restart                         |
+| 3   | **D2.4 HierLimiter**        | NUEVA, medio-alto           | Cuota por agente — no existe hoy, un loop de agente puede ahogar Ollama |
+| 4   | **D2.1 TokenBucket**        | NUEVA, medio                | Upgrade del RateLimiter naive existente                                 |
+| 5   | **D4.2 RetryBudget**        | NUEVA, medio                | Previene retry storms — conecta con CB existente                        |
+| 6   | **D5.x DLQ/requeue/poison** | NUEVA, medio                | Formaliza el destino de tasks fallidas                                  |
+| 7   | D3.x debounce/throttle      | NUEVA, medio                | Coalescing de eventos para event_hub/ws                                 |
+| —   | D1.3 cron-lite              | DEMO                        | Fit bajo                                                                |
 
 **Patrón de familias**: A=minería de estado (alto NUEVO), B=ejecución (tokio cubre), C=ciclo de vida (gaps concretos), D=tiempo (mezcla de upgrades + capacidades nuevas). La familia D tiene la **mejor relación valor/esfuerzo** hasta ahora: D1.4 jitter son ~30 líneas que resuelven un problema medible en producción.
 

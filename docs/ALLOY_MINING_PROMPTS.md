@@ -373,18 +373,18 @@ Las "aleaciones" más sutiles — cambian cómo pensás el dominio.
 2. **Pedí variaciones explícitamente** — el prompt global ya lo pide, pero reforzalo si DeepSeek devuelve una sola versión.
 3. **Traeme TODO el output crudo** — no filtres. Yo extraigo la aleación (patrón + tradeoffs + aplicabilidad), vos no necesitás entender el detalle técnico para que sirva.
 4. **Si un snippet es malo, también sirve** — me dice qué NO funciona y afina la próxima tanda.
-5. **El objetivo final**: un catálogo de ~20-30 primitivas evaluadas contra el código de `rust-sidecar`, `rust-autonomous-sidecar`, `rust-game-dev-sidecar` y `rust-sidecar-core`, cada una con veredicto: *ya existe / falta / reemplaza X / compone con Y*.
+5. **El objetivo final**: un catálogo de ~20-30 primitivas evaluadas contra el código de `rust-sidecar`, `rust-autonomous-sidecar`, `rust-game-dev-sidecar` y `rust-sidecar-core`, cada una con veredicto: _ya existe / falta / reemplaza X / compone con Y_.
 
 ## Output esperado de mi análisis (por cada snippet)
 
 ```yaml
 snippet_id: A1-03
-pattern: "FSM declarativa con tabla de transiciones"
-state_model: "HashMap<(State,Trigger),State> + guards Vec<fn>"
-feedback: "acciones post-transición pueden disparar nuevos triggers"
-tradeoffs: ["más verboso", "debuggable", "serializable a config"]
+pattern: 'FSM declarativa con tabla de transiciones'
+state_model: 'HashMap<(State,Trigger),State> + guards Vec<fn>'
+feedback: 'acciones post-transición pueden disparar nuevos triggers'
+tradeoffs: ['más verboso', 'debuggable', 'serializable a config']
 byeBut_fit:
-  - "reemplaza if/else en agents state machines"
-  - "candidate para evolution ledger states"
-verdict: "NUEVA — no existe equivalente en rust-autonomous-sidecar"
+  - 'reemplaza if/else en agents state machines'
+  - 'candidate para evolution ledger states'
+verdict: 'NUEVA — no existe equivalente en rust-autonomous-sidecar'
 ```

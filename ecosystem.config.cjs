@@ -200,5 +200,17 @@ module.exports = {
       ...base,
       ...logs('dev-gateway'),
     },
+    {
+      // SCRIBE daemon — escritor único del observer (hooks → curl POST /event).
+      // Si está down, los hooks caen a capture.mjs (mismo ingest local).
+      name: 'byebut-scribe',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: path.join(ROOT, 'scripts', 'agent-observer', 'daemon.mjs'),
+      interpreter: 'none',
+      env: { BYEBUT_SCRIBE_PORT: '8790' },
+      ...base,
+      ...logs('scribe'),
+    },
   ],
 };

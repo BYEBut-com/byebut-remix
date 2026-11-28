@@ -446,7 +446,9 @@ router.get('/incident-command', async (_req: Request, res: Response) => {
     }
 
     // Timeline por incidente: eventos del sidecar + updates manuales.
-    const timelineFor = (subject: string): Array<{ time: string; author: string; note: string }> => {
+    const timelineFor = (
+      subject: string
+    ): Array<{ time: string; author: string; note: string }> => {
       const items: Array<{ time: string; author: string; note: string; seq: string }> = [];
       for (const e of events) {
         const name = sidecarNameFromTaskId(e.fields.task_id ?? '');
@@ -527,11 +529,10 @@ router.get('/incident-command', async (_req: Request, res: Response) => {
 
     // 3) Sidecars recuperados recientemente → incidente en "Resolved"
     //    para visibilidad (últimos 20 eventos recovered).
-    const recovered = events
-      .filter((e) => e.fields.event === 'sidecar.recovered')
-      .slice(-20);
+    const recovered = events.filter((e) => e.fields.event === 'sidecar.recovered').slice(-20);
     for (const e of recovered) {
-      const name = sidecarNameFromTaskId(e.fields.task_id ?? '') ?? e.fields.task_id ?? 'desconocido';
+      const name =
+        sidecarNameFromTaskId(e.fields.task_id ?? '') ?? e.fields.task_id ?? 'desconocido';
       incidents.push({
         id: `rec:${e.id}`,
         title: `Sidecar ${name} recuperado`,

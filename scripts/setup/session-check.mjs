@@ -119,6 +119,12 @@ async function checkData() {
   return { postgres: pg, redis };
 }
 
+// SCRIBE daemon (:8790) — escritor único del observer. No es crítico:
+// si está down los hooks caen a capture.mjs (mismo ingest local).
+async function checkScribe() {
+  return httpOk('http://127.0.0.1:8790/health');
+}
+
 function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'));
@@ -171,11 +177,12 @@ function checkCompassSquare() {
 // ---------- main ----------
 
 const started = Date.now();
-const [pm2, sidecars, web, data] = await Promise.all([
+const [pm2, sidecars, web, data, scribe] = await Promise.all([
   checkPm2(),
   checkSidecars(),
   checkWeb(),
   checkData(),
+  checkScribe(),
 ]);
 const cs = QUICK ? null : checkCompassSquare();
 
@@ -194,6 +201,7 @@ const report = {
   sidecars: { up: sidecars.length - sidecarsDown.length, total: sidecars.length, down: sidecarsDown.map((s) => s.name) },
   web,
   data,
+  scribe,
   compassSquare: cs,
   critical,
 };
@@ -217,6 +225,7 @@ if (JSON_OUT) {
   for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
 
   console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? 'up' : 'DOWN'}`);
+  console.log(`scribe       :8790 ${scribe ? 'up' : 'down (hooks usan fallback capture.mjs)'}`);
 
   if (cs) {
     const c = cs.compass;
