@@ -12,6 +12,8 @@
 
 use serde::Deserialize;
 use std::collections::HashSet;
+
+use crate::common::provenance::{Provenance, ProvenanceHop};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
@@ -76,6 +78,10 @@ pub struct CanonicalExample {
     /// Productor del record ("verified:*", "agent:*", "curriculum:*", ...).
     /// "doc" para ejemplos indexados desde markdown canónico.
     pub source: String,
+    /// Linaje del dato (alloys G3, FASE 4e): origen + hops de transforms.
+    /// Siempre poblado — como mínimo `origin = source` del record;
+    /// `metadata.provenance`/`metadata.lineage` del JSONL lo enriquece.
+    pub provenance: Provenance,
 }
 
 /// Origen del corpus — permite materializar el fallback memory lazy
@@ -318,6 +324,28 @@ pub(crate) fn parse_record_line(
                 .map(str::to_string)
         })
         .unwrap_or_else(|| "unknown".to_string());
+
+    // Provenance (alloys G3.1/G3.2, FASE 4e): el productor puede declarar
+    // linaje en `metadata.provenance` (objeto Provenance completo) o
+    // `metadata.lineage` (array de strings / objetos ProvenanceHop).
+    // Default honesto: origin = `source` del record, sin hops.
+    let mut provenance = Provenance::new(source.clone());
+    if let Some(meta) = record.metadata.as_ref() {
+        if let Some(pv) = meta.get("provenance") {
+            if let Ok(p) = serde_json::from_value::<Provenance>(pv.clone()) {
+                provenance = p;
+            }
+        } else if let Some(lin) = meta.get("lineage").and_then(|v| v.as_array()) {
+            for item in lin {
+                if let Some(s) = item.as_str() {
+                    provenance.push_hop(ProvenanceHop::new(s));
+                } else if let Ok(h) = serde_json::from_value::<ProvenanceHop>(item.clone()) {
+                    provenance.push_hop(h);
+                }
+            }
+        }
+    }
+
     // ts solo lo persiste el índice FTS (columna propia); CanonicalExample
     // no lo transporta — el corpus memory nunca lo necesitó.
     let ts = record
@@ -344,6 +372,7 @@ pub(crate) fn parse_record_line(
                     dedup_key,
                     confidence,
                     source,
+                    provenance,
                 },
                 ts,
             });
@@ -387,6 +416,7 @@ pub(crate) fn parse_record_line(
                 dedup_key,
                 confidence,
                 source,
+                provenance,
             },
             ts,
         });
@@ -405,6 +435,7 @@ pub(crate) fn parse_record_line(
                     dedup_key,
                     confidence,
                     source,
+                    provenance,
                 },
                 ts,
             });
@@ -528,6 +559,8 @@ pub(crate) fn chunk_markdown_doc(rel: &str, content: &str) -> Vec<CanonicalExamp
                 dedup_key: None,
                 confidence: 0.0,
                 source: "doc".to_string(),
+                provenance: Provenance::new(format!("doc:{}", rel))
+                    .with_hop(ProvenanceHop::new("chunk_markdown")),
             });
         }
     };

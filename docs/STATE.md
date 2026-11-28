@@ -7,14 +7,33 @@
 
 ---
 
+## SCRIBE daemon — observer de hooks en proceso único (2026-11-28)
+
+- **Arquitectura**: `scripts/agent-observer/daemon.mjs` corre como app pm2 **`byebut-scribe`** en `127.0.0.1:8790`. Endpoints: `POST /event` (payload = stdin de hooks), `GET /health`, `GET /events?since=N` (ring buffer 20K records con seq monótono — base para consumidores push).
+- **Flujo**: `.devin/hooks.v1.json` → `curl.exe -sf -m 5 POST /event --data-binary @- || node capture.mjs` → `ingest.mjs` (módulo compartido: buildRecord + redact/truncate + append JSONL + publishEvent al bus Redis). Si el daemon cae, el hook cae a `capture.mjs` que hace el mismo ingest local — el pipeline nunca se rompe.
+- **Perf**: PostToolUse ~3-50ms vía curl (antes spawn node ~90-360ms; el fix truncate-antes-de-redact ya había bajado el regex de segundos a ms). `UserPromptSubmit`/eventos de sesión tardan ~1-3s extra por el publish al bus Redis (una vez por turno, no por tool).
+- **Consumidores MIGRADOS a push** (2026-11-28): `verify`/`distill`/`spec_harvest` usan `scripts/agent-observer/daemonFeed.mjs::collectScribeEvents(state,{cap,streamDir})` → `GET /events?since=daemon_since` del ring (sin leer JSONL) y avanzan `state.files` con `file_lines` que reporta el daemon (cuenta líneas que él appendó — sembrado desde disco al boot). Estado por consumidor: `daemon_since` (seq) + `daemon_boot` (boot_id) + `files` (watermarks de línea, intactos).
+- **Fallbacks del feed** (en orden): daemon caído/feed falla → file-scan por líneas (cubre eventos escritos por `capture.mjs` en fallbacks); daemon restart → `boot_id` cambia → reconcile file-scan; ring gap (`oldest_seq > since+1`) → file-scan; cap alcanzado → `daemon_since` queda en el último procesado (sin sync de file_lines).
+- **Regla de adopción**: el modo daemon solo se activa cuando el file-scan DRENÓ todos los `events-*.jsonl` (events < cap). Si pegó el cap queda backlog que el ring no tiene → se sigue file-scan hasta EOF. `distill` (cap 120) drena su backlog histórico a ese ritmo antes de pasar a push; `verify` (4000) y `spec_harvest` (sin cap) ya están en modo daemon.
+- **Gotcha**: borrar líneas de un `events-*.jsonl` a mano deja watermarks por encima del tamaño real → próximo file-scan hace restart-from-0 del archivo (re-procesa todo, dedup salva pero gasta LLM en distill). Si hace falta limpiar, reajustar `state.files[fecha]` al conteo real.
+- **Session-check**: reporta `scribe :8790 up/down` — NO es crítico (hay fallback).
+- **Gotcha pm2**: `args` con path absoluto que contiene espacio (`ByeBut Remix`) se parte y rompe — usar path relativo + `cwd` (como hacen byebut-api/landing).
+- **Verificado E2E**: POST → 204 ~3ms, JSONL con `[REDACTED]`; spec_harvest consumió 4 eventos de prueba vía ring → 1 spec candidate → `daemon_since=4`; reconcile post-restart probó file-scan + boot_id; verify posteó 3 feedback reales a :8087 en el reconcile.
+
 ## Speculative Execution Engine — ejecución especulativa REAL (2026-11-28)
 
 - **Qué es**: `server/services/speculativeExecutor.ts` + `server/routes/speculative.ts`, montado en `loader.ts` como `/api/v1/speculative` (`extractJWT`+`authenticateUser`; POST exige `requireAdmin` — cada run gasta N ejecuciones del swarm).
 - **Endpoints**: `POST /execute` (fan-out), `GET /runs`, `GET /runs/:id`, `GET /agents` (catálogo del swarm), `GET /health`.
 - **Semántica real** (vs `quantum_speculative_engine.rs` que guarda JSON con métricas por hash): cada candidato = ejecución real de agente vía `POST :8084/api/v1/subagents/execute` en paralelo (`Promise.all`); `wall_time_ms` lo mide Express con `Date.now`, no el sidecar; collapse entre exitosas por `fastest` (min wall) o `best` (confidence→wall); `all_failed` → 502 sin ganador; perdedores se podan a `result_preview` (2KB) salvo `keep_loser_outputs`; runs en memoria ring de 25 (efímero por diseño, como las ramas de un CPU).
 - **Métrica estrella**: `metrics.measured_speedup` = suma wall_time / wall total — speedup de paralelismo REAL medido.
-- **Verificado E2E**: 2× RepoInspectorAgent `repo_inspect` en vivo → ambos success, winner por wall_time real (14.0s vs 19.8s), speedup 1.67, perdedora podada. Vitest `server/routes/speculative.test.ts` 5/5. Typecheck: sin errores en archivos nuevos (repo tiene ~60 errores preexistentes ajenos).
+- **Verificado E2E**: 2× RepoInspectorAgent `repo_inspect` en vivo → ambos success, winner por wall_time real (14.0s vs 19.8s), speedup 1.67, perdedora podada. Vitest `server/routes/speculative.test.ts` 5/5. Typecheck: **0 errores** (los ~52 preexistentes se limpiaron el mismo día — ver sección abajo).
 - **Pendiente honesto**: el collapse es heurístico (no hay LLM-judge todavía); las ramas no son sandboxes aislados (comparten el workspace — dos PatchAgent en la misma rama de código pueden pisarse; usar para tareas read-only/análisis o dar `target_path` disjuntos); persistencia de runs no implementada (por diseño efímero).
+
+## Typecheck cleanup — 0 errores en `tsconfig.core.json` (2026-11-28)
+
+- **Qué era**: ~52 errores TS preexistentes concentrados en `noUncheckedIndexedAccess` (`arr[i]` → `T | undefined`) y narrowing faltante. Distribuidos en 17 archivos: `compass/{duo,engine,predictions}.ts`, `avatarCode.ts`, `metrics.ts`, `carbonProviderCredentials.ts`, `mediaGenerate.ts`, `mediaRender.ts`, `mercadoPago.ts`, `rustWsProxy.ts`, `systemEventBus.ts`, `websocketServer.ts`, `groundTruth.ts`, `predictions-rust.ts`, `publicApi.ts`, `verticalStatus.ts`, `monitoring.ts`.
+- **Fixes**: guards `if (!x)` / `?? fallback` / destructuring con default; `STATUS_META` tipado `Record<ReturnType<typeof statusFor>,…>`; `normalizeEngine` acepta `undefined`; `linreg` reescrito con `ys.entries()` (elimina `xs[i]`/`ys[i]` indexados). Comportamiento runtime idéntico — los guards cubren casos imposibles o ya chequeados.
+- **Verificación**: `npm run type-check` exit 0. Sin tests existentes para los archivos tocados (salvo `speculative.test.ts` que sigue 5/5).
 
 ## Migración a `--release` + fix de paths runtime (2026-11-28)
 
@@ -53,11 +72,23 @@
   - `common/hash_chain.rs` — `HashChain` tamper-evident BLAKE3 (alloy G1): `verify()` detecta mutación/reorden/borrado; `verify_to_head` cubre truncado; JSONL con rebuild incremental. 10/10 tests.
   - `common/fencing.rs` + `common/auto_renew.rs` — leases con epoch monótono + renew automático con `on_lost` terminal (alloy C3.3/H3.1/H3.2). 12/12 + 8/8 tests.
   - `common/di_builder.rs` — macro `define_di_builder!` phantom-type: `.build()` solo con todas las deps `Present` (compile-time). 4/4 tests.
+  - `common/restart_budget.rs` — `RestartBudget`+`RestartPolicy` (alloy F3.2): ventana por clave + backoff exp+jitter. 7/7 tests.
+  - `subagents/middleware.rs` — **cluster #19 wired**: stack CPS timing→audit(hash-chain `agent_audit.jsonl`)→retry(transitorios solamente)→core en `execute_for_agent` (tasks/chains/dúos). Kill-switch `BYEBUT_AGENT_MIDDLEWARE`. 12/12 tests.
+  - `subagents/supervisor.rs` — `execute_guarded`: panic→JoinError con RestartBudget 3/10min + backoff; wall_budget por intento. 4/4 tests.
 - **Wirings reales ejecutados**:
   - **ServiceGuardian lease file** (`service_guardian_agent.rs`): formato `pid|ts|epoch` backward-compat; compare-and-delete en release; 2 fencing checks en `restart_execute` (pre-kill y post-build). 10/10 tests.
   - **Evolution ledger** (`evolution/mod.rs` → `evolution_traces.jsonl`): cada línea lleva `chain_seq/prev/hash` BLAKE3 embebidos; `verify_traces()` + `status_report().traces_chain`. Líneas legacy se saltan (genesis propio). 10/10 tests.
+  - **Nervio** (`rust-sidecar/crates/nervio` → `events.jsonl`): `hashchain.rs`+`event_chain.rs` — réplica con mismos dominio/tags (hashes idénticos cross-crate); `System::verify_events()`. 24/24 tests.
 - **Clusters prioritarios detectados**: #14 estado incremental (DAG dirty, mayor gap), #18 "todo es dato interpretable" (Rule-as-data → evolution ledger emite código-como-dato), #19 agente como middleware stack, #8 generational handles + #9 fencing tokens.
-- **Verificación**: `cargo check` exit 0 en shared-modules + autonomous-sidecar; tests jitter 6/6, retry 6/6, single_flight 3/3.
+- **Avance 2026-11-28 (segunda pasada)**: Fases 3-4 casi completas.
+  - `common/resilience/` (3c) — `HierarchicalLimiter` (watermark histéresis), `CircuitBreaker` genérico, `DeadLetterQueue`+`PoisonTracker` → **wired** como capa middleware opt-in (`BYEBUT_AGENT_RESILIENCE`/`_LIMITER`/`_DLQ`, DLQ→`.agents/data/agent_dlq.jsonl`). Stack: timing→audit→idempotency→resilience→retry→core. 18+6 tests.
+  - `subagents/deadline.rs` (3d) — deadline absoluto propagado a chains/dúos/ejecución directa; `min(presupuesto, restante)` por intento; fast-fail `deadline_exceeded` antes de routing. 9/9 tests.
+  - `common/idempotency.rs` (4f) — `IdempotencyStore` run-once vía watch-channel; capa middleware opt-in `BYEBUT_AGENT_IDEMPOTENCY` (default off — cachea fallos). 7/7 tests.
+  - `common/{fsm,dep_graph,plugin_lifecycle}.rs` (3e) — FSM data-driven + Kahn determinista (missing-deps/cycle tipados) + `PluginLifecycle`+`boot_order()`. 20/20 tests. **Wiring pendiente** (no hay deps declaradas entre agentes hoy).
+  - `crypto_envelope.rs` KeyRing (4d) — rotación de claves Ed25519/AES-256 en `rust-sidecar-core` + API `/api/v1/crypto/keyring/*`; envelopes con `key_id`, claves retiradas verify-only. 9/9 tests.
+  - `common/provenance.rs` (4e) — `Provenance{origin,hops}`+`Provenanced<T>`; **wired** en `CanonicalExample.provenance` + columna `examples.provenance` del FTS (migrate ALTER nullable). 4/4 + paridad memory↔FTS OK. Productores aún no emiten `metadata.lineage`.
+- **Queda del programa**: wiring 2a (GenerationalSlab→task_ids) y 3e (deps reales entre agentes), 4a/4b (DAG dirty + salsa-lite — el cluster #14, gap mayor), y Fase 5 completa (rule-as-data, evolution ledger código-como-dato, FSMs unificadas, snapshot+delta sync).
+- **Verificación**: `cargo check`/`test` verdes en shared-modules (31/31 filtrados), autonomous-sidecar (28/28 middleware+deadline), sidecar-core (9/9 crypto_envelope).
 
 ## Fix prediction-sidecar caído por dedup O(n) (2026-11-28)
 

@@ -25,6 +25,7 @@ use std::time::Instant;
 
 use super::verdict::{self, Assessment, Verdict};
 use super::{duo_disabled, duo_timeout, resolve, trace_path_for, traces_jsonl_path, ResolvedDuo};
+use crate::subagents::deadline;
 use crate::subagents::{SubagentOrchestrator, SubagentResult, Task};
 use rust_shared_modules::events::AgentEvent;
 
@@ -307,6 +308,20 @@ impl SubagentOrchestrator {
                 outcome.abort_reason =
                     Some(format!("wall-clock budget {:?} excedido", timeout));
                 break;
+            }
+            // Deadline propagation (B6): el deadline absoluto del
+            // request viaja en parameters del task padre y los hijos
+            // (proposer/verifiers) lo heredan vía stripped_parameters —
+            // cada execute_for_agent interno ya aplica min(contrato,
+            // restante) + fast-fail. Este check corta el loop entre
+            // rondas sin gastar ni una ejecución más.
+            if let Some(d) = deadline::deadline_of(task) {
+                if d.expired() {
+                    outcome.final_verdict = "deadline_exceeded".to_string();
+                    outcome.abort_reason =
+                        Some("request deadline exhausted between rounds".to_string());
+                    break;
+                }
             }
 
             // ── Ronda: PROPOSER ──────────────────────────────────────

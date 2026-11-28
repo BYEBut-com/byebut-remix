@@ -25,6 +25,7 @@ pub mod codegen_verifier;
 pub mod context_agent;
 pub mod context_broker;
 pub mod compiler_fix_agent;
+pub mod deadline;
 pub mod debt_tracker;
 pub mod diff_review_agent;
 pub mod doc_freshness_agent;
@@ -1084,6 +1085,19 @@ impl SubagentOrchestrator {
     /// - Instrumentación con tracing para profiling
     /// - Métricas de tiempo por etapa del pipeline
     pub async fn execute(&self, task: &Task) -> SubagentResult {
+        // Deadline propagation (alloys B6, FASE 3d): `deadline_ms` en
+        // parameters fija el presupuesto TOTAL del request; se convierte
+        // UNA vez a deadline absoluto (`deadline_at_ms`) que viaja en
+        // parameters y se propaga a cada hijo — chain (explícito por
+        // step), dúo (vía stripped_parameters) y ejecución directa.
+        let deadline_scoped;
+        let task = match deadline::absolute_task(task) {
+            Some(t) => {
+                deadline_scoped = t;
+                &deadline_scoped
+            }
+            None => task,
+        };
         // Duo proposer↔verifier: parameters.duo, task_type "duo"/"debate"
         // o DUO_PAIRS namespaced (duo_*). Mismo slot que chain — cada
         // ronda pasa por execute_for_agent con todos los hooks.
@@ -1189,7 +1203,7 @@ impl SubagentOrchestrator {
                 }
             }
 
-            let chained_task = Task {
+            let mut chained_task = Task {
                 task_id: format!("{}-chain-{}", task.task_id, i + 1),
                 task_type: task_type.to_string(),
                 parameters,
@@ -1197,6 +1211,10 @@ impl SubagentOrchestrator {
                 required_capability: None,
                 agent_name: agent_name.map(str::to_string),
             };
+            // B6: el step hereda el deadline absoluto del request — su
+            // wall_budget efectivo será min(contrato, restante) y si ya
+            // expiró execute_for_agent fast-fallea con deadline_exceeded.
+            deadline::propagate(task, &mut chained_task);
             let step_result = self
                 .execute_for_agent(&chained_task, agent_name)
                 .await;
@@ -1238,6 +1256,33 @@ impl SubagentOrchestrator {
         let _enter = span.enter();
 
         let start = std::time::Instant::now();
+
+        // Deadline propagation (alloys B6): `deadline_ms` suelto se
+        // convierte a deadline absoluto (fallback para callers directos
+        // que no pasan por execute()); `deadline_at_ms` ya propagado
+        // tiene precedencia. Después: rechazo O(1) si expiró — antes de
+        // pagar routing/predictor/cache (B6.3).
+        let deadline_scoped;
+        let task = match deadline::absolute_task(task) {
+            Some(t) => {
+                deadline_scoped = t;
+                &deadline_scoped
+            }
+            None => task,
+        };
+        if let Some(d) = deadline::deadline_of(task) {
+            if d.expired() {
+                let agent_label = requested_agent
+                    .map(str::to_string)
+                    .or_else(|| task.agent_name.clone())
+                    .unwrap_or_else(|| task.task_type.clone());
+                return deadline::exceeded_result(
+                    task,
+                    &agent_label,
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        }
 
         // IP #3: Prediction-Based Routing - consultar predictor antes de rutear.
         // Solo para routing implícito (sin agent_name explícito): la llamada a
@@ -1626,6 +1671,10 @@ impl SubagentOrchestrator {
                 "context_from_previous",
                 "chain",
                 "duo",
+                // Deadline propagation (B6): metadata de presupuesto —
+                // la consume el orchestrator/middleware, nunca el agente.
+                "deadline_ms",
+                "deadline_at_ms",
                 // repo_scope::REPO_KEYS + ROOT_KEYS — metadata de
                 // namespacing multi-repo, no params de agente.
                 "repo",
@@ -1673,6 +1722,10 @@ impl SubagentOrchestrator {
                     task_id: task.task_id.clone(),
                     task_type: task.task_type.clone(),
                     wall_budget_ms,
+                    // B6: deadline absoluto del request — el core del
+                    // middleware lo combina con wall_budget_ms por
+                    // intento (min(contrato, restante)).
+                    deadline: deadline::deadline_of(task),
                 },
                 move || -> supervisor::AgentFuture {
                     let agent = agent_template.clone_box();

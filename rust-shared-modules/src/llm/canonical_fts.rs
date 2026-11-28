@@ -29,6 +29,8 @@
 //! con el corpus memory (ver `rebuild_docs`).
 
 use rusqlite::{params, Connection};
+
+use crate::common::provenance::Provenance;
 use std::fs;
 use std::io::{Seek, SeekFrom};
 use std::path::Path;
@@ -50,13 +52,20 @@ pub struct FtsHit {
     pub confidence: f64,
     /// bm25 de FTS5 (menor = mejor; se expone -score para legibilidad).
     pub score: f64,
+    /// Linaje del record (alloys G3, FASE 4e) — columna `provenance`
+    /// JSON; `None` en rows indexadas antes de la migración.
+    pub provenance: Option<Provenance>,
 }
 
 impl FtsHit {
     /// Reconstruye el `CanonicalExample` equivalente al del corpus memory
     /// (mismo shape: domain, source_file, query, output, dedup_key,
-    /// confidence, source). `body` ES el `output` del ejemplo.
+    /// confidence, source, provenance). `body` ES el `output` del ejemplo.
+    /// Rows viejas sin provenance → origin = `source` (mínimo honesto).
     pub fn into_example(self) -> crate::llm::canonical_rag::CanonicalExample {
+        let provenance = self
+            .provenance
+            .unwrap_or_else(|| Provenance::new(self.source.clone()));
         crate::llm::canonical_rag::CanonicalExample {
             domain: self.domain,
             source_file: self.file,
@@ -65,6 +74,7 @@ impl FtsHit {
             dedup_key: self.dedup_key,
             confidence: self.confidence,
             source: self.source,
+            provenance,
         }
     }
 }
@@ -109,6 +119,8 @@ struct IndexRow {
     ts: String,
     dedup_key: Option<String>,
     confidence: f64,
+    /// Provenance serializada a JSON (columna TEXT nullable).
+    provenance: Option<String>,
 }
 
 impl CanonicalFtsIndex {
@@ -146,7 +158,8 @@ impl CanonicalFtsIndex {
                 ts TEXT NOT NULL,
                 dedup_key TEXT,
                 confidence REAL NOT NULL DEFAULT 0,
-                path TEXT NOT NULL DEFAULT ''
+                path TEXT NOT NULL DEFAULT '',
+                provenance TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_examples_file ON examples(file);
             CREATE VIRTUAL TABLE IF NOT EXISTS examples_fts USING fts5(
@@ -204,6 +217,24 @@ impl CanonicalFtsIndex {
                 [],
             )
             .map_err(|e| format!("migrate path: {e}"))?;
+        }
+        // `provenance` (alloys G3, FASE 4e): JSON del linaje — nullable,
+        // filas viejas quedan NULL (provenance desconocida, honesto).
+        // No indexada por FTS → ALTER no requiere rebuild.
+        let has_provenance = conn
+            .prepare("PRAGMA table_info(examples)")
+            .and_then(|mut s| {
+                s.query_map([], |r| r.get::<_, String>(1)).map(|rows| {
+                    rows.flatten().any(|name| name == "provenance")
+                })
+            })
+            .map_err(|e| format!("pragma table_info provenance: {e}"))?;
+        if !has_provenance {
+            conn.execute(
+                "ALTER TABLE examples ADD COLUMN provenance TEXT",
+                [],
+            )
+            .map_err(|e| format!("migrate provenance: {e}"))?;
         }
         // user_version=2: schema con `confidence` + `path`. Las filas
         // viejas no tienen path poblado (el DELETE por archivo no las
@@ -441,13 +472,13 @@ impl CanonicalFtsIndex {
             let mut stmt = self
                 .conn
                 .prepare(
-                    "INSERT INTO examples(file, domain, query, body, source, ts, dedup_key, confidence, path)
-                     VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    "INSERT INTO examples(file, domain, query, body, source, ts, dedup_key, confidence, path, provenance)
+                     VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 )
                 .map_err(|e| format!("prepare insert: {e}"))?;
             for r in &rows {
                 stmt.execute(params![
-                    r.file, r.domain, r.query, r.body, r.source, r.ts, r.dedup_key, r.confidence, r.path
+                    r.file, r.domain, r.query, r.body, r.source, r.ts, r.dedup_key, r.confidence, r.path, r.provenance
                 ])
                 .map_err(|e| format!("insert row: {e}"))?;
             }
@@ -554,6 +585,7 @@ impl CanonicalFtsIndex {
                 ts: parsed.ts,
                 dedup_key: ex.dedup_key,
                 confidence: ex.confidence,
+                provenance: serde_json::to_string(&ex.provenance).ok(),
             });
         }
         Ok(rows)
@@ -594,7 +626,7 @@ impl CanonicalFtsIndex {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence,
+                "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence, e.provenance,
                         bm25(examples_fts) AS rank
                  FROM examples_fts
                  JOIN examples e ON e.id = examples_fts.rowid
@@ -615,7 +647,10 @@ impl CanonicalFtsIndex {
                     ts: r.get(6)?,
                     dedup_key: r.get(7)?,
                     confidence: r.get(8)?,
-                    score: -r.get::<_, f64>(9)?, // bm25 es negativo; invertimos para "mayor=mejor"
+                    provenance: r
+                        .get::<_, Option<String>>(9)?
+                        .and_then(|j| serde_json::from_str::<Provenance>(&j).ok()),
+                    score: -r.get::<_, f64>(10)?, // bm25 es negativo; invertimos para "mayor=mejor"
                 })
             })
             .map_err(|e| format!("query retrieve: {e}"))?;
@@ -635,7 +670,7 @@ impl CanonicalFtsIndex {
         }
         let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
         let sql = format!(
-            "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence, 0.0
+            "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence, e.provenance, 0.0
              FROM examples e WHERE e.id IN ({placeholders})"
         );
         let mut stmt = self
@@ -656,7 +691,10 @@ impl CanonicalFtsIndex {
                         ts: r.get(6)?,
                         dedup_key: r.get(7)?,
                         confidence: r.get(8)?,
-                        score: r.get(9)?,
+                        provenance: r
+                            .get::<_, Option<String>>(9)?
+                            .and_then(|j| serde_json::from_str::<Provenance>(&j).ok()),
+                        score: r.get(10)?,
                     })
                 },
             )
@@ -770,8 +808,8 @@ impl CanonicalFtsIndex {
                     let mut stmt = self
                         .conn
                         .prepare(
-                            "INSERT INTO examples(file, domain, query, body, source, ts, dedup_key, confidence, path)
-                             VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                            "INSERT INTO examples(file, domain, query, body, source, ts, dedup_key, confidence, path, provenance)
+                             VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                         )
                         .map_err(|e| format!("prepare insert doc: {e}"))?;
                     for ex in &examples {
@@ -785,6 +823,7 @@ impl CanonicalFtsIndex {
                             ex.dedup_key,
                             ex.confidence,
                             rel,
+                            serde_json::to_string(&ex.provenance).ok(),
                         ])
                         .map_err(|e| format!("insert doc row: {e}"))?;
                     }

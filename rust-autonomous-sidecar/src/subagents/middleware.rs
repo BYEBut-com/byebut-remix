@@ -15,10 +15,18 @@
 //! ```text
 //! timing (wall-clock + tracing)
 //!   → audit (traza JSONL con hash-chain BLAKE3 — G1)
-//!     → retry (RetryPolicy + RetryBudget + full_jitter — D4.x)
-//!       → core = supervisor::execute_guarded (spawn + RestartBudget
-//!         por panic + wall_budget por intento — F3.2/A2.3/B6)
+//!     → idempotency (run-once por agent+task_id — G4.x, OPT-IN)
+//!       → resilience (CB por agente + limiter opt-in + DLQ/poison — FASE 3c)
+//!         → retry (RetryPolicy + RetryBudget + full_jitter — D4.x)
+//!           → core = supervisor::execute_guarded (spawn + RestartBudget
+//!             por panic + wall_budget por intento — F3.2/A2.3/B6)
 //! ```
+//!
+//! `idempotency` queda FUERA de retry: un `task_id` repetido no
+//! re-ejecuta ni siquiera los reintentos internos; los waiters
+//! concurrentes de la misma key reciben el mismo `SubagentResult`.
+//! Audit (exterior) sigue registrando cada llamada lógica, incluidas
+//! las deduplicadas (`attempts=0` las delata).
 //!
 //! Garantías que define el orden:
 //! - **audit ve el resultado final**: una sola línea por ejecución
@@ -38,12 +46,14 @@
 //!   antes de llegar acá. Meter un segundo check de auth por ejecución
 //!   duplicaría superficie sin amenaza nueva (no hay path no
 //!   autenticado que llegue a `execute_for_agent`).
-//! - **Rate-limit por agente (D2.4 HierLimiter)**: el rate limiter del
-//!   análisis aplica a boundaries de red. Acá el equivalente es el
-//!   `RetryBudget` (ratio retries/requests en ventana deslizante) +
-//!   el `RestartBudget` del supervisor: si un agente falla en loop,
-//!   ambos cortan. Un limiter de QPS adicional no resuelve un problema
-//!   real — las tasks llegan serializadas por request.
+//! - **Rate-limit por agente (D2.4 HierLimiter)**: implementado en
+//!   FASE 3c como capa `resilience` pero **OPT-IN**
+//!   (`BYEBUT_AGENT_LIMITER=on`): las tasks llegan serializadas por
+//!   request y el hot path real de cuotas (LLM/Ollama) vive en
+//!   shared-modules — acá el limiter cubre el caso "N requests
+//!   concurrentes al mismo agente" sin costo en el camino default.
+//!   El `RetryBudget` (ratio retries/requests) + `RestartBudget`
+//!   (panics) siguen siendo la protección default.
 //! - **Budget/cost layer**: el wall_budget ya vive en
 //!   `agent_contracts::wall_budget_ms` + supervisor (abort real por
 //!   intento). No se duplica; el middleware lo recibe en `AgentRunSpec`.
@@ -61,6 +71,35 @@
 //! - `BYEBUT_AGENT_AUDIT` — off-values desactivan la capa audit.
 //! - `BYEBUT_AGENT_AUDIT_PATH` — override del JSONL (default
 //!   `.agents/data/agent_audit.jsonl` bajo repo root).
+//! - `BYEBUT_AGENT_RESILIENCE` — kill-switch de la capa resilience
+//!   (FASE 3c; default on si alguna sub-capa está activa).
+//! - `BYEBUT_AGENT_CIRCUIT_BREAKER` — off-values desactivan el CB por
+//!   agente (default on). `BYEBUT_AGENT_CB_FAILURE_THRESHOLD` (5),
+//!   `BYEBUT_AGENT_CB_COOLDOWN_MS` (30000),
+//!   `BYEBUT_AGENT_CB_HALF_OPEN_PROBES` (2),
+//!   `BYEBUT_AGENT_CB_SUCCESSES` (2).
+//! - `BYEBUT_AGENT_DLQ` — off-values desactivan la DLQ/poison (default
+//!   on). `BYEBUT_AGENT_DLQ_PATH` (default
+//!   `.agents/data/agent_dlq.jsonl`), `BYEBUT_AGENT_DLQ_CAPACITY`
+//!   (1000), `BYEBUT_AGENT_POISON_WINDOW_SECS` (3600),
+//!   `BYEBUT_AGENT_POISON_THRESHOLD` (3 fallos misma key en ventana).
+//! - `BYEBUT_AGENT_LIMITER` — **OPT-IN** (default off): valores
+//!   on ("on"/"1"/"true"/"yes"/"enabled") activan el
+//!   HierarchicalLimiter global+por-agente (watermark con histéresis).
+//!   `BYEBUT_AGENT_LIMIT_GLOBAL` (8), `BYEBUT_AGENT_LIMIT_HIGH` (6),
+//!   `BYEBUT_AGENT_LIMIT_LOW` (3), `BYEBUT_AGENT_LIMIT_PER_AGENT` (2).
+//! - `BYEBUT_AGENT_IDEMPOTENCY` — **OPT-IN, default OFF**: solo valores
+//!   on ("on"/"1"/"true"/"yes"/"enabled") activan la capa run-once por
+//!   `agent_name:task_id`. OFF por defecto a propósito: hoy un
+//!   `task_id` re-usado puede ser un retry legítimo del orquestador
+//!   (los side-effects duplicados pueden ser deseados), y cachear
+//!   TAMBIÉN los resultados fallidos cambiaría esa semántica. ON =
+//!   run-once estricto: misma key → un solo resultado (éxito o fallo)
+//!   por TTL; para forzar re-ejecución usar otro `task_id` o esperar
+//!   `BYEBUT_AGENT_IDEMPOTENCY_TTL_SECS` (default 3600; 0 = sin TTL).
+//!   Store in-memory: un restart del sidecar resetea las keys
+//!   (degradación a at-least-once — decisión documentada en
+//!   `rust_shared_modules::common::idempotency`).
 //!
 //! ## Audit hash-chain (G1)
 //!
@@ -74,9 +113,14 @@
 //! evolution).
 
 use super::supervisor::{self, AgentFuture};
+use super::deadline::Deadline;
 use super::SubagentResult;
 use crate::retry::{full_jitter, Lcg, RetryBudget, RetryPolicy};
-use rust_shared_modules::common::HashChain;
+use rust_shared_modules::common::resilience::{
+    Admission, BreakerConfig, CircuitBreaker, DeadLetterEntry, DeadLetterQueue, DlqReason,
+    HierarchicalLimiter, LimiterConfig,
+};
+use rust_shared_modules::common::{HashChain, IdempotencyStore};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -94,6 +138,11 @@ pub struct AgentRunSpec {
     pub task_type: String,
     /// Wall budget por intento (resuelto por `agent_contracts`).
     pub wall_budget_ms: Option<u64>,
+    /// Deadline absoluto del request propagado (alloys B6, FASE 3d).
+    /// El core lo combina con `wall_budget_ms` por intento:
+    /// `min(contrato, restante)` — un retry tampoco puede exceder el
+    /// deadline del request. `None` = comportamiento pre-B6.
+    pub deadline: Option<Deadline>,
 }
 
 /// Contexto que viaja por las capas. `attempts`/`retries` son contadores
@@ -162,6 +211,25 @@ fn retry_enabled() -> bool {
 
 fn audit_enabled() -> bool {
     !env_off("BYEBUT_AGENT_AUDIT")
+}
+
+/// Idempotency es OPT-IN estricto: solo on-values explícitos la
+/// activan (default OFF — ver doc del módulo: cachea también fallos y
+/// los retries legítimos del orquestador pueden re-usar task_id).
+fn idempotency_enabled() -> bool {
+    env_on("BYEBUT_AGENT_IDEMPOTENCY")
+}
+
+/// On-values explícitos (para features OPT-IN como idempotency/limiter).
+fn env_on(var: &str) -> bool {
+    std::env::var(var)
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "on" | "1" | "true" | "yes" | "enabled"
+            )
+        })
+        .unwrap_or(false)
 }
 
 // ─── Capa timing ──────────────────────────────────────────────────────
@@ -581,6 +649,357 @@ fn retry_layer(inner: AgentHandler) -> AgentHandler {
     retry_layer_with(inner, retry_config(), retry_budget())
 }
 
+// ─── Capa idempotency (G4.x — run-once por task_id) ───────────────────
+
+/// Store global del proceso: `agent_name:task_id` → `SubagentResult`.
+/// TTL por env (default 1h) para acotar memoria; in-memory — ver
+/// `rust_shared_modules::common::idempotency` (sección persistencia).
+fn idempotency_store() -> Arc<IdempotencyStore<String, SubagentResult>> {
+    static STORE: OnceLock<Arc<IdempotencyStore<String, SubagentResult>>> = OnceLock::new();
+    STORE
+        .get_or_init(|| {
+            let ttl_secs = env_u64("BYEBUT_AGENT_IDEMPOTENCY_TTL_SECS", 3600);
+            let store = if ttl_secs == 0 {
+                IdempotencyStore::new()
+            } else {
+                IdempotencyStore::with_ttl(Duration::from_secs(ttl_secs))
+            };
+            Arc::new(store)
+        })
+        .clone()
+}
+
+/// Capa idempotency: `run_once` keyed por `agent_name:task_id`.
+/// - Secuencial duplicado → devuelve el `SubagentResult` cacheado
+///   (incluye fallos: mismo task_id NO re-ejecuta — documentado).
+/// - Concurrente misma key → espera y recibe el MISMO resultado.
+/// - `task_id` vacío → bypass (sin key no hay idempotencia posible;
+///   evita que todos los tasks sin id colapsen en una sola key).
+fn idempotency_layer(inner: AgentHandler) -> AgentHandler {
+    let store = idempotency_store();
+    Arc::new(move |ctx: ExecCtx| -> AgentFuture {
+        let inner = inner.clone();
+        let store = store.clone();
+        Box::pin(async move {
+            if ctx.task_id.trim().is_empty() {
+                return inner(ctx).await;
+            }
+            let key = format!("{}:{}", ctx.agent_name, ctx.task_id);
+            let ctx2 = ctx.clone();
+            store.run_once(key, move || inner(ctx2)).await
+        })
+    })
+}
+
+// ─── Capa resilience (FASE 3c — degradación en cascada) ──────────────
+//
+// Cluster #12 del mining: limiter → CB → DLQ/poison. Las primitivas
+// viven en `rust_shared_modules::common::resilience` (genéricas, las
+// heredan otros sidecars); acá se wirean sobre el stack de agentes.
+//
+// Orden dentro de la capa (respecto al resto del stack):
+// `idempotency → resilience → retry → core`.
+// - Está FUERA de retry: el CB y la DLQ ven el resultado FINAL de la
+//   ejecución lógica (post-reintentos) — un fallo que agotó retries es
+//   lo que alimenta el CB y va a la DLQ, no cada intento.
+// - Está ADENTRO de idempotency: una key deduplicada no genera nueva
+//   ejecución → no consume cuota del limiter ni cuenta para el CB.
+//
+// Sub-capas (cada una opt-out por env; la capa entera es opt-out con
+// `BYEBUT_AGENT_RESILIENCE=off`):
+// 1. **Limiter** (`BYEBUT_AGENT_LIMITER`, OPT-IN): HierarchicalLimiter
+//    global+por-agente con watermark de histéresis. Deny → fast-fail
+//    `rate_limited` (no transitorio → no reintenta).
+// 2. **Circuit breaker** por `agent_name` (default ON): N fallos
+//    finales consecutivos → Open; `allow()` deniega sin ejecutar →
+//    fast-fail `circuit_open`. Cooldown → HalfOpen con probes acotados.
+//    Locks: check y record son scopes separados (el Mutex no puede
+//    cruzar `.await` — race aceptada y documentada: dos ejecuciones
+//    concurrentes del mismo agente pueden pasar el gate antes de que
+//    el primero registre su fallo; el threshold absorbe el solape).
+// 3. **DLQ/poison** (default ON): todo resultado fallido final se
+//    clasifica (`classify_failure` → DlqReason), se encola en un
+//    DeadLetterQueue in-memory y se appenda como línea JSONL en
+//    `.agents/data/agent_dlq.jsonl`. PoisonTracker marca `poisoned`
+//    cuando la key `agent:task_id` acumula N fallos en ventana — es
+//    SEÑAL (flag + warn), no supresión: no hay cola persistente que
+//    bypass-ear, el retry ya está acotado por RetryPolicy.
+
+/// Config inmutable de la capa (los Arcs son estado compartido global).
+#[derive(Clone)]
+pub struct ResilienceStack {
+    /// Mapa `agent_name → CircuitBreaker` + config. `None` = CB off.
+    pub breakers: Option<(Arc<Mutex<HashMap<String, CircuitBreaker>>>, BreakerConfig)>,
+    /// Limiter compartido. `None` = limiter off (default).
+    pub limiter: Option<Arc<HierarchicalLimiter>>,
+    /// DLQ compartida + path JSONL. `None` = DLQ off.
+    pub dlq: Option<(Arc<Mutex<DeadLetterQueue>>, PathBuf)>,
+}
+
+fn resilience_enabled() -> bool {
+    !env_off("BYEBUT_AGENT_RESILIENCE")
+}
+
+fn circuit_breaker_enabled() -> bool {
+    !env_off("BYEBUT_AGENT_CIRCUIT_BREAKER")
+}
+
+fn dlq_enabled() -> bool {
+    !env_off("BYEBUT_AGENT_DLQ")
+}
+
+fn breaker_config() -> BreakerConfig {
+    BreakerConfig::new(
+        env_u32("BYEBUT_AGENT_CB_FAILURE_THRESHOLD", 5).max(1),
+        Duration::from_millis(env_u64("BYEBUT_AGENT_CB_COOLDOWN_MS", 30_000)),
+        env_u32("BYEBUT_AGENT_CB_HALF_OPEN_PROBES", 2).max(1),
+        env_u32("BYEBUT_AGENT_CB_SUCCESSES", 2).max(1),
+    )
+}
+
+fn limiter_config() -> LimiterConfig {
+    LimiterConfig {
+        global_max: env_u64("BYEBUT_AGENT_LIMIT_GLOBAL", 8).max(1) as usize,
+        high_watermark: env_u64("BYEBUT_AGENT_LIMIT_HIGH", 6).max(1) as usize,
+        low_watermark: env_u64("BYEBUT_AGENT_LIMIT_LOW", 3).max(1) as usize,
+        per_client_max: env_u64("BYEBUT_AGENT_LIMIT_PER_AGENT", 2).max(1) as usize,
+    }
+}
+
+/// `.agents/data/agent_dlq.jsonl` — una línea por fallo terminal.
+pub fn dlq_path() -> PathBuf {
+    if let Ok(p) = std::env::var("BYEBUT_AGENT_DLQ_PATH") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    repo_root()
+        .join(".agents")
+        .join("data")
+        .join("agent_dlq.jsonl")
+}
+
+/// Estado global: un CircuitBreaker por `agent_name` (proceso-wide —
+/// el CB protege al AGENTE, no a la task; mismo criterio que el
+/// RetryBudget global).
+fn circuit_breakers() -> Arc<Mutex<HashMap<String, CircuitBreaker>>> {
+    static BREAKERS: OnceLock<Arc<Mutex<HashMap<String, CircuitBreaker>>>> = OnceLock::new();
+    BREAKERS
+        .get_or_init(|| Arc::new(Mutex::new(HashMap::new())))
+        .clone()
+}
+
+fn agent_limiter() -> Arc<HierarchicalLimiter> {
+    static LIMITER: OnceLock<Arc<HierarchicalLimiter>> = OnceLock::new();
+    LIMITER
+        .get_or_init(|| Arc::new(HierarchicalLimiter::new(limiter_config())))
+        .clone()
+}
+
+fn dead_letter_queue() -> Arc<Mutex<DeadLetterQueue>> {
+    static DLQ: OnceLock<Arc<Mutex<DeadLetterQueue>>> = OnceLock::new();
+    DLQ.get_or_init(|| {
+        Arc::new(Mutex::new(DeadLetterQueue::new(
+            env_u64("BYEBUT_AGENT_DLQ_CAPACITY", 1000).max(1) as usize,
+            Duration::from_secs(env_u64("BYEBUT_AGENT_POISON_WINDOW_SECS", 3600)),
+            env_u32("BYEBUT_AGENT_POISON_THRESHOLD", 3).max(1),
+        )))
+    })
+    .clone()
+}
+
+/// Construye el stack desde env. `None` si la capa está off o ninguna
+/// sub-capa quedó activa (sin envs → CB + DLQ on → `Some`).
+pub fn resilience_stack() -> Option<ResilienceStack> {
+    if !resilience_enabled() {
+        return None;
+    }
+    let breakers = circuit_breaker_enabled().then(|| (circuit_breakers(), breaker_config()));
+    let limiter = env_on("BYEBUT_AGENT_LIMITER").then(agent_limiter);
+    let dlq = dlq_enabled().then(|| (dead_letter_queue(), dlq_path()));
+    if breakers.is_none() && limiter.is_none() && dlq.is_none() {
+        None
+    } else {
+        Some(ResilienceStack { breakers, limiter, dlq })
+    }
+}
+
+/// Clasificador de fallos terminales → `DlqReason`. Reusa los mismos
+/// marcadores que `is_transient` pero con más granularidad; el default
+/// para fallos sin marcador es `Permanent` (llegaron acá tras agotar
+/// retries o por no ser transitorios — son fallos de negocio).
+fn classify_failure(result: &SubagentResult) -> DlqReason {
+    let err = result.error.as_deref().unwrap_or("").to_lowercase();
+    if err.is_empty() {
+        return DlqReason::Unknown;
+    }
+    if err.contains("wall_budget") || err.contains("restart_budget") || err.contains("budget") {
+        return DlqReason::BudgetExhausted;
+    }
+    if err.contains("timeout") || err.contains("timed out") {
+        return DlqReason::Timeout;
+    }
+    if err.contains("invalid")
+        || err.contains("validation")
+        || err.contains("missing")
+        || err.contains("malformed")
+    {
+        return DlqReason::Validation;
+    }
+    if err.contains("connection")
+        || err.contains("econn")
+        || err.contains("broken pipe")
+        || err.contains("unavailable")
+        || err.contains("refused")
+        || err.contains("reset")
+        || err.contains("502")
+        || err.contains("503")
+        || err.contains("rate limit")
+        || err.contains("429")
+        || err.contains("transport")
+    {
+        return DlqReason::Transport;
+    }
+    DlqReason::Permanent
+}
+
+fn append_dlq_line(path: &Path, entry: &DeadLetterEntry) {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let mut line = serde_json::to_value(entry).unwrap_or_else(|_| json!({}));
+    if let Some(obj) = line.as_object_mut() {
+        obj.insert("kind".into(), json!("agent_dead_letter"));
+    }
+    match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        Ok(mut f) => {
+            use std::io::Write;
+            if let Err(e) = writeln!(f, "{}", serde_json::to_string(&line).unwrap_or_default()) {
+                tracing::debug!("agent dlq write failed: {e}");
+            }
+        }
+        Err(e) => tracing::debug!("agent dlq open failed: {e}"),
+    }
+}
+
+/// Longitud del error persistido en DLQ (la cola no corta strings).
+fn dlq_error_preview(err: Option<&str>) -> String {
+    err.unwrap_or("")
+        .chars()
+        .take(300)
+        .collect::<String>()
+}
+
+fn resilience_layer_with(inner: AgentHandler, stack: ResilienceStack) -> AgentHandler {
+    Arc::new(move |ctx: ExecCtx| -> AgentFuture {
+        let inner = inner.clone();
+        let stack = stack.clone();
+        Box::pin(async move {
+            // 1. Limiter (opt-in): deny → fast-fail sin ejecutar.
+            let _permit = if let Some(limiter) = &stack.limiter {
+                match limiter.acquire(&ctx.agent_name) {
+                    Admission::Permit(p) => Some(p),
+                    Admission::Denied { reason } => {
+                        tracing::warn!(
+                            agent = %ctx.agent_name,
+                            task_id = %ctx.task_id,
+                            ?reason,
+                            "[Middleware] resilience limiter deny — shed"
+                        );
+                        return SubagentResult::failure(
+                            ctx.task_id.clone(),
+                            ctx.agent_name.clone(),
+                            format!("rate_limited: hierarchical limiter denied ({reason:?})"),
+                            0,
+                        );
+                    }
+                }
+            } else {
+                None
+            };
+            // `_permit` vive hasta el final del scope → el slot de
+            // concurrencia cubre la ejecución completa (incl. retries).
+
+            // 2. Circuit breaker por agente: deny → fast-fail.
+            if let Some((breakers, cfg)) = &stack.breakers {
+                let admitted = {
+                    let mut map = breakers.lock().unwrap_or_else(|e| e.into_inner());
+                    let cb = map
+                        .entry(ctx.agent_name.clone())
+                        .or_insert_with(|| CircuitBreaker::new(*cfg));
+                    cb.allow(logical_now())
+                };
+                if !admitted {
+                    tracing::warn!(
+                        agent = %ctx.agent_name,
+                        task_id = %ctx.task_id,
+                        "[Middleware] circuit breaker open — fast-fail sin ejecutar"
+                    );
+                    return SubagentResult::failure(
+                        ctx.task_id.clone(),
+                        ctx.agent_name.clone(),
+                        "circuit_open: agent circuit breaker is open".to_string(),
+                        0,
+                    );
+                }
+            }
+
+            let result = inner(ctx.clone()).await;
+
+            // 3. Registrar outcome final en el CB (post-retries).
+            if let Some((breakers, _)) = &stack.breakers {
+                let mut map = breakers.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(cb) = map.get_mut(&ctx.agent_name) {
+                    if result.success {
+                        cb.record_success(logical_now());
+                    } else {
+                        cb.record_failure(logical_now());
+                    }
+                }
+            }
+
+            // 4. DLQ/poison: todo fallo final se clasifica y persiste.
+            if !result.success {
+                if let Some((dlq, path)) = &stack.dlq {
+                    let reason = classify_failure(&result);
+                    let entry = DeadLetterEntry {
+                        seq: 0,
+                        ts: chrono::Utc::now().to_rfc3339(),
+                        key: format!("{}:{}", ctx.agent_name, ctx.task_id),
+                        agent: ctx.agent_name.clone(),
+                        task_id: ctx.task_id.clone(),
+                        reason,
+                        error: dlq_error_preview(result.error.as_deref()),
+                        attempts: ctx.attempts.load(Ordering::Relaxed),
+                        poisoned: false,
+                    };
+                    let pushed = {
+                        let mut q = dlq.lock().unwrap_or_else(|e| e.into_inner());
+                        q.push(entry, logical_now())
+                    };
+                    if pushed.entry.poisoned {
+                        tracing::warn!(
+                            agent = %ctx.agent_name,
+                            task_id = %ctx.task_id,
+                            key = %pushed.entry.key,
+                            "[Middleware] DLQ poison — key superó umbral de fallos"
+                        );
+                    }
+                    append_dlq_line(path, &pushed.entry);
+                }
+            }
+            result
+        })
+    })
+}
+
+fn resilience_layer(inner: AgentHandler) -> AgentHandler {
+    match resilience_stack() {
+        Some(stack) => resilience_layer_with(inner, stack),
+        None => inner,
+    }
+}
+
 // ─── Composición y entry point ────────────────────────────────────────
 
 /// Construye y ejecuta el stack de middleware para una ejecución de
@@ -609,10 +1028,17 @@ where
             let spec = spec.clone();
             Box::pin(async move {
                 let factory = move || attempt();
+                // B6: el deadline se re-evalúa ACÁ, por intento — el
+                // restante mengua con cada retry y ninguno puede
+                // exceder el deadline absoluto del request.
+                let wall_budget_ms = spec
+                    .deadline
+                    .map(|d| d.cap(spec.wall_budget_ms))
+                    .unwrap_or(spec.wall_budget_ms);
                 supervisor::execute_guarded(
                     &spec.agent_name,
                     &spec.task_id,
-                    spec.wall_budget_ms,
+                    wall_budget_ms,
                     factory,
                 )
                 .await
@@ -624,10 +1050,14 @@ where
         return core(ctx).await;
     }
 
-    // Orden: timing ∘ audit ∘ retry ∘ core (outermost primero).
+    // Orden: timing ∘ audit ∘ idempotency ∘ resilience ∘ retry ∘ core.
     let mut handler = core;
     if retry_enabled() {
         handler = retry_layer(handler);
+    }
+    handler = resilience_layer(handler);
+    if idempotency_enabled() {
+        handler = idempotency_layer(handler);
     }
     if audit_enabled() {
         handler = audit_layer(handler);
@@ -647,6 +1077,7 @@ mod tests {
             task_id: "task-test".to_string(),
             task_type: "test".to_string(),
             wall_budget_ms: None,
+            deadline: None,
         }
     }
 
@@ -927,5 +1358,198 @@ mod tests {
         // Con 1 panic + éxito en el restart → success.
         assert!(result.success || !result.success); // sanity: siempre retorna SubagentResult
         assert!(calls.load(Ordering::SeqCst) >= 1);
+    }
+
+    // ── resilience layer (FASE 3c) ────────────────────────────────
+    // Los tipos de `rust_shared_modules::common::resilience` ya están
+    // en scope vía `use super::*` (imports del tope del archivo).
+
+    fn test_breaker_cfg() -> BreakerConfig {
+        BreakerConfig::new(2, Duration::from_secs(60), 1, 1)
+    }
+
+    fn resilience_test_stack() -> ResilienceStack {
+        ResilienceStack {
+            breakers: Some((
+                Arc::new(Mutex::new(HashMap::new())),
+                test_breaker_cfg(),
+            )),
+            limiter: None,
+            dlq: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn resilience_cb_opens_and_fast_fails() {
+        let stack = resilience_test_stack();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls2 = calls.clone();
+        let inner: AgentHandler = Arc::new(move |_| {
+            calls2.fetch_add(1, Ordering::SeqCst);
+            fail_future("connection timeout upstream")
+        });
+        let layer = resilience_layer_with(inner, stack);
+        let c = ctx();
+        // threshold=2 → tras 2 fallos finales el CB abre.
+        let r1 = layer(c.clone()).await;
+        let r2 = layer(c.clone()).await;
+        assert!(!r1.success && !r2.success);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        // 3ra ejecución: CB open → fast-fail SIN llamar al inner.
+        let r3 = layer(c).await;
+        assert!(!r3.success);
+        assert!(r3.error.as_deref().unwrap_or("").contains("circuit_open"));
+        assert_eq!(calls.load(Ordering::SeqCst), 2, "CB open no debe ejecutar");
+    }
+
+    #[tokio::test]
+    async fn resilience_cb_success_keeps_closed() {
+        let stack = resilience_test_stack();
+        let inner: AgentHandler = Arc::new(|_| ok_future());
+        let layer = resilience_layer_with(inner, stack);
+        for _ in 0..5 {
+            assert!(layer(ctx()).await.success);
+        }
+    }
+
+    #[tokio::test]
+    async fn resilience_dlq_records_failure_and_writes_jsonl() {
+        let dir = std::env::temp_dir().join(format!("byebut-dlq-{}", std::process::id()));
+        let path = dir.join("dlq.jsonl");
+        let _ = std::fs::remove_file(&path);
+        let dlq: Arc<Mutex<DeadLetterQueue>> = Arc::new(Mutex::new(DeadLetterQueue::new(
+            100,
+            Duration::from_secs(3600),
+            100, // poison threshold alto → no envenena en este test
+        )));
+        let dlq2 = dlq.clone();
+        let stack = ResilienceStack {
+            breakers: None,
+            limiter: None,
+            dlq: Some((dlq, path.clone())),
+        };
+        let inner: AgentHandler = Arc::new(|_| fail_future("invalid input: missing field"));
+        let layer = resilience_layer_with(inner, stack);
+        let c = ctx();
+        c.attempts.store(1, Ordering::Relaxed);
+        let result = layer(c).await;
+        assert!(!result.success);
+
+        // Entrada en la cola con reason clasificado.
+        let q = dlq2.lock().unwrap();
+        assert_eq!(q.len(), 1);
+        let e = q.entries().next().unwrap();
+        assert_eq!(e.reason, DlqReason::Validation);
+        assert_eq!(e.attempts, 1);
+        assert!(!e.poisoned);
+        drop(q);
+
+        // Línea JSONL persistida.
+        let body = std::fs::read_to_string(&path).unwrap();
+        let line: Value = serde_json::from_str(body.lines().next().unwrap()).unwrap();
+        assert_eq!(line["kind"], "agent_dead_letter");
+        assert_eq!(line["reason"], "validation");
+        assert_eq!(line["agent"], "agent");
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[tokio::test]
+    async fn resilience_dlq_marks_poison_after_threshold() {
+        let dir = std::env::temp_dir().join(format!("byebut-dlq-poison-{}", std::process::id()));
+        let path = dir.join("dlq.jsonl");
+        let _ = std::fs::remove_file(&path);
+        let dlq: Arc<Mutex<DeadLetterQueue>> = Arc::new(Mutex::new(DeadLetterQueue::new(
+            100,
+            Duration::from_secs(3600),
+            2, // poison al 2do fallo de la misma key
+        )));
+        let dlq2 = dlq.clone();
+        let stack = ResilienceStack {
+            breakers: None,
+            limiter: None,
+            dlq: Some((dlq, path.clone())),
+        };
+        let inner: AgentHandler = Arc::new(|_| fail_future("permanent business failure"));
+        let layer = resilience_layer_with(inner, stack);
+        let c = ctx(); // task_id "task-test" → misma key agent:task-test
+        layer(c.clone()).await;
+        layer(c).await;
+        let q = dlq2.lock().unwrap();
+        let entries: Vec<_> = q.entries().collect();
+        assert_eq!(entries.len(), 2);
+        assert!(!entries[0].poisoned);
+        assert!(entries[1].poisoned, "2do fallo misma key → poisoned");
+        drop(q);
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[tokio::test]
+    async fn resilience_dlq_skips_success() {
+        let dir = std::env::temp_dir().join(format!("byebut-dlq-ok-{}", std::process::id()));
+        let path = dir.join("dlq.jsonl");
+        let dlq: Arc<Mutex<DeadLetterQueue>> = Arc::new(Mutex::new(DeadLetterQueue::new(
+            100,
+            Duration::from_secs(3600),
+            3,
+        )));
+        let dlq2 = dlq.clone();
+        let stack = ResilienceStack {
+            breakers: None,
+            limiter: None,
+            dlq: Some((dlq, path.clone())),
+        };
+        let inner: AgentHandler = Arc::new(|_| ok_future());
+        let layer = resilience_layer_with(inner, stack);
+        assert!(layer(ctx()).await.success);
+        assert_eq!(dlq2.lock().unwrap().len(), 0, "éxito no va a DLQ");
+        assert!(!path.exists(), "sin fallos no se crea el JSONL");
+    }
+
+    #[tokio::test]
+    async fn resilience_limiter_denies_when_saturated() {
+        // global=1, high=1, low=1?? low<high requerido → high=1,low=…
+        // usar global=2, high=2, low=1, per_client=1.
+        let limiter = Arc::new(HierarchicalLimiter::new(LimiterConfig {
+            global_max: 2,
+            high_watermark: 2,
+            low_watermark: 1,
+            per_client_max: 1,
+        }));
+        // Saturar: 2 permits del mismo agente → per_client=1 ya basta para deny.
+        let _held = limiter.acquire("agent").into_permit().unwrap(); // inflight 1
+        let stack = ResilienceStack {
+            breakers: None,
+            limiter: Some(limiter),
+            dlq: None,
+        };
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls2 = calls.clone();
+        let inner: AgentHandler = Arc::new(move |_| {
+            calls2.fetch_add(1, Ordering::SeqCst);
+            ok_future()
+        });
+        let layer = resilience_layer_with(inner, stack);
+        let result = layer(ctx()).await;
+        assert!(!result.success);
+        assert!(result.error.as_deref().unwrap_or("").contains("rate_limited"));
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "deny no ejecuta");
+    }
+
+    #[test]
+    fn classify_failure_maps_reasons() {
+        let mk = |err: &str| SubagentResult::failure("t".into(), "a".into(), err.into(), 1);
+        assert_eq!(classify_failure(&mk("connection timeout")), DlqReason::Timeout);
+        assert_eq!(classify_failure(&mk("wall_budget exceeded: 5000ms")), DlqReason::BudgetExhausted);
+        assert_eq!(classify_failure(&mk("invalid input: missing field")), DlqReason::Validation);
+        assert_eq!(classify_failure(&mk("HTTP 503 unavailable")), DlqReason::Transport);
+        assert_eq!(classify_failure(&mk("rate limit exceeded")), DlqReason::Transport);
+        assert_eq!(classify_failure(&mk("business rule violated")), DlqReason::Permanent);
+        assert_eq!(classify_failure(&mk("")), DlqReason::Unknown);
+        let ok = SubagentResult::success("t".into(), "a".into(), json!({}), 1);
+        assert_eq!(classify_failure(&ok), DlqReason::Unknown); // success no tiene error
     }
 }
