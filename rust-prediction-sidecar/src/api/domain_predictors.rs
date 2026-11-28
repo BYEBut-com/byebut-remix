@@ -1287,6 +1287,15 @@ pub fn configure_domain_predictors(
     .route(
         "/api/v1/battery/adaptive-memory",
         web::get().to(battery_adaptive_memory_status),
+    )
+    // Alloy 5d — sync multi-deployment del dataset canónico (pull-based).
+    .route(
+        "/api/v1/state/canonical/snapshot",
+        web::get().to(canonical_snapshot),
+    )
+    .route(
+        "/api/v1/state/canonical/delta",
+        web::get().to(canonical_delta),
     );
 }
 
@@ -2135,3 +2144,310 @@ async fn battery_balance(body: Option<web::Json<BatteryBalanceRequest>>) -> impl
     let report = crate::prediction_modules::battery_regulator::balance_once(&cfg, domains).await;
     HttpResponse::Ok().json(report)
 }
+
+// ─── Alloy 5d: snapshot + delta sync del dataset canónico ────────────────────
+//
+// En una sola máquina todos los procesos comparten FS y ya convergen; el gap
+// real es multi-deployment (cada repo tiene su copia de
+// `.agents/training/canonical/` y divergen). Estos endpoints exponen el
+// canonical root como store append-only para que el deployment remoto pullee
+// los `*.jsonl` nuevos por byte-offset — sin CRDTs ni vector clocks (MVP).
+
+/// Valida `file` como path relativo `.jsonl` dentro del canonical root.
+/// Rechaza vacíos, absolutos, `..`/root/prefix y extensiones no-jsonl.
+/// Devuelve el PathBuf relativo seguro para `root.join(...)`.
+fn validate_canonical_rel(file: &str) -> Result<std::path::PathBuf, &'static str> {
+    let trimmed = file.trim();
+    if trimmed.is_empty() {
+        return Err("file es requerido");
+    }
+    let rel = std::path::Path::new(trimmed);
+    use std::path::Component;
+    if rel.is_absolute()
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
+    {
+        return Err("file debe ser un path relativo dentro del canonical root");
+    }
+    if rel.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return Err("solo se sincronizan archivos .jsonl");
+    }
+    Ok(rel.to_path_buf())
+}
+
+/// Resuelve `file` a un path absoluto existente bajo `canonical_root()`.
+/// Doble check: componentes ya validados + canonicalize contra escapes por
+/// symlink. Errores: BadRequest (inválido/fuera del root), NotFound (inexistente).
+fn resolve_canonical_file(
+    file: &str,
+) -> Result<std::path::PathBuf, Result<&'static str, ()>> {
+    let rel = validate_canonical_rel(file).map_err(|e| Ok(e))?;
+    let root = rust_shared_modules::learning::canonical_root();
+    let joined = root.join(&rel);
+    // canonicalize exige existencia → distingue 404 de 400.
+    let canon = joined.canonicalize().map_err(|_| Err(()))?;
+    let canon_root = root.canonicalize().unwrap_or_else(|_| root.clone());
+    if !canon.starts_with(&canon_root) || !canon.is_file() {
+        return Err(Ok("file fuera del canonical root"));
+    }
+    Ok(canon)
+}
+
+/// Manifest de un `*.jsonl` del canonical root (sin contenido — los archivos
+/// son grandes; el consumidor decide qué pullear).
+fn canonical_manifest() -> serde_json::Value {
+    let root = rust_shared_modules::learning::canonical_root();
+    let mut files = Vec::new();
+    for entry in walkdir::WalkDir::new(&root)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        let p = entry.path();
+        if !p.is_file() || p.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let rel = p
+            .strip_prefix(&root)
+            .unwrap_or(p)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let meta = match entry.metadata() {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        let mtime = meta
+            .modified()
+            .ok()
+            .map(|t| chrono::DateTime::<chrono::Utc>::from(t).to_rfc3339())
+            .unwrap_or_default();
+        files.push(serde_json::json!({
+            "file": rel,
+            "bytes": meta.len(),
+            "mtime": mtime,
+        }));
+    }
+    files.sort_by(|a, b| a["file"].as_str().cmp(&b["file"].as_str()));
+    serde_json::json!({
+        "repo": rust_shared_modules::learning::repo_tag(),
+        "files": files,
+    })
+}
+
+/// GET /api/v1/state/canonical/snapshot — manifest de todos los `*.jsonl`
+/// del canonical root: `{file, bytes, mtime}` ordenados por path relativo.
+/// El consumidor compara `bytes`/`mtime` contra su copia local y pide delta.
+async fn canonical_snapshot() -> impl Responder {
+    match tokio::task::spawn_blocking(canonical_manifest).await {
+        Ok(manifest) => HttpResponse::Ok().json(manifest),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(serde_json::json!({"status": "error", "error": e.to_string()})),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CanonicalDeltaQuery {
+    /// Path relativo `.jsonl` (p.ej. "self_generated/research_learnings.jsonl").
+    pub file: String,
+    /// Byte offset desde el que leer (default 0 = archivo entero).
+    pub since: Option<u64>,
+}
+
+/// Lee `path` desde `since` y devuelve solo líneas JSONL completas.
+/// Append-only ⇒ delta = bytes nuevos. La última línea se devuelve solo si
+/// termina en `\n`; si está parcial, `to_offset` queda antes de ella y el
+/// consumidor re-pide cuando el writer la cierre. Devuelve
+/// `(to_offset, lines, size)`; error si `since > size`.
+fn read_canonical_delta(
+    path: &std::path::Path,
+    since: u64,
+) -> Result<(u64, Vec<serde_json::Value>, u64), std::io::Error> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path)?;
+    let size = f.metadata()?.len();
+    if since > size {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("since ({}) > size ({})", since, size),
+        ));
+    }
+    f.seek(SeekFrom::Start(since))?;
+    let mut buf = Vec::new();
+    f.read_to_end(&mut buf)?;
+
+    // Cortar en el último '\n': todo lo posterior es una línea parcial.
+    let complete = match buf.iter().rposition(|&b| b == b'\n') {
+        Some(i) => i + 1,
+        None => 0,
+    };
+    let to_offset = since + complete as u64;
+
+    let mut lines = Vec::new();
+    for chunk in buf[..complete].split(|&b| b == b'\n') {
+        if chunk.is_empty() {
+            continue;
+        }
+        let raw = String::from_utf8_lossy(chunk);
+        let raw = raw.trim_end_matches('\r');
+        if raw.trim().is_empty() {
+            continue;
+        }
+        // JSON parseado si es válido; string crudo como fallback defensivo.
+        let v = serde_json::from_str::<serde_json::Value>(raw)
+            .unwrap_or_else(|_| serde_json::Value::String(raw.to_string()));
+        lines.push(v);
+    }
+    Ok((to_offset, lines, size))
+}
+
+/// GET /api/v1/state/canonical/delta?file=<rel>&since=<byte_offset> — bytes
+/// nuevos del archivo desde `since`. Respuesta:
+/// `{file, from_offset, to_offset, lines, eof: true, size}`.
+/// 400 file inválido / since>size; 404 file inexistente.
+async fn canonical_delta(query: web::Query<CanonicalDeltaQuery>) -> impl Responder {
+    let since = query.since.unwrap_or(0);
+    let path = match resolve_canonical_file(&query.file) {
+        Ok(p) => p,
+        Err(Err(())) => {
+            return HttpResponse::NotFound().json(serde_json::json!({
+                "status": "error",
+                "error": "file no existe en el canonical root",
+            }));
+        }
+        Err(Ok(msg)) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "error": msg,
+            }));
+        }
+    };
+    let file_label = query.file.trim().replace('\\', "/");
+    match tokio::task::spawn_blocking(move || read_canonical_delta(&path, since)).await {
+        Ok(Ok((to_offset, lines, size))) => HttpResponse::Ok().json(serde_json::json!({
+            "file": file_label,
+            "from_offset": since,
+            "to_offset": to_offset,
+            "lines": lines,
+            "eof": true,
+            "size": size,
+        })),
+        Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidInput => {
+            HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "error": e.to_string(),
+            }))
+        }
+        Ok(Err(e)) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": e.to_string(),
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": e.to_string(),
+        })),
+    }
+}
+
+#[cfg(test)]
+mod canonical_sync_tests {
+    use super::*;
+    use std::io::Write;
+
+    fn tmp_jsonl(name: &str, content: &[u8]) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "byebut-canonical-test-{}-{}",
+            name,
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(format!("{}.jsonl", name));
+        let mut f = std::fs::File::create(&p).unwrap();
+        f.write_all(content).unwrap();
+        p
+    }
+
+    #[test]
+    fn validate_rejects_traversal_and_bad_ext() {
+        assert!(validate_canonical_rel("self_generated/a.jsonl").is_ok());
+        assert!(validate_canonical_rel("a.jsonl").is_ok());
+        for bad in [
+            "",
+            "   ",
+            "../escape.jsonl",
+            "self_generated/../../etc.jsonl",
+            "/abs/path.jsonl",
+            "C:\\win\\abs.jsonl",
+            "sub/dir/file.txt",
+            "noext",
+        ] {
+            assert!(
+                validate_canonical_rel(bad).is_err(),
+                "debió rechazar: {:?}",
+                bad
+            );
+        }
+    }
+
+    #[test]
+    fn delta_from_zero_returns_all_complete_lines() {
+        let p = tmp_jsonl("all", b"{\"a\":1}\n{\"b\":2}\n");
+        let (to, lines, size) = read_canonical_delta(&p, 0).unwrap();
+        assert_eq!(to, size as u64);
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["a"], 1);
+        assert_eq!(lines[1]["b"], 2);
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn delta_partial_last_line_not_returned() {
+        // Última línea sin '\n' = append en curso → no se devuelve.
+        let content = b"{\"a\":1}\n{\"b\":";
+        let p = tmp_jsonl("partial", content);
+        let (to, lines, _size) = read_canonical_delta(&p, 0).unwrap();
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0]["a"], 1);
+        // to_offset = tamaño de la primera línea completa (7 bytes + \n).
+        assert_eq!(to, 8);
+        // Re-pedir desde to_offset cuando la línea se complete.
+        let mut f = std::fs::OpenOptions::new().append(true).open(&p).unwrap();
+        f.write_all(b"2}\n").unwrap();
+        drop(f);
+        let (to2, lines2, _s2) = read_canonical_delta(&p, to).unwrap();
+        assert_eq!(to2, content.len() as u64 + 3);
+        assert_eq!(lines2.len(), 1);
+        assert_eq!(lines2[0]["b"], 2);
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn delta_since_offset_and_bounds() {
+        let content = b"{\"a\":1}\n{\"b\":2}\n{\"c\":3}\n";
+        let p = tmp_jsonl("offset", content);
+        let size = content.len() as u64;
+        // since en offset alineado a línea (9 = fin de la primera línea).
+        let (to, lines, _) = read_canonical_delta(&p, 9).unwrap();
+        assert_eq!(to, size);
+        assert_eq!(lines.len(), 2);
+        // since == size → delta vacío.
+        let (to_eof, lines_eof, _) = read_canonical_delta(&p, size).unwrap();
+        assert_eq!(to_eof, size);
+        assert!(lines_eof.is_empty());
+        // since > size → error.
+        assert!(read_canonical_delta(&p, size + 1).is_err());
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn delta_non_json_line_falls_back_to_string() {
+        let p = tmp_jsonl("raw", b"not json\n{\"ok\":true}\n");
+        let (_, lines, _) = read_canonical_delta(&p, 0).unwrap();
+        assert_eq!(lines[0], serde_json::Value::String("not json".into()));
+        assert_eq!(lines[1]["ok"], true);
+        let _ = std::fs::remove_file(&p);
+    }
+}
+
