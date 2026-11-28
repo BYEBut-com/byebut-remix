@@ -4,6 +4,7 @@
 //! anti-simulación) y el medidor (`BatteryStats`).
 
 pub mod battery;
+pub mod jsonl_compactor;
 
 pub use battery::{
     canonical_root, export_finetune_set, export_finetune_set_repo, export_sft_set,
@@ -15,4 +16,5 @@ pub use battery::{
     quality_report_repo, quality_report_repo_default, record_repo, repo_tag, sanitize_repo,
     BatteryEntry, BatteryRecorder, BatteryStats, DomainQuality, FileBatteryStats,
     QualityReport, RecordOutcome, DEFAULT_REPO, FINE_TUNE_CONFIDENCE_THRESHOLD,
+    for_each_finetune_record, for_each_sft_record,
 };

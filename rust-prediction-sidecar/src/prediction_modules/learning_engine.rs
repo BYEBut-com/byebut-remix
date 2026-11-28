@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use tracing::warn;
+use tracing::{debug, warn};
 use uuid::Uuid;
 
 // ============================================================================
@@ -192,8 +192,11 @@ impl PredictionLearningEngine {
         }
         let count = order.len();
         for id in order {
-            if let Some(record) = by_id.get(&id) {
-                self.ingest(record.clone(), false);
+            // remove en vez de get+clone: el replay mueve cada record
+            // una sola vez (con ~50K registros el clone duplicaba el
+            // costo de memoria del arranque).
+            if let Some(record) = by_id.remove(&id) {
+                self.ingest(record, false);
             }
         }
         count
@@ -544,10 +547,26 @@ impl PredictionLearningEngine {
                 let mut unknowns = self.unknown_unknowns.write().expect(
                     "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
                 );
+                // Cap: el Vec era ilimitado — el replay de ~50K records
+                // al boot (y self-play continuo) lo inflaba sin techo,
+                // y get_unknown_unknowns() clona el Vec entero por
+                // request. Se conservan los más recientes.
+                const MAX_UNKNOWN_UNKNOWNS: usize = 5_000;
+                if unknowns.len() >= MAX_UNKNOWN_UNKNOWNS {
+                    let excess = unknowns.len() + 1 - MAX_UNKNOWN_UNKNOWNS;
+                    unknowns.drain(..excess);
+                }
                 unknowns.push(unknown_unknown);
                 drop(unknowns);
 
-                warn!(
+                // debug! (no warn!): esto dispara por CADA execution
+                // record con desviación >50% — el predictor está
+                // descalibrado y son miles por segundo. A nivel warn
+                // inundaba el log (400K+ líneas) y el I/O de logging
+                // bloqueaba workers hasta tumbar /health. Los datos
+                // siguen accesibles vía get_unknown_unknowns() y las
+                // métricas de accuracy.
+                debug!(
                     "[UnknownUnknown] Detected cost error: domain={:?}, deviation={:.1}%, severity={}",
                     record.domain, cost_deviation * 100.0, error_type
                 );

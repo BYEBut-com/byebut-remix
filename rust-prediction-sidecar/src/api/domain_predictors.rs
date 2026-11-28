@@ -1847,6 +1847,11 @@ pub struct BatteryExportQuery {
 /// GET /api/v1/battery/export?min_confidence=0.7&repo=byebut-remix — exporta
 /// el subset fine-tune-ready como NDJSON (una línea JSON por record canónico).
 /// Insumo directo para `scripts/build_training_dataset.sh` / fine-tune.
+/// STREAMING: el scan corre en spawn_blocking y las líneas salen por
+/// socket a medida que se generan — memoria plana (~canal de 8 chunks)
+/// en vez de Vec<Value> + String de ~145MB (antes: 48s y pico enorme).
+/// El header x-record-count se eliminó: con streaming el total no se
+/// conoce hasta terminar el body.
 async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder {
     let repo = match repo_filter_or_400(query.repo.as_deref()) {
         Ok(r) => r,
@@ -1855,22 +1860,48 @@ async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder
     let min_conf = query
         .min_confidence
         .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
-    let records = rust_shared_modules::learning::export_finetune_set_repo(
-        &rust_shared_modules::learning::canonical_root(),
-        min_conf,
-        repo.as_deref(),
-    );
-    let mut body = String::with_capacity(records.len() * 256);
-    for r in &records {
-        if let Ok(line) = serde_json::to_string(r) {
-            body.push_str(&line);
-            body.push('\n');
+    let root = rust_shared_modules::learning::canonical_root();
+    // Canal de Bytes pelados: actix_web::Error NO es Send (Box<dyn
+    // ResponseError>) y no puede cruzar al spawn_blocking — el producer
+    // solo manda Ok chunks; el Err lo fabrica el stream en el worker.
+    let (tx, rx) = tokio::sync::mpsc::channel::<actix_web::web::Bytes>(8);
+    let _producer = tokio::task::spawn_blocking(move || {
+        // Batch ~64KB por chunk: mandar 1 línea (~500B) por chunk
+        // saturaba el path del socket (chunked-encoding por línea →
+        // ~300K writes chicos, throughput ~680KB/s). Con batches el
+        // export baja a velocidad de disco/red real.
+        let mut buf = String::with_capacity(1 << 16);
+        rust_shared_modules::learning::for_each_finetune_record(
+            &root,
+            min_conf,
+            repo.as_deref(),
+            |v| match serde_json::to_string(&v) {
+                Ok(line) => {
+                    buf.push_str(&line);
+                    buf.push('\n');
+                    if buf.len() >= (1 << 16) {
+                        if tx
+                            .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
+                            .is_err()
+                        {
+                            return false;
+                        }
+                    }
+                    true
+                }
+                Err(_) => true,
+            },
+        );
+        if !buf.is_empty() {
+            let _ = tx.blocking_send(actix_web::web::Bytes::from(buf));
         }
-    }
-    HttpResponse::Ok()
-        .content_type("application/x-ndjson")
-        .insert_header(("x-record-count", records.len().to_string()))
-        .body(body)
+    });
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv()
+            .await
+            .map(|bytes| (Ok::<_, actix_web::Error>(bytes), rx))
+    });
+    HttpResponse::Ok().content_type("application/x-ndjson").streaming(stream)
 }
 
 #[derive(Debug, Deserialize)]
@@ -1932,26 +1963,50 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
     let min_conf = query
         .min_confidence
         .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
-    let format = query.format.as_deref().unwrap_or("chatml");
-    let records = rust_shared_modules::learning::export_sft_set_repo_opts(
-        &rust_shared_modules::learning::canonical_root(),
-        format,
-        min_conf,
-        repo.as_deref(),
-        query.exclude_selfplay.unwrap_or(false),
-    );
-    let mut body = String::with_capacity(records.len() * 512);
-    for r in &records {
-        if let Ok(line) = serde_json::to_string(r) {
-            body.push_str(&line);
-            body.push('\n');
+    let format = query.format.as_deref().unwrap_or("chatml").to_string();
+    let format_hdr = format.clone();
+    let exclude_selfplay = query.exclude_selfplay.unwrap_or(false);
+    let root = rust_shared_modules::learning::canonical_root();
+    let (tx, rx) = tokio::sync::mpsc::channel::<actix_web::web::Bytes>(8);
+    let _producer = tokio::task::spawn_blocking(move || {
+        // Batch ~64KB por chunk (ver battery_export — misma razón).
+        let mut buf = String::with_capacity(1 << 16);
+        rust_shared_modules::learning::for_each_sft_record(
+            &root,
+            &format,
+            min_conf,
+            repo.as_deref(),
+            exclude_selfplay,
+            |v| match serde_json::to_string(&v) {
+                Ok(line) => {
+                    buf.push_str(&line);
+                    buf.push('\n');
+                    if buf.len() >= (1 << 16) {
+                        if tx
+                            .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
+                            .is_err()
+                        {
+                            return false;
+                        }
+                    }
+                    true
+                }
+                Err(_) => true,
+            },
+        );
+        if !buf.is_empty() {
+            let _ = tx.blocking_send(actix_web::web::Bytes::from(buf));
         }
-    }
+    });
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv()
+            .await
+            .map(|bytes| (Ok::<_, actix_web::Error>(bytes), rx))
+    });
     HttpResponse::Ok()
         .content_type("application/x-ndjson")
-        .insert_header(("x-record-count", records.len().to_string()))
-        .insert_header(("x-format", format.to_string()))
-        .body(body)
+        .insert_header(("x-format", format_hdr))
+        .streaming(stream)
 }
 
 /// GET /api/v1/battery/legitimacy?repo=local — reporte de legitimidad SFT

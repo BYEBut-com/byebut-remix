@@ -122,7 +122,9 @@ pub(crate) async fn assemble_context_scored(
         query_vec.as_deref(),
         domain_filter,
     );
-    let scored: Vec<(f32, &CanonicalExample)> = if mmr_on && scored.len() > k {
+    // scored es OWNED (Vec<(f32, CanonicalExample)>) — retrieve puede
+    // venir del backend FTS donde no hay refs estables al corpus.
+    let scored: Vec<(f32, CanonicalExample)> = if mmr_on && scored.len() > k {
         let lambda: f32 = std::env::var("BYEBUT_RAG_MMR_LAMBDA")
             .ok()
             .and_then(|v| v.parse().ok())
@@ -140,9 +142,9 @@ pub(crate) async fn assemble_context_scored(
 
     let examples: Vec<CanonicalExample> = scored
         .iter()
-        .map(|(_, ex)| (*ex).clone())
+        .map(|(_, ex)| ex.clone())
         .collect();
-    let few_shot = dataset.format_few_shot_for(&examples.iter().collect::<Vec<_>>(), caller);
+    let few_shot = dataset.format_few_shot_for(&examples, caller);
 
     let mut context = String::new();
     if !few_shot.is_empty() {

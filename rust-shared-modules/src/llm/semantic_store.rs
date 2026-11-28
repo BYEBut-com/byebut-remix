@@ -10,7 +10,7 @@
 
 use rusqlite::{params, Connection};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
 /// Store de vectores persistente. `conn` va en Mutex porque rusqlite
@@ -66,20 +66,13 @@ impl SemanticStore {
                 return Self::open(Path::new(p));
             }
         }
-        let rel = Path::new(".agents")
-            .join("data")
-            .join("rag_embeddings.sqlite");
-        let cwd_path = std::env::current_dir()
-            .map_err(|e| format!("cwd: {e}"))?
-            .join(&rel);
-        if cwd_path.exists() || cwd_path.parent().is_some_and(|p| p.is_dir()) {
-            return Self::open(&cwd_path);
-        }
-        // Fallback: raíz del workspace (rust-shared-modules/..).
-        let manifest = std::env::var("CARGO_MANIFEST_DIR")
-            .map_err(|e| format!("CARGO_MANIFEST_DIR: {e}"))?;
-        let root = PathBuf::from(manifest).join("..");
-        Self::open(&root.join(rel))
+        // cwd → ancestros → CARGO_MANIFEST_DIR (ver agents_data_path).
+        let path = crate::llm::canonical_rag::agents_data_path("rag_embeddings.sqlite")
+            .ok_or_else(|| {
+                "no se encontró .agents/data/rag_embeddings.sqlite desde cwd ni ancestros"
+                    .to_string()
+            })?;
+        Self::open(&path)
     }
 
     /// Hash estable de un ejemplo: blake3 hex de `domain\0query`.

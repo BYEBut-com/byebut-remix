@@ -399,6 +399,11 @@ ai_predictor/byebut_canonical_merged.jsonl
 .agents/training/canonical/self_generated/battery_inbox.jsonl
 .agents/training/canonical/self_generated/prediction_feedback.jsonl
 
+# Índices dedup SQLite: runtime state que se reconstruye solo (WAL).
+.agents/training/canonical/**/*.sqlite
+.agents/training/canonical/**/*.sqlite-shm
+.agents/training/canonical/**/*.sqlite-wal
+
 # Patent Forge generated artifacts (reports, drafts, ledgers)
 **/.patent-forge/
 

@@ -7697,6 +7697,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "dotenvy",
+ "futures-util",
  "prediction_hub",
  "proc-macro2",
  "regex",

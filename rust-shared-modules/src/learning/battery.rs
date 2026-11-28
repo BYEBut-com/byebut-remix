@@ -236,6 +236,13 @@ impl BatteryRecorder {
 // compartiría nada entre records. Multi-proceso: cada sidecar mantiene
 // el suyo y solo paga O(bytes nuevos) por record. El formato JSONL NO
 // cambia: esto es solo una vista de lectura del dedup.
+//
+// Persistencia (2026-11-28): el índice también vive en SQLite (ver
+// `SqliteDedupStore` más abajo) para que el boot de cada proceso sea
+// incremental — sin ella, cada sidecar pagaba un full-scan del JSONL
+// (~3s sobre battery_inbox.jsonl de 121MB) en cada restart. La DB es
+// OPTIMIZACIÓN: si falla por cualquier motivo se sigue con el índice
+// en memoria (fail-open, nunca requisito del dedup).
 
 /// Hash determinista de una clave de dedup (repo + tipo + valor).
 /// Colisión u64 sobre ~1M de claves: ~1e-8 — un falso positivo solo
@@ -260,6 +267,12 @@ struct DedupIndex {
     line_count: usize,
     /// Hashes de las claves de dedup (repo-scoped, ver `dedup_hash`).
     keys: HashSet<u64>,
+    /// Estado de la persistencia SQLite (feature `sqlite`, default on).
+    /// `Untried` = aún no se intentó abrir; `Dead` = el open falló una
+    /// vez y no se reintenta — fail-open: la DB es optimización, el
+    /// índice en memoria ya es correcto sin ella.
+    #[cfg(feature = "sqlite")]
+    persist: DedupPersist,
 }
 
 impl DedupIndex {
@@ -270,6 +283,8 @@ impl DedupIndex {
             mtime: None,
             line_count: 0,
             keys: HashSet::new(),
+            #[cfg(feature = "sqlite")]
+            persist: DedupPersist::Untried,
         }
     }
 
@@ -277,6 +292,9 @@ impl DedupIndex {
     /// Append-only: solo parsea el tail nuevo desde `size` indexado;
     /// full rebuild únicamente en primera observación, archivo
     /// ausente o truncamiento/rewrite detectado por size/mtime.
+    /// Con persistencia SQLite, la "primera observación" intenta
+    /// hidratar keys/size/line_count desde la DB antes de pagar el
+    /// full-scan — el boot pasa de O(archivo) a O(keys + tail nuevo).
     fn sync(&mut self, path: &Path) {
         let Ok(meta) = fs::metadata(path) else {
             // Archivo inaccesible: si el índice lo creía presente,
@@ -288,20 +306,58 @@ impl DedupIndex {
         };
         let disk = meta.len();
         let mtime = meta.modified().ok();
+        self.ensure_persist(path);
+
+        // Hidratación persistida: solo en la primera observación del
+        // archivo en este proceso (`size` None). Se acepta el estado
+        // guardado si el JSONL sigue append-only:
+        //   - indexed_size > disk      → truncado/rotado: NO hidratar,
+        //     cae al build + rebuild de estado (borra keys viejas).
+        //   - indexed_size == disk     → solo válido si el mtime no
+        //     cambió (rewrite in-place con igual tamaño invalidaría).
+        //   - indexed_size < disk      → append normal: hidratar y el
+        //     match de abajo escanea solo el tail nuevo.
+        // Ojo: un truncate+regrow que supere indexed_size es
+        // indetectable — misma limitación que el índice en memoria.
+        if self.size.is_none() {
+            if let Some(snap) = self.persist_snapshot() {
+                let size_ok = snap.indexed_size <= disk;
+                let mtime_ok =
+                    snap.indexed_size != disk || snap.mtime_ms == mtime_ms(mtime);
+                if size_ok && mtime_ok {
+                    self.size = Some(snap.indexed_size);
+                    self.mtime = mtime;
+                    self.line_count = snap.line_count;
+                    self.keys = snap.keys;
+                }
+            }
+        }
+
         match self.size {
             // Primera observación o archivo achicado → scan completo.
-            None => *self = Self::build(path),
-            Some(prev) if disk < prev => *self = Self::build(path),
+            None => {
+                let (built, added) = Self::build(path);
+                *self = built;
+                self.persist_save_rebuild(path, mtime_ms(mtime), &added);
+            }
+            Some(prev) if disk < prev => {
+                let (built, added) = Self::build(path);
+                *self = built;
+                self.persist_save_rebuild(path, mtime_ms(mtime), &added);
+            }
             Some(prev) if disk == prev => {
                 // Mismo tamaño: solo es seguro si tampoco cambió mtime
                 // (un rewrite in-place con igual tamaño invalidaría keys).
                 if mtime != self.mtime {
-                    *self = Self::build(path);
+                    let (built, added) = Self::build(path);
+                    *self = built;
+                    self.persist_save_rebuild(path, mtime_ms(mtime), &added);
                 }
             }
             Some(prev) => {
-                self.scan_tail(path, prev);
+                let added = self.scan_tail(path, prev);
                 self.mtime = mtime;
+                self.persist_save_delta(path, mtime_ms(mtime), &added);
             }
         }
     }
@@ -311,20 +367,24 @@ impl DedupIndex {
     /// curso de otro proceso): se consume hasta el último `'\n'` y el
     /// remanente se reintenta en el próximo sync. Fail-open: cualquier
     /// error de I/O deja el índice como estaba.
-    fn scan_tail(&mut self, path: &Path, from: u64) {
+    /// Devuelve los hashes NUEVOS insertados en `keys` durante el tail
+    /// (para persistencia incremental — los ya existentes no se
+    /// re-escriben en SQLite).
+    fn scan_tail(&mut self, path: &Path, from: u64) -> Vec<u64> {
         use std::io::{Read, Seek, SeekFrom};
+        let mut added = Vec::new();
         let Ok(mut f) = fs::File::open(path) else {
-            return;
+            return added;
         };
         if f.seek(SeekFrom::Start(from)).is_err() {
-            return;
+            return added;
         }
         let mut buf = Vec::new();
         if (&mut f).read_to_end(&mut buf).is_err() {
-            return;
+            return added;
         }
         let Some(last_nl) = buf.iter().rposition(|b| *b == b'\n') else {
-            return;
+            return added;
         };
         let consumed = last_nl + 1;
         self.size = Some(from + consumed as u64);
@@ -341,31 +401,41 @@ impl DedupIndex {
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                     continue;
                 };
-                Self::index_record(&v, &mut self.keys);
+                Self::index_record(&v, &mut self.keys, &mut added);
             }
         }
+        added
     }
 
-    /// Scan completo O(n) — solo corre al boot del proceso o cuando otro
-    /// writer movió size/mtime desde el último check.
-    fn build(path: &Path) -> Self {
+    /// Scan completo O(n) — solo corre al boot del proceso (sin estado
+    /// persistido válido) o cuando otro writer movió size/mtime desde
+    /// el último check. Devuelve `(index, keys_nuevas)`: como el set
+    /// arranca vacío, `added` contiene todas las claves únicas — la
+    /// persistencia de rebuild las reinserta tras borrar las viejas.
+    fn build(path: &Path) -> (Self, Vec<u64>) {
         let Ok(meta) = fs::metadata(path) else {
-            return Self::empty();
+            return (Self::empty(), Vec::new());
         };
         let size = Some(meta.len());
         let mtime = meta.modified().ok();
         let Ok(bytes) = fs::read(path) else {
             // Metadata OK pero lectura falla: fail-open con dedup vacío
             // (equivale al `read_to_string` fallido → is_duplicate=false).
-            return Self {
-                size,
-                mtime,
-                line_count: 0,
-                keys: HashSet::new(),
-            };
+            return (
+                Self {
+                    size,
+                    mtime,
+                    line_count: 0,
+                    keys: HashSet::new(),
+                    #[cfg(feature = "sqlite")]
+                    persist: DedupPersist::Untried,
+                },
+                Vec::new(),
+            );
         };
         let line_count = bytes.iter().filter(|b| **b == b'\n').count();
         let mut keys = HashSet::new();
+        let mut added = Vec::new();
         // UTF-8 inválido → mismo fail-open que read_to_string original.
         if let Ok(content) = std::str::from_utf8(&bytes) {
             for line in content.lines() {
@@ -376,22 +446,34 @@ impl DedupIndex {
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                     continue;
                 };
-                Self::index_record(&v, &mut keys);
+                Self::index_record(&v, &mut keys, &mut added);
             }
         }
-        Self {
-            size,
-            mtime,
-            line_count,
-            keys,
-        }
+        (
+            Self {
+                size,
+                mtime,
+                line_count,
+                keys,
+                #[cfg(feature = "sqlite")]
+                persist: DedupPersist::Untried,
+            },
+            added,
+        )
     }
 
     /// Extrae las claves de dedup de un record JSONL ya parseado —
     /// misma semántica que `line_is_duplicate`: repo vía `record_repo`,
     /// query de `input.query` (o `prompt` legacy) normalizada
     /// (trim+lowercase), y `metadata.dedup_key` verbatim.
-    fn index_record(v: &serde_json::Value, keys: &mut HashSet<u64>) {
+    /// `added` recibe solo los hashes que se insertaron por primera vez
+    /// (los duplicados dentro del mismo scan no se re-persisten).
+    fn index_record(v: &serde_json::Value, keys: &mut HashSet<u64>, added: &mut Vec<u64>) {
+        fn insert(keys: &mut HashSet<u64>, added: &mut Vec<u64>, h: u64) {
+            if keys.insert(h) {
+                added.push(h);
+            }
+        }
         let repo = record_repo(v);
         if let Some(q) = v
             .pointer("/input/query")
@@ -400,14 +482,14 @@ impl DedupIndex {
         {
             let q = q.trim().to_lowercase();
             if !q.is_empty() {
-                keys.insert(dedup_hash(&repo, b'q', &q));
+                insert(keys, added, dedup_hash(&repo, b'q', &q));
             }
         }
         if let Some(dk) = v
             .pointer("/metadata/dedup_key")
             .and_then(|x| x.as_str())
         {
-            keys.insert(dedup_hash(&repo, b'k', dk));
+            insert(keys, added, dedup_hash(&repo, b'k', dk));
         }
     }
 
@@ -443,27 +525,424 @@ impl DedupIndex {
         }
         false
     }
+
+    // ─── Persistencia SQLite (fail-open) ──────────────────────────────
+    //
+    // Todos estos métodos son no-op cuando la feature `sqlite` está
+    // off o la DB no se pudo abrir — el índice en memoria sigue siendo
+    // la fuente de verdad del dedup en cualquier caso.
+
+    /// Abre la DB de persistencia una sola vez por índice (lazy, solo
+    /// cuando el archivo existe). `Dead` marca fallo permanente: no
+    /// reintentar por record — un open fallido casi siempre lo está
+    /// (dir read-only, disco lleno) y reintentar agrega latencia al
+    /// hot path sin cambiar el resultado.
+    #[cfg(feature = "sqlite")]
+    fn ensure_persist(&mut self, path: &Path) {
+        if matches!(self.persist, DedupPersist::Untried) {
+            self.persist = match SqliteDedupStore::open(path) {
+                Some(store) => DedupPersist::Active(store),
+                None => DedupPersist::Dead,
+            };
+        }
+    }
+
+    #[cfg(not(feature = "sqlite"))]
+    fn ensure_persist(&mut self, _path: &Path) {}
+
+    /// Snapshot persistido para hidratar el índice en el boot.
+    #[cfg(feature = "sqlite")]
+    fn persist_snapshot(&self) -> Option<PersistedSnapshot> {
+        match &self.persist {
+            DedupPersist::Active(store) => store.snapshot(),
+            _ => None,
+        }
+    }
+
+    #[cfg(not(feature = "sqlite"))]
+    fn persist_snapshot(&self) -> Option<PersistedSnapshot> {
+        None
+    }
+
+    /// Persiste un índice completo (build inicial o rebuild por
+    /// truncamiento/rewrite): borra las keys viejas del path y
+    /// reinserta todas en UNA transacción. `keys` = hashes únicos del
+    /// scan recién hecho (`added` de `build`, que acá es el set entero).
+    #[cfg(feature = "sqlite")]
+    fn persist_save_rebuild(
+        &mut self,
+        path: &Path,
+        mtime_ms: i64,
+        keys: &[u64],
+    ) {
+        self.ensure_persist(path);
+        if let DedupPersist::Active(store) = &self.persist {
+            if let Err(e) = store.save_rebuild(
+                self.size.unwrap_or(0),
+                mtime_ms,
+                self.line_count,
+                keys,
+            ) {
+                tracing::warn!("dedup persist rebuild ({}): {e}", store.db_key);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "sqlite"))]
+    fn persist_save_rebuild(
+        &mut self,
+        _path: &Path,
+        _mtime_ms: i64,
+        _keys: &[u64],
+    ) {
+    }
+
+    /// Persiste el avance incremental de `scan_tail`: upsert del nuevo
+    /// `indexed_size`/`line_count` + INSERT OR IGNORE de los hashes
+    /// nuevos, todo en UNA transacción por sync.
+    #[cfg(feature = "sqlite")]
+    fn persist_save_delta(&mut self, path: &Path, mtime_ms: i64, added: &[u64]) {
+        self.ensure_persist(path);
+        if let DedupPersist::Active(store) = &self.persist {
+            if let Err(e) = store.save_delta(
+                self.size.unwrap_or(0),
+                mtime_ms,
+                self.line_count,
+                added,
+            ) {
+                tracing::warn!("dedup persist delta ({}): {e}", store.db_key);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "sqlite"))]
+    fn persist_save_delta(&mut self, _path: &Path, _mtime_ms: i64, _added: &[u64]) {}
+}
+
+/// Estado persistido de un `DedupIndex` en SQLite — lo que alcanza
+/// para reconstruir el índice sin re-parsear el JSONL.
+struct PersistedSnapshot {
+    /// Bytes indexados (offset hasta el último `'\n'` completo).
+    indexed_size: u64,
+    /// mtime del archivo en millis unix al momento de persistir.
+    mtime_ms: i64,
+    line_count: usize,
+    /// Hashes u64 de dedup indexados hasta `indexed_size`.
+    keys: HashSet<u64>,
+}
+
+/// mtime → millis unix para comparar contra `dedup_index_state` (i64).
+/// `None`/pre-epoch → 0 (nunca matchea un mtime real → fuerza rebuild,
+/// lado seguro).
+fn mtime_ms(mtime: Option<std::time::SystemTime>) -> i64 {
+    mtime
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis().min(i64::MAX as u128) as i64)
+        .unwrap_or(0)
+}
+
+// ─── Persistencia del índice en SQLite ─────────────────────────────────────
+//
+// El índice en memoria arrancaba de cero en CADA proceso: sobre
+// battery_inbox.jsonl (~121MB, ~226K líneas) el full-scan del boot
+// costaba ~3s por sidecar y se repetía en cada restart (2026-11-28).
+// La persistencia guarda por path de JSONL el offset indexado
+// (`indexed_size`), mtime, `line_count` y los hashes u64 de dedup —
+// el boot pasa a ser incremental: hidratar keys desde la DB (sin
+// re-parsear líneas) y `scan_tail` solo el delta de bytes nuevos.
+//
+// DB: UN `.sqlite` por JSONL, hermano del archivo
+// (`<nombre>.jsonl.dedup.sqlite`). Se eligió sibling y no un dir
+// central (`.agents/state/dedup/`) porque la ruta se deriva del path
+// del dataset sin acoplarse al layout del repo — funciona igual con
+// `BYEBUT_CANONICAL_DIR`, `BatteryRecorder::with_root` en tests y
+// cualquier `canonical_root` custom. Los scanners del canónico
+// (`BatteryStats`, `legitimacy_report`, exports) filtran `*.jsonl`,
+// así que el `.sqlite`/`-wal`/`-shm` queda invisible para ellos.
+//
+// Multi-proceso: varios sidecars comparten la misma DB. WAL +
+// `busy_timeout(5s)` + `synchronous=NORMAL`: lectores concurrentes,
+// un escritor por vez; un lock breve se absorbe con retry en vez de
+// fallar el record. Si la persistencia falla por cualquier motivo
+// (DB corrupta/bloqueada/disco lleno/feature off) el índice sigue en
+// memoria — `warn!` y seguir: la persistencia es optimización, NUNCA
+// requisito del dedup.
+
+/// DB hermana del JSONL: `<archivo>.dedup.sqlite` en el mismo dir.
+#[cfg(feature = "sqlite")]
+fn dedup_db_path(jsonl: &Path) -> PathBuf {
+    let mut name = jsonl.as_os_str().to_os_string();
+    name.push(".dedup.sqlite");
+    PathBuf::from(name)
+}
+
+/// Store SQLite del índice de dedup — una conexión por `DedupIndex`.
+/// No es Sync pero `DedupIndex` vive dentro del Mutex global de
+/// `DEDUP_INDEXES`, así que el acceso ya está serializado por proceso.
+#[cfg(feature = "sqlite")]
+struct SqliteDedupStore {
+    conn: rusqlite::Connection,
+    /// Clave del JSONL en las tablas: path canónico en string.
+    /// `canonicalize()` resuelve `..`/symlinks para que procesos con
+    /// CWDs o roots relativos distintos coincidan en la misma fila.
+    db_key: String,
+}
+
+#[cfg(feature = "sqlite")]
+enum DedupPersist {
+    /// Todavía no se intentó abrir la DB para este índice.
+    Untried,
+    /// DB abierta — persistencia activa.
+    Active(SqliteDedupStore),
+    /// El open falló una vez — no reintentar (fail-open).
+    Dead,
+}
+
+#[cfg(feature = "sqlite")]
+impl SqliteDedupStore {
+    /// Abre (o crea) la DB hermana del JSONL. `None` ante CUALQUIER
+    /// fallo — el caller sigue con el índice solo en memoria.
+    fn open(jsonl: &Path) -> Option<Self> {
+        let db_path = dedup_db_path(jsonl);
+        if let Some(parent) = db_path.parent() {
+            if !parent.as_os_str().is_empty()
+                && fs::create_dir_all(parent).is_err()
+            {
+                tracing::warn!(
+                    "dedup persist: no se pudo crear {}",
+                    parent.display()
+                );
+                return None;
+            }
+        }
+        let conn = match rusqlite::Connection::open(&db_path) {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::warn!(
+                    "dedup persist: sqlite open {}: {e} — índice solo en memoria",
+                    db_path.display()
+                );
+                return None;
+            }
+        };
+        // Multi-proceso: varios sidecars comparten la DB. WAL permite
+        // lectores concurrentes con un escritor; busy_timeout absorbe
+        // locks breves de otros procesos en vez de fallar el record.
+        // Si algún pragma no aplica (FS sin WAL, etc.) se sigue igual —
+        // el schema es lo único imprescindible.
+        let _ = conn.busy_timeout(std::time::Duration::from_secs(5));
+        let _ = conn.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(()));
+        let _ = conn.execute("PRAGMA synchronous=NORMAL", []);
+        // WAL crecía sin techo (~67MB observados): el autocheckpoint
+        // pasivo no trunca el archivo. journal_size_limit hace que el
+        // checkpoint sí lo reduzca al superar el tope.
+        let _ = conn.execute("PRAGMA journal_size_limit=33554432", []);
+        if let Err(e) = conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS dedup_index_state(
+                path TEXT PRIMARY KEY,
+                indexed_size INTEGER NOT NULL,
+                mtime_ms INTEGER NOT NULL,
+                line_count INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS dedup_keys(
+                path TEXT NOT NULL,
+                hash INTEGER NOT NULL,
+                PRIMARY KEY(path, hash)
+            );",
+        ) {
+            tracing::warn!(
+                "dedup persist: schema {}: {e} — índice solo en memoria",
+                db_path.display()
+            );
+            return None;
+        }
+        let canon = jsonl
+            .canonicalize()
+            .unwrap_or_else(|_| jsonl.to_path_buf());
+        Some(Self {
+            conn,
+            db_key: canon.to_string_lossy().into_owned(),
+        })
+    }
+
+    /// Lee el estado persistido del path: offset + mtime + line_count +
+    /// todos los hashes. `None` si no hay fila de estado o cualquier
+    /// lectura falla (snapshot parcial = peligroso → full build).
+    fn snapshot(&self) -> Option<PersistedSnapshot> {
+        let (indexed_size, mtime_ms, line_count): (i64, i64, i64) = self
+            .conn
+            .query_row(
+                "SELECT indexed_size, mtime_ms, line_count
+                 FROM dedup_index_state WHERE path = ?1",
+                rusqlite::params![self.db_key],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .ok()?;
+        // Los hashes u64 se guardan como INTEGER vía cast a i64
+        // (bit-preserving): la mitad de los hashes superan i64::MAX y
+        // rusqlite no bindea u64 directo. `as u64` restaura exacto.
+        let mut stmt = match self
+            .conn
+            .prepare("SELECT hash FROM dedup_keys WHERE path = ?1")
+        {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::warn!("dedup persist prepare keys: {e}");
+                return None;
+            }
+        };
+        let rows = match stmt.query_map(rusqlite::params![self.db_key], |r| {
+            r.get::<_, i64>(0)
+        }) {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::warn!("dedup persist query keys: {e}");
+                return None;
+            }
+        };
+        let mut keys = HashSet::new();
+        for row in rows {
+            match row {
+                Ok(h) => {
+                    keys.insert(h as u64);
+                }
+                Err(e) => {
+                    tracing::warn!("dedup persist read keys: {e}");
+                    return None;
+                }
+            }
+        }
+        Some(PersistedSnapshot {
+            indexed_size: indexed_size.max(0) as u64,
+            mtime_ms,
+            line_count: line_count.max(0) as usize,
+            keys,
+        })
+    }
+
+    /// Rebuild total: borra las keys del path y reinserta todas +
+    /// upsert del estado, en UNA transacción. Cubre build inicial
+    /// (DELETE no-op) y truncamiento/rewrite (limpia lo viejo).
+    fn save_rebuild(
+        &self,
+        indexed_size: u64,
+        mtime_ms: i64,
+        line_count: usize,
+        keys: &[u64],
+    ) -> Result<(), String> {
+        let tx = self
+            .conn
+            .unchecked_transaction()
+            .map_err(|e| format!("begin tx: {e}"))?;
+        tx.execute(
+            "DELETE FROM dedup_keys WHERE path = ?1",
+            rusqlite::params![self.db_key],
+        )
+        .map_err(|e| format!("delete keys: {e}"))?;
+        if !keys.is_empty() {
+            let mut stmt = tx
+                .prepare(
+                    "INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)",
+                )
+                .map_err(|e| format!("prepare insert keys: {e}"))?;
+            for &h in keys {
+                stmt.execute(rusqlite::params![self.db_key, h as i64])
+                    .map_err(|e| format!("insert key: {e}"))?;
+            }
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO dedup_index_state
+             (path, indexed_size, mtime_ms, line_count)
+             VALUES(?1, ?2, ?3, ?4)",
+            rusqlite::params![
+                self.db_key,
+                indexed_size as i64,
+                mtime_ms,
+                line_count as i64
+            ],
+        )
+        .map_err(|e| format!("upsert state: {e}"))?;
+        tx.commit().map_err(|e| format!("commit: {e}"))
+    }
+
+    /// Avance incremental: upsert del nuevo offset/line_count +
+    /// INSERT OR IGNORE de los hashes nuevos del tail, UNA transacción.
+    /// Multi-proceso: si otro sidecar persistió un offset mayor, el
+    /// nuestro lo pisa con uno menor — inocuo: la próxima hidratación
+    /// re-escanea un tail de más (keys son INSERT OR IGNORE,
+    /// idempotentes) y el dedup en memoria nunca depende de la DB.
+    fn save_delta(
+        &self,
+        indexed_size: u64,
+        mtime_ms: i64,
+        line_count: usize,
+        new_keys: &[u64],
+    ) -> Result<(), String> {
+        let tx = self
+            .conn
+            .unchecked_transaction()
+            .map_err(|e| format!("begin tx: {e}"))?;
+        if !new_keys.is_empty() {
+            let mut stmt = tx
+                .prepare(
+                    "INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)",
+                )
+                .map_err(|e| format!("prepare insert keys: {e}"))?;
+            for &h in new_keys {
+                stmt.execute(rusqlite::params![self.db_key, h as i64])
+                    .map_err(|e| format!("insert key: {e}"))?;
+            }
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO dedup_index_state
+             (path, indexed_size, mtime_ms, line_count)
+             VALUES(?1, ?2, ?3, ?4)",
+            rusqlite::params![
+                self.db_key,
+                indexed_size as i64,
+                mtime_ms,
+                line_count as i64
+            ],
+        )
+        .map_err(|e| format!("upsert state: {e}"))?;
+        tx.commit().map_err(|e| format!("commit: {e}"))
+    }
 }
 
 /// Índices por path absoluto — compartido por todos los `BatteryRecorder`
 /// del proceso (los productores recrean el recorder por llamada).
+/// Lock GRANULAR por path (no global): `sync()` puede escanear MBs de
+/// tail nuevo o rebuild completo (~120MB en debug = minutos) — con un
+/// solo Mutex global TODAS las battery ops del proceso se serializaban
+/// detrás del archivo más lento y los workers de actix se agotaban
+/// (incidente 2026-11-28: /health sin respuesta por minutos). Con
+/// Arc<Mutex<>> por archivo, paths distintos avanzan en paralelo y el
+/// mismo path se serializa (requerido: el orden de appends importa).
 static DEDUP_INDEXES: std::sync::OnceLock<
-    std::sync::Mutex<HashMap<PathBuf, DedupIndex>>,
+    std::sync::Mutex<HashMap<PathBuf, std::sync::Arc<std::sync::Mutex<DedupIndex>>>>,
 > = std::sync::OnceLock::new();
 
-fn dedup_indexes() -> &'static std::sync::Mutex<HashMap<PathBuf, DedupIndex>> {
+fn dedup_indexes() -> &'static std::sync::Mutex<
+    HashMap<PathBuf, std::sync::Arc<std::sync::Mutex<DedupIndex>>>,
+> {
     DEDUP_INDEXES.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
 }
 
-/// Devuelve (es_duplicado, líneas_totales) leyendo el índice global.
+/// Devuelve (es_duplicado, líneas_totales) leyendo el índice del path.
 /// Un solo `stat` por record; el scan del archivo es incremental
 /// (solo bytes nuevos desde el último offset indexado).
 fn dedup_check(path: &Path, entry: &BatteryEntry, repo: &str) -> (bool, usize) {
-    let indexes = dedup_indexes();
-    let mut map = indexes.lock().unwrap_or_else(|e| e.into_inner());
-    let idx = map
-        .entry(path.to_path_buf())
-        .or_insert_with(DedupIndex::empty);
+    // El lock del mapa se toma solo para obtener/crear el Arc del path;
+    // el sync+contains corre bajo el lock POR PATH, nunca bajo el global.
+    let idx = {
+        let mut map = dedup_indexes().lock().unwrap_or_else(|e| e.into_inner());
+        map.entry(path.to_path_buf())
+            .or_insert_with(|| {
+                std::sync::Arc::new(std::sync::Mutex::new(DedupIndex::empty()))
+            })
+            .clone()
+    };
+    let mut idx = idx.lock().unwrap_or_else(|e| e.into_inner());
     idx.sync(path);
     (idx.contains(entry, repo), idx.line_count)
 }
@@ -574,6 +1053,82 @@ impl Default for BatteryRecorder {
     }
 }
 
+// ─── Cache TTL de reportes agregados ────────────────────────────────────────
+//
+// Los endpoints de diagnóstico (stats / quality / legitimacy /
+// finetune-progress) escanean el corpus JSONL completo (~200MB, parse
+// por línea) en CADA request: 10-45s en debug. Los pollers internos
+// (agent-observer, autonomy_scorecard, compass/escuadra) los golpean en
+// loop y los workers de actix quedaban ocupados → /health sin respuesta
+// (incidente 2026-11-28). Son agregados de solo lectura: un TTL corto
+// es semánticamente correcto (el reporte es "as of hace ≤60s").
+//
+// `#[cfg(not(test))]`: los tests escriben y releen el mismo root — con
+// cache verían datos stale y fallarían. En tests siempre se computa.
+#[cfg(not(test))]
+const REPORT_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+
+#[cfg(not(test))]
+#[derive(Hash, PartialEq, Eq)]
+struct ReportCacheKey {
+    kind: &'static str,
+    root: PathBuf,
+    repo: Option<String>,
+    params: String,
+}
+
+#[cfg(not(test))]
+fn report_cache(
+) -> &'static std::sync::Mutex<
+    HashMap<ReportCacheKey, (std::time::Instant, Box<dyn std::any::Any + Send>)>,
+> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<
+            HashMap<ReportCacheKey, (std::time::Instant, Box<dyn std::any::Any + Send>)>,
+        >,
+    > = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+/// Devuelve `compute()` cacheado por (kind, root, repo, params) durante
+/// REPORT_CACHE_TTL. La clave NO incluye firma del corpus a propósito:
+/// los JSONL reciben appends constantes y una firma (size,mtime) se
+/// invalidaría en cada write — el TTL acota la staleness y listo.
+#[cfg(not(test))]
+fn cached_report<T>(
+    kind: &'static str,
+    root: &Path,
+    repo: Option<&str>,
+    params: &str,
+    compute: impl FnOnce() -> T,
+) -> T
+where
+    T: Clone + Send + 'static,
+{
+    let key = ReportCacheKey {
+        kind,
+        root: root.to_path_buf(),
+        repo: repo.map(str::to_string),
+        params: params.to_string(),
+    };
+    {
+        let cache = report_cache().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((at, value)) = cache.get(&key) {
+            if at.elapsed() < REPORT_CACHE_TTL {
+                if let Some(v) = value.downcast_ref::<T>() {
+                    return v.clone();
+                }
+            }
+        }
+    }
+    let out = compute();
+    report_cache()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(key, (std::time::Instant::now(), Box::new(out.clone())));
+    out
+}
+
 // ─── Stats: el medidor de la batería ─────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize)]
@@ -617,8 +1172,21 @@ impl BatteryStats {
     /// Igual que `collect` pero opcionalmente filtra por repo: solo cuentan
     /// records cuyo `record_repo` == `repo` (records sin `repo` = DEFAULT_REPO).
     /// Con `None` el comportamiento es idéntico a `collect`.
+    /// En producción se sirve de un cache TTL de 60s (ver `cached_report`).
     pub fn collect_filtered(root: impl AsRef<Path>, repo: Option<&str>) -> Self {
         let root = root.as_ref();
+        #[cfg(not(test))]
+        {
+            return cached_report("stats", root, repo, "", || {
+                Self::collect_filtered_scan(root, repo)
+            });
+        }
+        #[cfg(test)]
+        Self::collect_filtered_scan(root, repo)
+    }
+
+    /// Scan completo del corpus — cómputo real detrás del cache TTL.
+    fn collect_filtered_scan(root: &Path, repo: Option<&str>) -> Self {
         let mut stats = BatteryStats {
             canonical_dir: root.display().to_string(),
             total_records: 0,
@@ -883,7 +1451,20 @@ pub fn quality_report(root: &Path) -> QualityReport {
 
 /// Igual que `quality_report` pero filtrando por repo cuando `repo` es
 /// `Some` (records sin `repo` cuentan como `DEFAULT_REPO`).
+/// En producción se sirve de un cache TTL de 60s (ver `cached_report`).
 pub fn quality_report_repo(root: &Path, repo: Option<&str>) -> QualityReport {
+    #[cfg(not(test))]
+    {
+        return cached_report("quality", root, repo, "", || {
+            quality_report_repo_scan(root, repo)
+        });
+    }
+    #[cfg(test)]
+    quality_report_repo_scan(root, repo)
+}
+
+/// Scan completo del corpus — cómputo real detrás del cache TTL.
+fn quality_report_repo_scan(root: &Path, repo: Option<&str>) -> QualityReport {
     let self_gen = root.join("self_generated");
     let mut by_domain: std::collections::BTreeMap<String, DomainQuality> =
         std::collections::BTreeMap::new();
@@ -1006,27 +1587,32 @@ pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::
     export_finetune_set_repo(root, min_confidence, None)
 }
 
-/// Igual que `export_finetune_set` pero solo records del repo indicado
-/// (`None` = todos los repos).
-pub fn export_finetune_set_repo(
-    root: &Path,
-    min_confidence: f64,
-    repo: Option<&str>,
-) -> Vec<serde_json::Value> {
-    let self_gen = root.join("self_generated");
-    let mut out = Vec::new();
-    let Ok(entries) = std::fs::read_dir(&self_gen) else {
-        return out;
+/// Itera los records JSONL de `dir` (solo *.jsonl de nivel superior, como
+/// los exports) con `BufReader` — pico de memoria ~64KB por archivo en
+/// vez de `read_to_string` del JSONL entero. `emit` devuelve false para
+/// cortar la iteración (p.ej. cliente desconectado). Devuelve cuántas
+/// líneas parseables se visitaron.
+fn for_each_jsonl_record(
+    dir: &Path,
+    mut emit: impl FnMut(serde_json::Value) -> bool,
+) -> usize {
+    use std::io::BufRead;
+    let Ok(entries) = fs::read_dir(dir) else {
+        return 0;
     };
-    for entry in entries.flatten() {
+    let mut visited = 0usize;
+    'files: for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
             continue;
         }
-        let Ok(content) = std::fs::read_to_string(&path) else {
+        let Ok(file) = fs::File::open(&path) else {
             continue;
         };
-        for line in content.lines() {
+        for line in std::io::BufReader::new(file).lines() {
+            let Ok(line) = line else {
+                continue;
+            };
             let line = line.trim();
             if line.is_empty() {
                 continue;
@@ -1034,17 +1620,57 @@ pub fn export_finetune_set_repo(
             let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                 continue;
             };
-            if let Some(filter) = repo {
-                if record_repo(&v) != filter {
-                    continue;
-                }
-            }
-            let (_, confidence, _, _) = quality_fields(&v);
-            if confidence.unwrap_or(0.0) >= min_confidence {
-                out.push(v);
+            visited += 1;
+            if !emit(v) {
+                break 'files;
             }
         }
     }
+    visited
+}
+
+/// Versión streaming de `export_finetune_set_repo`: llama `emit` por cada
+/// record que pasa los filtros (repo + confidence) SIN materializar el
+/// Vec — el caller serializa y envía chunk a chunk (NDJSON por socket).
+/// `emit` devuelve false para detener la iteración. Devuelve cuántos
+/// records se entregaron a `emit`.
+pub fn for_each_finetune_record(
+    root: &Path,
+    min_confidence: f64,
+    repo: Option<&str>,
+    mut emit: impl FnMut(serde_json::Value) -> bool,
+) -> usize {
+    let self_gen = root.join("self_generated");
+    let mut emitted = 0usize;
+    for_each_jsonl_record(&self_gen, |v| {
+        if let Some(filter) = repo {
+            if record_repo(&v) != filter {
+                return true;
+            }
+        }
+        let (_, confidence, _, _) = quality_fields(&v);
+        if confidence.unwrap_or(0.0) >= min_confidence {
+            emitted += 1;
+            emit(v)
+        } else {
+            true
+        }
+    });
+    emitted
+}
+
+/// Igual que `export_finetune_set` pero solo records del repo indicado
+/// (`None` = todos los repos).
+pub fn export_finetune_set_repo(
+    root: &Path,
+    min_confidence: f64,
+    repo: Option<&str>,
+) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    for_each_finetune_record(root, min_confidence, repo, |v| {
+        out.push(v);
+        true
+    });
     out
 }
 
@@ -1055,7 +1681,28 @@ pub fn finetune_progress(root: &Path, target: usize) -> (usize, usize, f64) {
 }
 
 /// Igual que `finetune_progress` filtrando por repo (`None` = todos).
+/// En producción se sirve de un cache TTL de 60s (ver `cached_report`).
 pub fn finetune_progress_repo(
+    root: &Path,
+    target: usize,
+    repo: Option<&str>,
+) -> (usize, usize, f64) {
+    #[cfg(not(test))]
+    {
+        return cached_report(
+            "finetune_progress",
+            root,
+            repo,
+            &target.to_string(),
+            || finetune_progress_repo_scan(root, target, repo),
+        );
+    }
+    #[cfg(test)]
+    finetune_progress_repo_scan(root, target, repo)
+}
+
+/// Scan completo del corpus — cómputo real detrás del cache TTL.
+fn finetune_progress_repo_scan(
     root: &Path,
     target: usize,
     repo: Option<&str>,
@@ -1255,6 +1902,53 @@ pub fn export_sft_set_repo(
     export_sft_set_repo_opts(root, format, min_confidence, repo, false)
 }
 
+/// Versión streaming de `export_sft_set_repo_opts`: llama `emit` por cada
+/// record que pasa los filtros (repo + exclude_selfplay + confidence +
+/// legitimacy) YA formateado ("chatml"|"alpaca"), sin materializar el
+/// Vec. `emit` devuelve false para detener la iteración. Devuelve
+/// cuántos records se entregaron.
+pub fn for_each_sft_record(
+    root: &Path,
+    format: &str,
+    min_confidence: f64,
+    repo: Option<&str>,
+    exclude_selfplay: bool,
+    mut emit: impl FnMut(serde_json::Value) -> bool,
+) -> usize {
+    let self_gen = root.join("self_generated");
+    let mut emitted = 0usize;
+    for_each_jsonl_record(&self_gen, |v| {
+        if let Some(filter) = repo {
+            if record_repo(&v) != filter {
+                return true;
+            }
+        }
+        if exclude_selfplay {
+            let is_selfplay = v
+                .get("domain")
+                .and_then(|d| d.as_str())
+                .map(|d| d.contains("selfplay"))
+                .unwrap_or(false);
+            if is_selfplay {
+                return true;
+            }
+        }
+        let (_, confidence, _, _) = quality_fields(&v);
+        if confidence.unwrap_or(0.0) < min_confidence {
+            return true;
+        }
+        if legitimacy_check(&v).is_err() {
+            return true;
+        }
+        emitted += 1;
+        emit(match format {
+            "alpaca" => format_sft_alpaca(&v),
+            _ => format_sft_chatml(&v),
+        })
+    });
+    emitted
+}
+
 /// Variante con opciones de curación para el dataset de fine-tune:
 /// - `exclude_selfplay`: descarta dominios que contienen "selfplay"
 ///   (`selfplay:*`, `prediction:feedback:selfplay:*`, etc.) — son métricas
@@ -1267,55 +1961,11 @@ pub fn export_sft_set_repo_opts(
     repo: Option<&str>,
     exclude_selfplay: bool,
 ) -> Vec<serde_json::Value> {
-    let self_gen = root.join("self_generated");
     let mut out = Vec::new();
-    let Ok(entries) = std::fs::read_dir(&self_gen) else {
-        return out;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        for line in content.lines() {
-            let line = line.trim();
-            if line.is_empty() {
-                continue;
-            }
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
-                continue;
-            };
-            if let Some(filter) = repo {
-                if record_repo(&v) != filter {
-                    continue;
-                }
-            }
-            if exclude_selfplay {
-                let is_selfplay = v
-                    .get("domain")
-                    .and_then(|d| d.as_str())
-                    .map(|d| d.contains("selfplay"))
-                    .unwrap_or(false);
-                if is_selfplay {
-                    continue;
-                }
-            }
-            let (_, confidence, _, _) = quality_fields(&v);
-            if confidence.unwrap_or(0.0) < min_confidence {
-                continue;
-            }
-            if legitimacy_check(&v).is_err() {
-                continue;
-            }
-            out.push(match format {
-                "alpaca" => format_sft_alpaca(&v),
-                _ => format_sft_chatml(&v),
-            });
-        }
-    }
+    for_each_sft_record(root, format, min_confidence, repo, exclude_selfplay, |v| {
+        out.push(v);
+        true
+    });
     out
 }
 
@@ -1329,6 +1979,18 @@ pub fn legitimacy_report(root: &Path) -> serde_json::Value {
 /// Igual que `legitimacy_report` pero solo records del repo indicado
 /// (`None` = todos). El campo `repo` del reporte refleja el filtro.
 pub fn legitimacy_report_repo(root: &Path, repo: Option<&str>) -> serde_json::Value {
+    #[cfg(not(test))]
+    {
+        return cached_report("legitimacy", root, repo, "", || {
+            legitimacy_report_repo_scan(root, repo)
+        });
+    }
+    #[cfg(test)]
+    legitimacy_report_repo_scan(root, repo)
+}
+
+/// Scan completo del corpus — cómputo real detrás del cache TTL.
+fn legitimacy_report_repo_scan(root: &Path, repo: Option<&str>) -> serde_json::Value {
     fn walk(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else { return };
         for entry in entries.flatten() {
@@ -1883,5 +2545,135 @@ mod tests {
         assert_eq!(exp_ssgrok[0]["repo"], "ssgrok-workspace");
         let exp_sft = export_sft_set_repo(&root, "chatml", 0.7, Some("byebut-remix"));
         assert_eq!(exp_sft.len(), 1);
+    }
+
+    // ─── Persistencia SQLite del DedupIndex ────────────────────────────
+
+    /// Path de la DB hermana que deriva `dedup_db_path` para un JSONL.
+    #[cfg(feature = "sqlite")]
+    fn dedup_db_for(jsonl: &Path) -> PathBuf {
+        dedup_db_path(jsonl)
+    }
+
+    /// Evicta el índice en memoria del path — simula un restart del
+    /// proceso (el próximo `record` crea un `DedupIndex` nuevo).
+    #[cfg(feature = "sqlite")]
+    fn evict_dedup_index(path: &Path) {
+        dedup_indexes()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(path);
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[test]
+    fn dedup_index_persists_and_survives_restart() {
+        let root = tmp_root();
+        let rec = BatteryRecorder::with_root(&root);
+        let mut e = BatteryEntry::new(
+            "persist.jsonl",
+            "d",
+            "Query unica para persistencia sqlite del indice dedup",
+            serde_json::json!("out-1"),
+        );
+        e.dedup_key = Some("dk-persist-1".into());
+        assert!(!rec.record(&e).unwrap().deduplicated);
+
+        let path = root.join("self_generated").join("persist.jsonl");
+        let db_path = dedup_db_for(&path);
+        assert!(db_path.exists(), "la DB .dedup.sqlite debe existir");
+
+        // El snapshot persistido cubre el archivo completo y tiene las
+        // keys del record (query normalizada + dedup_key, repo-scoped).
+        let store = SqliteDedupStore::open(&path).unwrap();
+        let snap = store.snapshot().expect("snapshot persistido");
+        assert_eq!(snap.indexed_size, fs::metadata(&path).unwrap().len());
+        let repo = BatteryRecorder::entry_repo(&e);
+        let q = e.query.trim().to_lowercase();
+        assert!(snap.keys.contains(&dedup_hash(&repo, b'q', &q)));
+        assert!(snap
+            .keys
+            .contains(&dedup_hash(&repo, b'k', "dk-persist-1")));
+
+        // "Restart": evictar el índice en memoria. El próximo record
+        // rehidrata desde SQLite (o rebuild — en ambos casos dedup OK).
+        evict_dedup_index(&path);
+        let mut e2 = e.clone();
+        e2.output = serde_json::json!("out-2 distinto");
+        assert!(rec.record(&e2).unwrap().deduplicated);
+
+        // La DB sigue teniendo las keys (la hidratación no las borra).
+        let snap2 = store.snapshot().unwrap();
+        assert!(snap2.keys.contains(&dedup_hash(&repo, b'q', &q)));
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[test]
+    fn dedup_persist_fail_open_when_db_unwritable() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        // Un DIRECTORIO en la ruta de la DB → Connection::open falla →
+        // el índice debe seguir funcionando solo en memoria.
+        let db_path = dedup_db_for(&sg.join("locked.jsonl"));
+        fs::create_dir_all(&db_path).unwrap();
+
+        let rec = BatteryRecorder::with_root(&root);
+        let e = BatteryEntry::new(
+            "locked.jsonl",
+            "d",
+            "Query fail-open cuando sqlite no se puede abrir",
+            serde_json::json!("o"),
+        );
+        assert!(!rec.record(&e).unwrap().deduplicated);
+        // Dedup en memoria intacto pese a la persistencia caída.
+        assert!(rec.record(&e).unwrap().deduplicated);
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[test]
+    fn dedup_persist_rebuilds_state_on_truncate() {
+        let root = tmp_root();
+        let rec = BatteryRecorder::with_root(&root);
+        let e = BatteryEntry::new(
+            "trunc.jsonl",
+            "d",
+            "Query vieja que debe desaparecer tras truncar el archivo",
+            serde_json::json!("o"),
+        );
+        assert!(!rec.record(&e).unwrap().deduplicated);
+
+        let path = root.join("self_generated").join("trunc.jsonl");
+        let store = SqliteDedupStore::open(&path).unwrap();
+        let repo = BatteryRecorder::entry_repo(&e);
+        let old_q = e.query.trim().to_lowercase();
+        assert!(store
+            .snapshot()
+            .unwrap()
+            .keys
+            .contains(&dedup_hash(&repo, b'q', &old_q)));
+
+        // Truncar: archivo nuevo mucho más chico con otra query.
+        evict_dedup_index(&path);
+        fs::write(
+            &path,
+            "{\"domain\":\"d\",\"input\":{\"query\":\"q nueva\"}}\n",
+        )
+        .unwrap();
+
+        // Sync manual (sin append): el índice detecta indexed_size
+        // persistido > disk → rebuild → la key vieja se borra de la DB
+        // y el dedup ya no la ve. OJO: hay que verificar ANTES de
+        // `record()`, porque el append legítimo del record re-inserta
+        // su propia key (correcto: el record sí queda en el archivo).
+        let (is_dup, _) = dedup_check(&path, &e, &repo);
+        assert!(!is_dup, "tras truncate la key vieja no debe deduplicar");
+        let snap = store.snapshot().unwrap();
+        assert!(!snap.keys.contains(&dedup_hash(&repo, b'q', &old_q)));
+        // La línea manuscrita no tiene `repo` → record_repo = DEFAULT_REPO.
+        assert!(snap
+            .keys
+            .contains(&dedup_hash(DEFAULT_REPO, b'q', "q nueva")));
+        // Y el record() normal sigue funcionando (escribe + dedup delta).
+        assert!(!rec.record(&e).unwrap().deduplicated);
     }
 }

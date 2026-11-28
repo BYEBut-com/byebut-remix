@@ -237,9 +237,12 @@ async fn main() -> std::io::Result<()> {
     // Inicializar logging
     dotenvy::dotenv().ok();
     let _ = START_INSTANT.set(std::time::Instant::now());
+    // OJO: no agregar directiva DEBUG global — anulaba RUST_LOG=info
+    // y todos los debug! del proceso se escribían igual (con el
+    // UnknownUnknown spam eso eran ~400K líneas y logs de 117MB).
+    // Para debug real: RUST_LOG=debug (o crate=debug).
     let env_filter = EnvFilter::from_default_env()
-        .add_directive(tracing::Level::INFO.into())
-        .add_directive(tracing::Level::DEBUG.into());
+        .add_directive(tracing::Level::INFO.into());
 
     fmt().with_env_filter(env_filter).init();
 
