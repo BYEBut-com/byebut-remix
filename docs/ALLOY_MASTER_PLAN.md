@@ -83,7 +83,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 | #   | Aleación                                                                          | Origen             | Target                                                                     | Depende de |
 | --- | --------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------- | ---------- |
 | 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine) | 4c         |
-| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact` | 5a, 4c, 1c |
+| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact`         | 5a, 4c, 1c |
 | 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module                                                        | 2a, 3e     |
 | 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                  | 4a         |
 
@@ -239,7 +239,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Wiring FTS**: columna `examples.provenance TEXT` (JSON, nullable) — CREATE TABLE + `migrate()` ALTER idempotente (sin rebuild: no la indexa FTS, filas viejas quedan NULL = provenance desconocida honesta). `IndexRow`/`FtsHit`/`into_example` la transportan; `retrieve_match` y `fetch_by_ids` la devuelven parseada (fail-open a None).
 - **Compat**: records sin lineage → `Provenance{origin: source, hops: []}`; el campo es aditivo, schemas JSONL intactos (metadata es Value libre).
 - **Verificación**: `cargo test -p rust-shared-modules --lib` — 31/31 incl. `fts_backend_parity_with_memory`, `loads_canonical_dataset`, `load_repo_indexes_docs` (provenance no rompe paridad memory↔FTS).
-- **Pendiente**: productores que EMITAN `metadata.lineage` (knowledge-distill, curriculum, evolution proposals) — hoy nadie lo escribe, el campo queda en origin-only hasta que un writer lo declare.
+- **Pendiente**: productores que EMITAN `metadata.lineage` — `knowledge-distill` (`distill.mjs`) ya emite `metadata.provenance{origin,hops}` en los 3 shapes (distill/verified/grounded_in). Quedan: curriculum, evolution proposals.
 
 ### ✅ FASE 4a/4b — DAG dirty propagation + salsa-lite revisions (E1.2/E1.4/E1.3) — COMPLETADO (primitiva)
 
