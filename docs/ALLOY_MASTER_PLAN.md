@@ -80,12 +80,12 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ### FASE 5 — Arquitectura de datos evolutiva (la dirección grande)
 
-| #   | Aleación                                                                          | Origen             | Target                                                                     | Depende de |
-| --- | --------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------- | ---------- |
-| 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine) | 4c         |
-| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact`         | 5a, 4c, 1c |
+| #   | Aleación                                                                          | Origen             | Target                                                                                          | Depende de |
+| --- | --------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------- | ---------- |
+| 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine)                      | 4c         |
+| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact`                              | 5a, 4c, 1c |
 | 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | **WIRED mission**: `common/lifecycle.rs` (SpecMachine+3 specs) + `fsm` trace en execute_mission | 2a, 3e     |
-| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                  | 4a         |
+| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                                       | 4a         |
 
 ---
 
@@ -239,7 +239,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Wiring FTS**: columna `examples.provenance TEXT` (JSON, nullable) — CREATE TABLE + `migrate()` ALTER idempotente (sin rebuild: no la indexa FTS, filas viejas quedan NULL = provenance desconocida honesta). `IndexRow`/`FtsHit`/`into_example` la transportan; `retrieve_match` y `fetch_by_ids` la devuelven parseada (fail-open a None).
 - **Compat**: records sin lineage → `Provenance{origin: source, hops: []}`; el campo es aditivo, schemas JSONL intactos (metadata es Value libre).
 - **Verificación**: `cargo test -p rust-shared-modules --lib` — 31/31 incl. `fts_backend_parity_with_memory`, `loads_canonical_dataset`, `load_repo_indexes_docs` (provenance no rompe paridad memory↔FTS).
-- **Pendiente**: productores que EMITAN `metadata.lineage` — `knowledge-distill` (`distill.mjs`) ya emite `metadata.provenance{origin,hops}` en los 3 shapes (distill/verified/grounded_in). Quedan: curriculum, evolution proposals.
+- **Productores ✅**: `battery_hook.rs` (toda ejecución de subagente: origin=source, hops=subagent_execute+verified|self_reported), `curriculum.rs` (hops=gap_analysis+llm_answer|duo_verify), `distill.mjs` (hops=knowledge_distill+verified+grounded_in), y **fallback sistémico** en `POST /api/v1/battery/record` (:8087) — si el productor no declara `metadata.provenance`, el endpoint sintetiza `{origin: source, hops:[battery_record]}`. Todo record nuevo del flywheel lleva linaje; los viejos quedan origin-only (compat).
 
 ### ✅ FASE 4a/4b — DAG dirty propagation + salsa-lite revisions (E1.2/E1.4/E1.3) — COMPLETADO (primitiva)
 
@@ -277,6 +277,20 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Tests**: 10/10 lifecycle (ciclos agent/plugin/mission, retry, guard Condition gate, dup/wrong-machine rechazados, serialización, reset) + mission_deducer 8/8 existentes.
 - **Verificación**: `cargo test -p rust-shared-modules --lib lifecycle` 19 passed (incluye plugin_lifecycle); `cargo test -p rust-autonomous-sidecar --lib mission` 8 passed.
 - **Pendiente**: wiring del `agent` lifecycle en `subagents/mod.rs` execute path (hoy las tareas son fire-and-forget sin FSM — el trace por task requeriría estado por task_id, candidato junto a 2a GenerationalSlab); mission cancel no tiene trigger externo aún.
+
+### ✅ FASE JKL-M — Batch familias J/K/L/M verificado + 5 clusters aleados — COMPLETADO (primitivas)
+
+- **Verificación previa**: 47 snippets (J/K/L de DeepSeek + M generada local) volcados a crate temporal `.tmp-snippet-check` (std-only, módulos por snippet). Resultado inicial: 4 errores de compilación + 7 tests rotos → corregidos (detallado abajo). Estado final 108/108.
+- **Bugs reales encontrados en snippets**: (1) doble borrow `self.buckets[i % len]` (E0502) en J1.4; (2) test `fn km_to_m()` sombreaba la función testeada (L3.2); (3) `Vec::new()` sin tipo en sagas K1.3/K1.4 (E0282); (4) **J4.3 EmpiricalBayes**: el re-anclaje del prior reseteaba α/β y descartaba evidencia — reescrito como prior re-anclado por ventana + conteos acumulados separados (NO promovido, quedó en temp crate); (5) tests con expectativas erróneas de DeepSeek (K1.4 fast_path, K3.2, J1.2 update al brazo equivocado, J3.3 σ=0 sin flaggeo posible).
+- **Promovidos a `rust-shared-modules/src/common/`** (primitivas std-only, tests incluidos, re-exportados en `common/mod.rs`):
+  - `calibration.rs` — **J2 completo**: `PredictionLedger` + `BrierIncremental` + `CalibrationBuckets` (curva mean_p vs mean_y) + `BrierDriftDetector` (Brier ventana reciente vs histórica). 5/5 tests. Complementa `calibration_monitor` (que solo consume métricas).
+  - `posteriors.rs` — **J4.1/J4.2**: `BetaBernoulli` (posterior Beta, mean/var) + `NormalNormal` (conjugado exacto precision-weighted). 5/5 tests.
+  - `saga.rs` — **K1.2+K1.3**: `Step{name,forward,backward}` + `Orchestrator` (compensación reversa) + `RetrySaga` (reintentos por step antes de compensar), genérico `<I,E=String>`. 5/5 tests.
+  - `failure_propagator.rs` — **K2.4**: `FailurePropagator` DAG scheduler con `TaskState{Pending,Running,Done,Failed,Skipped}`; `fail()` cascada Skipped a descendientes. Contraste documentado con `execute_pipeline` (continúa tras error). 4/4 tests.
+  - `vector_clock.rs` — **M4** (generada local, no DeepSeek): `VectorClock` (increment/merge/compare Before/After/Concurrent/Equal) + `CausalLog`/`CausalEvent` (happened_before, insert_remote topológico, since() para replicación incremental). 8/8 tests. Candidato wiring: Fase 5d snapshot+delta sync.
+- **Descartados documentados**: J1 bandits (agent_instinct ya existe), gran parte de L (type-state ya en di_builder/fsm/plugin_lifecycle), K3 pipelines (`execute_pipeline` existe), M1.2 rules (5a ya existe con JSON-path; el DSL numérico de M1.1 queda sin promover), M2 capability tokens (gate existe; atenuación delegable queda como idea, MAC era FNV demo-grade), J3.4 AdaptiveScorer (limitación de diseño: no flaggea level-shifts), J4.3 (bug de diseño, fix quedó en temp), M3 gossip (sin consumidor distribuido real aún).
+- **Verificación**: `cargo test -p rust-shared-modules --lib -- calibration posteriors saga failure_propagator vector_clock` → 27/27; `cargo check -p rust-shared-modules` exit 0.
+- **Pendiente (wiring)**: consumidores reales — calibration suite → prediction sidecar; saga/failure_propagator → task graphs del orchestrator; vector_clock → service_bridge sync (5d). `.tmp-snippet-check` eliminado tras la promoción (los tests viven en los módulos).
 
 ---
 

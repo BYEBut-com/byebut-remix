@@ -235,6 +235,11 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
         None => (0.6, format!("agent:{}", agent), "self_reported"),
     };
 
+    // Provenance (alloy 4e): linaje declarativo — origen = source
+    // (agent:x / verified:agent:x), hops = transforms reales
+    // (subagent_execute → verified|self_reported). canonical_rag lo
+    // levanta a CanonicalExample.provenance.
+    let now = chrono::Utc::now().to_rfc3339();
     let payload = json!({
         "query": query,
         "output": output,
@@ -249,6 +254,13 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
             "task_type": task_type,
             "execution_time_ms": result.execution_time_ms,
             "verification": verification,
+            "provenance": {
+                "origin": source,
+                "hops": [
+                    {"step": "subagent_execute", "detail": format!("{}:{}", agent, task_type), "at": now},
+                    {"step": verification, "at": now},
+                ],
+            },
         },
     });
 

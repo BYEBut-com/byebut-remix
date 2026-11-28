@@ -2084,6 +2084,25 @@ async fn battery_record(body: web::Json<BatteryRecordRequest>) -> impl Responder
     if let Some(meta) = &body.metadata {
         entry.metadata = meta.clone();
     }
+    // Provenance fallback (alloy 4e): productores que no declaran linaje
+    // reciben uno mínimo sintetizado por el endpoint — el reader
+    // canónico (canonical_rag) siempre encuentra metadata.provenance.
+    // Productores que sí declaran (battery_hook, curriculum, distill)
+    // lo preservan intacto.
+    if let Some(obj) = entry.metadata.as_object_mut() {
+        if !obj.contains_key("provenance") {
+            obj.insert(
+                "provenance".to_string(),
+                serde_json::json!({
+                    "origin": entry.source,
+                    "hops": [{
+                        "step": "battery_record",
+                        "at": chrono::Utc::now().to_rfc3339(),
+                    }],
+                }),
+            );
+        }
+    }
 
     match rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
         Ok(outcome) => HttpResponse::Ok().json(serde_json::json!({

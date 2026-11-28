@@ -209,6 +209,16 @@ async fn record_to_battery(
         blake3::hash(format!("{}:{}", question.domain, question.question.to_lowercase()).as_bytes())
             .to_hex()
     );
+    // Provenance (alloy 4e): linaje declarativo del record — origen =
+    // source del answer path, hops = transforms reales del pipeline
+    // (gap_analysis → llm_answer|duo_verify). canonical_rag lo levanta
+    // a CanonicalExample.provenance vía metadata.provenance.
+    let now = chrono::Utc::now().to_rfc3339();
+    let answer_step = if source.contains("duo") {
+        "duo_verify"
+    } else {
+        "llm_answer"
+    };
     let payload = serde_json::json!({
         "query": question.question,
         "output": answer,
@@ -223,6 +233,13 @@ async fn record_to_battery(
             "question_id": question.id,
             "priority": question.priority,
             "question_source": question.source,
+            "provenance": {
+                "origin": source,
+                "hops": [
+                    {"step": "gap_analysis", "detail": question.source, "at": now},
+                    {"step": answer_step, "at": now},
+                ],
+            },
         },
     });
     let client = reqwest::Client::builder()
