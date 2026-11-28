@@ -53,7 +53,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-use rust_shared_modules::common::HashChain;
+use rust_shared_modules::common::{CodeArtifact, HashChain};
 
 use super::{nervio_hook, SubagentResult};
 
@@ -137,6 +137,11 @@ pub struct EvolutionProposal {
     /// Artefacto objetivo: paths/skills/rules/agent a tocar.
     #[serde(default)]
     pub target: Value,
+    /// Payload tipado código-como-dato (alloy 5b): RulePatch /
+    /// FsmTransition / DepEdge / Opaque. `None` en propuestas viejas
+    /// y en kinds que siguen yendo por `target` libre.
+    #[serde(default)]
+    pub artifact: Option<CodeArtifact>,
     /// Quién la propuso: "human", nombre de agente, o "improvement_discovery".
     #[serde(default)]
     pub proposed_by: String,
@@ -175,6 +180,10 @@ pub struct CreateProposalRequest {
     pub evidence: Vec<String>,
     #[serde(default)]
     pub target: Value,
+    /// Artefacto tipado opcional (code-as-data). Si viene, queda
+    /// persistido en la propuesta y viaja en GET /proposals/{id}.
+    #[serde(default)]
+    pub artifact: Option<CodeArtifact>,
     #[serde(default)]
     pub proposed_by: Option<String>,
     #[serde(default)]
@@ -545,6 +554,7 @@ pub fn create_proposal(req: CreateProposalRequest) -> Result<EvolutionProposal, 
         rationale: req.rationale,
         evidence: req.evidence,
         target: req.target,
+        artifact: req.artifact,
         proposed_by: req
             .proposed_by
             .filter(|s| !s.trim().is_empty())
@@ -941,6 +951,7 @@ pub(crate) fn maybe_feed_discovery(agent_name: &str, result: &SubagentResult) {
                 }),
                 "source_task_id": result.task_id,
             }),
+            artifact: None,
             proposed_by: Some("improvement_discovery".to_string()),
             duo_pair: None,
             duo_proposer: None,
@@ -988,6 +999,7 @@ mod tests {
             rationale: "porque Y".to_string(),
             evidence: vec!["trace-123".to_string()],
             target: json!({"path": ".agents/skills/x/SKILL.md"}),
+            artifact: None,
             proposed_by: Some("improvement_discovery".to_string()),
             duo_pair: Some("plan-verify".to_string()),
             duo_proposer: None,
@@ -1069,6 +1081,7 @@ mod tests {
             rationale: String::new(),
             evidence: vec!["pattern:unwrap_in_production".into()],
             target: Value::Null,
+            artifact: None,
             proposed_by: "improvement_discovery".into(),
             duo_pair: None,
             duo_proposer: None,

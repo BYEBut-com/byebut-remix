@@ -2201,6 +2201,7 @@ async fn run_swarm_self_audit() -> usize {
                 "prediction_mae": mae,
                 "prediction_samples": pred_samples,
             }),
+            artifact: None,
             proposed_by: Some("swarm_self_audit".to_string()),
             duo_pair: None,
             duo_proposer: None,

@@ -7,6 +7,7 @@
 //! - Scoring utilities
 
 pub mod auto_renew;
+pub mod code_as_data;
 pub mod fencing;
 pub mod restart_budget;
 pub mod di_builder;
@@ -23,6 +24,7 @@ pub mod single_flight;
 pub mod utils;
 
 pub use auto_renew::{AutoRenewLock, OnLost};
+pub use code_as_data::{CodeArtifact, PatchOp, TransitionSpec};
 pub use fencing::{
     AcquireError, Clock, FencingLease, FencingToken, LeaseError, LeaseManager, SystemClock,
 };

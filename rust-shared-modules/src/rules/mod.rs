@@ -65,6 +65,14 @@ pub enum Condition {
     Matches { field: String, pattern: String },
 }
 
+impl Condition {
+    /// Evalúa la condición contra un contexto JSON arbitrario.
+    /// Fail-closed: field ausente → comparación false (salvo bajo `Not`).
+    pub fn eval(&self, ctx: &Value) -> bool {
+        eval_condition(self, ctx)
+    }
+}
+
 /// Política/decisión — serializable, comutable entre motores.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "policy", rename_all = "snake_case")]

@@ -2,7 +2,7 @@
 
 > Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
 > Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
-> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 iniciada: 5a (rules/ module) primitiva lista. Pendientes: wiring 2a/3e, 4a/4b, 4e, 5b-5d.
+> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 en curso: 5a (rules/ module) y 5b (code_as_data + EvolutionProposal.artifact) listas. Pendientes: wiring 2a/3e, 4a/4b, 4e, 5c-5d.
 
 ---
 
@@ -80,12 +80,12 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ### FASE 5 — Arquitectura de datos evolutiva (la dirección grande)
 
-| #   | Aleación                                                                          | Origen             | Target                    | Depende de |
-| --- | --------------------------------------------------------------------------------- | ------------------ | ------------------------- | ---------- |
+| #   | Aleación                                                                          | Origen             | Target                                                                     | Depende de |
+| --- | --------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------- | ---------- |
 | 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine) | 4c         |
-| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | evolution ledger schema   | 5a, 4c, 1c |
-| 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module       | 2a, 3e     |
-| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync | 4a         |
+| 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact` | 5a, 4c, 1c |
+| 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module                                                        | 2a, 3e     |
+| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                  | 4a         |
 
 ---
 
@@ -257,6 +257,16 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Tests**: 9/9 — path anidado, prioridad>orden, default, comparaciones numéricas+bool, Contains array/glob, Not+missing, combine DenyOverrides/AllowOverrides/First, roundtrip serde (el formato ES el contrato para 5b), edge cases de glob.
 - **Verificación**: `cargo test -p rust-shared-modules rules::` 9 passed.
 - **Pendiente (wiring/5b)**: evolution ledger emite proposals como `Rule`/`Transition`/`DepEdge` serializados — el schema de proposal es el siguiente paso; consumidores naturales: gates de billing, policies de subagentes, validación de propuestas evolutivas.
+
+### ✅ FASE 5b — Evolution ledger código-como-dato (cluster 18) — COMPLETADO (primitiva + wiring)
+
+- **Nuevo** (`rust-shared-modules/src/common/code_as_data.rs`): `CodeArtifact` — payload tipado serializable que una propuesta puede portar: `RulePatch{op,rule}` (add/replace/remove sobre `rules::Rule`), `FsmTransition{op,machine,from,on,to,guard}` (transición FSM 100% datos — estados/eventos `String`, guard = `rules::Condition` interpretable; análoga a `fsm::Transition` pero serializable), `DepEdge{op,node,depends_on}` (dirección = `DependencyGraph::depends_on`), `Opaque{data}` escape hatch. `PatchOp{Add,Replace,Remove}`, `TransitionSpec::guard_allows(ctx)`, `suggested_kind()` orientativo.
+- **Puente rules↔FSM**: `Condition::eval(&Value)` ahora es `pub` — los guards de `TransitionSpec` reusan el motor de 5a (una sola verdad del eval de condiciones).
+- **Wiring**: `EvolutionProposal.artifact: Option<CodeArtifact>` + `CreateProposalRequest.artifact` — `#[serde(default)]` backward-compat con propuestas viejas; fluye por save/load/GET sin tocar debate/decision. `create_proposal`, swarm self-audit feed y tests actualizados.
+- **Decisión**: el ledger GOBIERNA, no ejecuta — no hay validación semántica de aplicabilidad (¿el RuleEngine existe? ¿la máquina acepta esa transición?); eso es del consumidor al aplicar. `suggested_kind()` es orientativo, no forzado.
+- **Tests**: 7/7 code_as_data (roundtrips serde, guard Condition allow/deny, sin-guard always-allow, dirección dep documentada, backward-compat Option, equivalencia spec↔fsm::Transition) + 10/10 evolution existentes.
+- **Verificación**: `cargo test -p rust-shared-modules --lib code_as_data` 7 passed; `cargo test -p rust-autonomous-sidecar --lib evolution` 10 passed.
+- **Pendiente**: consumidor que APLIQUE artifacts (ej. endpoint que parchee un RuleEngine real, o mission FSM loader desde specs persistidas) — hoy el artifact es dato gobernado, no todavía ejecutable end-to-end.
 
 ---
 
