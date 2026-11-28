@@ -13,10 +13,11 @@ en los prompts de los agentes. Si el conocimiento no está en la battery,
 ## Paso 1 — Detectar qué es destilable
 
 Después de CUALQUIER trabajo (feature, bugfix, investigación, refactor,
-análisis externo), preguntarse: *¿qué tuvo que descubrir/aprender un
-agente para hacer esto, y le serviría a otro agente en el futuro?*
+análisis externo), preguntarse: _¿qué tuvo que descubrir/aprender un
+agente para hacer esto, y le serviría a otro agente en el futuro?_
 
 Destilable:
+
 - Decisiones de arquitectura con evidencia ("content store híbrido porque…")
 - Root causes de bugs no obvios ("el stall era X sin timeout, no Y")
 - Técnicas de implementación reutilizables (reel engine, easing curves,
@@ -26,6 +27,7 @@ Destilable:
 - Hallazgos de investigación externa (best practices de industria)
 
 NO destilable (va a otro lado):
+
 - Estado volátil (conteos, puertos, "hay N agentes") → `docs/STATE.md`
 - Reglas de trabajo → `AGENTS.md` / `.agents/rules/`
 - Output efímero de la tarea (un diff, un resultado de test)
@@ -60,12 +62,12 @@ node .agents/skills/byebut-knowledge-distill/scripts/distill.mjs \
 
 ### Dominios y destinos automáticos
 
-| Dominio | Archivo battery | Shape |
-|---|---|---|
-| `gamedev:*` | `game_dev_learning.jsonl` | SFT `{domain, input.query, expected_output{summary,files,verification}}` |
-| `frontend`/`ui`/`ux`/`architecture` | `frontend_learnings.jsonl` | QA `{prompt, response, metadata.type}` |
-| `research`/`market`/`knowledge`/`factcheck` | `research_learnings.jsonl` | QA `{prompt, response, metadata.type}` |
-| cualquier otro | `session_learnings.jsonl` | session `{task_id, input.query, expected_output}` |
+| Dominio                                     | Archivo battery            | Shape                                                                    |
+| ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------ |
+| `gamedev:*`                                 | `game_dev_learning.jsonl`  | SFT `{domain, input.query, expected_output{summary,files,verification}}` |
+| `frontend`/`ui`/`ux`/`architecture`         | `frontend_learnings.jsonl` | QA `{prompt, response, metadata.type}`                                   |
+| `research`/`market`/`knowledge`/`factcheck` | `research_learnings.jsonl` | QA `{prompt, response, metadata.type}`                                   |
+| cualquier otro                              | `session_learnings.jsonl`  | session `{task_id, input.query, expected_output}`                        |
 
 Override con `--file <nombre.jsonl>` y `--shape sft|qa|session` si hace falta.
 

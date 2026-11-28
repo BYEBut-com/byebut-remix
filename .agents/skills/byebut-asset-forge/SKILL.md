@@ -14,11 +14,15 @@ Detalle completo en `docs/ASSET_FORGE.md` y `docs/GAME_GENRE_PLAYBOOKS.md`
 `POST http://127.0.0.1:8083/api/v1/media/postprocess`
 
 ```json
-{"image_base64":"...","ops":[
-  {"op":"chroma_key","color":"#00FF00","tolerance":60,"despill":true},
-  {"op":"trim"},
-  {"op":"resize","width":128,"height":128,"fit":"exact"},
-  {"op":"slice_grid","cols":4,"rows":4,"trim_cells":true}]}
+{
+  "image_base64": "...",
+  "ops": [
+    { "op": "chroma_key", "color": "#00FF00", "tolerance": 60, "despill": true },
+    { "op": "trim" },
+    { "op": "resize", "width": 128, "height": 128, "fit": "exact" },
+    { "op": "slice_grid", "cols": 4, "rows": 4, "trim_cells": true }
+  ]
+}
 ```
 
 ## Reglas rápidas

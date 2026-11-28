@@ -16,17 +16,18 @@ Las skills NO viven en un solo lugar. Escanear TODAS estas raíces y leer
 solo el frontmatter (`name` + `description`) de cada `SKILL.md` para
 indexar sin cargar contenido:
 
-| Raíz | Scope | Notas |
-|---|---|---|
-| `$REPO/.agents/skills/` | repo | Skills canónicas ByeBut (`byebut-*`) |
-| `$REPO/.devin/skills/` | repo | Skills del agente Devin |
-| `~/.agents/skills/` | usuario | Cross-tool del usuario |
-| `~/.claude/skills/` | usuario | Claude Code |
-| `~/.cursor/skills/` | usuario | Cursor (espejo Unity) |
-| `~/.copilot/skills/` | usuario | Copilot (espejo Unity) |
-| `~/.codeium/windsurf/skills/` | usuario | Windsurf (espejo Unity) |
+| Raíz                          | Scope   | Notas                                |
+| ----------------------------- | ------- | ------------------------------------ |
+| `$REPO/.agents/skills/`       | repo    | Skills canónicas ByeBut (`byebut-*`) |
+| `$REPO/.devin/skills/`        | repo    | Skills del agente Devin              |
+| `~/.agents/skills/`           | usuario | Cross-tool del usuario               |
+| `~/.claude/skills/`           | usuario | Claude Code                          |
+| `~/.cursor/skills/`           | usuario | Cursor (espejo Unity)                |
+| `~/.copilot/skills/`          | usuario | Copilot (espejo Unity)               |
+| `~/.codeium/windsurf/skills/` | usuario | Windsurf (espejo Unity)              |
 
 Reglas de discovery:
+
 - `$REPO` = raíz del repo (`git rev-parse --show-toplevel`), `~` = home del usuario.
 - Las raíces `~/.cursor`, `~/.copilot`, `~/.codeium/windsurf` suelen ser
   **espejos** del mismo set (Unity skills) — indexar una vez, no triplicar.
@@ -42,13 +43,13 @@ Antes de proponer una skill nueva, responder contra el índice:
    actualizar la existente o desambiguar las descriptions.
 2. ¿La capability es realmente una skill o es otra cosa? Matriz de decisión:
 
-| Si la capability es... | Entonces es... |
-|---|---|
-| Conocimiento procedural que un agente debe aplicar ("cómo hacer X") | **Skill** (`SKILL.md`) |
-| Contrato de un subagente Rust (purpose/I/O/límites) | `agent_contracts.rs` + `docs/AGENT_CONTRACTS.md` |
-| Regla operativa del repo ("cómo trabajar acá") | `AGENTS.md` / `.agents/rules/` |
-| Estado volátil del sistema | `docs/STATE.md` (nunca en skills) |
-| API/runbook de un servicio | `docs/*.md` |
+| Si la capability es...                                              | Entonces es...                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------ |
+| Conocimiento procedural que un agente debe aplicar ("cómo hacer X") | **Skill** (`SKILL.md`)                           |
+| Contrato de un subagente Rust (purpose/I/O/límites)                 | `agent_contracts.rs` + `docs/AGENT_CONTRACTS.md` |
+| Regla operativa del repo ("cómo trabajar acá")                      | `AGENTS.md` / `.agents/rules/`                   |
+| Estado volátil del sistema                                          | `docs/STATE.md` (nunca en skills)                |
+| API/runbook de un servicio                                          | `docs/*.md`                                      |
 
 3. Si la skill mapea a un agente del swarm, su `agent_contracts.rs` debe
    referenciarla en `references` — y viceversa.

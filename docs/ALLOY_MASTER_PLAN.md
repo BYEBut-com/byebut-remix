@@ -2,7 +2,7 @@
 
 > Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
 > Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
-> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 en curso: 5a (rules/), 5b (code_as_data+artifact), 5c (lifecycle.rs+mission FSM wired) listas. Pendientes: wiring 2a/3e, 4a/4b, 4e restante, 5d.
+> Última actualización: Fases 1-4 completas + Fase 5 casi completa — 5a/5b/5c/5d listas, 2a wired (AsyncTaskStore), 4e producers+fallback, 4c head anchor. Pendientes: 3e deps reales entre agentes, 4a/4b DirtyGraph consumer, agent-task FSM trace.
 
 ---
 
@@ -50,12 +50,12 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ### FASE 2 — Fundaciones de coordinación
 
-| #   | Aleación                                                             | Origen         | Target                                                                                                                  | Depende de                                |
-| --- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| 2a  | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1      | `rust-autonomous-sidecar` task/agent handles                                                                            | — (✅ HECHO: primitiva; wiring pendiente) |
-| 2b  | **Fencing tokens** en leases                                         | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian                                              | 2a                                        |
-| 2c  | AutoRenewLock (lease auto-renovado mientras holder vive)             | H3.2           | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs`                                                                  | 2b                                        |
-| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | —                                         |
+| #   | Aleación                                                             | Origen         | Target                                                                                                                  | Depende de   |
+| --- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 2a  | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1      | **WIRED**: `AsyncTaskStore` (GenerationalSlab+índice) en async tasks de main.rs — stale-handle fix                      | ✅           |
+| 2b  | **Fencing tokens** en leases                                         | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian                                              | 2a           |
+| 2c  | AutoRenewLock (lease auto-renovado mientras holder vive)             | H3.2           | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs`                                                                  | 2b           |
+| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | —            |
 
 ### FASE 3 — Resiliencia y supervisión unificada
 
@@ -85,7 +85,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 | 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine)                      | 4c         |
 | 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact`                              | 5a, 4c, 1c |
 | 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | **WIRED mission**: `common/lifecycle.rs` (SpecMachine+3 specs) + `fsm` trace en execute_mission | 2a, 3e     |
-| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                                       | 4a         |
+| 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | **MVP WIRED**: `GET /api/v1/state/canonical/{snapshot,delta}` en :8087 (pull por byte-offset)   | 4a         |
 
 ---
 
@@ -135,7 +135,8 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **API**: `insert/get/get_mut/remove/iter/len/is_empty/capacity_slots/clear`, `new`/`with_capacity`, `Default`. `Send + Sync` si `T` lo es (estado plano sin locks; para ownership compartido se envuelve en `Mutex` — patrón `slab` crate, documentado en el módulo).
 - **Tests**: 8/8 en `generational::tests` — roundtrip, stale handle rechazado tras reuse (get/get_mut/remove), get_mut in-place, handles independientes, iter sólo válidos, 1000 ciclos remove+insert verificando generation monótona (+1 por reuse, 1 solo slot físico), clear invalida todo incluido gen 0, y smoke Send+Sync vía `Mutex<GenerationalSlab>`.
 - **Verificación**: `cargo check -p rust-shared-modules` exit 0; `cargo test -p rust-shared-modules --lib generational` 8 passed.
-- **Pendiente (wiring)**: usar `GenerationalHandle` para IDs de agentes/tasks en `rust-autonomous-sidecar` (`subagents/mod.rs` hoy usa `String` task_ids — leak/aliasing silencioso posible) y task graphs; evaluar también para perf records / entity tracking del swarm (fit A7.1 documentado).
+- **Wiring EJECUTADO** (`main.rs` async task registry): `AsyncTaskStore` = `GenerationalSlab<AsyncTaskRecord>` + índice `task_id→handle`. `register_async_task` devuelve handle que viaja en el `tokio::spawn`; `complete_async_task(handle,…)` con handle stale/vacío = no-op — cierra el bug de clase "stale write": task evictada por prune (cap 256) o `task_id` reusado por el cliente ya no puede ser pisada por el future viejo. Contrato HTTP/JSON intacto (task_id String afuera). `subagents/mod.rs` `Task.task_id` queda String a propósito: ahí no hay slots reusados (task_ids son efímeros por ejecución, no hay store con reuse) — el valor sería cosmético.
+- **Pendiente (wiring)**: task graphs con handles persistentes entre reintentos (si aparecen); perf records/entity tracking del swarm (fit A7.1).
 
 ### ✅ FASE 4c — HashChain audit log (G1) — COMPLETADO (primitiva)
 
@@ -277,7 +278,25 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Puente 5a↔5b↔5c**: guards de specs = `Condition` (5a); specs serializan como `TransitionSpec` → emitibles como `CodeArtifact::FsmTransition` (5b) → el evolution ledger puede proponer cambios de ciclo de vida como datos.
 - **Tests**: 10/10 lifecycle (ciclos agent/plugin/mission, retry, guard Condition gate, dup/wrong-machine rechazados, serialización, reset) + mission_deducer 8/8 existentes.
 - **Verificación**: `cargo test -p rust-shared-modules --lib lifecycle` 19 passed (incluye plugin_lifecycle); `cargo test -p rust-autonomous-sidecar --lib mission` 8 passed.
-- **Pendiente**: wiring del `agent` lifecycle en `subagents/mod.rs` execute path (hoy las tareas son fire-and-forget sin FSM — el trace por task requeriría estado por task_id, candidato junto a 2a GenerationalSlab); mission cancel no tiene trigger externo aún.
+- **Pendiente**: wiring del `agent` lifecycle en `subagents/mod.rs` execute path (hoy las tareas son fire-and-forget sin FSM — el trace por task requeriría estado por task_id; el lugar natural es `AsyncTaskStore` de main.rs que ya da estado por task); mission cancel no tiene trigger externo aún.
+
+### ✅ FASE 2a-wiring — GenerationalSlab en async task registry — COMPLETADO (wired)
+
+- **Ver entrada FASE 2a arriba** (sección primitiva). Wiring: `AsyncTaskStore` en `main.rs` — `GenerationalSlab<AsyncTaskRecord>` + `by_id: HashMap<String, GenerationalHandle>`. Fix real: `complete_async_task` usaba lookup por String → un future de task evictada/reusada podía pisar el record nuevo; ahora handle stale = no-op.
+- **Tests**: `task_store_stale_handle_cannot_overwrite_reused_task_id` (OJO: `#[test]` en main.rs resuelve al macro `actix_web::test` — usar forma calificada `#[actix_web::test] async fn`).
+- **Verificación**: `cargo check --lib/--bins` exit 0; tests async_tasks+task_store verdes; generational 8/8.
+- **Nota de scope**: `subagents/mod.rs` `Task.task_id` queda String a propósito — no hay slots reusados ahí (ids efímeros por ejecución); el slab pagó donde el reuse era real (registry persistido con cap+prune).
+
+### ✅ FASE 5d — Snapshot+delta sync canonical dataset — COMPLETADO (MVP wired, pull-based)
+
+- **Decisión de scope (exploración)**: el caso real NO es inter-sidecar (mismo FS ya converge; agent_perf ya se replica vía Redis stream `byebut:agent_events`; mission defs = git; evolution ledger = single-writer) sino **multi-deployment** (ByeBut Remix ↔ ssgrok-workspace). agent_perf/EventStats queda como duplicación conocida, no como sync nuevo.
+- **Implementado** (`rust-prediction-sidecar/src/api/domain_predictors.rs`, :8087):
+  - `GET /api/v1/state/canonical/snapshot` → manifest `{repo, files:[{file,bytes,mtime}]}` recursivo de `canonical_root()` (respeta `BYEBUT_CANONICAL_DIR`). Sin contenido — el consumidor decide qué pullear.
+  - `GET /api/v1/state/canonical/delta?file=<rel>&since=<byte_offset>` → `{file,from_offset,to_offset,lines,eof,size}`; `lines` = JSON parseado (fallback string); última línea parcial NO se devuelve (to_offset queda antes — re-pedido). Anti path-traversal doble (componentes + canonicalize+starts_with). Errores 400/404/500.
+  - Auth: ninguna — mismo patrón que `/api/v1/battery/*` (interno; si cruza red no confiable, evaluar después).
+- **Tests**: 5/5 `canonical_sync_tests` (traversal, delta desde 0, línea parcial, offsets/bounds, fallback no-JSON).
+- **Verificación**: `cargo check -p rust-prediction-sidecar` OK; `cargo test --lib canonical_sync` 5 passed.
+- **Pendiente (consumidor)**: el deployment remoto hace pull (snapshot→comparar bytes→delta?since=offset_local→append→persistir to_offset). Merge NO contemplado (append-only estricto). CRDTs/vector_clock/dirty_graph quedan para cuando haya estado mutable compartido real — hoy no existe ninguno con dos escritores.
 
 ### ✅ FASE JKL-M — Batch familias J/K/L/M verificado + 5 clusters aleados — COMPLETADO (primitivas)
 

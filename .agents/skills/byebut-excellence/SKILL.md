@@ -26,21 +26,25 @@ All agents run in `rust-autonomous-sidecar` (port 8084) and are accessible via E
 ## Core Principles (Retained)
 
 ### 1. Zero Technical Debt & Solid Code
+
 - Do not leave "TODOs" or unfinished features without explicit authorization.
 - Do not refactor a file merely because it is large; make structural changes only when the task and evidence justify them.
 - Do not suppress linting or type errors. Fix the underlying issue.
 
 ### 2. Mock Transparency (Ethics & Truthfulness)
+
 - Never simulate or mock a feature (e.g., Carbon Hash Rate calculation, LLM responses, external API calls) and present it as "production-ready".
 - If a mock is necessary for development, it MUST be clearly documented with `[SIMULATED]` in the UI and a warning comment in the backend code.
 - Honesty towards the user and the system's state is paramount.
 
 ### 3. Mathematical Precision & Logic
+
 - When performing calculations (e.g., Valuation, CO2 reduction, XP gamification), apply strict mathematical practices.
 - Keep calculations in the existing owning module unless the live architecture and measured requirements justify moving them.
 - Deconstruct problems: Observe, question, apply logic, use mathematical rigor, and return an exact result. Do not guess.
 
 ### 4. Performance and Security Claims
+
 - Make performance and security claims only when supported by current measurements or tests.
 - Follow the language and performance patterns already used by the owning module.
 
@@ -50,19 +54,19 @@ All agents run in `rust-autonomous-sidecar` (port 8084) and are accessible via E
 
 When a task is received, analyze the intent and route to the appropriate agent:
 
-| Task Type | Primary Agent | Backup Agent | Express Endpoint |
-|-----------|---------------|---------------|------------------|
-| Code review / quality issues | DIANA | SPARK | `POST /api/v1/subagents/diana/scan` |
-| Technical debt analysis | DIANA | PlanningAgent | `POST /api/v1/subagents/diana/scan` |
-| Architecture analysis | SPARK | NEXUS | `POST /api/v1/subagents/spark/analyze` |
-| Test generation / flaky tests | OMNI-TEST | DIANA | `POST /api/v1/subagents/omni-test/evaluate` |
-| Route / API issues | NEXUS | CHRONOS | `POST /api/v1/subagents/nexus/route` |
-| Orchestration / conflicts | CHRONOS | NEXUS | `POST /api/v1/subagents/chronos/orchestrate` |
-| Security audit / vulnerabilities | GUARDIAN | DIANA | `POST /api/v1/subagents/guardian/audit` |
-| Security remediation | GUARDIAN | AutoRepairAgent | `POST /api/v1/subagents/guardian/remediate` |
-| Strategic planning | PlanningAgent | SPARK | `POST /api/v1/autonomous-rust/agents/planning/generate-plan` |
-| Auto-fix issues | AutoRepairAgent | DIANA | `POST /api/v1/autonomous-rust/agents/auto-repair/fix` |
-| General autonomous execution | AutoRouter | - | `POST /api/v1/subagents/route` |
+| Task Type                        | Primary Agent   | Backup Agent    | Express Endpoint                                             |
+| -------------------------------- | --------------- | --------------- | ------------------------------------------------------------ |
+| Code review / quality issues     | DIANA           | SPARK           | `POST /api/v1/subagents/diana/scan`                          |
+| Technical debt analysis          | DIANA           | PlanningAgent   | `POST /api/v1/subagents/diana/scan`                          |
+| Architecture analysis            | SPARK           | NEXUS           | `POST /api/v1/subagents/spark/analyze`                       |
+| Test generation / flaky tests    | OMNI-TEST       | DIANA           | `POST /api/v1/subagents/omni-test/evaluate`                  |
+| Route / API issues               | NEXUS           | CHRONOS         | `POST /api/v1/subagents/nexus/route`                         |
+| Orchestration / conflicts        | CHRONOS         | NEXUS           | `POST /api/v1/subagents/chronos/orchestrate`                 |
+| Security audit / vulnerabilities | GUARDIAN        | DIANA           | `POST /api/v1/subagents/guardian/audit`                      |
+| Security remediation             | GUARDIAN        | AutoRepairAgent | `POST /api/v1/subagents/guardian/remediate`                  |
+| Strategic planning               | PlanningAgent   | SPARK           | `POST /api/v1/autonomous-rust/agents/planning/generate-plan` |
+| Auto-fix issues                  | AutoRepairAgent | DIANA           | `POST /api/v1/autonomous-rust/agents/auto-repair/fix`        |
+| General autonomous execution     | AutoRouter      | -               | `POST /api/v1/subagents/route`                               |
 
 ### General Execution Endpoints
 
@@ -135,6 +139,7 @@ User: "Create a plan to migrate to ByeBut Chain L1"
 ## Integration with AGENTS.md
 
 This skill supplements AGENTS.md by:
+
 1. Providing dynamic agent routing instead of static rules
 2. Leveraging the autonomous sidecar's learning engine for agent selection
 3. Coordinating multiple agents for complex tasks
@@ -150,21 +155,25 @@ This skill supplements AGENTS.md by:
 ## Troubleshooting
 
 ### "Autonomous sidecar unavailable"
+
 → Check if `rust-autonomous-sidecar` is running on port 8084
 → Verify Express server proxy configuration in `server/routes/autonomous-rust.ts`
 → Fall back to direct implementation if sidecar is down
 
 ### "Agent not found"
+
 → Verify agent is registered in autonomous sidecar
 → Check agent registration logs in `.agents/data/`
 → Use `GET /api/v1/subagents/list` to see available agents
 
 ### "Agent execution failed"
+
 → Check agent-specific logs in autonomous sidecar
 → Review learning metrics to see if agent has been improving
 → Try backup agent from routing table
 
 ### "Task classification unclear"
+
 → Use `POST /api/v1/subagents/suggest` to get agent recommendation
 → If still unclear, execute with PlanningAgent for task decomposition
 → Default to DIANA for code-related tasks, SPARK for architecture tasks
