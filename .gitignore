@@ -212,6 +212,8 @@ backups/
 !.agents/training/canonical/
 !.agents/missions/
 !.agents/missions/**
+!.agents/skills/
+!.agents/skills/**
 .devin/skills/
 skills-lock.json
 
