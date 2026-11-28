@@ -144,6 +144,7 @@ import bybotbotRoutes from './bybotbot.js';
 import automationRoutes from './automation.js';
 import biologicalHealingRoutes from './biological_healing.js';
 import quantumSwarmRoutes from './quantum_swarm.js';
+import speculativeRoutes from './speculative.js';
 import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
@@ -403,6 +404,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/biological', biologicalHealingRoutes);
   // Quantum Swarm Copilot API (2026-10-13)
   apiV1Router.use('/quantum', quantumSwarmRoutes);
+  // Speculative Execution Engine — fan-out real de candidatos al swarm
+  // con medición wall-clock y collapse. POST admin-gated dentro del router.
+  apiV1Router.use('/speculative', extractJWT(), authenticateUser(), speculativeRoutes);
   // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
   apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass

@@ -15,14 +15,14 @@ source. Verificado: los últimos 8 runs de SecurityTestAgent son
 
 ## Causas raíz reales (minería de eventos)
 
-| Causa raíz | Agentes | Volumen aprox. |
-|---|---|---|
-| Sidecar dormido/caído (`error sending request` a :3002/:8087/:8090/:8092) | WiringAudit (177), WebSearch+Documentation (148), CasinoGame (20), FusionDelegate (4), MarketAgent (3), CodeGeneration (22) | ~370 |
-| Params faltantes/inválidos (`deny_unknown_fields`, callers sin `file_path`/`pattern`/`migration_file`, keys del orquestador inyectadas: `approval_id`, `duo`, `chain`, `nervio_cell`, `repo`, `context_from_previous`) | PatchAgent, RepoInspector, SecurityAgent, MigrationValidator, CodeGeneration | ~60 |
-| Ollama inalcanzable/lento (CPU, timeouts 300-600s) | CodeGeneration (87%), MarketAgent, PlanningAgent, DebtTracker, DiffReview | ~70 |
-| Semántica: "encontré vulnerabilidades" = fallo (binarios viejos) | SecurityTestAgent | 101 (histórico) |
-| Tests realmente rotos / timeouts de runners | UnitTestAgent | 56 |
-| Sin inputs | ChronosAgent | 6 |
+| Causa raíz                                                                                                                                                                                                             | Agentes                                                                                                                     | Volumen aprox.  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Sidecar dormido/caído (`error sending request` a :3002/:8087/:8090/:8092)                                                                                                                                              | WiringAudit (177), WebSearch+Documentation (148), CasinoGame (20), FusionDelegate (4), MarketAgent (3), CodeGeneration (22) | ~370            |
+| Params faltantes/inválidos (`deny_unknown_fields`, callers sin `file_path`/`pattern`/`migration_file`, keys del orquestador inyectadas: `approval_id`, `duo`, `chain`, `nervio_cell`, `repo`, `context_from_previous`) | PatchAgent, RepoInspector, SecurityAgent, MigrationValidator, CodeGeneration                                                | ~60             |
+| Ollama inalcanzable/lento (CPU, timeouts 300-600s)                                                                                                                                                                     | CodeGeneration (87%), MarketAgent, PlanningAgent, DebtTracker, DiffReview                                                   | ~70             |
+| Semántica: "encontré vulnerabilidades" = fallo (binarios viejos)                                                                                                                                                       | SecurityTestAgent                                                                                                           | 101 (histórico) |
+| Tests realmente rotos / timeouts de runners                                                                                                                                                                            | UnitTestAgent                                                                                                               | 56              |
+| Sin inputs                                                                                                                                                                                                             | ChronosAgent                                                                                                                | 6               |
 
 ## DuoOrchestrator 0% — análisis
 
