@@ -119,11 +119,14 @@ export async function requestMinorDataDeletion(
           ? 7
           : 30; // Standard GDPR grace period
 
-    // Call database function to request deletion
+    // Call database function to request deletion.
+    // grace_period_days_param alinea data_retention_until de la DB con el
+    // grace period que el service calcula (0 immediate/legal, 7 parent, 30 resto).
     const { data, error } = await supabase.rpc('request_minor_data_deletion', {
       user_id_param: request.userId,
       requested_by_param: request.requestedBy,
       reason_param: `${request.reason}: ${request.reasonDetails || ''}`,
+      grace_period_days_param: gracePeriodDays,
     });
 
     if (error) {
@@ -134,7 +137,9 @@ export async function requestMinorDataDeletion(
       };
     }
 
-    const result = data;
+    // rpc RETURNS TABLE → supabase entrega array de filas; aceptar también
+    // escalar/objeto único por compatibilidad con versiones previas de la RPC.
+    const result: any = Array.isArray(data) ? data[0] : data;
     const gracePeriodEndsAt =
       gracePeriodDays > 0
         ? new Date(Date.now() + gracePeriodDays * 24 * 60 * 60 * 1000).toISOString()
@@ -171,7 +176,7 @@ export async function requestMinorDataDeletion(
     return {
       success: true,
       deletionId: request.userId,
-      softDeletedAt: result.soft_deleted_at,
+      softDeletedAt: result?.soft_deleted_at,
       scheduledPermanentDeletion: gracePeriodEndsAt ?? undefined,
       // Preserve null explicitly: null = no grace period (immediate), undefined = not applicable
       gracePeriodEndsAt,

@@ -3,6 +3,7 @@
 //! Cliente que usa Ollama para ejecutar Mistral 7B Q4_K_M en CPU
 //! sin requerir GPU.
 
+pub mod adaptive_memory;
 pub mod canonical_rag;
 pub mod external;
 pub mod ollama;

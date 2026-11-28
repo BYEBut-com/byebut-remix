@@ -7,7 +7,8 @@ pub mod battery;
 
 pub use battery::{
     canonical_root, export_finetune_set, export_finetune_set_repo, export_sft_set,
-    export_sft_set_repo, finetune_progress, finetune_progress_default, finetune_progress_repo,
+    export_sft_set_repo, export_sft_set_repo_opts, finetune_progress, finetune_progress_default,
+    finetune_progress_repo,
     format_sft_alpaca, format_sft_chatml, legitimacy_check, legitimacy_class,
     legitimacy_report, legitimacy_report_default, legitimacy_report_repo,
     legitimacy_report_repo_default, quality_report, quality_report_default,

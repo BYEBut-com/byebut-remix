@@ -70,6 +70,12 @@ pub struct CanonicalExample {
     /// para correlacionar qué conocimiento se inyectó en cada prompt con
     /// el outcome del agente (rag_usage.jsonl → prediction-sidecar).
     pub dedup_key: Option<String>,
+    /// Confianza declarada del record origen [0,1] (0.0 si el schema no la
+    /// trae — p.ej. docs indexados). Permite ponderar few-shot en el futuro.
+    pub confidence: f64,
+    /// Productor del record ("verified:*", "agent:*", "curriculum:*", ...).
+    /// "doc" para ejemplos indexados desde markdown canónico.
+    pub source: String,
 }
 
 /// Dataset canónico indexado en memoria.
@@ -119,6 +125,11 @@ struct RawRecord {
     // Ausente = DEFAULT_REPO (todo el histórico es de ByeBut).
     #[serde(default)]
     repo: Option<String>,
+    // Procedencia/calidad del record (Adaptive Memory + future weighting).
+    #[serde(default)]
+    confidence: Option<f64>,
+    #[serde(default)]
+    source: Option<String>,
     #[serde(default)]
     metadata: Option<serde_json::Value>,
 }
@@ -227,6 +238,30 @@ impl CanonicalDataset {
                     .and_then(|m| m.get("dedup_key"))
                     .and_then(|v| v.as_str())
                     .map(str::to_string);
+                // Procedencia/calidad: top-level primero, metadata como
+                // fallback (ambos schemas existen en el corpus histórico).
+                let confidence = record
+                    .confidence
+                    .or_else(|| {
+                        record
+                            .metadata
+                            .as_ref()
+                            .and_then(|m| m.get("confidence"))
+                            .and_then(|v| v.as_f64())
+                    })
+                    .unwrap_or(0.0);
+                let source = record
+                    .source
+                    .clone()
+                    .or_else(|| {
+                        record
+                            .metadata
+                            .as_ref()
+                            .and_then(|m| m.get("source"))
+                            .and_then(|v| v.as_str())
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_else(|| "unknown".to_string());
                 // Schema 1: SFT {input.query, expected_output}
                 if let (Some(input), Some(output)) = (&record.input, &record.expected_output)
                 {
@@ -244,6 +279,8 @@ impl CanonicalDataset {
                             query: query.clone(),
                             output: serde_json::to_string(output).unwrap_or_default(),
                             dedup_key,
+                            confidence,
+                            source,
                         });
                         continue;
                     }
@@ -289,6 +326,8 @@ impl CanonicalDataset {
                         ),
                         output: format!("{} (capability: {})", solution, capability),
                         dedup_key,
+                        confidence,
+                        source,
                     });
                     continue;
                 }
@@ -307,6 +346,8 @@ impl CanonicalDataset {
                             query: prompt.clone(),
                             output: response.clone(),
                             dedup_key,
+                            confidence,
+                            source,
                         });
                     }
                 }
@@ -359,6 +400,8 @@ impl CanonicalDataset {
                         query: format!("{} {} {}", heading, rel, snippet),
                         output: body.chars().take(2200).collect(),
                         dedup_key: None,
+                        confidence: 0.0,
+                        source: "doc".to_string(),
                     });
                 }
             };
@@ -952,7 +995,7 @@ pub async fn ollama_embed(
     Ok(resp.embeddings)
 }
 
-fn cosine(a: &[f32], b: &[f32]) -> f32 {
+pub(crate) fn cosine(a: &[f32], b: &[f32]) -> f32 {
     let n = a.len().min(b.len());
     if n == 0 {
         return 0.0;

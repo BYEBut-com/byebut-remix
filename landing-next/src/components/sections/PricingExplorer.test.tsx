@@ -6,9 +6,12 @@ import { PricingExplorer } from './PricingExplorer';
 describe('PricingExplorer render', () => {
   it('renders family plans by default', () => {
     render(<PricingExplorer segment={null} />);
-    expect(screen.getByText('Pro Balance')).toBeTruthy();
-    expect(screen.getByText('Hogar Plus')).toBeTruthy();
-    expect(screen.getAllByText('$35').length).toBeGreaterThan(0);
+    // Precios reales del SSOT @byebut/pricing (FAMILY_PRICING):
+    // Básico $6.99/mes, Premium Familiar $9.99/mes.
+    expect(screen.getByText('Básico')).toBeTruthy();
+    expect(screen.getByText('Premium Familiar')).toBeTruthy();
+    expect(screen.getByText('$6.99')).toBeTruthy();
+    expect(screen.getByText('$9.99')).toBeTruthy();
   });
   it('renders organizations tables for enterprise segment', () => {
     render(<PricingExplorer segment="enterprise" />);

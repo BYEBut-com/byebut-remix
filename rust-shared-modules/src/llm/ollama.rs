@@ -495,15 +495,40 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         .ok()
         .and_then(|mut v| v.pop());
 
+        // Adaptive Memory ("Peso Cero"): si la battery tiene una respuesta
+        // verificada semánticamente equivalente, se sirve directo sin LLM.
+        // Modo shadow (default) solo loguea; live responde; off no-op.
+        if let Some(answer) = crate::llm::adaptive_memory::consult(
+            &self.config.base_url,
+            &embed_model,
+            qv.as_deref(),
+            query,
+            caller,
+        )
+        .await
+        {
+            return Ok(answer);
+        }
+
         let examples = dataset.retrieve_hybrid(query, k, qv.as_deref());
         let few_shot = dataset.format_few_shot_for(&examples, caller);
         let prompt = Self::rag_synthesis_prompt(&few_shot, query);
-        self.generate_with_system(
-            rag::BYEBUT_SYSTEM_PROMPT,
-            &prompt,
-            max_tokens,
-        )
-        .await
+        let answer = self
+            .generate_with_system(
+                rag::BYEBUT_SYSTEM_PROMPT,
+                &prompt,
+                max_tokens,
+            )
+            .await?;
+        // Auto-destilación: re-ingesta la respuesta al battery si el caller
+        // está allowlisteado (BYEBUT_AM_DISTILL=on). Fire-and-forget.
+        crate::llm::adaptive_memory::maybe_distill(
+            query,
+            &answer,
+            caller,
+            &self.config.model,
+        );
+        Ok(answer)
     }
 
     /// Generar con context window optimizado (para presentaciones largas)

@@ -82,9 +82,10 @@ const CONSENT_LABELS: Record<ConsentType, string> = {
 };
 
 // Triple store de consentimientos (user_consents / data_consent_records /
-// consents) sin sincronización → riesgo GDPR/COPPA. Fix pragmático: al
-// revocar en user_consents, espejar la revocación en la tabla legacy
-// `consents` (la lee dataExportService). No bloquea el flujo si falla.
+// consents) — fix aplicado: grant y revoke/oppose se espejan best-effort en
+// los otros dos stores (helpers mirror* de este archivo + espejo inverso en
+// dataEconomyService.recordDataConsent/revokeDataConsent). No bloquea el
+// flujo si falla.
 const LEGACY_CONSENTS_TYPE_MAP: Record<string, string> = {
   privacy_policy: 'privacy',
   terms_of_service: 'terms',
@@ -330,16 +331,20 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
 
       if (lastError) {
         // Log this as a failed email send but don't block verification code generation
+        // Columnas reales de audit_log (ver migración ghost_tables_restore):
+        // no existen actor_type/resource_type/action y `success` es NOT NULL —
+        // el insert anterior fallaba siempre en silencio.
         await supabaseAdmin.from('audit_log').insert({
           event_type: 'email_send_failed',
           event_timestamp: new Date().toISOString(),
-          actor_type: 'system',
-          resource_type: 'email_verification',
-          action: 'send_email',
+          success: false,
+          failure_reason: (lastError as Error).message,
           additional_metadata: {
             email,
             consent_type: consentType,
-            error_message: (lastError as Error).message,
+            actor_type: 'system',
+            resource_type: 'email_verification',
+            action: 'send_email',
             max_retries: maxRetries,
           },
         });

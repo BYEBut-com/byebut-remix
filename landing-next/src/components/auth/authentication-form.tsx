@@ -27,6 +27,7 @@ import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
+import MfaChallengeStep from './mfa-challenge-step';
 import { Logo } from '@/components/brand';
 
 type AuthMode = 'login' | 'register' | 'forgot';
@@ -105,6 +106,7 @@ export default function AuthenticationForm() {
     actionError,
     actionSuccess,
     clearActionState,
+    mfaChallenge,
   } = useAuthStore();
 
   const loginForm = useForm<LoginFormData>({
@@ -140,14 +142,20 @@ export default function AuthenticationForm() {
   };
   const strength = getStrength(regPassword);
 
+  const redirectToDashboard = () => {
+    // Redirección confiable al dashboard: asegura que las cookies httpOnly se lean frescas
+    setTimeout(() => {
+      window.location.href = '/dashboard';
+    }, 150);
+  };
+
   const onLoginSubmit = async (data: LoginFormData) => {
     clearActionState();
     try {
-      await login(data.email, data.password);
-      // Redirección confiable al dashboard: asegura que las cookies httpOnly se lean frescas
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 150);
+      const result = await login(data.email, data.password);
+      // MFA: el store ya cargó mfaChallenge — el form muestra el paso de código.
+      if (result === 'mfa_required') return;
+      redirectToDashboard();
     } catch {}
   };
 
@@ -364,8 +372,11 @@ export default function AuthenticationForm() {
             </div>
           )}
 
-          {/* 1. LOGIN FORM */}
-          {authMode === 'login' && (
+          {/* 1. LOGIN FORM (o paso MFA si el backend pidió segundo factor) */}
+          {authMode === 'login' && mfaChallenge && (
+            <MfaChallengeStep onSuccess={redirectToDashboard} />
+          )}
+          {authMode === 'login' && !mfaChallenge && (
             <form
               noValidate
               onSubmit={loginForm.handleSubmit(onLoginSubmit, onLoginError)}

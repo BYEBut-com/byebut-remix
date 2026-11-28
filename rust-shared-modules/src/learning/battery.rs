@@ -1212,6 +1212,21 @@ pub fn export_sft_set_repo(
     min_confidence: f64,
     repo: Option<&str>,
 ) -> Vec<serde_json::Value> {
+    export_sft_set_repo_opts(root, format, min_confidence, repo, false)
+}
+
+/// Variante con opciones de curación para el dataset de fine-tune:
+/// - `exclude_selfplay`: descarta dominios que contienen "selfplay"
+///   (`selfplay:*`, `prediction:feedback:selfplay:*`, etc.) — son métricas
+///   de performance de agentes, NO conocimiento SFT. Sin este filtro el
+///   export está dominado por ~226K records de timing (audit 2026-11-27).
+pub fn export_sft_set_repo_opts(
+    root: &Path,
+    format: &str,
+    min_confidence: f64,
+    repo: Option<&str>,
+    exclude_selfplay: bool,
+) -> Vec<serde_json::Value> {
     let self_gen = root.join("self_generated");
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(&self_gen) else {
@@ -1235,6 +1250,16 @@ pub fn export_sft_set_repo(
             };
             if let Some(filter) = repo {
                 if record_repo(&v) != filter {
+                    continue;
+                }
+            }
+            if exclude_selfplay {
+                let is_selfplay = v
+                    .get("domain")
+                    .and_then(|d| d.as_str())
+                    .map(|d| d.contains("selfplay"))
+                    .unwrap_or(false);
+                if is_selfplay {
                     continue;
                 }
             }

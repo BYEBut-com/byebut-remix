@@ -1283,7 +1283,11 @@ pub fn configure_domain_predictors(
         web::get().to(battery_finetune_progress),
     )
     .route("/api/v1/battery/record", web::post().to(battery_record))
-    .route("/api/v1/battery/balance", web::post().to(battery_balance));
+    .route("/api/v1/battery/balance", web::post().to(battery_balance))
+    .route(
+        "/api/v1/battery/adaptive-memory",
+        web::get().to(battery_adaptive_memory_status),
+    );
 }
 
 #[derive(Debug, Deserialize)]
@@ -1910,9 +1914,12 @@ pub struct BatterySftExportQuery {
     /// Repo a exportar (namespacing). "local" = repo del deployment;
     /// ausente = todos los repos.
     pub repo: Option<String>,
+    /// Si es true, excluye dominios selfplay (métricas de performance,
+    /// no conocimiento SFT). Recomendado para el dataset de fine-tune.
+    pub exclude_selfplay: Option<bool>,
 }
 
-/// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7&repo=local —
+/// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7&repo=local&exclude_selfplay=1 —
 /// exporta el subset fine-tune-ready YA filtrado por legitimacy_check y
 /// convertido a formato de trainer (chatml = messages system/user/assistant;
 /// alpaca = instruction/input/output). NDJSON, una línea por record. Insumo
@@ -1926,11 +1933,12 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
         .min_confidence
         .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
     let format = query.format.as_deref().unwrap_or("chatml");
-    let records = rust_shared_modules::learning::export_sft_set_repo(
+    let records = rust_shared_modules::learning::export_sft_set_repo_opts(
         &rust_shared_modules::learning::canonical_root(),
         format,
         min_conf,
         repo.as_deref(),
+        query.exclude_selfplay.unwrap_or(false),
     );
     let mut body = String::with_capacity(records.len() * 512);
     for r in &records {
@@ -1956,6 +1964,13 @@ async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
             .json(rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref())),
         Err(e) => e.error_response(),
     }
+}
+
+/// GET /api/v1/battery/adaptive-memory — status del Adaptive Memory
+/// ("Peso Cero"): modo shadow/live/off, tamaño del índice semántico,
+/// hits/misses/shadow_hits y errores del último rebuild. Solo lectura.
+async fn battery_adaptive_memory_status() -> impl Responder {
+    HttpResponse::Ok().json(rust_shared_modules::llm::adaptive_memory::status_json())
 }
 
 #[derive(Debug, Deserialize)]

@@ -335,7 +335,7 @@ async function fetchAuditLogsData(userId: string, limit: number): Promise<any[]>
   const { data, error } = await supabase
     .from('audit_log')
     .select('*')
-    .eq('actor_id', userId)
+    .eq('user_id', userId)
     .order('event_timestamp', { ascending: false })
     .limit(limit);
 

@@ -85,7 +85,93 @@ export async function recordDataConsent(
     throw new Error(`data_consent_records upsert failed: ${error.message}`);
   }
 
+  // Espejo best-effort en los otros dos stores (user_consents / consents):
+  // el opt-in de data economy equivale a otorgar 'data_sharing'. Sin esto,
+  // un grant por esta vía quedaba invisible para /api/consent/status y el
+  // export GDPR. No bloquea si falla.
+  await mirrorDataConsentGrant(userId, consentVersion, ipAddress);
+
   logger.info('[DataEconomyService] Data consent recorded', { userId, consentVersion });
+}
+
+/**
+ * Espejo de GRANT del opt-in de data economy en `user_consents` (tipo
+ * 'data_sharing') y `consents` (tipo 'data_processing'). Réplica de la
+ * estrategia de consent.ts: actualiza la fila activa/reciente si existe,
+ * si no inserta. Best-effort, nunca lanza.
+ */
+async function mirrorDataConsentGrant(
+  userId: string,
+  consentVersion: string,
+  ipAddress: string
+): Promise<void> {
+  // ip_address en `consents` es INET — solo persistir si tiene pinta de IP.
+  const safeIp = /^[0-9a-fA-F:.]+$/.test(ipAddress) && /\d/.test(ipAddress) ? ipAddress : null;
+  try {
+    await Promise.allSettled([
+      (async () => {
+        const { data: activeRows } = await supabaseAdmin
+          .from('user_consents')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('consent_type', 'data_sharing')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        const active = activeRows?.[0];
+
+        const payload = {
+          document_version: consentVersion,
+          is_active: true,
+          revoked_at: null,
+          ip_address: ipAddress,
+        };
+
+        if (active?.id) {
+          await supabaseAdmin.from('user_consents').update(payload).eq('id', active.id);
+        } else {
+          await supabaseAdmin.from('user_consents').insert({
+            user_id: userId,
+            consent_type: 'data_sharing',
+            ...payload,
+          });
+        }
+      })(),
+      (async () => {
+        const { data: latest } = await supabaseAdmin
+          .from('consents')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('consent_type', 'data_processing')
+          .order('granted_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const payload = {
+          consent_version: consentVersion,
+          granted: true,
+          granted_at: new Date().toISOString(),
+          revoked_at: null,
+          ip_address: safeIp,
+        };
+
+        if (latest?.id) {
+          await supabaseAdmin.from('consents').update(payload).eq('id', latest.id);
+        } else {
+          await supabaseAdmin.from('consents').insert({
+            user_id: userId,
+            consent_type: 'data_processing',
+            ...payload,
+          });
+        }
+      })(),
+    ]);
+  } catch (mirrorErr) {
+    logger.warn('[DataEconomyService] grant mirror failed (non-blocking)', {
+      userId,
+      error: mirrorErr instanceof Error ? mirrorErr.message : String(mirrorErr),
+    });
+  }
 }
 
 /**

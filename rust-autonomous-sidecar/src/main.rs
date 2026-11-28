@@ -3692,6 +3692,9 @@ async fn main() -> std::io::Result<()> {
     }
     spawn_dataset_refresher();
     spawn_battery_verifier();
+    // Auto-curriculum "Peso Cero": gap-analysis → preguntas → fast model →
+    // battery. Default 6h, BYEBUT_CURRICULUM=off desactiva.
+    rust_autonomous_sidecar::training::curriculum::spawn_scheduler();
     spawn_envmesh_drift();
     spawn_doc_freshness_drift();
     spawn_guardian_briefing();

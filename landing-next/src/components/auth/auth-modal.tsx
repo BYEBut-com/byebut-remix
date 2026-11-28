@@ -26,6 +26,7 @@ import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
+import MfaChallengeStep from './mfa-challenge-step';
 import { Logo } from '@/components/brand';
 
 type AuthMode = 'login' | 'register' | 'forgot';
@@ -99,6 +100,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
     actionError,
     actionSuccess,
     clearActionState,
+    mfaChallenge,
   } = useAuthStore();
 
   useEffect(() => {
@@ -146,7 +148,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   const onLoginSubmit = async (data: LoginFormData) => {
     clearActionState();
     try {
-      await login(data.email, data.password);
+      const result = await login(data.email, data.password);
+      // MFA: el store cargó mfaChallenge — el modal muestra el paso de código.
+      if (result === 'mfa_required') return;
       onClose();
       router.push('/dashboard');
     } catch {}
@@ -317,8 +321,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           </div>
         )}
 
-        {/* 1. LOGIN */}
-        {authMode === 'login' && (
+        {/* 1. LOGIN (o paso MFA si el backend pidió segundo factor) */}
+        {authMode === 'login' && mfaChallenge && (
+          <MfaChallengeStep
+            onSuccess={() => {
+              onClose();
+              router.push('/dashboard');
+            }}
+          />
+        )}
+        {authMode === 'login' && !mfaChallenge && (
           <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-3.5">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>

@@ -23,7 +23,20 @@ interface BackendAuthPayload {
   refreshToken?: string | null;
   expiresAt?: string | null;
   user?: User;
+  // MFA login challenge (Express /api/auth/login y Next /api/auth/login)
+  mfa_required?: boolean;
+  mfa_token?: string;
+  methods?: MfaMethod[];
 }
+
+export type MfaMethod = 'totp' | 'sms' | 'recovery';
+
+export interface MfaChallengeState {
+  mfaToken: string;
+  methods: MfaMethod[];
+}
+
+export type LoginResult = 'authenticated' | 'mfa_required';
 
 function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
@@ -62,6 +75,8 @@ interface AuthState {
   actionLoading: boolean;
   actionError: string | null;
   actionSuccess: boolean;
+  /** Challenge MFA pendiente de segundo factor (null = sin MFA en curso). */
+  mfaChallenge: MfaChallengeState | null;
 
   // Actions
   setUser: (user: User | null) => void;
@@ -78,7 +93,10 @@ interface AuthState {
   }) => Promise<void>;
 
   // Auth methods
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  completeMfaLogin: (method: MfaMethod, code: string) => Promise<void>;
+  resendMfaSmsCode: () => Promise<void>;
+  cancelMfaChallenge: () => void;
   register: (
     email: string,
     password: string,
@@ -95,6 +113,37 @@ interface AuthState {
   reset: () => void;
 }
 
+/**
+ * Establece la sesión de Supabase en el cliente y en el store a partir del
+ * payload de auth del backend (login normal o canje de challenge MFA).
+ */
+async function applyBackendSession(
+  data: BackendAuthPayload,
+  set: (partial: Partial<AuthState>) => void
+): Promise<void> {
+  const session = toSupabaseSession(data);
+  if (!session) {
+    throw new Error('El servicio de autenticación no devolvió una sesión válida.');
+  }
+  if (!supabase) {
+    throw new Error('Supabase no está configurado en el cliente.');
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+  });
+  if (sessionError || !sessionData.session) {
+    throw sessionError || new Error('No se pudo inicializar la sesión de Supabase.');
+  }
+
+  set({
+    user: sessionData.user,
+    session: sessionData.session,
+    isAuthenticated: true,
+  });
+}
+
 export const useAuthStore = create<AuthState>()((set, get) => ({
   user: null,
   session: null,
@@ -103,6 +152,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   actionLoading: false,
   actionError: null,
   actionSuccess: false,
+  mfaChallenge: null,
 
   setUser: (user) => set({ user, isAuthenticated: !!user && !!get().session }),
   setSession: (session) =>
@@ -131,8 +181,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     });
   },
 
-  login: async (email: string, password: string) => {
-    set({ actionLoading: true, actionError: null, actionSuccess: false });
+  login: async (email: string, password: string): Promise<LoginResult> => {
+    set({
+      actionLoading: true,
+      actionError: null,
+      actionSuccess: false,
+      mfaChallenge: null,
+    });
     try {
       const apiBase = getApiBaseUrl();
       const response = await fetch(`${apiBase}/api/auth/login`, {
@@ -148,30 +203,28 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
 
       const data = (await response.json()) as BackendAuthPayload;
-      const session = toSupabaseSession(data);
-      if (!session) {
-        throw new Error('El servicio de autenticación no devolvió una sesión válida.');
-      }
-      if (!supabase) {
-        throw new Error('Supabase no está configurado en el cliente.');
+
+      // MFA challenge: el backend retuvo la sesión y pide segundo factor.
+      // NO se emite sesión todavía — la UI muestra el paso de código.
+      if (data.mfa_required && data.mfa_token) {
+        set({
+          mfaChallenge: {
+            mfaToken: data.mfa_token,
+            methods:
+              Array.isArray(data.methods) && data.methods.length > 0 ? data.methods : ['totp'],
+          },
+          actionLoading: false,
+        });
+        return 'mfa_required';
       }
 
-      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
-      if (sessionError || !sessionData.session) {
-        throw sessionError || new Error('No se pudo inicializar la sesión de Supabase.');
-      }
-      const user = sessionData.user;
+      await applyBackendSession(data, set);
 
       set({
-        user,
-        session: sessionData.session,
-        isAuthenticated: true,
         actionLoading: false,
         actionSuccess: true,
       });
+      return 'authenticated';
     } catch (error) {
       set({
         actionLoading: false,
@@ -181,6 +234,77 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       throw error;
     }
   },
+
+  completeMfaLogin: async (method: MfaMethod, code: string) => {
+    const challenge = get().mfaChallenge;
+    if (!challenge) {
+      throw new Error('No hay un desafío MFA en curso.');
+    }
+    set({ actionLoading: true, actionError: null, actionSuccess: false });
+    try {
+      // El mfa_token solo es válido en el backend que emitió el challenge:
+      // en dev login va a Express (:3102 → /api/v1/auth/mfa/challenge/verify),
+      // en prod va al route handler de Next (same-origin → /api/auth/mfa/challenge).
+      const apiBase = getApiBaseUrl();
+      const url =
+        apiBase === '' ? '/api/auth/mfa/challenge' : `${apiBase}/api/v1/auth/mfa/challenge/verify`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ mfa_token: challenge.mfaToken, method, code }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as BackendAuthPayload & {
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(data.message || 'Código de verificación inválido o expirado');
+      }
+
+      await applyBackendSession(data, set);
+
+      set({
+        mfaChallenge: null,
+        actionLoading: false,
+        actionSuccess: true,
+      });
+    } catch (error) {
+      set({
+        actionLoading: false,
+        actionError: error instanceof Error ? error.message : 'Error al verificar el código',
+        actionSuccess: false,
+      });
+      throw error;
+    }
+  },
+
+  resendMfaSmsCode: async () => {
+    const challenge = get().mfaChallenge;
+    if (!challenge) {
+      throw new Error('No hay un desafío MFA en curso.');
+    }
+    const apiBase = getApiBaseUrl();
+    const url =
+      apiBase === ''
+        ? '/api/auth/mfa/challenge/sms'
+        : `${apiBase}/api/v1/auth/mfa/challenge/sms/send`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ mfa_token: challenge.mfaToken }),
+    });
+
+    const data = (await response.json().catch(() => ({}))) as { message?: string };
+    if (!response.ok) {
+      throw new Error(data.message || 'No se pudo reenviar el código SMS');
+    }
+  },
+
+  cancelMfaChallenge: () => set({ mfaChallenge: null }),
 
   register: async (
     email: string,
@@ -314,6 +438,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         user: null,
         session: null,
         isAuthenticated: false,
+        mfaChallenge: null,
         actionLoading: false,
         actionSuccess: true,
       });
@@ -381,5 +506,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       actionLoading: false,
       actionError: null,
       actionSuccess: false,
+      mfaChallenge: null,
     }),
 }));
