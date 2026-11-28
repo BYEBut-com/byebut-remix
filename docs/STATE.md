@@ -69,7 +69,7 @@
   - `rust-autonomous-sidecar/src/retry.rs` — `RetryBudget` (ventana requests/retries, min_retries+max_ratio; `allow(now)` evicta ambas colas — fix de bug: la ventana nunca expiraba del lado retries) + `full_jitter` + `RetryPolicy`. 6/6 tests. **Pendiente wiring** a error paths (candidato con Fase 3b middleware stack).
 - **Fase 2/4 adelantadas por squad (subagentes, primitivas en shared-modules)**:
   - `common/generational.rs` — `GenerationalSlab<T>`+`GenerationalHandle{index,generation}` (alloy C4.3+A7.1): handles que no quedan stale tras reuse de slot; free-list LIFO; `clear()` preserva generations. 8/8 tests. **Pendiente wiring**: `subagents/mod.rs` usa `String` task_ids.
-  - `common/hash_chain.rs` — `HashChain` tamper-evident BLAKE3 (alloy G1): `verify()` detecta mutación/reorden/borrado; `verify_to_head` cubre truncado; JSONL con rebuild incremental. 10/10 tests.
+  - `common/hash_chain.rs` — `HashChain` tamper-evident BLAKE3 (alloy G1): `verify()` detecta mutación/reorden/borrado; `verify_to_head` cubre truncado; JSONL con rebuild incremental. 10/10 tests. **Head anclado**: `evolution_traces.jsonl.head` sidecar por append + verify lo contrasta → truncado de cola detectable (11/11 evolution tests).
   - `common/fencing.rs` + `common/auto_renew.rs` — leases con epoch monótono + renew automático con `on_lost` terminal (alloy C3.3/H3.1/H3.2). 12/12 + 8/8 tests.
   - `common/di_builder.rs` — macro `define_di_builder!` phantom-type: `.build()` solo con todas las deps `Present` (compile-time). 4/4 tests.
   - `common/restart_budget.rs` — `RestartBudget`+`RestartPolicy` (alloy F3.2): ventana por clave + backoff exp+jitter. 7/7 tests.

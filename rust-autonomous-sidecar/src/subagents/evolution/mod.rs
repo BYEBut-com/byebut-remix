@@ -42,10 +42,14 @@
 //! NO se encadenan y `verify_traces()` cubre solo la sección chainada
 //! (que arranca con genésis propio en la primera línea nueva).
 //!
-//! **Límite honesto**: el head NO está anclado fuera del archivo — un
-//! truncado de cola con reescritura del head no se detecta hasta anclar/
-//! firmar el head (fase posterior del plan). Lo que sí se detecta:
-//! mutación de payload, reorden, borrado interno y alteración de campos.
+//! **Anclaje de head (alloy 4c+)**: cada append escribe además
+//! `evolution_traces.jsonl.head` (`{head, seq, at}`) y `verify_traces()`
+//! lo contrasta con la cadena recomputada — un truncado de cola cambia
+//! el head y ahora SE DETECTA (antes era el límite honesto). Límite
+//! residual: el `.head` vive en el mismo dir — reescribir ambos archivos
+//! sigue siendo posible; copiar/anclar el `.head` fuera del proceso lo
+//! cierra. Lo que sí se detecta siempre: mutación de payload, reorden,
+//! borrado interno, alteración de campos chain y truncado de cola.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -374,6 +378,58 @@ fn load_trace_chain(path: &Path) -> HashChain {
     chain
 }
 
+/// Sidecar del head anclado: `<traces>.head` — JSON `{head, seq, at}`.
+/// Se escribe tras cada append exitoso y `verify_traces` lo contrasta
+/// con la cadena recomputada: un truncado de cola cambia el head ⇒ la
+/// verificación falla aunque la cadena interna quede consistente.
+/// Límite honesto: el anchor vive en el mismo directorio — un atacante
+/// que reescriba AMBOS archivos sigue sin detectarse; el valor es que
+/// el `.head` puede copiarse/anclarse fuera del proceso (git, backup,
+/// notarización) y que la truncación "barata" (solo el jsonl) muere.
+fn head_anchor_path(path: &Path) -> PathBuf {
+    let mut s = path.as_os_str().to_os_string();
+    s.push(".head");
+    PathBuf::from(s)
+}
+
+/// Contrasta `<path>.head` (si existe) con la cadena recomputada.
+/// `Ok(())` = coincide o no hay anchor (archivos pre-feature).
+fn check_head_anchor(path: &Path, chain: &HashChain) -> Result<(), String> {
+    let anchor = head_anchor_path(path);
+    let body = match std::fs::read_to_string(&anchor) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("read {}: {e}", anchor.display())),
+    };
+    let v: Value = serde_json::from_str(&body)
+        .map_err(|e| format!("{}: anchor JSON inválido: {e}", anchor.display()))?;
+    let a_head = v.get("head").and_then(|x| x.as_str()).unwrap_or("");
+    let a_seq = v.get("seq").and_then(|x| x.as_u64()).unwrap_or(0);
+    if a_head != hex_lower(&chain.head()) || a_seq != chain.len() as u64 {
+        return Err(format!(
+            "{}: head anchor no coincide con la cadena — trazas truncadas en cola o anchor corrupto",
+            anchor.display()
+        ));
+    }
+    Ok(())
+}
+
+/// Escribe el anchor tras un append confirmado.
+fn write_head_anchor(path: &Path, chain: &HashChain) {
+    let anchor = head_anchor_path(path);
+    let body = json!({
+        "head": hex_lower(&chain.head()),
+        "seq": chain.len(),
+        "at": now_iso(),
+    });
+    if let Some(parent) = anchor.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Err(e) = std::fs::write(&anchor, serde_json::to_string(&body).unwrap_or_default()) {
+        tracing::debug!("evolution head anchor write failed: {e}");
+    }
+}
+
 /// Relee el archivo, recomputa la cadena y exige que los campos chain de
 /// cada línea coincidan con el entry recalculado. Devuelve (cadena, nº de
 /// líneas chainadas verificadas).
@@ -410,28 +466,41 @@ fn verified_trace_chain(path: &Path) -> Result<(HashChain, usize), String> {
 
 /// Verifica el hash-chain del evolution ledger: relee el jsonl y recomputa
 /// BLAKE3 sobre cada línea chainada. Detecta mutación de payload, reorden,
-/// borrado interno y alteración de `chain_*`. Cubre SOLO la sección
-/// chainada — las líneas legacy previas quedan fuera (genésis propio).
-/// El head no está anclado externamente: truncado de cola no detectable
-/// hasta firmar/anclar el head (fase posterior).
+/// borrado interno, alteración de `chain_*` y — vía `<path>.head` —
+/// truncado de cola (anchor escrito en cada append). Cubre SOLO la
+/// sección chainada — las líneas legacy previas quedan fuera (genésis
+/// propio). El anchor es same-dir: reescribir jsonl+head juntos sigue
+/// siendo posible; anclar el `.head` fuera del proceso lo cierra.
 pub fn verify_traces() -> Result<(), String> {
     verify_traces_at(&traces_jsonl_path())
 }
 
 /// Igual que [`verify_traces`] pero sobre un path arbitrario (tests).
 fn verify_traces_at(path: &Path) -> Result<(), String> {
-    verified_trace_chain(path).map(|_| ())
+    let (chain, _n) = verified_trace_chain(path)?;
+    check_head_anchor(path, &chain)
 }
 
-/// Info del chain para status_report: verify + nº de entradas + head hex.
+/// Info del chain para status_report: verify + nº de entradas + head hex
+/// + estado del anchor externo.
 fn trace_chain_status() -> Value {
     let path = traces_jsonl_path();
     match verified_trace_chain(&path) {
-        Ok((chain, n)) => json!({
-            "verify": "ok",
-            "entries": n,
-            "head": hex_lower(&chain.head()),
-        }),
+        Ok((chain, n)) => match check_head_anchor(&path, &chain) {
+            Ok(()) => json!({
+                "verify": "ok",
+                "entries": n,
+                "head": hex_lower(&chain.head()),
+                "head_anchor": "ok",
+            }),
+            Err(e) => json!({
+                "verify": "error",
+                "entries": n,
+                "head": hex_lower(&chain.head()),
+                "head_anchor": "mismatch",
+                "error": e,
+            }),
+        },
         Err(e) => json!({"verify": "error", "error": e}),
     }
 }
@@ -483,6 +552,7 @@ fn append_trace_at(path: &Path, entry: &Value) {
     }
     if write_trace_line(path, &line) {
         *chain = staged;
+        write_head_anchor(path, chain);
     }
 }
 
@@ -1179,6 +1249,25 @@ mod tests {
         std::fs::write(&path, lines.join("\n") + "\n").unwrap();
 
         assert!(verify_traces_at(&path).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tail_truncation_detected_by_head_anchor() {
+        let (dir, path) = trace_file();
+        append_trace_at(&path, &json!({"event": "a"}));
+        append_trace_at(&path, &json!({"event": "b"}));
+        append_trace_at(&path, &json!({"event": "c"}));
+        assert!(verify_traces_at(&path).is_ok());
+        assert!(head_anchor_path(&path).exists());
+
+        // Truncar la última línea: la cadena interna queda consistente
+        // (seq 0..1 válido) pero el head cambia → el anchor lo detecta.
+        let body = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = body.lines().collect();
+        std::fs::write(&path, lines[..lines.len() - 1].join("\n") + "\n").unwrap();
+        let err = verify_traces_at(&path).unwrap_err();
+        assert!(err.contains("head anchor"), "unexpected: {err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
