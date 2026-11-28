@@ -151,6 +151,44 @@ impl CodeGenerationAgent {
             existing_files.push((permission.path.clone(), injected));
         }
 
+        // Pre-flight LLM: si el motor generativo está apagado
+        // (BYEBUT_CODEGEN_LLM=off) o inalcanzable, fallar en ~3s con
+        // guía honesta en vez de quemar el wall_budget entero en
+        // timeouts de Ollama (p95 histórico 2100s, éxito 6%).
+        // BYEBUT_CODEGEN_LLM=off = modo determinista-degradado: el
+        // agente no genera, deriva a PatchAgent/WorkspaceWriterAgent.
+        let llm_mode = std::env::var("BYEBUT_CODEGEN_LLM")
+            .map(|v| v.trim().to_lowercase())
+            .unwrap_or_else(|_| "auto".to_string());
+        if matches!(llm_mode.as_str(), "off" | "0" | "false" | "disabled") {
+            return Err(
+                "CODEGEN_LLM_DISABLED: generación LLM apagada (BYEBUT_CODEGEN_LLM=off). \
+                 Para edits quirúrgicos usá PatchAgent (task_type=patch); para \
+                 archivos completos pequeños, WorkspaceWriterAgent."
+                    .to_string(),
+            );
+        }
+        if llm_mode != "force" {
+            let healthy = tokio::time::timeout(
+                std::time::Duration::from_secs(3),
+                self.ollama.health_check(),
+            )
+            .await;
+            match healthy {
+                Ok(Ok(true)) => {}
+                _ => {
+                    return Err(
+                        "CODEGEN_LLM_UNREACHABLE: el motor de generación local no \
+                         responde (health check 3s). No se intentó generar para \
+                         no quemar el budget. Opciones: levantar el LLM sidecar \
+                         (:8092/:11434), usar PatchAgent para edits quirúrgicos, \
+                         o BYEBUT_CODEGEN_LLM=off para desactivarlo explícito."
+                            .to_string(),
+                    );
+                }
+            }
+        }
+
         let prompt = build_prompt(
             &request,
             &language,

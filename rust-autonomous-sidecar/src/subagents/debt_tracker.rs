@@ -43,8 +43,11 @@ impl DebtTrackerAgent {
             target_path,
             priorities_json.chars().take(3000).collect::<String>()
         );
+        // Variante semántica: consulta Adaptive Memory ("Peso Cero") antes
+        // de llegar al LLM — sirve respuestas verificadas en ~ms sin
+        // generación, y hace retrieval híbrido keyword+embeddings.
         self.ollama
-            .generate_with_rag_for(&dataset, &query, 3, 512, Some("DebtTrackerAgent"))
+            .generate_with_rag_semantic_for(&dataset, &query, 3, 512, Some("DebtTrackerAgent"))
             .await
     }
 }

@@ -912,6 +912,27 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         task_type: "transform_output",
         parameters: r#"{"input":"reporte de estado del swarm","target":"dashboard"}"#,
     },
+    // Agentes event-driven/gated que SÍ admiten modo read-only — el
+    // sweep les da demanda real sin mutar nada. Los que quedan afuera
+    // a propósito: WarningCleanerAgent (rustfmt/clippy --fix escribe),
+    // ServiceGuardian restart_sidecar (process_control), y los runners
+    // pesados Accessibility/E2E/Integration/PerformanceTest (browser/
+    // load — necesitan demanda humana, no sweep).
+    SmokeProbe {
+        agent: "ChronosAgent",
+        task_type: "chronos",
+        parameters: r#"{"auto_workspace":true}"#,
+    },
+    SmokeProbe {
+        agent: "UptimeSentryAgent",
+        task_type: "uptime",
+        parameters: r#"{"action":"sweep"}"#,
+    },
+    SmokeProbe {
+        agent: "ServiceGuardianAgent",
+        task_type: "health_sweep",
+        parameters: r#"{}"#,
+    },
 ];
 
 /// Sonda de mantenimiento de un agente, si existe.

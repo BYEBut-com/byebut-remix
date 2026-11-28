@@ -236,6 +236,17 @@ impl PlanningAgent {
 
 Goal: {goal}"
         );
+        // Pre-flight: si el LLM local no responde en 3s, caer directo al
+        // template determinista en vez de quemar el wall_budget en
+        // timeouts de Ollama (CPU: minutos por generación).
+        let healthy = tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            self.ollama.health_check(),
+        )
+        .await;
+        if !matches!(healthy, Ok(Ok(true))) {
+            return None;
+        }
         let raw = self
             .ollama
             .generate_with_max_tokens(&prompt, 1024)

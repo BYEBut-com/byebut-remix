@@ -91,7 +91,7 @@ module.exports = {
     {
       name: 'byebut-sidecar-l1',
       cwd: path.join(ROOT, 'rust-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'byebut-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'byebut-sidecar.exe'),
       env: {
         RUST_LOG: 'info',
         // HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
@@ -108,7 +108,7 @@ module.exports = {
     {
       name: 'byebut-prediction-sidecar',
       cwd: path.join(ROOT, 'rust-prediction-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-prediction-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-prediction-sidecar.exe'),
       env: { HOST: '127.0.0.1', RUST_LOG: 'info' },
       ...base,
       ...logs('prediction'),
@@ -116,7 +116,7 @@ module.exports = {
     {
       name: 'byebut-media-sidecar',
       cwd: path.join(ROOT, 'rust-media-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-media-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-media-sidecar.exe'),
       env: {
         RUST_MEDIA_SIDECAR_HOST: '127.0.0.1',
         RUST_MEDIA_SIDECAR_PORT: '8083',
@@ -128,11 +128,13 @@ module.exports = {
     {
       name: 'byebut-autonomous-sidecar',
       cwd: path.join(ROOT, 'rust-autonomous-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-autonomous-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-autonomous-sidecar.exe'),
       env: {
         HOST: '127.0.0.1',
         RUST_LOG: 'info',
         BATTERY_VERIFIER_INTERVAL_SECS: '600',
+        // Self-audit del swarm cada 1h en desarrollo activo (default code: 6h).
+        BYEBUT_SELF_AUDIT_SECS: '3600',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...base,
@@ -141,7 +143,7 @@ module.exports = {
     {
       name: 'byebut-ws-server',
       cwd: path.join(ROOT, 'rust-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'ws-server.exe'),
+      script: path.join(ROOT, 'target', 'release', 'ws-server.exe'),
       env: {
         WS_HOST: '127.0.0.1',
         WS_PORT: '8085',
@@ -155,7 +157,7 @@ module.exports = {
       // cwd=ROOT a propósito: su DB viva es ./llm_sidecar.db (1.3MB,_usage/api keys).
       // Si se corre desde rust-llm-sidecar crearía una DB vacía nueva.
       cwd: ROOT,
-      script: path.join(ROOT, 'target', 'debug', 'rust-llm-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-llm-sidecar.exe'),
       env: {
         BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
         BYEBUT_LLM_SIDECAR_PORT: '8092',
@@ -167,7 +169,7 @@ module.exports = {
     {
       name: 'byebut-sidecar-core',
       cwd: path.join(ROOT, 'rust-sidecar-core'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-sidecar-core.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-sidecar-core.exe'),
       env: {
         HOST: '127.0.0.1',
         RUST_SIDECAR_CORE_PORT: '8091',
@@ -180,7 +182,7 @@ module.exports = {
     {
       name: 'byebut-game-dev-sidecar',
       cwd: path.join(ROOT, 'rust-game-dev-sidecar'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-game-dev-sidecar.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-game-dev-sidecar.exe'),
       env: {
         GAME_DEV_SIDECAR_HOST: '127.0.0.1',
         GAME_DEV_SIDECAR_PORT: '8090',
@@ -193,7 +195,7 @@ module.exports = {
     {
       name: 'byebut-dev-gateway',
       cwd: path.join(ROOT, 'rust-dev-core-gateway'),
-      script: path.join(ROOT, 'target', 'debug', 'rust-dev-core-gateway.exe'),
+      script: path.join(ROOT, 'target', 'release', 'rust-dev-core-gateway.exe'),
       env: { GATEWAY_PORT: '4040', RUST_LOG: 'info' },
       ...base,
       ...logs('dev-gateway'),

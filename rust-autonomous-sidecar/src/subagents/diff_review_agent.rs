@@ -267,6 +267,22 @@ impl Subagent for DiffReviewAgent {
             ..OllamaConfig::default()
         });
 
+        // Pre-flight: fallar en ~3s si el LLM no responde en vez de
+        // esperar el timeout de 300s del cliente.
+        let healthy = tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            client.health_check(),
+        )
+        .await;
+        if !matches!(healthy, Ok(Ok(true))) {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                format!("Ollama review no disponible ({model}): health check falló"),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+
         let raw = match client
             .generate_with_max_tokens(&prompt, REVIEW_MAX_TOKENS)
             .await
