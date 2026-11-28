@@ -25,10 +25,10 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 | 9   | Fencing tokens en leases/locks                        | C+H          | **CERRADO**: `fencing.rs` + `auto_renew.rs` en shared-modules + epoch wired en ServiceGuardian lease file                  | 2     |
 | 11  | Gobierno del tiempo (schedule+deadline+lease)         | B+C+D        | schedulers sin misfire policy; timeouts sin propagación                                                                    | **1** |
 | 12  | Degradación en cascada (rate→CB→DLQ)                  | B+D          | **WIRED opt-in**: `common/resilience/` (HierLimiter+CB+DLQ/poison) como capa middleware (`BYEBUT_AGENT_RESILIENCE`)        | 3     |
-| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | TODO se recomputa; sin memoización de dependencias                                                                         | 4     |
+| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | **Primitiva lista**: `common/dirty_graph.rs` (DirtyGraph, Kahn+revisions salsa-lite); wiring pendiente                    | 4     |
 | 15  | Confianza verificable (hash-chain + keyring)          | G            | **HashChain ✅ wired** en evolution_traces + nervio events; **KeyRing ✅ wired** en crypto_envelope (rotación verify-only) | 4     |
 | 16  | Supervisión completa (árbol + restart budget + lease) | A+C+F+H      | **restart_budget + supervisor wired** + ServiceGuardian breaker/backoff + lease epoch; árbol unificado parcial             | 3     |
-| 17  | Provenance/lineage de datos                           | G+E          | Sin tracking de origen de valores en RAG/battery                                                                           | 5     |
+| 17  | Provenance/lineage de datos                           | G+E          | **WIRED en RAG**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS; battery pendiente                    | 4     |
 | 18  | **Todo es dato interpretable** (FSM+Rule+deps+dirty)  | A+E+I+ledger | Evolution ledger emite texto; no código-como-dato                                                                          | 5     |
 | 19  | **Agente como middleware stack**                      | I+D+G+B      | **WIRED**: `subagents/middleware.rs` (timing→audit-chain→retry→core) en execute_for_agent                                  | 3     |
 | —   | Cache/TTL/LRU/single-flight                           | E            | LRU+TTL existen; single-flight NO                                                                                          | **1** |
@@ -71,8 +71,8 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 | #   | Aleación                                                | Origen    | Target                                                                                        | Depende de |
 | --- | ------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | ---------- |
-| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | caches/battery/predictions dependency graph                                                   | 2a         |
-| 4b  | Salsa-lite revisions (invalidación por versión de deps) | E1.3      | misma infra que 4a                                                                            | 4a         |
+| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | `common/dirty_graph.rs` ✅ (primitiva); wiring pendiente                                       | 2a         |
+| 4b  | Salsa-lite revisions (invalidación por versión de deps) | E1.3      | misma primitiva (`revision`+`verified_deps` snapshot) ✅                                     | 4a         |
 | 4c  | **Hash-chained audit log** (tamper-evident)             | G1.1-G1.3 | evolution ledger + agent action logs + nervio events                                          | 4a         |
 | 4d  | KeyRing rotación para envelopes                         | G2.3      | **WIRED**: `KeyRing` en `rust-sidecar-core::crypto_envelope` + API `/api/v1/crypto/keyring/*` | 4c         |
 | 4e  | Provenanced\<T\> + lineage hops                         | G3.1/G3.2 | **WIRED**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS `provenance`  | 4a         |
@@ -240,6 +240,15 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Compat**: records sin lineage → `Provenance{origin: source, hops: []}`; el campo es aditivo, schemas JSONL intactos (metadata es Value libre).
 - **Verificación**: `cargo test -p rust-shared-modules --lib` — 31/31 incl. `fts_backend_parity_with_memory`, `loads_canonical_dataset`, `load_repo_indexes_docs` (provenance no rompe paridad memory↔FTS).
 - **Pendiente**: productores que EMITAN `metadata.lineage` (knowledge-distill, curriculum, evolution proposals) — hoy nadie lo escribe, el campo queda en origin-only hasta que un writer lo declare.
+
+### ✅ FASE 4a/4b — DAG dirty propagation + salsa-lite revisions (E1.2/E1.4/E1.3) — COMPLETADO (primitiva)
+
+- **Nuevo** (`rust-shared-modules/src/common/dirty_graph.rs`): `DirtyGraph<N>` — compone `DependencyGraph` (una sola verdad del grafo/topo) + por nodo `revision` (bump en `mark_changed`), `self_dirty`, y `verified_deps` (snapshot de revisions de deps al último `verify`).
+- **Semántica salsa-lite**: `is_dirty(n)` = self_dirty || ∃dep con revision ≠ snapshot || dep is_dirty (recursivo, memo+visited-set por llamada — ciclo-safe). `verify(n)` post-recompute snapshot+clear. `dirty_in_order()` = lista exacta de recomputo en orden topológico. Deps declaradas post-verify nacen "al día" (snapshot=revision actual).
+- **Decisión documentada**: invalidación por REVISION de deps, no por firma de archivo — `cached_report` de battery ya rechazó firma size/mtime porque los appends JSONL son constantes (TTL 60s sigue siendo lo correcto ahí). DirtyGraph aplica donde el cambio se conoce por evento (reload de dataset, mark_changed explícito), no por polling de FS.
+- **Tests**: 9/9 — propagación transitiva, diamond (rama limpia no se dirtya), verify limpia hasta próximo cambio, dep-added-post-change, dirty-dep-hasta-verify, ciclo no cuelga (topo_order lo reporta), revision monótona.
+- **Verificación**: `cargo test -p rust-shared-modules --lib -- dirty_graph` 9 passed.
+- **Pendiente (wiring)**: consumidor real — candidatos: `CanonicalDataset` (revision bump en reload → invalidar caches derivados), prediction sidecar dependency graph, o task graphs del orchestrator. El valor aparece cuando haya ≥2 niveles de derivación cacheada.
 
 ---
 

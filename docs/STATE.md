@@ -87,7 +87,8 @@
   - `common/{fsm,dep_graph,plugin_lifecycle}.rs` (3e) — FSM data-driven + Kahn determinista (missing-deps/cycle tipados) + `PluginLifecycle`+`boot_order()`. 20/20 tests. **Wiring pendiente** (no hay deps declaradas entre agentes hoy).
   - `crypto_envelope.rs` KeyRing (4d) — rotación de claves Ed25519/AES-256 en `rust-sidecar-core` + API `/api/v1/crypto/keyring/*`; envelopes con `key_id`, claves retiradas verify-only. 9/9 tests.
   - `common/provenance.rs` (4e) — `Provenance{origin,hops}`+`Provenanced<T>`; **wired** en `CanonicalExample.provenance` + columna `examples.provenance` del FTS (migrate ALTER nullable). 4/4 + paridad memory↔FTS OK. Productores aún no emiten `metadata.lineage`.
-- **Queda del programa**: wiring 2a (GenerationalSlab→task_ids) y 3e (deps reales entre agentes), 4a/4b (DAG dirty + salsa-lite — el cluster #14, gap mayor), y Fase 5 completa (rule-as-data, evolution ledger código-como-dato, FSMs unificadas, snapshot+delta sync).
+  - `common/dirty_graph.rs` (4a/4b) — `DirtyGraph<N>`: DAG + revisions salsa-lite (`mark_changed`/`is_dirty`/`verify`/`dirty_in_order`) sobre `DependencyGraph`. 9/9 tests. **Wiring pendiente** (necesita ≥2 niveles de derivación cacheada para pagar).
+- **Queda del programa**: wiring 2a (GenerationalSlab→task_ids) y 3e (deps reales entre agentes), y Fase 5 completa (rule-as-data, evolution ledger código-como-dato, FSMs unificadas, snapshot+delta sync). 4a/4b/4e ya tienen primitiva.
 - **Verificación**: `cargo check`/`test` verdes en shared-modules (31/31 filtrados), autonomous-sidecar (28/28 middleware+deadline), sidecar-core (9/9 crypto_envelope).
 
 ## Fix prediction-sidecar caído por dedup O(n) (2026-11-28)

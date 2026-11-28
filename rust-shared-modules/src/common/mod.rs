@@ -11,6 +11,7 @@ pub mod fencing;
 pub mod restart_budget;
 pub mod di_builder;
 pub mod dep_graph;
+pub mod dirty_graph;
 pub mod fsm;
 pub mod generational;
 pub mod hash_chain;
@@ -27,6 +28,7 @@ pub use fencing::{
 };
 pub use di_builder::{DiPresent, Missing, Present};
 pub use dep_graph::{DependencyGraph, TopoError};
+pub use dirty_graph::DirtyGraph;
 pub use fsm::{Fsm, FsmBuildError, FsmSpec, FireError, Guard, Transition};
 pub use generational::{GenerationalHandle, GenerationalSlab};
 pub use restart_budget::{Lcg as RestartLcg, RestartBudget, RestartPolicy};
