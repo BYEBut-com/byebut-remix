@@ -31,6 +31,10 @@ path = "src/bin/diana-remediate.rs"
 name = "prediction-orchestrator-maestro"
 path = "src/bin/prediction_orchestrator_maestro.rs"
 
+[[bin]]
+name = "jsonl-compact"
+path = "src/bin/jsonl-compact.rs"
+
 [dependencies]
 # Workspace dependencies
 tokio.workspace = true

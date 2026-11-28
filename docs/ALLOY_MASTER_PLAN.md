@@ -1,0 +1,209 @@
+# ALLOY MASTER PLAN — Programa end-to-end de aleaciones minadas
+
+> Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
+> Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
+> Última actualización: Fase 1 completa (1a–1d + wiring SingleFlight→Ollama) — ver §4.
+
+---
+
+## 1. Qué es esto
+
+Se minaron ~150 snippets de Rust std-only de LLMs externos (DeepSeek/AI Studio) en 9 familias (A-I). Cada snippet fue verificado contra el disco y clasificado. Los snippets que resultaron **NUEVA** o **COMPONE** se agruparon en **19 clusters de cohesión** — grupos de primitivas que juntas forman capacidades que el sistema no tiene.
+
+Este plan convierte esos clusters en un programa de implementación por fases, con dependencias explícitas, archivos target, y un loop de iteración que alimenta al squad (orquestador + predictor + loops de aprendizaje).
+
+**Regla del programa**: nada se implementa aislado. Cada aleación se inserta en el cluster del que forma parte, y cada fase cierra con verificación + destilación a la battery RAG para que el predictor aprenda el patrón.
+
+---
+
+## 2. Los 19 clusters (mapa de cohesión completo)
+
+| # | Cluster | Familias | Estado en repo | Fase |
+| --- | --- | --- | --- | --- |
+| 5 | Presupuesto de tiempo divisible | A+B | `wall_budget` plano, sin split | 3 |
+| 8 | Generational handles (slot+generation) | A+C | Handles stale posibles en task graphs | 2 |
+| 9 | Fencing tokens en leases/locks | C+H | **CERRADO**: `fencing.rs` + `auto_renew.rs` en shared-modules + epoch wired en ServiceGuardian lease file | 2 |
+| 11 | Gobierno del tiempo (schedule+deadline+lease) | B+C+D | schedulers sin misfire policy; timeouts sin propagación | **1** |
+| 12 | Degradación en cascada (rate→CB→DLQ) | B+D | RateLimiter naive; DLQ/poison ausentes | 3 |
+| 14 | Estado incremental (DAG dirty + revisions) | E+A | TODO se recomputa; sin memoización de dependencias | 4 |
+| 15 | Confianza verificable (hash-chain + keyring) | G | **HashChain ✅ + WIRED** en `evolution_traces.jsonl` (campos chain embebidos por línea); falta rotación keyring | 4 |
+| 16 | Supervisión completa (árbol + restart budget + lease) | A+C+F+H | ServiceGuardian + catch_unwind sueltos; modelo unificado falta | 3 |
+| 17 | Provenance/lineage de datos | G+E | Sin tracking de origen de valores en RAG/battery | 5 |
+| 18 | **Todo es dato interpretable** (FSM+Rule+deps+dirty) | A+E+I+ledger | Evolution ledger emite texto; no código-como-dato | 5 |
+| 19 | **Agente como middleware stack** | I+D+G+B | Concerns hardcodeados en orchestrator | 3 |
+| — | Cache/TTL/LRU/single-flight | E | LRU+TTL existen; single-flight NO | **1** |
+| — | Jittered scheduling | D | **IMPLEMENTADO** (ver §4) | **1** |
+
+---
+
+## 3. Fases de implementación
+
+### FASE 1 — Quick wins (problemas reales, <1 día c/u)
+
+| # | Aleación | Origen | Target | Estado |
+| --- | --- | --- | --- | --- |
+| 1a | **JitteredInterval** (LCG determinista, ±10% default, `BYEBUT_SCHEDULER_JITTER_PCT`) | D1.4 | `rust-autonomous-sidecar/src/jitter.rs` + 10 schedulers en `main.rs` | ✅ HECHO |
+| 1b | **SingleFlight** (dedup de computaciones concurrentes por key) | E3.4 | `rust-shared-modules/src/common/single_flight.rs` (canónico; autonomous-sidecar re-exporta) | ✅ HECHO |
+| 1c | Misfire policies (Skip/CatchUp/Burst) en JitteredInterval | D1.1 | `jitter.rs` extensión | ✅ HECHO |
+| 1d | RetryBudget + full_jitter | D4.1/D4.2 | `rust-autonomous-sidecar/src/retry.rs` | ✅ HECHO (primitiva) |
+| 1e | Wiring SingleFlight → Ollama `/api/generate` | E3.4 | `rust-shared-modules/src/llm/ollama.rs` | ✅ HECHO |
+
+### FASE 2 — Fundaciones de coordinación
+
+| # | Aleación | Origen | Target | Depende de |
+| --- | --- | --- | --- | --- |
+| 2a | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1 | `rust-autonomous-sidecar` task/agent handles | — | ✅ HECHO (primitiva; wiring pendiente) |
+| 2b | **Fencing tokens** en leases | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian | 2a |
+| 2c | AutoRenewLock (lease auto-renovado mientras holder vive) | H3.2 | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs` | 2b |
+| 2d | Phantom-type DI builder para orchestrator wiring | I4.2 | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | — |
+
+### FASE 3 — Resiliencia y supervisión unificada
+
+| # | Aleación | Origen | Target | Depende de |
+| --- | --- | --- | --- | --- |
+| 3a | **Supervisor con restart budget + backoff** | F3.2+A2.3/A2.4 | subagents/mod.rs task supervision | 1d |
+| 3b | **Agente como middleware stack** (Chain CPS: logging→auth→ratelimit→budget→retry→audit) | I1.4+D2.4+D4.4+G1 | wrapper en `execute_for_agent` | 1d, 3a |
+| 3c | **Degradación en cascada** (HierLimiter + watermark + retry budget + CB + DLQ/poison) | D2.4+B4.4+D4.2+D5.1/D5.3 | nuevo `resilience/` module | 3b |
+| 3d | Deadline propagation (presupuesto divisible en chains) | B6 | orchestrator chain execution | 3b |
+| 3e | Plugin lifecycle FSM + dep-graph topo sort para arranque | I2.2/I2.3+E1.4 | init sequence de sidecars/agentes | 2a |
+
+### FASE 4 — Estado e integridad
+
+| # | Aleación | Origen | Target | Depende de |
+| --- | --- | --- | --- | --- |
+| 4a | **DAG dirty propagation** (invalidación selectiva) | E1.2+E1.4 | caches/battery/predictions dependency graph | 2a |
+| 4b | Salsa-lite revisions (invalidación por versión de deps) | E1.3 | misma infra que 4a | 4a |
+| 4c | **Hash-chained audit log** (tamper-evident) | G1.1-G1.3 | evolution ledger + agent action logs + nervio events | 4a |
+| 4d | KeyRing rotación para envelopes | G2.3 | crypto_envelope.rs | 4c |
+| 4e | Provenanced\<T\> + lineage hops | G3.1/G3.2 | battery records + RAG chunks | 4a |
+| 4f | IdempotencyStore + run-once wrapper | G4.1/G4.2 | agent side-effects | 3c |
+
+### FASE 5 — Arquitectura de datos evolutiva (la dirección grande)
+
+| # | Aleación | Origen | Target | Depende de |
+| --- | --- | --- | --- | --- |
+| 5a | **Rule-as-data** (policy enum serializable + eval intérprete) | I3.4+I3.3 | nuevo `rules/` module | 4c |
+| 5b | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18 | evolution ledger schema | 5a, 4c, 1c |
+| 5c | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2 | nuevo `fsm/` module | 2a, 3e |
+| 5d | Snapshot+delta sync entre sidecars | E5.2+E5.1+A6 CRDTs | service_bridge state sync | 4a |
+
+---
+
+## 4. Registro de implementación
+
+### ✅ FASE 1a — JitteredInterval (D1.4) — COMPLETADO
+
+- **Nuevo**: `rust-autonomous-sidecar/src/jitter.rs` — `JitteredInterval` con LCG determinista (Numerical Recipes), `seed_for(name)` FNV-1a, dos modos: `new()` (primer tick duerme period±jitter) e `immediate_first()` (preserva semántica interval para baseline post-boot).
+- **Wiring**: `lib.rs` registra `pub mod jitter`; `main.rs` helper `jittered_interval(name, secs, immediate_first)` con env `BYEBUT_SCHEDULER_JITTER_PCT` (default 10%, cap 50%).
+- **Schedulers migrados** (10): smoke, rag_eval, mission, maintenance, swarm_self_audit (warmup+consume → `new()`); dataset_refresh, battery_verifier, envmesh_drift, doc_freshness, guardian_briefing (immediate-first → `immediate_first()`).
+- **Tests**: 5/5 en `jitter::tests` — determinismo por seed, divergencia entre seeds, bounds ±jitter, jitter=0 exacto.
+- **Verificación**: `cargo check --bins` exit 0; `cargo test --lib jitter` 5 passed.
+- **Pendiente conocido**: los 6 schedulers `immediate_first` aún disparan su primer tick a t≈0 post-boot (herd de una sola vez); jitter de primer fire queda para Fase 1c (misfire policies).
+
+### ✅ FASE 1b — SingleFlight (E3.4) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-autonomous-sidecar/src/single_flight.rs` — `SingleFlight<K,V>` async sobre `Mutex<HashMap<K, Arc<OnceCell<V>>>>`; `call(key, f)` deduplica computaciones concurrentes por key (N callers → 1 ejecución, resto await el mismo `V`).
+- **Tests**: 3/3 — 8 callers concurrentes → 1 ejecución; secuencial recomputa; keys distintas independientes.
+- **Verificación**: `cargo test --lib single_flight` 3 passed.
+- **Pendiente (wiring)**: canonical_rag retrieve / dataset reload — ver 1e para el wiring LLM ya hecho.
+
+### ✅ FASE 1c — Misfire policies (D1.1) — COMPLETADO
+
+- **Extensión**: `jitter.rs` pasó a scheduling absoluto (`next_fire` + `tick() -> usize` count). MisfirePolicy: `Skip` (drop ticks perdidos, default), `CatchUp` (un burst acotado), `Burst` (todos los pendientes).
+- **Env**: `BYEBUT_SCHEDULER_MISFIRE` = `skip|catchup|burst` (default `skip`).
+- **Wiring**: los 10 loops de `main.rs` envueltos en `for _ in 0..ticker.tick().await { ... }` — un proceso suspendido (laptop sleep, pm2 stop prolongado) ya no ejecuta rafagas de catch-up silenciosas.
+- **Tests**: 6/6 — incluye misfire skip/catchup/burst con tiempo lógico simulado.
+- **Verificación**: `cargo check` exit 0; `cargo test --lib jitter` 6 passed.
+
+### ✅ FASE 1d — RetryBudget + full_jitter (D4.x) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-autonomous-sidecar/src/retry.rs` — `RetryBudget` (ventana deslizante requests/retries con `min_retries` + `max_ratio`, `allow(now)` evicta ambas colas — bug del diseño original corregido: la ventana nunca expiraba del lado retries), `full_jitter(seed, attempt, cap)`, `RetryPolicy` (constant/exponential con backoff+full jitter, `double_cut` opcional).
+- **Tests**: 6/6 — budget permite/bloquea por ratio, ventana expira, jitter determinista y acotado, double-cut.
+- **Verificación**: `cargo test --lib retry` 6 passed.
+- **Pendiente (wiring)**: aplicar RetryBudget a los call sites de error (LLM failures, agent retries en orchestrator) — candidato natural junto a Fase 3b (middleware stack).
+
+### ✅ FASE 1e — SingleFlight canónico + wiring Ollama — COMPLETADO
+
+- **Movido**: implementación canónica ahora en `rust-shared-modules/src/common/single_flight.rs` (disponible para TODOS los sidecars); `rust-autonomous-sidecar/src/single_flight.rs` re-exporta (`pub use rust_shared_modules::common::SingleFlight`).
+- **Wiring**: `ollama.rs` — nuevo `post_generate_flighted(system, prompt, max_tokens)` unifica el POST `/api/generate` (antes `generate_response` y `generate_with_system` tenían HTTP duplicado; ahora comparten `post_generate` con lectura chunked + cap de bytes). SingleFlight estático keyed por hash u64 de (model, system, prompt, max_tokens). Cubre `generate`, `generate_with_max_tokens`, `generate_with_system`, `generate_with_rag*` y `generate_batch`.
+- **Verificación**: `cargo check -p rust-shared-modules` y `-p rust-autonomous-sidecar` exit 0; `cargo test -p rust-shared-modules --lib single_flight` (3 tests en su nuevo hogar).
+- **Nota honesta**: dedup real solo cuando prompts son idénticos y concurrentes (p.ej. batch con duplicados, retries simultáneos de agentes). El grueso del valor es la primitiva lista para canonical_rag retrieve y dataset reload.
+
+### ✅ FASE 2a — GenerationalSlab (C4.3 + A7.1) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-shared-modules/src/common/generational.rs` — `GenerationalSlab<T>` (arena Vec de slots `Occupied{value,generation}`/`Vacant{generation}` + free-list LIFO) y `GenerationalHandle{index,generation}` (Copy+Eq+Hash, accessors `index()`/`generation()`). Regla clave: un handle con generation vieja NUNCA accede al slot reciclado — `get`/`get_mut`/`remove` con generation stale devuelven `None`. Slots agotados: crecimiento sin cap (high-water mark); `clear()` preserva generations para que ni un handle `(0,0)` colisione post-clear.
+- **API**: `insert/get/get_mut/remove/iter/len/is_empty/capacity_slots/clear`, `new`/`with_capacity`, `Default`. `Send + Sync` si `T` lo es (estado plano sin locks; para ownership compartido se envuelve en `Mutex` — patrón `slab` crate, documentado en el módulo).
+- **Tests**: 8/8 en `generational::tests` — roundtrip, stale handle rechazado tras reuse (get/get_mut/remove), get_mut in-place, handles independientes, iter sólo válidos, 1000 ciclos remove+insert verificando generation monótona (+1 por reuse, 1 solo slot físico), clear invalida todo incluido gen 0, y smoke Send+Sync vía `Mutex<GenerationalSlab>`.
+- **Verificación**: `cargo check -p rust-shared-modules` exit 0; `cargo test -p rust-shared-modules --lib generational` 8 passed.
+- **Pendiente (wiring)**: usar `GenerationalHandle` para IDs de agentes/tasks en `rust-autonomous-sidecar` (`subagents/mod.rs` hoy usa `String` task_ids — leak/aliasing silencioso posible) y task graphs; evaluar también para perf records / entity tracking del swarm (fit A7.1 documentado).
+
+### ✅ FASE 4c — HashChain audit log (G1) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-shared-modules/src/common/hash_chain.rs` — `HashChain` append-only tamper-evident: `hash_i = BLAKE3(domain || seq || prev_hash || payload_hash)`; genésis con hash de dominio. `verify()` detecta mutación de payload, reorden, borrado y alteración de campos; `verify_to_head(head)` cubre truncado de cola si el head se ancla externamente. JSONL por línea con reconstrucción validada incremental.
+- **Hash**: BLAKE3 (workspace dep, ~GB/s, domain separation). **NO FNV** — el demo DeepSeek G1 era inseguro para esto.
+- **Tests**: 10/10 — payload mutado, reorden, borrado, truncado vía head, JSONL tampered rechazado, 1000 appends.
+- **Verificación**: `cargo test -p rust-shared-modules --lib hash_chain` 10 passed.
+- **Wiring EJECUTADO** (`subagents/evolution/mod.rs` → `evolution_traces.jsonl`): cada línea de traza lleva `chain_seq`/`chain_prev`/`chain_hash` embebidos (payload = JSON sin campos chain, misma transformación en append y verify). Estado en `static TRACE_CHAINS: OnceLock<Mutex<HashMap<PathBuf,HashChain>>>` — cadena lazy por path, staging+commit solo si el `writeln!` salió. Backward compat: líneas legacy sin chain se saltan, la sección chainada arranca con genésis propio. `verify_traces()` público + `status_report()` expone `traces_chain{verify,entries,head}`.
+- **Tests**: 6 nuevos en evolution (append+verify, payload mutado, reorden, mixto legacy+chainado, rebuild post-restart) — 10/10 total.
+- **Pendiente**: head NO anclado fuera del archivo → truncado de cola no detectable aún (firmar head Ed25519 o migrar `mirror/seal.rs`); nervio `events.jsonl` y agent action logs como siguientes consumidores; KeyRing rotación (G2.3).
+
+### ✅ FASE 2b — FencingLease/FencingToken (C3.3+H3.1/H3.3) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-shared-modules/src/common/fencing.rs` — `LeaseManager<K>` std-only (Mutex, ni tokio): epoch global monótono por acquire; `acquire/renew/release/release_token/check/is_current/current_epoch`. `FencingLease<K>` guard RAII (Drop=release best-effort). `Clock` trait + `SystemClock` → tests deterministas sin sleeps. Errores: `AlreadyHeld`, `NotHeld`, `StaleFencingToken`, `Expired`.
+- **Semántica clave**: acquire fallido NO bumpa epoch (nunca invalida al holder legítimo); `check` exige vigente Y no expirado; `release` = compare-and-delete (procede aunque expirado si sigue siendo tuyo).
+- **Tests**: 12/12 — steal tras expiración invalida al primero, zombie guard no tumba al nuevo holder, carrera secuencial, Send+Sync.
+- **Verificación**: `cargo test -p rust-shared-modules --lib fencing` 12 passed.
+- **Wiring EJECUTADO** (`service_guardian_agent.rs`, cross-process): lease file ahora `pid|rfc3339|epoch` (epoch al final → backward compat con locks legacy). `acquire_lease` devuelve `Lease{path,pid,epoch}`; epoch = prev+1 si legible, si no nanos-desde-epoch (nunca colisiona, incluso si el archivo desaparece). `lease_still_ours` re-lee y compara pid+epoch; `release_lease` = compare-and-delete; `restart_execute` tiene **2 fencing checks**: antes de pm2_stop/kill y después del build antes de restart (TTL pudo expirar durante build largo) → aborta con `{"result":"lease_lost"}` honesto. TOCTOU residual documentado (read-verify→remove_file).
+- **Tests**: 10/10 en `service_guardian_agent::tests` (6 nuevos de epoch/fencing) — verificado independientemente.
+- **Pendiente**: aplicar AutoRenewLock (2c) sobre este lease para renovaciones durante operaciones largas; evaluar mismo patrón epoch-file en otros locks cross-process del repo.
+
+### ✅ FASE 2d — Phantom-type DI builder (I4.2) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-shared-modules/src/common/di_builder.rs` — macro `#[macro_export] define_di_builder!` + `Present<T>`/`Missing`/`DiPresent` (trait sellado). Un type param por dep; `.build()` solo existe cuando TODOS los slots están `Present` (E0599 si falta alguno — compile-time); `.with_x()` no existe dos veces sobre el mismo slot. `build(campos...) -> Tipo` recibe bindings desenvueltos (self no atraviesa higiene de macro_rules — hallazgo documentado).
+- **Tests**: 4/4 — wiring completo, orden libre, estados intermedios como tipos distintos, basics. Compile-fail verificado manual (E0599 en ambos casos).
+- **Verificación**: `cargo test -p rust-shared-modules --lib di_builder` 4 passed.
+- **Migración diseñada (pendiente)**: `SubagentOrchestrator` tiene 7 slots (`registry`, `carbon_engine` requeridos; `prediction_bridge`, `predictor`, `cache`, `strategy_gate` Option). Hoy `Self{...}` puede omitir campos y compila; con el builder, faltantes = error de compilación. Sketch en el código del subagente; `agents` HashMap queda en build body (~200 líneas de inserts) o `default_agents()`.
+
+### ✅ FASE 2c — AutoRenewLock (H3.2) — COMPLETADO (primitiva)
+
+- **Nuevo**: `rust-shared-modules/src/common/auto_renew.rs` — `AutoRenewLock<K>` spawnea task tokio que renueva el `FencingLease` cada `renew_interval ± jitter LCG` (seed=epoch). `spawn`/`spawn_with(jitter, on_lost)`. Pérdida de lease = terminal: `lost_reason` + `on_lost` una vez + task muere (lease expirado requiere re-acquire, no retry). `is_valid()` cacheado vs `is_current()` en vivo. Drop → abort + release compare-and-delete. Invariante `ttl > renew_interval`.
+- **Extensión a fencing.rs**: `LeaseManager` ahora `Clone` (Arc interno) + `renew_token(&FencingToken, ttl)`.
+- **Tests**: 8/8 auto_renew + 12/12 fencing sin regresión.
+- **Nota de wiring**: aplica a leases in-memory del `LeaseManager`; para el file-lease de ServiceGuardian haría falta renew-epoch-in-file (pendiente, mismo patrón). Candidatos: tasks largas del orchestrator con `on_lost` → cancelación cooperativa.
+
+---
+
+## 5. Cómo itera el squad (learning loop del programa)
+
+Cada fase cerrada ejecuta el ciclo:
+
+```text
+implementar aleación → cargo test/check → commit →
+destilar patrón a battery RAG (byebut-knowledge-distill) →
+actualizar docs/STATE.md → predictor registra el patrón como
+knowledge record → próximas misiones pueden referenciarlo
+```
+
+**Para el predictor**: cada cluster implementado genera records `verified:agent:<name>` en la battery — el meta-learning loop detecta qué primitivas mejoran execution_time_ms y accuracy de los agentes que las usan.
+
+**Para próximas iteraciones de mining**: las familias J/K/L/M del catálogo quedan como backlog; solo valen la pena si traen primitivas NUEVA que no estén ya en `algorithms.rs`/`data_structures.rs`/`design_patterns.rs` (archivos catálogo existentes).
+
+---
+
+## 6. Decisiones de diseño tomadas
+
+1. **Jitter en lib, no en main**: `jitter.rs` es reusable — otros sidecars (prediction, game-dev) pueden adoptarlo vía rust-shared-modules después.
+2. **LCG casero, no rand crate**: determinismo total para tests y auditoría (misma seed = misma secuencia). Documentado en el módulo.
+3. **immediate_first preserva semántica**: no se cambió cuándo corre cada scheduler por primera vez — solo se desincronizaron los ticks subsiguientes. Misfire policies (D1.1) decidirán el comportamiento post-suspensión en Fase 1c.
+4. **Orden de fases por dependencia, no por valor**: Fase 1 son quick wins independientes; Fases 2-5 construyen en orden (handles → locks → supervisión → estado → datos evolutivos).
+
+---
+
+## 7. Backlog mining restante
+
+| Familia | Predicción | Decisión |
+| --- | --- | --- |
+| J — Algoritmos | 80% ya en `algorithms.rs`/`data_structures.rs` | Solo minar si hay estructura nueva (grafos, streaming) |
+| K — Domain modeling | Parcial en `design_patterns.rs` | Valor bajo |
+| L — Testing/property | PropTest-style puede complementar OMNI-TEST | Candidato si Fases 1-3 avanzan |
+| M — Observabilidad | Tracing estructurado puede conectar con Cluster 19 | Candidato junto a 3b |

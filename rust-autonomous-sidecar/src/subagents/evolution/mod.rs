@@ -28,10 +28,32 @@
 //! - `BYEBUT_EVOLUTION` — "off"/"0"/"false" desactiva (default: on).
 //! - `BYEBUT_EVOLUTION_DIR` — override del dir de datos
 //!   (default `.agents/data/evolution/`).
+//!
+//! ## Hash-chain del trace log (Alloy G1 — confianza verificable)
+//!
+//! Cada línea de `evolution_traces.jsonl` lleva `chain_seq`, `chain_prev`
+//! y `chain_hash` (BLAKE3, `rust_shared_modules::common::HashChain`)
+//! calculados sobre el JSON de la traza SIN esos campos — una sola fuente
+//! de verdad, atómica por línea. El estado en memoria es una `HashChain`
+//! por path (lazy, reconstruida desde el archivo); `verify_traces()`
+//! relee el jsonl y recomputa todo.
+//!
+//! **Backward compat**: las líneas viejas sin campos chain son "legacy" —
+//! NO se encadenan y `verify_traces()` cubre solo la sección chainada
+//! (que arranca con genésis propio en la primera línea nueva).
+//!
+//! **Límite honesto**: el head NO está anclado fuera del archivo — un
+//! truncado de cola con reescritura del head no se detecta hasta anclar/
+//! firmar el head (fase posterior del plan). Lo que sí se detecta:
+//! mutación de payload, reorden, borrado interno y alteración de campos.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+
+use rust_shared_modules::common::HashChain;
 
 use super::{nervio_hook, SubagentResult};
 
@@ -249,15 +271,214 @@ fn load_proposal(id: &str) -> Result<EvolutionProposal, String> {
     serde_json::from_str(&body).map_err(|e| format!("EVOLUTION_CORRUPT: {e}"))
 }
 
-fn append_trace(entry: &Value) {
+// ─── Hash-chain del trace log (Alloy G1) ───────────────────────────────
+//
+// Cada línea encadenada lleva `chain_seq`/`chain_prev`/`chain_hash`
+// (hex BLAKE3) calculados sobre el JSON de la traza SIN esos campos.
+// El estado vive en `TRACE_CHAINS` (una HashChain por path, lazy desde el
+// archivo) — append_trace es sync y los call sites no cambian.
+
+const CHAIN_SEQ: &str = "chain_seq";
+const CHAIN_PREV: &str = "chain_prev";
+const CHAIN_HASH: &str = "chain_hash";
+const CHAIN_FIELDS: [&str; 3] = [CHAIN_SEQ, CHAIN_PREV, CHAIN_HASH];
+
+/// HashChain en memoria por archivo de traces (path → cadena).
+static TRACE_CHAINS: OnceLock<Mutex<HashMap<PathBuf, HashChain>>> = OnceLock::new();
+
+fn trace_chains() -> &'static Mutex<HashMap<PathBuf, HashChain>> {
+    TRACE_CHAINS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        s.push(HEX[(b >> 4) as usize] as char);
+        s.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    s
+}
+
+/// Payload hasheado: el JSON canónico de la traza sin campos chain.
+/// Misma transformación en append y en verify → bytes idénticos.
+fn trace_payload(entry: &Value) -> String {
+    let mut body = entry.clone();
+    if let Some(obj) = body.as_object_mut() {
+        for k in CHAIN_FIELDS {
+            obj.remove(k);
+        }
+    }
+    serde_json::to_string(&body).unwrap_or_default()
+}
+
+fn is_chained_line(v: &Value) -> bool {
+    v.as_object()
+        .map(|o| CHAIN_FIELDS.iter().any(|k| o.contains_key(*k)))
+        .unwrap_or(false)
+}
+
+/// Relee el archivo y devuelve las líneas chainadas con sus campos.
+/// Líneas legacy (sin campos chain) se saltean; JSON inválido → Err.
+fn scan_chained_traces(path: &Path) -> Result<Vec<(usize, Value)>, String> {
+    let body = match std::fs::read_to_string(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("read {}: {e}", path.display())),
+    };
+    let mut out = Vec::new();
+    for (idx, line) in body.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let v: Value = serde_json::from_str(line).map_err(|e| {
+            format!("{}:{}: JSON inválido: {e}", path.display(), idx + 1)
+        })?;
+        if is_chained_line(&v) {
+            out.push((idx + 1, v));
+        }
+    }
+    Ok(out)
+}
+
+/// Reconstruye la HashChain desde el archivo (solo sección chainada).
+/// Tolerante: líneas corruptas/no-JSON se saltean — el head se deriva
+/// solo de los payloads, los campos almacenados se validan en verify.
+fn load_trace_chain(path: &Path) -> HashChain {
+    let mut chain = HashChain::new();
+    let Ok(body) = std::fs::read_to_string(path) else {
+        return chain;
+    };
+    for line in body.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if is_chained_line(&v) {
+            chain.append(trace_payload(&v).into_bytes());
+        }
+    }
+    chain
+}
+
+/// Relee el archivo, recomputa la cadena y exige que los campos chain de
+/// cada línea coincidan con el entry recalculado. Devuelve (cadena, nº de
+/// líneas chainadas verificadas).
+fn verified_trace_chain(path: &Path) -> Result<(HashChain, usize), String> {
+    let chained = scan_chained_traces(path)?;
+    let mut chain = HashChain::new();
+    for (line_no, v) in &chained {
+        let obj = v.as_object().unwrap();
+        let stored_seq = obj
+            .get(CHAIN_SEQ)
+            .and_then(|x| x.as_u64())
+            .ok_or_else(|| format!("{}:{line_no}: {CHAIN_SEQ} inválido", path.display()))?;
+        let stored_prev = obj
+            .get(CHAIN_PREV)
+            .and_then(|x| x.as_str())
+            .ok_or_else(|| format!("{}:{line_no}: {CHAIN_PREV} inválido", path.display()))?;
+        let stored_hash = obj
+            .get(CHAIN_HASH)
+            .and_then(|x| x.as_str())
+            .ok_or_else(|| format!("{}:{line_no}: {CHAIN_HASH} inválido", path.display()))?;
+        let e = chain.append(trace_payload(v).into_bytes());
+        if e.seq != stored_seq
+            || hex_lower(&e.prev_hash) != stored_prev
+            || hex_lower(&e.hash) != stored_hash
+        {
+            return Err(format!(
+                "{}:{line_no}: hash-chain roto — payload mutado, línea reordenada/borrada o campos chain alterados",
+                path.display()
+            ));
+        }
+    }
+    Ok((chain, chained.len()))
+}
+
+/// Verifica el hash-chain del evolution ledger: relee el jsonl y recomputa
+/// BLAKE3 sobre cada línea chainada. Detecta mutación de payload, reorden,
+/// borrado interno y alteración de `chain_*`. Cubre SOLO la sección
+/// chainada — las líneas legacy previas quedan fuera (genésis propio).
+/// El head no está anclado externamente: truncado de cola no detectable
+/// hasta firmar/anclar el head (fase posterior).
+pub fn verify_traces() -> Result<(), String> {
+    verify_traces_at(&traces_jsonl_path())
+}
+
+/// Igual que [`verify_traces`] pero sobre un path arbitrario (tests).
+fn verify_traces_at(path: &Path) -> Result<(), String> {
+    verified_trace_chain(path).map(|_| ())
+}
+
+/// Info del chain para status_report: verify + nº de entradas + head hex.
+fn trace_chain_status() -> Value {
     let path = traces_jsonl_path();
+    match verified_trace_chain(&path) {
+        Ok((chain, n)) => json!({
+            "verify": "ok",
+            "entries": n,
+            "head": hex_lower(&chain.head()),
+        }),
+        Err(e) => json!({"verify": "error", "error": e}),
+    }
+}
+
+fn write_trace_line(path: &Path, entry: &Value) -> bool {
+    match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        Ok(mut f) => {
+            use std::io::Write;
+            match writeln!(f, "{}", serde_json::to_string(entry).unwrap_or_default()) {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::debug!("evolution trace write failed: {e}");
+                    false
+                }
+            }
+        }
+        Err(e) => {
+            tracing::debug!("evolution trace open failed: {e}");
+            false
+        }
+    }
+}
+
+fn append_trace_at(path: &Path, entry: &Value) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-        use std::io::Write;
-        let _ = writeln!(f, "{}", serde_json::to_string(entry).unwrap_or_default());
+    // Solo los objetos JSON pueden llevar campos chain; el resto se
+    // escribe como línea legacy (sin encadenar, verify la saltea).
+    if !entry.is_object() {
+        let _ = write_trace_line(path, entry);
+        return;
     }
+    let payload = trace_payload(entry);
+    let mut guard = trace_chains().lock().unwrap_or_else(|e| e.into_inner());
+    let chain = guard
+        .entry(path.to_path_buf())
+        .or_insert_with(|| load_trace_chain(path));
+    // Staging: append sobre una copia y solo se confirma en el mapa si la
+    // escritura al archivo sale — si el disco falla, la cadena en memoria
+    // no se adelanta al archivo (no hay pop en HashChain).
+    let mut staged = chain.clone();
+    let ce = staged.append(payload.into_bytes());
+    let mut line = entry.clone();
+    if let Some(obj) = line.as_object_mut() {
+        obj.insert(CHAIN_SEQ.to_string(), json!(ce.seq));
+        obj.insert(CHAIN_PREV.to_string(), json!(hex_lower(&ce.prev_hash)));
+        obj.insert(CHAIN_HASH.to_string(), json!(hex_lower(&ce.hash)));
+    }
+    if write_trace_line(path, &line) {
+        *chain = staged;
+    }
+}
+
+fn append_trace(entry: &Value) {
+    append_trace_at(&traces_jsonl_path(), entry);
 }
 
 /// Evento Nervio fire-and-forget por transición del ledger.
@@ -556,6 +777,7 @@ pub fn status_report() -> Value {
         "debate_pairs": DEBATE_PAIRS,
         "disabled": evolution_disabled(),
         "storage": data_dir().display().to_string(),
+        "traces_chain": trace_chain_status(),
         "governance": "ninguna propuesta se aplica sin decision humana (approve→applied); BYEBUT_EVOLUTION=off mata el ledger",
     })
 }
@@ -877,5 +1099,136 @@ mod tests {
         assert!(err.contains("EVOLUTION_STATE"));
         std::env::remove_var("BYEBUT_EVOLUTION_DIR");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ─── Hash-chain del trace log (Alloy G1) ──────────────────────────
+    // Los tests usan append_trace_at/verify paths con archivos temp
+    // únicos — no tocan el jsonl real ni dependen de env vars.
+
+    fn trace_file() -> (PathBuf, PathBuf) {
+        let dir = tmp_dir();
+        let path = dir.join("evolution_traces.jsonl");
+        (dir, path)
+    }
+
+    #[test]
+    fn append_writes_chain_fields_and_verify_ok() {
+        let (dir, path) = trace_file();
+        append_trace_at(&path, &json!({"event": "proposed", "proposal_id": "t1"}));
+        append_trace_at(&path, &json!({"event": "debated", "proposal_id": "t1", "verdict": "approve"}));
+
+        let body = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = body.lines().collect();
+        assert_eq!(lines.len(), 2);
+        let l0: Value = serde_json::from_str(lines[0]).unwrap();
+        let l1: Value = serde_json::from_str(lines[1]).unwrap();
+        assert_eq!(l0[CHAIN_SEQ], json!(0));
+        assert_eq!(l1[CHAIN_SEQ], json!(1));
+        assert_eq!(l0[CHAIN_PREV].as_str().unwrap().len(), 64);
+        assert_eq!(l1[CHAIN_PREV], l0[CHAIN_HASH]);
+        assert_ne!(l0[CHAIN_HASH], l1[CHAIN_HASH]);
+        // El payload hasheado no incluye los campos chain.
+        assert!(l0.get("event").is_some());
+
+        assert!(verify_traces_at(&path).is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tampered_payload_breaks_verify() {
+        let (dir, path) = trace_file();
+        append_trace_at(&path, &json!({"event": "proposed", "proposal_id": "t1", "title": "original"}));
+        append_trace_at(&path, &json!({"event": "debated", "proposal_id": "t1"}));
+
+        // Mutar el payload de la línea 0 manteniendo sus campos chain.
+        let body = std::fs::read_to_string(&path).unwrap();
+        let mut lines: Vec<String> = body.lines().map(|l| l.to_string()).collect();
+        let mut v: Value = serde_json::from_str(&lines[0]).unwrap();
+        v["title"] = json!("TAMPERED");
+        lines[0] = serde_json::to_string(&v).unwrap();
+        std::fs::write(&path, lines.join("\n") + "\n").unwrap();
+
+        let err = verify_traces_at(&path).unwrap_err();
+        assert!(err.contains("hash-chain roto"), "unexpected: {err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reordered_chained_lines_break_verify() {
+        let (dir, path) = trace_file();
+        append_trace_at(&path, &json!({"event": "a"}));
+        append_trace_at(&path, &json!({"event": "b"}));
+        append_trace_at(&path, &json!({"event": "c"}));
+
+        let body = std::fs::read_to_string(&path).unwrap();
+        let mut lines: Vec<String> = body.lines().map(|l| l.to_string()).collect();
+        lines.swap(0, 1);
+        std::fs::write(&path, lines.join("\n") + "\n").unwrap();
+
+        assert!(verify_traces_at(&path).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_lines_are_skipped_by_chain_and_verify() {
+        let (dir, path) = trace_file();
+        // Archivo mixto: líneas legacy sin campos chain + nuevas encadenadas.
+        std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            "{\"event\":\"proposed\",\"proposal_id\":\"old-1\"}\n{\"event\":\"debated\",\"proposal_id\":\"old-1\"}\n",
+        )
+        .unwrap();
+        append_trace_at(&path, &json!({"event": "proposed", "proposal_id": "new-1"}));
+        append_trace_at(&path, &json!({"event": "approve", "proposal_id": "new-1"}));
+
+        // La primera línea chainada arranca en seq 0 con prev = genésis.
+        let body = std::fs::read_to_string(&path).unwrap();
+        let chained: Vec<&str> = body
+            .lines()
+            .filter(|l| l.contains(CHAIN_HASH))
+            .collect();
+        assert_eq!(chained.len(), 2);
+        let first: Value = serde_json::from_str(chained[0]).unwrap();
+        assert_eq!(first[CHAIN_SEQ], json!(0));
+        assert_eq!(
+            first[CHAIN_PREV].as_str().unwrap(),
+            hex_lower(&rust_shared_modules::common::genesis_hash())
+        );
+        assert!(verify_traces_at(&path).is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rebuild_from_disk_continues_seq_after_restart() {
+        let (dir, path) = trace_file();
+        append_trace_at(&path, &json!({"event": "a"}));
+        append_trace_at(&path, &json!({"event": "b"}));
+
+        // Simular restart: tirar la cadena en memoria y forzar rebuild
+        // desde el archivo en el próximo append.
+        if let Some(map) = TRACE_CHAINS.get() {
+            map.lock().unwrap().remove(&path);
+        }
+        append_trace_at(&path, &json!({"event": "c"}));
+
+        let body = std::fs::read_to_string(&path).unwrap();
+        let last: Value = serde_json::from_str(body.lines().last().unwrap()).unwrap();
+        assert_eq!(last[CHAIN_SEQ], json!(2)); // seq continúa, no reinicia
+        assert!(verify_traces_at(&path).is_ok());
+
+        // Y la cadena reconstruida desde cero tiene las 3 entradas.
+        let rebuilt = load_trace_chain(&path);
+        assert_eq!(rebuilt.len(), 3);
+        assert!(rebuilt.verify().is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn verify_traces_public_uses_default_path() {
+        // verify_traces() sobre el path real del repo: el archivo puede no
+        // existir o tener líneas legacy — en ambos casos debe dar Ok o un
+        // error de formato explícito, nunca panic.
+        let _ = verify_traces();
     }
 }

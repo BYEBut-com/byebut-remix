@@ -46,6 +46,7 @@ pub mod patch_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
+pub mod supervisor;
 pub mod predictions;
 pub mod repo_inspector_agent;
 pub mod search_agents;
@@ -1609,27 +1610,70 @@ impl SubagentOrchestrator {
         // wall-clock (default por write_scope, overrides en
         // agent_contracts::ENERGY_BUDGETS, global en
         // BYEBUT_AGENT_WALL_BUDGET_MS). Sin contrato → sin timeout.
-        let agent_start = std::time::Instant::now();
-        let result = if let Some(agent) = self.agents.get(&agent_name) {
-            match crate::agent_contracts::wall_budget_ms(&agent_name) {
-                Some(budget_ms) => {
-                    match tokio::time::timeout(
-                        std::time::Duration::from_millis(budget_ms),
-                        agent.execute(task),
-                    )
-                    .await
-                    {
-                        Ok(r) => r,
-                        Err(_) => SubagentResult::failure(
-                            task.task_id.clone(),
-                            agent_name.clone(),
-                            format!("wall_budget exceeded: {}ms", budget_ms),
-                            start.elapsed().as_millis() as u64,
-                        ),
-                    }
+        //
+        // Stage-2 strip: los agentes con schema estricto
+        // (`deny_unknown_fields`) rechazan keys de metadata del
+        // orquestador que viajan en `parameters` (repo_scope, nervio,
+        // chains, duo). Los hooks de arriba ya consumieron `task`
+        // completa — el agente recibe una vista limpia. Mismo patrón
+        // que el strip de `approval_id` (stage-1, pre-gate).
+        let agent_task_storage;
+        let agent_task = {
+            const META_KEYS: &[&str] = &[
+                "approval_id",
+                "nervio_cell",
+                "context_from_previous",
+                "chain",
+                "duo",
+                // repo_scope::REPO_KEYS + ROOT_KEYS — metadata de
+                // namespacing multi-repo, no params de agente.
+                "repo",
+                "workspace",
+                "project",
+                "repo_name",
+                "workspace_root",
+                "root",
+                "repo_root",
+            ];
+            if task
+                .parameters
+                .keys()
+                .any(|k| META_KEYS.contains(&k.as_str()))
+            {
+                let mut t = (*task).clone();
+                for k in META_KEYS {
+                    t.parameters.remove(*k);
                 }
-                None => agent.execute(task).await,
+                agent_task_storage = t;
+                &agent_task_storage
+            } else {
+                task
             }
+        };
+        let agent_start = std::time::Instant::now();
+        // Supervisor (alloys F3.2/A2.3): el agente corre en una task
+        // spawneada — un panic se aísla como JoinError y se reintenta
+        // con RestartBudget + backoff exponencial con jitter, en vez de
+        // tumbar el futuro del orchestrator. wall_budget se aplica por
+        // intento (abort = cancelación real, mismo efecto que el drop
+        // del future que había antes).
+        let result = if let Some(agent) = self.agents.get(&agent_name) {
+            let agent_template = agent.clone_box();
+            let task_owned = agent_task.clone();
+            let wall_budget_ms = crate::agent_contracts::wall_budget_ms(&agent_name);
+            let guard_agent = agent_name.clone();
+            let guard_task = task.task_id.clone();
+            supervisor::execute_guarded(
+                &guard_agent,
+                &guard_task,
+                wall_budget_ms,
+                move || -> supervisor::AgentFuture {
+                    let agent = agent_template.clone_box();
+                    let task = task_owned.clone();
+                    Box::pin(async move { agent.execute(&task).await })
+                },
+            )
+            .await
         } else {
             SubagentResult::failure(
                 task.task_id.clone(),

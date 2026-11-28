@@ -120,7 +120,7 @@ impl OllamaClient {
         println!("   Modelo: {}", self.config.model);
 
         let response = self
-            .generate_response(prompt, DEFAULT_GENERATION_TOKENS)
+            .post_generate_flighted(None, prompt, DEFAULT_GENERATION_TOKENS)
             .await?;
         println!("✅ Generación completada");
         Ok(response.response)
@@ -138,7 +138,7 @@ impl OllamaClient {
             ));
         }
 
-        let response = self.generate_response(prompt, max_tokens).await?;
+        let response = self.post_generate_flighted(None, prompt, max_tokens).await?;
         if !response.done
             || response.done_reason.as_deref() == Some("length")
             || response.done_reason.as_deref() == Some("max_tokens")
@@ -148,8 +148,36 @@ impl OllamaClient {
         Ok(response.response)
     }
 
-    async fn generate_response(
+    /// POST /api/generate single-flight: N callers concurrentes con el
+    /// mismo (model, system, prompt, max_tokens) comparten UNA ejecución
+    /// HTTP (alloy E3.4 — dedup contra thundering herd sobre Ollama).
+    /// La key es un hash u64: colisión teórica serviría la respuesta de
+    /// otro prompt dentro de la ventana inflight (~2^-64, despreciable).
+    async fn post_generate_flighted(
         &self,
+        system: Option<&str>,
+        prompt: &str,
+        max_tokens: usize,
+    ) -> Result<GenerateResponse, String> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.config.model.hash(&mut h);
+        system.hash(&mut h);
+        prompt.hash(&mut h);
+        max_tokens.hash(&mut h);
+        let key = h.finish();
+
+        static FLIGHT: std::sync::OnceLock<
+            crate::common::SingleFlight<u64, Result<GenerateResponse, String>>,
+        > = std::sync::OnceLock::new();
+        let sf = FLIGHT.get_or_init(crate::common::SingleFlight::new);
+        sf.call(key, || self.post_generate(system, prompt, max_tokens))
+            .await
+    }
+
+    async fn post_generate(
+        &self,
+        system: Option<&str>,
         prompt: &str,
         max_tokens: usize,
     ) -> Result<GenerateResponse, String> {
@@ -161,7 +189,7 @@ impl OllamaClient {
         let request = GenerateRequest {
             model: self.config.model.clone(),
             prompt: prompt.to_string(),
-            system: None,
+            system: system.map(str::to_string),
             stream: false,
             options: GenerationOptions {
                 temperature: Some(0.7),
@@ -363,36 +391,9 @@ impl OllamaClient {
                 "max_tokens debe estar entre 1 y {MAX_GENERATION_TOKENS}"
             ));
         }
-        let url = format!("{}/api/generate", self.config.base_url);
-        // Wake-on-demand: si el LLM endpoint es un servicio gobernable
-        // (:8092 llm-sidecar), ensure lo despierta antes de generar.
-        crate::power::ensure_url(&self.config.base_url).await;
-        let request = GenerateRequest {
-            model: self.config.model.clone(),
-            prompt: prompt.to_string(),
-            system: Some(system.to_string()),
-            stream: false,
-            options: GenerationOptions {
-                temperature: Some(0.7),
-                top_p: Some(0.9),
-                top_k: Some(40),
-                num_predict: Some(max_tokens),
-            },
-        };
-        let response = self
-            .http_client
-            .post(&url)
-            .json(&request)
-            .send()
-            .await
-            .map_err(|e| format!("Error enviando request: {}", e))?;
-        if !response.status().is_success() {
-            return Err(format!("Error de Ollama: {}", response.status()));
-        }
-        let generate_response: GenerateResponse = response
-            .json()
-            .await
-            .map_err(|e| format!("Error parseando respuesta: {}", e))?;
+        let generate_response = self
+            .post_generate_flighted(Some(system), prompt, max_tokens)
+            .await?;
         Ok(generate_response.response)
     }
 
@@ -610,7 +611,7 @@ struct GenerationOptions {
 }
 
 /// Response de generación (sin streaming)
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 struct GenerateResponse {
     response: String,
     done: bool,

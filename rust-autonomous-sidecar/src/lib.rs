@@ -42,6 +42,9 @@ pub mod event_hub;
 pub mod event_reactor;
 pub mod framework_expertise;
 pub mod frontend_patterns;
+pub mod retry; // Retry primitives — full_jitter + RetryBudget + RetryPolicy (alloys D4.x)
+pub mod single_flight; // SingleFlight — dedup de computaciones concurrentes (alloy E3.4)
+pub mod jitter; // JitteredInterval — anti thundering-herd en schedulers (alloy D1.4)
 pub mod knowledge_base;
 pub mod language_templates;
 pub mod learning;

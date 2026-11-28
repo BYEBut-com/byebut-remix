@@ -1479,6 +1479,50 @@ fn spawn_power_wake_probe_trigger() {
 /// negativos mientras los sidecars bootean. Cada corrida publica
 /// `smoke.completed` al event bus — el loop de observabilidad detecta
 /// wiring roto sin que nadie dispare el endpoint a mano.
+/// JitteredInterval (alloy D1.4): jitter = period * BYEBUT_SCHEDULER_JITTER_PCT
+/// (default 10%, cap 50%). `name` siembra el LCG — cada scheduler tiene
+/// secuencia distinta y determinista. `immediate_first` preserva la
+/// semántica de `tokio::time::interval` para schedulers que esperan
+/// baseline inmediato post-boot.
+fn jittered_interval(
+    name: &str,
+    secs: u64,
+    immediate_first: bool,
+) -> rust_autonomous_sidecar::jitter::JitteredInterval {
+    use rust_autonomous_sidecar::jitter::{JitteredInterval, MisfirePolicy};
+    let pct = env::var("BYEBUT_SCHEDULER_JITTER_PCT")
+        .ok()
+        .and_then(|v| v.trim().parse::<u32>().ok())
+        .unwrap_or(10)
+        .min(50);
+    let period = std::time::Duration::from_secs(secs);
+    let jitter = period.mul_f64(pct as f64 / 100.0);
+    let seed = JitteredInterval::seed_for(name);
+    let base = if immediate_first {
+        JitteredInterval::immediate_first(period, jitter, seed)
+    } else {
+        JitteredInterval::new(period, jitter, seed)
+    };
+    // BYEBUT_SCHEDULER_MISFIRE=skip|catchup|burst:N — qué hacer con ticks
+    // perdidos si el proceso estuvo suspendido (default skip).
+    match env::var("BYEBUT_SCHEDULER_MISFIRE")
+        .ok()
+        .as_deref()
+        .map(str::trim)
+    {
+        Some("catchup") => base.with_policy(MisfirePolicy::CatchUp),
+        Some(s) if s.starts_with("burst") => {
+            let n = s[5..]
+                .trim_start_matches([':', '='])
+                .parse::<u32>()
+                .unwrap_or(3)
+                .max(1);
+            base.with_policy(MisfirePolicy::Burst(n))
+        }
+        _ => base,
+    }
+}
+
 fn spawn_smoke_scheduler() {
     let secs = env::var("BYEBUT_SMOKE_INTERVAL_SECS")
         .ok()
@@ -1490,13 +1534,12 @@ fn spawn_smoke_scheduler() {
     }
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-        let mut interval =
-            tokio::time::interval(std::time::Duration::from_secs(secs));
-        interval.tick().await; // consume el tick inmediato
+        let mut ticker = jittered_interval("smoke", secs, false);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let report = run_smoke_report().await;
             publish_smoke_report(&report);
+            }
         }
     });
     tracing::info!("smoke scheduler: cada {}s", secs);
@@ -1529,11 +1572,9 @@ fn spawn_rag_eval_scheduler() {
     tokio::spawn(async move {
         // Dejar bootear + precargar dataset antes del primer eval.
         tokio::time::sleep(std::time::Duration::from_secs(300)).await;
-        let mut interval =
-            tokio::time::interval(std::time::Duration::from_secs(secs));
-        interval.tick().await; // consume el tick inmediato
+        let mut ticker = jittered_interval("rag_eval", secs, false);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             match tokio::task::spawn_blocking(run_rag_eval).await {
                 Ok(Ok(v)) => {
                     let hr = v["hit_rate_at_5"].as_f64().unwrap_or(0.0);
@@ -1545,6 +1586,7 @@ fn spawn_rag_eval_scheduler() {
                 }
                 Ok(Err(e)) => tracing::warn!("rag eval failed: {}", e),
                 Err(e) => tracing::warn!("rag eval join error: {}", e),
+            }
             }
         }
     });
@@ -1586,10 +1628,9 @@ fn spawn_mission_scheduler() {
         tokio::spawn(async move {
             // Dejar bootear el sistema antes del primer disparo.
             tokio::time::sleep(std::time::Duration::from_secs(120)).await;
-            let mut interval =
-                tokio::time::interval(std::time::Duration::from_secs(secs));
+            let mut ticker = jittered_interval(&name, secs, true);
             loop {
-                interval.tick().await;
+                for _ in 0..ticker.tick().await {
                 let orchestrator = build_orchestrator().await;
                 let req = rust_autonomous_sidecar::subagents::MissionRunRequest {
                     task_id: None,
@@ -1613,6 +1654,7 @@ fn spawn_mission_scheduler() {
                         .and_then(|v| v.as_u64())
                         .unwrap_or(0)
                 );
+                }
             }
         });
     }
@@ -2010,16 +2052,176 @@ fn spawn_maintenance_scheduler() {
     }
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(120)).await;
-        let mut interval =
-            tokio::time::interval(std::time::Duration::from_secs(secs));
-        interval.tick().await;
+        let mut ticker = jittered_interval("maintenance", secs, false);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let report = run_maintenance_report().await;
             publish_maintenance_report(&report);
+            }
         }
     });
     tracing::info!("maintenance scheduler: cada {}s", secs);
+}
+
+// ─── Swarm self-audit → evolution ledger ──────────────────────────────
+//
+// El enjambre se escanea a sí mismo: cada BYEBUT_SELF_AUDIT_SECS
+// (default 6h, 0=off) lee el capacity_snapshot del event bus, detecta
+// agentes fuera de umbral y crea proposals `proposed` en el evolution
+// ledger — el gate humano sigue intacto (nada se aplica solo).
+//
+// Umbrales deterministas:
+// - executions >= 5 y capacity_pct < 80 → agente degradado.
+// - prediction.mae > 0.30 con >=10 samples → calibración pobre.
+// Dedup: marker `self_audit:{agent}` en evidence — una propuesta por
+// agente por estado; si ya existe (cualquier estado, incl. rejected)
+// no se re-crea. BYEBUT_SELF_AUDIT_MAX capa propuestas por pasada (5).
+
+fn spawn_swarm_self_audit() {
+    let secs = env::var("BYEBUT_SELF_AUDIT_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .unwrap_or(21_600);
+    if secs == 0 {
+        tracing::info!("swarm self-audit: desactivado (BYEBUT_SELF_AUDIT_SECS=0)");
+        return;
+    }
+    tokio::spawn(async move {
+        // Primera pasada temprana post-boot para baseline, después cada secs.
+        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+        let mut ticker = jittered_interval("swarm_self_audit", secs, false);
+        loop {
+            for _ in 0..ticker.tick().await {
+            let created = run_swarm_self_audit().await;
+            if created > 0 {
+                tracing::info!("[SelfAudit] {} proposals creadas en evolution ledger", created);
+            }
+            }
+        }
+    });
+    tracing::info!("swarm self-audit: cada {}s", secs);
+}
+
+async fn run_swarm_self_audit() -> usize {
+    use rust_autonomous_sidecar::subagents::evolution::{
+        create_proposal, list_proposals, CreateProposalRequest,
+    };
+    const MIN_EXEC: u64 = 5;
+    const MIN_CAPACITY_PCT: f64 = 80.0;
+    const MAX_MAE: f64 = 0.30;
+    const MIN_PRED_SAMPLES: u64 = 10;
+    const MAX_NEW: usize = 5;
+
+    if rust_autonomous_sidecar::subagents::evolution::evolution_disabled() {
+        return 0;
+    }
+
+    let snapshot = rust_autonomous_sidecar::event_hub::capacity_snapshot();
+    let agents = match snapshot["agents"].as_array() {
+        Some(a) => a.clone(),
+        None => return 0,
+    };
+
+    // Markers ya propuestos (cualquier estado) — dedup honesto.
+    let existing = list_proposals(None).unwrap_or_default();
+    let has_marker = |marker: &str| {
+        existing.iter().any(|p| {
+            p.evidence.iter().any(|e| e.contains(marker))
+        })
+    };
+
+    let mut created = 0usize;
+    for row in &agents {
+        if created >= MAX_NEW {
+            break;
+        }
+        let agent = match row["agent"].as_str() {
+            Some(a) => a.to_string(),
+            None => continue,
+        };
+        let execs = row["executions"].as_u64().unwrap_or(0);
+        if execs < MIN_EXEC {
+            continue;
+        }
+        let capacity = row["capacity_pct"].as_f64();
+        let pred = &row["prediction"];
+        let mae = pred["mae"].as_f64();
+        let pred_samples = pred["samples"].as_u64().unwrap_or(0);
+
+        let degraded = capacity.map(|c| c < MIN_CAPACITY_PCT).unwrap_or(false);
+        let miscalibrated = mae.map(|m| m > MAX_MAE).unwrap_or(false) && pred_samples >= MIN_PRED_SAMPLES;
+        if !degraded && !miscalibrated {
+            continue;
+        }
+
+        let marker = format!("self_audit:{}", agent);
+        if has_marker(&marker) {
+            continue;
+        }
+
+        let mut reasons = Vec::new();
+        if degraded {
+            reasons.push(format!(
+                "capacity {:.1}% ({} execs, {} fallos)",
+                capacity.unwrap_or(0.0),
+                execs,
+                row["failures"].as_u64().unwrap_or(0)
+            ));
+        }
+        if miscalibrated {
+            reasons.push(format!(
+                "prediction MAE {:.3} con {} samples",
+                mae.unwrap_or(0.0),
+                pred_samples
+            ));
+        }
+        let p95 = row["p95_ms"].as_u64();
+        let evidence = vec![
+            marker,
+            format!("capacity_snapshot@{}", chrono::Utc::now().to_rfc3339()),
+        ];
+        let rationale = format!(
+            "Self-audit del swarm: {} está fuera de umbral — {}. Revisar trazas en .nervio/events.jsonl y agent_perf, proponer fix concreto (no auto-aplicar).",
+            agent,
+            reasons.join("; ")
+        );
+        let req = CreateProposalRequest {
+            kind: "code_improvement".to_string(),
+            title: format!("Swarm self-audit: {} degradado", agent),
+            rationale,
+            evidence,
+            target: serde_json::json!({
+                "agent": agent,
+                "executions": execs,
+                "capacity_pct": capacity,
+                "success_rate": row["success_rate"],
+                "p50_ms": row["p50_ms"],
+                "p95_ms": p95,
+                "p99_ms": row["p99_ms"],
+                "prediction_mae": mae,
+                "prediction_samples": pred_samples,
+            }),
+            proposed_by: Some("swarm_self_audit".to_string()),
+            duo_pair: None,
+            duo_proposer: None,
+            duo_verifiers: vec![],
+        };
+        match create_proposal(req) {
+            Ok(p) => {
+                created += 1;
+                tracing::info!(
+                    "[SelfAudit] proposal {} para {} ({})",
+                    p.id,
+                    agent,
+                    reasons.join("; ")
+                );
+            }
+            Err(e) => {
+                tracing::warn!("[SelfAudit] create_proposal {} falló: {}", agent, e);
+            }
+        }
+    }
+    created
 }
 
 /// GET /capacity/export — snapshot JSON completo del EventStats
@@ -2067,7 +2269,9 @@ async fn rag_feedback(body: web::Json<serde_json::Value>) -> HttpResponse {
         "domain": body.get("domain").cloned().unwrap_or(serde_json::Value::Null),
         "note": body.get("note").cloned().unwrap_or(serde_json::Value::Null),
     });
-    let path = std::path::Path::new(".agents/data/rag_feedback.jsonl");
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents/data/rag_feedback.jsonl");
     let result = (|| -> std::io::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -2102,7 +2306,9 @@ async fn rag_feedback(body: web::Json<serde_json::Value>) -> HttpResponse {
 /// Núcleo del eval del golden set — sync, lo usan el endpoint HTTP y
 /// el scheduler periódico (`BYEBUT_RAG_EVAL_INTERVAL_SECS`).
 fn run_rag_eval() -> Result<serde_json::Value, String> {
-        let golden_path = std::path::Path::new(".agents/eval/rag_golden.jsonl");
+        let golden_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(".agents/eval/rag_golden.jsonl");
         let raw = std::fs::read_to_string(golden_path)
             .map_err(|e| format!("golden set: {e}"))?;
         let dataset =
@@ -2177,7 +2383,9 @@ fn run_rag_eval() -> Result<serde_json::Value, String> {
             "abstain_rate": abstain_rate,
             "misses": misses,
         });
-        let hist = std::path::Path::new(".agents/data/rag_eval_history.jsonl");
+        let hist = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(".agents/data/rag_eval_history.jsonl");
         if let Some(dir) = hist.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -2434,9 +2642,9 @@ fn spawn_dataset_refresher() {
     tokio::spawn(async move {
         let mut last_fp =
             rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut ticker = jittered_interval("dataset_refresh", secs, true);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let fp = rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
             if fp != last_fp {
                 match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset()
@@ -2447,6 +2655,7 @@ fn spawn_dataset_refresher() {
                     }
                     Err(e) => tracing::warn!("Dataset auto-reload failed: {}", e),
                 }
+            }
             }
         }
     });
@@ -2483,10 +2692,10 @@ fn spawn_battery_verifier() {
     let crate_count = CRATES.len();
     tokio::spawn(async move {
         // Crates en rotación — uno por ciclo. Ordenados liviano → pesado.
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut ticker = jittered_interval("battery_verifier", secs, true);
         let mut cycle: usize = 0;
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let orchestrator = build_orchestrator().await;
             let mut jobs: Vec<Task> = Vec::new();
 
@@ -2569,6 +2778,7 @@ fn spawn_battery_verifier() {
                 tokio::time::sleep(std::time::Duration::from_secs(10)).await;
             }
             cycle += 1;
+            }
         }
     });
     tracing::info!(
@@ -2602,9 +2812,9 @@ fn spawn_envmesh_drift() {
     let mode = env::var("ENVMESH_DRIFT_MODE").unwrap_or_else(|_| "full".to_string());
     let drift_mode = mode.clone();
     tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut ticker = jittered_interval("envmesh_drift", secs, true);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let orchestrator = build_orchestrator().await;
             let task = Task {
                 task_id: Uuid::new_v4().to_string(),
@@ -2659,6 +2869,7 @@ fn spawn_envmesh_drift() {
                     res.error.as_deref().unwrap_or("unknown")
                 );
             }
+            }
         }
     });
     tracing::info!("[EnvMeshDrift] activo: cada {}s, mode={}", secs, mode);
@@ -2688,9 +2899,9 @@ fn spawn_doc_freshness_drift() {
     let mode = env::var("DOC_FRESHNESS_MODE").unwrap_or_else(|_| "full".to_string());
     let drift_mode = mode.clone();
     tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut ticker = jittered_interval("doc_freshness", secs, true);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let orchestrator = build_orchestrator().await;
             let task = Task {
                 task_id: Uuid::new_v4().to_string(),
@@ -2747,6 +2958,7 @@ fn spawn_doc_freshness_drift() {
                     res.error.as_deref().unwrap_or("unknown")
                 );
             }
+            }
         }
     });
     tracing::info!("[DocFreshnessDrift] activo: cada {}s, mode={}", secs, mode);
@@ -2773,9 +2985,9 @@ fn spawn_guardian_briefing() {
         .unwrap_or(21_600)
         .max(600);
     tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut ticker = jittered_interval("guardian_briefing", secs, true);
         loop {
-            interval.tick().await;
+            for _ in 0..ticker.tick().await {
             let orchestrator = build_orchestrator().await;
             let task = Task {
                 task_id: Uuid::new_v4().to_string(),
@@ -2810,6 +3022,7 @@ fn spawn_guardian_briefing() {
                     "[GuardianBriefing] falló: {}",
                     res.error.as_deref().unwrap_or("unknown")
                 );
+            }
             }
         }
     });
@@ -3734,6 +3947,8 @@ async fn main() -> std::io::Result<()> {
     spawn_rag_eval_scheduler();
     // BYEBUT_MAINTENANCE_INTERVAL_SECS (default 0=off) → maintenance.completed.
     spawn_maintenance_scheduler();
+    // BYEBUT_SELF_AUDIT_SECS (default 6h) → proposals en evolution ledger.
+    spawn_swarm_self_audit();
     // BYEBUT_MISSION_SCHEDULE="nombre:secs,..." → misiones periódicas (capa G).
     spawn_mission_scheduler();
     // UptimeSentry: Proof-of-Uptime — sweep firmado cada

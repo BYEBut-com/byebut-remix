@@ -11,7 +11,12 @@
 //!    Alertmanager no reinician nada.
 //! 3. **Circuit breaker persistido** (`.agents/data/repair_state.json`):
 //!    máx `RESTARTS_PER_HOUR` (3) por servicio y `RESTARTS_PER_DAY` (8)
-//!    global; superado → `circuit_open`, no se toca nada.
+//!    global; superado → `circuit_open`, no se toca nada. Cuenta
+//!    INTENTOS (se registra antes de mutar), no solo restarts sanos —
+//!    un servicio que nunca verifica no puede reiniciarse en loop.
+//!    Además `RESTART_BACKOFF` exige un gap exponencial creciente
+//!    entre intentos del mismo servicio → `backoff_active` con
+//!    `retry_after_secs` (alloys F3.2/A2.3: restart budget + backoff).
 //!
 //! Acciones (`task.parameters.action`):
 //! - `health_sweep` (read-only): /health de todos los servicios conocidos.
@@ -30,6 +35,7 @@ use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use crate::hidden_command::{hidden_command, hidden_tokio_command};
+use rust_shared_modules::common::restart_budget::RestartPolicy;
 use std::time::{Duration, Instant};
 
 /// Servicios reiniciables: nombre → (puerto, env del puerto, binario).
@@ -47,6 +53,12 @@ const SERVICES: &[(&str, u16, &str, &str)] = &[
 
 const RESTARTS_PER_HOUR: usize = 3;
 const RESTARTS_PER_DAY: usize = 8;
+/// Gap mínimo entre intentos de restart del mismo servicio (alloys
+/// F3.2/A2.3): `delay(prior-1)` = 120s tras el 1er intento, 240s tras
+/// el 2do, capeado en 30min. Determinista — sin jitter: el estado es
+/// persistido y dos procesos deben reportar el mismo `retry_after`.
+const RESTART_BACKOFF: RestartPolicy =
+    RestartPolicy::new(Duration::from_secs(120), Duration::from_secs(1800));
 const HEALTH_TIMEOUT_MS: u64 = 2_500;
 const POST_RESTART_VERIFY_SECS: u64 = 30;
 const STATE_FILE: &str = ".agents/data/repair_state.json";
@@ -142,13 +154,51 @@ fn record_restart(state: &mut RepairState, service_name: &str) {
     ));
 }
 
+/// Timestamps de los intentos de `name` dentro de la última hora
+/// (misma ventana que `RESTARTS_PER_HOUR`), ordenados ascendente.
+/// Cada entrada "svc|ts" del estado es UN intento — exitoso o fallido.
+fn service_attempt_times_last_hour(
+    state: &RepairState,
+    service_name: &str,
+) -> Vec<chrono::DateTime<chrono::Utc>> {
+    let hour_ago = chrono::Utc::now() - chrono::Duration::hours(1);
+    let mut times = Vec::new();
+    for entry in &state.restarts {
+        let mut parts = entry.splitn(2, '|');
+        if parts.next() != Some(service_name) {
+            continue;
+        }
+        if let Ok(t) = chrono::DateTime::parse_from_rfc3339(parts.next().unwrap_or("")) {
+            let t = t.with_timezone(&chrono::Utc);
+            if t > hour_ago {
+                times.push(t);
+            }
+        }
+    }
+    times.sort();
+    times
+}
+
 // ─── Lease/claim (anti-doble-reparación cross-proceso) ─────────────────
 //
 // Dos instancias del orchestrator (o un retry solapado) podrían ejecutar
 // la misma reparación a la vez. El lease es un archivo creado con
 // `create_new` (atómico en NTFS/POSIX): solo un proceso lo obtiene.
-// Contenido: `pid|timestamp`. TTL 10min — un restart tarda <60s; un
-// lease más viejo se considera huérfano (proceso muerto) y se rompe.
+// Contenido: `pid|timestamp|epoch`.
+//   - `epoch` es un fencing token monótono por recurso (archivo): si el
+//     lock previo tenía epoch, el nuevo es `epoch_previo + 1`; si no
+//     había lock legible o era legacy sin epoch, se usa timestamp-nanos
+//     (evita colisiones entre tenencias sucesivas).
+//   - Backward compat: lectores viejos que solo usan `pid|timestamp`
+//     siguen funcionando (el epoch va al final, separado por `|`).
+// TTL 10min — un restart tarda <60s; un lease más viejo se considera
+// huérfano y se rompe (el robo también incrementa el epoch).
+//
+// `release_lease` es compare-and-delete: solo borra si el contenido
+// sigue siendo el de este holder (mismo pid + epoch). `lease_still_ours`
+// re-verifica ownership antes de side-effects peligrosos (kill/spawn):
+// si otro proceso robó el lease, abortamos con `lease_lost` en vez de
+// actuar sobre un servicio que ya no nos pertenece.
 
 const LEASE_TTL_SECS: u64 = 600;
 
@@ -163,12 +213,61 @@ fn lease_path(key: &str) -> PathBuf {
         ))
 }
 
-/// Some(path) si se adquirió; None si otro proceso tiene el lease fresco.
-fn acquire_lease(key: &str) -> Option<PathBuf> {
+/// Token de fencing devuelto por `acquire_lease`. `epoch` identifica
+/// unívocamente esta tenencia del lease: si el archivo es robado y
+/// re-creado, el epoch nuevo es distinto y nuestras operaciones de
+/// release/check fallan limpio.
+#[derive(Debug, Clone)]
+struct Lease {
+    path: PathBuf,
+    pid: u32,
+    epoch: u64,
+}
+
+/// Epoch de fallback cuando no hay lock previo legible: nanos desde
+/// UNIX_EPOCH. Prácticamente monótono y sin colisiones entre procesos.
+fn lease_epoch_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
+        .unwrap_or(0)
+}
+
+/// Epoch parseado del campo 3, o None si el lock es legacy/sin epoch.
+fn parse_lease_epoch(content: &str) -> Option<u64> {
+    content
+        .trim()
+        .split('|')
+        .nth(2)
+        .and_then(|s| s.parse::<u64>().ok())
+}
+
+/// Epoch para la próxima tenencia: `prev + 1` si había epoch legible
+/// (monotonía estricta por recurso), si no timestamp-nanos.
+fn next_lease_epoch(prev: Option<u64>) -> u64 {
+    match prev {
+        Some(e) => e.saturating_add(1).max(1),
+        None => lease_epoch_now(),
+    }
+}
+
+/// Parsea `pid|timestamp|epoch`. Locks legacy `pid|timestamp` → epoch 0.
+/// Devuelve (pid, epoch); campos inválidos/ausentes → 0.
+fn parse_lease_token(content: &str) -> (u32, u64) {
+    let mut parts = content.trim().split('|');
+    let pid = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+    let _timestamp = parts.next(); // RFC3339 — se preserva por compat, no se usa
+    let epoch = parts.next().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+    (pid, epoch)
+}
+
+/// Some(lease) si se adquirió; None si otro proceso tiene el lease fresco.
+fn acquire_lease(key: &str) -> Option<Lease> {
     let path = lease_path(key);
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
+    let mut prev_epoch: Option<u64> = None;
     if path.exists() {
         let fresh = std::fs::metadata(&path)
             .and_then(|m| m.modified())
@@ -179,8 +278,15 @@ fn acquire_lease(key: &str) -> Option<PathBuf> {
         if fresh {
             return None;
         }
+        // Lease expirado/huérfano → leer epoch previo ANTES de borrarlo
+        // para que el nuevo sea estrictamente mayor (monotonía del token).
+        if let Ok(content) = std::fs::read_to_string(&path) {
+            prev_epoch = parse_lease_epoch(&content);
+        }
         let _ = std::fs::remove_file(&path); // lease huérfano → romper
     }
+    let epoch = next_lease_epoch(prev_epoch);
+    let pid = std::process::id();
     match std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -190,18 +296,38 @@ fn acquire_lease(key: &str) -> Option<PathBuf> {
             use std::io::Write;
             let _ = writeln!(
                 f,
-                "{}|{}",
-                std::process::id(),
-                chrono::Utc::now().to_rfc3339()
+                "{}|{}|{}",
+                pid,
+                chrono::Utc::now().to_rfc3339(),
+                epoch
             );
-            Some(path)
+            Some(Lease { path, pid, epoch })
         }
         Err(_) => None,
     }
 }
 
-fn release_lease(path: &std::path::Path) {
-    let _ = std::fs::remove_file(path);
+/// ¿El archivo de lease sigue siendo exactamente el de este holder?
+/// Fencing check: compara pid + epoch del contenido actual contra el
+/// token que recibimos al adquirir. Si otro proceso lo robó (archivo
+/// borrado y re-creado con epoch mayor), devuelve false.
+fn lease_still_ours(lease: &Lease) -> bool {
+    std::fs::read_to_string(&lease.path)
+        .ok()
+        .map(|content| {
+            let (pid, epoch) = parse_lease_token(&content);
+            pid == lease.pid && epoch == lease.epoch
+        })
+        .unwrap_or(false)
+}
+
+/// Compare-and-delete: solo borra el lock si el contenido sigue siendo
+/// el nuestro. Si otro proceso lo robó entretanto, NO lo tocamos —
+/// borrar el lock ajeno rompería su exclusión mutua.
+fn release_lease(lease: &Lease) {
+    if lease_still_ours(lease) {
+        let _ = std::fs::remove_file(&lease.path);
+    }
 }
 
 // ─── Health check ──────────────────────────────────────────────────────
@@ -537,8 +663,10 @@ async fn health_sweep() -> Value {
     })
 }
 
-/// Circuit breaker check compartido por restart_sidecar y rebuild_sidecar.
-/// Devuelve Some(json de rechazo) si el circuito está abierto.
+/// Circuit breaker + backoff check compartido por restart_sidecar y
+/// rebuild_sidecar. Devuelve Some(json de rechazo) si el circuito está
+/// abierto (`circuit_open`) o si el gap exponencial desde el último
+/// intento no venció (`backoff_active` con `retry_after_secs`).
 fn circuit_check(name: &str) -> Option<Value> {
     let mut state = load_state();
     prune_state(&mut state);
@@ -551,6 +679,28 @@ fn circuit_check(name: &str) -> Option<Value> {
             "restarts_last_24h": per_day,
             "limits": { "per_hour": RESTARTS_PER_HOUR, "per_day": RESTARTS_PER_DAY },
         }));
+    }
+    // Backoff exponencial entre intentos (alloys F3.2/A2.3): el conteo
+    // solo no impide una ráfaga — 3 restarts en 3 minutos pasaban el
+    // breaker. El gap crece con los intentos previos en la ventana.
+    let times = service_attempt_times_last_hour(&state, name);
+    if let Some(last) = times.last() {
+        let prior = times.len() as u32;
+        let gap_secs = RESTART_BACKOFF.required_gap(prior).as_secs();
+        let elapsed_secs = chrono::Utc::now()
+            .signed_duration_since(*last)
+            .num_seconds()
+            .max(0) as u64;
+        if elapsed_secs < gap_secs {
+            save_state(&state);
+            return Some(json!({
+                "result": "backoff_active",
+                "service": name,
+                "retry_after_secs": gap_secs - elapsed_secs,
+                "required_gap_secs": gap_secs,
+                "attempts_in_window": prior,
+            }));
+        }
     }
     None
 }
@@ -620,6 +770,39 @@ async fn restart_execute(
         });
     };
 
+    // Fencing check #1: entre acquire y el primer side-effect (pm2_stop
+    // o kill) otro proceso pudo robar el lease (TTL expirado + re-acquire).
+    // Si ya no es nuestro, abortar ANTES de tocar el servicio.
+    if !lease_still_ours(&lease) {
+        return json!({
+            "action": action,
+            "target": name,
+            "result": "lease_lost",
+            "note": "el lease fue robado antes del kill/spawn — no se tocó el servicio",
+        });
+    }
+
+    // Re-check del breaker+backoff post-lease: dos tareas podían pasar
+    // circuit_check a la vez y serializarse en el lease — sin este
+    // segundo check el conteo podía excederse por 1 (TOCTOU).
+    if let Some(reject) = circuit_check(name) {
+        release_lease(&lease);
+        let mut out = json!({ "action": action, "target": name });
+        out.as_object_mut().unwrap().extend(reject.as_object().unwrap().clone());
+        return out;
+    }
+
+    // Registrar el INTENTO antes de mutar (alloys F3.2/A2.3): un restart
+    // que falla el verify o el spawn también consume presupuesto —
+    // antes solo se grababa si /health verificaba, así que un servicio
+    // roto en loop se reiniciaba infinitamente sin tocar el breaker.
+    {
+        let mut state = load_state();
+        prune_state(&mut state);
+        record_restart(&mut state, name);
+        save_state(&state);
+    }
+
     // Ownership del lifecycle: los servicios gobernados por PM2 (todos
     // los de SERVICES tienen pm2_app) se reinician vía `pm2 restart` —
     // PM2 es el único dueño del proceso. Kill+spawn binario suelto
@@ -676,6 +859,21 @@ async fn restart_execute(
     }
     let build_failed = build.get("status").and_then(|s| s.as_str()) == Some("failed");
 
+    // Fencing check #2: el build pudo tardar minutos — si el lease expiró
+    // y otro proceso lo robó, NO relanzar: el nuevo owner maneja el
+    // servicio. Reportamos lease_lost honestamente (el kill ya ocurrió;
+    // el servicio queda abajo hasta que el owner lo repare).
+    if !lease_still_ours(&lease) {
+        return json!({
+            "action": action,
+            "target": name,
+            "result": "lease_lost",
+            "killed_pid": killed_pid,
+            "build": build,
+            "note": "lease robado durante el build/kill — no se relanzó el servicio",
+        });
+    }
+
     // Relanzar: PM2 (restart si no hubo build, start si el build dejó
     // el servicio detenido) o spawn binario para unmanaged.
     let new_pid = if pm2_managed {
@@ -724,12 +922,8 @@ async fn restart_execute(
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
 
-    if healthy {
-        let mut state = load_state();
-        prune_state(&mut state);
-        record_restart(&mut state, name);
-        save_state(&state);
-    }
+    // El intento ya quedó registrado antes de mutar (post-lease) — acá
+    // solo se reporta si verificó, no se vuelve a contar.
     release_lease(&lease);
 
     let result_str = if !healthy {
@@ -1119,14 +1313,150 @@ mod tests {
         assert!(first.is_some(), "primer acquire debe ganar");
         let second = acquire_lease(&key);
         assert!(second.is_none(), "segundo acquire con lease fresco debe fallar");
-        if let Some(p) = first {
-            release_lease(&p);
+        if let Some(l) = first {
+            release_lease(&l);
         }
         let third = acquire_lease(&key);
         assert!(third.is_some(), "tras release se puede re-adquirir");
-        if let Some(p) = third {
-            release_lease(&p);
+        if let Some(l) = third {
+            release_lease(&l);
         }
+    }
+
+    #[test]
+    fn lease_epochs_are_monotonic_across_acquires() {
+        let key = format!("test|{}", uuid::Uuid::new_v4());
+        let first = acquire_lease(&key).expect("primer acquire");
+        assert!(lease_still_ours(&first));
+        release_lease(&first);
+        let second = acquire_lease(&key).expect("segundo acquire tras release");
+        assert!(
+            second.epoch > first.epoch,
+            "epoch debe crecer: {} -> {}",
+            first.epoch,
+            second.epoch
+        );
+        // Mismo pid (mismo proceso de test) — el epoch es lo que distingue.
+        assert_eq!(first.pid, second.pid);
+        release_lease(&second);
+    }
+
+    #[test]
+    fn next_lease_epoch_is_strictly_increasing() {
+        // Con epoch previo → +1 exacto.
+        assert_eq!(next_lease_epoch(Some(41)), 42);
+        assert_eq!(next_lease_epoch(Some(0)), 1);
+        assert_eq!(next_lease_epoch(Some(u64::MAX)), u64::MAX); // saturating
+        // Sin previo → nanos (>0, prácticamente único).
+        let a = next_lease_epoch(None);
+        assert!(a > 0);
+        assert!(next_lease_epoch(Some(a)) > a);
+    }
+
+    #[test]
+    fn lease_epoch_differs_when_lock_file_vanishes() {
+        let key = format!("test|{}", uuid::Uuid::new_v4());
+        let first = acquire_lease(&key).expect("primer acquire");
+        // Simular que el archivo desapareció (borrado externo / robos
+        // forzados en tests): el re-acquire NO puede reutilizar el epoch.
+        std::fs::remove_file(&first.path).unwrap();
+        let second = acquire_lease(&key).expect("re-acquire");
+        assert_ne!(
+            first.epoch, second.epoch,
+            "sin lock previo legible el epoch cae a nanos — no debe colisionar"
+        );
+        release_lease(&first); // no debe borrar el de second
+        release_lease(&second);
+    }
+
+    #[test]
+    fn lease_epoch_increments_when_stale_lock_is_broken() {
+        let key = format!("test|{}", uuid::Uuid::new_v4());
+        let first = acquire_lease(&key).expect("primer acquire");
+        // Simular robo/expiración: borrar el archivo a mano y re-adquirir.
+        // (El TTL real es 600s; acá forzamos el path de "stale".)
+        std::fs::remove_file(&first.path).unwrap();
+        let second = acquire_lease(&key).expect("re-acquire tras break");
+        // El archivo fue borrado → sin epoch previo → epoch = nanos,
+        // distinto del primero. Lo importante: el contenido del archivo
+        // es el de `second`.
+        assert!(lease_still_ours(&second));
+        // El primer holder ya NO es owner: su release no debe borrar el lock.
+        release_lease(&first);
+        assert!(
+            lease_still_ours(&second),
+            "release de holder viejo no debe borrar el lock nuevo"
+        );
+        release_lease(&second);
+        assert!(!second.path.exists(), "release propio sí borra");
+    }
+
+    #[test]
+    fn lease_release_is_compare_and_delete() {
+        let key = format!("test|{}", uuid::Uuid::new_v4());
+        let lease_a = acquire_lease(&key).expect("acquire A");
+        // B "roba" el lease: borra el archivo y adquiere de nuevo.
+        std::fs::remove_file(&lease_a.path).unwrap();
+        let lease_b = acquire_lease(&key).expect("acquire B tras robo");
+        assert!(!lease_still_ours(&lease_a), "A debe detectar que perdió el lease");
+        assert!(lease_still_ours(&lease_b));
+        // A intenta release → no debe borrar el lock de B.
+        release_lease(&lease_a);
+        assert!(lease_b.path.exists(), "release viejo no borra lock nuevo");
+        assert!(lease_still_ours(&lease_b));
+        // B release → borra.
+        release_lease(&lease_b);
+        assert!(!lease_b.path.exists());
+    }
+
+    #[test]
+    fn lease_parse_legacy_and_new_format() {
+        // Legacy `pid|timestamp` → epoch 0.
+        let (pid, epoch) = parse_lease_token("1234|2026-01-01T00:00:00Z");
+        assert_eq!(pid, 1234);
+        assert_eq!(epoch, 0);
+        // Nuevo `pid|timestamp|epoch`.
+        let (pid, epoch) = parse_lease_token("1234|2026-01-01T00:00:00Z|7");
+        assert_eq!(pid, 1234);
+        assert_eq!(epoch, 7);
+        // Basura → ceros, no panic.
+        let (pid, epoch) = parse_lease_token("garbage");
+        assert_eq!(pid, 0);
+        assert_eq!(epoch, 0);
+    }
+
+    #[test]
+    fn backoff_gap_grows_with_prior_attempts() {
+        // RESTART_BACKOFF: base 120s, cap 1800s, required_gap(prior)=
+        // base*2^(prior-1) — 120s tras el 1er intento, 240s tras el 2do.
+        assert_eq!(RESTART_BACKOFF.required_gap(1).as_secs(), 120);
+        assert_eq!(RESTART_BACKOFF.required_gap(2).as_secs(), 240);
+        assert_eq!(RESTART_BACKOFF.required_gap(3).as_secs(), 480);
+        assert_eq!(RESTART_BACKOFF.required_gap(10).as_secs(), 1800); // cap
+    }
+
+    #[test]
+    fn attempt_times_last_hour_filters_window_and_sorts() {
+        let now = chrono::Utc::now();
+        let recent_old = (now - chrono::Duration::minutes(50)).to_rfc3339();
+        let recent_new = (now - chrono::Duration::minutes(5)).to_rfc3339();
+        let stale = (now - chrono::Duration::hours(2)).to_rfc3339();
+        let other = now.to_rfc3339();
+        let state = RepairState {
+            restarts: vec![
+                format!("rust-autonomous-sidecar|{}", recent_new),
+                format!("rust-autonomous-sidecar|{}", stale),   // >1h → fuera
+                format!("rust-autonomous-sidecar|{}", recent_old),
+                format!("rust-prediction-sidecar|{}", other),   // otro servicio
+                "basura-sin-timestamp".to_string(),             // se ignora
+            ],
+        };
+        let times = service_attempt_times_last_hour(&state, "rust-autonomous-sidecar");
+        assert_eq!(times.len(), 2);
+        assert!(times[0] < times[1], "ordenados ascendente");
+        assert_eq!(times[1], chrono::DateTime::parse_from_rfc3339(&recent_new)
+            .unwrap()
+            .with_timezone(&chrono::Utc));
     }
 
     #[test]
