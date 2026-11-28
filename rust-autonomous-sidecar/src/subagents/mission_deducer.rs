@@ -33,6 +33,7 @@ use std::time::Instant;
 use super::goal_pipeline::{infer_crate_dir, infer_inspector_pattern, PipelineStepRequest};
 use super::SubagentOrchestrator;
 use crate::agent_contracts::{self, AgentContract};
+use rust_shared_modules::common::SpecMachine;
 
 /// Máximo de agentes que el deductor puede componer en una misión.
 /// Por encima de esto el plan deja de ser auditable de un vistazo.
@@ -831,14 +832,21 @@ impl SubagentOrchestrator {
         request: MissionRunRequest,
     ) -> serde_json::Value {
         let started = Instant::now();
+        // Lifecycle FSM data-driven (alloy 5c): la misión conduce su
+        // ciclo de vida por specs serializables (`mission_specs()`);
+        // el trace queda embebido en cada resultado como `fsm`.
+        let mut fsm = SpecMachine::canonical("mission")
+            .expect("mission lifecycle spec is static and duplicate-free");
         let mission = match load_mission(name) {
             Ok(m) => m,
             Err(e) => {
+                let _ = fsm.fire("fail", &serde_json::Value::Null);
                 return serde_json::json!({
                     "success": false,
                     "mission": name,
                     "error": e,
                     "error_code": "MISSION_NOT_FOUND",
+                    "fsm": fsm.snapshot_json("mission"),
                     "duration_ms": started.elapsed().as_millis() as u64,
                 })
             }
@@ -857,11 +865,13 @@ impl SubagentOrchestrator {
 
         let (steps, deduction) = if use_deduce {
             if mission.goal.trim().is_empty() {
+                let _ = fsm.fire("fail", &serde_json::Value::Null);
                 return serde_json::json!({
                     "success": false,
                     "mission": mission.name,
                     "error": "deduce mode requires a non-empty goal",
                     "error_code": "EMPTY_GOAL",
+                    "fsm": fsm.snapshot_json("mission"),
                     "duration_ms": started.elapsed().as_millis() as u64,
                 });
             }
@@ -874,6 +884,7 @@ impl SubagentOrchestrator {
         };
 
         if steps.is_empty() {
+            let _ = fsm.fire("fail", &serde_json::Value::Null);
             return serde_json::json!({
                 "success": false,
                 "mission": mission.name,
@@ -881,9 +892,14 @@ impl SubagentOrchestrator {
                 "deduction": deduction,
                 "error": "mission produced no executable steps",
                 "error_code": "NO_MISSION_STEPS",
+                "fsm": fsm.snapshot_json("mission"),
                 "duration_ms": started.elapsed().as_millis() as u64,
             });
         }
+
+        // Steps válidos → planned. plan_only/!auto_execute terminan acá
+        // (estado `planned` = descanso válido, no error).
+        let _ = fsm.fire("plan", &serde_json::Value::Null);
 
         let auto_execute = request.auto_execute.unwrap_or(mission.auto_execute);
         if request.plan_only || !auto_execute {
@@ -898,10 +914,12 @@ impl SubagentOrchestrator {
                 "steps_planned": steps.len(),
                 "steps": steps,
                 "acceptance": mission.acceptance,
+                "fsm": fsm.snapshot_json("mission"),
                 "duration_ms": started.elapsed().as_millis() as u64,
             });
         }
 
+        let _ = fsm.fire("execute", &serde_json::Value::Null);
         let parallel = request.parallel.unwrap_or(mission.parallel);
         let agent_combo: Vec<String> = steps
             .iter()
@@ -975,9 +993,20 @@ impl SubagentOrchestrator {
             }
         }
 
+        // Repair loop en el trace FSM: repairing → running una sola vez
+        // si hubo al menos un intento de reparación.
+        if repair_report["attempted"].as_u64().unwrap_or(0) > 0 {
+            let _ = fsm.fire("repair", &serde_json::Value::Null);
+            let _ = fsm.fire("resume", &serde_json::Value::Null);
+        }
+
         let total = results.len();
         let succeeded = results.iter().filter(|r| r.success).count();
         let all_succeeded = total > 0 && succeeded == total;
+        let _ = fsm.fire(
+            if all_succeeded { "succeed" } else { "fail" },
+            &serde_json::Value::Null,
+        );
 
         // Combo-event al bus: la materia prima para aprender qué EQUIPOS
         // de agentes funcionan juntos (event_hub hoy calibra individuales).
@@ -1020,6 +1049,7 @@ impl SubagentOrchestrator {
             "results": results,
             "repair": repair_report,
             "acceptance": mission.acceptance,
+            "fsm": fsm.snapshot_json("mission"),
             "duration_ms": started.elapsed().as_millis() as u64,
         })
     }

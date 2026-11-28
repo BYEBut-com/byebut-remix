@@ -2,7 +2,7 @@
 
 > Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
 > Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
-> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 en curso: 5a (rules/ module) y 5b (code_as_data + EvolutionProposal.artifact) listas. Pendientes: wiring 2a/3e, 4a/4b, 4e, 5c-5d.
+> Última actualización: Fases 1-4 avanzadas — 3c (resiliencia cascada), 3d, 3e (primitivas), 4d (KeyRing), 4f wired — ver §4. Fase 5 en curso: 5a (rules/), 5b (code_as_data+artifact), 5c (lifecycle.rs+mission FSM wired) listas. Pendientes: wiring 2a/3e, 4a/4b, 4e restante, 5d.
 
 ---
 
@@ -84,7 +84,7 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 | --- | --------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------- | ---------- |
 | 5a  | **Rule-as-data** (policy enum serializable + eval intérprete)                     | I3.4+I3.3          | **Primitiva lista**: `rules/` module (Condition/Policy/RuleEngine/combine) | 4c         |
 | 5b  | **Evolution ledger emite código-como-dato** (proposals = Rule/Transition/DepEdge) | Cluster 18         | **WIRED**: `common/code_as_data.rs` + `EvolutionProposal.artifact`         | 5a, 4c, 1c |
-| 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | nuevo `fsm/` module                                                        | 2a, 3e     |
+| 5c  | FSMs data-driven unificadas (agent lifecycle + plugin lifecycle + mission states) | A1.3+I2.2          | **WIRED mission**: `common/lifecycle.rs` (SpecMachine+3 specs) + `fsm` trace en execute_mission | 2a, 3e     |
 | 5d  | Snapshot+delta sync entre sidecars                                                | E5.2+E5.1+A6 CRDTs | service_bridge state sync                                                  | 4a         |
 
 ---
@@ -267,6 +267,16 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Tests**: 7/7 code_as_data (roundtrips serde, guard Condition allow/deny, sin-guard always-allow, dirección dep documentada, backward-compat Option, equivalencia spec↔fsm::Transition) + 10/10 evolution existentes.
 - **Verificación**: `cargo test -p rust-shared-modules --lib code_as_data` 7 passed; `cargo test -p rust-autonomous-sidecar --lib evolution` 10 passed.
 - **Pendiente**: consumidor que APLIQUE artifacts (ej. endpoint que parchee un RuleEngine real, o mission FSM loader desde specs persistidas) — hoy el artifact es dato gobernado, no todavía ejecutable end-to-end.
+
+### ✅ FASE 5c — FSMs data-driven unificadas (A1.3/I2.2, cluster 18) — COMPLETADO (primitiva + wiring mission)
+
+- **Nuevo** (`rust-shared-modules/src/common/lifecycle.rs`): `SpecMachine` — runtime FSM sobre `TransitionSpec` serializables (states/events `String` + guard `rules::Condition` evaluada contra contexto JSON en `fire`). Valida machine correcto + `(from,on)` duplicados; `fire` atómico con `SpecFireError::{NoTransition,GuardRejected,Build}`; graba `trace` de transiciones y `snapshot_json()` para embeber en resultados.
+- **Specs canónicas unificadas** (un solo formato para las 3 máquinas): `agent_task_specs()` (queued→running→succeeded/failed/cancelled + retry), `plugin_specs()` (espejo data de `PluginLifecycle` — que sigue siendo el runtime tipado), `mission_specs()` (created→planned→running→repairing→succeeded/failed/cancelled). `canonical_spec(name)`/`SpecMachine::canonical(name)`.
+- **Wiring**: `mission_deducer::execute_mission` conduce su ciclo por la spec `mission` — `plan` tras steps válidos (plan_only queda en `planned`, estado de descanso válido), `execute` antes del pipeline, `repair`+`resume` si el repair loop intentó algo, `succeed`/`fail` final, `fail` en los 3 early-returns de error. Todo resultado JSON lleva `"fsm": {machine,state,trace[]}`.
+- **Puente 5a↔5b↔5c**: guards de specs = `Condition` (5a); specs serializan como `TransitionSpec` → emitibles como `CodeArtifact::FsmTransition` (5b) → el evolution ledger puede proponer cambios de ciclo de vida como datos.
+- **Tests**: 10/10 lifecycle (ciclos agent/plugin/mission, retry, guard Condition gate, dup/wrong-machine rechazados, serialización, reset) + mission_deducer 8/8 existentes.
+- **Verificación**: `cargo test -p rust-shared-modules --lib lifecycle` 19 passed (incluye plugin_lifecycle); `cargo test -p rust-autonomous-sidecar --lib mission` 8 passed.
+- **Pendiente**: wiring del `agent` lifecycle en `subagents/mod.rs` execute path (hoy las tareas son fire-and-forget sin FSM — el trace por task requeriría estado por task_id, candidato junto a 2a GenerationalSlab); mission cancel no tiene trigger externo aún.
 
 ---
 
