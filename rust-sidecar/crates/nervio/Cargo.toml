@@ -14,3 +14,4 @@ thiserror = "1.0"
 anyhow = "1.0"
 uuid = { version = "1.6", features = ["v4", "serde"] }
 tracing = "0.1"
+blake3 = "1.5"

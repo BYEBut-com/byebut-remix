@@ -37,6 +37,7 @@ pub mod goal_pipeline;
 pub mod ground_truth_agent;
 pub mod guardian_briefing_agent;
 pub mod improvement_discovery_agent;
+pub mod middleware;
 pub mod migration_validator_agent;
 pub mod mission_deducer;
 pub mod nexus_agent;
@@ -1661,12 +1662,18 @@ impl SubagentOrchestrator {
             let agent_template = agent.clone_box();
             let task_owned = agent_task.clone();
             let wall_budget_ms = crate::agent_contracts::wall_budget_ms(&agent_name);
-            let guard_agent = agent_name.clone();
-            let guard_task = task.task_id.clone();
-            supervisor::execute_guarded(
-                &guard_agent,
-                &guard_task,
-                wall_budget_ms,
+            // Middleware stack (alloys cluster #19 / I1.4 CPS): timing →
+            // audit hash-chain → retry transitorio → core supervisado.
+            // Cubre TODA ejecución por este choke point (directa, chain
+            // y dúo pasan por execute_for_agent). Kill-switch:
+            // BYEBUT_AGENT_MIDDLEWARE=off vuelve a execute_guarded puro.
+            middleware::run_agent(
+                middleware::AgentRunSpec {
+                    agent_name: agent_name.clone(),
+                    task_id: task.task_id.clone(),
+                    task_type: task.task_type.clone(),
+                    wall_budget_ms,
+                },
                 move || -> supervisor::AgentFuture {
                     let agent = agent_template.clone_box();
                     let task = task_owned.clone();

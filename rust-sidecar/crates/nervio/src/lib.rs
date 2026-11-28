@@ -51,7 +51,9 @@ mod coupling;
 #[allow(dead_code)]
 mod directory; // scaffold original; paths::NervioDir es el canónico
 mod event;
+mod event_chain;
 mod graph;
+mod hashchain;
 pub mod handoff;
 pub mod ids;
 pub mod init;
@@ -73,6 +75,7 @@ pub use commitment::{paths_overlap, CommitState, Commitment, CommitmentLedger};
 pub use config::{default_cells, NervioConfig};
 pub use coupling::{classify, Coupling, CouplingReport};
 pub use event::{Event, EventKind};
+pub use event_chain::verify_events;
 pub use graph::{Graph, Node, Status};
 pub use init::{init_at, InitOpts};
 pub use kill::{KillEvent, KillSwitch};

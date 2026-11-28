@@ -88,6 +88,14 @@ impl System {
         Ok(out.decisions)
     }
 
+    /// Verifica el hash-chain de `.nervio/events.jsonl` (Alloy G1):
+    /// recomputa BLAKE3 sobre cada línea chainada. Cubre solo la sección
+    /// chainada — líneas legacy previas quedan fuera (genésis propio).
+    pub fn verify_events(&self) -> Result<()> {
+        crate::event_chain::verify_events(&self.dir.events_path())
+            .map_err(crate::Error)
+    }
+
     /// Re-pulsa vitals y re-renderiza handoff sin evento nuevo.
     pub fn pulse(&mut self) -> Result<()> {
         self.body.pulse(&self.config, &self.dir)?;
@@ -112,14 +120,15 @@ fn append_decisions_md(path: &Path, decisions: &[Decision]) -> Result<()> {
     Ok(())
 }
 
+/// Append a `events.jsonl` con hash-chain tamper-evident (Alloy G1):
+/// cada línea lleva `chain_seq`/`chain_prev`/`chain_hash` (BLAKE3) sobre
+/// el JSON del evento sin esos campos. Líneas legacy sin chain se saltan
+/// en verify con genésis propio. `Event` ignora los campos extra al
+/// deserializar, así el replay no se rompe.
 fn append_event_line(path: &Path, ev: &Event) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let mut f = OpenOptions::new().create(true).append(true).open(path)?;
-    let line = serde_json::to_string(ev).map_err(|e| crate::Error(e.to_string()))?;
-    writeln!(f, "{line}")?;
-    Ok(())
+    let v = serde_json::to_value(ev).map_err(|e| crate::Error(e.to_string()))?;
+    crate::event_chain::append_event_entry(path, &v)
+        .map_err(crate::Error)
 }
 
 fn load_events(path: &Path) -> Result<Vec<Event>> {
