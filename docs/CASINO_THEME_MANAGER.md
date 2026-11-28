@@ -18,7 +18,7 @@ Hoy el sistema tiene **dos capas de "tema" desconectadas y parciales**:
 - **Frontend** (`skins.ts` + `symbols.tsx`): 5 skins hardcodeadas por nombre/regExp y ~20
   SVGs dibujados a mano. Un `symbol_id` desconocido cae a un fallback de 2 letras.
 
-Lo que falta es un **tercer artefacto declarativo**: un *Theme Package* JSON que diga
+Lo que falta es un **tercer artefacto declarativo**: un _Theme Package_ JSON que diga
 "para este juego, el símbolo `zeus` se ve así (sprite/imagen), suena así, brilla así,
 y el fondo/ruleta/botones usan esta paleta". Con eso, el mismo motor Rust ejecuta
 Olympus, Aliens o Fútbol sin tocar una línea de matemática.
@@ -49,7 +49,7 @@ Un **Theme Manager** es el resolvedor que, dado un `GameManifest`, produce un
 4. defaults                      → olympus + symbols.tsx built-ins
 ```
 
-Cada nivel puede *override* campos del anterior, nunca romper tipos.
+Cada nivel puede _override_ campos del anterior, nunca romper tipos.
 
 ### 1.2 Contrato del Theme Package (JSON)
 
@@ -66,23 +66,23 @@ Schema propuesto (`theme.schema.json`):
 
   // ── Identidad visual ──────────────────────────────────────────
   "palette": {
-    "bg_deep":     "#0B1020",
-    "bg_panel":    "#18181b",
-    "primary":     "#F5C542",
-    "primary_soft":"rgba(245,197,66,0.35)",
-    "secondary":   "#10B981",
-    "accent":      "#FDE68A",
-    "danger":      "#F87171",
-    "text":        "#F8FAFC",
-    "text_dim":    "#A1A1AA"
+    "bg_deep": "#0B1020",
+    "bg_panel": "#18181b",
+    "primary": "#F5C542",
+    "primary_soft": "rgba(245,197,66,0.35)",
+    "secondary": "#10B981",
+    "accent": "#FDE68A",
+    "danger": "#F87171",
+    "text": "#F8FAFC",
+    "text_dim": "#A1A1AA",
   },
 
   // ── Fondos / escenarios ───────────────────────────────────────
   "background": {
     "kind": "gradient|image|video|canvas3d",
-    "asset_id": null,               // ref al bundle si kind=image/video
+    "asset_id": null, // ref al bundle si kind=image/video
     "gradient": ["#0B1020", "#1E1B4B", "#0B1020"],
-    "overlay": { "vignette": 0.6, "grain": 0.15 }
+    "overlay": { "vignette": 0.6, "grain": 0.15 },
   },
 
   // ── Símbolos ──────────────────────────────────────────────────
@@ -91,89 +91,93 @@ Schema propuesto (`theme.schema.json`):
   "symbols": {
     "zeus": {
       "label": "Zeus",
-      "tier": "premium",            // premium|high|mid|low|wild|scatter
+      "tier": "premium", // premium|high|mid|low|wild|scatter
       "visual": {
-        "kind": "image",            // image|spritesheet|svg|animated|emoji-free
-        "asset_id": "sym-zeus-v3",  // → bundle.assets[sym-zeus-v3]
-        "frames": 8,                // si es spritesheet animado
+        "kind": "image", // image|spritesheet|svg|animated|emoji-free
+        "asset_id": "sym-zeus-v3", // → bundle.assets[sym-zeus-v3]
+        "frames": 8, // si es spritesheet animado
         "fps": 12,
-        "svg_fallback": "zeus"      // id en symbols.tsx si el asset falta
+        "svg_fallback": "zeus", // id en symbols.tsx si el asset falta
       },
       "tint": { "hue": 0, "sat": 1.0 },
       "sfx": {
-        "land":   "sfx-reel-stop-heavy",
-        "win":    "sfx-win-premium",
-        "anticipate": "sfx-near-miss"
-      }
+        "land": "sfx-reel-stop-heavy",
+        "win": "sfx-win-premium",
+        "anticipate": "sfx-near-miss",
+      },
     },
     "wild_trident": {
       "label": "Tridente Wild",
       "tier": "wild",
       "visual": { "kind": "image", "asset_id": "sym-wild-trident", "frames": 6, "fps": 10 },
-      "behavior_hint": "substitutes_all"   // informativo p/ UI ("Sustituye a todos")
+      "behavior_hint": "substitutes_all", // informativo p/ UI ("Sustituye a todos")
     },
     "scatter_bolt": {
       "label": "Rayo Scatter",
       "tier": "scatter",
       "visual": { "kind": "image", "asset_id": "sym-scatter-bolt", "frames": 4, "fps": 8 },
-      "behavior_hint": "free_spins_trigger"
-    }
+      "behavior_hint": "free_spins_trigger",
+    },
   },
 
   // Fallback global para symbol_ids no declarados (juegos generados).
   "symbol_fallback": {
     "visual": { "kind": "svg", "svg_fallback": "generic" },
-    "label_from_id": true            // muestra las 2 letras como hoy
+    "label_from_id": true, // muestra las 2 letras como hoy
   },
 
   // ── Presentación de wins / eventos ────────────────────────────
   "presentation": {
-    "win_line":   { "style": "beam|frame|particles", "color": "${palette.primary}", "duration_ms": 900 },
+    "win_line": {
+      "style": "beam|frame|particles",
+      "color": "${palette.primary}",
+      "duration_ms": 900,
+    },
     "scatter_count": { "style": "ring_pulse", "interval_ms": 350 },
     "bigwin_tiers": [
-      { "min_x_bet": 5,  "label": "GRAN WIN",  "burst": "coins",   "sfx": "sfx-bigwin" },
-      { "min_x_bet": 20, "label": "MEGA WIN",  "burst": "coins_heavy", "sfx": "sfx-megawin" },
-      { "min_x_bet": 50, "label": "EPIC WIN",  "burst": "jackpot_rain", "sfx": "sfx-epic" }
+      { "min_x_bet": 5, "label": "GRAN WIN", "burst": "coins", "sfx": "sfx-bigwin" },
+      { "min_x_bet": 20, "label": "MEGA WIN", "burst": "coins_heavy", "sfx": "sfx-megawin" },
+      { "min_x_bet": 50, "label": "EPIC WIN", "burst": "jackpot_rain", "sfx": "sfx-epic" },
     ],
-    "jackpot":    { "style": "full_screen_takeover", "sfx": "sfx-jackpot" },
-    "free_spins": { "banner": "GIROS GRATIS", "accent": "${palette.secondary}" }
+    "jackpot": { "style": "full_screen_takeover", "sfx": "sfx-jackpot" },
+    "free_spins": { "banner": "GIROS GRATIS", "accent": "${palette.secondary}" },
   },
 
   // ── Audio: mapa evento → asset ─────────────────────────────────
   "audio": {
     "master_gain": 0.8,
-    "music_lobby":   { "asset_id": "mus-lobby-olympus", "loop": true, "gain": 0.5 },
-    "music_bonus":   { "asset_id": "mus-bonus-temple",  "loop": true, "gain": 0.6 },
+    "music_lobby": { "asset_id": "mus-lobby-olympus", "loop": true, "gain": 0.5 },
+    "music_bonus": { "asset_id": "mus-bonus-temple", "loop": true, "gain": 0.6 },
     "events": {
-      "spin_start":     "sfx-spin-start",
-      "reel_stop":      "sfx-reel-stop",
+      "spin_start": "sfx-spin-start",
+      "reel_stop": "sfx-reel-stop",
       "reel_stop_last": "sfx-reel-stop-final",
-      "win_small":      "sfx-win-small",
-      "win_big":        "sfx-win-big",
-      "scatter_3":      "sfx-scatter-trigger",
-      "cascade":        "sfx-cascade-drop",
-      "ui_click":       "sfx-ui-click",
-      "no_more_bets":   "sfx-no-more-bets"
-    }
+      "win_small": "sfx-win-small",
+      "win_big": "sfx-win-big",
+      "scatter_3": "sfx-scatter-trigger",
+      "cascade": "sfx-cascade-drop",
+      "ui_click": "sfx-ui-click",
+      "no_more_bets": "sfx-no-more-bets",
+    },
   },
 
   // ── Motion / juice (timings en ms) ─────────────────────────────
   "motion": {
     "reel_decel_ms": 430,
-    "anticipation_ms": 650,        // creep de scatter (ver reelEngine creep)
+    "anticipation_ms": 650, // creep de scatter (ver reelEngine creep)
     "bounce_cells": 0.13,
     "symbol_idle_anim": "none|sway|pulse|spin_slow",
-    "win_shake_px": 4
+    "win_shake_px": 4,
   },
 
   // ── Layout / formato ──────────────────────────────────────────
   "layout": {
-    "grid": "5x3",                  // informativo — la verdad es SlotsConfig
+    "grid": "5x3", // informativo — la verdad es SlotsConfig
     "paylines_style": "classic_lines|ways|cluster",
     "chrome": "classic_cabinet|modern|minimal",
     "bet_chips": [1, 5, 25, 100],
-    "show_paytable_button": true
-  }
+    "show_paytable_button": true,
+  },
 }
 ```
 
@@ -190,6 +194,7 @@ manifest de assets (extender `manifest.assets: Vec<AssetRef>`):
 ```
 
 Reglas:
+
 - `kind ∈ symbol_sheet | symbol_image | background | ui | logo | audio`.
 - Todo `asset_id` referenciado por el theme DEBE existir en `manifest.assets`
   o el validador lo reporta (`validate_theme` → warnings, no errores fatales).
@@ -202,6 +207,7 @@ Reglas:
 `zeus/poseidon/...`, audio épico, paleta dorada.
 
 **Aliens** (`theme_id: xeno-hive`):
+
 ```jsonc
 "symbols": {
   "zeus":       { "visual": {"kind":"image","asset_id":"sym-alien-queen"}, "label":"Reina Xenomorfa" },
@@ -209,6 +215,7 @@ Reglas:
   "scatter_bolt":{ "visual": {"kind":"image","asset_id":"sym-alien-egg"},   "behavior_hint":"free_spins_trigger" }
 }
 ```
+
 → Mismo `SlotsConfig` (mismos ids `zeus`/`wild_trident`/`scatter_bolt`, mismos
 pesos, misma paytable, mismos scatters→free spins), distinto theme package.
 El slot juega idéntico; se ve y suena completamente distinto.
@@ -233,7 +240,7 @@ de assets reales en vez de solo re-etiquetar ids.
 3. Un paso de postproceso (`rust-media-sidecar` postprocess / byebut-asset-forge)
    hace chroma-key + trim + resize a spritesheet.
 4. El Theme Manager ensambla el JSON y lo valida.
-5. `SlotsConfig` se sigue eligiendo de un catálogo de *math templates*
+5. `SlotsConfig` se sigue eligiendo de un catálogo de _math templates_
    (`olympus`, `classic`, `megaways`, y futuros generados con paytable
    calibrada por simulación — NUNCA paytable inventada por LLM sin validar RTP).
 
@@ -304,9 +311,9 @@ Contrato JSON estable entre core y cualquier presentación:
 interface SpinRequest {
   game_id: string;
   bet: number;
-  client_seed?: string;        // fairness
-  nonce?: number;              // explícito = verify-mode (no consume contador)
-  picks?: GamePicks;           // roulette bets / dice pick / mines action / plinko risk
+  client_seed?: string; // fairness
+  nonce?: number; // explícito = verify-mode (no consume contador)
+  picks?: GamePicks; // roulette bets / dice pick / mines action / plinko risk
 }
 
 // Response (engine → cliente): resultado COMPLETO, reproducible
@@ -314,23 +321,23 @@ interface SpinResponse {
   game_type: string;
   nonce: number;
   client_seed: string;
-  result: GameOutcome;         // union por tipo — ver schemas por juego
-  commit?: string;             // server_seed_commit para fairness UI
+  result: GameOutcome; // union por tipo — ver schemas por juego
+  commit?: string; // server_seed_commit para fairness UI
 }
 
 // Stream de eventos para animación (L1 puede emitirlos o L4 los deriva)
 type GameEvent =
   | { type: 'spin_started'; bet: number }
   | { type: 'reel_stopped'; reel: number; symbol_id: string }
-  | { type: 'reel_window'; reel: number; symbols: string[] }   // strip cosmético
-  | { type: 'win_line'; line: number; symbol: string; amount: number; cells: [number,number][] }
+  | { type: 'reel_window'; reel: number; symbols: string[] } // strip cosmético
+  | { type: 'win_line'; line: number; symbol: string; amount: number; cells: [number, number][] }
   | { type: 'scatter_count'; count: number; needed: number }
-  | { type: 'anticipation'; active: boolean }                  // 2 scatters en reels 1-4
+  | { type: 'anticipation'; active: boolean } // 2 scatters en reels 1-4
   | { type: 'free_spins_triggered'; spins: number }
   | { type: 'bonus_spin'; index: number; total: number; win: number }
   | { type: 'cascade'; round: number; multiplier: number }
   | { type: 'jackpot_won'; amount: number; pot_before: number }
-  | { type: 'bigwin_tier'; tier: 'big'|'mega'|'epic'; x_bet: number }
+  | { type: 'bigwin_tier'; tier: 'big' | 'mega' | 'epic'; x_bet: number }
   | { type: 'round_result'; total_win: number; net: number }
   | { type: 'round_error'; code: string; message: string };
 ```
@@ -353,20 +360,21 @@ Puntos de diseño:
 interface ResolvedTheme {
   palette: Palette;
   background: BackgroundSpec;
-  symbols: Map<string, ResolvedSymbolVisual>;  // symbol_id → sprite/svg/audio
-  presentation: PresentationSpec;               // win styles, tiers, banners
-  audio: AudioMap;                              // evento → AudioBuffer/URL
-  motion: MotionSpec;                           // timings del juice
+  symbols: Map<string, ResolvedSymbolVisual>; // symbol_id → sprite/svg/audio
+  presentation: PresentationSpec; // win styles, tiers, banners
+  audio: AudioMap; // evento → AudioBuffer/URL
+  motion: MotionSpec; // timings del juice
   layout: LayoutSpec;
 }
 
 class ThemeManager {
-  async resolve(manifest: GameManifest, bundle?: AssetBundle): Promise<ResolvedTheme>
-  validate(theme: ThemePackage, config: SlotsConfig): ValidationReport
+  async resolve(manifest: GameManifest, bundle?: AssetBundle): Promise<ResolvedTheme>;
+  validate(theme: ThemePackage, config: SlotsConfig): ValidationReport;
 }
 ```
 
 `validate()` chequea (warnings, no fatales):
+
 - todo `symbol_id` de `SlotsConfig.symbols + wild + scatter` tiene entrada en
   `theme.symbols` o cae a `symbol_fallback` (reporta cuáles);
 - todo `asset_id` referenciado existe en `manifest.assets`;
@@ -380,11 +388,11 @@ spritesheets (frames × fps → animación), precachea audio con
 
 Mismo `ResolvedTheme` + mismo stream de `GameEvent`, distinta piel de render:
 
-| Adapter | Target | Notas |
-|---|---|---|
-| `WebSlotsAdapter` (DOM/React) | `/ide/casino` | El actual: SlotsMachine + reelEngine + SlotIcon. Se refactoriza para consumir `ResolvedSymbolVisual` en vez de `SlotIcon` hardcodeado. |
-| `Canvas2DAdapter` | embeds ligeros | Para iframes de terceros sin React. |
-| `PixiAdapter` | juegos "premium" | Partículas, shaders de win, cascadas con fisica. Mismo event stream. |
+| Adapter                       | Target                  | Notas                                                                                                                                                                         |
+| ----------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WebSlotsAdapter` (DOM/React) | `/ide/casino`           | El actual: SlotsMachine + reelEngine + SlotIcon. Se refactoriza para consumir `ResolvedSymbolVisual` en vez de `SlotIcon` hardcodeado.                                        |
+| `Canvas2DAdapter`             | embeds ligeros          | Para iframes de terceros sin React.                                                                                                                                           |
+| `PixiAdapter`                 | juegos "premium"        | Partículas, shaders de win, cascadas con fisica. Mismo event stream.                                                                                                          |
 | `UnityAdapter`/`GodotAdapter` | paquetes B2B exportados | Consume el manifest + theme JSON + asset bundle; el engine Rust se expone como API del lado servidor (modelo casino real: server-authoritative) o WASM client-side para demo. |
 
 Contrato del adapter:
@@ -443,15 +451,15 @@ y el tema es swappeable sin tocarla.
 
 ## 3. Roadmap sugerido (encadenado con el análisis previo)
 
-| Fase | Entregable | Depende de |
-|---|---|---|
-| T1 | `theme.schema.json` + `ThemeManager.resolve/validate` (TS) + `ResolvedTheme` | nada — puro frontend |
-| T2 | `SlotIcon` → `SymbolRenderer` que consume `ResolvedSymbolVisual` (image/spritesheet/svg) manteniendo los 20 SVGs como built-ins | T1 |
-| T3 | `skins.ts` → genera `ResolvedTheme` desde skins existentes (compat: las 5 skins se expresan como theme packages mínimos) | T1 |
-| T4 | `POST /games/generate` v2: LLM spec → media-sidecar assets → theme package JSON + math template | T1-T3 + :8083 |
-| T5 | Panel "Crear juego" en `/ide/casino` (prompt → preview con theme real → publish) | T4 |
-| T6 | `/games` lee catálogo real (server-side fetch, sin sidecar-key en browser) | T5 |
-| T7 | Export B2B: zip manifest+theme+assets+INTEGRATION.md | T4 |
+| Fase | Entregable                                                                                                                      | Depende de           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| T1   | `theme.schema.json` + `ThemeManager.resolve/validate` (TS) + `ResolvedTheme`                                                    | nada — puro frontend |
+| T2   | `SlotIcon` → `SymbolRenderer` que consume `ResolvedSymbolVisual` (image/spritesheet/svg) manteniendo los 20 SVGs como built-ins | T1                   |
+| T3   | `skins.ts` → genera `ResolvedTheme` desde skins existentes (compat: las 5 skins se expresan como theme packages mínimos)        | T1                   |
+| T4   | `POST /games/generate` v2: LLM spec → media-sidecar assets → theme package JSON + math template                                 | T1-T3 + :8083        |
+| T5   | Panel "Crear juego" en `/ide/casino` (prompt → preview con theme real → publish)                                                | T4                   |
+| T6   | `/games` lee catálogo real (server-side fetch, sin sidecar-key en browser)                                                      | T5                   |
+| T7   | Export B2B: zip manifest+theme+assets+INTEGRATION.md                                                                            | T4                   |
 
 ## 4. Decisiones abiertas
 

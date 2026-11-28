@@ -23,6 +23,7 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route("/games/{id}", web::get().to(casino::get_game))
                 .route("/games/{id}/play", web::post().to(casino::play_game))
                 .route("/games/{id}/verify", web::post().to(casino::verify_round))
+                .route("/games/{id}/cert", web::get().to(casino::game_cert))
                 .route("/stats", web::get().to(casino::casino_stats))
         )
         // Kinship — red de referidos multi-marca (links cruzados entre
