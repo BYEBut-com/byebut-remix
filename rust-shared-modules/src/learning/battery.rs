@@ -219,16 +219,23 @@ impl BatteryRecorder {
 // ─── Dedup index ─────────────────────────────────────────────────────────────
 //
 // `record()` se llama por cada ejemplo del flywheel y el archivo destino
-// puede pesar >100MB: la versión anterior releía el JSONL completo hasta
-// 3 veces por append (dedup + count_lines). El índice es un HashSet de
-// hashes u64 en memoria, keyed por path, que se reconstruye SOLO cuando
-// el stat del archivo cambia (el dataset es append-only: size+mtime
-// bastan). Es proceso-global porque varios productores hacen
+// puede pesar >100MB con varios procesos escribiendo en paralelo: la
+// versión original releía el JSONL completo hasta 3 veces por append
+// (dedup + count_lines), y la variante con rebuild-on-stat-change
+// repetía ese scan completo en CADA record porque el mtime cambiaba
+// constantemente por writes ajenos (battery_inbox.jsonl ~121MB →
+// records de 100-400s y workers actix bloqueados, 2026-11-27).
+// El índice es un HashSet de hashes u64 en memoria, keyed por path,
+// que se extiende INCREMENTALMENTE: como el dataset es append-only,
+// cada sync solo parsea los bytes nuevos desde el último offset
+// indexado (el tail puede incluir appends de otros procesos — se
+// indexan igual). Full rebuild solo al boot, ante archivo ausente o
+// truncamiento/rewrite (size menor o mtime distinto con igual size).
+// Es proceso-global porque varios productores hacen
 // `BatteryRecorder::new()` por llamada — un índice por instancia no
 // compartiría nada entre records. Multi-proceso: cada sidecar mantiene
-// el suyo y rebuilda una vez al boot y tras detectar writes ajenos (un
-// scan por lote de appends externos, no por append propio). El formato
-// JSONL NO cambia: esto es solo una vista de lectura del dedup.
+// el suyo y solo paga O(bytes nuevos) por record. El formato JSONL NO
+// cambia: esto es solo una vista de lectura del dedup.
 
 /// Hash determinista de una clave de dedup (repo + tipo + valor).
 /// Colisión u64 sobre ~1M de claves: ~1e-8 — un falso positivo solo
@@ -243,9 +250,10 @@ fn dedup_hash(repo: &str, tag: u8, value: &str) -> u64 {
 
 /// Índice de dedup de UN archivo JSONL destino.
 struct DedupIndex {
-    /// Size+mtime que el índice refleja. `size: None` = archivo ausente
-    /// (o metadata inaccesible — fail-open igual que el read_to_string
-    /// original, que devolvía "no duplicado" ante error de lectura).
+    /// Bytes ya indexados: offset hasta el último `'\n'` completo
+    /// visto. Como el dataset es append-only, los records nunca se
+    /// reescriben — alcanza con escanear el tail nuevo en cada sync.
+    /// `None` = archivo ausente o nunca indexado.
     size: Option<u64>,
     mtime: Option<std::time::SystemTime>,
     /// Total de bytes `\n` observados — equivalente a `count_lines`.
@@ -265,15 +273,76 @@ impl DedupIndex {
         }
     }
 
-    /// ¿El stat actual del archivo coincide con lo que el índice refleja?
-    fn fresh(&self, path: &Path) -> bool {
-        match fs::metadata(path) {
-            Ok(m) => {
-                Some(m.len()) == self.size && m.modified().ok() == self.mtime
+    /// Sincroniza el índice con el estado actual del archivo.
+    /// Append-only: solo parsea el tail nuevo desde `size` indexado;
+    /// full rebuild únicamente en primera observación, archivo
+    /// ausente o truncamiento/rewrite detectado por size/mtime.
+    fn sync(&mut self, path: &Path) {
+        let Ok(meta) = fs::metadata(path) else {
+            // Archivo inaccesible: si el índice lo creía presente,
+            // reset (mismo fail-open que el read_to_string original).
+            if self.size.is_some() {
+                *self = Self::empty();
             }
-            // Archivo inaccesible: fresco solo si el índice también lo
-            // cree ausente (mismo fail-open que el read original).
-            Err(_) => self.size.is_none(),
+            return;
+        };
+        let disk = meta.len();
+        let mtime = meta.modified().ok();
+        match self.size {
+            // Primera observación o archivo achicado → scan completo.
+            None => *self = Self::build(path),
+            Some(prev) if disk < prev => *self = Self::build(path),
+            Some(prev) if disk == prev => {
+                // Mismo tamaño: solo es seguro si tampoco cambió mtime
+                // (un rewrite in-place con igual tamaño invalidaría keys).
+                if mtime != self.mtime {
+                    *self = Self::build(path);
+                }
+            }
+            Some(prev) => {
+                self.scan_tail(path, prev);
+                self.mtime = mtime;
+            }
+        }
+    }
+
+    /// Parsea solo las líneas completas nuevas a partir del offset
+    /// `from`. El tail puede terminar en una línea parcial (write en
+    /// curso de otro proceso): se consume hasta el último `'\n'` y el
+    /// remanente se reintenta en el próximo sync. Fail-open: cualquier
+    /// error de I/O deja el índice como estaba.
+    fn scan_tail(&mut self, path: &Path, from: u64) {
+        use std::io::{Read, Seek, SeekFrom};
+        let Ok(mut f) = fs::File::open(path) else {
+            return;
+        };
+        if f.seek(SeekFrom::Start(from)).is_err() {
+            return;
+        }
+        let mut buf = Vec::new();
+        if (&mut f).read_to_end(&mut buf).is_err() {
+            return;
+        }
+        let Some(last_nl) = buf.iter().rposition(|b| *b == b'\n') else {
+            return;
+        };
+        let consumed = last_nl + 1;
+        self.size = Some(from + consumed as u64);
+        self.line_count += buf[..consumed]
+            .iter()
+            .filter(|b| **b == b'\n')
+            .count();
+        if let Ok(content) = std::str::from_utf8(&buf[..consumed]) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                    continue;
+                };
+                Self::index_record(&v, &mut self.keys);
+            }
         }
     }
 
@@ -387,45 +456,16 @@ fn dedup_indexes() -> &'static std::sync::Mutex<HashMap<PathBuf, DedupIndex>> {
 }
 
 /// Devuelve (es_duplicado, líneas_totales) leyendo el índice global.
-/// Un solo `stat` por record; el scan O(n) solo ocurre si el archivo
-/// cambió desde la última observación (writes de OTROS procesos).
+/// Un solo `stat` por record; el scan del archivo es incremental
+/// (solo bytes nuevos desde el último offset indexado).
 fn dedup_check(path: &Path, entry: &BatteryEntry, repo: &str) -> (bool, usize) {
     let indexes = dedup_indexes();
     let mut map = indexes.lock().unwrap_or_else(|e| e.into_inner());
     let idx = map
         .entry(path.to_path_buf())
         .or_insert_with(DedupIndex::empty);
-    if !idx.fresh(path) {
-        *idx = DedupIndex::build(path);
-    }
+    idx.sync(path);
     (idx.contains(entry, repo), idx.line_count)
-}
-
-/// Tras un append propio: update incremental si nadie más escribió
-/// (size == size_previo + len(line)); si otro proceso intercaló appends,
-/// rebuild una vez para no perder sus claves.
-fn dedup_note_appended(path: &Path, entry: &BatteryEntry, repo: &str, appended_len: u64) {
-    let indexes = dedup_indexes();
-    let mut map = indexes.lock().unwrap_or_else(|e| e.into_inner());
-    let idx = map
-        .entry(path.to_path_buf())
-        .or_insert_with(DedupIndex::empty);
-    let expected = idx.size.unwrap_or(0).saturating_add(appended_len);
-    let meta = fs::metadata(path).ok();
-    let disk = meta.as_ref().map(|m| m.len());
-    if disk == Some(expected) {
-        idx.size = disk;
-        idx.mtime = meta.and_then(|m| m.modified().ok());
-        idx.line_count += 1;
-        let (q_hash, dk_hash) = DedupIndex::entry_keys(entry, repo);
-        idx.keys.insert(q_hash);
-        if let Some(dk) = dk_hash {
-            idx.keys.insert(dk);
-        }
-    } else {
-        // Writes ajenos detectados → reconstruir con TODO el contenido.
-        *idx = DedupIndex::build(path);
-    }
 }
 
 impl BatteryRecorder {
@@ -514,9 +554,9 @@ impl BatteryRecorder {
         file.write_all(line.as_bytes())
             .map_err(|e| format!("write {}: {}", path.display(), e))?;
 
-        // Update incremental del índice de dedup (O(1) si nadie más
-        // escribió; rebuild solo si hubo appends concurrentes ajenos).
-        dedup_note_appended(&path, entry, &repo, line.len() as u64);
+        // El dedup_check de abajo ya sincroniza el índice de forma
+        // incremental: el tail escaneado incluye nuestra línea recién
+        // escrita (y cualquier append ajeno intercalado).
         let file_records = dedup_check(&path, entry, &repo).1;
 
         Ok(RecordOutcome {

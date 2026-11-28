@@ -65,11 +65,16 @@ export default function VerticalROICalculator({
           <div className="grid md:grid-cols-2 gap-6 mb-8">
             {Object.entries(inputs).map(([key, config]) => (
               <div key={key}>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor={`roi-${key}`}
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   {config.label}
                 </label>
                 {config.type === 'select' ? (
                   <select
+                    id={`roi-${key}`}
+                    name={key}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     onChange={(e) => handleInputChange(key, e.target.value)}
                     defaultValue={config.defaultValue?.toString()}
@@ -82,6 +87,8 @@ export default function VerticalROICalculator({
                   </select>
                 ) : (
                   <input
+                    id={`roi-${key}`}
+                    name={key}
                     type="number"
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     min={config.min}

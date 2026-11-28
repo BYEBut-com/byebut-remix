@@ -7,6 +7,15 @@
 
 ---
 
+## Fix prediction-sidecar caído por dedup O(n) (2026-11-28)
+
+- **Síntoma**: 502 en `/api/v1/predictions/recommendations` + `innovation_hub` (frontend), `session:check` reportaba :8087 down. En realidad el sidecar estaba **vivo pero ahogado**: `/health` timeout, `POST /api/v1/battery/record` tardando 100-400s, `pm2-prediction.out.log` en 107MB.
+- **Causa raíz**: `BatteryRecorder` (`rust-shared-modules/src/learning/battery.rs`) reconstruía el `DedupIndex` completo (read + parse JSON de TODO el archivo) cada vez que cambiaba size/mtime — y con N procesos escribiendo en `battery_inbox.jsonl` (~121MB) / `prediction_feedback.jsonl` (~76MB) el stat cambiaba en cada record → scan completo por append → workers actix bloqueados.
+- **Fix**: `DedupIndex` ahora es **incremental** — `size` = bytes indexados; `sync()` solo parsea el tail nuevo (líneas completas hasta último `\n`; el partial-line final se reintenta después). Full rebuild solo en primera observación, archivo ausente, o truncamiento/rewrite (size menor, o mismo size con mtime distinto). `dedup_note_appended` eliminado — el `dedup_check` post-append ya cubre el sync.
+- **Verificado en vivo**: rebuild + restart pm2; `battery/record` 100-400s → **58ms** (duplicado 4.7ms, `deduplicated:true` correcto); `/health` 200; endpoint recommendations responde (401 sin creds = correcto).
+- **Rebuild aplicado**: `rust-prediction-sidecar` (:8087) y `rust-game-dev-sidecar` (:8090, único otro consumidor directo de `BatteryRecorder` — `game_learning_engine.rs`) rebuildeados+reiniciados con el fix. `rust-autonomous-sidecar` y `rust-sidecar` escriben battery vía HTTP POST a :8087 → ya cubiertos sin rebuild.
+- **Frontend**: `VerticalROICalculator.tsx` (usado por todas las landings verticales) tenía `<input>`/`<select>` sin `id`/`name` y `<label>` sin `htmlFor` → Lighthouse "form field without id/name". Agregados `id=roi-{key}`, `name={key}`, `htmlFor`.
+
 ## Residuos audit squad cerrados (2026-11-28)
 
 - **`audit_log` vs `audit_logs` = dominios distintos, NO unificar** (ítem 18 de `docs/AUDIT_SQUAD_2026-11-27.md`): `audit_log` (singular) es el log de eventos de seguridad/auth/consent — lo escriben `auditLogger.ts`, `consent.ts`, `dataExportService.ts` y lo leen `/api/me/audit_log`, `webhooks.ts`, `complianceMetrics.ts`, export GDPR. `audit_logs` (plural) es un ledger de dominio NFT — solo `nftService.ts` inserta trades completados (esquema distinto: `account_id`/`action`/`target_table`/`target_id`/`details`); nadie lo lee hoy. Mismo criterio que `admin_audit_log` y `data_access_audit`. Si en el futuro se quiere un trail unificado, el camino es espejar trades en `audit_log`, no mergear tablas.
