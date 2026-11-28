@@ -198,9 +198,7 @@
         "min_markers": 5
       },
       "evidence_count": 1,
-      "files": [
-        "rust-sidecar/src/analysis/analysis_sed.rs (16 marcadores)"
-      ],
+      "files": ["rust-sidecar/src/analysis/analysis_sed.rs (16 marcadores)"],
       "files_total": 1,
       "id": "todo_fixme_density-1",
       "impact": 55.0,
