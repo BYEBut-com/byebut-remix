@@ -20,6 +20,7 @@ use uuid::Uuid;
 use rust_autonomous_sidecar::agents::{UXMasterOrchestrator, TaskStatus as UXTaskStatus};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
 use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
+use rust_shared_modules::common::{GenerationalHandle, GenerationalSlab};
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -3481,15 +3482,65 @@ fn async_tasks_file() -> std::path::PathBuf {
         .join("../.agents/data/async_tasks.json")
 }
 
-fn load_async_tasks() -> HashMap<String, AsyncTaskRecord> {
+/// Store en memoria de tasks async (alloy 2a): `GenerationalSlab` guarda
+/// los records y un índice `task_id -> handle` resuelve los lookups HTTP.
+/// El handle viaja dentro del future spawned: si el slot fue removido
+/// (prune/evict) o el task_id fue reusado por otra task, `complete` con
+/// handle stale es no-op — un String task_id no podía distinguir eso y
+/// la response vieja podía pisar el record de la task nueva.
+struct AsyncTaskStore {
+    slab: GenerationalSlab<AsyncTaskRecord>,
+    by_id: HashMap<String, GenerationalHandle>,
+}
+
+impl AsyncTaskStore {
+    fn new() -> Self {
+        Self {
+            slab: GenerationalSlab::new(),
+            by_id: HashMap::new(),
+        }
+    }
+
+    fn insert(&mut self, record: AsyncTaskRecord) -> GenerationalHandle {
+        let task_id = record.task_id.clone();
+        // task_id duplicado (cliente reusó un id): el handle viejo queda
+        // stale y su future ya no puede escribir sobre el record nuevo.
+        if let Some(old) = self.by_id.remove(&task_id) {
+            self.slab.remove(old);
+        }
+        let handle = self.slab.insert(record);
+        self.by_id.insert(task_id, handle);
+        handle
+    }
+
+    fn get(&self, task_id: &str) -> Option<&AsyncTaskRecord> {
+        self.by_id.get(task_id).and_then(|h| self.slab.get(*h))
+    }
+
+    fn remove(&mut self, handle: GenerationalHandle) {
+        if let Some(record) = self.slab.remove(handle) {
+            self.by_id.remove(&record.task_id);
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.slab.len()
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (GenerationalHandle, &AsyncTaskRecord)> {
+        self.slab.iter()
+    }
+}
+
+fn load_async_tasks() -> AsyncTaskStore {
+    let mut store = AsyncTaskStore::new();
     let Ok(raw) = std::fs::read_to_string(async_tasks_file()) else {
-        return HashMap::new();
+        return store;
     };
     let Ok(records) = serde_json::from_str::<Vec<AsyncTaskRecord>>(&raw) else {
         tracing::warn!("async_tasks.json corrupto; arrancando sin historial");
-        return HashMap::new();
+        return store;
     };
-    let mut map = HashMap::new();
     for mut record in records {
         // Una task "running" en disco significa que el proceso murió a
         // mitad de ejecución: se marca failed de forma honesta.
@@ -3517,21 +3568,27 @@ fn load_async_tasks() -> HashMap<String, AsyncTaskRecord> {
             }
             record.completed_at = Some(chrono::Utc::now().to_rfc3339());
         }
-        map.insert(record.task_id.clone(), record);
+        store.insert(record);
     }
     // Recorte por si el archivo creció más que el cap en disco.
-    if map.len() > MAX_ASYNC_TASKS {
-        let mut ordered: Vec<AsyncTaskRecord> = map.into_values().collect();
+    if store.len() > MAX_ASYNC_TASKS {
+        let mut ordered: Vec<AsyncTaskRecord> =
+            store.iter().map(|(_, r)| r.clone()).collect();
         ordered.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         ordered.truncate(MAX_ASYNC_TASKS);
-        return ordered.into_iter().map(|r| (r.task_id.clone(), r)).collect();
+        let mut fresh = AsyncTaskStore::new();
+        for record in ordered {
+            fresh.insert(record);
+        }
+        return fresh;
     }
-    map
+    store
 }
 
-fn persist_async_tasks(map: &HashMap<String, AsyncTaskRecord>) {
-    let mut records: Vec<&AsyncTaskRecord> = map
-        .values()
+fn persist_async_tasks(store: &AsyncTaskStore) {
+    let mut records: Vec<&AsyncTaskRecord> = store
+        .iter()
+        .map(|(_, r)| r)
         .filter(|t| !matches!(t.status, AsyncTaskStatus::Running))
         .collect();
     records.sort_by(|a, b| {
@@ -3557,74 +3614,80 @@ fn persist_async_tasks(map: &HashMap<String, AsyncTaskRecord>) {
     }
 }
 
-fn async_tasks() -> &'static RwLock<HashMap<String, AsyncTaskRecord>> {
-    static TASKS: OnceLock<RwLock<HashMap<String, AsyncTaskRecord>>> = OnceLock::new();
+fn async_tasks() -> &'static RwLock<AsyncTaskStore> {
+    static TASKS: OnceLock<RwLock<AsyncTaskStore>> = OnceLock::new();
     TASKS.get_or_init(|| RwLock::new(load_async_tasks()))
 }
 
-fn prune_async_tasks(map: &mut HashMap<String, AsyncTaskRecord>) {
-    if map.len() <= MAX_ASYNC_TASKS {
+fn prune_async_tasks(store: &mut AsyncTaskStore) {
+    if store.len() <= MAX_ASYNC_TASKS {
         return;
     }
-    let mut completed: Vec<(String, String)> = map
+    let mut completed: Vec<(GenerationalHandle, String)> = store
         .iter()
         .filter(|(_, t)| !matches!(t.status, AsyncTaskStatus::Running))
-        .map(|(id, t)| {
+        .map(|(h, t)| {
             (
-                id.clone(),
+                h,
                 t.completed_at.clone().unwrap_or_else(|| t.created_at.clone()),
             )
         })
         .collect();
     completed.sort_by(|a, b| b.1.cmp(&a.1)); // más recientes primero
-    for (id, _) in completed.into_iter().skip(MAX_ASYNC_TASKS / 2) {
-        map.remove(&id);
+    for (handle, _) in completed.into_iter().skip(MAX_ASYNC_TASKS / 2) {
+        store.remove(handle);
     }
     // Si aún excede (muchos running), eliminar los running más viejos.
-    while map.len() > MAX_ASYNC_TASKS {
-        if let Some(oldest) = map
+    while store.len() > MAX_ASYNC_TASKS {
+        let oldest = store
             .iter()
             .min_by(|a, b| a.1.created_at.cmp(&b.1.created_at))
-            .map(|(id, _)| id.clone())
-        {
-            map.remove(&oldest);
-        } else {
-            break;
+            .map(|(h, _)| h);
+        match oldest {
+            Some(handle) => store.remove(handle),
+            None => break,
         }
     }
 }
 
-/// Registra una tarea async en estado Running y devuelve su id.
-fn register_async_task(task_id: &str, agent_name: Option<String>) {
-    let mut map = async_tasks().write().unwrap_or_else(|e| e.into_inner());
-    map.insert(
-        task_id.to_string(),
-        AsyncTaskRecord {
-            task_id: task_id.to_string(),
-            status: AsyncTaskStatus::Running,
-            agent_name,
-            response: None,
-            created_at: chrono::Utc::now().to_rfc3339(),
-            completed_at: None,
-        },
-    );
-    prune_async_tasks(&mut map);
+/// Registra una tarea async en estado Running y devuelve su handle
+/// generacional (el future spawned lo usa para cerrar el registro sin
+/// riesgo de escribir sobre un slot reusado).
+fn register_async_task(task_id: &str, agent_name: Option<String>) -> GenerationalHandle {
+    let mut store = async_tasks().write().unwrap_or_else(|e| e.into_inner());
+    let handle = store.insert(AsyncTaskRecord {
+        task_id: task_id.to_string(),
+        status: AsyncTaskStatus::Running,
+        agent_name,
+        response: None,
+        created_at: chrono::Utc::now().to_rfc3339(),
+        completed_at: None,
+    });
+    prune_async_tasks(&mut store);
+    handle
 }
 
 /// Cierra el registro async con la response final (completed/failed).
-fn complete_async_task(task_id: &str, response: AgentExecutionResponse) {
+/// Handle stale (slot removido por prune o task_id reusado) = no-op:
+/// la response no debe pisar el record de otra task.
+fn complete_async_task(handle: GenerationalHandle, response: AgentExecutionResponse) {
     let status = if response.success {
         AsyncTaskStatus::Completed
     } else {
         AsyncTaskStatus::Failed
     };
-    let mut map = async_tasks().write().unwrap_or_else(|e| e.into_inner());
-    if let Some(record) = map.get_mut(task_id) {
-        record.status = status;
-        record.response = Some(response);
-        record.completed_at = Some(chrono::Utc::now().to_rfc3339());
-    }
-    persist_async_tasks(&map);
+    let mut store = async_tasks().write().unwrap_or_else(|e| e.into_inner());
+    let Some(record) = store.slab.get_mut(handle) else {
+        tracing::debug!(
+            task_id = %response.task_id,
+            "complete_async_task ignorado: handle stale (slot removido o task_id reusado)"
+        );
+        return;
+    };
+    record.status = status;
+    record.response = Some(response);
+    record.completed_at = Some(chrono::Utc::now().to_rfc3339());
+    persist_async_tasks(&store);
 }
 
 /// Versión genérica de submit_async_task para futures que ya producen un
@@ -3634,10 +3697,10 @@ fn submit_tracked_task(
     agent_name: Option<String>,
     fut: impl std::future::Future<Output = AgentExecutionResponse> + Send + 'static,
 ) {
-    register_async_task(&task_id, agent_name);
+    let handle = register_async_task(&task_id, agent_name);
     tokio::spawn(async move {
         let response = fut.await;
-        complete_async_task(&task_id, response);
+        complete_async_task(handle, response);
     });
 }
 
@@ -3649,12 +3712,11 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     payload.task_id = Some(task_id.clone());
     let agent_name = payload.agent_name.clone();
 
-    register_async_task(&task_id, agent_name.clone());
+    let handle = register_async_task(&task_id, agent_name.clone());
 
-    let spawned_id = task_id.clone();
     tokio::spawn(async move {
         let response = execute_agent_request(payload).await;
-        complete_async_task(&spawned_id, response);
+        complete_async_task(handle, response);
     });
 
     (task_id, agent_name)
@@ -3702,8 +3764,8 @@ async fn execute_engine_async(
 }
 
 async fn get_async_task(task_id: web::Path<String>) -> HttpResponse {
-    let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
-    match map.get(task_id.as_str()) {
+    let store = async_tasks().read().unwrap_or_else(|e| e.into_inner());
+    match store.get(task_id.as_str()) {
         Some(record) => HttpResponse::Ok().json(record),
         None => HttpResponse::NotFound().json(serde_json::json!({
             "error": "task not found",
@@ -3713,8 +3775,8 @@ async fn get_async_task(task_id: web::Path<String>) -> HttpResponse {
 }
 
 async fn list_async_tasks() -> HttpResponse {
-    let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
-    let mut tasks: Vec<&AsyncTaskRecord> = map.values().collect();
+    let store = async_tasks().read().unwrap_or_else(|e| e.into_inner());
+    let mut tasks: Vec<&AsyncTaskRecord> = store.iter().map(|(_, r)| r).collect();
     tasks.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     let running = tasks
         .iter()
@@ -3733,8 +3795,8 @@ async fn list_async_tasks() -> HttpResponse {
 async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
     let tid = task_id.into_inner();
     {
-        let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
-        if !map.contains_key(&tid) {
+        let store = async_tasks().read().unwrap_or_else(|e| e.into_inner());
+        if store.get(&tid).is_none() {
             return HttpResponse::NotFound().json(serde_json::json!({
                 "error": "task not found",
                 "task_id": tid,
@@ -3749,8 +3811,8 @@ async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
         }
         tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
 
-        let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
-        let rec = map.get(&tid)?;
+        let store = async_tasks().read().unwrap_or_else(|e| e.into_inner());
+        let rec = store.get(&tid)?;
         let terminal = !matches!(rec.status, AsyncTaskStatus::Running);
         let payload = serde_json::json!({
             "task_id": rec.task_id,
@@ -4499,5 +4561,37 @@ mod tests {
             .unwrap()
             .iter()
             .any(|t| t["task_id"] == "async-unknown-agent"));
+    }
+
+    // OJO: `#[test]` acá resuelve al macro `actix_web::test` (importado como
+    // `test`), que exige `async fn` — por eso va la forma calificada.
+    #[actix_web::test]
+    async fn task_store_stale_handle_cannot_overwrite_reused_task_id() {
+        fn record(task_id: &str) -> AsyncTaskRecord {
+            AsyncTaskRecord {
+                task_id: task_id.to_string(),
+                status: AsyncTaskStatus::Running,
+                agent_name: None,
+                response: None,
+                created_at: "2026-01-01T00:00:00Z".to_string(),
+                completed_at: None,
+            }
+        }
+
+        let mut store = AsyncTaskStore::new();
+        let h1 = store.insert(record("reused-id"));
+        // El cliente reusó el task_id: el handle viejo queda stale y no
+        // puede escribir sobre (ni borrar) el record de la task nueva.
+        let h2 = store.insert(record("reused-id"));
+
+        assert!(store.slab.get_mut(h1).is_none());
+        store.remove(h1);
+        assert!(store.get("reused-id").is_some());
+
+        store.slab.get_mut(h2).unwrap().status = AsyncTaskStatus::Completed;
+        assert!(matches!(
+            store.get("reused-id").unwrap().status,
+            AsyncTaskStatus::Completed
+        ));
     }
 }
