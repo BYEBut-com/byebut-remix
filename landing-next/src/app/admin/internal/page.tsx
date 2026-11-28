@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  ShieldAlert,
   Sparkles,
   Bot,
   ListTodo,
@@ -37,6 +38,12 @@ const CONSOLES = [
     icon: Activity,
     title: 'Monitoreo',
     desc: 'Analytics y reportes de plataforma (B2B, en evaluación de scope).',
+  },
+  {
+    href: '/admin/internal/incidents',
+    icon: ShieldAlert,
+    title: 'Incidentes',
+    desc: 'Incident command: error rate, deploys correlacionados y timelines de triage.',
   },
   {
     href: '/admin/internal/predictions',

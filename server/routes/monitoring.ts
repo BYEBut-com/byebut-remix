@@ -19,6 +19,9 @@ import { getDeviceVerificationStats } from '../middleware/ed25519Verification.js
 import { requireAdmin } from '../middleware/auth.js';
 import { checkDatabaseHealth } from '../services/dbCheck.js';
 import { getAuthMetrics } from '../middleware/metrics.js';
+import { getRedisClient } from '../utils/redis.js';
+import { getNetworkSnapshot } from '../services/compass/network.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -354,6 +357,259 @@ router.get('/r2', async (req: Request, res: Response) => {
       status: 'unhealthy',
       error: error.message,
     });
+  }
+});
+
+// ============================================
+// Incident Command — GET /api/monitoring/incident-command
+//
+// Agrega fuentes REALES (sin mocks):
+//  - Compass network snapshot: estado de los servicios del stack
+//    (active/asleep/standby/down + latencia). `asleep` no es incidente.
+//  - Redis stream `byebut:agent_events`: eventos sidecar.unhealthy /
+//    sidecar.recovered publicados por el readiness de Express.
+//  - Redis stream `byebut:incident_updates`: updates manuales del
+//    timeline persistidos vía POST /incident-command/update.
+// ============================================
+
+const EVENTS_STREAM = process.env.BYEBUT_EVENTS_STREAM || 'byebut:agent_events';
+const UPDATES_STREAM = 'byebut:incident_updates';
+const STREAM_TAIL = 200;
+const HEALTH_EVENT_TYPES = new Set(['sidecar.unhealthy', 'sidecar.recovered']);
+
+interface StreamEntry {
+  id: string;
+  at: string;
+  fields: Record<string, string>;
+}
+
+async function readStreamTail(key: string, count: number): Promise<StreamEntry[]> {
+  const client = await getRedisClient();
+  if (!client) return [];
+  try {
+    const rows = (await client.xrevrange(key, '+', '-', 'COUNT', count)) as Array<
+      [string, string[]]
+    >;
+    const out: StreamEntry[] = [];
+    for (const [id, flat] of rows) {
+      const fields: Record<string, string> = {};
+      for (let i = 0; i + 1 < flat.length; i += 2) fields[flat[i]] = flat[i + 1];
+      out.push({ id, at: fields.timestamp ?? id, fields });
+    }
+    // xrevrange devuelve newest-first → invertir a cronológico.
+    return out.reverse();
+  } catch {
+    return [];
+  }
+}
+
+function sidecarNameFromTaskId(taskId: string): string | null {
+  const m = /^sidecar:(.+)$/.exec(taskId);
+  return m ? m[1] : null;
+}
+
+function eventNote(e: StreamEntry): string {
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = JSON.parse(e.fields.payload ?? '{}') as Record<string, unknown>;
+  } catch {
+    /* payload no-JSON */
+  }
+  const status = payload.status ? ` (status: ${payload.status})` : '';
+  const err = payload.error ? ` — ${payload.error}` : '';
+  const lat = typeof payload.latency_ms === 'number' ? `, ${payload.latency_ms}ms` : '';
+  return `${e.fields.event}${status}${err}${lat}`;
+}
+
+router.get('/incident-command', async (_req: Request, res: Response) => {
+  try {
+    const [snapshot, events, updates] = await Promise.all([
+      getNetworkSnapshot(false).catch((e) => ({ error: String(e) })),
+      readStreamTail(EVENTS_STREAM, STREAM_TAIL),
+      readStreamTail(UPDATES_STREAM, STREAM_TAIL),
+    ]);
+
+    const services =
+      'services' in snapshot && Array.isArray(snapshot.services) ? snapshot.services : [];
+    const snapError = 'error' in snapshot ? String(snapshot.error) : null;
+    const snapshotAt =
+      'generated_at' in snapshot && typeof snapshot.generated_at === 'string'
+        ? snapshot.generated_at
+        : new Date().toISOString();
+
+    // Salud por sidecar desde el event stream: último evento gana.
+    const lastHealthBySidecar = new Map<string, StreamEntry>();
+    for (const e of events) {
+      if (!HEALTH_EVENT_TYPES.has(e.fields.event ?? '')) continue;
+      const name = sidecarNameFromTaskId(e.fields.task_id ?? '');
+      if (name) lastHealthBySidecar.set(name, e);
+    }
+
+    // Timeline por incidente: eventos del sidecar + updates manuales.
+    const timelineFor = (subject: string): Array<{ time: string; author: string; note: string }> => {
+      const items: Array<{ time: string; author: string; note: string; seq: string }> = [];
+      for (const e of events) {
+        const name = sidecarNameFromTaskId(e.fields.task_id ?? '');
+        if (name !== subject && !e.fields.task_id?.includes(subject)) continue;
+        items.push({
+          time: e.at,
+          author: e.fields.source || 'Sistema',
+          note: eventNote(e),
+          seq: e.id,
+        });
+      }
+      for (const u of updates) {
+        if (u.fields.incident_subject !== subject) continue;
+        items.push({
+          time: u.at,
+          author: u.fields.author || 'admin',
+          note: u.fields.note ?? '',
+          seq: u.id,
+        });
+      }
+      return items
+        .sort((a, b) => a.seq.localeCompare(b.seq))
+        .map(({ time, author, note }) => ({ time, author, note }));
+    };
+
+    interface Incident {
+      id: string;
+      title: string;
+      severity: 'SEV-1' | 'SEV-2' | 'SEV-3';
+      status: string;
+      owner: string;
+      startedAt: string;
+      timeline: Array<{ time: string; author: string; note: string }>;
+    }
+    const incidents: Incident[] = [];
+    const coveredSubjects = new Set<string>();
+
+    // 1) Servicios caídos según el snapshot (asleep/standby/waking NO son caída).
+    for (const s of services) {
+      const name = String(s.service ?? '');
+      if (!name || s.state !== 'down') continue;
+      coveredSubjects.add(name);
+      const sev: Incident['severity'] = s.role === 'edge' ? 'SEV-1' : 'SEV-2';
+      incidents.push({
+        id: `svc:${name}`,
+        title: `Servicio ${name} caído`,
+        severity: sev,
+        status: 'Investigating',
+        owner: 'Sistema',
+        startedAt: snapshotAt,
+        timeline: [
+          {
+            time: snapshotAt,
+            author: 'Compass',
+            note: `Probe /health falló (latencia ${s.latency_ms ?? '?'}ms)${s.note ? ` — ${s.note}` : ''}`,
+          },
+          ...timelineFor(name),
+        ],
+      });
+    }
+
+    // 2) Eventos sidecar.unhealthy del stream cuyo sidecar no está en el
+    //    snapshot de servicios (o no está cubierto arriba) y sin recovery.
+    for (const [name, last] of lastHealthBySidecar) {
+      if (last.fields.event !== 'sidecar.unhealthy') continue;
+      if (coveredSubjects.has(name)) continue;
+      coveredSubjects.add(name);
+      incidents.push({
+        id: `evt:${name}`,
+        title: `Sidecar ${name} reportó unhealthy`,
+        severity: 'SEV-2',
+        status: 'Investigating',
+        owner: 'Sistema',
+        startedAt: last.at,
+        timeline: timelineFor(name),
+      });
+    }
+
+    // 3) Sidecars recuperados recientemente → incidente en "Resolved"
+    //    para visibilidad (últimos 20 eventos recovered).
+    const recovered = events
+      .filter((e) => e.fields.event === 'sidecar.recovered')
+      .slice(-20);
+    for (const e of recovered) {
+      const name = sidecarNameFromTaskId(e.fields.task_id ?? '') ?? e.fields.task_id ?? 'desconocido';
+      incidents.push({
+        id: `rec:${e.id}`,
+        title: `Sidecar ${name} recuperado`,
+        severity: 'SEV-3',
+        status: 'Resolved',
+        owner: 'Sistema',
+        startedAt: e.at,
+        timeline: timelineFor(name).slice(-10),
+      });
+    }
+
+    const servicesDown = services.filter((s) => s.state === 'down').length;
+    const servicesUp = services.filter((s) => s.state === 'active').length;
+
+    res.json({
+      generated_at: new Date().toISOString(),
+      snapshot_at: 'generated_at' in snapshot ? snapshot.generated_at : null,
+      snapshot_error: snapError,
+      summary: {
+        services_total: services.length,
+        services_up: servicesUp,
+        services_down: servicesDown,
+        incidents_open: incidents.filter((i) => i.status !== 'Resolved').length,
+        events_scanned: events.length,
+        redis_connected: (await getRedisClient()) !== null,
+      },
+      services: services.map((s) => ({
+        service: s.service,
+        port: s.port,
+        role: s.role,
+        state: s.state,
+        healthy: s.healthy,
+        latency_ms: s.latency_ms ?? null,
+        note: s.note ?? null,
+      })),
+      incidents,
+    });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Incident command error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/monitoring/incident-command/update
+// Persiste un update manual en el timeline del incidente (Redis stream).
+router.post('/incident-command/update', async (req: Request, res: Response) => {
+  try {
+    const { incident_subject, note } = req.body ?? {};
+    if (typeof incident_subject !== 'string' || !incident_subject.trim()) {
+      return res.status(400).json({ success: false, error: 'incident_subject requerido' });
+    }
+    if (typeof note !== 'string' || !note.trim()) {
+      return res.status(400).json({ success: false, error: 'note requerido' });
+    }
+    const client = await getRedisClient();
+    if (!client) {
+      return res.status(503).json({ success: false, error: 'redis_no_disponible' });
+    }
+    const author =
+      (req as AuthenticatedRequest).user?.email ??
+      (req as AuthenticatedRequest).user?.id ??
+      'admin';
+    await client.xadd(
+      UPDATES_STREAM,
+      '*',
+      'incident_subject',
+      incident_subject.slice(0, 200),
+      'author',
+      String(author).slice(0, 200),
+      'note',
+      note.slice(0, 2000),
+      'timestamp',
+      new Date().toISOString()
+    );
+    return res.json({ success: true, timestamp: new Date().toISOString() });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Incident update error:', error);
+    return res.status(500).json({ success: false, error: error.message });
   }
 });
 

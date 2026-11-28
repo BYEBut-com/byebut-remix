@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/admin/internal', label: 'Hub', exact: true },
   { href: '/admin/internal/system', label: 'Sistema' },
   { href: '/admin/internal/monitoring', label: 'Monitoreo' },
+  { href: '/admin/internal/incidents', label: 'Incidentes' },
   { href: '/admin/internal/predictions', label: 'Predicciones' },
   { href: '/admin/internal/valuation', label: 'Valuation' },
   { href: '/admin/internal/marketing', label: 'Marketing' },
