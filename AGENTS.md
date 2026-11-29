@@ -177,7 +177,7 @@ rust-sidecar-core/    Rust sidecar core (LIVE — shadow candidate), puerto 8091
   DRP + ESG           drp_orchestrator, esg_reporting_engine
   Service Bridge      Comunicación inter-servicios
 
-rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
+rust-media-sidecar/   Rust media sidecar (ONLINE en pm2, :8083 — Neural Media Studio)
   Neural Media Studio Generación de imágenes y videos
   Startup rápido      <1 segundo, sin subagentes
 

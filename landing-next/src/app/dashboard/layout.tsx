@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
@@ -39,7 +39,10 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
       }
     }
     if (!user) {
-      redirect('/auth?mode=login');
+      // Preservar la ruta destino para volver después del login.
+      // middleware.ts forwardea el pathname como header `x-pathname`.
+      const pathname = (await headers()).get('x-pathname') || '/dashboard';
+      redirect(`/auth?mode=login&next=${encodeURIComponent(pathname)}`);
     }
   }
 

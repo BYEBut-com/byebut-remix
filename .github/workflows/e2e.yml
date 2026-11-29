@@ -18,7 +18,14 @@ on:
 
 env:
   NODE_VERSION: '22'
-  E2E_FRONTEND_URL: http://localhost:3100
+  # Convención de puertos del workflow (los specs de e2e/ leen estas vars):
+  # - Frontend: Next.js en :3000. El webServer de e2e/playwright.config.ts
+  #   ejecuta `npm run dev` (script raíz → cd landing-next && next dev), que
+  #   bindea el default 3000. No es Vite — no existe app Vite en el repo.
+  # - Backend: Express en :3102 (PORT del .env generado abajo; el webServer
+  #   ejecuta `npm run dev:server` → tsx watch server/index.ts, que carga
+  #   PORT vía dotenv/config).
+  E2E_FRONTEND_URL: http://localhost:3000
   E2E_BACKEND_URL: http://localhost:3102
 
 jobs:
@@ -55,6 +62,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install landing-next dependencies
+        # landing-next/ NO es workspace npm de la raíz (workspaces = packages/*),
+        # así que `npm ci` raíz no instala sus deps. El webServer de
+        # e2e/playwright.config.ts levanta el frontend con `npm run dev`
+        # (→ cd landing-next && next dev :3000), que necesita node_modules
+        # propio. Tiene package-lock.json propio → npm ci es reproducible.
+        run: npm --prefix landing-next ci
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
@@ -67,8 +82,8 @@ jobs:
           echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
           echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test" >> .env
           echo "PORT=3102" >> .env
-          echo "FRONTEND_URL=http://localhost:3100" >> .env
-          echo "ALLOWED_ORIGINS=http://localhost:3100" >> .env
+          echo "FRONTEND_URL=http://localhost:3000" >> .env
+          echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3100,http://localhost:3102" >> .env
           echo "RUST_SIDECAR_URL=http://localhost:8080" >> .env
           echo "E2E_TEST_EMAIL=${{ secrets.E2E_TEST_EMAIL }}" >> .env
           echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}" >> .env
@@ -83,34 +98,13 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         continue-on-error: true
 
-      - name: Start backend server
-        run: |
-          npx tsx server/index.ts &
-          echo "Waiting for backend to be ready..."
-          sleep 10
-          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3102/api/health || echo "Backend health check failed"
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          PORT: 3102
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/byebut_test
-
-      # NOTA: el frontend del repo es Next.js (landing-next/), no Vite —
-      # este step probablemente esté stale y necesite `npm --prefix landing-next run dev`.
-      - name: Start frontend dev server
-        run: |
-          npx vite --port=3100 --host=0.0.0.0 &
-          echo "Waiting for frontend to be ready..."
-          sleep 5
-          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3100 || echo "Frontend health check failed"
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          DISABLE_HMR: 'true'
-
+      # NOTA: ya NO se levantan servers manualmente en steps previos.
+      # e2e/playwright.config.ts declara webServer[] que spawnea automáticamente:
+      #   1) `npm run dev:server`  → Express en :3102 (PORT del .env vía dotenv)
+      #   2) `npm run dev`        → Next.js landing-next en :3000
+      # En CI reuseExistingServer=false, así que NO debe haber nada ocupando
+      # :3102 ni :3000 antes del step de tests. Si el config cambia, este
+      # workflow debe acompañarlo (ambos viven en scopes distintos).
       - name: Run Playwright E2E tests
         run: npx playwright test --config=e2e/playwright.config.ts
         env:
@@ -135,4 +129,3 @@ jobs:
           name: e2e-test-results
           path: e2e-test-results/
           retention-days: 14
-

@@ -49,10 +49,34 @@ autonomousRouter.use((req, res, next) => {
 });
 
 // ============================================================================
+// PRODUCTION GATE — autonomous pipeline (sidecar :8080)
+// ============================================================================
+// El monolito rust-sidecar solo monta /api/v1/autonomous/* cuando NO corre
+// en producción (es surface de dev tooling). En prod estos endpoints
+// pegarían contra rutas inexistentes y devolverían 404→500 confuso.
+// Respondemos 503 honesto. /health mantiene su fallback graceful y los
+// endpoints de autonomousAgent (scaffold/implement/analyze/debt/rollback)
+// son locales — no se gatean.
+const isProductionRuntime =
+  process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+
+const autonomousPipelineGate = (_req: Request, res: Response, next: Function) => {
+  if (isProductionRuntime) {
+    return res.status(503).json({
+      error_code: 'AUTONOMOUS_PIPELINE_DISABLED',
+      error: 'Autonomous pipeline is disabled in production',
+      message:
+        'The rust-sidecar /api/v1/autonomous/* surface is dev-only. This endpoint is unavailable in production.',
+    });
+  }
+  return next();
+};
+
+// ============================================================================
 // ENDPOINTS
 // ============================================================================
 
-autonomousRouter.post('/auto-discover', async (req: Request, res: Response) => {
+autonomousRouter.post('/auto-discover', autonomousPipelineGate, async (req: Request, res: Response) => {
   const targetPath = req.body?.target_path ?? '.';
   if (targetPath !== '.') {
     return res.status(400).json({ error: 'target_path must be the IDE workspace root (.)' });
@@ -72,7 +96,7 @@ autonomousRouter.post('/auto-discover', async (req: Request, res: Response) => {
   }
 });
 
-autonomousRouter.post('/full-stack-create', async (req: Request, res: Response) => {
+autonomousRouter.post('/full-stack-create', autonomousPipelineGate, async (req: Request, res: Response) => {
   const {
     goal,
     template,
@@ -121,7 +145,7 @@ autonomousRouter.post('/full-stack-create', async (req: Request, res: Response) 
   }
 });
 
-autonomousRouter.get('/full-stack/:id', async (req: Request, res: Response) => {
+autonomousRouter.get('/full-stack/:id', autonomousPipelineGate, async (req: Request, res: Response) => {
   const executionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   if (!executionId) {
     return res.status(400).json({ error: 'Missing execution id' });
@@ -165,7 +189,7 @@ autonomousRouter.get('/full-stack/:id', async (req: Request, res: Response) => {
  *   timestamp: string
  * }
  */
-autonomousRouter.post('/anticipate', async (req: Request, res: Response) => {
+autonomousRouter.post('/anticipate', autonomousPipelineGate, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const userId = authReq.user?.id;
 
@@ -250,7 +274,7 @@ autonomousRouter.post('/anticipate', async (req: Request, res: Response) => {
  *   timestamp: string
  * }
  */
-autonomousRouter.post('/investigate', async (req: Request, res: Response) => {
+autonomousRouter.post('/investigate', autonomousPipelineGate, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const userId = authReq.user?.id;
 
@@ -332,7 +356,7 @@ autonomousRouter.post('/investigate', async (req: Request, res: Response) => {
  *   errors?: string[]
  * }
  */
-autonomousRouter.post('/execute-7-step', async (req: Request, res: Response) => {
+autonomousRouter.post('/execute-7-step', autonomousPipelineGate, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const userId = authReq.user?.id;
 
@@ -403,7 +427,7 @@ autonomousRouter.post('/execute-7-step', async (req: Request, res: Response) => 
  *   contract?: string
  * }
  */
-autonomousRouter.post('/full-pipeline', async (req: Request, res: Response) => {
+autonomousRouter.post('/full-pipeline', autonomousPipelineGate, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const userId = authReq.user?.id;
 
@@ -463,7 +487,7 @@ autonomousRouter.post('/full-pipeline', async (req: Request, res: Response) => {
  *   errors?: string[]
  * }
  */
-autonomousRouter.get('/execution/:id', async (req: Request, res: Response) => {
+autonomousRouter.get('/execution/:id', autonomousPipelineGate, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const userId = authReq.user?.id;
   const executionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;

@@ -4,13 +4,13 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 2878 |
+| Rutas Express relevadas | 2874 |
 | Llamadas API desde frontend | 107 |
 | **Frontend → backend FALTANTE** | **0** |
-| Rutas Express sin caller frontend | 2689 |
-| **Env vars referenciadas sin definir** | **371** |
-| Env vars solo con default | 381 |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7753 |
+| Rutas Express sin caller frontend | 2686 |
+| **Env vars referenciadas sin definir** | **370** |
+| Env vars solo con default | 380 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7746 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -142,7 +142,7 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 5499/8085 items no referenciados en main.rs/lib.rs
+### rust-sidecar: 5495/8052 items no referenciados en main.rs/lib.rs
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
 ### rust-sidecar-core: 570/678 items no referenciados en main.rs/lib.rs
@@ -160,12 +160,12 @@ _Ninguno._
 ### rust-game-dev-sidecar: 229/285 items no referenciados en main.rs/lib.rs
 `AssetGenerationRequest` (rust-game-dev-sidecar/src/api/assets.rs), `AssetGenerationResponse` (rust-game-dev-sidecar/src/api/assets.rs), `AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `insert` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `record` (rust-game-dev-sidecar/src/api/assets.rs), `list` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `configure_assets_routes` (rust-game-dev-sidecar/src/api/assets.rs), `CasinoPackage` (rust-game-dev-sidecar/src/api/casino.rs), `stored_pot` (rust-game-dev-sidecar/src/api/casino.rs)
 
-### rust-dev-core-gateway: 73/104 items no referenciados en main.rs/lib.rs
+### rust-dev-core-gateway: 70/101 items no referenciados en main.rs/lib.rs
 `get_dashboard_summary` (rust-dev-core-gateway/src/api/dashboard.rs), `get_upstream_status` (rust-dev-core-gateway/src/api/dashboard.rs), `GatewayHealthResponse` (rust-dev-core-gateway/src/api/health.rs), `RouteTaskRequest` (rust-dev-core-gateway/src/api/nexus.rs), `RouteTaskResponse` (rust-dev-core-gateway/src/api/nexus.rs), `MeshStatusResponse` (rust-dev-core-gateway/src/api/nexus.rs), `AgentInfo` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshRequest` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshResponse` (rust-dev-core-gateway/src/api/nexus.rs), `get_mesh_status` (rust-dev-core-gateway/src/api/nexus.rs), `route_task` (rust-dev-core-gateway/src/api/nexus.rs), `audit_mesh` (rust-dev-core-gateway/src/api/nexus.rs), `list_agents` (rust-dev-core-gateway/src/api/nexus.rs), `RegisterAgentRequest` (rust-dev-core-gateway/src/api/nexus.rs), `register_agent` (rust-dev-core-gateway/src/api/nexus.rs)
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (371)
+### Referenciadas SIN definir y SIN default (370)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RUST_WS_UR` — node — server/config/sidecar.ts, server/services/rustWsProxy.ts
@@ -177,7 +177,7 @@ _Ninguno._
 - `HOS` — node — server/index.ts
 - `SUPABASE_UR` — node — server/index.ts, server/lib/supabase-server.ts, server/scripts/applyMigrationViaSupabaseAPI.ts
 - `ALLOWED_ORIGIN` — node — server/index.ts
-- `FRONTEND_UR` — node — server/index.ts, server/routes/auth.ts, server/routes/deviceEnrollment.ts
+- `FRONTEND_UR` — node — server/index.ts, server/routes/deviceEnrollment.ts, server/routes/dlocal.ts
 - `ADMIN_HEALTH_TOKEN` — node — server/index.ts
 - `NODE_EN` — node — server/index.ts, server/routes/timeline-health.ts, server/scripts/backupCronJob.ts
 - `REDIS_REQUIRED` — node — server/index.ts
@@ -201,7 +201,6 @@ _Ninguno._
 - `NEXT_PUBLIC_LLM_SIDECAR_UR` — node — server/routes/avatarCode.ts
 - `AVATAR_CODE_MODE` — node — server/routes/avatarCode.ts
 - `AVATAR_CODE_LLM` — node — server/routes/avatarCode.ts
-- `INTERNAL_BROADCAST_SECRET` — node/rust — server/routes/broadcast.test.ts, server/routes/broadcast.ts, server/services/rustBridge.ts
 - `RUST_SIDECAR_CORE_UR` — node — server/routes/co2.ts, server/routes/zkp.ts
 - `SENDGRID_API_KEY` — node — server/routes/consent.ts, server/services/notifications.ts
 - `SENDGRID_FROM_EMAI` — node — server/routes/consent.ts, server/services/notifications.ts
@@ -247,14 +246,15 @@ _Ninguno._
 - `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
 - `PREDICTION_MARKET_BETS_ENABLED` — node — server/routes/predictions.ts
+- `BYEBUT_SPECULATIVE_RUNS_FILE` — node — server/routes/speculative.test.ts, server/services/speculativeExecutor.ts
 
-### Con default (informativo, 381)
+### Con default (informativo, 380)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
 - `WS_PORT` — server/index.ts, server/scripts/validateConfig.ts
-- `RAILWAY_ENVIRONMENT` — server/index.ts, server/scripts/secure-config.ts
+- `RAILWAY_ENVIRONMENT` — server/index.ts, server/routes/autonomous.ts
 - `API_URL` — server/jobs/queue-processor.ts, rust-autonomous-sidecar/src/subagents/compass_agent.rs
 - `INTERNAL_QUEUE_TOKEN` — server/middleware/internalToken.ts, server/routes/platform-webhooks.ts
 - `BYEBUT_WORKSPACE_ROOT` — server/routes/agent.ts, rust-sidecar/src/agent_interface/agent_commands.rs

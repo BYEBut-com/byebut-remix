@@ -86,23 +86,43 @@ vi.mock('../services/nftMarketplaceService.js', () => {
   };
 });
 
-vi.mock('../services/supabaseClient.js', () => ({
-  supabaseAdmin: {
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: { id: 'org-123', metadata: { carbon_miners: [] } },
-            error: null,
-          }),
-        })),
-      })),
-      update: vi.fn(() => ({
-        eq: vi.fn().mockResolvedValue({ error: null }),
-      })),
-    })),
-  },
-}));
+vi.mock('../services/supabaseClient.js', () => {
+  const nftRow = {
+    id: 'nft-row-1',
+    nft_id: '1337',
+    account_id: 'acc-1',
+    owner_member_id: 'mem-1',
+    attributes: { co2_offset_kg: 5 },
+    name: 'Test Carbon NFT',
+    certificate_id: 'carbon-cert-1337',
+  };
+  // Supabase queries son thenables: cualquier await sobre la chain resuelve
+  // { data, error }. La chain debe soportar select/eq/in/update + terminales
+  // single/maybeSingle para los distintos routers del archivo.
+  const makeQuery = () => {
+    const q: any = {
+      select: vi.fn(() => q),
+      eq: vi.fn(() => q),
+      in: vi.fn(() => q),
+      insert: vi.fn(() => q),
+      update: vi.fn(() => q),
+      delete: vi.fn(() => q),
+      single: vi.fn().mockResolvedValue({
+        data: { id: 'org-123', metadata: { carbon_miners: [] } },
+        error: null,
+      }),
+      maybeSingle: vi.fn().mockResolvedValue({ data: nftRow, error: null }),
+      then: (resolve: any) =>
+        resolve({ data: [{ account_id: 'acc-1', id: 'mem-1' }], error: null }),
+    };
+    return q;
+  };
+  return {
+    supabaseAdmin: {
+      from: vi.fn(() => makeQuery()),
+    },
+  };
+});
 
 vi.mock('../middleware/auth.js', () => ({
   requireAuth: (req: any, res: any, next: any) => {

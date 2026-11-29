@@ -253,7 +253,10 @@ router.post('/provision', (req: Request, res: Response) => {
     message: 'BICC cache subscription provisioned successfully',
     tenant_id,
     tier: BICC_TIERS[validTier],
-    bicc_cache_endpoint: `http://127.0.0.1:4040/api/bicc/${tenant_id}`,
+    // null: el gateway :4040 (rust-dev-core-gateway) NO expone /api/bicc/*
+    // hoy — anunciar una URL muerta era peor que no anunciarla. Cuando el
+    // endpoint exista en Rust, volver a poblar este campo.
+    bicc_cache_endpoint: null,
   });
 
   return;

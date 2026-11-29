@@ -5,6 +5,7 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use crate::dispatcher::TaskDispatcher;
+use rust_shared_modules::nexus::AssignedTask;
 
 /// Request to route a task through the NEXUS mesh
 #[derive(Debug, Deserialize)]
@@ -255,7 +256,7 @@ pub async fn poll_tasks(
     _dispatcher: web::Data<Arc<TaskDispatcher>>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
-    let agent_id = match query.get("agent_id") {
+    let _agent_id = match query.get("agent_id") {
         Some(id) => id,
         None => {
             return HttpResponse::BadRequest().json(serde_json::json!({
@@ -264,11 +265,11 @@ pub async fn poll_tasks(
         }
     };
 
-    // For now, return empty list - in production this would query a task queue
-    HttpResponse::Ok().json(serde_json::json!({
-        "tasks": Vec::<serde_json::Value>::new(),
-        "agent_id": agent_id,
-    }))
+    // No hay task queue real todavía: devolvemos un array JSON vacío
+    // directo (`[]`) para matchear el contrato del cliente
+    // `rust-shared-modules::nexus::task_executor::poll_tasks`, que
+    // deserializa el body como `Vec<AssignedTask>` (no como `{tasks:[]}`).
+    HttpResponse::Ok().json(Vec::<AssignedTask>::new())
 }
 
 /// Report task execution result

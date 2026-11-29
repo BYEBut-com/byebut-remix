@@ -19,8 +19,15 @@ import {
   CDNManagementService,
   DatabaseReplicationService,
 } from '../services/geoRoutingService.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Todo el surface es ops-internal de infra multi-región: los GETs exponen
+// topología/endpoints de regiones y health checks on-demand, y los POSTs
+// mutan routing (enable/disable, failover, CDN purge, promote replica).
+// No hay consumidores en landing-next — se gatea el router completo.
+router.use(requireAuth, requireAdmin);
 
 // Initialize services
 const geoRoutingService = new GeoRoutingService({

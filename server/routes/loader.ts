@@ -501,6 +501,11 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/blockchain', blockchainRoutes);
   // Extended L1 surface (~75 handlers) + ESG on-chain — authenticated proxy
   apiV1Router.use('/blockchain-l1', blockchainL1Routes);
+  // Fallback wildcard de /esg-onchain: las rutas específicas montadas en
+  // :281 (proxy a rust-sidecar /api/v1/esg-onchain/*) tienen precedencia —
+  // Express matchea en orden de registro. Este mount solo captura los
+  // métodos/paths que el router específico no lista (PUT/DELETE, paths
+  // no implementados) y los proxea vía blockchainEsgRoutes.
   apiV1Router.use('/esg-onchain', blockchainEsgRoutes);
 
   // Game Dev Sidecar — proxy autenticado a rust-game-dev-sidecar:8090

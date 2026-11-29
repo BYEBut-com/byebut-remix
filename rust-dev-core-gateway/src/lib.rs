@@ -20,6 +20,13 @@
 //! - Layer 5: Debt Watcher (DIANA incremental scanning)
 //! - Layer 6: Response Cache (BICC prefetch)
 //! - Layer 7: Task Dispatcher (NEXUS + CHRONOS delegation)
+//!
+//! Phase-1 scaffold: Layers 2 (inspector), 4 (auditor), 5 (debt) y 6
+//! (cache) están implementadas como módulos (`inspector/`, `auditor/`,
+//! `debt/`, `cache/`) con sus flags de config (`inspector_interval_secs`,
+//! `debt_watcher_enabled`, `response_cache_enabled`,
+//! `security_scanning_enabled`), pero aún NO están cableadas al runtime
+//! en `main.rs` — wiring pendiente para Phase 2.
 
 pub mod config;
 pub mod proxy;

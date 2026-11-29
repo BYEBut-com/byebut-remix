@@ -2717,6 +2717,55 @@
       "required": ["vercel-landing", "railway-backend"],
       "consumers": ["server", "landing-next"],
       "notes": "Firma del mfa_token del challenge login (TOTP/SMS). Mismo valor en Express y Next para tokens compartidos; sin él el challenge falla cerrado en Express y degrada a login normal en Next."
+    },
+    {
+      "key": "RUST_WS_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "description": "URL base del ws-server Rust para el proxy /rust-ws/* y RUST_WS_SIDECAR_URL en server/config/sidecar.ts (default http://127.0.0.1:8085 local / http://rust-ws:8085 prod; rustWsProxy la normaliza a ws://). Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_BACKEND_URL",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["device-agent", "scripts"],
+      "description": "URL del backend Express que consume el device-agent (main.py default http://localhost:3002) y los scripts smoke-e2e/smoke-rls. Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_UPDATE_SERVER",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "description": "URL del servidor de updates del auto_updater del device-agent (fallback de UPDATE_SERVER_URL). Declarada 2026-11-29."
+    },
+    {
+      "key": "DEVICE_AGENT_PUBLIC_KEY",
+      "kind": "public",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "description": "Pubkey Ed25519 en hex (64 chars) para verificar firmas de releases del auto_updater. NO es secreta — la privada nunca sale del signer. Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_SCRIBE_PORT",
+      "kind": "system",
+      "targets": ["local-root"],
+      "consumers": ["scripts/agent-observer"],
+      "description": "Puerto del daemon agent-observer/scribe (default 8790, host 127.0.0.1). Declarada 2026-11-29."
+    },
+    {
+      "key": "EXPRESS_BACKEND_URL",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["rust-dev-core-gateway"],
+      "description": "URL de health-check del backend Express para rust-dev-core-gateway (default http://127.0.0.1:3102, path /api/health). Declarada 2026-11-29."
+    },
+    {
+      "key": "NEXT_FRONTEND_URL",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["rust-dev-core-gateway"],
+      "description": "URL de health-check del frontend Next para rust-dev-core-gateway (default http://127.0.0.1:3100, path /). Declarada 2026-11-29."
     }
   ]
 }

@@ -15,10 +15,14 @@ import {
   listDPAProviders,
   getProvidersNeedingAttention,
 } from '../middleware/dpaValidation.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Note: In production, these routes should be protected with admin authentication
+// Todo el surface es gestión admin de DPAs GDPR (Art. 28): listar,
+// consultar y sobre todo mutar el estado de los acuerdos. Antes estaba
+// público — cualquiera podía hacer PUT /providers/:name y cambiar estados.
+router.use(requireAuth, requireAdmin);
 
 // ============================================
 // GET /api/dpa/providers

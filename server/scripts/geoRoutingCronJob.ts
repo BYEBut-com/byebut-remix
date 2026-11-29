@@ -2,18 +2,28 @@
  * Geo-Routing Cron Job
  * FASE 4.1: Multi-region deployment
  *
- * Performs periodic health checks on all regions and updates routing decisions
+ * Performs periodic health checks on all regions, persists health to the
+ * `regions` table, logs failover events and cleans old routing_decisions.
+ *
+ * Wired in-app: `startGeoRoutingCron()` corre desde index.ts
+ * (backgroundJobsEnabled, cada 15min — el router geoRouting.ts solo hace
+ * health checks en memoria cada 60s; este job es el que persiste +
+ * evalúa failover + limpia logs). El entrypoint one-shot de abajo se
+ * mantiene para el npm script `geo-routing:cron`.
  */
 
 import { GeoRoutingService } from '../services/geoRoutingService.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { logger } from '../services/logger.js';
 
 const geoRoutingService = new GeoRoutingService({
   healthCheckInterval: 0, // Manual trigger for cron
   autoFailover: true,
 });
 
-async function geoRoutingCronJob() {
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+
+export async function runGeoRoutingCron() {
   console.log('🌍 Starting Geo-Routing Cron Job...');
   const startTime = Date.now();
 
@@ -172,18 +182,41 @@ async function geoRoutingCronJob() {
   }
 }
 
-// Run the cron job
-geoRoutingCronJob()
-  .then((result) => {
-    if (result.success) {
-      console.log('✅ Cron job completed successfully');
-      process.exit(0);
-    } else {
-      console.error('❌ Cron job failed');
+/**
+ * Start recurring geo-routing maintenance — cada 15min. Solapa
+ * health checks on-demand del router pero es la única corrida que
+ * persiste a `regions`, loguea `failover_events` y limpia
+ * `routing_decisions` >30d. Errores se loguean y no frenan el intervalo.
+ */
+export function startGeoRoutingCron(): void {
+  const run = () => {
+    runGeoRoutingCron().catch((error) =>
+      logger.error('[GeoRoutingCron] Interval run error:', error)
+    );
+  };
+
+  // Primera corrida ~2min después del boot (las regiones pueden tardar
+  // en estar configuradas/vía env), luego cada 15min.
+  setTimeout(run, 120_000);
+  setInterval(run, FIFTEEN_MINUTES_MS);
+
+  logger.info('[GeoRoutingCron] Scheduled geo-routing maintenance (every 15min)');
+}
+
+// One-shot entrypoint (npm run geo-routing:cron / scheduler externo).
+if (import.meta.url === `file://${process.argv[1]}`) {
+  runGeoRoutingCron()
+    .then((result) => {
+      if (result.success) {
+        console.log('✅ Cron job completed successfully');
+        process.exit(0);
+      } else {
+        console.error('❌ Cron job failed');
+        process.exit(1);
+      }
+    })
+    .catch((error) => {
+      console.error('❌ Cron job crashed:', error);
       process.exit(1);
-    }
-  })
-  .catch((error) => {
-    console.error('❌ Cron job crashed:', error);
-    process.exit(1);
-  });
+    });
+}

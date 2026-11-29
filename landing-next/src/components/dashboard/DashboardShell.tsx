@@ -25,6 +25,10 @@ import {
   Brain,
   Activity,
   Calculator,
+  Wallet,
+  Gem,
+  ShieldCheck,
+  Tv,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -55,6 +59,10 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Brain: (p: LucideProps) => <Brain {...p} />,
   Activity: (p: LucideProps) => <Activity {...p} />,
   Calculator: (p: LucideProps) => <Calculator {...p} />,
+  Wallet: (p: LucideProps) => <Wallet {...p} />,
+  Gem: (p: LucideProps) => <Gem {...p} />,
+  ShieldCheck: (p: LucideProps) => <ShieldCheck {...p} />,
+  Tv: (p: LucideProps) => <Tv {...p} />,
 };
 
 /**
@@ -92,6 +100,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.predictions': 'Predicciones',
       'navigation.valuation': 'Valuación',
       'navigation.monitoring': 'Monitoreo',
+      'navigation.wallet': 'Wallet',
+      'navigation.nft': 'NFT',
+      'navigation.zkp': 'ZKP',
+      'navigation.tvFleet': 'TV Fleet',
     };
     return map[key] ?? key;
   };

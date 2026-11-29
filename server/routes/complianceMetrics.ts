@@ -16,8 +16,14 @@
 import { Router, Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
+
+// Todo el surface es monitoreo interno de compliance (audit_log con
+// user_id/ip_address/device_id, reportes de hasta 500 eventos). El único
+// consumidor conocido es /admin/internal/monitoring → admin-only.
+router.use(requireAuth, requireAdmin);
 
 // Tablas con datos personales relevantes para retención/GDPR.
 // retention_policy refleja lo que EXISTE hoy: no hay políticas configuradas.

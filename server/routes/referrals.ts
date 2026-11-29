@@ -28,6 +28,7 @@
 
 import { Router, Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { referralValidationRateLimiter } from '../middleware/rateLimiter.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { recordBYETransaction } from '../services/byeTokenService.js';
 import { logger } from '../services/logger.js';
@@ -56,16 +57,38 @@ interface AuthUser {
  * El código canónico es el derivado del uuid; también se acepta
  * user_metadata.referral_code si algún flujo lo seteó explícitamente.
  */
-async function findReferrerByCode(code: string): Promise<AuthUser | null> {
+// Cache corto del listado de usuarios para resolución código→usuario.
+// findReferrerByCode hace auth.admin.listUsers({perPage:1000}) — caro y
+// el endpoint POST es anónimo/enumerable, así que sin cache cada request
+// pagaría un scan completo de auth.users. TTL 60s: un usuario recién
+// registrado puede tardar hasta 1min en ser resolvable por código.
+const REFERRER_USERS_CACHE_TTL_MS = 60_000;
+let referrerUsersCache: { users: AuthUser[]; fetchedAt: number } | null = null;
+
+async function listAuthUsers(): Promise<AuthUser[]> {
+  const now = Date.now();
+  if (referrerUsersCache && now - referrerUsersCache.fetchedAt < REFERRER_USERS_CACHE_TTL_MS) {
+    return referrerUsersCache.users;
+  }
+
   const { data, error } = await supabaseAdmin.auth.admin.listUsers({
     page: 1,
     perPage: 1000,
   });
-  if (error || !data?.users) return null;
+  if (error || !data?.users) return referrerUsersCache?.users ?? [];
+
+  const users = data.users as AuthUser[];
+  referrerUsersCache = { users, fetchedAt: now };
+  return users;
+}
+
+async function findReferrerByCode(code: string): Promise<AuthUser | null> {
+  const users = await listAuthUsers();
+  if (users.length === 0) return null;
 
   const normalized = code.trim().toUpperCase();
   return (
-    (data.users as AuthUser[]).find(
+    users.find(
       (u) =>
         referralCodeForUserId(u.id) === normalized ||
         (typeof u.user_metadata?.referral_code === 'string' &&
@@ -196,7 +219,7 @@ router.get('/', async (req: Request, res: Response) => {
  * - { referralCode }            → valida el código (público, pre-registro)
  * - { referralCode, claim:true} → claimea el referido para req.user
  */
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', referralValidationRateLimiter, async (req: Request, res: Response) => {
   try {
     const { referralCode, claim } = req.body ?? {};
 

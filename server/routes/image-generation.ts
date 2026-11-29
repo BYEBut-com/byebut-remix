@@ -181,7 +181,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       if (!rustResponse.ok) {
         throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
       }
-      const payload = await rustResponse.json();
+      const payload: any = await rustResponse.json();
       const inner = payload?.result ?? payload;
       result = {
         ...inner,

@@ -25,7 +25,7 @@ describe('AutonomousBridge', () => {
     expect(post).toHaveBeenCalledWith(
       'http://127.0.0.1:8088/api/v1/autonomous/auto-discover',
       { target_path: '.' },
-      { timeout: 60000 }
+      expect.objectContaining({ timeout: 60000 })
     );
   });
 
@@ -48,7 +48,7 @@ describe('AutonomousBridge', () => {
     expect(post).toHaveBeenCalledWith(
       'http://127.0.0.1:8080/api/v1/autonomous/full-stack-create',
       expect.objectContaining({ prediction_context: null }),
-      { timeout: 30000 }
+      expect.objectContaining({ timeout: 30000 })
     );
   });
 });

@@ -484,3 +484,12 @@ monitoring/prometheus.yml
 
 # Release snapshots (binarios compilados, ~22MB) — se regeneran con cargo build --release
 rust-sidecar/deploy/
+
+# device-agent: venv local y artefactos generados por installer/*_installer.ps1
+# (build_* son copias stale de device-agent/ raíz; output/ tiene binarios .exe/.zip/.tar.gz).
+# Todos se regeneran en build/release time — no van al repo.
+device-agent/.venv/
+device-agent/installer/output/
+device-agent/installer/build_linux/
+device-agent/installer/build_macos/
+device-agent/installer/build_windows/

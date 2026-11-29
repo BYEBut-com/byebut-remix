@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useOrg } from '@/lib/OrgContext';
+import { useResolvedAccountId } from '@/hooks/useResolvedAccountId';
 import {
   Zap,
   Clock,
@@ -45,11 +47,12 @@ interface CasinoMetrics {
 
 type DataSource = 'rust-sidecar' | 'express' | 'local';
 
-const CASINO_ID = 'casino-demo-01';
 const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
-const RUST_URL = RUST_SIDECAR_BASE ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${CASINO_ID}` : '';
-const EXPRESS_URL = `/api/v1/dashboard/casino/${CASINO_ID}`;
 const REFRESH_MS = 30_000;
+
+// El sidecar bindea casino_id como $1::uuid contra devices_unified.organization_id.
+// Solo UUIDs válidos pueden fetchearse — cualquier otro valor tira 500 en Postgres.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fmt(n: number, d = 1) {
   return n.toFixed(d);
@@ -159,11 +162,31 @@ export default function CasinoDashboard() {
   const [spinning, setSpinning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // casino_id = organization_id real del usuario (el sidecar joinea
+  // carbon_savings_log → devices_unified por organization_id).
+  // Prioridad: org seleccionada en OrgContext → primera cuenta del usuario.
+  const { currentOrg, loading: orgLoading } = useOrg();
+  const { accountId, loading: accountLoading } = useResolvedAccountId();
+  const idsReady = !orgLoading && !accountLoading;
+  const rawCasinoId = currentOrg?.id || accountId || '';
+  const casinoId = idsReady && UUID_RE.test(rawCasinoId) ? rawCasinoId : null;
+  const rustUrl =
+    casinoId && RUST_SIDECAR_BASE
+      ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${casinoId}`
+      : '';
+  const expressUrl = casinoId ? `/api/v1/dashboard/casino/${casinoId}` : '';
+
   const fetch_ = useCallback(async () => {
     setErr(null);
-    if (RUST_URL) {
+    if (!casinoId) {
+      // Sin org/cuenta resoluble: empty state honesto, sin pegarle al sidecar.
+      setData(null);
+      setSrc('local');
+      return;
+    }
+    if (rustUrl) {
       try {
-        const r = await fetch(RUST_URL, { signal: AbortSignal.timeout(3000) });
+        const r = await fetch(rustUrl, { signal: AbortSignal.timeout(3000) });
         if (r.ok) {
           setData(await r.json());
           setSrc('rust-sidecar');
@@ -173,7 +196,7 @@ export default function CasinoDashboard() {
       } catch {}
     }
     try {
-      const r = await fetch(EXPRESS_URL, { signal: AbortSignal.timeout(3000) });
+      const r = await fetch(expressUrl, { signal: AbortSignal.timeout(3000) });
       if (r.ok) {
         setData(await r.json());
         setSrc('express');
@@ -184,13 +207,15 @@ export default function CasinoDashboard() {
     setData(null);
     setSrc('local');
     setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
-  }, []);
+  }, [casinoId, rustUrl, expressUrl]);
 
   useEffect(() => {
+    // Esperar a que resuelvan org/account antes de fetchear o mostrar vacío.
+    if (!idsReady) return;
     fetch_().finally(() => setLoading(false));
     const t = setInterval(fetch_, REFRESH_MS);
     return () => clearInterval(t);
-  }, [fetch_]);
+  }, [fetch_, idsReady]);
 
   const refresh = async () => {
     setSpinning(true);
@@ -648,7 +673,7 @@ export default function CasinoDashboard() {
 
             <div className="flex items-center justify-between text-xs text-white/25 pt-2 border-t border-white/5">
               <span>
-                Casino ID: <code className="text-white/40">{CASINO_ID}</code>
+                Organización: <code className="text-white/40">{casinoId ?? '—'}</code>
               </span>
               <span>Auto-refresh 30s · {srcLabel}</span>
             </div>

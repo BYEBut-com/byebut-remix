@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-29T04:19:24.233Z",
+  "generated_at": "2026-11-29T05:11:02.988Z",
   "summary": {
-    "express_routes": 2878,
+    "express_routes": 2874,
     "next_api_routes": 79,
     "frontend_api_calls": 107,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 2689,
-    "env_vars_missing": 371,
-    "env_vars_default_only": 381,
-    "rust_orphan_items_total": 7753
+    "express_routes_uncalled_by_frontend": 2686,
+    "env_vars_missing": 370,
+    "env_vars_default_only": 380,
+    "rust_orphan_items_total": 7746
   },
   "express_routes": [
     {
@@ -162,16 +162,6 @@
       "file": "server/routes/auth.ts"
     },
     {
-      "method": "GET",
-      "path": "/api/v1/auth/oauth/:provider",
-      "file": "server/routes/auth.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/oauth/callback",
-      "file": "server/routes/auth.ts"
-    },
-    {
       "method": "POST",
       "path": "/api/v1/auth/device-token",
       "file": "server/routes/auth.ts"
@@ -214,16 +204,6 @@
     {
       "method": "POST",
       "path": "/api/auth/otp/resend",
-      "file": "server/routes/auth.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/oauth/:provider",
-      "file": "server/routes/auth.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/oauth/callback",
       "file": "server/routes/auth.ts"
     },
     {
@@ -14555,16 +14535,6 @@
       "file": "server/routes/auth.ts"
     },
     {
-      "method": "GET",
-      "path": "/api/v1/auth/oauth/:provider",
-      "file": "server/routes/auth.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/oauth/callback",
-      "file": "server/routes/auth.ts"
-    },
-    {
       "method": "POST",
       "path": "/api/v1/auth/device-token",
       "file": "server/routes/auth.ts"
@@ -14607,11 +14577,6 @@
     {
       "method": "POST",
       "path": "/api/auth/otp/resend",
-      "file": "server/routes/auth.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/oauth/callback",
       "file": "server/routes/auth.ts"
     },
     {
@@ -15903,6 +15868,21 @@
       "method": "PUT",
       "path": "/api/v1/special-modes/:id/deactivate",
       "file": "server/routes/specialModes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/special-modes",
+      "file": "server/routes/specialModes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/special-modes",
+      "file": "server/routes/specialModes.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/special-modes/:id/activate",
+      "file": "server/routes/specialModes.ts"
     }
   ],
   "rust_routes_by_sidecar": {
@@ -17161,8 +17141,8 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 8085,
-      "wired_in_main_or_lib": 650,
+      "total_public_items": 8052,
+      "wired_in_main_or_lib": 649,
       "orphans": [
         {
           "name": "AgentCommand",
@@ -17965,7 +17945,7 @@
           "file": "rust-sidecar/src/api/architect.rs"
         }
       ],
-      "orphan_count": 5499
+      "orphan_count": 5495
     },
     "rust-sidecar-core": {
       "total_public_items": 678,
@@ -21387,7 +21367,7 @@
       "orphan_count": 229
     },
     "rust-dev-core-gateway": {
-      "total_public_items": 104,
+      "total_public_items": 101,
       "wired_in_main_or_lib": 14,
       "orphans": [
         {
@@ -21551,18 +21531,6 @@
           "file": "rust-dev-core-gateway/src/dispatcher/mod.rs"
         },
         {
-          "name": "PredictionQuery",
-          "file": "rust-dev-core-gateway/src/dispatcher/prediction_bridge.rs"
-        },
-        {
-          "name": "PredictionBridge",
-          "file": "rust-dev-core-gateway/src/dispatcher/prediction_bridge.rs"
-        },
-        {
-          "name": "query_prediction_engine",
-          "file": "rust-dev-core-gateway/src/dispatcher/prediction_bridge.rs"
-        },
-        {
           "name": "check_upstream_health",
           "file": "rust-dev-core-gateway/src/health_monitor.rs"
         },
@@ -21683,7 +21651,7 @@
           "file": "rust-dev-core-gateway/src/sentinel/process_monitor.rs"
         }
       ],
-      "orphan_count": 73
+      "orphan_count": 70
     }
   },
   "env_vars": {
@@ -21811,13 +21779,13 @@
         "defined_in": null,
         "files": [
           "server/index.ts",
-          "server/routes/auth.ts",
           "server/routes/deviceEnrollment.ts",
           "server/routes/dlocal.ts",
           "server/routes/payments.ts",
           "server/routes/referrals.ts",
           "server/services/mercadoPago.ts",
-          "server/services/trialAutomation.ts"
+          "server/services/trialAutomation.ts",
+          "scripts/testing/smoke-test.ts"
         ],
         "kinds": [
           "node"
@@ -22077,20 +22045,6 @@
         ],
         "kinds": [
           "node"
-        ]
-      },
-      {
-        "name": "INTERNAL_BROADCAST_SECRET",
-        "defined_in": null,
-        "files": [
-          "server/routes/broadcast.test.ts",
-          "server/routes/broadcast.ts",
-          "server/services/rustBridge.ts",
-          "rust-sidecar-core/src/api/imperial_intelligence.rs"
-        ],
-        "kinds": [
-          "node",
-          "rust"
         ]
       },
       {
@@ -25714,6 +25668,7 @@
         "defined_in": null,
         "files": [
           "server/index.ts",
+          "server/routes/autonomous.ts",
           "server/scripts/secure-config.ts",
           "server/services/secretManager.ts",
           "rust-sidecar/src/bin/ws-server.rs",
@@ -27094,16 +27049,6 @@
       },
       {
         "name": "BYEBUT_SCRIBE_HOST",
-        "defined_in": null,
-        "files": [
-          "scripts/agent-observer/daemon.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_SCRIBE_PORT",
         "defined_in": null,
         "files": [
           "scripts/agent-observer/daemon.mjs"
@@ -29745,12 +29690,12 @@
         "files": [
           "server/index.ts",
           "server/lib/supabase-server.ts",
-          "server/routes/auth.ts",
           "server/routes/deviceUpdates.ts",
           "server/routes/timeline-health.ts",
           "server/scripts/applyMigrationViaSupabaseAPI.ts",
           "server/scripts/applyPgCronMigrations.ts",
-          "server/scripts/applyProfilesMigration.ts"
+          "server/scripts/applyProfilesMigration.ts",
+          "server/scripts/backupCronJob.ts"
         ],
         "kinds": [
           "node",
@@ -29952,23 +29897,6 @@
         ]
       },
       {
-        "name": "FRONTEND_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "server/routes/auth.ts",
-          "server/routes/deviceEnrollment.ts",
-          "server/routes/dlocal.ts",
-          "server/routes/payments.ts",
-          "server/routes/referrals.ts",
-          "server/services/mercadoPago.ts",
-          "server/services/parentalConsent.ts",
-          "server/services/trialAutomation.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "RUST_AUTONOMOUS_SIDECAR_URL",
         "defined_in": ".env.example",
         "files": [
@@ -29998,6 +29926,20 @@
           "server/routes/drp.ts",
           "server/routes/esg.ts",
           "server/routes/groundTruth.ts"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
+        "name": "INTERNAL_BROADCAST_SECRET",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/broadcast.test.ts",
+          "server/routes/broadcast.ts",
+          "server/services/rustBridge.ts",
+          "rust-sidecar-core/src/api/imperial_intelligence.rs"
         ],
         "kinds": [
           "node",
@@ -30069,6 +30011,23 @@
           "landing-next/src/app/api/ide/multiverse/route.ts",
           "landing-next/src/app/api/ide/tech-radar/route.ts",
           "landing-next/src/app/api/screen-time/route.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "FRONTEND_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/deviceEnrollment.ts",
+          "server/routes/dlocal.ts",
+          "server/routes/payments.ts",
+          "server/routes/referrals.ts",
+          "server/services/mercadoPago.ts",
+          "server/services/parentalConsent.ts",
+          "server/services/trialAutomation.ts",
+          "scripts/production-setup/validate-production.ts"
         ],
         "kinds": [
           "node"
@@ -30511,6 +30470,16 @@
         ]
       },
       {
+        "name": "BYEBUT_SCRIBE_PORT",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/agent-observer/daemon.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "SUPABASE_PUBLISHABLE_KEY",
         "defined_in": "server/.env.example",
         "files": [
@@ -30532,7 +30501,7 @@
       },
       {
         "name": "BYEBUT_BACKEND_URL",
-        "defined_in": "device-agent/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "scripts/smoke-e2e.ts",
           "scripts/smoke-rls.ts"
@@ -30885,6 +30854,6 @@
       }
     ],
     "total_refs": 849,
-    "total_defined": 155
+    "total_defined": 158
   }
 }

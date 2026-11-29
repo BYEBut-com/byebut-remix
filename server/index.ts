@@ -798,6 +798,44 @@ async function startServer() {
           '⚠️  Marketing queue processor initialization failed - continuing without background queue processing'
         );
       }
+
+      // Limpiezas diarias que antes eran scripts one-shot huérfanos
+      // (npm scripts *:cron sin scheduler externo). Ahora corren in-app.
+      try {
+        const { startVerificationCleanupCron } = await import(
+          './scripts/verificationCronJob.js'
+        );
+        startVerificationCleanupCron();
+        logger.info('🔐 Verification codes cleanup cron initialized (every 24h)');
+      } catch (verificationCronError) {
+        logger.warn(
+          '⚠️  Verification cleanup cron initialization failed - continuing without scheduled cleanup'
+        );
+      }
+
+      try {
+        const { startDataExportsCleanupCron } = await import(
+          './scripts/dataExportsCronJob.js'
+        );
+        startDataExportsCleanupCron();
+        logger.info('📦 Data exports cleanup cron initialized (every 24h)');
+      } catch (dataExportsCronError) {
+        logger.warn(
+          '⚠️  Data exports cleanup cron initialization failed - continuing without scheduled cleanup'
+        );
+      }
+
+      // Persistencia + failover + cleanup de geo-routing (cada 15min).
+      // El router geoRouting.ts solo mantiene health checks en memoria.
+      try {
+        const { startGeoRoutingCron } = await import('./scripts/geoRoutingCronJob.js');
+        startGeoRoutingCron();
+        logger.info('🌍 Geo-routing maintenance cron initialized (every 15min)');
+      } catch (geoRoutingCronError) {
+        logger.warn(
+          '⚠️  Geo-routing cron initialization failed - continuing without scheduled geo-routing maintenance'
+        );
+      }
     } else {
       logger.info(
         'Background jobs disabled outside production; set ENABLE_BACKGROUND_JOBS=true to opt in.'

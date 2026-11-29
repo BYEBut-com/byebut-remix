@@ -105,7 +105,11 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    const response = NextResponse.next();
+    // Forward the pathname so server components (p.ej. dashboard/layout.tsx)
+    // puedan redirigir a /auth preservando ?next=<ruta>.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-pathname', pathname);
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
 
     // EN DESARROLLO: Permitir acceso directo sin autenticación
     if (process.env.NODE_ENV === 'development') {

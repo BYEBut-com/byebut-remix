@@ -27,7 +27,11 @@ export type NavIconName =
   | 'Film'
   | 'Brain'
   | 'Activity'
-  | 'Calculator';
+  | 'Calculator'
+  | 'Wallet'
+  | 'Gem'
+  | 'ShieldCheck'
+  | 'Tv';
 
 export interface NavItem {
   href: string;
@@ -83,6 +87,34 @@ export const NAV_ITEMS: NavItem[] = [
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
     requiresSubscription: true,
+  },
+  {
+    href: '/dashboard/wallet',
+    label: 'navigation.wallet',
+    icon: 'Wallet',
+    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+  },
+  {
+    href: '/dashboard/nft',
+    label: 'navigation.nft',
+    icon: 'Gem',
+    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+  },
+  {
+    href: '/dashboard/zkp',
+    label: 'navigation.zkp',
+    icon: 'ShieldCheck',
+    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+  },
+  {
+    href: '/dashboard/tv-fleet',
+    label: 'navigation.tvFleet',
+    icon: 'Tv',
+    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
   },
 
   // ── Family only ───────────────────────────────────────────────────────────

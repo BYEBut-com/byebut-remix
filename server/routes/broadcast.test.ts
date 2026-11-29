@@ -334,10 +334,7 @@ describe('POST /broadcast', () => {
         payload: {},
       });
 
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://custom-ws:9000/broadcast',
-        expect.any(Object)
-      );
+      expect(mockFetch).toHaveBeenCalledWith('http://custom-ws:9000/broadcast', expect.any(Object));
     });
   });
 

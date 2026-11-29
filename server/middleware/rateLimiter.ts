@@ -385,6 +385,42 @@ export const organizationRateLimiter = rateLimit({
 });
 
 /**
+ * Referral code validation Rate Limiter
+ * 20 requests per minute per user/IP. Cada POST /api/v1/referrals puede
+ * gatillar un scan de auth.users (listUsers perPage:1000) para resolver
+ * el código, y los códigos son enumerables (~32 bits) — límite bajo a
+ * propósito. Aplica a validación anónima y a claim autenticado.
+ */
+export const referralValidationRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: disableRateLimiting ? 10000 : 20,
+  store: createRedisStore('referral') || undefined,
+  passOnStoreError: true,
+  skip: () => disableRateLimiting,
+  keyGenerator: (req) => {
+    return (req as any).user?.id || ipKeyGenerator(req as any);
+  },
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many referral validation attempts. Please try again in a minute.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    console.warn('[RateLimit] Referral validation limit exceeded:', {
+      userId: (req as any).user?.id,
+      ip: req.ip,
+      path: req.path,
+    });
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many referral validation attempts. Please try again in a minute.',
+      retryAfter: Math.ceil(60),
+    });
+  },
+});
+
+/**
  * Sliding Window Rate Limiter for API endpoints
  * More precise rate limiting using sliding window algorithm
  * 100 requests per minute per IP with sliding window

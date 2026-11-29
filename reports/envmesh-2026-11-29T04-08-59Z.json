@@ -133,9 +133,7 @@
       "provider": "local",
       "reachable": true,
       "target": "local-landing",
-      "undeclared": [
-        "ENCRYPTION_KEY"
-      ]
+      "undeclared": ["ENCRYPTION_KEY"]
     },
     {
       "detail": "vercel request: error sending request for url (https://api.vercel.com/v9/projects/prj_pjzIJcudSm6wTJsZMueOzZFZigDE/env?decrypt=false&teamId=team_4uMZdAX6AgfQpxlnE6xAnanr)",
@@ -274,9 +272,7 @@
         "WS_EMBED",
         "WS_PORT"
       ],
-      "missing_required": [
-        "MFA_CHALLENGE_SECRET"
-      ],
+      "missing_required": ["MFA_CHALLENGE_SECRET"],
       "present_count": 71,
       "provider": "railway",
       "reachable": true,
