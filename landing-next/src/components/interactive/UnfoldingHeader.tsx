@@ -248,7 +248,7 @@ export function UnfoldingHeader() {
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-3.5">
             {/* Logo */}
             <div className="justify-self-start">
-              <Link href="/" className="inline-block" aria-label="ByeBut — inicio">
+              <Link href="/" className="inline-flex items-center gap-2.5" aria-label="ByeBut — inicio">
                 <Image
                   src="/images/brand/byebut-sovereign-icon.jpg"
                   alt="ByeBut Logo - Hand & Atom"
@@ -257,6 +257,9 @@ export function UnfoldingHeader() {
                   className="rounded-xl"
                   priority
                 />
+                <span className="text-[15px] font-black tracking-tight text-white leading-none">
+                  byebut<span className="text-emerald-400">.com</span>
+                </span>
               </Link>
             </div>
 

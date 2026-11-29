@@ -41,7 +41,7 @@ const MARKET_ROWS: Array<{ area: string; market: string; byeBut: string }> = [
   {
     area: 'Bienestar digital para el hogar',
     market: 'USD 3 a 15 por mes según funciones',
-    byeBut: 'USD 19 a 75 por mes — e incluye medición de impacto y compensación ecológica',
+    byeBut: 'USD 7 a 10 por mes (hay plan gratis) — e incluye medición de impacto y compensación ecológica',
   },
   {
     area: 'Bienestar y organización para equipos',

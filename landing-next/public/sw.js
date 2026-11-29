@@ -1,4 +1,4 @@
-const CACHE_NAME = 'byebut-v5';
+const CACHE_NAME = 'byebut-v6';
 
 // URLs críticas para cachear primero (App Shell)
 const CORE_URLS = ['/', '/mobile', '/offline', '/manifest.json'];
@@ -15,7 +15,7 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing Service Worker (byebut-v5)');
+  console.log('[SW] Installing Service Worker (byebut-v6)');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[SW] Pre-caching core resources');
