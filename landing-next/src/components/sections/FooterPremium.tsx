@@ -45,11 +45,20 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </div>
             {/* Newsletter Signup */}
             <div className="pt-4">
-              <p className="text-xs text-slate-300 mb-2 font-semibold">Newsletter</p>
+              <label
+                htmlFor="newsletter-email"
+                className="block text-xs text-slate-300 mb-2 font-semibold"
+              >
+                Newsletter
+              </label>
               <div className="flex gap-2">
                 <input
+                  id="newsletter-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="tu@email.com"
+                  aria-label="Email para newsletter"
                   className="bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                 />
                 <button
