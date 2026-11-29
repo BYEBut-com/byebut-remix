@@ -9,6 +9,18 @@
 
 ---
 
+## Deploy frontend a producción — byebut.com LIVE (2026-11-29)
+
+- **Estado**: `https://www.byebut.com` → 200, deployment Vercel `byebut-remix` READY (prod). `byebut.com` 308→www.
+- **Cómo se deployó**: `vercel deploy --prod` por CLI (root linkeado `.vercel/repo.json` → proyecto `byebut-remix`, Root Directory=`landing-next`). **La integración git Vercel↔GitHub está ROTA** desde que la cuenta de GitHub pasó de user `ByeBut` a org `BYEBut-com` — los pushes a `main` NO disparan deploys automáticos. Fix pendiente: reconectar repo en Vercel → Project Settings → Git.
+- **`.vercelignore` = whitelist** (`/*` + `!/landing-next` + `!/packages/pricing` + `!/server/types`): el upload CLI son ~67MB, no los ~11GB del monorepo. `packages/pricing` es dep `file:../packages/pricing` con `dist/` prebuilt commiteado (excepción en `.gitignore`); `server/types` hace falta porque `landing-next/src/hooks/useSwarmIntelligence.ts` importa `../../../server/types/swarmIntelligence`.
+- **Fixes de build aplicados**: `admin/internal/asset-tracker/page.tsx` exportaba `metadata` siendo `"use client"` → split a `AssetTrackerClient.tsx` (Next 16 lo rechaza).
+- **Env vars**: `scripts/envmesh/sync-vercel.mjs` nuevo — sube vars declaradas (target `vercel-landing`, canonical `landing-next/.env.vercel`) a Vercel por CLI (`--dry-run`/`--only-missing`/`--keys`). Se agregaron 9 faltantes (SENDGRID__, MERCADOPAGO_WEBHOOK_URL, NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID, NEXT_PUBLIC_SOLANA_TREASURY_ADDRESS, NEXT_PUBLIC_CARBON___TESTNET, NEXT_PUBLIC_BACKEND_URL) y `NEXT_PUBLIC_API_URL`+`BACKEND_URL` apuntan al backend LIVE `https://byebut-remix-production.up.railway.app`.
+- **OJO drift**: `landing-next/.env.vercel` tiene URLs Railway STALE (`byebut-backend-production.railway.app` — /health OK pero /api/* 404). El backend live es `byebut-remix-production.up.railway.app` (Express completo, /api/payments/config 200). Corregir el canonical_file o el próximo sync los pisa.
+- **NEXT_PUBLIC\_\*** se inlinean en build-time → todo cambio de env público requiere `vercel deploy --prod` nuevo.
+
+---
+
 ## Squad cierre de gaps — 5 agentes en paralelo (2026-11-28, noche)
 
 Sesión de cierre exhaustivo de "a medias" documentados. 5 subagentes en scopes disjuntos + fixes directos del orquestador.
