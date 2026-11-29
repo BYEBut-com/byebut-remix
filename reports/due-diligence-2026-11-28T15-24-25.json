@@ -1,0 +1,238 @@
+{
+  "generated_at": "2026-11-28T15:24:29.484Z",
+  "run_id": "2026-11-28T15-24-25",
+  "scope": "Tech/Product Due Diligence — ByeBut platform",
+  "valuation_ref": "2026-11-28_kxg1is",
+  "sections": {
+    "tech_health": {
+      "sloc_total": 2768092,
+      "sloc_code_only": 876911,
+      "files_total": 3446,
+      "frontend_pages": null,
+      "frontend_pages_dashboard": null,
+      "frontend_pages_admin": null,
+      "frontend_pages_ide": null,
+      "frontend_pages_public": null,
+      "frontend_dashboard_verticals": null,
+      "frontend_components": null,
+      "frontend_components_stories": null,
+      "frontend_hooks": null,
+      "express_endpoints": null,
+      "rust_route_defs": null,
+      "backend_route_files": null,
+      "backend_service_files": null,
+      "backend_middleware_files": null,
+      "migrations": null,
+      "tables_created": null,
+      "canonical_files": null,
+      "canonical_mb": null,
+      "battery_domains": null,
+      "test_files": 220,
+      "npm_deps": null,
+      "landing_deps": null,
+      "cargo_workspace_members": null,
+      "docs_count": null,
+      "ci_workflows": null,
+      "ops_scripts": null,
+      "agents_subagent_modules": null,
+      "agents_skills": null,
+      "agents_sidecars": null,
+      "ip_registry_ids": null,
+      "todo_fixme_markers": 0,
+      "marker_density_per_kloc": 0,
+      "typecheck_status": "verified_2026-11-28: tsconfig.core.json 0 errores (manual, no corrido por sensor)",
+      "tests_status": "266/266 tests verdes último run verificado (manual)"
+    },
+    "security": {
+      "files_scanned": 3543,
+      "secret_findings": {
+        "generic_secret_assign__fixture": 14,
+        "jwt_literal__fixture": 4,
+        "stripe_live__fixture": 4
+      },
+      "secret_examples": {
+        "generic_secret_assign__fixture": "server\\tests\\mercadoPago.e2e.test.ts",
+        "jwt_literal__fixture": "scripts\\setup\\local-env.mjs",
+        "stripe_live__fixture": "rust-shared-modules\\src\\guardian\\mod.rs"
+      },
+      "env_files_tracked_in_git": [],
+      "controls": {
+        "auth_middleware": true,
+        "helmet_headers": true,
+        "rate_limiting": true,
+        "cors_configured": true,
+        "input_validation_zod": true,
+        "encryption_at_rest": true,
+        "webhook_signature_verification": true
+      }
+    },
+    "oss_licenses": {
+      "root": {
+        "declared_deps": 116,
+        "licenses": {
+          "Apache-2.0": 15,
+          "MIT": 90,
+          "SEE LICENSE IN LICENSE.md": 1,
+          "ISC": 3,
+          "BSD-2-Clause": 2,
+          "BlueOak-1.0.0": 2,
+          "UNKNOWN": 1,
+          "Unlicense": 1,
+          "AGPL-3.0": 1
+        },
+        "risky": [
+          {
+            "name": "k6",
+            "license": "AGPL-3.0"
+          }
+        ]
+      },
+      "landing": {
+        "declared_deps": 104,
+        "licenses": {
+          "UNKNOWN": 3,
+          "MIT": 83,
+          "Apache-2.0": 12,
+          "SEE LICENSE IN LICENSE.md": 3,
+          "ISC": 2,
+          "MPL-2.0": 1
+        },
+        "risky": []
+      },
+      "rust_workspaces": 20
+    },
+    "ip_maturity": {
+      "registry_rows_with_id": 121,
+      "unique_ids": 76,
+      "maturity_counts": {
+        "PROD": 41,
+        "PARCIAL": 25,
+        "STUB": 3,
+        "HUERFANO": 13,
+        "ASPIRACIONAL": 2,
+        "NO_LOCALIZADO": 5,
+        "SIN_CLASIFICAR": 32
+      },
+      "filing_related_docs": 13,
+      "filings_with_assigned_number": 0,
+      "legal_status": "0 USPTO filings verified — trade secret + intención de filing"
+    },
+    "saas_metrics": {
+      "arr_measured_usd": 0,
+      "mrr_measured_usd": 0,
+      "one_time_revenue_usd": 266,
+      "subscriptions_rows": 2,
+      "recurring_active_rows": 0,
+      "billing_tables": [
+        "subscriptions",
+        "payments",
+        "invoices",
+        "usage_events",
+        "fc_subscriptions",
+        "fc_usage_events"
+      ],
+      "price_definitions_found": 15,
+      "pricing_pages": 11,
+      "monetization_wedges_total": 7,
+      "monetization_wedges_with_billing": 2,
+      "churn_rate": "no medible — sin cohortes de clientes",
+      "cac_ltv": "no medible — sin spend de adquisición ni LTV por cliente"
+    },
+    "team_ops": {
+      "git_contributors_all_time": 4,
+      "git_commits_total": 1381,
+      "git_commits_last_90d": 360,
+      "git_commits_last_30d": 360,
+      "last_commit_at": "2026-11-28T10:41:08-03:00",
+      "bus_factor": "MEDIUM — 4",
+      "pm2_process_manager": true,
+      "docker_files": 14,
+      "helm_charts": 1,
+      "k8s_manifests": 1,
+      "backup_scripts": [
+        "data-exports:cron",
+        "backup:create",
+        "backup:verify",
+        "backup:cleanup",
+        "backup:list",
+        "backup:restore",
+        "backup:cron",
+        "backup:test",
+        "backup:configure"
+      ],
+      "ci_workflows": null,
+      "sidecars_running": 11,
+      "agent_observer_daemon": true
+    },
+    "data_provenance": {
+      "canonical_files": 40,
+      "sampled_files": 12,
+      "sampled_records": 569,
+      "records_with_provenance": 0,
+      "provenance_coverage_pct": 0
+    }
+  },
+  "red_flags": [
+    {
+      "sev": "high",
+      "id": "zero_arr",
+      "detail": "ARR medido = $0 — sin revenue recurrente"
+    },
+    {
+      "sev": "high",
+      "id": "no_patent_filings",
+      "detail": "0 filings USPTO — IP es trade secret, novedad en riesgo si se disclosure"
+    },
+    {
+      "sev": "medium",
+      "id": "copyleft_deps",
+      "detail": "Deps con licencia copyleft: k6(AGPL-3.0)"
+    }
+  ],
+  "acquirer_fit": [
+    {
+      "segment": "Infra de agentes IA / dev-tools",
+      "fit": 0.82,
+      "why": "Speculative execution engine, middleware stack con audit hash-chain, 53 módulos de subagentes, provenance en training data — el stack más completo de \"agentes auditables\" que existe fuera de Big Tech. Comprador tipo: Palantir, Harvey, Sierra, Cognition-adjacent, o labs que necesiten governance de agentes.",
+      "metrics": "53 agentes · 1.228 endpoints · speculative executor medido 1.67×"
+    },
+    {
+      "segment": "Fact-checking / media intelligence B2B",
+      "fit": 0.68,
+      "why": "FactCheck API con billing E2E verificado (Mercado Pago), planes $49/$299, webhooks HMAC — único wedge con flujo de cobro completo. Comprador: Full Fact, Logically, PeakMetrics, Newtral, o grupos mediáticos.",
+      "metrics": "billing live E2E · tiers free/pro/business"
+    },
+    {
+      "segment": "Climate / ESG SaaS (CSRD)",
+      "fit": 0.61,
+      "why": "Carbon Accounting ESRS E1, dual reporting Scope 2 con EACs, attestation con anclaje L1, CBAM-lite product footprint — el timing CSRD es ahora. Comprador: Sweep, Watershed, Plan A, Sinai, o consultoras Big4 tech.",
+      "metrics": "ESRS E1 · CSRD timeline · Scope 2 dual · attestation L1"
+    },
+    {
+      "segment": "EdTech / school platforms LatAm",
+      "fit": 0.44,
+      "why": "Dashboards school/family/enterprise completos pero sin traction medida ni pricing probado en ese vertical. Comprador: regional LatAm edtech consolidators.",
+      "metrics": "vertical dashboards completos · $0 ARR en vertical"
+    },
+    {
+      "segment": "iGaming / casino platforms",
+      "fit": 0.38,
+      "why": "Slots v4.3 con math cert provably-fair en vivo (seed blake3 reproducible) — novedad técnica real pero mercado regulatorio complejo, licencias pendientes, y casino es commodity sin moat de distribución.",
+      "metrics": "RTP certificado reproducible · 17 juegos · $0 revenue"
+    },
+    {
+      "segment": "IP / patent assertion funds",
+      "fit": 0.3,
+      "why": "78 IDs en registry, ~100 claims, pero 0 filings — sin prioridad legal no hay activo licensiable. Solo tiene sentido post-filing de provisionals.",
+      "metrics": "0 filings · 78 IDs · 45 docs"
+    }
+  ],
+  "scores": {
+    "code_health": 0.8107370864770749,
+    "security_posture": 1,
+    "ip_defensibility": 0.15,
+    "revenue_readiness": 0.1,
+    "operational_maturity": 0.75,
+    "overall_dd": 56.2
+  }
+}

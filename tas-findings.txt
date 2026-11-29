@@ -1,0 +1,264 @@
+
+===== STEP 0 RepoInspectorAgent ok=true ms=2 =====
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/autopilot.rs:8 | //!      `POST /api/v1/predictions/combination-search` — sin self-call HTTP).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/autopilot.rs:29 | //!   - GET  /api/v1/predictions/autopilot/status
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/autopilot.rs:30 | //!   - POST /api/v1/predictions/autopilot/run   (manual, para ops/testing)
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/autopilot.rs:498 | /// GET /api/v1/predictions/autopilot/status — último ciclo, modo, ETA.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/autopilot.rs:518 | /// POST /api/v1/predictions/autopilot/run — dispara un ciclo manual.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:416 | pub fn configure_business_oracle(cfg: &mut actix_web::web::ServiceConfig) {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:419 | .route("/predictions", actix_web::web::post().to(register_prediction))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:420 | .route("/predictions", actix_web::web::get().to(list_predictions))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:421 | .route("/outcomes", actix_web::web::post().to(report_outcome))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:422 | .route("/outcomes", actix_web::web::get().to(list_outcomes))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/business_oracle.rs:423 | .route("/oracle/status", actix_web::web::get().to(status)),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:3 | //! Expone el endpoint B2B `/api/v1/predictions/crypto/health-score`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:25 | /// GET /api/v1/predictions/crypto/health-score
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:56 | /// GET /api/v1/predictions/crypto/health
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:65 | pub fn configure_crypto_health(cfg: &mut web::ServiceConfig) {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:67 | web::scope("/api/v1/predictions/crypto")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:68 | .route("/health-score", web::get().to(get_crypto_health_score))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/crypto_health.rs:69 | .route("/health", web::get().to(crypto_health_check)),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:20 | //!   - POST /api/v1/predictions/distill/score
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:21 | //!   - GET  /api/v1/predictions/distill/status
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:340 | cfg.route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:341 | "/api/v1/predictions/distill/score",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:344 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/distill.rs:345 | "/api/v1/predictions/distill/status",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:8 | //! Rutas (bajo /api/v1/predictions/):
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:26 | /// Tracker compartido (Postgres-backed) inyectado por `configure_domain_predictors`.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:304 | /// POST /api/v1/predictions/segment — predicciones por segmento de negocio
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:332 | /// POST /api/v1/predictions/biological/predict — forecast ARIMA 7 días.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:348 | /// POST /api/v1/predictions/biological/degradation — análisis MTBF/degradación.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:364 | /// POST /api/v1/predictions/biological/recovery — trayectoria de recuperación.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:380 | /// GET /api/v1/predictions/learning/metrics — accuracy metrics por dominio.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:396 | /// POST /api/v1/predictions/learning/calibrate — ajusta confianza según
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:408 | /// POST /api/v1/predictions/learning/feedback — registra la ejecución real
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:422 | /// GET /api/v1/predictions/learning/unknown-unknowns — anomalías detectadas
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:449 | /// GET /api/v1/predictions/learning/export-dataset — exporta los execution
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:597 | /// POST /api/v1/predictions/learning/feedback-scalar — versión simplificada
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:695 | /// POST /api/v1/predictions/unified/predict — orquestador completo:
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:720 | /// POST /api/v1/predictions/unified/market-research — investigación de nicho
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:732 | /// GET /api/v1/predictions/ensemble/weights — pesos aprendidos por
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:743 | /// GET /api/v1/predictions/ensemble/drift — reporte de drift detection:
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:769 | /// POST /api/v1/predictions/ml/retrain — re-entrena los modelos ML desde
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:784 | /// GET /api/v1/predictions/ml/status — modelos ML cargados por
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:800 | /// POST /api/v1/predictions/ensemble/fuse — fusiona un conjunto de
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:828 | /// POST /api/v1/predictions/ensemble/predict — corre TODOS los backends
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:881 | /// POST /api/v1/predictions/combination-search — "MCTS-lite" offline:
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:992 | /// GET /api/v1/predictions/strategies — todas las estrategias registradas.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1009 | /// POST /api/v1/predictions/strategies/validate {strategy_id} —
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1052 | /// POST /api/v1/predictions/strategies/promote {strategy_id} —
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1088 | /// POST /api/v1/predictions/strategies/retire {strategy_id, reason} —
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1120 | pub fn configure_domain_predictors(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1126 | cfg.route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1127 | "/api/v1/predictions/timing/record",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1130 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1131 | "/api/v1/predictions/timing/predict",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1134 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1135 | "/api/v1/predictions/timing/actualize",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1138 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1139 | "/api/v1/predictions/fatigue/ingest",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1142 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1143 | "/api/v1/predictions/fatigue/predict",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1146 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1147 | "/api/v1/predictions/fatigue/actualize",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1150 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1151 | "/api/v1/predictions/domain/metrics",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1154 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1155 | "/api/v1/predictions/segment",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1158 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1159 | "/api/v1/predictions/biological/predict",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1162 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1163 | "/api/v1/predictions/biological/degradation",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1166 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1167 | "/api/v1/predictions/biological/recovery",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1170 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1171 | "/api/v1/predictions/learning/metrics",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1174 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1175 | "/api/v1/predictions/learning/calibrate",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1178 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1179 | "/api/v1/predictions/learning/feedback",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1182 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1183 | "/api/v1/predictions/learning/feedback-scalar",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1186 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1187 | "/api/v1/predictions/learning/unknown-unknowns",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1190 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1191 | "/api/v1/predictions/learning/export-dataset",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1194 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1195 | "/api/v1/predictions/unified/predict",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1198 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1199 | "/api/v1/predictions/unified/market-research",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1202 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1203 | "/api/v1/predictions/ensemble/weights",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1206 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1207 | "/api/v1/predictions/ensemble/drift",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1210 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1211 | "/api/v1/predictions/ensemble/fuse",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1214 | .route("/api/v1/predictions/ml/retrain", web::post().to(ml_retrain))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1215 | .route("/api/v1/predictions/ml/status", web::get().to(ml_status))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1216 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1217 | "/api/v1/predictions/ensemble/predict",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1220 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1221 | "/api/v1/predictions/combination-search",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1224 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1225 | "/api/v1/predictions/selfplay/run",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1228 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1229 | "/api/v1/predictions/selfplay/status",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1232 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1233 | "/api/v1/predictions/oracles/run",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1236 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1237 | "/api/v1/predictions/oracles/status",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1240 | // OJO: GET /api/v1/predictions/{id} (configure_predictions) capturaría
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1242 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1243 | "/api/v1/predictions/strategies/list",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1246 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1247 | "/api/v1/predictions/strategies/validate",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1250 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1251 | "/api/v1/predictions/strategies/promote",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1254 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1255 | "/api/v1/predictions/strategies/retire",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1258 | .route(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1259 | "/api/v1/predictions/research/query",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-prediction-sidecar/src/api/domain_predictors.rs:1262 | .route(
+
+===== STEP 1 RepoInspectorAgent ok=true ms=36 =====
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/analytics.ts:150 | api_keys_issued: Object.values(byPlan).reduce((a, b) => a + b, 0),
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/analytics.ts:151 | api_keys_by_plan: byPlan,
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/appSecrets.ts:60 | !['api_key', 'token', 'password', 'certificate', 'other'].includes(secret_type)
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/b2bMarketplace.ts:89 | const apiKey = Array.isArray(req.headers['x-api-key'])
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/b2bMarketplace.ts:90 | ? req.headers['x-api-key'][0]
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/b2bMarketplace.ts:91 | : req.headers['x-api-key'];
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbon.ts:81 | // Solo columnas de balance — nunca devolver api_key_encrypted ni secrets del provider
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:483 | router.get('/org/:id/api-keys', async (req: Request, res: Response) => {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:494 | res.json({ api_keys: keys });
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:501 | router.post('/org/:id/api-keys', async (req: Request, res: Response) => {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:542 | res.status(201).json({ api_key: created });
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:549 | router.delete('/org/:id/api-keys/:keyId', async (req: Request, res: Response) => {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/carbonOrg.ts:560 | .from('api_keys')
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.heartbeat.test.ts:321 | const rateLimited = responses.filter((r) => r.status === 429);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.heartbeat.test.ts:322 | expect(rateLimited.length).toBeGreaterThan(0);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.heartbeat.test.ts:324 | const r429 = rateLimited[0]!;
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.ts:39 | import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.ts:78 | const heartbeatRateLimiter = rateLimit({
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/childDevices.ts:108 | const pairingRateLimiter = rateLimit({
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/device-heartbeat-preservation.test.ts:229 | const rateLimited = responses.filter((r) => r.status === 429);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/device-heartbeat-preservation.test.ts:230 | expect(rateLimited.length).toBeGreaterThan(0);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/device-heartbeat-preservation.test.ts:232 | const r429 = rateLimited[0]!;
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/dlocal.ts:27 | import { webhookRateLimiter } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/drp.ts:131 | const rateLimitKey = authUser?.id ?? req.ip ?? 'unknown';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/drp.ts:141 | const lastCall = smokeTestLastCall.get(rateLimitKey);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/drp.ts:147 | user_id: rateLimitKey,
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/drp.ts:158 | smokeTestLastCall.set(rateLimitKey, now);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/energy_discovery.ts:72 | const rateLimitBuckets: Map<string, RateLimitBucket> = new Map();
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/energy_discovery.ts:77 | const bucket = rateLimitBuckets.get(key);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/energy_discovery.ts:80 | rateLimitBuckets.set(key, { count: 1, resetAt: now + windowMs });
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/esgOnchain.ts:17 | import { userRateLimiter } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckBilling.ts:138 | // Funnel: checkout de créditos iniciado (sin api_key todavía — se
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckBot.ts:107 | bot_api_key_configured: Boolean(BOT_API_KEY()),
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:97 | api_key: key,
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:109 | api_key: key,
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:128 | .select('id, api_key, plan, status, created_at')
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:141 | api_key: `${row.api_key.slice(0, 10)}…${row.api_key.slice(-4)}`,
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:164 | .select('id, api_key, plan, status, created_at')
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:191 | .select('api_key')
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:193 | .eq('api_key', key)
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:212 | .eq('api_key', key);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:231 | .select('api_key')
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:238 | if (!owned?.api_key) {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:249 | headers: { Authorization: `Bearer ${owned.api_key}` },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/factcheckKeys.ts:255 | // Solo exponemos campos seguros — nunca la api_key completa.
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/loader.ts:7 | } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/marketplace_carbon.ts:5 | import { userRateLimiter } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/payments.ts:81 | import { webhookRateLimiter } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/predictions-rust.ts:36 | // API keys de producto (research/factcheck B2B) viajan por x-api-key.
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/predictions-rust.ts:37 | ...(req.headers['x-api-key'] && { 'x-api-key': req.headers['x-api-key'] as string }),
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/predictions-rust.ts:432 | // Auth de producto: BYEBUT_RESEARCH_API_KEYS en el sidecar (Bearer/x-api-key).
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:27 | import { organizationRateLimiter } from '../middleware/rateLimiter.js';
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:87 | async function requireApiKey(req: Request, res: Response, next: NextFunction): Promise<void> {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:88 | const apiKey = req.headers['x-api-key'] || req.headers['authorization']?.replace('Bearer ', '');
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:146 | * Registrado ANTES de requireApiKey para que un partner pueda descubrirla.
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:153 | authentication: 'X-API-Key header (org-scoped, issued via /api/v1/carbon/org/:id/api-keys)',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:156 | { method: 'GET', path: '/branding', auth: 'api_key', description: 'Organización branding' },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:157 | { method: 'GET', path: '/devices', auth: 'api_key', description: 'Listar dispositivos' },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:158 | { method: 'POST', path: '/devices', auth: 'api_key', description: 'Crear dispositivo' },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:162 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:168 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:174 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:180 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:183 | { method: 'GET', path: '/schedules', auth: 'api_key', description: 'Listar schedules' },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:184 | { method: 'POST', path: '/schedules', auth: 'api_key', description: 'Crear schedule' },
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:188 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:194 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:200 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:205 | path: '/api-keys',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:206 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:211 | path: '/api-keys/rotate',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:212 | auth: 'api_key',
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:220 | router.use(requireApiKey);
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:904 | * POST /api/public/v1/api-keys
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:907 | router.post('/api-keys', async (req: Request, res: Response): Promise<void> => {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:960 | * POST /api/public/v1/api-keys/rotate
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publicApi.ts:963 | router.post('/api-keys/rotate', async (req: Request, res: Response): Promise<void> => {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts:76 | const rateLimit = PLATFORM_RATE_LIMITS[platform as keyof typeof PLATFORM_RATE_LIMITS] || {
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts:82 | const baseDelay = i * rateLimit.min_interval_ms; // Stagger por plataforma
+C:/Users/byebu/Desktop/ByeBut Remix/server/routes/publish-queue.ts:225 | const rateLimit = PLATFORM_RATE_LIMITS[item.platform as keyof typeof PLATFORM_RATE_LIMITS];
+
+===== STEP 2 RepoInspectorAgent ok=true ms=85 =====
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/kyc/KYCContent.tsx:33 | setCurrentTier(data.tier || 1);
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/kyc/KYCContent.tsx:44 | // El envío ya fue persistido por KYCFlow contra /api/v1/kyc/tier{n}-submit.
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/kyc/KYCContent.tsx:76 | // (reintento, upgrade de tier), mostrar el flujo real de KYC.
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/kyc/KYCContent.tsx:134 | 'Tu verificación ha sido completada exitosamente. Ya puedes utilizar todas las funciones de tu tier actual.'}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/org-admin/create/page.tsx:124 | {/* Plan note: el backend asigna plan_tier 'free' al crear; la
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/org-admin/page.tsx:165 | const limits = getOrgPlanLimits(currentOrg.tier);
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/org-admin/page.tsx:207 | className={`px-3 py-1 rounded-full text-sm font-semibold ${getTierBgColor(currentOrg.tier)} ${getTierColor(currentOrg.tier)}`}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/admin/internal/org-admin/page.tsx:209 | {getTierLabel(currentOrg.tier)}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/blog/page.tsx:189 | href="/#pricing"
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/blog/[slug]/page.tsx:370 | href="/#pricing"
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/CarbonLanding.tsx:25 | import { DATA_PRICING } from '@/lib/pricing';
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/CarbonLanding.tsx:43 | desc: 'Claves bb_* con scope a tu org, quota mensual configurable y contadores de uso. La clave cruda se muestra una sola vez.',
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/CarbonLanding.tsx:71 | desc: 'Generá una clave bb_* con quota mensual desde la configuración de tu organización. Se muestra una sola vez.',
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/CarbonLanding.tsx:256 | quota y contadores
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/CarbonLanding.tsx:312 | <Link href="/pricing">
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/page.tsx:7 | 'API B2B de huella de carbono: reporte Scope 1/2/3 por organización con factores de emisión trazables, ESRS E1 listo para CSRD, atestaciones criptográficas con anclaje blockchain y API keys con quota.
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/carbon/page.tsx:36 | 'API B2B de inventario de emisiones Scope 1/2/3 por organización. Reportes ESRS E1, atestación criptográfica con anclaje blockchain y API keys con quota.',
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:9 | import { FAMILY_PRICING, convertCurrency } from '@byebut/pricing';
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:40 | const pricing = isUYU ? basePrice : convertCurrency(basePrice, currency);
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:68 | amount: pricing,
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:196 | ? `$ ${pricing.toLocaleString('es-UY')}`
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:197 | : `$${pricing.toFixed(2)}`}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/checkout/CheckoutContent.tsx:314 | `Pagar ${currency === 'USD' ? '$' : 'U$'}${isUYU ? Math.round(pricing).toLocaleString('es-UY') : pricing.toFixed(2)}`
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/billing/BillingContent.tsx:12 | import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/billing/BillingContent.tsx:267 | const plans = [
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/billing/BillingContent.tsx:324 | const currentPlan = plans.find((p) => p.current);
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/billing/BillingContent.tsx:356 | {plans.map((plan) => (
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:54 | tiers: ReferralTier[];
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:89 | function TierRow({ tier, current }: { tier: ReferralTier; current: number }) {
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:90 | const progress = Math.min(100, Math.round((current / tier.referrals) * 100));
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:94 | tier.completed
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:101 | {tier.completed ? (
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:107 | className={`font-bold text-sm ${tier.completed ? 'text-emerald-300' : 'text-slate-300'}`}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:109 | {tier.name}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:111 | <span className="text-xs text-slate-500 font-medium">{tier.referrals} referidos</span>
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:114 | className={`text-xs font-bold ${tier.completed ? 'text-emerald-400' : 'text-slate-400'}`}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:116 | {tier.reward}
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:119 | {!tier.completed && (
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:192 | const tiers = data?.tiers || [];
+C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/referrals/page.tsx:338 | {tiers.map((tier) => (
+
+===== STEP 3 ContextBrokerAgent ok=true ms=4719 =====
+=== CONTEXTO CANÓNICO BYEBUT ===
+Ejemplos relevantes del dataset canónico ByeBut:
+
+P: AUDITORIA SERVIDOR EXPRESS — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar server/ (Express + TypeScript, ~180 archivos en routes/): (1) correr `npx tsc --noEmit -p server/tsconfig.json` o el typecheck equivalente y registrar errores; (2) mapear rutas Express que proxyean a sidecars Rust — verificar que los puertos destino coincidan con el estado real (:8080 monolito blockchain, :8083 media, :8084 autonomous, :8087 prediction, :8091 core) y detectar rutas apuntando a servicios inexistentes o mocks; (3) services/ de billing (mercadoPago/*), studio (generatorEngine, promptInterpreter, llmRepairLoop, verificationPipeline); (4) middleware auth, rate limiting, CORS; (5) tests vitest existentes y su estado. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/server.md con tabla ruta×(backend destino/estado/mock) + top brechas. JSON resultado: resumen.
+R (prediction:strategic): "domain=blockchain confidence=0.63 mode=evidence sources=1 degraded=[]"
+
+P: METRICAS DE TRAFICO DE AGENTES IA en landing-next (repo: C:/Users/byebu/Desktop/ByeBut Remix, Next.js 16 App Router, deploy Vercel). Contexto: ya existen GET /api/md/blog, /api/md/blog/{slug}, /llms-full.txt y rewrites /blog/{slug}.md + Accept:text/markdown en next.config.mjs (ver docs/AEO_AGENT_READINESS.md). Implementar instrumentacion: en los route handlers /api/md/* y /llms-full.txt, emitir fire-and-forget (no bloquear response, timeout corto, try/catch silencioso) un POST a http://localhost:8087/api/v1/battery/record con schema {query: string, output: object, domain: aeo:agent_traffic, confidence: 0.5, source: agent:md_endpoint, metadata: {ua, path, format, ts}} — dedup NO necesario (cada request es un dato). URL del battery via env BYEBUT_BATTERY_URL con default http://localhost:8087; en Vercel prod configurar luego. Ademas loggear en consola estructurada {event: agent_markdown_served, ua, path}. NO tocar middleware.ts (esta muerto — src/app requiere src/middleware.ts, decision pendiente). Verificar: npm run type-check en landing-next y curl local a /api/md/blog confirmando que responde 200 aunque el battery este caido (fail-open). Registrar resultado en battery domain aeo:agent_traffic.
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.63 mode=evidence sources=1 degraded=[]"
+
+P: AUDITORIA FRONTEND/UX — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar landing-next (Next.js, 151 paginas en src/app): (1) cruzar paginas publicas de producto (factcheck, pricing, predictions, generator, ide/studio, dashboard, enterprise, government, healthcare, retail, casino, community, blog) contra backend real — cada CTA/link/debe apuntar a algo que existe; (2) detectar paginas mock/hardcodeadas/datos falsos; (3) app/api/v1/* routes — cuales son mock en memoria vs proxy al Express :3000; (4) dashboard y StudioPanel: que paneles muestran datos reales vs placeholders; (5) auth flow Supabase vs server auth, checkout MercadoPago end-to-end; (6) UX transversal: estados de error/loading, i18n, accesibilidad, mobile. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/frontend.md con tabla pagina×(existe/backend wiring/estado) + top brechas UX. JSON resultado: resumen de hallazgos.
+R (prediction:strategic): "domain=factcheck confidence=0.65 mode=degraded sources=1 degraded=[\"repo_context_timeout\"]"
+
+P: FIX DEL GOAL PIPELINE en rust-autonomous-sidecar (repo: C:/Users/byebu/Desktop/ByeBut Remix). Fallo real observado 2026-11-19 (task 5f7f4861-ec85-46af-8a36-b9d63569d47d, 665s): un goal de contenido/SEO produjo un plan generico boilerplate de 5 steps (fast_step_1..5: analizar/implementar endpoint/tests/CI-CD/reporte) sin relacion al goal, y CodeGenerationAgent fallo con os error 87 al intentar escribir landing-next/ (directorio) como si fuera archivo. Implementar: (1) clasificador goal_type en PlanningAgent o execute_goal (code/content/ops/audit) para no aplicar el template fast_step a goals no-code; (2) guard: goals sin target_path/archivos concretos declaran limitacion o se rechazan con error claro en vez de plan boilerplate; (3) CodeGenerationAgent debe validar que cada path de escritura sea archivo esperado y no directorio (error claro, no os error 87 crudo); (4) stop_on_failure o skip de steps dependientes cuando un step de escritura falla. Archivos relevantes: rust-autonomous-sidecar/src/subagents/goal_pipeline.rs, subagents/orchestrator, agents PlanningAgent/CodeGenerationAgent. Verificar con cargo check -p rust-autonomous-sidecar y un goal de prueba no-code que NO produzca plan boilerplate. Registrar resultado en battery :8087/api/v1/battery/record domain ops:goal_pipeline_fix schema {query,output}.
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.90 mode=evidence sources=2 degraded=[]"
+
+P: Implementar la capa AEO/agent-readiness del sitio publico de ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix, frontend en landing-next/ Next.js 16 App Router, deploy Vercel). CONTEXTO: ya se reescribio landing-next/public/llms.txt con cobertura completa. Objetivos: (1) Sincronizar landing-next/src/app/sitemap.ts con TODAS las paginas publicas reales en src/app/**/page.tsx — excluir auth (login/register/(auth)), dashboards autenticados (/dashboard/*, /admin/*), flujos transaccionales (checkout/*, success/failure/pending duplicados) y onboarding interno; incluir landings por vertical, producto, contenido, legal y blog. (2) Generar landing-next/public/llms-full.txt: indice + contenido esencial consolidado de las paginas publicas clave (empezar por blog posts serializados desde src/data/blogPosts.ts — datos estructurados, NO mock; serializacion a Markdown determinista). (3) Evaluar e implementar el mecanismo de versiones Markdown: preferencia build-time (script que emita .md estaticos) sobre middleware runtime; documentar decision. (4) Medicion: definir que metricas registrar (

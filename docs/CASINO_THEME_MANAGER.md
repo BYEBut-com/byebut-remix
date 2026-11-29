@@ -1,5 +1,7 @@
 # Especificación — Theme Manager + Arquitectura modular de tragamonedas web
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 > Estado: **PROPUESTA** (2026-11-28). No implementada.
 > Audiencia: agentes y devs que vayan a construir la Fase 1-2 del roadmap casino.
 > Relacionados: `rust-game-dev-sidecar/src/modules/casino/manifest.rs`,

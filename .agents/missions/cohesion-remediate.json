@@ -1,0 +1,109 @@
+{
+  "name": "cohesion-remediate",
+  "description": "Remediación de la auditoría cohesion-audit (2026-11-28): fixers deterministas (compiler/warnings/migrations/docs) + AutoRepairAgent proponiendo fixes concretos sobre los hallazgos top (env vars undeclared, unwraps, dead code, rutas duplicadas) + verificación tests/e2e/diff-review. Iteración 1 de 3. NUNCA borrar: dead code se archiva en _attic/.",
+  "goal": "remediate cohesion audit findings compiler warnings migrations dead code env vars unwrap deprecated routes fix verify tests",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "AutoRepairAgent",
+      "task_type": "repair",
+      "parameters": {
+        "context": "Hallazgos de reports/wiring-audit-2026-11-28.json + reports/improvements-latest.json + reports/semantic-review-latest.json (audit cohesion-audit, misma fecha): (1) env_var_undeclared score 45 — ~200 vars leídas en código ausentes de .env.example (ADMIN_EMAILS, ADMIN_HEALTH_TOKEN, AGENT_API_KEY, B2B_DATA_PACKAGE_*, AWS_SES_*, etc); (2) unwrap_in_production score 42 — 189 unwrap/expect en paths no-test concentrados en rust-shared-modules/src/learning/battery.rs (50), rust-sidecar/src/websocket/axum_server.rs (29), rust-sidecar/src/modules/blockchain/zk_proving_system.rs (25), rust-sidecar/src/modules/typescript_analyzer.rs (17); (3) dead_code_action score 49 — veredictos prune_fragment/prune_deprecated/needs_review del semantic-review (rust-sidecar/src/knowledge/*, chat_interface.rs, curfew_engine.rs, debugger.rs, unified_knowledge_engine.rs); (4) deprecated_module_referenced score 38 — módulos DEPRECATED aún importados (intelligence_engine 26 refs, wellness_engine 36, rule_engine 20, system_bridge 16); (5) wiring-audit: 2844 express routes con duplicación /api/v1/* vs /api/* en los mismos archivos (ej server/routes/mfa.ts, auth.ts) — evaluar si es intencional y documentar; (6) envmesh: 5 vars con valor vacío (BYEBUT_PARENT_USER_ID, NEXT_PUBLIC_GA_ID, NEXT_PUBLIC_POSTHOG_KEY, NEXT_PUBLIC_VERCEL_ANALYTICS_ID, SENTRY_DSN) + 7 undeclared en envs/envs.json. Proponer fixes concretos y priorizados; para dead code proponer archive a _attic/ (NUNCA borrar).",
+        "error": "cohesion audit findings 2026-11-28"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compiler_fix",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "WarningCleanerAgent",
+      "task_type": "warning_clean",
+      "parameters": { "target_path": "rust-autonomous-sidecar" }
+    },
+    {
+      "agent_name": "MigrationValidatorAgent",
+      "task_type": "migration",
+      "parameters": {}
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": { "mode": "docs" }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "rust-autonomous-sidecar", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "landing-next", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "IntegrationTestAgent",
+      "task_type": "integration",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "E2ETestAgent",
+      "task_type": "e2e",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "code_review",
+      "parameters": {}
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "app\\.(use|\\.)(get|post|put|delete)\\(['\"]/api/(?!v1)",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server/routes"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "max_files": 2500
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ServiceGuardianAgent",
+      "task_type": "service_guardian",
+      "parameters": { "action": "health_sweep" }
+    }
+  ],
+  "acceptance": [
+    "AutoRepairAgent produce fix plan priorizado sobre los 6 hallazgos top",
+    "CompilerFixAgent/WarningCleanerAgent reportan estado real (no pass vacuo)",
+    "UnitTestAgent pasa suites de rust-autonomous-sidecar y landing-next",
+    "DiffReviewAgent revisa los cambios no commiteados del workspace",
+    "ImprovementDiscoveryAgent rescan muestra delta de proposals vs audit",
+    "Ningún archivo borrado — dead code solo propuesto para _attic/"
+  ]
+}

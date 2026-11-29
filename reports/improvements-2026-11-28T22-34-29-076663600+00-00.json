@@ -1,0 +1,142 @@
+{
+  "agent": "ImprovementDiscoveryAgent",
+  "deprecated_modules_found": 0,
+  "env_vars_declared": 93,
+  "env_vars_used": 7,
+  "files_scanned": 156,
+  "generated_at": "2026-11-28T22:34:29.076663600+00:00",
+  "method": "deterministic: file signals + pattern catalog + historical outcome stats — sin LLM",
+  "predictor_hint": "Cada proposal.top lleva predicted_effect + verify_with: ejecutar el verify_with y luego record_outcome para cerrar el loop predict→execute→learn.",
+  "proposals": [
+    {
+      "description": "Veredictos wire_*/prune_* del último semantic-review: conectar capacidades huérfanas o podar residuos.",
+      "effort": "S",
+      "evidence": {
+        "source": "semantic-review-latest.json"
+      },
+      "evidence_count": 24,
+      "files": [
+        "rust-dev-core-gateway/src/inspector/mod.rs → wire_devtools",
+        "rust-sidecar-core/src/swarm_integration.rs → wire_observability",
+        "rust-sidecar/src/modules/cicd_generator.rs → wire_studio",
+        "rust-sidecar/src/modules/docker_generator.rs → wire_studio",
+        "rust-sidecar/src/modules/git_hook.rs → wire_studio",
+        "rust-sidecar/src/modules/logging_generator.rs → wire_studio",
+        "rust-sidecar/src/knowledge/final_part1.rs → prune_fragment",
+        "rust-sidecar/src/knowledge/part1.rs → prune_fragment",
+        "rust-sidecar/src/knowledge/runtime_new.rs → prune_fragment",
+        "rust-sidecar/src/knowledge/temp_runtime_memory.rs → prune_fragment",
+        "byebut-lab/src/predictive_debugger.rs → wire_devtools",
+        "byebut-lab/src/sentinel_security.rs → wire_security",
+        "rust-sidecar-core/src/modules/co2_tracker.rs → wire_impact",
+        "rust-sidecar/src/agent_interface/chat_interface.rs → prune_deprecated",
+        "rust-sidecar/src/autonomous/continuous_learning.rs → wire_learning",
+        "rust-sidecar/src/autonomous/meta_learning.rs → wire_learning",
+        "rust-sidecar/src/autonomous/self_reflection.rs → wire_learning",
+        "rust-sidecar/src/modules/blockchain/block.rs → prune_blocked",
+        "rust-sidecar/src/modules/blockchain/validator_onboarding.rs → prune_blocked",
+        "rust-sidecar/src/modules/console_alert_system.rs → wire_learning"
+      ],
+      "files_total": 24,
+      "id": "dead_code_action-24",
+      "impact": 65.0,
+      "pattern_id": "dead_code_action",
+      "predicted_effect": "Accionar 24 veredictos → capacidades wireadas o podadas",
+      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"dead_code_action\",\"outcome\":\"implemented|rejected|failed\"}}",
+      "risk": "low",
+      "score": 49,
+      "suggested_executor": "SemanticReviewAgent",
+      "title": "Código muerto accionable (semantic review)",
+      "verify_with": "SemanticReviewAgent"
+    },
+    {
+      "description": "Variables usadas en código ausentes de los .env.example: rompe onboarding y despliegues. Documentar o eliminar.",
+      "effort": "S",
+      "evidence": {
+        "vars": ["NEXT_PUBLIC_BACKEND_URL", "NEXT_PUBLIC_BLOCKCHAIN_ENABLED"]
+      },
+      "evidence_count": 2,
+      "files": ["NEXT_PUBLIC_BACKEND_URL", "NEXT_PUBLIC_BLOCKCHAIN_ENABLED"],
+      "files_total": 2,
+      "id": "env_var_undeclared-2",
+      "impact": 60.0,
+      "pattern_id": "env_var_undeclared",
+      "predicted_effect": "Documentar 2 env vars → onboarding/deploy sin sorpresas",
+      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"env_var_undeclared\",\"outcome\":\"implemented|rejected|failed\"}}",
+      "risk": "low",
+      "score": 41,
+      "suggested_executor": "EnvMeshAgent",
+      "title": "Env vars leídas pero no declaradas en .env.example",
+      "verify_with": "EnvMeshAgent"
+    },
+    {
+      "description": "Buckets unreachable/dead_island del último orphan-analysis: wirear o eliminar.",
+      "effort": "M",
+      "evidence": {
+        "source": "orphan-analysis-latest.json"
+      },
+      "evidence_count": 39,
+      "files": [
+        "rust-sidecar/src/modules/curfew_engine.rs (unreachable)",
+        "rust-sidecar/src/modules/debugger.rs (unreachable)",
+        "rust-sidecar/src/modules/unified_knowledge_engine.rs (unreachable)",
+        "byebut-lab/src/sentinel_security.rs (unreachable)",
+        "rust-sidecar-core/src/modules/co2_tracker.rs (unreachable)",
+        "rust-sidecar/src/modules/blockchain/block.rs (unreachable)",
+        "rust-sidecar/src/modules/multi_agent_capture.rs (unreachable)",
+        "byebut-lab/src/omniscient_tester.rs (unreachable)",
+        "rust-sidecar/src/autonomous/continuous_learning.rs (unreachable)",
+        "rust-sidecar/src/autonomous/tool_composition.rs (unreachable)",
+        "rust-sidecar/src/modules/meta_learning_engine.rs (unreachable)",
+        "byebut-lab/src/predictive_debugger.rs (unreachable)",
+        "rust-sidecar/src/modules/ab_testing_engine.rs (unreachable)",
+        "rust-sidecar/src/modules/console_alert_system.rs (unreachable)",
+        "rust-sidecar/src/modules/media_generation/image_generator.rs (unreachable)",
+        "byebut-lab/src/quantum_performance_optimizer.rs (unreachable)",
+        "rust-sidecar/src/agent_interface/chat_interface.rs (unreachable)",
+        "rust-sidecar/src/autonomous/meta_learning.rs (unreachable)",
+        "rust-sidecar/src/autonomous/self_reflection.rs (unreachable)",
+        "rust-sidecar/src/modules/ab_testing.rs (unreachable)"
+      ],
+      "files_total": 39,
+      "id": "orphan_module-39",
+      "impact": 60.0,
+      "pattern_id": "orphan_module",
+      "predicted_effect": "Resolver 39 módulos huérfanos → wiring u orphan count -N",
+      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"orphan_module\",\"outcome\":\"implemented|rejected|failed\"}}",
+      "risk": "medium",
+      "score": 29,
+      "suggested_executor": "SemanticReviewAgent",
+      "title": "Módulos huérfanos del orphan-analysis",
+      "verify_with": "SemanticReviewAgent"
+    },
+    {
+      "description": "Archivo >800 líneas: candidato a split por responsabilidad. Reduce costo de review y merge conflicts.",
+      "effort": "L",
+      "evidence": {
+        "threshold_lines": 800
+      },
+      "evidence_count": 4,
+      "files": [
+        "landing-next/src/components/dashboard/CompassPanel.tsx (1018 líneas)",
+        "landing-next/src/components/dashboard/UnifiedMonitoringDashboard.tsx (807 líneas)",
+        "landing-next/src/app/dashboard/nft/page.tsx (1037 líneas)",
+        "landing-next/src/components/dashboard/carbon/OrgEmissionsPanel.tsx (1474 líneas)"
+      ],
+      "files_total": 4,
+      "id": "large_file_split-4",
+      "impact": 70.0,
+      "pattern_id": "large_file_split",
+      "predicted_effect": "Dividir 4 archivos >800 líneas → menor costo de review/merge",
+      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"large_file_split\",\"outcome\":\"implemented|rejected|failed\"}}",
+      "risk": "medium",
+      "score": 22,
+      "suggested_executor": "CodeAnalysisAgent",
+      "title": "Archivo sobredimensionado",
+      "verify_with": "PatchAgent"
+    }
+  ],
+  "proposals_total": 4,
+  "schema": "improvement-discovery/v1",
+  "stats_path": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\reports\\improvement-pattern-stats.json"
+}

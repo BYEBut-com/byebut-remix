@@ -1,0 +1,102 @@
+{
+  "success": true,
+  "task_id": "d0692071-c351-42b9-971b-c0d712009c02",
+  "agent_name": "PlanningAgent",
+  "result": {
+    "agent_selection_mode": "explicit",
+    "confidence_score": 0.4833333333333333,
+    "domain": "security",
+    "generated_at": "2026-11-28T20:56:41.370361400Z",
+    "goal": "planificar auditoria de seguridad del endpoint de billing",
+    "next_steps": [
+      {
+        "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+        "hint": "Cada step referencia un agente registrado",
+        "via": "POST /api/v1/subagents/pipeline"
+      }
+    ],
+    "overall_risk_score": 49.0,
+    "parallelization_opportunities": [
+      ["noncode_step_1", "noncode_step_2", "noncode_step_3"],
+      ["noncode_step_2", "noncode_step_3"]
+    ],
+    "plan_id": "4d062298-8a53-45a9-b374-c58a6123ade9",
+    "prediction_metadata": {
+      "confidence": 0.16666666666666666,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "recommendations": [
+      "Goal 'planificar auditoria de seguridad del endpoint de billing' in domain 'security' decomposed into 3 steps",
+      "Execute prediction engine check before starting implementation",
+      "Enable Observer to track predictions vs actual results"
+    ],
+    "stage_timings_ms": {
+      "agent_execute": 6791,
+      "agent_instinct": 0,
+      "agent_perf_predict": null,
+      "bridge_feedback": 0,
+      "cache_check": 3,
+      "cache_write": 8,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 884,
+      "routing": 0,
+      "step_timing_predict": 0,
+      "unattributed": 5017
+    },
+    "steps": [
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "RepoInspectorAgent",
+        "dependencies": [],
+        "description": "Descomponer el objetivo 'planificar auditoria de seguridad del endpoint de billing' en unidades ejecutables y validar supuestos.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 1.0,
+        "priority": "high",
+        "step_id": "noncode_step_1",
+        "step_number": 1,
+        "title": "Analizar requerimientos y contexto: planificar auditoria de seguridad del endpoint de billing"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "WebSearchAgent",
+        "dependencies": [],
+        "description": "Auditar/investigar y reportar hallazgos. Objetivo: 'planificar auditoria de seguridad del endpoint de billing'.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 2.0,
+        "priority": "high",
+        "step_id": "noncode_step_2",
+        "step_number": 2,
+        "title": "Auditar/investigar y reportar hallazgos: planificar auditoria de seguridad del endpoint de billing"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "InsightsAgent",
+        "dependencies": [],
+        "description": "Consolidar outputs y reportar cumplimiento de 'planificar auditoria de seguridad del endpoint de billing'.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 0.5,
+        "priority": "low",
+        "step_id": "noncode_step_3",
+        "step_number": 3,
+        "title": "Reporte final: planificar auditoria de seguridad del endpoint de billing"
+      }
+    ],
+    "timing_prediction": {
+      "absolute_error_ms": 43464.0,
+      "actual_ms": 6789.0,
+      "confidence": 30.0,
+      "predicted_ms": 50253.0
+    },
+    "total_estimated_cost_usd": 0.0,
+    "total_estimated_duration_hours": 3.5,
+    "total_steps": 3
+  },
+  "execution_time_ms": 6789,
+  "wall_time_ms": 12703,
+  "overhead_ms": 5914,
+  "error": null,
+  "error_code": null
+}

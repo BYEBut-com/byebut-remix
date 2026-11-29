@@ -1,0 +1,68 @@
+{
+  "name": "roadmap-gaps-scan",
+  "description": "Escaneo de roadmaps y features a medio hacer: docs de análisis recientes, fases pendientes, flags apagados que prometen valor, y el estado real del swarm tras el kill de Ollama.",
+  "goal": "inventory unfinished roadmaps, pending phases and disabled high-value features",
+  "domain": "roadmap audit pending phases gaps",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "fase|phase|roadmap|pendiente|siguiente paso|TODO",
+        "paths": [
+          "docs/CAPABILITY_FABRIC.md",
+          "docs/TASACION_PRODUCT_SPEC.md",
+          "docs/ANALISIS_48H_ROADMAP_2026-11-20.md",
+          "reports"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ENABLE_.*=false|_ENABLED=false|=off|disabled",
+        "paths": [".env.example", "ecosystem.config.cjs", "docs/STATE.md"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "BYEBUT_DUO|SELF_PLAY|TECH_RADAR|POWER_MODE|MISSION_SCHEDULE",
+        "paths": [
+          "ecosystem.config.cjs",
+          "docs/STATE.md",
+          "rust-autonomous-sidecar/src",
+          "rust-prediction-sidecar/src"
+        ],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "roadmap gaps: qué features/fases de los docs recientes (CAPABILITY_FABRIC, TASACION_PRODUCT_SPEC, ANALISIS_48H_ROADMAP, missions pendientes valuation-unified y alloy-bot-phase1) quedaron sin ejecutar o a medias — priorizar por impacto en autonomía del swarm",
+        "k": 8
+      }
+    }
+  ],
+  "acceptance": [
+    "inventario de fases/features pendientes con paths",
+    "flags deshabilitados de alto valor identificados",
+    "misiones JSON pendientes en .agents/missions listadas"
+  ]
+}

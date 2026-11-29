@@ -1,0 +1,71 @@
+{
+  "name": "capability-fabric-design",
+  "description": "Diseño de la capa GTA6-style 'existir solo cuando se necesita': capability registry + materializador por demanda + hibernación + mapa de wiring, sobre las primitivas existentes (plugin_lifecycle, generational, di_builder, multiverse_router, capability gates, service guardian, schedulers).",
+  "goal": "design capability fabric for on-demand materialization of platform features using existing rust-shared-modules primitives",
+  "domain": "architecture design capabilities plugins on_demand",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "plugin_lifecycle|generational|di_builder|fsm|SpecMachine|capability",
+        "paths": ["rust-shared-modules/src/common"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "multiverse_router|MultiverseRouter|reality_fork|wormhole",
+        "paths": ["rust-sidecar/src/modules", "rust-sidecar/src/api"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "capability|capabilit|write_scope|read_only|workspace_write",
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents",
+          "rust-autonomous-sidecar/src/agent_contracts.rs"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "JitteredInterval|scheduler|interval|on_demand|bajo demanda",
+        "paths": ["rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "diseño capability fabric on-demand: qué primitivas existentes (plugin_lifecycle, generational, di_builder, multiverse_router, capability gates, service guardian, schedulers) cubren materialización/hibernación y qué falta — entregable: inventario de gaps concretos con paths",
+        "k": 8
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector encuentra las primitivas on-demand existentes con paths reales",
+    "ContextBroker devuelve gaps concretos de materialización/hibernación",
+    "la salida alcanza para redactar docs/CAPABILITY_FABRIC.md (lo escribe Devin con los hallazgos)"
+  ]
+}

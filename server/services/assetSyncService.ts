@@ -372,9 +372,9 @@ async function calculateComponentDevCompleteness(key: string): Promise<number> {
     'nexus-router': 85,
     'chronos-resolver': 85,
     'guardian-auditor': 85,
-    'compass': 90, // Panel en admin internal
-    'escuadra': 90,
-    'pulso': 90,
+    compass: 90, // Panel en admin internal
+    escuadra: 90,
+    pulso: 90,
   };
 
   return componentStatus[key] || 0;
@@ -389,9 +389,9 @@ async function calculateComponentProdCompleteness(key: string): Promise<number> 
     'nexus-router': 70,
     'chronos-resolver': 70,
     'guardian-auditor': 70,
-    'compass': 85,
-    'escuadra': 85,
-    'pulso': 85,
+    compass: 85,
+    escuadra: 85,
+    pulso: 85,
   };
 
   return componentUsage[key] || 0;

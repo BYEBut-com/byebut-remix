@@ -234,7 +234,12 @@ function ScorecardView({ scorecard, assets }: { scorecard: Scorecard[]; assets: 
         <KPICard label="Total Activos" value={totalAssets} icon={ListTodo} tone="blue" />
         <KPICard label="GA Ready" value={gaReady} icon={Shield} tone="green" />
         <KPICard label="Score Promedio" value={`${avgScore}%`} icon={Activity} tone="amber" />
-        <KPICard label="Revenue Verified" value={assets.filter((a) => a.revenue_verified).length} icon={Zap} tone="purple" />
+        <KPICard
+          label="Revenue Verified"
+          value={assets.filter((a) => a.revenue_verified).length}
+          icon={Zap}
+          tone="purple"
+        />
       </div>
 
       {/* Scorecard by Category */}
@@ -250,7 +255,9 @@ function ScorecardView({ scorecard, assets }: { scorecard: Scorecard[]; assets: 
                   style={{ width: `${cat.avg_overall}%` }}
                 />
               </div>
-              <div className="w-16 text-right text-sm font-medium text-white">{cat.avg_overall}%</div>
+              <div className="w-16 text-right text-sm font-medium text-white">
+                {cat.avg_overall}%
+              </div>
               <div className="text-xs text-slate-500">({cat.count})</div>
             </div>
           ))}
@@ -320,11 +327,16 @@ function GapsView({ gaps, assets }: { gaps: Gap[]; assets: Asset[] }) {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'border-red-500 bg-red-500/10';
-      case 'high': return 'border-orange-500 bg-orange-500/10';
-      case 'medium': return 'border-yellow-500 bg-yellow-500/10';
-      case 'low': return 'border-blue-500 bg-blue-500/10';
-      default: return 'border-slate-500 bg-slate-500/10';
+      case 'critical':
+        return 'border-red-500 bg-red-500/10';
+      case 'high':
+        return 'border-orange-500 bg-orange-500/10';
+      case 'medium':
+        return 'border-yellow-500 bg-yellow-500/10';
+      case 'low':
+        return 'border-blue-500 bg-blue-500/10';
+      default:
+        return 'border-slate-500 bg-slate-500/10';
     }
   };
 
@@ -356,7 +368,9 @@ function GapsView({ gaps, assets }: { gaps: Gap[]; assets: Asset[] }) {
                   </div>
                   <p className="text-sm text-white mb-2">{gap.gap_description}</p>
                   <div className="flex items-center gap-4 text-xs text-slate-400">
-                    {gap.estimated_effort_hours && <span>Effort: {gap.estimated_effort_hours}h</span>}
+                    {gap.estimated_effort_hours && (
+                      <span>Effort: {gap.estimated_effort_hours}h</span>
+                    )}
                     {gap.estimated_cost_usd && <span>Cost: ${gap.estimated_cost_usd}</span>}
                     <span>Status: {gap.status}</span>
                   </div>
@@ -377,21 +391,31 @@ function RoadmapView({ milestones, assets }: { milestones: Milestone[]; assets: 
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'completed': return 'bg-emerald-500';
-      case 'in_progress': return 'bg-blue-500';
-      case 'pending': return 'bg-slate-500';
-      case 'blocked': return 'bg-red-500';
-      default: return 'bg-slate-500';
+      case 'completed':
+        return 'bg-emerald-500';
+      case 'in_progress':
+        return 'bg-blue-500';
+      case 'pending':
+        return 'bg-slate-500';
+      case 'blocked':
+        return 'bg-red-500';
+      default:
+        return 'bg-slate-500';
     }
   };
 
   const getCategoryColor = (category?: string) => {
     switch (category) {
-      case 'dev': return 'text-blue-400';
-      case 'prod': return 'text-green-400';
-      case 'agents': return 'text-purple-400';
-      case 'monetization': return 'text-amber-400';
-      default: return 'text-slate-400';
+      case 'dev':
+        return 'text-blue-400';
+      case 'prod':
+        return 'text-green-400';
+      case 'agents':
+        return 'text-purple-400';
+      case 'monetization':
+        return 'text-amber-400';
+      default:
+        return 'text-slate-400';
     }
   };
 
@@ -407,9 +431,24 @@ function RoadmapView({ milestones, assets }: { milestones: Milestone[]; assets: 
 
       {/* Milestones by Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <MilestoneColumn title="Pending" milestones={pending} getStatusColor={getStatusColor} getCategoryColor={getCategoryColor} />
-        <MilestoneColumn title="In Progress" milestones={inProgress} getStatusColor={getStatusColor} getCategoryColor={getCategoryColor} />
-        <MilestoneColumn title="Completed" milestones={completed} getStatusColor={getStatusColor} getCategoryColor={getCategoryColor} />
+        <MilestoneColumn
+          title="Pending"
+          milestones={pending}
+          getStatusColor={getStatusColor}
+          getCategoryColor={getCategoryColor}
+        />
+        <MilestoneColumn
+          title="In Progress"
+          milestones={inProgress}
+          getStatusColor={getStatusColor}
+          getCategoryColor={getCategoryColor}
+        />
+        <MilestoneColumn
+          title="Completed"
+          milestones={completed}
+          getStatusColor={getStatusColor}
+          getCategoryColor={getCategoryColor}
+        />
       </div>
     </div>
   );
@@ -444,7 +483,9 @@ function MilestoneColumn({
                 )}
                 <div className="flex items-center gap-2 text-xs">
                   {milestone.category && (
-                    <span className={getCategoryColor(milestone.category)}>{milestone.category}</span>
+                    <span className={getCategoryColor(milestone.category)}>
+                      {milestone.category}
+                    </span>
                   )}
                   {milestone.target_date && (
                     <span className="text-slate-500">

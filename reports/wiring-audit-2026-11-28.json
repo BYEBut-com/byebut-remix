@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-28T10:42:50.256Z",
+  "generated_at": "2026-11-28T23:55:13.797Z",
   "summary": {
-    "express_routes": 2822,
+    "express_routes": 2870,
     "next_api_routes": 88,
     "frontend_api_calls": 106,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 2639,
-    "env_vars_missing": 359,
-    "env_vars_default_only": 365,
-    "rust_orphan_items_total": 7669
+    "express_routes_uncalled_by_frontend": 2685,
+    "env_vars_missing": 383,
+    "env_vars_default_only": 387,
+    "rust_orphan_items_total": 7753
   },
   "express_routes": [
     {
@@ -448,6 +448,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/organizations/:id/metrics",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/organizations/:id/esg-report",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/organizations/:id/billing",
       "file": "server/routes/organizations.ts"
     },
@@ -524,6 +534,16 @@
     {
       "method": "DELETE",
       "path": "/api/organizations/:id/members/:userId",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/organizations/:id/metrics",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/organizations/:id/esg-report",
       "file": "server/routes/organizations.ts"
     },
     {
@@ -6907,6 +6927,16 @@
       "file": "server/routes/dashboard/marketplace.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/marketplace/listings",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/marketplace/listings/:id/buy",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/marketplace/nfts",
       "file": "server/routes/dashboard/marketplace.ts"
@@ -6943,6 +6973,56 @@
     },
     {
       "method": "POST",
+      "path": "/api/marketplace/listings",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/listings/:id/buy",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/family_state",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/family_xp, kid_coins, updated_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/xp_transactions",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/amount, reason, category, created_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/reference_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/gamification/created_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/gamification/events",
       "file": "server/routes/gamificationEvents.ts"
     },
@@ -6959,6 +7039,51 @@
     {
       "method": "GET",
       "path": "/api/v1/gamification/xp-history",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/gamification/device/:deviceId",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/family_state",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/family_xp, kid_coins, updated_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/xp_transactions",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/amount, reason, category, created_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/reference_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/created_at",
       "file": "server/routes/gamificationEvents.ts"
     },
     {
@@ -6979,6 +7104,11 @@
     {
       "method": "GET",
       "path": "/api/gamification/xp-history",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gamification/device/:deviceId",
       "file": "server/routes/gamificationEvents.ts"
     },
     {
@@ -8740,6 +8870,116 @@
       "method": "GET",
       "path": "/api/knowledge/health",
       "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assets/:id/recalculate",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/scorecard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/gaps",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/milestones",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/gamification/leaderboard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assets/:id/complete-milestone",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assets/:id/resolve-gap",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/recalculate",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/scorecard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/gaps",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/milestones",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/gamification/leaderboard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/complete-milestone",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/resolve-gap",
+      "file": "server/routes/assetTracker.ts"
     },
     {
       "method": "GET",
@@ -14556,6 +14796,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/organizations/:id/metrics",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/organizations/:id/esg-report",
+      "file": "server/routes/organizations.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/organizations/:id/billing",
       "file": "server/routes/organizations.ts"
     },
@@ -15613,16 +15863,6 @@
       "method": "PUT",
       "path": "/api/special-modes/:id/deactivate",
       "file": "server/routes/specialModes.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/curfew/rules",
-      "file": "server/routes/curfew.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/curfew/rules",
-      "file": "server/routes/curfew.ts"
     }
   ],
   "rust_routes_by_sidecar": {
@@ -16126,6 +16366,7 @@
       "/api/v1/autonomous/engine/{engine}/tasks",
       "/api/v1/autonomous/events",
       "/api/v1/autonomous/execute",
+      "/api/v1/autonomous/rag/pull",
       "/api/v1/autonomous/reload-dataset",
       "/api/v1/autonomous/tasks",
       "/api/v1/autonomous/tasks/{task_id}",
@@ -16165,6 +16406,7 @@
       "/api/v1/subagents/missions",
       "/api/v1/subagents/pipeline",
       "/api/v1/subagents/rag/eval",
+      "/api/v1/subagents/rag/pull",
       "/api/v1/subagents/reload-dataset",
       "/api/v1/subagents/repair-approvals",
       "/api/v1/subagents/repair-approvals/{id}/decision",
@@ -16230,6 +16472,7 @@
       "/ready"
     ],
     "rust-prediction-sidecar": [
+      "/api/v1/battery/act",
       "/api/v1/battery/adaptive-memory",
       "/api/v1/battery/balance",
       "/api/v1/battery/export",
@@ -16238,6 +16481,7 @@
       "/api/v1/battery/legitimacy",
       "/api/v1/battery/quality",
       "/api/v1/battery/record",
+      "/api/v1/battery/sense",
       "/api/v1/battery/stats",
       "/api/v1/business",
       "/api/v1/business/oracle/status",
@@ -16284,6 +16528,7 @@
       "/api/v1/predictions/blog/analyze",
       "/api/v1/predictions/blog/recommendations",
       "/api/v1/predictions/blog/trending",
+      "/api/v1/predictions/calibration",
       "/api/v1/predictions/category/{category}",
       "/api/v1/predictions/chronos/analyze",
       "/api/v1/predictions/chronos/conflicts",
@@ -16381,6 +16626,8 @@
       "/api/v1/predictions/workflow/analyze",
       "/api/v1/predictions/{id}",
       "/api/v1/state/atomic-update",
+      "/api/v1/state/canonical/delta",
+      "/api/v1/state/canonical/snapshot",
       "/api/v1/state/get",
       "/api/v1/state/set",
       "/api/v1/state/status",
@@ -16593,7 +16840,7 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 79,
+      "rust_routes": 81,
       "proxied_paths": 33,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -16606,6 +16853,7 @@
         "/api/v1/autonomous/engine/{engine}/execute",
         "/api/v1/autonomous/engine/{engine}/tasks",
         "/api/v1/autonomous/events",
+        "/api/v1/autonomous/rag/pull",
         "/api/v1/autonomous/reload-dataset",
         "/api/v1/autonomous/tasks/{task_id}",
         "/api/v1/autonomous/tasks/{task_id}/stream",
@@ -16633,6 +16881,7 @@
         "/api/v1/subagents/mission/{name}",
         "/api/v1/subagents/pipeline",
         "/api/v1/subagents/rag/eval",
+        "/api/v1/subagents/rag/pull",
         "/api/v1/subagents/repair-approvals",
         "/api/v1/subagents/repair-approvals/{id}/decision",
         "/api/v1/subagents/strategy",
@@ -16702,10 +16951,11 @@
     },
     "rust-prediction-sidecar": {
       "port": 8087,
-      "rust_routes": 167,
+      "rust_routes": 172,
       "proxied_paths": 68,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
+        "/api/v1/battery/act",
         "/api/v1/battery/adaptive-memory",
         "/api/v1/battery/balance",
         "/api/v1/battery/export",
@@ -16713,6 +16963,7 @@
         "/api/v1/battery/finetune-progress",
         "/api/v1/battery/legitimacy",
         "/api/v1/battery/quality",
+        "/api/v1/battery/sense",
         "/api/v1/battery/stats",
         "/api/v1/business",
         "/api/v1/business/oracle/status",
@@ -16752,6 +17003,7 @@
         "/api/v1/predictions/blog/analyze",
         "/api/v1/predictions/blog/recommendations",
         "/api/v1/predictions/blog/trending",
+        "/api/v1/predictions/calibration",
         "/api/v1/predictions/category/{category}",
         "/api/v1/predictions/chronos/analyze",
         "/api/v1/predictions/code_analysis/analyze",
@@ -16797,13 +17049,12 @@
         "/api/v1/predictions/workflow/analyze",
         "/api/v1/predictions/{id}",
         "/api/v1/state/atomic-update",
+        "/api/v1/state/canonical/delta",
+        "/api/v1/state/canonical/snapshot",
         "/api/v1/state/get",
         "/api/v1/state/set",
         "/api/v1/state/status",
-        "/api/v1/validation/calibrate/{name}",
-        "/api/v1/validation/drift/{name}",
-        "/api/v1/validation/metrics/{name}",
-        "/live"
+        "/api/v1/validation/calibrate/{name}"
       ],
       "proxy_files": [
         "server/routes/content-generation.ts",
@@ -16855,7 +17106,7 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 8079,
+      "total_public_items": 8085,
       "wired_in_main_or_lib": 650,
       "orphans": [
         {
@@ -17659,11 +17910,11 @@
           "file": "rust-sidecar/src/api/architect.rs"
         }
       ],
-      "orphan_count": 5493
+      "orphan_count": 5499
     },
     "rust-sidecar-core": {
-      "total_public_items": 648,
-      "wired_in_main_or_lib": 35,
+      "total_public_items": 678,
+      "wired_in_main_or_lib": 36,
       "orphans": [
         {
           "name": "get_blind_relay_status",
@@ -18466,11 +18717,11 @@
           "file": "rust-sidecar-core/src/modules/common.rs"
         }
       ],
-      "orphan_count": 544
+      "orphan_count": 570
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1146,
-      "wired_in_main_or_lib": 174,
+      "total_public_items": 1183,
+      "wired_in_main_or_lib": 177,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -18830,6 +19081,14 @@
         },
         {
           "name": "duo_verifier_scope_allowed",
+          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
+        },
+        {
+          "name": "agent_dependency_graph",
+          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
+        },
+        {
+          "name": "ensure_agent_dependencies_validated",
           "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
         },
         {
@@ -19263,17 +19522,9 @@
         {
           "name": "get_improvement_rate",
           "file": "rust-autonomous-sidecar/src/continuous_improvement.rs"
-        },
-        {
-          "name": "identify_improvement_opportunities",
-          "file": "rust-autonomous-sidecar/src/continuous_improvement.rs"
-        },
-        {
-          "name": "CryptographyPatternCategory",
-          "file": "rust-autonomous-sidecar/src/cryptography_patterns.rs"
         }
       ],
-      "orphan_count": 679
+      "orphan_count": 709
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -19467,8 +19718,8 @@
       "orphan_count": 46
     },
     "rust-prediction-sidecar": {
-      "total_public_items": 739,
-      "wired_in_main_or_lib": 39,
+      "total_public_items": 767,
+      "wired_in_main_or_lib": 41,
       "orphans": [
         {
           "name": "autopilot_enabled",
@@ -19509,6 +19760,42 @@
         {
           "name": "list_predictions",
           "file": "rust-prediction-sidecar/src/api/business_oracle.rs"
+        },
+        {
+          "name": "CalibrationConfig",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "CalibrationState",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "with_config",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "from_pairs",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "snapshot",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "domain_summaries",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "total_samples",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "domain_count",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
+        },
+        {
+          "name": "CalibrationQuery",
+          "file": "rust-prediction-sidecar/src/api/calibration.rs"
         },
         {
           "name": "CryptoHealthStatusResponse",
@@ -19623,11 +19910,23 @@
           "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
         },
         {
+          "name": "SenseQuery",
+          "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
+        },
+        {
+          "name": "BatteryActRequest",
+          "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
+        },
+        {
           "name": "BatteryRecordRequest",
           "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
         },
         {
           "name": "BatteryBalanceRequest",
+          "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
+        },
+        {
+          "name": "CanonicalDeltaQuery",
           "file": "rust-prediction-sidecar/src/api/domain_predictors.rs"
         },
         {
@@ -20221,57 +20520,9 @@
         {
           "name": "RepoQueryRequest",
           "file": "rust-prediction-sidecar/src/api/repo.rs"
-        },
-        {
-          "name": "run_cycle_tracked",
-          "file": "rust-prediction-sidecar/src/api/self_play.rs"
-        },
-        {
-          "name": "selfplay_enabled",
-          "file": "rust-prediction-sidecar/src/api/self_play.rs"
-        },
-        {
-          "name": "GetStateQuery",
-          "file": "rust-prediction-sidecar/src/api/state.rs"
-        },
-        {
-          "name": "SetStateRequest",
-          "file": "rust-prediction-sidecar/src/api/state.rs"
-        },
-        {
-          "name": "AtomicUpdateRequest",
-          "file": "rust-prediction-sidecar/src/api/state.rs"
-        },
-        {
-          "name": "DomainStatsBackend",
-          "file": "rust-prediction-sidecar/src/api/statistical_backends.rs"
-        },
-        {
-          "name": "RecentEmaBackend",
-          "file": "rust-prediction-sidecar/src/api/statistical_backends.rs"
-        },
-        {
-          "name": "GlobalStatsBackend",
-          "file": "rust-prediction-sidecar/src/api/statistical_backends.rs"
-        },
-        {
-          "name": "register_statistical_backends",
-          "file": "rust-prediction-sidecar/src/api/statistical_backends.rs"
-        },
-        {
-          "name": "with_postgres",
-          "file": "rust-prediction-sidecar/src/api/validation.rs"
-        },
-        {
-          "name": "TrackRequest",
-          "file": "rust-prediction-sidecar/src/api/validation.rs"
-        },
-        {
-          "name": "ActualizeRequest",
-          "file": "rust-prediction-sidecar/src/api/validation.rs"
         }
       ],
-      "orphan_count": 605
+      "orphan_count": 627
     },
     "rust-game-dev-sidecar": {
       "total_public_items": 285,
@@ -21940,7 +22191,8 @@
         "files": [
           "server/routes/marketplace_carbon.ts",
           "scripts/export_casino_package.mjs",
-          "scripts/ground-truth/loop.mjs"
+          "scripts/ground-truth/loop.mjs",
+          "scripts/mission-bridge.mjs"
         ],
         "kinds": ["node"]
       },
@@ -21991,6 +22243,34 @@
         "defined_in": null,
         "files": ["server/routes/predictions.ts"],
         "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SPECULATIVE_RUNS_FILE",
+        "defined_in": null,
+        "files": ["server/routes/speculative.test.ts", "server/services/speculativeExecutor.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SPECULATIVE_JUDGE",
+        "defined_in": null,
+        "files": ["server/routes/speculative.test.ts", "server/services/speculativeExecutor.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SPECULATIVE_JUDGE_MODEL",
+        "defined_in": null,
+        "files": ["server/routes/speculative.test.ts", "server/services/speculativeExecutor.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_LLM_API_KEY",
+        "defined_in": null,
+        "files": [
+          "server/routes/speculative.test.ts",
+          "server/services/speculativeExecutor.ts",
+          "rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
       },
       {
         "name": "BATTERY_UR",
@@ -22060,7 +22340,8 @@
           "server/services/carbonProviderCredentials.ts",
           "landing-next/src/lib/mfa/admin.ts",
           "scripts/db-migrations/check-migrations.js",
-          "scripts/db-migrations/run-migrations.js"
+          "scripts/db-migrations/run-migrations.js",
+          "scripts/seed-assets.mjs"
         ],
         "kinds": ["node"]
       },
@@ -22276,6 +22557,24 @@
         "name": "APP_SECRETS_MASTER_KEY",
         "defined_in": null,
         "files": ["server/services/appSecretsService.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "RUST_AUTONOMOUS_UR",
+        "defined_in": null,
+        "files": ["server/services/assetSyncService.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "EXPRESS_UR",
+        "defined_in": null,
+        "files": ["server/services/assetSyncService.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "RUST_PREDICTION_UR",
+        "defined_in": null,
+        "files": ["server/services/assetSyncService.ts"],
         "kinds": ["node"]
       },
       {
@@ -22668,6 +22967,18 @@
           "server/services/secretsManager.ts",
           "server/services/__tests__/secretsManager.test.ts"
         ],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_LLM_SIDECAR_PORT",
+        "defined_in": null,
+        "files": ["server/services/speculativeExecutor.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SPECULATIVE_JUDGE_TIMEOUT_MS",
+        "defined_in": null,
+        "files": ["server/services/speculativeExecutor.ts"],
         "kinds": ["node"]
       },
       {
@@ -23277,6 +23588,30 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_SCRIBE_HOS",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_POR",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_RIN",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_UR",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemonFeed.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "OLLAMA_HOS",
         "defined_in": null,
         "files": ["scripts/agent-observer/distill.mjs"],
@@ -23406,6 +23741,30 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_CANONICAL_SIDECAR_UR",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MIRROR_DI",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MAX_FILE",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MAX_BYTE",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "BYEBUT_REP",
         "defined_in": null,
         "files": ["scripts/canonical_repo_filter.mjs", "scripts/eval_llm_rag.mjs"],
@@ -23477,6 +23836,12 @@
           "scripts/migrations/seedSchoolDemo.ts",
           "scripts/seed-demo-parent.ts"
         ],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SIDECAR_UR",
+        "defined_in": null,
+        "files": ["scripts/mission-bridge.mjs"],
         "kinds": ["node"]
       },
       {
@@ -23670,6 +24035,32 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_EMBED_URL",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EMBED_OLLAMA_URL",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
         "name": "LOOP_GOALS",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
@@ -23703,15 +24094,6 @@
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_EMBED_OLLAMA_URL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/predictions.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
         "name": "DOC_FRESHNESS_EXTRA_DOCS",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs"],
@@ -23730,13 +24112,13 @@
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_LLM_API_KEY",
+        "name": "BYEBUT_AGENT_AUDIT_PATH",
         "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs"],
+        "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_AGENT_AUDIT_PATH",
+        "name": "BYEBUT_AGENT_DLQ_PATH",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
         "kinds": ["rust"]
@@ -23751,6 +24133,24 @@
         "name": "UPTIME_SIGNING_KEY",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_BUCKETS",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_DRIFT_WINDOW",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_DRIFT_THRESHOLD",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
         "kinds": ["rust"]
       },
       {
@@ -23808,6 +24208,12 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_LLM_SIDECAR_DB",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "BYEBUT_SEARCH_FOLDS",
         "defined_in": null,
         "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
@@ -23841,6 +24247,15 @@
         "name": "BYEBUT_CL_APIPASS",
         "defined_in": null,
         "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_TIMEOUT",
+        "defined_in": null,
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
+          "rust-game-dev-sidecar/src/modules/llm.rs"
+        ],
         "kinds": ["rust"]
       },
       {
@@ -24230,6 +24645,21 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_LLM_URL",
+        "defined_in": null,
+        "files": [
+          "server/routes/speculative.test.ts",
+          "server/services/speculativeExecutor.ts",
+          "rust-sidecar/src/modules/ollama_client.rs",
+          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
+          "rust-sidecar/src/modules/unified_prediction_engine.rs",
+          "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "BATTERY_URL",
         "defined_in": null,
         "files": [
@@ -24450,6 +24880,28 @@
           "server/services/otpService.test.ts",
           "landing-next/src/lib/mfa/service.ts"
         ],
+        "kinds": ["node"]
+      },
+      {
+        "name": "RUST_AUTONOMOUS_URL",
+        "defined_in": null,
+        "files": ["server/services/assetSyncService.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "EXPRESS_URL",
+        "defined_in": null,
+        "files": [
+          "server/services/assetSyncService.ts",
+          "rust-sidecar/src/modules/drp_orchestrator.rs",
+          "rust-sidecar-core/src/modules/drp_orchestrator.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "RUST_PREDICTION_URL",
+        "defined_in": null,
+        "files": ["server/services/assetSyncService.ts"],
         "kinds": ["node"]
       },
       {
@@ -24914,6 +25366,30 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_SCRIBE_HOST",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_PORT",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_RING",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemon.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_SCRIBE_URL",
+        "defined_in": null,
+        "files": ["scripts/agent-observer/daemonFeed.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "OLLAMA_HOST",
         "defined_in": null,
         "files": ["scripts/agent-observer/distill.mjs"],
@@ -25001,6 +25477,30 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_CANONICAL_SIDECAR_URL",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MIRROR_DIR",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MAX_FILES",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_CANONICAL_MAX_BYTES",
+        "defined_in": null,
+        "files": ["scripts/canonical-sync/pull.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "BYEBUT_REPO",
         "defined_in": null,
         "files": ["scripts/canonical_repo_filter.mjs", "scripts/eval_llm_rag.mjs"],
@@ -25044,6 +25544,12 @@
         "name": "DEVICE_JWT",
         "defined_in": null,
         "files": ["scripts/load-test-devices.js"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SIDECAR_URL",
+        "defined_in": null,
+        "files": ["scripts/mission-bridge.mjs"],
         "kinds": ["node"]
       },
       {
@@ -25327,15 +25833,6 @@
         "kinds": ["rust"]
       },
       {
-        "name": "EXPRESS_URL",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/modules/drp_orchestrator.rs",
-          "rust-sidecar-core/src/modules/drp_orchestrator.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
         "name": "INFERENCEPORT_BASE_URL",
         "defined_in": null,
         "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
@@ -25522,7 +26019,9 @@
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
           "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
         ],
@@ -25679,9 +26178,25 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_AGENT_FSM",
+        "defined_in": null,
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "DEV_GATEWAY_URL",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_MODEL",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
+        ],
         "kinds": ["rust"]
       },
       {
@@ -25904,6 +26419,24 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_RAG_INJECT",
+        "defined_in": null,
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_INJECT_K",
+        "defined_in": null,
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_INJECT_SEMANTIC",
+        "defined_in": null,
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "BYEBUT_NERVIO_HOOK",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
@@ -25952,12 +26485,6 @@
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_LLM_MODEL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
         "name": "BYEBUT_FAST_MODEL",
         "defined_in": null,
         "files": [
@@ -25993,6 +26520,12 @@
       },
       {
         "name": "BYEBUT_GUARDIAN_REPAIR",
+        "defined_in": null,
+        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GUARDIAN_LEASE_RENEW",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
         "kinds": ["rust"]
@@ -26156,7 +26689,10 @@
       {
         "name": "BYEBUT_AGENT_PERF_PATH",
         "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/predictions.rs"],
+        "files": [
+          "rust-prediction-sidecar/src/api/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"
+        ],
         "kinds": ["rust"]
       },
       {
@@ -26190,6 +26726,18 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_BATTERY_SENSE",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_SENSE_SECS",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "BYEBUT_BATTERY_INTERVAL_SECS",
         "defined_in": null,
         "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
@@ -26211,6 +26759,24 @@
         "name": "BYEBUT_BATTERY_DOMAINS",
         "defined_in": null,
         "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT_SECS",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT_MAX_DOMAINS",
+        "defined_in": null,
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
         "kinds": ["rust"]
       },
       {
@@ -26830,6 +27396,21 @@
         "kinds": ["node"]
       },
       {
+        "name": "BYEBUT_OLLAMA_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/services/speculativeExecutor.ts",
+          "rust-sidecar/src/modules/ollama_client.rs",
+          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
+          "rust-sidecar/src/modules/unified_prediction_engine.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "AGENT_VERSION",
         "defined_in": "landing-next/.env.example",
         "files": [
@@ -26967,6 +27548,12 @@
         "kinds": ["node"]
       },
       {
+        "name": "SUPABASE_KEY",
+        "defined_in": ".env.example",
+        "files": ["scripts/seed-assets.mjs"],
+        "kinds": ["node"]
+      },
+      {
         "name": "BYEBUT_BACKEND_URL",
         "defined_in": "device-agent/.env.example",
         "files": ["scripts/smoke-e2e.ts", "scripts/smoke-rls.ts"],
@@ -27080,21 +27667,6 @@
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_OLLAMA_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-sidecar/src/modules/ollama_client.rs",
-          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
-          "rust-sidecar/src/modules/unified_prediction_engine.rs",
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/predictions.rs",
-          "rust-prediction-sidecar/src/api/ollama_inference.rs",
-          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
         "name": "WS_CHANNEL_CAPACITY",
         "defined_in": "rust-sidecar/.env.example",
         "files": ["rust-sidecar/src/websocket/axum_server.rs"],
@@ -27204,7 +27776,7 @@
         "kinds": ["rust"]
       }
     ],
-    "total_refs": 813,
+    "total_refs": 860,
     "total_defined": 149
   }
 }

@@ -1,0 +1,150 @@
+{
+  "success": true,
+  "task_id": "e40b8650-1883-45b5-8a87-dd46664053c6",
+  "agent_name": "PlanningAgent",
+  "result": {
+    "agent_performance_prediction": {
+      "agent_name": "PlanningAgent",
+      "confidence": 0.5,
+      "samples": 5,
+      "score": 0.8194966666666667,
+      "source": "agent_metrics",
+      "task_type": "workflow"
+    },
+    "agent_selection_mode": "explicit",
+    "confidence_score": 0.4833333333333333,
+    "domain": "general",
+    "generated_at": "2026-11-28T21:46:10.110122500Z",
+    "goal": "planificar billing del llm sidecar y su integracion con el predictor",
+    "next_steps": [
+      {
+        "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+        "hint": "Cada step referencia un agente registrado",
+        "via": "POST /api/v1/subagents/pipeline"
+      }
+    ],
+    "overall_risk_score": 45.0,
+    "parallelization_opportunities": [
+      ["llm_step_1", "llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_5", "llm_step_6"]
+    ],
+    "plan_id": "1b6ecd82-9943-4069-9024-d9d141134e6e",
+    "prediction_metadata": {
+      "confidence": 0.5,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "recommendations": [
+      "Goal 'planificar billing del llm sidecar y su integracion con el predictor' in domain 'general' decomposed into 6 steps",
+      "Critical steps require human approval before execution",
+      "Execute prediction engine check before starting implementation",
+      "Enable Observer to track predictions vs actual results"
+    ],
+    "stage_timings_ms": {
+      "agent_execute": 18984,
+      "agent_instinct": 0,
+      "agent_perf_predict": 1,
+      "bridge_feedback": 0,
+      "cache_check": 3,
+      "cache_write": 6,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 1,
+      "routing": 0,
+      "step_timing_predict": 1,
+      "unattributed": 11
+    },
+    "steps": [
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Gather stakeholder inputs, outline usage metrics, pricing tiers, and invoicing cadence for the LLM sidecar. Produce a concise requirements document.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 8.0,
+        "priority": "critical",
+        "step_id": "llm_step_1",
+        "step_number": 1,
+        "title": "Define billing requirements and pricing model"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Create a high‑level diagram and interface spec that shows how billing events are captured, sent to the billing service, and correlated with predictor requests.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 6.0,
+        "priority": "high",
+        "step_id": "llm_step_2",
+        "step_number": 2,
+        "title": "Design integration architecture between sidecar and predictor"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Add code to emit usage metrics (tokens, request latency, etc.) to the billing API, ensuring idempotency and error handling.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 12.0,
+        "priority": "high",
+        "step_id": "llm_step_3",
+        "step_number": 3,
+        "title": "Implement billing instrumentation in the sidecar"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Write end‑to‑end tests that simulate predictor calls, verify billing events are recorded correctly, and validate error scenarios.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 10.0,
+        "priority": "medium",
+        "step_id": "llm_step_4",
+        "step_number": 4,
+        "title": "Create integration tests for billing flow"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Produce developer docs covering the new APIs, configuration steps, troubleshooting guide, and SLA expectations.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 6.0,
+        "priority": "medium",
+        "step_id": "llm_step_5",
+        "step_number": 5,
+        "title": "Document billing integration and operational procedures"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "ObservabilityAgent",
+        "dependencies": [],
+        "description": "Configure logging, metrics dashboards, and alerts to monitor billing data quality and detect anomalies in real time.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 5.0,
+        "priority": "low",
+        "step_id": "llm_step_6",
+        "step_number": 6,
+        "title": "Set up observability for billing metrics"
+      }
+    ],
+    "timing_prediction": {
+      "absolute_error_ms": 314.0,
+      "actual_ms": 18983.0,
+      "confidence": 40.0,
+      "predicted_ms": 19297.0
+    },
+    "total_estimated_cost_usd": 0.0,
+    "total_estimated_duration_hours": 47.0,
+    "total_steps": 6
+  },
+  "execution_time_ms": 18983,
+  "wall_time_ms": 19008,
+  "overhead_ms": 25,
+  "error": null,
+  "error_code": null
+}

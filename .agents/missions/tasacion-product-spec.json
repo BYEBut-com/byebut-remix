@@ -1,0 +1,59 @@
+{
+  "name": "tasacion-product-spec",
+  "description": "Especificación del producto público 'Motor de Tasación': API curada /api/v1/tasacion/* proxy a :8087 (solo endpoints allowlisteados), página pública /tasacion honesta, paneles forecast en dashboards verticales, API key + rate limit + usage metering. NUNCA exponer battery/learning internals ni canonical sync.",
+  "goal": "design public Motor de Tasación product: curated prediction API surface over :8087 with API key auth rate limiting usage metering and honest public page spec",
+  "domain": "api_design product billing predictions",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "route\\(|web::resource|api/v1/predictions|api/v1/battery|configure_",
+        "paths": ["rust-prediction-sidecar/src/api", "rust-prediction-sidecar/src/main.rs"],
+        "regex_mode": true,
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "api[_-]?key|requireApiKey|rateLimit|usage_events|factcheck_billing",
+        "paths": ["server/routes", "server/services", "server/middleware"],
+        "regex_mode": true,
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pricing|plans|tier|quota",
+        "paths": ["landing-next/src/app"],
+        "file_glob": "*.tsx",
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "investigar para spec Motor de Tasación: (1) qué endpoints de predicción/forecast existen en rust-prediction-sidecar :8087 y su shape request/response, (2) patrón de auth API key + rate limit + usage metering en server/routes (factcheck_billing, usage_events), (3) cómo se estructuran páginas públicas de marketing en landing-next, (4) qué dashboards verticales existen para paneles forecast — entregable: hallazgos con paths concretos, sin proponer endpoints internos (battery/learning/ml/canonical)",
+        "k": 8
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector mapea los endpoints :8087 de predicción/forecast con paths",
+    "ContextBroker devuelve el patrón auth+billing existente y estructura de páginas públicas",
+    "la salida alcanza para redactar docs/TASACION_PRODUCT_SPEC.md (lo escribe Devin con los hallazgos)"
+  ]
+}

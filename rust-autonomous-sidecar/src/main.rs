@@ -1687,10 +1687,19 @@ fn last_maintenance_store() -> &'static std::sync::RwLock<Option<serde_json::Val
     STORE.get_or_init(|| std::sync::RwLock::new(None))
 }
 
-/// Corre las MAINTENANCE_PROBES en paralelo (timeout 120s — agentes LLM).
+/// Corre las MAINTENANCE_PROBES con concurrencia acotada (timeout 300s —
+/// agentes LLM). Sin límite, 21 probes en paralelo saturan el backend LLM
+/// y todas terminan en timeout (observado 2026-11-28: 19/21 FAIL).
+/// `BYEBUT_MAINTENANCE_CONCURRENCY` controla el paralelismo (default 3).
 async fn run_maintenance_report() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::MAINTENANCE_PROBES;
     const MAINTENANCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+    let concurrency = env::var("BYEBUT_MAINTENANCE_CONCURRENCY")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .unwrap_or(3)
+        .max(1);
+    let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(concurrency));
     let started = std::time::Instant::now();
 
     let mut set = tokio::task::JoinSet::new();
@@ -1698,7 +1707,12 @@ async fn run_maintenance_report() -> serde_json::Value {
         let agent = probe.agent.to_string();
         let task_type = probe.task_type.to_string();
         let params_json = probe.parameters.to_string();
+        let semaphore = semaphore.clone();
         set.spawn(async move {
+            let _permit = semaphore
+                .acquire()
+                .await
+                .expect("maintenance semaphore nunca se cierra");
             let started = std::time::Instant::now();
             let parsed = serde_json::from_str::<serde_json::Value>(&params_json)
                 .ok()

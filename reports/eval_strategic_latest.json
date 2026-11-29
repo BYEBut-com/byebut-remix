@@ -1,35 +1,35 @@
 {
-  "timestamp": "2026-11-18T03:57:34Z",
+  "timestamp": "2026-11-28T23:51:04Z",
   "pipeline_version": "strategic-v2",
   "avg_score": 1.0,
-  "within_budget": "9/9",
+  "within_budget": "8/9",
   "cases": [
     {
       "query": "should we file a provisional patent for the patent forge prior art pipeline",
       "depth": "standard",
       "ok": true,
-      "latency_s": 26.7,
-      "within_budget": true,
+      "latency_s": 76.6,
+      "within_budget": false,
       "score": 1.0,
       "checks": {
         "confidence_explicada": true,
         "no_boilerplate": true,
         "_generic_hits": [],
         "evidence": true,
-        "_sources_with_data": 2,
+        "_sources_with_data": 3,
         "domain": true,
         "degradation_honest": true
       },
       "domain": "ip_patent",
       "confidence": 0.95,
-      "mode": "evidence",
-      "degraded": []
+      "mode": "degraded",
+      "degraded": ["repo_context_timeout"]
     },
     {
       "query": "how do we expand factcheck coverage to more latin american countries",
       "depth": "standard",
       "ok": true,
-      "latency_s": 11.0,
+      "latency_s": 59.9,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -42,15 +42,15 @@
         "degradation_honest": true
       },
       "domain": "factcheck",
-      "confidence": 0.5,
-      "mode": "evidence",
-      "degraded": []
+      "confidence": 0.45,
+      "mode": "degraded",
+      "degraded": ["repo_context_timeout"]
     },
     {
       "query": "is the bicc biomimetic compression ready for licensing to cdn providers",
       "depth": "standard",
       "ok": true,
-      "latency_s": 13.2,
+      "latency_s": 61.7,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -63,15 +63,15 @@
         "degradation_honest": true
       },
       "domain": "bicc",
-      "confidence": 0.9,
-      "mode": "evidence",
-      "degraded": []
+      "confidence": 0.85,
+      "mode": "degraded",
+      "degraded": ["repo_context_timeout"]
     },
     {
       "query": "should the autonomous swarm get more specialized subagents for code repair",
       "depth": "standard",
       "ok": true,
-      "latency_s": 9.8,
+      "latency_s": 9.9,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -79,12 +79,12 @@
         "no_boilerplate": true,
         "_generic_hits": [],
         "evidence": true,
-        "_sources_with_data": 2,
+        "_sources_with_data": 1,
         "domain": true,
         "degradation_honest": true
       },
       "domain": "autonomous_swarm",
-      "confidence": 0.9000000000000001,
+      "confidence": 0.8500000000000001,
       "mode": "evidence",
       "degraded": []
     },
@@ -92,7 +92,7 @@
       "query": "what is the best strategy for esg reporting compliance with csrd",
       "depth": "standard",
       "ok": true,
-      "latency_s": 12.5,
+      "latency_s": 22.5,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -100,7 +100,7 @@
         "no_boilerplate": true,
         "_generic_hits": [],
         "evidence": true,
-        "_sources_with_data": 3,
+        "_sources_with_data": 4,
         "domain": true,
         "degradation_honest": true
       },
@@ -113,7 +113,7 @@
       "query": "quantum entanglement teleportation commercial viability",
       "depth": "standard",
       "ok": true,
-      "latency_s": 10.8,
+      "latency_s": 28.2,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -121,7 +121,7 @@
         "no_boilerplate": true,
         "_generic_hits": [],
         "evidence": true,
-        "_sources_with_data": 2,
+        "_sources_with_data": 3,
         "domain": true,
         "degradation_honest": true
       },
@@ -134,7 +134,7 @@
       "query": "email wallet identity onboarding integration strategy",
       "depth": "quick",
       "ok": true,
-      "latency_s": 2.8,
+      "latency_s": 12.3,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -147,15 +147,15 @@
         "degradation_honest": true
       },
       "domain": "identity_wallet",
-      "confidence": 0.9,
-      "mode": "degraded",
-      "degraded": ["repo_context_timeout"]
+      "confidence": 0.95,
+      "mode": "evidence",
+      "degraded": []
     },
     {
       "query": "is the udlp legislative protocol ready for a government pilot",
       "depth": "quick",
       "ok": true,
-      "latency_s": 3.0,
+      "latency_s": 5.9,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -168,15 +168,15 @@
         "degradation_honest": true
       },
       "domain": "udlp",
-      "confidence": 0.75,
-      "mode": "degraded",
-      "degraded": ["repo_context_timeout"]
+      "confidence": 0.8,
+      "mode": "evidence",
+      "degraded": []
     },
     {
       "query": "can service guardian auto-repair sidecars safely",
       "depth": "quick",
       "ok": true,
-      "latency_s": 2.8,
+      "latency_s": 6.9,
       "within_budget": true,
       "score": 1.0,
       "checks": {
@@ -189,9 +189,9 @@
         "degradation_honest": true
       },
       "domain": "repair_governance",
-      "confidence": 0.8,
-      "mode": "degraded",
-      "degraded": ["repo_context_timeout"]
+      "confidence": 0.8500000000000001,
+      "mode": "evidence",
+      "degraded": []
     }
   ]
 }

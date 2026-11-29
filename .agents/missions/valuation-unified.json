@@ -1,0 +1,81 @@
+{
+  "name": "valuation-unified",
+  "description": "Construir el motor de valuación unificada: fusiona ground-truth + due-diligence + STATE claim-check + métodos de mercado (acqui-hire, asset sale, IP royalty, costo por capa). Output: reports/VALUATION_UNIFIED_LATEST.md/json con cada número linkeado a su sensor.",
+  "goal": "build unified valuation engine script that merges ground truth census due diligence red flags and market methods into per-channel valuation",
+  "domain": "valuation business_metrics ground_truth",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "GroundTruthAgent",
+      "task_type": "valuate",
+      "parameters": {
+        "focus": "repo_valuation business_metrics",
+        "detail": "full"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "VALUATION_LATEST|DUE_DILIGENCE_LATEST|ground-truth|collect.mjs|due-diligence.mjs",
+        "paths": ["scripts/ground-truth", "reports"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "claim|verificado|verified|LIVE|UP|health",
+        "paths": ["docs/STATE.md"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "estructura de reports/VALUATION_LATEST.json metrics business wedges y reports/DUE_DILIGENCE_LATEST.json red_flags scores — qué campos alimentan la fórmula de valuación unificada",
+        "k": 6
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "diseñar scripts/ground-truth/unified-valuation.mjs: lee VALUATION_LATEST + DUE_DILIGENCE_LATEST + parsea claims fechados de docs/STATE.md (verificables vs no verificables), aplica fórmula max(costo_reemplazo×completitud, valor_negocio)+opciones−haircuts_DD, agrega métodos acqui-hire/asset-sale/IP-royalty/costo-por-capa, output VALUATION_UNIFIED_LATEST.md+json",
+        "constraints": "Node ESM sin deps nuevas, solo fs/path/child_process, mismo estilo que collect.mjs y due-diligence.mjs"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "target_path": "scripts/ground-truth/unified-valuation.mjs",
+        "spec_ref": "plan anterior"
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": {
+        "target_path": "scripts/ground-truth/unified-valuation.mjs",
+        "command": "node scripts/ground-truth/unified-valuation.mjs"
+      }
+    }
+  ],
+  "acceptance": [
+    "scripts/ground-truth/unified-valuation.mjs existe y corre sin errores",
+    "reports/VALUATION_UNIFIED_LATEST.md generado con tabla por vía de monetización",
+    "cada número del reporte referencia la métrica/sensor que lo produjo",
+    "claim-check de STATE.md reporta claims verificables vs no verificables"
+  ]
+}

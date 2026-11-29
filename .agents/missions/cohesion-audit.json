@@ -1,0 +1,127 @@
+{
+  "name": "cohesion-audit",
+  "description": "Auditoría de cohesión full-stack del repo: wiring frontend↔backend↔sidecars, código muerto/huérfano, env vars, deuda, seguridad y predictions. Todo read_only + ImprovementDiscovery (safe_write, solo reports/). Output: reports/*.json que consume cohesion-remediate.",
+  "goal": "audit cohesion connectivity wiring dead code orphan routes env drift debt security fullstack inconsistencies bugs",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": { "section": "summary" }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "frontend_backend_diff",
+      "parameters": {}
+    },
+    {
+      "agent_name": "NexusAgent",
+      "task_type": "route",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_mesh",
+      "parameters": {}
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "DebtTrackerAgent",
+      "task_type": "debt",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SecurityTestAgent",
+      "task_type": "security_scan",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|HACK|XXX|DEPRECATED",
+        "file_glob": "*.{ts,tsx,rs}",
+        "paths": [
+          "server",
+          "landing-next/src",
+          "rust-sidecar/src",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src",
+          "rust-shared-modules/src"
+        ],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "localhost:|127\\.0\\.0\\.1:|http://",
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src", "server"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "max_files": 2500
+      }
+    },
+    {
+      "agent_name": "E2ETestAgent",
+      "task_type": "e2e",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "IntegrationTestAgent",
+      "task_type": "integration",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ObservabilityAgent",
+      "task_type": "observability",
+      "parameters": {}
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": { "mode": "docs" }
+    }
+  ],
+  "acceptance": [
+    "WiringAuditAgent reporta wiring/orphans/frontend-backend diff en reports/",
+    "SemanticReviewAgent lista dead code con evidencia (no pass vacuo)",
+    "EnvMeshAgent cruza env vars código↔.env.example",
+    "RepoInspectorAgent devuelve matches reales de TODO/FIXME y URLs hardcodeadas",
+    "ImprovementDiscoveryAgent emite proposal cards rankeadas con predicted_effect",
+    "Todos los steps read_only/safe_write — ningún write gated"
+  ]
+}

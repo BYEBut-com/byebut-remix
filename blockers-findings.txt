@@ -1,0 +1,176 @@
+
+===== STEP 0 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-report.json:39 | "embedder_used": "ollama"
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-report.md:17 | - **Novelty delta (semantic, ollama): 0.440
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:6 | use crate::modules::ollama_client::{OllamaClient, OllamaConfig, MAX_GENERATION_TOKENS};
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:71 | ollama: OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:78 | // Modelo de código: por defecto qwen2.5-coder (instalado localmente);
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:83 | .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:88 | ollama: OllamaClient::new(OllamaConfig {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:174 | self.ollama.health_check(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:200 | .ollama
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:211 | .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:215 | OllamaClient::new(OllamaConfig {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_agent.rs:25 | //!   embeddings nomic-embed-text vía Ollama `/api/embed`. Si el índice no
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_agent.rs:99 | .unwrap_or_else(|_| "nomic-embed-text".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_agent.rs:100 | query_vec = rust_shared_modules::llm::canonical_rag::ollama_embed(
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:12 | use crate::modules::ollama_client::OllamaClient;
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:19 | ollama: OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:26 | ollama: byebut_llm_client(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:30 | /// Genera un brief de remediación con byebut-mistral + RAG canónico
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:49 | self.ollama
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:50 | .generate_with_rag_semantic_for(&dataset, &query, 3, 512, Some("DebtTrackerAgent"))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:97 | // remediación generado por byebut-mistral + RAG canónico.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/debt_tracker.rs:109 | "model": "byebut-mistral:latest",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/diff_review_agent.rs:30 | use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/diff_review_agent.rs:110 | .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/diff_review_agent.rs:256 | // rápido (ej. "qwen2.5:1.5b-instruct") en CPUs lentas sin
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/diff_review_agent.rs:264 | let client = OllamaClient::new(OllamaConfig {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs:5 | //! (default qwen2.5-coder:7b) que planifica y revisa, y un `sidekick`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs:6 | //! barato (default qwen2.5:1.5b-instruct) que ejecuta subtareas
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:706 | push(&mut steps, "Reintentar con más ejemplos o semantic=true", "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\",\"parameters\":{\"k\":15,\"semantic\":true}}", "k default 8 (max 25); s
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/patch_agent.rs:3 | //! Generado por el swarm (CodeGenerationAgent + qwen2.5-coder) y corregido
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:22 | use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:79 | ollama: OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:134 | ollama: OllamaClient::new(OllamaConfig {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:138 | .unwrap_or_else(|| "byebut-mistral:latest".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:228 | /// Descomposición LLM del goal vía Ollama local (byebut-mistral por
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:244 | self.ollama.health_check(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/planning_agent.rs:251 | .ollama
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:13 | //! basados en Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:28 | use rust_shared_modules::llm::ollama::{OllamaClient, OllamaConfig};
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:37 | pub(crate) fn byebut_llm_client() -> OllamaClient {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:39 | .unwrap_or_else(|_| "byebut-mistral:latest".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:43 | fn byebut_llm_client_with_model(model: &str) -> OllamaClient {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:49 | OllamaClient::new(config)
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:55 | ///   `BYEBUT_FAST_MODEL` (default `qwen2.5:1.5b-instruct`, ~10x más rápido
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:57 | /// - resto → `BYEBUT_LLM_MODEL` (default `byebut-mistral:latest`).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:73 | .unwrap_or_else(|_| "qwen2.5:1.5b-instruct".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:76 | .unwrap_or_else(|_| "byebut-mistral:latest".to_string())
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:153 | /// Reconstruye el índice semántico (embeddings nomic-embed-text) en
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:175 | .unwrap_or_else(|_| "nomic-embed-text".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:273 | /// canónico y genera respuesta con `byebut-mistral`. Devuelve
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:276 | ollama: &OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:373 | let client = if ollama.model_name() == model {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:374 | ollama
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:397 | // Semantic RAG híbrido (embeddings nomic-embed-text + keyword).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:416 | .generate_with_rag_semantic_for(&dataset, &query, 3, 512, Some(agent_name))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:420 | .generate_with_rag_for(&dataset, &query, 3, 512, Some(agent_name))
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:744 | ollama: OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:750 | ollama: byebut_llm_client(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:798 | &self.ollama,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:818 | &self.ollama,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:873 | ollama: OllamaClient,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:890 | ollama: byebut_llm_client(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:959 | &self.ollama,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/predictions.rs:988 | ollama: self.ollama.clone(),
+
+===== STEP 1 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:59 | /// Kill-switch global: `BYEBUT_OLLAMA_DISABLE=1|true|on|yes` hace que
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:65 | fn ollama_disabled() -> bool {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:66 | std::env::var("BYEBUT_OLLAMA_DISABLE")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:196 | if Self::ollama_disabled() {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:197 | return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:253 | if Self::ollama_disabled() {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:254 | return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:559 | if Self::ollama_disabled() {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-shared-modules/src/llm/ollama.rs:560 | return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
+
+===== STEP 2 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-draft.md:43 | ### `PlanningAgent` (Struct, novelty 0.80)
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-draft.md:45 | `pub struct PlanningAgent {`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-draft.md:49 | ### `PlanningAgent` (Impl, novelty 0.80)
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-draft.md:51 | `impl PlanningAgent {`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-draft.md:75 | `impl Default for PlanningAgent {`
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/.patent-forge/patent-report.json:46 | "detailed_description": "## Exemplary Embodiments\n\n### `PlanningRequest` (Struct, novelty 0.80)\n\n`pub struct PlanningRequest {`\n\nFile: `planning_agent.rs`\n\n### `PlanningConstraints` (Struct, n
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/codegen_verifier.rs:7 | /// Verifies files written by CodeGenerationAgent
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:2 | DocumentWriteTask, Subagent, SubagentResult, Task, WorkspaceWriterAgent, WriteMode, WriteStatus,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:68 | pub struct CodeGenerationAgent {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:69 | writer: WorkspaceWriterAgent,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:76 | impl CodeGenerationAgent {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:86 | writer: WorkspaceWriterAgent::new_workspace(&project_root)?,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:159 | // agente no genera, deriva a PatchAgent/WorkspaceWriterAgent.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:167 | archivos completos pequeños, WorkspaceWriterAgent."
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:213 | "[CodeGenerationAgent] modelo primario falló ({primary_error}); reintentando con {fallback_model}"
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:333 | impl Subagent for CodeGenerationAgent {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/code_generation_agent.rs:375 | "CodeGenerationAgent".to_string()
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_agent.rs:13 | //! libre usar los PanelRagAgent con `mode="llm"` o el provider externo.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_agent.rs:55 | /// los PanelRagAgent. `semantic=true` intenta un embed de la query
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_broker.rs:16 | //! siguiente recibe el paquete sin re-buscar. Los PanelRagAgent en modo
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/context_broker.rs:224 | "PredictionsAgent/PanelRagAgent via chain con context_from_previous"
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs:488 | WriteScope::Workspace => "WorkspaceWriterAgent".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs:504 | pub type WorkspaceWriterAgent = DocumentWriterAgent;
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:4 | //! de alto nivel, el `PlanningAgent` lo descompone (consultando al
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:101 | /// PlanningAgent) en `PipelineStepRequest`s ejecutables.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:151 | // Propagar required_capability: CodeGenerationAgent la exige en
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:154 | Some("CodeGenerationAgent") => Some("local_code_generation".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:157 | // CodeGenerationAgent parsea CodeGenerationRequest
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:161 | // CodeGenerationAgent exige CodeGenerationRequest exacto
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:214 | if agent_name.as_deref() == Some("CodeGenerationAgent") {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:305 | /// Infiere `allowed_files` para CodeGenerationAgent desde paths mencionados
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:523 | /// Entry point end-to-end: goal → PlanningAgent (consultor del
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:563 | .map(|gate| gate.assess("goal", "PlanningAgent", Some(&request.goal)));
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:608 | // 1. PlanningAgent — descompone el goal y consulta al predictor :8087.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:622 | agent_name: Some("PlanningAgent".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:624 | let plan_result = self.execute_for_agent(&plan_task, Some("PlanningAgent")).await;
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:639 | // consumen task.context (PanelRagAgent modo LLM, search_agents,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:717 | .position(|s| s.agent_name.as_deref() == Some("CodeGenerationAgent"));
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:773 | agent_name: Some("CodeGenerationAgent".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:1038 | "assigned_agent": "CodeGenerationAgent",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/goal_pipeline.rs:1050 | assert_eq!(steps[1].agent_name.as_deref(), Some("CodeGenerationAgent"));
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs:160 | executor: "PlanningAgent",
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mission_deducer.rs:403 | "CodeGenerationAgent" => Some("local_code_generation".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mission_deducer.rs:555 | if step.required_capability.is_none() && agent == "CodeGenerationAgent" {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:67 | WorkspaceWriterAgent,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:95 | /// PlanningAgent, pipelines predefinidos).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:160 | // WorkspaceWriterAgent: escritura real acotada al workspace
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:164 | "WorkspaceWriterAgent".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:190 | "PlanningAgent".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:248 | "CodeGenerationAgent".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:264 | "WorkspaceWriterAgent".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:407 | // genéricos ("validation"→TestExecution, "docs"→WorkspaceWriter,
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:569 | return Some("CodeGenerationAgent".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:614 | return Some("WorkspaceWriterAgent".to_string());
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:671 | push(&mut steps, "Planificar remediación priorizada", "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}", "PlanningAgent consulta al predictor :8087");
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:711 | "PlanningAgent" => {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:718 | "CodeGenerationAgent" | "WorkspaceWriterAgent" => {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:817 | agents.insert("WorkflowAgent".to_string(), Box::new(predictions::PanelRagAgent::workflow()));
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:818 | agents.insert("CreativityAgent".to_string(), Box::new(predictions::PanelRagAgent::creativity()));
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:865 | // Panel de predicciones unificado (PanelRagAgent — 5 instancias del
+
+===== STEP 3 ContextBrokerAgent =====
+=== CONTEXTO CANÓNICO BYEBUT ===
+Ejemplos relevantes del dataset canónico ByeBut:
+
+P: Implementar LlmGateway end-to-end en el monorepo ByeBut. CONTEXTO: rust-shared-modules/src/llm/ tiene ollama.rs (OllamaClient, llama.cpp local CPU :11434) y external.rs (ExternalLlmClient, API OpenAI-compatible via EXTERNAL_LLM_URL/API_KEY/MODEL). OBJETIVO: crear rust-shared-modules/src/llm/llm_gateway.rs como capa de ruteo con cadena de fallback ordenada: (1) providers externos OpenAI-compatible configurables por env BYEBUT_LLM_PROVIDERS=nombre1,nombre2 + BYEBUT_LLM_PROVIDER_<NOMBRE>_URL/_API_KEY/_MODEL (reusar ExternalLlmClient), (2) provider 'own' para futuro modelo propio/liviano via endpoint OpenAI-compatible (BYEBUT_LLM_OWN_URL), (3) Ollama local SOLO ultimo recurso con guard: default modelo chico qwen2.5:1.5b-instruct via BYEBUT_OLLAMA_MODEL, prohibido cargar modelos 7B salvo BYEBUT_LLM_ALLOW_HEAVY=on. Circuit breaker por provider (N fallos o HTTP 429 => provider down por BYEBUT_LLM_BREAKER_SECS, default 300). Toda respuesta declara provider+model (no fallback silencioso). Cablear: exportar en llm/mod.rs, integrar donde predictions.rs de rust-autonomous-sidecar ya decide external/ollama, documentar puntos de integracion para los ~70 call sites restantes. Tests unitarios del router en el mismo archivo (orden de providers, circuit breaker, fallback, guard de modelo pesado). Docs: docs/LLM_GATEWAY.md con matriz de env vars. RESTRICCION CRITICA DE HARDWARE: la maquina del usuario tiene i5-9400 6 cores sin GPU y se congela con modelos 7B en CPU. NINGUN agente del swarm debe invocar Ollama con modelos 7B ni hacer llamadas LLM pesadas para implementar esto: preferir edicion determinista de codigo, templates, y modelos chicos (qwen2.5:1.5b-instruct) si hace falta LLM. Verificacion: cargo check -p rust-shared-modules debe compilar sin errores.
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.75 mode=evidence sources=0 degraded=[]"
+
+P: Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`
+- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,
+  `diff_review`, `review_changes`, `pr_review`.
+- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado
+  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de
+  código muerto (orphans/dead code), NO un reviewer 
+R (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`
+- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,
+  `diff_review`, `review_changes`, `pr_review`.
+- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado
+  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de
+  código muerto (orphans/dead code), NO un reviewer de "these changes".
+- **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),
+  `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),
+  `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca
+  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).
+- **Output**: `{verdict (approve|changes_requested|comment|null), issues[]
+{severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.
+- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434
+  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con
+  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en
+  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.
+  El 7B alucina algunos issues (reportó un falso "null check" sobre un
+  early-return existente) — tratar como segunda opinión, verificar antes
+  de actuar. `write_scope: read_only`.
+- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.
+
+P: ByeBut Game Dev SDK: HTTP sidecar en Rust que genera assets con Sovereign Render (DPG engine) y endpoints LLM (game design docs, traduccion C#/C++/GDScript, character consistency) via Ollama byebut-mistral, learning persistido en battery canonico, proxy Express autenticado. Competidores: Unity Muse/Asset Store, Unreal Fab/Marketplace, GitHub Copilot para game dev, Rosebud AI, Layer AI. Necesito: (1) que features concretas generan diferenciacion real y defendible vs competidores en 2026, (2) que nos haria mas rapidos y eficientes tecnicamente (latencia LLM en CPU, asset pipeline, caching, model sizing), (3) que es lo que ningun competidor puede copiar facil (moat). Prioridades accionables.
+R (research:interpretation): "Síntesis: Los hallazgos clave de la consulta son:\n\n1. Hacker News Algolia Search: La pregunta \"Best LLM model for code generation?\" se menciona en Hacker News.\n2. Wikipedia: La página de Wikipedia sobre \"Large language model\" (LLM) menciona que LLMs can typically generate, summarize, translate, and perform language generation tasks.\n3. arXiv API: Se encontraron 5 papeles relacionados con LLM code generation.\n4. GitHub Search API: Se encontraron 548 repositorios relacionados con LLM code generation.\n5. Stack Exchange API: Se encontraron 5 preguntas relacionadas con LLM code generation.\n\nLos hallazgos indican que la pregunta se ha discutido en varias plataformas de información y repositorios de código relacionados con LLM code generation. Los modelos de lenguaje grande (LLM) se utilizan para la generación de código y pueden realizar tareas como generación, resumen, traducción y generación de código.\n\nLa consulta se centra en el uso de LLM para la generación de código, y se solicita información sobre cómo se puede diferenciar de los competidores en 2026.\n\nLa confianza de estos hallazgos es alta, ya que se han encontrado evidencias web relevantes y relacionadas con la consulta.\n\nPara resolver la consulta, se recomienda a ByeBut Game Dev SDK:\n\n1. Investigar y analizar los diferencias entre LLM code generation y los competi

@@ -1,0 +1,210 @@
+
+===== STEP 0 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AVATAR_LLM_INTEGRATION_2026-11-22.md:35 | - El 7B (`byebut-mistral`, `qwen2.5-coder:7b`) tarda minutos en CPU y
+C:/Users/byebu/Desktop/ByeBut Remix/docs/canonical.md:5 | **Purpose**: Single source of truth for all datasets used to train/fine-tune ByeBut agents and the `byebut-mistral` Ollama model.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/CAPABILITY_FABRIC.md:64 | - LLM: provider remoto (:8092 DeepSeek — misión `deepseek-provider-8092`) — NUNCA llama.cpp local para agentes (kill-switch `BYEBUT_OLLAMA_DISABLE` ya deployado).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/CAPABILITY_FABRIC.md:107 | 3. **Cero Ollama para agentes**: `BYEBUT_OLLAMA_DISABLE=1` en :8084 ya activo; `impl=llm` apunta a provider remoto.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/CASINO_THEME_MANAGER.md:235 | 1. LLM (Ollama byebut-mistral, ya usado en `llm_design`) devuelve:
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md:367 | - **Modelo**: byebut-mistral:latest (4.4 GB, 1,179 examples)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md:486 | | Model Accuracy (byebut-mistral) | 0.80          | 0.88          | 0.95          |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md:537 | 4. **Fine-tune byebut-mistral** con contexto de entrenamiento inyectado
+C:/Users/byebu/Desktop/ByeBut Remix/docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md:20 | - **Stack actual**: Ollama `byebut-mistral` (CPU-only, local) + RAG canónico (`rust-shared-modules/src/llm/canonical_rag.rs`)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md:217 | - **Real-time content generation**: Ollama `byebut-mistral` + RAG canónico
+C:/Users/byebu/Desktop/ByeBut Remix/docs/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md:155 | 11. **Training loop real**: usar `PredictionValidationAgent` + los JSONL canónicos para fine-tune de `byebut-mistral` — pero solo después de Ola 1.4 (sin mocks en las salidas).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/FUSION.md:114 | - **RAM/CPU**: cada modelo = un runner llama-server. `BYEBUT_LLM_MAX_RUNNERS`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_NICHE_FRICTION_ANALYSIS_2026-11-13.md:115 | `gamedev:*` — en meses, `byebut-mistral-game-dev` especialista.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md:35 | | Game Design Doc via LLM                   | ✅ Real              | `POST /api/v1/game-dev/design` → Ollama byebut-mistral, GDD completo en Markdown                                    |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md:77 | - Pitch: "Your game code never leaves your building." + fine-tuned `byebut-mistral` que mejora con SU data, no con la de otros.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md:82 | El battery ya junta `gamedev:*` events. En N meses de uso real → dataset SFT para fine-tune de `byebut-mistral` → modelo especialista en game dev que ningún competidor puede replicar sin los mismos da
+C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md:122 | - Cada uso alimenta `game_dev_learning.jsonl` → primer fine-tune de byebut-mistral-game-dev.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md:63 | | D7  | **PanelRag Agents ×5** — 5 agentes RAG votando con el dataset canónico del repo                                | `PanelRagAgent` + `canonical_rag.rs` + Ollama `byebut-mistral`                 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:13 | | Prediction sidecar      | 105 rutas, 7 motores, `byebut-mistral` vía Ollama + RAG canónico (284→286 ejemplos, recarga en caliente por fingerprint)                                                    
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:31 | **Fusión**: 12 agentes + canonical RAG + byebut-mistral (7B local, corre en CPU) + BICC cache.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:45 | **Fusión**: byebut-mistral + canonical dataset + LLM eval reports + self_training loop.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:67 | - No construir un LLM propio — `byebut-mistral` + RAG ya es el 10x suficiente; entrenar pesos es derroche.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:83 | - **Local-first como argumento de venta al Estado**: `byebut-mistral` corre on-prem/CPU — los datos de menores NO salen a clouds de US/EU. Eso es cumplimiento regulatorio vendible (COPPA/GDPR ya tiene
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:220 | - **Capa LLM (lenta, CPU, cloud-local)**: byebut-mistral para lenguaje, síntesis, agentes conversacionales
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md:269 | → canonical_rag → byebut-mistral (few-shot con outputs reales de los motores)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVATION_MAP_2026-11-19.md:3 | **Método**: inventario verificado en disco + runtime (`:8084` health, `:8087` health, endpoints relevados en `main.rs`). Los agentes LLM del swarm (MarketAgent/InsightsAgent/CreativityAgent en `mode=l
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVATION_MAP_2026-11-19.md:23 | - LLM del swarm (`byebut-mistral`) produce análisis genérico para tareas de estrategia — para innovation-grade reasoning conviene `qwen2.5-coder:14b` o modelo mayor vía `parameters.model`.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INVENTORY_COMPLETE_2026-11-08.md:32 | | Ollama Client                            | rust-sidecar/src/modules/                       | LEGACY (no compila) | ❌ No verificable              | byebut-mistral 4.4GB en ~/.ollama/        | LLM CPU
+C:/Users/byebu/Desktop/ByeBut Remix/docs/INVENTORY_COMPLETE_2026-11-08.md:33 | | byebut-mistral LLM                       | ~/.ollama/models/                               | ✅ LIVE             | ✅ Puerto 11434 activo         | 183 ejemplos canónicos, domain prompt     | Few-shot
+C:/Users/byebu/Desktop/ByeBut Remix/docs/IP_PATENT_STRATEGY_2026-11-03.md:527 | - Fine-tuning de Ollama (byebut-mistral:latest)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/IP_REGISTRY_V4.md:177 | | IP-V4-T3  | Hyperparámetros + SYSTEM prompt de `byebut-mistral`                                                                                                                                       
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md:655 | - ¿Qué modelo usar (Ollama fine-tuneado byebut-mistral, otro)?
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md:1120 | | Natural parsing accuracy     | High       | Medium | Fine-tune byebut-mistral con dataset de comandos               |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md:1700 | 4. **LLM Integration**: ¿Integrar Ollama fine-tuneado (byebut-mistral) para copywriting?
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:19 | | `:8092` **rust-llm-sidecar (ByeBut Fusion)** | API compatible-Ollama que sirve LOS MISMOS blobs .gguf vía `llama-server.exe` directo (cero copia) + runners LRU + auth/quota (`BYEBUT_LLM_API_KEY`) + 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:23 | prompt canónico (`byebut-mistral`), quota/billing, runners gestionados,
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:33 | | `PlanningAgent` (:8084)                                                                                                                                                                    | `BYEBUT_P
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:34 | | `predictions.rs` / PanelRag (:8084)                                                                                                                                                        | `BYEBUT_L
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:37 | | `rust-game-dev-sidecar` (`modules/llm.rs`)                                                                                                                                                 | design→`B
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:64 | | `content-generation.ts`                                         | → prediction-sidecar `/api/v1/predictions/ollama-inference` con `byebut-mistral`       |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:65 | | `predictions-rust.ts` (comentario)                              | byebut-mistral para panel IDE post-task                                                |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:70 | - Es el mejor modelo **code-specialist** del roster local. `byebut-mistral`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:93 | - Chat/RAG/planning/hosts → `byebut-mistral:latest`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md:95 | - Embeddings → `nomic-embed-text`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:7 | `llama-server` (llama.cpp, licencia MIT — el mismo binario que Ollama usa
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:28 | cliente → :8092 (Actix) → auth/quota → RunnerPool → llama-server :19100+
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:33 | - **RunnerPool**: spawnea `llama-server --model <gguf> --port <libre>` por
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:42 | Dedup por nombre: `byebut-mistral` y `mistral:7b` comparten blob pero son
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:46 | `byebut-mistral` responde como ByeBut gracias a esto (verificado).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:93 | reales (los tokens vienen de `usage` de llama-server).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:101 | | `LLAMA_SERVER_BIN`             | bundled de Ollama  | Path a llama-server.exe      |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:128 | - `GET /api/tags` → 6 modelos: byebut-mistral, mistral:7b, nomic-embed-text,
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:132 | - `/api/chat` byebut-mistral → responde con su system prompt canónico
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:134 | - `/api/embed` nomic-embed-text → vectores reales (RAG canónico OK).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:139 | - `POST /v1/embeddings` → vectores OpenAI-shape con nomic-embed-text.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:141 | (ej. `code_generation` → `qwen2.5-coder:7b`, `embed` → `nomic-embed-text`,
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:142 | default → `byebut-mistral`). Override por env `BYEBUT_LLM_ROUTE_<KEY>`.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:159 | concurrentes por modelo — llama-server las encola internamente.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md:161 | de llama.cpp para la arquitectura. byebut-mistral usa formato Mistral
+C:/Users/byebu/Desktop/ByeBut Remix/docs/MATRIZ_CONEXIONES_END2END_2026-11-16.md:65 | | C3  | Ollama :11434 (byebut-mistral, interpretation) | `BYEBUT_OLLAMA_URL` (en shared-modules)                          | `http://localhost:11434`                    | ✅         | `rust-shared-modul
+
+===== STEP 1 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/docs/5-LAYER_FLOW_DIAGRAM.md:322 | - **Flujo paralelo:** Capa 5 corre independiente, alimenta Capa 2
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ADMIN_PROVISION_GUIDE.md:186 | O usar el endpoint manual de promoción (Fase 2 - pendiente de implementación).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md:178 | - ⏳ Tests para Live Preview (pendiente)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md:179 | - ⏳ Tests para Workspace Isolation (pendiente)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md:180 | - ⏳ Tests para Predictions Integration (pendiente)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_CONFIGURACION_COMPLETA_21AGO2026.md:3 | **Estado:** ✅ Completado al 95% (solo pasos manuales pendientes)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:4 | **Estado**: ✅ TODOS los agentes están funcionando (con nombres diferentes)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:39 | | **CHRONOS**      | ⚠️ No implementado                | ❌ Offline | Temporal orchestration (pendiente)       |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:49 | | **Predictive Debugger**           | ⚠️ No implementado                | ❌ Offline | Debug prediction (pendiente)      |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:52 | | **Central Nervous System**        | ⚠️ No implementado                | ❌ Offline | CNS (pendiente)                   |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:316 | **CHRONOS**: No implementado (pendiente)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md:335 | **TODOS los agentes están funcionando** - solo tienen nombres técnicos diferentes de los nombres de framework.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md:62 | - ⏳ main.rs: 14 unwrap() → expect() pendientes
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md:124 | - **Estado**: .env.example creado ✅, tsconfig.json pendiente
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_LEARNING_FEEDBACK_2026-11-03.md:43 | - **Bajos**: 3 (TODO/FIXME, .env.example missing)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_COORDINATION.md:63 | - Cada agente reporta: archivos tocados, verificación hecha, pendientes.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_SUPREME_TRAINING.md:15 | - ✅ Generación de código en TODOS los lenguajes de programación
+C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_SUPREME_TRAINING.md:16 | - ✅ Comprensión de TODOS los idiomas naturales
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md:104 | Hoy TODO se recomputa (capacity_snapshot, métricas, predicciones). Con dirty propagation, un agente que falla solo invalida su subgrafo. Es el cluster con mayor potencial de performance real.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIA_B.md:100 | Hoy cada agente tiene `wall_budget_ms` plano e independiente. Con `Deadline{sub(fraction)}` el presupuesto se **divide jerárquicamente**: un chain de 3 agentes reparte el tiempo total, cada uno sabe c
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIA_C.md:40 | | C1.4 | TimingGuard              | **NUEVA — alto valor**   | `Instant::now()`/`elapsed()` está disperso en TODO el codebase (agent_perf, p50/p95/p99, health checks). Un guard convierte medición manu
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:28 | | 14  | Estado incremental (DAG dirty + revisions)            | E+A          | **Primitiva lista**: `common/dirty_graph.rs` (DirtyGraph, Kahn+revisions salsa-lite); wiring pendiente                   
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:31 | | 17  | Provenance/lineage de datos                           | G+E          | **WIRED en RAG**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS; battery pendiente                
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:58 | | 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñ
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:68 | | 3e  | Plugin lifecycle FSM + dep-graph topo sort para arranque                              | I2.2/I2.3+E1.4           | `common/fsm.rs` + `common/dep_graph.rs` + `common/plugin_lifecycle.rs` ✅ (pri
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:74 | | 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | `common/dirty_graph.rs` ✅ (primitiva); wiring pendiente                                      | 2a         |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:106 | - **Tests**: 3/3 — 8 callers concurrentes → 1 ejecución; secuencial recomputa; keys distintas independientes.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:112 | - **Extensión**: `jitter.rs` pasó a scheduling absoluto (`next_fire` + `tick() -> usize` count). MisfirePolicy: `Skip` (drop ticks perdidos, default), `CatchUp` (un burst acotado), `Burst` (todos los 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:127 | - **Movido**: implementación canónica ahora en `rust-shared-modules/src/common/single_flight.rs` (disponible para TODOS los sidecars); `rust-autonomous-sidecar/src/single_flight.rs` re-exporta (`pub u
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:136 | - **Tests**: 8/8 en `generational::tests` — roundtrip, stale handle rechazado tras reuse (get/get_mut/remove), get_mut in-place, handles independientes, iter sólo válidos, 1000 ciclos remove+insert ve
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:160 | - **Tests**: 10/10 en `service_guardian_agent::tests` (6 nuevos de epoch/fencing) — verificado independientemente.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:165 | - **Nuevo**: `rust-shared-modules/src/common/di_builder.rs` — macro `#[macro_export] define_di_builder!` + `Present<T>`/`Missing`/`DiPresent` (trait sellado). Un type param por dep; `.build()` solo ex
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:168 | - **Migración diseñada (pendiente)**: `SubagentOrchestrator` tiene 7 slots (`registry`, `carbon_engine` requeridos; `prediction_bridge`, `predictor`, `cache`, `strategy_gate` Option). Hoy `Self{...}` 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:175 | - **Nota de wiring**: aplica a leases in-memory del `LeaseManager`; para el file-lease de ServiceGuardian haría falta renew-epoch-in-file (pendiente, mismo patrón). Candidatos: tasks largas del orches
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md:339 | 4. **Orden de fases por dependencia, no por valor**: Fase 1 son quick wins independientes; Fases 2-5 construyen en orden (handles → locks → supervisión → estado → datos evolutivos).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MINING_PROMPTS.md:46 | **Qué mina**: valores que notifican a sus dependientes automáticamente (push vs pull).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MINING_PROMPTS.md:374 | 3. **Traeme TODO el output crudo** — no filtres. Yo extraigo la aleación (patrón + tradeoffs + aplicabilidad), vos no necesitás entender el detalle técnico para que sirva.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:269 | | **Blockers**           | Precision no medida a escala, calibración pendiente                               |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md:30 | - **Routing**: `resolve_agent_with_prediction` en `subagents/mod.rs` — reglas por substring sobre `task_type`, orden-dependientes, con un scaffold de prediction-based routing marcado `TODO` (no implem
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md:164 | | F2  | **Routing por substring orden-dependiente**: fragile — "technical_debt" contenía "tech" y rutaba mal (ya parchado caso a caso); cualquier keyword nueva puede romper otro agente                
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md:168 | | F6  | ~~SecurityTestAgent audits vacuos~~ **CERRADO 2026-11-22**: resuelve manifiesto hacia arriba + estados honestos + npm audit parsea JSON. **Hallazgo**: 56 vulns RustSec reales en workspace (tri
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md:226 | - [ ] Activar bot WhatsApp/Telegram (credenciales pendientes — ver STATE.md)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ESTRATEGICO_ANDRES_PEREIRA.md:52 | - **BYEBUT: HACE TODO + AUTO-HEALING PREDICTIVO**
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md:113 | | **Landing**       | DualSegmentLanding mixto       | FamilyLanding.tsx independiente                                                    |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ORGANIZACION_CODIGO_Y_DOCUMENTACION_AGOSTO_2026.md:71 | - `TODO.md`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:24 | | **516 archivos con deuda técnica**              | ~40-60 archivos reales con TODOs críticos              | **90% inflado**   |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:28 | | **42 subagentes con 20+ TODOs cada uno**        | No verificado por limitaciones de permisos             | **Sin evidencia** |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:29 | | **rust-media-sidecar 501 endpoints pendientes** | ❌ **FALSO** — Solo 7 endpoints stub con 501           | **93% inflado**   |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:53 | - `rust-autonomous-sidecar` (8084) — Registry existe, ejecución pendiente
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:71 | **Fuentes reales de TODOs**:
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:77 | 1. **Código TypeScript** (~10-20 archivos con TODOs genuinos)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:82 | 1. **Código Rust** (~20-30 archivos con TODOs genuinos)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:98 | - "516 archivos con TODO/FIXME/XXX/HACK/BUG"
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md:286 | **Plan dice**: "501 endpoints pendientes"
+C:/Users/byebu/Desktop/ByeBut Remix/docs/API_DEVICES.md:217 | Obtiene comandos pendientes para ejecutar en el dispositivo.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md:360 | - Sync pendiente cuando internet vuelva
+C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md:541 | - ⚠️ Deployment híbrido pendiente
+C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md:542 | - ⚠️ CI/CD pipeline pendiente
+C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md:543 | - ⚠️ Monitoring/Alerting pendiente
+C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/PROJECT_OVERVIEW.md:157 | 3. Revisar migraciones pendientes
+
+===== STEP 2 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:6 | > **Historia**: el inventario detallado pre-2026-11-20 (monolito restaurado, _attic, dashboards huérfanos, git) está en `docs/STATE_ARCHIVE_2026-11.md` — snapshot no verificado, usar solo como context
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:80 | - **Evolution ledger** (`evolution/mod.rs` → `evolution_traces.jsonl`): cada línea lleva `chain_seq/prev/hash` BLAKE3 embebidos; `verify_traces()` + `status_report().traces_chain`. Líneas legacy se sa
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:109 | - **Exports battery → STREAMING** (`battery.rs` `for_each_jsonl_record`/`for_each_finetune_record`/`for_each_sft_record` + handlers `battery_export`/`battery_sft_export`): antes materializaban `Vec<Va
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:197 | - **Compass: gaps de wiring enriquecidos**: `collectWiring()` ahora devuelve `detail` (rust_orphans_by_sidecar, proxy_never_proxied_by_sidecar, env_missing_names/total, uncalled_sample) → `detectGaps`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:204 | - **Fix probe ws-server (bug real)**: `compass/network.ts` usaba `WS_PORT` del env para el ws-server Rust — pero `WS_PORT` es del WS embebido de Express (legacy :8082) → Compass reportaba `down` un se
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:208 | - **Reportes frescos regenerados**: mock-audit (242 findings, 0 critical — antes 8 días stale), envmesh, wiring-contract (rust_orphans 7616, express 2495 rutas sin consumidor), VALUATION_LATEST (billi
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:246 | - **Split carbon_credentials**: `carbon_provider_credentials` (migración `20261126000003`, remoto) con api keys AES-256-GCM por org+provider; columnas legacy `provider`/`api_key_encrypted`/`api_secret
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:287 | - **BEDS-2026 Smart TV / Eficiencia de Dispositivos**: estrategia de dominio en `docs/TV_ENGINE_STRATEGY.md` (mercado, competidores, monetización, números TAM/SAM/SOM honestos, roadmap A–E). Backend r
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:299 | - **Iteración E2E #2 — gaps frontend↔backend cerrados (2026-11-24)**: auditoría completa (2 subagentes + reviews locales). **OJO: el audit frontend reportó ~9 "endpoints rotos" que eran FALSOS** — `la
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:315 | - **Producto B2B completo (2026-11-22)**: auth por keys+planes en SQLite (`BYEBUT_FACTCHECK_DB`, persiste reinicios), `GET /usage` (consumo por key), `GET /metrics` (totals + latencia p50/p95/p99 + ac
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:409 | - `investigation.rs` y ~27 archivos muertos están en `_attic/` (fuera del build).
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:423 | - `_attic/` NO está commiteado (gitignored) — única copia de mobile Flutter, backend Go, wrapper Tauri.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:461 | - **Misión swarm `familias-g0-g2` (2026-11-22, 9/9 steps OK)**: `.agents/missions/familias-g0-g2.json` ejecutada vía `POST :8084/api/v1/subagents/mission/{name}` (background:false devuelve resultado c
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:468 | - **G2 device enforcement — decisión tomada**: app móvil propia = **dashboard parental** (control/reglas/monitoreo); enforcement real sigue en agentes por plataforma — Windows = `device-agent/` Python
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:585 | - **`loader.ts`**: comentarios de precedencia en todos los multi-mounts (`/agent` ×3, `/carbon` ×3+/offset, `/webhooks` ×2, `/dashboard` ×2, `/predictions` ×3, `/challenges` vs `/simulator/challenges`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:591 | - **Iteración squad P2 (2026-11-27, 4 fixer agents)**: duplicados resueltos — supabase client unificado (`supabase-client.ts` shim borrado, 3 consumidores migrados); `mercadoPago/` fork legacy borrado
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:600 | - **Consent grants mirror**: `consent.ts` ahora espeja ACCEPT en `consents` (legacy, update-or-insert por tipo mapeado, ip sanitizado a INET) y en `data_consent_records` SOLO para `data_sharing` (únic
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:608 | - **Branches viejos**: historial pre-filtro (sep-2026) sin merge-base con main. Preservados en origin: `backup/pre-filter-repo-2026-11-13`, `develop`, `feat/control-plane-rust-gateway`, `migration-exe
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:39 | `orphan-analysis-latest.json` (módulos muertos),
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:97 | código muerto (orphans/dead code), NO un reviewer de "these changes".
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:132 | - **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:135 | wiring audit no hace. Lee `reports/orphan-analysis-latest.json`
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:138 | `prune_deprecated | prune_fragment | prune_blocked | wire_learning |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:142 | - **Params**: `report` (path alternativo al orphan-analysis),
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:145 | prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,
+C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md:285 | ## Registry legacy (placeholder original)
+
+===== STEP 3 ContextBrokerAgent =====
+=== CONTEXTO CANÓNICO BYEBUT ===
+Ejemplos relevantes del dataset canónico ByeBut:
+
+P: AGENTS.md — Manual Operativo de Agente (ByeBut) AGENTS.md > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
+> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el dis
+R (doc:AGENTS.md): > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
+> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el disco y se corrige el doc.
+
+Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
+
+**Precedencia de fuentes**: Disco > este archivo > `docs/STATE.md` > memoria del modelo > chat anterior.
+**Conflicto turno actual**: Si el humano de ESTE turno contradice este archivo, el humano gana — anotalo.
+
+P: Subagent: DocFreshnessAgent (2026-11-16 — registry completo: **38 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`
+- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,
+  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,
+  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).
+- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):
+  - `mode=docs`: inventaria `AGENTS.md` + `docs/
+R (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`
+- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,
+  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,
+  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).
+- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):
+  - `mode=docs`: inventaria `AGENTS.md` + `docs/*.md` (cap
+    `DOC_FRESHNESS_MAX_DOCS`, default 200), extrae la fecha YYYY-MM-DD más
+    reciente declarada **ignorando los addendums "Auditoría de frescura"
+    generados por el propio agente** (`strip_generated_addendums` — si no,
+    el marcador refrescaría la fecha y enmascararía la desactualización),
+    y calcula frescura por `declared_date` (fallback git/mtime solo si no
+    hay fecha declarada — un commit masivo no actualiza contenido).
+    `broken_refs` solo marca tokens que parecen dirs reales del workspace
+    (kebab-case con "sidecar" o en `EXTRA_KNOWN_DIRS`) y puertos `:8NNN`
+    no declarados en `start-all-sidecars.ps1` + `docker-compose.yml` +
+    `.env`.
+  - `mode=learnings`: escanea
+    `.agents/training/canonical/self_generated/*.jsonl` → records totales,
+    newest/oldest, **`dormant_high_conf`** (confidence ≥0.7 sin timestamp
+    en `DOC_FRESHNESS_DORMANT_DAYS`, default 30) — el "conocimiento en el
+    olvido" a resurfacer vía battery regulator.
+  - `mode=full` (default): ambos + `suggested_actions` (doc_addendum,
+    doc_date_missing, doc_broken_ref, resurface_learning,
+    learnings_parse_check, repo_very_active) + reporte
+    `reports/doc-freshness-<ts>.json` + battery domain `docs:freshness`.
+- **Scheduler**: `spawn_doc_freshness_drift()` en `main.rs` — cada
+  `DOC_FRESHNESS_INTERVAL_SECS` (default 24h, mín 3600s), modo
+  `DOC_FRESHNESS_MODE` (default `full`), off vía `DOC_FRESHNESS=off`.
+  Publica evento al bus (`publish_agent_event`) y WARN si hay drift.
+- **Params**: `mode`, `write_report`, `max_docs`, `stale_days` (30),
+  `dormant_days` (30), `include_git` (default true; `DOC_FRESHNESS_NO_GIT=on`
+  lo desactiva). `DOC_FRESHNESS_EXTRA_DOCS` = CSV de docs extra.
+- **Cierre del loop — `apply_addendums` (2026-11-17, opt-in)**: con
+  `parameters.
+
+P: dónde interceptar en rust-llm-sidecar :8092 un provider remoto: cómo api.rs despacha /api/generate y /api/chat a runners llama-server, cómo models.rs registra modelos, cómo route_table elige modelo, y qué shape tiene deepseek_provider.rs en rust-sidecar para reusar el patrón HTTP OpenAI-compatible — entregable: puntos de integración concretos con paths y firmas
+R (research:broker_context): "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: Implementar LlmGateway end-to-end en el monorepo ByeBut. CONTEXTO: rust-shared-modules/src/llm/ tiene ollama.rs (OllamaClient, llama.cpp local CPU :11434) y external.rs (ExternalLlmClient, API OpenAI-compatible via EXTERNAL_LLM_URL/API_KEY/MODEL). OBJETIVO: crear rust-shared-modules/src/llm/llm_gateway.rs como capa de ruteo con cadena de fallback ordenada: (1) providers externos OpenAI-compatible configurables por env BYEBUT_LLM_PROVIDERS=nombre1,nombre2 + BYEBUT_LLM_PROVIDER_<NOMBRE>_URL/_API_KEY/_MODEL (reusar ExternalLlmClient), (2) provider 'own' para futuro modelo propio/liviano via endpoint OpenAI-compatible (BYEBUT_LLM_OWN_URL), (3) Ollama local SOLO ultimo recurso con guard: default modelo chico qwen2.5:1.5b-instruct via BYEBUT_OLLAMA_MODEL, prohibido cargar modelos 7B salvo BYEBUT_LLM_ALLOW_HEAVY=on. Circuit breaker por provider (N fallos o HTTP 429 => provider down por BYEBUT_LLM_BREAKER_SECS, default 300). Toda respuesta declara provider+model (no fallback silencioso). Cablear: exportar en llm/mod.rs, integrar donde predictions.rs de rust-autonomous-sidecar ya decide external/ollama, documentar puntos de integracion para los ~70 call sites restantes. Tests unitarios del router en el mismo archivo (orden de providers, circuit breaker, fallback, guard de modelo pesado). Docs: docs/LLM_GATEWAY.md con matriz de env vars. RESTRICCION CRITICA DE HARDWARE: la maquina del usuario tiene i5-94

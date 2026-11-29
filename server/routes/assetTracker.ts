@@ -123,7 +123,8 @@ router.get(
         (asset.dev_completeness_pct +
           asset.prod_completeness_pct +
           asset.agent_maturity_pct +
-          asset.monetization_pct) / 4
+          asset.monetization_pct) /
+          4
       ),
     }));
 
@@ -169,7 +170,8 @@ router.get(
         (asset.dev_completeness_pct +
           asset.prod_completeness_pct +
           asset.agent_maturity_pct +
-          asset.monetization_pct) / 4
+          asset.monetization_pct) /
+          4
       ),
       milestones: milestones || [],
       gaps: gaps || [],
@@ -258,7 +260,7 @@ router.post(
     const id = String(req.params.id);
 
     try {
-      const recalculated = await calculateAssetCompleteness(id) as any;
+      const recalculated = (await calculateAssetCompleteness(id)) as any;
 
       const { data, error } = await supabaseAdmin
         .from('asset_inventory')
@@ -278,7 +280,8 @@ router.post(
           (data.dev_completeness_pct +
             data.prod_completeness_pct +
             data.agent_maturity_pct +
-            data.monetization_pct) / 4
+            data.monetization_pct) /
+            4
         ),
       });
     } catch (err: any) {
@@ -398,7 +401,8 @@ router.get(
         (asset.dev_completeness_pct +
           asset.prod_completeness_pct +
           asset.agent_maturity_pct +
-          asset.monetization_pct) / 4
+          asset.monetization_pct) /
+          4
       ),
     }));
 
@@ -436,11 +440,11 @@ router.post(
 
     // Otorgar XP (50 XP por milestone)
     const XP_PER_MILESTONE = 50;
-    const { data: asset } = await supabaseAdmin
+    const { data: asset } = (await supabaseAdmin
       .from('asset_inventory')
       .select('xp_points, level, badges')
       .eq('id', id)
-      .single() as any;
+      .single()) as any;
 
     if (!asset) {
       res.status(404).json({ error: 'Asset not found' });
@@ -508,11 +512,11 @@ router.post(
 
     // Otorgar XP (100 XP por gap resuelto)
     const XP_PER_GAP = 100;
-    const { data: asset } = await supabaseAdmin
+    const { data: asset } = (await supabaseAdmin
       .from('asset_inventory')
       .select('xp_points, level, badges')
       .eq('id', id)
-      .single() as any;
+      .single()) as any;
 
     if (!asset) {
       res.status(404).json({ error: 'Asset not found' });

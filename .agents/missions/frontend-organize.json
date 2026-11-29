@@ -1,0 +1,110 @@
+{
+  "name": "frontend-organize",
+  "description": "Iteración 1 de organización frontend: matriz de wiring por dashboard (fetch calls → endpoints backend), mapa de componentes huérfanos vs montados, plan de reorganización por vertical via PlanningAgent, insights UX focalizados (dashboards / landings / herramientas) y verificación base. NO escribe código de producto — los fixes concretos van en frontend-organize-2/3 con PatchAgent tras revisar evidencia.",
+  "goal": "organize frontend dashboards verticals wiring matrix orphan components mounted stories plan ux",
+  "domain": "frontend",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "fetch\\(['\"`]/api/",
+        "regex_mode": true,
+        "file_glob": "page.tsx",
+        "paths": ["landing-next/src/app/dashboard"],
+        "max_results": 200
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "components/dashboard/dashboard/",
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src/app", "landing-next/src/components"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "from ['\"].*components/(FloatingPanel|NeuralMediaStudioPanel|AutonomousAgentPanel|SidebarGroup|ScientificCalculatorWidget)",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "context": "Reorganizar la UX de ByeBut: landing principal + landings por vertical + ~20 dashboards de /dashboard/*. Objetivos: (1) cada dashboard cuenta UNA historia simple por vertical (producto, activos, funciones, herramientas reales); (2) jerarquía info clara: estado → acción → detalle; (3) conectar cada panel a datos reales del backend (nada mock/hardcodeado — regla Mock Transparency); (4) componentes huérfanos (solo .stories.tsx, ~50 en components/dashboard/dashboard/*, FloatingPanel ~40 archivos, NeuralMediaStudioPanel, AutonomousAgentPanel, SidebarGroup, ScientificCalculatorWidget) se archivan en _attic/ o se montan si aportan; (5) sin borrados reales. Generar plan por vertical priorizado por impacto."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "Para cada dashboard de /dashboard/* (family, school, enterprise, healthcare, government, retail, casino, esg, video-studio, tv-fleet, marketplace, wallet, carbon, nft, zkp, office, referrals, billing, my-apps, ide): qué producto vertical muestra, qué datos consume, qué le falta para ser simple y completo. Sé breve y concreto.",
+        "mode": "llm"
+      }
+    },
+    {
+      "agent_name": "CreativityAgent",
+      "task_type": "creativity",
+      "parameters": {
+        "query": "Dado el inventario de dashboards ByeBut, proponé 3 mejoras frontend de alto impacto/bajo costo implementables ya: ej. header de vertical consistente, empty-states honestos con CTA, links cruzados entre dashboards relacionados. Solo stack actual (Next.js App Router + Tailwind).",
+        "mode": "llm"
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "landing-next/src/components/dashboard" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 30,
+        "dirs": ["landing-next/src/app/dashboard", "landing-next/src/components/dashboard"]
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "landing-next", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "E2ETestAgent",
+      "task_type": "e2e",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Matriz fetch→endpoint por dashboard page.tsx con evidencia de matches",
+    "Mapa de componentes dashboard/dashboard/*: importados vs solo-stories (huérfanos)",
+    "FloatingPanel/NeuralMediaStudioPanel/etc: evidencia de uso real o confirmación de huérfano",
+    "PlanningAgent devuelve plan por vertical priorizado",
+    "SemanticReviewAgent verdicts sobre components/dashboard",
+    "Ningún step escribe código de producto"
+  ]
+}

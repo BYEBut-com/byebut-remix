@@ -1,0 +1,137 @@
+{
+  "success": true,
+  "task_id": "fdd2d770-2006-44ca-9f13-3ff28ad2cafa",
+  "agent_name": "PlanningAgent",
+  "result": {
+    "agent_performance_prediction": {
+      "agent_name": "PlanningAgent",
+      "confidence": 0.375,
+      "samples": 3,
+      "score": 0.7984861111111111,
+      "source": "agent_metrics",
+      "task_type": "workflow"
+    },
+    "agent_selection_mode": "explicit",
+    "confidence_score": 0.335,
+    "domain": "general",
+    "generated_at": "2026-11-28T21:06:24.504353900Z",
+    "goal": "planificar feature de exportacion CSV de reportes",
+    "next_steps": [
+      {
+        "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+        "hint": "Cada step referencia un agente registrado",
+        "via": "POST /api/v1/subagents/pipeline"
+      }
+    ],
+    "overall_risk_score": 45.0,
+    "parallelization_opportunities": [
+      ["llm_step_1", "llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5"],
+      ["llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5"],
+      ["llm_step_3", "llm_step_4", "llm_step_5"],
+      ["llm_step_4", "llm_step_5"]
+    ],
+    "plan_id": "3bcf6655-218c-4967-bb01-4e7c5069257a",
+    "prediction_metadata": {
+      "confidence": 0.375,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "recommendations": [
+      "Goal 'planificar feature de exportacion CSV de reportes' in domain 'general' decomposed into 5 steps",
+      "Critical steps require human approval before execution",
+      "Execute prediction engine check before starting implementation",
+      "Enable Observer to track predictions vs actual results"
+    ],
+    "stage_timings_ms": {
+      "agent_execute": 8190,
+      "agent_instinct": 0,
+      "agent_perf_predict": 1,
+      "bridge_feedback": 0,
+      "cache_check": 4,
+      "cache_write": 4,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 0,
+      "routing": 0,
+      "step_timing_predict": 0,
+      "unattributed": 3
+    },
+    "steps": [
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Collaborate with product owners to capture functional and non‑functional requirements for the CSV export, create detailed user stories, acceptance criteria, and define success metrics.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 8.0,
+        "priority": "critical",
+        "step_id": "llm_step_1",
+        "step_number": 1,
+        "title": "Gather requirements and define user stories"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Specify column headers, data types, formatting rules, and pagination strategy. Draft a high‑level architecture diagram showing how the export service integrates with existing reporting modules.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 6.0,
+        "priority": "high",
+        "step_id": "llm_step_2",
+        "step_number": 2,
+        "title": "Design CSV schema and export workflow"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Write code to generate CSV streams from report data, handle large datasets with streaming, apply proper escaping, and expose a secure API endpoint or UI button for users to trigger the export.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 16.0,
+        "priority": "critical",
+        "step_id": "llm_step_3",
+        "step_number": 3,
+        "title": "Implement CSV export feature"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Develop comprehensive unit tests for data transformation and edge cases, plus integration tests that verify end‑to‑end CSV generation through the API/UI, ensuring compliance with acceptance criteria.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 10.0,
+        "priority": "high",
+        "step_id": "llm_step_4",
+        "step_number": 4,
+        "title": "Create unit and integration tests"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Update developer docs with implementation details, add user‑facing documentation describing how to use the CSV export, and draft release notes highlighting the new capability.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 4.0,
+        "priority": "medium",
+        "step_id": "llm_step_5",
+        "step_number": 5,
+        "title": "Document feature and prepare release notes"
+      }
+    ],
+    "timing_prediction": {
+      "absolute_error_ms": 22511.0,
+      "actual_ms": 8189.0,
+      "confidence": 50.0,
+      "predicted_ms": 30700.0
+    },
+    "total_estimated_cost_usd": 0.0,
+    "total_estimated_duration_hours": 44.0,
+    "total_steps": 5
+  },
+  "execution_time_ms": 8189,
+  "wall_time_ms": 8202,
+  "overhead_ms": 13,
+  "error": null,
+  "error_code": null
+}

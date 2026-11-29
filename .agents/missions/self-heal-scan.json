@@ -1,0 +1,67 @@
+{
+  "name": "self-heal-scan",
+  "description": "Loop de auto-sanación programado (doctrina swarm-teaching): detecta fallos del sistema (servicios, agentes con baja capacidad, tests rotos, deuda nueva), diagnostica con AutoRepairAgent+predictor, propone fixes concretos, verifica con tests y reporta a reports/. Corre vía BYEBUT_MISSION_SCHEDULE. Read-mostly: fixers deterministas safe; writes de código quedan para missions con steps concretos (PatchAgent) — este scan alimenta el pipeline fail→diagnose→propose→verify→learn.",
+  "goal": "self heal scan detect failures diagnose repair propose verify learn agent capacity service health tests debt",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "ServiceGuardianAgent",
+      "task_type": "service_guardian",
+      "parameters": { "action": "health_sweep" }
+    },
+    {
+      "agent_name": "UptimeSentryAgent",
+      "task_type": "uptime",
+      "parameters": {}
+    },
+    {
+      "agent_name": "AutoRepairAgent",
+      "task_type": "repair",
+      "parameters": {
+        "context": "Self-heal scan periódico: revisar señales de fallo del swarm — agentes con capacity baja o 0 ejecuciones (GET /api/v1/subagents/capacity), repair_approvals pendientes (.agents/data/repair_approvals.json), tests fallando (últimos UnitTestAgent/E2ETestAgent en reports/ y tasks), sidecars unhealthy, y propuestas abiertas del evolution ledger (.agents/data/evolution/). Proponer fixes concretos priorizados; si la causa es un agente que no aprende de sus fallos, proponer record_outcome o evolution proposal. NO inventar: solo evidencia de disco/reportes.",
+        "error": "periodic self-heal scan"
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 25,
+        "max_files": 2000
+      }
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": { "mode": "docs" }
+    },
+    {
+      "agent_name": "GuardianBriefingAgent",
+      "task_type": "guardian_briefing",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "health_sweep reporta estado real de los 9 sidecars",
+    "AutoRepairAgent produce diagnóstico priorizado con evidencia (no genérico)",
+    "ImprovementDiscoveryAgent regenera reports/improvements-latest.json",
+    "GuardianBriefingAgent emite briefing con prioridades del scan",
+    "Nada se borra; propuestas estructurales quedan para evolution ledger"
+  ]
+}

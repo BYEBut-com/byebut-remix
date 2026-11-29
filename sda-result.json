@@ -1,0 +1,1128 @@
+{
+  "success": true,
+  "task_id": "792e5ba9-c1df-4063-a395-3b176f7ec153",
+  "agent_name": "MissionDeductor",
+  "result": {
+    "acceptance": [
+      "RepoInspector lista referencias stale a ollama/llama/mistral/nomic en docs y configs",
+      "ContextBroker devuelve contradicciones doc-vs-código concretas",
+      "la salida alimenta actualización de docs/STATE.md"
+    ],
+    "deduction": {
+      "agents": [
+        "RepoInspectorAgent",
+        "RepoInspectorAgent",
+        "RepoInspectorAgent",
+        "ContextBrokerAgent"
+      ],
+      "domain": "documentation audit drift stale",
+      "goal": "find documentation-vs-code drift and dead features after the llama.cpp kill and remote LLM mesh",
+      "mode": "explicit",
+      "steps_declared": 4,
+      "warnings": []
+    },
+    "description": "Auditoría de drift: contradicciones entre docs/STATE.md, AGENTS.md, .env.example y el código live — features muertas, flags zombies, claims stale tras la muerte de llama.cpp y la llegada del LLM mesh remoto (:8092).",
+    "domain": "documentation audit drift stale",
+    "duration_ms": 679,
+    "fsm": {
+      "machine": "mission",
+      "state": "succeeded",
+      "trace": [
+        { "from": "created", "on": "plan", "to": "planned" },
+        { "from": "planned", "on": "execute", "to": "running" },
+        { "from": "running", "on": "succeed", "to": "succeeded" }
+      ]
+    },
+    "goal": "find documentation-vs-code drift and dead features after the llama.cpp kill and remote LLM mesh",
+    "mission": "state-drift-audit",
+    "mode": "mission_executed",
+    "repair": { "attempted": 0, "details": [], "succeeded": 0 },
+    "results": [
+      {
+        "agent_name": "RepoInspectorAgent",
+        "error": null,
+        "execution_time_ms": 133,
+        "result": {
+          "agent_performance_prediction": {
+            "agent_name": "RepoInspectorAgent",
+            "confidence": 0.9,
+            "samples": 180,
+            "score": 0.895334212962963,
+            "source": "agent_metrics",
+            "task_type": "repo_inspect"
+          },
+          "agent_selection_mode": "explicit",
+          "files_scanned": 1043,
+          "inspection": "repo_grep",
+          "match_count": 60,
+          "matches": [
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AVATAR_LLM_INTEGRATION_2026-11-22.md",
+              "line": 35,
+              "text": "- El 7B (`byebut-mistral`, `qwen2.5-coder:7b`) tarda minutos en CPU y"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/canonical.md",
+              "line": 5,
+              "text": "**Purpose**: Single source of truth for all datasets used to train/fine-tune ByeBut agents and the `byebut-mistral` Ollama model."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/CAPABILITY_FABRIC.md",
+              "line": 64,
+              "text": "- LLM: provider remoto (:8092 DeepSeek — misión `deepseek-provider-8092`) — NUNCA llama.cpp local para agentes (kill-switch `BYEBUT_OLLAMA_DISABLE` ya deployado)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/CAPABILITY_FABRIC.md",
+              "line": 107,
+              "text": "3. **Cero Ollama para agentes**: `BYEBUT_OLLAMA_DISABLE=1` en :8084 ya activo; `impl=llm` apunta a provider remoto."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/CASINO_THEME_MANAGER.md",
+              "line": 235,
+              "text": "1. LLM (Ollama byebut-mistral, ya usado en `llm_design`) devuelve:"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md",
+              "line": 367,
+              "text": "- **Modelo**: byebut-mistral:latest (4.4 GB, 1,179 examples)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md",
+              "line": 486,
+              "text": "| Model Accuracy (byebut-mistral) | 0.80          | 0.88          | 0.95          |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md",
+              "line": 537,
+              "text": "4. **Fine-tune byebut-mistral** con contexto de entrenamiento inyectado"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md",
+              "line": 20,
+              "text": "- **Stack actual**: Ollama `byebut-mistral` (CPU-only, local) + RAG canónico (`rust-shared-modules/src/llm/canonical_rag.rs`)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md",
+              "line": 217,
+              "text": "- **Real-time content generation**: Ollama `byebut-mistral` + RAG canónico"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md",
+              "line": 155,
+              "text": "11. **Training loop real**: usar `PredictionValidationAgent` + los JSONL canónicos para fine-tune de `byebut-mistral` — pero solo después de Ola 1.4 (sin mocks en las salidas)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/FUSION.md",
+              "line": 114,
+              "text": "- **RAM/CPU**: cada modelo = un runner llama-server. `BYEBUT_LLM_MAX_RUNNERS`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_NICHE_FRICTION_ANALYSIS_2026-11-13.md",
+              "line": 115,
+              "text": "`gamedev:*` — en meses, `byebut-mistral-game-dev` especialista."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md",
+              "line": 35,
+              "text": "| Game Design Doc via LLM                   | ✅ Real              | `POST /api/v1/game-dev/design` → Ollama byebut-mistral, GDD completo en Markdown                                    |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md",
+              "line": 77,
+              "text": "- Pitch: \"Your game code never leaves your building.\" + fine-tuned `byebut-mistral` que mejora con SU data, no con la de otros."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md",
+              "line": 82,
+              "text": "El battery ya junta `gamedev:*` events. En N meses de uso real → dataset SFT para fine-tune de `byebut-mistral` → modelo especialista en game dev que ningún competidor puede replicar sin los mismos da"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md",
+              "line": 122,
+              "text": "- Cada uso alimenta `game_dev_learning.jsonl` → primer fine-tune de byebut-mistral-game-dev."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md",
+              "line": 63,
+              "text": "| D7  | **PanelRag Agents ×5** — 5 agentes RAG votando con el dataset canónico del repo                                | `PanelRagAgent` + `canonical_rag.rs` + Ollama `byebut-mistral`                 "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 13,
+              "text": "| Prediction sidecar      | 105 rutas, 7 motores, `byebut-mistral` vía Ollama + RAG canónico (284→286 ejemplos, recarga en caliente por fingerprint)                                                    "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 31,
+              "text": "**Fusión**: 12 agentes + canonical RAG + byebut-mistral (7B local, corre en CPU) + BICC cache."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 45,
+              "text": "**Fusión**: byebut-mistral + canonical dataset + LLM eval reports + self_training loop."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 67,
+              "text": "- No construir un LLM propio — `byebut-mistral` + RAG ya es el 10x suficiente; entrenar pesos es derroche."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 83,
+              "text": "- **Local-first como argumento de venta al Estado**: `byebut-mistral` corre on-prem/CPU — los datos de menores NO salen a clouds de US/EU. Eso es cumplimiento regulatorio vendible (COPPA/GDPR ya tiene"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 220,
+              "text": "- **Capa LLM (lenta, CPU, cloud-local)**: byebut-mistral para lenguaje, síntesis, agentes conversacionales"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVACION_24_7.md",
+              "line": 269,
+              "text": "→ canonical_rag → byebut-mistral (few-shot con outputs reales de los motores)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVATION_MAP_2026-11-19.md",
+              "line": 3,
+              "text": "**Método**: inventario verificado en disco + runtime (`:8084` health, `:8087` health, endpoints relevados en `main.rs`). Los agentes LLM del swarm (MarketAgent/InsightsAgent/CreativityAgent en `mode=l"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INNOVATION_MAP_2026-11-19.md",
+              "line": 23,
+              "text": "- LLM del swarm (`byebut-mistral`) produce análisis genérico para tareas de estrategia — para innovation-grade reasoning conviene `qwen2.5-coder:14b` o modelo mayor vía `parameters.model`."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INVENTORY_COMPLETE_2026-11-08.md",
+              "line": 32,
+              "text": "| Ollama Client                            | rust-sidecar/src/modules/                       | LEGACY (no compila) | ❌ No verificable              | byebut-mistral 4.4GB en ~/.ollama/        | LLM CPU"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/INVENTORY_COMPLETE_2026-11-08.md",
+              "line": 33,
+              "text": "| byebut-mistral LLM                       | ~/.ollama/models/                               | ✅ LIVE             | ✅ Puerto 11434 activo         | 183 ejemplos canónicos, domain prompt     | Few-shot"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/IP_PATENT_STRATEGY_2026-11-03.md",
+              "line": 527,
+              "text": "- Fine-tuning de Ollama (byebut-mistral:latest)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/IP_REGISTRY_V4.md",
+              "line": 177,
+              "text": "| IP-V4-T3  | Hyperparámetros + SYSTEM prompt de `byebut-mistral`                                                                                                                                       "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md",
+              "line": 655,
+              "text": "- ¿Qué modelo usar (Ollama fine-tuneado byebut-mistral, otro)?"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md",
+              "line": 1120,
+              "text": "| Natural parsing accuracy     | High       | Medium | Fine-tune byebut-mistral con dataset de comandos               |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md",
+              "line": 1700,
+              "text": "4. **LLM Integration**: ¿Integrar Ollama fine-tuneado (byebut-mistral) para copywriting?"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 19,
+              "text": "| `:8092` **rust-llm-sidecar (ByeBut Fusion)** | API compatible-Ollama que sirve LOS MISMOS blobs .gguf vía `llama-server.exe` directo (cero copia) + runners LRU + auth/quota (`BYEBUT_LLM_API_KEY`) + "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 23,
+              "text": "prompt canónico (`byebut-mistral`), quota/billing, runners gestionados,"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 33,
+              "text": "| `PlanningAgent` (:8084)                                                                                                                                                                    | `BYEBUT_P"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 34,
+              "text": "| `predictions.rs` / PanelRag (:8084)                                                                                                                                                        | `BYEBUT_L"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 37,
+              "text": "| `rust-game-dev-sidecar` (`modules/llm.rs`)                                                                                                                                                 | design→`B"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 64,
+              "text": "| `content-generation.ts`                                         | → prediction-sidecar `/api/v1/predictions/ollama-inference` con `byebut-mistral`       |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 65,
+              "text": "| `predictions-rust.ts` (comentario)                              | byebut-mistral para panel IDE post-task                                                |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 70,
+              "text": "- Es el mejor modelo **code-specialist** del roster local. `byebut-mistral`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 93,
+              "text": "- Chat/RAG/planning/hosts → `byebut-mistral:latest`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_ROUTING.md",
+              "line": 95,
+              "text": "- Embeddings → `nomic-embed-text`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 7,
+              "text": "`llama-server` (llama.cpp, licencia MIT — el mismo binario que Ollama usa"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 28,
+              "text": "cliente → :8092 (Actix) → auth/quota → RunnerPool → llama-server :19100+"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 33,
+              "text": "- **RunnerPool**: spawnea `llama-server --model <gguf> --port <libre>` por"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 42,
+              "text": "Dedup por nombre: `byebut-mistral` y `mistral:7b` comparten blob pero son"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 46,
+              "text": "`byebut-mistral` responde como ByeBut gracias a esto (verificado)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 93,
+              "text": "reales (los tokens vienen de `usage` de llama-server)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 101,
+              "text": "| `LLAMA_SERVER_BIN`             | bundled de Ollama  | Path a llama-server.exe      |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 128,
+              "text": "- `GET /api/tags` → 6 modelos: byebut-mistral, mistral:7b, nomic-embed-text,"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 132,
+              "text": "- `/api/chat` byebut-mistral → responde con su system prompt canónico"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 134,
+              "text": "- `/api/embed` nomic-embed-text → vectores reales (RAG canónico OK)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 139,
+              "text": "- `POST /v1/embeddings` → vectores OpenAI-shape con nomic-embed-text."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 141,
+              "text": "(ej. `code_generation` → `qwen2.5-coder:7b`, `embed` → `nomic-embed-text`,"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 142,
+              "text": "default → `byebut-mistral`). Override por env `BYEBUT_LLM_ROUTE_<KEY>`."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 159,
+              "text": "concurrentes por modelo — llama-server las encola internamente."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/LLM_SIDECAR.md",
+              "line": 161,
+              "text": "de llama.cpp para la arquitectura. byebut-mistral usa formato Mistral"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/MATRIZ_CONEXIONES_END2END_2026-11-16.md",
+              "line": 65,
+              "text": "| C3  | Ollama :11434 (byebut-mistral, interpretation) | `BYEBUT_OLLAMA_URL` (en shared-modules)                          | `http://localhost:11434`                    | ✅         | `rust-shared-modul"
+            }
+          ],
+          "next_steps": [
+            {
+              "action": "Encadenar con un agente complementario",
+              "hint": "Ver /api/v1/subagents/agents para el registry completo",
+              "via": "POST /api/v1/subagents/execute"
+            }
+          ],
+          "pattern": "BYEBUT_OLLAMA_DISABLE|BYEBUT_LLM_DISABLE_LOCAL|llama-server|nomic-embed|byebut-mistral",
+          "prediction_metadata": {
+            "confidence": 0.9,
+            "risk_level": "low",
+            "suggested_action": "Proceed",
+            "technical_debt_score": null
+          },
+          "regex_mode": true,
+          "stage_timings_ms": {
+            "agent_execute": 136,
+            "agent_instinct": 0,
+            "agent_perf_predict": 1,
+            "bridge_feedback": 0,
+            "cache_check": 4,
+            "cache_write": 23,
+            "nervio_intent": 0,
+            "post_hooks": 0,
+            "predictor": 0,
+            "routing": 0,
+            "step_timing_predict": 0,
+            "unattributed": 3
+          },
+          "timing_prediction": {
+            "absolute_error_ms": 214.0,
+            "actual_ms": 133.0,
+            "confidence": 83.0,
+            "predicted_ms": 347.0
+          },
+          "truncated": true,
+          "warnings": []
+        },
+        "success": true,
+        "task_id": "792e5ba9-c1df-4063-a395-3b176f7ec153-step-0"
+      },
+      {
+        "agent_name": "RepoInspectorAgent",
+        "error": null,
+        "execution_time_ms": 49,
+        "result": {
+          "agent_performance_prediction": {
+            "agent_name": "RepoInspectorAgent",
+            "confidence": 0.9,
+            "samples": 180,
+            "score": 0.895334212962963,
+            "source": "agent_metrics",
+            "task_type": "repo_inspect"
+          },
+          "agent_selection_mode": "explicit",
+          "files_scanned": 1040,
+          "inspection": "repo_grep",
+          "match_count": 60,
+          "matches": [
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/5-LAYER_FLOW_DIAGRAM.md",
+              "line": 322,
+              "text": "- **Flujo paralelo:** Capa 5 corre independiente, alimenta Capa 2"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ADMIN_PROVISION_GUIDE.md",
+              "line": 186,
+              "text": "O usar el endpoint manual de promoción (Fase 2 - pendiente de implementación)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md",
+              "line": 178,
+              "text": "- ⏳ Tests para Live Preview (pendiente)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md",
+              "line": 179,
+              "text": "- ⏳ Tests para Workspace Isolation (pendiente)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ADVANCED_FEATURES_IMPLEMENTATION.md",
+              "line": 180,
+              "text": "- ⏳ Tests para Predictions Integration (pendiente)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_CONFIGURACION_COMPLETA_21AGO2026.md",
+              "line": 3,
+              "text": "**Estado:** ✅ Completado al 95% (solo pasos manuales pendientes)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 4,
+              "text": "**Estado**: ✅ TODOS los agentes están funcionando (con nombres diferentes)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 39,
+              "text": "| **CHRONOS**      | ⚠️ No implementado                | ❌ Offline | Temporal orchestration (pendiente)       |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 49,
+              "text": "| **Predictive Debugger**           | ⚠️ No implementado                | ❌ Offline | Debug prediction (pendiente)      |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 52,
+              "text": "| **Central Nervous System**        | ⚠️ No implementado                | ❌ Offline | CNS (pendiente)                   |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 316,
+              "text": "**CHRONOS**: No implementado (pendiente)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md",
+              "line": 335,
+              "text": "**TODOS los agentes están funcionando** - solo tienen nombres técnicos diferentes de los nombres de framework."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md",
+              "line": 62,
+              "text": "- ⏳ main.rs: 14 unwrap() → expect() pendientes"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md",
+              "line": 124,
+              "text": "- **Estado**: .env.example creado ✅, tsconfig.json pendiente"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENTE_LEARNING_FEEDBACK_2026-11-03.md",
+              "line": 43,
+              "text": "- **Bajos**: 3 (TODO/FIXME, .env.example missing)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_COORDINATION.md",
+              "line": 63,
+              "text": "- Cada agente reporta: archivos tocados, verificación hecha, pendientes."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_SUPREME_TRAINING.md",
+              "line": 15,
+              "text": "- ✅ Generación de código en TODOS los lenguajes de programación"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/AGENT_SUPREME_TRAINING.md",
+              "line": 16,
+              "text": "- ✅ Comprensión de TODOS los idiomas naturales"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md",
+              "line": 104,
+              "text": "Hoy TODO se recomputa (capacity_snapshot, métricas, predicciones). Con dirty propagation, un agente que falla solo invalida su subgrafo. Es el cluster con mayor potencial de performance real."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIA_B.md",
+              "line": 100,
+              "text": "Hoy cada agente tiene `wall_budget_ms` plano e independiente. Con `Deadline{sub(fraction)}` el presupuesto se **divide jerárquicamente**: un chain de 3 agentes reparte el tiempo total, cada uno sabe c"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_ANALYSIS_FAMILIA_C.md",
+              "line": 40,
+              "text": "| C1.4 | TimingGuard              | **NUEVA — alto valor**   | `Instant::now()`/`elapsed()` está disperso en TODO el codebase (agent_perf, p50/p95/p99, health checks). Un guard convierte medición manu"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 28,
+              "text": "| 14  | Estado incremental (DAG dirty + revisions)            | E+A          | **Primitiva lista**: `common/dirty_graph.rs` (DirtyGraph, Kahn+revisions salsa-lite); wiring pendiente                   "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 31,
+              "text": "| 17  | Provenance/lineage de datos                           | G+E          | **WIRED en RAG**: `common/provenance.rs` + `CanonicalExample.provenance` + columna FTS; battery pendiente                "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 58,
+              "text": "| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñ"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 68,
+              "text": "| 3e  | Plugin lifecycle FSM + dep-graph topo sort para arranque                              | I2.2/I2.3+E1.4           | `common/fsm.rs` + `common/dep_graph.rs` + `common/plugin_lifecycle.rs` ✅ (pri"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 74,
+              "text": "| 4a  | **DAG dirty propagation** (invalidación selectiva)      | E1.2+E1.4 | `common/dirty_graph.rs` ✅ (primitiva); wiring pendiente                                      | 2a         |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 106,
+              "text": "- **Tests**: 3/3 — 8 callers concurrentes → 1 ejecución; secuencial recomputa; keys distintas independientes."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 112,
+              "text": "- **Extensión**: `jitter.rs` pasó a scheduling absoluto (`next_fire` + `tick() -> usize` count). MisfirePolicy: `Skip` (drop ticks perdidos, default), `CatchUp` (un burst acotado), `Burst` (todos los "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 127,
+              "text": "- **Movido**: implementación canónica ahora en `rust-shared-modules/src/common/single_flight.rs` (disponible para TODOS los sidecars); `rust-autonomous-sidecar/src/single_flight.rs` re-exporta (`pub u"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 136,
+              "text": "- **Tests**: 8/8 en `generational::tests` — roundtrip, stale handle rechazado tras reuse (get/get_mut/remove), get_mut in-place, handles independientes, iter sólo válidos, 1000 ciclos remove+insert ve"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 160,
+              "text": "- **Tests**: 10/10 en `service_guardian_agent::tests` (6 nuevos de epoch/fencing) — verificado independientemente."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 165,
+              "text": "- **Nuevo**: `rust-shared-modules/src/common/di_builder.rs` — macro `#[macro_export] define_di_builder!` + `Present<T>`/`Missing`/`DiPresent` (trait sellado). Un type param por dep; `.build()` solo ex"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 168,
+              "text": "- **Migración diseñada (pendiente)**: `SubagentOrchestrator` tiene 7 slots (`registry`, `carbon_engine` requeridos; `prediction_bridge`, `predictor`, `cache`, `strategy_gate` Option). Hoy `Self{...}` "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 175,
+              "text": "- **Nota de wiring**: aplica a leases in-memory del `LeaseManager`; para el file-lease de ServiceGuardian haría falta renew-epoch-in-file (pendiente, mismo patrón). Candidatos: tasks largas del orches"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MASTER_PLAN.md",
+              "line": 339,
+              "text": "4. **Orden de fases por dependencia, no por valor**: Fase 1 son quick wins independientes; Fases 2-5 construyen en orden (handles → locks → supervisión → estado → datos evolutivos)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MINING_PROMPTS.md",
+              "line": 46,
+              "text": "**Qué mina**: valores que notifican a sus dependientes automáticamente (push vs pull)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ALLOY_MINING_PROMPTS.md",
+              "line": 374,
+              "text": "3. **Traeme TODO el output crudo** — no filtres. Yo extraigo la aleación (patrón + tradeoffs + aplicabilidad), vos no necesitás entender el detalle técnico para que sirva."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md",
+              "line": 269,
+              "text": "| **Blockers**           | Precision no medida a escala, calibración pendiente                               |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md",
+              "line": 30,
+              "text": "- **Routing**: `resolve_agent_with_prediction` en `subagents/mod.rs` — reglas por substring sobre `task_type`, orden-dependientes, con un scaffold de prediction-based routing marcado `TODO` (no implem"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md",
+              "line": 164,
+              "text": "| F2  | **Routing por substring orden-dependiente**: fragile — \"technical_debt\" contenía \"tech\" y rutaba mal (ya parchado caso a caso); cualquier keyword nueva puede romper otro agente                "
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md",
+              "line": 168,
+              "text": "| F6  | ~~SecurityTestAgent audits vacuos~~ **CERRADO 2026-11-22**: resuelve manifiesto hacia arriba + estados honestos + npm audit parsea JSON. **Hallazgo**: 56 vulns RustSec reales en workspace (tri"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md",
+              "line": 226,
+              "text": "- [ ] Activar bot WhatsApp/Telegram (credenciales pendientes — ver STATE.md)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ESTRATEGICO_ANDRES_PEREIRA.md",
+              "line": 52,
+              "text": "- **BYEBUT: HACE TODO + AUTO-HEALING PREDICTIVO**"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md",
+              "line": 113,
+              "text": "| **Landing**       | DualSegmentLanding mixto       | FamilyLanding.tsx independiente                                                    |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_ORGANIZACION_CODIGO_Y_DOCUMENTACION_AGOSTO_2026.md",
+              "line": 71,
+              "text": "- `TODO.md`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 24,
+              "text": "| **516 archivos con deuda técnica**              | ~40-60 archivos reales con TODOs críticos              | **90% inflado**   |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 28,
+              "text": "| **42 subagentes con 20+ TODOs cada uno**        | No verificado por limitaciones de permisos             | **Sin evidencia** |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 29,
+              "text": "| **rust-media-sidecar 501 endpoints pendientes** | ❌ **FALSO** — Solo 7 endpoints stub con 501           | **93% inflado**   |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 53,
+              "text": "- `rust-autonomous-sidecar` (8084) — Registry existe, ejecución pendiente"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 71,
+              "text": "**Fuentes reales de TODOs**:"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 77,
+              "text": "1. **Código TypeScript** (~10-20 archivos con TODOs genuinos)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 82,
+              "text": "1. **Código Rust** (~20-30 archivos con TODOs genuinos)"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 98,
+              "text": "- \"516 archivos con TODO/FIXME/XXX/HACK/BUG\""
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+              "line": 286,
+              "text": "**Plan dice**: \"501 endpoints pendientes\""
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/API_DEVICES.md",
+              "line": 217,
+              "text": "Obtiene comandos pendientes para ejecutar en el dispositivo."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md",
+              "line": 360,
+              "text": "- Sync pendiente cuando internet vuelva"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md",
+              "line": 541,
+              "text": "- ⚠️ Deployment híbrido pendiente"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md",
+              "line": 542,
+              "text": "- ⚠️ CI/CD pipeline pendiente"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/FLUJO_COMPLETO_SISTEMA.md",
+              "line": 543,
+              "text": "- ⚠️ Monitoring/Alerting pendiente"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/architecture/PROJECT_OVERVIEW.md",
+              "line": 157,
+              "text": "3. Revisar migraciones pendientes"
+            }
+          ],
+          "next_steps": [
+            {
+              "action": "Encadenar con un agente complementario",
+              "hint": "Ver /api/v1/subagents/agents para el registry completo",
+              "via": "POST /api/v1/subagents/execute"
+            }
+          ],
+          "pattern": "TODO|FIXME|XXX|HACK|pendiente|sin implementar|not implemented",
+          "prediction_metadata": {
+            "confidence": 0.9,
+            "risk_level": "low",
+            "suggested_action": "Proceed",
+            "technical_debt_score": null
+          },
+          "regex_mode": true,
+          "stage_timings_ms": {
+            "agent_execute": 51,
+            "agent_instinct": 0,
+            "agent_perf_predict": 3,
+            "bridge_feedback": 0,
+            "cache_check": 6,
+            "cache_write": 18,
+            "nervio_intent": 0,
+            "post_hooks": 0,
+            "predictor": 0,
+            "routing": 0,
+            "step_timing_predict": 0,
+            "unattributed": 1
+          },
+          "timing_prediction": {
+            "absolute_error_ms": 298.0,
+            "actual_ms": 49.0,
+            "confidence": 83.0,
+            "predicted_ms": 347.0
+          },
+          "truncated": true,
+          "warnings": []
+        },
+        "success": true,
+        "task_id": "792e5ba9-c1df-4063-a395-3b176f7ec153-step-1"
+      },
+      {
+        "agent_name": "RepoInspectorAgent",
+        "error": null,
+        "execution_time_ms": 0,
+        "result": {
+          "agent_performance_prediction": {
+            "agent_name": "RepoInspectorAgent",
+            "confidence": 0.9,
+            "samples": 181,
+            "score": 0.8959102209944751,
+            "source": "agent_metrics",
+            "task_type": "repo_inspect"
+          },
+          "agent_selection_mode": "explicit",
+          "files_scanned": 3,
+          "inspection": "repo_grep",
+          "match_count": 26,
+          "matches": [
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 6,
+              "text": "> **Historia**: el inventario detallado pre-2026-11-20 (monolito restaurado, _attic, dashboards huérfanos, git) está en `docs/STATE_ARCHIVE_2026-11.md` — snapshot no verificado, usar solo como context"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 80,
+              "text": "- **Evolution ledger** (`evolution/mod.rs` → `evolution_traces.jsonl`): cada línea lleva `chain_seq/prev/hash` BLAKE3 embebidos; `verify_traces()` + `status_report().traces_chain`. Líneas legacy se sa"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 109,
+              "text": "- **Exports battery → STREAMING** (`battery.rs` `for_each_jsonl_record`/`for_each_finetune_record`/`for_each_sft_record` + handlers `battery_export`/`battery_sft_export`): antes materializaban `Vec<Va"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 197,
+              "text": "- **Compass: gaps de wiring enriquecidos**: `collectWiring()` ahora devuelve `detail` (rust_orphans_by_sidecar, proxy_never_proxied_by_sidecar, env_missing_names/total, uncalled_sample) → `detectGaps`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 204,
+              "text": "- **Fix probe ws-server (bug real)**: `compass/network.ts` usaba `WS_PORT` del env para el ws-server Rust — pero `WS_PORT` es del WS embebido de Express (legacy :8082) → Compass reportaba `down` un se"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 208,
+              "text": "- **Reportes frescos regenerados**: mock-audit (242 findings, 0 critical — antes 8 días stale), envmesh, wiring-contract (rust_orphans 7616, express 2495 rutas sin consumidor), VALUATION_LATEST (billi"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 246,
+              "text": "- **Split carbon_credentials**: `carbon_provider_credentials` (migración `20261126000003`, remoto) con api keys AES-256-GCM por org+provider; columnas legacy `provider`/`api_key_encrypted`/`api_secret"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 287,
+              "text": "- **BEDS-2026 Smart TV / Eficiencia de Dispositivos**: estrategia de dominio en `docs/TV_ENGINE_STRATEGY.md` (mercado, competidores, monetización, números TAM/SAM/SOM honestos, roadmap A–E). Backend r"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 299,
+              "text": "- **Iteración E2E #2 — gaps frontend↔backend cerrados (2026-11-24)**: auditoría completa (2 subagentes + reviews locales). **OJO: el audit frontend reportó ~9 \"endpoints rotos\" que eran FALSOS** — `la"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 315,
+              "text": "- **Producto B2B completo (2026-11-22)**: auth por keys+planes en SQLite (`BYEBUT_FACTCHECK_DB`, persiste reinicios), `GET /usage` (consumo por key), `GET /metrics` (totals + latencia p50/p95/p99 + ac"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 409,
+              "text": "- `investigation.rs` y ~27 archivos muertos están en `_attic/` (fuera del build)."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 423,
+              "text": "- `_attic/` NO está commiteado (gitignored) — única copia de mobile Flutter, backend Go, wrapper Tauri."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 461,
+              "text": "- **Misión swarm `familias-g0-g2` (2026-11-22, 9/9 steps OK)**: `.agents/missions/familias-g0-g2.json` ejecutada vía `POST :8084/api/v1/subagents/mission/{name}` (background:false devuelve resultado c"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 468,
+              "text": "- **G2 device enforcement — decisión tomada**: app móvil propia = **dashboard parental** (control/reglas/monitoreo); enforcement real sigue en agentes por plataforma — Windows = `device-agent/` Python"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 585,
+              "text": "- **`loader.ts`**: comentarios de precedencia en todos los multi-mounts (`/agent` ×3, `/carbon` ×3+/offset, `/webhooks` ×2, `/dashboard` ×2, `/predictions` ×3, `/challenges` vs `/simulator/challenges`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 591,
+              "text": "- **Iteración squad P2 (2026-11-27, 4 fixer agents)**: duplicados resueltos — supabase client unificado (`supabase-client.ts` shim borrado, 3 consumidores migrados); `mercadoPago/` fork legacy borrado"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 600,
+              "text": "- **Consent grants mirror**: `consent.ts` ahora espeja ACCEPT en `consents` (legacy, update-or-insert por tipo mapeado, ip sanitizado a INET) y en `data_consent_records` SOLO para `data_sharing` (únic"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md",
+              "line": 608,
+              "text": "- **Branches viejos**: historial pre-filtro (sep-2026) sin merge-base con main. Preservados en origin: `backup/pre-filter-repo-2026-11-13`, `develop`, `feat/control-plane-rust-gateway`, `migration-exe"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 39,
+              "text": "`orphan-analysis-latest.json` (módulos muertos),"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 97,
+              "text": "código muerto (orphans/dead code), NO un reviewer de \"these changes\"."
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 132,
+              "text": "- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 135,
+              "text": "wiring audit no hace. Lee `reports/orphan-analysis-latest.json`"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 138,
+              "text": "`prune_deprecated | prune_fragment | prune_blocked | wire_learning |"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 142,
+              "text": "- **Params**: `report` (path alternativo al orphan-analysis),"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 145,
+              "text": "prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,"
+            },
+            {
+              "file": "C:/Users/byebu/Desktop/ByeBut Remix/docs/SUBAGENT_REGISTRY.md",
+              "line": 285,
+              "text": "## Registry legacy (placeholder original)"
+            }
+          ],
+          "next_steps": [
+            {
+              "action": "Encadenar con un agente complementario",
+              "hint": "Ver /api/v1/subagents/agents para el registry completo",
+              "via": "POST /api/v1/subagents/execute"
+            }
+          ],
+          "pattern": "deprecated|dead_code|unused|orphan|_attic|legacy",
+          "prediction_metadata": {
+            "confidence": 0.9,
+            "risk_level": "low",
+            "suggested_action": "Proceed",
+            "technical_debt_score": null
+          },
+          "regex_mode": true,
+          "stage_timings_ms": {
+            "agent_execute": 2,
+            "agent_instinct": 0,
+            "agent_perf_predict": 1,
+            "bridge_feedback": 0,
+            "cache_check": 10,
+            "cache_write": 14,
+            "nervio_intent": 0,
+            "post_hooks": 0,
+            "predictor": 0,
+            "routing": 0,
+            "step_timing_predict": 0,
+            "unattributed": 1
+          },
+          "timing_prediction": {
+            "absolute_error_ms": 347.0,
+            "actual_ms": 0.0,
+            "confidence": 83.0,
+            "predicted_ms": 347.0
+          },
+          "truncated": false,
+          "warnings": []
+        },
+        "success": true,
+        "task_id": "792e5ba9-c1df-4063-a395-3b176f7ec153-step-2"
+      },
+      {
+        "agent_name": "ContextBrokerAgent",
+        "error": null,
+        "execution_time_ms": 356,
+        "result": {
+          "agent_performance_prediction": {
+            "agent_name": "ContextBrokerAgent",
+            "confidence": 0.9,
+            "samples": 676,
+            "score": 0.902749790433925,
+            "source": "agent_metrics",
+            "task_type": "broker"
+          },
+          "agent_selection_mode": "explicit",
+          "assembled_context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: AGENTS.md — Manual Operativo de Agente (ByeBut) AGENTS.md > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el dis\nR (doc:AGENTS.md): > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el disco y se corrige el doc.\n\nSos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.\n\n**Precedencia de fuentes**: Disco > este archivo > `docs/STATE.md` > memoria del modelo > chat anterior.\n**Conflicto turno actual**: Si el humano de ESTE turno contradice este archivo, el humano gana — anotalo.\n\nP: Subagent: DocFreshnessAgent (2026-11-16 — registry completo: **38 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `docs/\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `docs/*.md` (cap\n    `DOC_FRESHNESS_MAX_DOCS`, default 200), extrae la fecha YYYY-MM-DD más\n    reciente declarada **ignorando los addendums \"Auditoría de frescura\"\n    generados por el propio agente** (`strip_generated_addendums` — si no,\n    el marcador refrescaría la fecha y enmascararía la desactualización),\n    y calcula frescura por `declared_date` (fallback git/mtime solo si no\n    hay fecha declarada — un commit masivo no actualiza contenido).\n    `broken_refs` solo marca tokens que parecen dirs reales del workspace\n    (kebab-case con \"sidecar\" o en `EXTRA_KNOWN_DIRS`) y puertos `:8NNN`\n    no declarados en `start-all-sidecars.ps1` + `docker-compose.yml` +\n    `.env`.\n  - `mode=learnings`: escanea\n    `.agents/training/canonical/self_generated/*.jsonl` → records totales,\n    newest/oldest, **`dormant_high_conf`** (confidence ≥0.7 sin timestamp\n    en `DOC_FRESHNESS_DORMANT_DAYS`, default 30) — el \"conocimiento en el\n    olvido\" a resurfacer vía battery regulator.\n  - `mode=full` (default): ambos + `suggested_actions` (doc_addendum,\n    doc_date_missing, doc_broken_ref, resurface_learning,\n    learnings_parse_check, repo_very_active) + reporte\n    `reports/doc-freshness-<ts>.json` + battery domain `docs:freshness`.\n- **Scheduler**: `spawn_doc_freshness_drift()` en `main.rs` — cada\n  `DOC_FRESHNESS_INTERVAL_SECS` (default 24h, mín 3600s), modo\n  `DOC_FRESHNESS_MODE` (default `full`), off vía `DOC_FRESHNESS=off`.\n  Publica evento al bus (`publish_agent_event`) y WARN si hay drift.\n- **Params**: `mode`, `write_report`, `max_docs`, `stale_days` (30),\n  `dormant_days` (30), `include_git` (default true; `DOC_FRESHNESS_NO_GIT=on`\n  lo desactiva). `DOC_FRESHNESS_EXTRA_DOCS` = CSV de docs extra.\n- **Cierre del loop — `apply_addendums` (2026-11-17, opt-in)**: con\n  `parameters.\n\nP: dónde interceptar en rust-llm-sidecar :8092 un provider remoto: cómo api.rs despacha /api/generate y /api/chat a runners llama-server, cómo models.rs registra modelos, cómo route_table elige modelo, y qué shape tiene deepseek_provider.rs en rust-sidecar para reusar el patrón HTTP OpenAI-compatible — entregable: puntos de integración concretos con paths y firmas\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar LlmGateway end-to-end en el monorepo ByeBut. CONTEXTO: rust-shared-modules/src/llm/ tiene ollama.rs (OllamaClient, llama.cpp local CPU :11434) y external.rs (ExternalLlmClient, API OpenAI-compatible via EXTERNAL_LLM_URL/API_KEY/MODEL). OBJETIVO: crear rust-shared-modules/src/llm/llm_gateway.rs como capa de ruteo con cadena de fallback ordenada: (1) providers externos OpenAI-compatible configurables por env BYEBUT_LLM_PROVIDERS=nombre1,nombre2 + BYEBUT_LLM_PROVIDER_<NOMBRE>_URL/_API_KEY/_MODEL (reusar ExternalLlmClient), (2) provider 'own' para futuro modelo propio/liviano via endpoint OpenAI-compatible (BYEBUT_LLM_OWN_URL), (3) Ollama local SOLO ultimo recurso con guard: default modelo chico qwen2.5:1.5b-instruct via BYEBUT_OLLAMA_MODEL, prohibido cargar modelos 7B salvo BYEBUT_LLM_ALLOW_HEAVY=on. Circuit breaker por provider (N fallos o HTTP 429 => provider down por BYEBUT_LLM_BREAKER_SECS, default 300). Toda respuesta declara provider+model (no fallback silencioso). Cablear: exportar en llm/mod.rs, integrar donde predictions.rs de rust-autonomous-sidecar ya decide external/ollama, documentar puntos de integracion para los ~70 call sites restantes. Tests unitarios del router en el mismo archivo (orden de providers, circuit breaker, fallback, guard de modelo pesado). Docs: docs/LLM_GATEWAY.md con matriz de env vars. RESTRICCION CRITICA DE HARDWARE: la maquina del usuario tiene i5-9400 6 cores sin GPU y se congela con modelos 7B en CPU. NINGUN agente del swarm debe invocar Ollama con modelos 7B ni hacer llamadas LLM pesadas para implementar esto: preferir edicion determinista de codigo, templates, y modelos chicos (qwen2.5:1.5b-instruct) si hace falta LLM. Verificacion: cargo check -p rust-shared-modules debe compilar sin errores.\\nR (prediction:strategic): \\\"domain=autonomous_swarm confidence=0.75 mode=evidence sources=0 degraded=[]\\\"\\n\\nP: investigar para spec Motor de Tasación: (1) qué endpoints de predicción/forecast existen en rust-prediction-sidecar :8087 y su shape request/response, (2) patrón de auth API key + rate limit + usage metering en server/routes (factcheck_billing, usage_events), (3) cómo se estructuran páginas públicas de marketing en landing-next, (4) qué dashboards verticales existen para paneles forecast — entregable: hallazgos con paths concretos, sin proponer endpoints internos (battery/learning/ml/canonical)\\nR (research:broker_context): \\\"=== CONTEXTO CANÓNICO BYEBUT ===\\\\nEjemplos relevantes del dataset canónico ByeBut:\\\\n\\\\nP: AUDITORIA SERVIDOR EXPRESS — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar server/ (Express + TypeScript, ~180 archivos en routes/): (1) correr `npx tsc --noEmit -p server/tsconfig.json` o el typecheck equivalente y registrar errores; (2) mapear rutas Express que proxyean a sidecars Rust — verificar que los puertos destino coincidan con el estado real (:8080 monolito blockchain, :8083 media, :8084 autonomous, :8087 prediction, :8091 core) y detectar rutas apuntando a servicios inexistentes o mocks; (3) services/ de billing (mercadoPago/*), studio (generatorEngine, promptInterpreter, llmRepairLoop, verificationPipeline); (4) middleware auth, rate limiting, CORS; (5) tests vitest existentes y su estado. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/server.md con tabla ruta×(backend destino/estado/mock) + top brechas. JSON resultado: resumen.\\\\nR (prediction:strategic): \\\\\\\"domain=blockchain confidence=0.63 mode=evidence sources=1 degraded=[]\\\\\\\"\\\\n\\\\nP: METRICAS DE TRAFICO DE AGENTES IA en landing-next (repo: C:/Users/byebu/Desktop/ByeBut Remix, Next.js 16 App Router, deploy Vercel). Contexto: ya existen GET /api/md/blog, /api/md/blog/{slug}, /llms-full.txt y rewrites /blog/{slug}.md + Accept:text/markdown en next.config.mjs (ver docs/AEO_AGENT_READINESS.md). Implementar instrumentacion: en los route handlers /api/md/* y /llms-full.txt, emitir fire-and-forg\"\n\nP: Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_islan\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.\n\nP: Create an evidence-based, read-only remediation plan for the 2026-11-20 ByeBut connectivity and product maturity audit. Validate the audit findings against the repository; classify APIs, frontend callers, proxies, authentication, persistence, production readiness, and product maturity. Prioritize: false positives in route/env/orphan scanners; auth and RLS E2E gaps; /ready dependency gaps; Prometheus/Alertmanager/Grafana availability; carbon marketplace buy path (currently 501/in-memory demo); FactCheck paid-flow and per-country accuracy/persistence; Studio persistence/preview; swarm agents without execution samples; route ownership and service contracts. Do not edit files, run migrations, make payments, deploy, or expose secrets. Return a sequenced plan with exact paths, risk, owner cell, acceptance criteria, and read-only evidence needed. State unsupported claims explicitly.\nR (prediction:strategic): \"domain=ip_patent confidence=0.78 mode=evidence sources=3 degraded=[]\"\n\nP: 4.0b Claims públicos — doctrina de veracidad AGENTS.md Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de perfor\nR (doc:AGENTS.md): Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de performance sin medición, \"datos que nunca salen\" cuando el deployment por defecto usa servicios remotos, métricas de \"clientes/usuarios\" inventadas.\n- **Permitido**: capacidades reales verificadas (endpoints que existen y responden), features en desarrollo etiquetados como tales (\"en desarrollo\", \"beta\", \"prueba\"), precios reales del código de billing, y claims de \"disponible como opción\" (ej. on-premises) en vez de defaults.\n- **Si un claim no se puede verificar en <5 minutos contra el repo/runtime**: se reformula como capacidad u objetivo (\"diseñado para…\", \"disponible…\", \"medición en desarrollo\"), no como hecho.\n- Datos innecesarios no se comparten ni se prometen: minimización por defecto, pero siempre con control y verificabilidad.\n- Auditoría de referencia: `docs/CLAIMS_AUDIT_2026-11-22.md`.\n\n---\n\nP: 8.1 Repo hygiene AGENTS.md - ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)\nR (doc:AGENTS.md): - ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)\n\nP: Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELETE / REESCRIBIR, verificando contra disco. Reescritura del core con la estructura slim. Mover el inventario volátil a docs/STATE.md regenerado desde cero contra el estado actual. Sí, dale, arrancá auditoría, sección por sección. ¿Y qué es lo que pasa? Ahí va, esto mismo. Dale, genial, encaralo todo, \nR (ESG): \"Turno de sesión Devin exitosa. Goal del usuario: \\\"Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELET\\\". Evidencia: 19 tool calls, sin comando de verificación. Resultado verificado: was_successful=true (basis: all_tools_succeeded).\"\n\nConsulta: drift audit: qué claims de docs/STATE.md y AGENTS.md quedaron stale tras matar llama.cpp/Ollama y activar providers remotos en :8092 (Groq/Gemini) + battery sense/act/pull — listar contradicciones concretas doc-vs-código con paths\n\n=== EVIDENCIA WEB (multi-fuente) ===\n- npm_packages_found: 673757\n- npm_package: \"@mastra/core\" — Mastra is a framework for building AI-powered applications and agents with a modern TypeScript stack. (https://www.npmjs.com/package/@mastra/core)\n- npm_package: \"@kontourai/surface\" — Shared transparency foundation under Kontour's products. Claims, evidence, freshness, and gaps in one inspectable shape. (https://www.npmjs.com/package/@kontourai/surface)\n- npm_package: \"agents\" — A home for your AI agents (https://www.npmjs.com/package/agents)\n- npm_package: \"mandrel\" — Claude Code-first opinionated workflow framework: instructions, skills, rules, and SDLC workflows that govern AI coding  (https://www.npmjs.com/package/mandrel)\n- npm_package: \"jose\" — JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes (https://www.npmjs.com/package/jose)\n\n",
+          "canonical": {
+            "count": 8,
+            "dataset_size": 118313,
+            "examples": [
+              {
+                "domain": "doc:AGENTS.md",
+                "origin": "canonical",
+                "output": "> **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el disco y se corrige el doc.\n\nSos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.\n\n**Precedencia de fuentes**: Disco > este archivo > `docs/STATE.md` > memoria del modelo > chat anterior.\n**Conflicto turno actual**: Si el humano de ESTE turno contradice este archivo, el humano gana — anotalo.",
+                "query": "AGENTS.md — Manual Operativo de Agente (ByeBut) AGENTS.md > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el dis",
+                "source_file": "AGENTS.md"
+              },
+              {
+                "domain": "doc:docs/SUBAGENT_REGISTRY.md",
+                "origin": "canonical",
+                "output": "- **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `docs/*.md` (cap\n    `DOC_FRESHNESS_MAX_DOCS`, default 200), extrae la fecha YYYY-MM-DD más\n    reciente declarada **ignorando los addendums \"Auditoría de frescura\"\n    generados por el propio agente** (`strip_generated_addendums` — si no,\n    el marcador refrescaría la fecha y enmascararía la desactualización),\n    y calcula frescura por `declared_date` (fallback git/mtime solo si no\n    hay fecha declarada — un commit masivo no actualiza contenido).\n    `broken_refs` solo marca tokens que parecen dirs reales del workspace\n    (kebab-case con \"sidecar\" o en `EXTRA_KNOWN_DIRS`) y puertos `:8NNN`\n    no declarados en `start-all-sidecars.ps1` + `docker-compose.yml` +\n    `.env`.\n  - `mode=learnings`: escanea\n    `.agents/training/canonical/self_generated/*.jsonl` → records totales,\n    newest/oldest, **`dormant_high_conf`** (confidence ≥0.7 sin timestamp\n    en `DOC_FRESHNESS_DORMANT_DAYS`, default 30) — el \"conocimiento en el\n    olvido\" a resurfacer vía battery regulator.\n  - `mode=full` (default): ambos + `suggested_actions` (doc_addendum,\n    doc_date_missing, doc_broken_ref, resurface_l",
+                "query": "Subagent: DocFreshnessAgent (2026-11-16 — registry completo: **38 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `do",
+                "source_file": "docs/SUBAGENT_REGISTRY.md"
+              },
+              {
+                "domain": "research:broker_context",
+                "origin": "canonical",
+                "output": "\"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar LlmGateway end-to-end en el monorepo ByeBut. CONTEXTO: rust-shared-modules/src/llm/ tiene ollama.rs (OllamaClient, llama.cpp local CPU :11434) y external.rs (ExternalLlmClient, API OpenAI-compatible via EXTERNAL_LLM_URL/API_KEY/MODEL). OBJETIVO: crear rust-shared-modules/src/llm/llm_gateway.rs como capa de ruteo con cadena de fallback ordenada: (1) providers externos OpenAI-compatible configurables por env BYEBUT_LLM_PROVIDERS=nombre1,nombre2 + BYEBUT_LLM_PROVIDER_<NOMBRE>_URL/_API_KEY/_MODEL (reusar ExternalLlmClient), (2) provider 'own' para futuro modelo propio/liviano via endpoint OpenAI-compatible (BYEBUT_LLM_OWN_URL), (3) Ollama local SOLO ultimo recurso con guard: default modelo chico qwen2.5:1.5b-instruct via BYEBUT_OLLAMA_MODEL, prohibido cargar modelos 7B salvo BYEBUT_LLM_ALLOW_HEAVY=on. Circuit breaker por provider (N fallos o HTTP 429 => provider down por BYEBUT_LLM_BREAKER_SECS, default 300). Toda respuesta declara provider+model (no fallback silencioso). Cablear: exportar en llm/mod.rs, integrar donde predictions.rs de rust-autonomous-sidecar ya decide external/ollama, documentar puntos de integracion para los ~70 call sites restantes. Tests unitarios del router en el mismo archivo (orden de providers, circuit breaker, fallback, guard de modelo pesado). Docs: docs/LLM_GATEWAY.md con matriz de env vars. RESTRICCION CRITICA DE HARDWARE: la maquina del usuario tien",
+                "query": "dónde interceptar en rust-llm-sidecar :8092 un provider remoto: cómo api.rs despacha /api/generate y /api/chat a runners llama-server, cómo models.rs registra modelos, cómo route_table elige modelo, y qué shape tiene deepseek_provider.rs en rust-sidecar para reusar el patrón HTTP OpenAI-compatible — entregable: puntos de integración concretos con paths y firmas",
+                "source_file": "broker_contexts.jsonl"
+              },
+              {
+                "domain": "doc:docs/SUBAGENT_REGISTRY.md",
+                "origin": "canonical",
+                "output": "- **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.",
+                "query": "Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_",
+                "source_file": "docs/SUBAGENT_REGISTRY.md"
+              },
+              {
+                "domain": "prediction:strategic",
+                "origin": "canonical",
+                "output": "\"domain=ip_patent confidence=0.78 mode=evidence sources=3 degraded=[]\"",
+                "query": "Create an evidence-based, read-only remediation plan for the 2026-11-20 ByeBut connectivity and product maturity audit. Validate the audit findings against the repository; classify APIs, frontend callers, proxies, authentication, persistence, production readiness, and product maturity. Prioritize: false positives in route/env/orphan scanners; auth and RLS E2E gaps; /ready dependency gaps; Prometheus/Alertmanager/Grafana availability; carbon marketplace buy path (currently 501/in-memory demo); Fa",
+                "source_file": "strategic_learnings.jsonl"
+              },
+              {
+                "domain": "doc:AGENTS.md",
+                "origin": "canonical",
+                "output": "Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de performance sin medición, \"datos que nunca salen\" cuando el deployment por defecto usa servicios remotos, métricas de \"clientes/usuarios\" inventadas.\n- **Permitido**: capacidades reales verificadas (endpoints que existen y responden), features en desarrollo etiquetados como tales (\"en desarrollo\", \"beta\", \"prueba\"), precios reales del código de billing, y claims de \"disponible como opción\" (ej. on-premises) en vez de defaults.\n- **Si un claim no se puede verificar en <5 minutos contra el repo/runtime**: se reformula como capacidad u objetivo (\"diseñado para…\", \"disponible…\", \"medición en desarrollo\"), no como hecho.\n- Datos innecesarios no se comparten ni se prometen: minimización por defecto, pero siempre con control y verificabilidad.\n- Auditoría de referencia: `docs/CLAIMS_AUDIT_2026-11-22.md`.\n\n---",
+                "query": "4.0b Claims públicos — doctrina de veracidad AGENTS.md Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de perfor",
+                "source_file": "AGENTS.md"
+              },
+              {
+                "domain": "doc:AGENTS.md",
+                "origin": "canonical",
+                "output": "- ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)",
+                "query": "8.1 Repo hygiene AGENTS.md - ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)",
+                "source_file": "AGENTS.md"
+              },
+              {
+                "domain": "ESG",
+                "origin": "canonical",
+                "output": "\"Turno de sesión Devin exitosa. Goal del usuario: \\\"Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELET\\\". Evidencia: 19 tool calls, sin comando de verificación. Resultado verificado: was_successful=true (basis: all_tools_succeeded).\"",
+                "query": "Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELETE / REESCRIBIR, verificando contra disco. Reescritura del core con la estructura slim. Mover el inventario volátil a docs/STATE.md regenerado desde cero contra el estado actual. Sí, dale, arrancá auditoría, sección por sección. ¿Y qué es lo que pasa? Ahí va, esto mismo. Dale, genial, encaralo todo, ",
+                "source_file": "session_learnings.jsonl"
+              }
+            ],
+            "semantic_rag": false
+          },
+          "canonical_degraded": null,
+          "context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: AGENTS.md — Manual Operativo de Agente (ByeBut) AGENTS.md > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el dis\nR (doc:AGENTS.md): > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.\n> **Regla de oro del archivo**: este documento contiene **doctrina estable** (cómo trabajar). El **estado volátil** (qué existe hoy, conteos, puertos, features fechadas) vive en `docs/STATE.md` — si este archivo y `docs/STATE.md` se contradicen, gana el disco y se corrige el doc.\n\nSos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.\n\n**Precedencia de fuentes**: Disco > este archivo > `docs/STATE.md` > memoria del modelo > chat anterior.\n**Conflicto turno actual**: Si el humano de ESTE turno contradice este archivo, el humano gana — anotalo.\n\nP: Subagent: DocFreshnessAgent (2026-11-16 — registry completo: **38 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `docs/\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs`\n- **Routing**: `doc_freshness`, `docs_audit`, `stale_doc*`, `doc_drift`,\n  `docs_outdated`, `documentation_freshness`, `learnings_dormant`,\n  `forgotten_learning*`, `knowledge_resurface` (task_type/keywords).\n- **Qué hace** (determinista, sin LLM — evidencia git/fs/disco):\n  - `mode=docs`: inventaria `AGENTS.md` + `docs/*.md` (cap\n    `DOC_FRESHNESS_MAX_DOCS`, default 200), extrae la fecha YYYY-MM-DD más\n    reciente declarada **ignorando los addendums \"Auditoría de frescura\"\n    generados por el propio agente** (`strip_generated_addendums` — si no,\n    el marcador refrescaría la fecha y enmascararía la desactualización),\n    y calcula frescura por `declared_date` (fallback git/mtime solo si no\n    hay fecha declarada — un commit masivo no actualiza contenido).\n    `broken_refs` solo marca tokens que parecen dirs reales del workspace\n    (kebab-case con \"sidecar\" o en `EXTRA_KNOWN_DIRS`) y puertos `:8NNN`\n    no declarados en `start-all-sidecars.ps1` + `docker-compose.yml` +\n    `.env`.\n  - `mode=learnings`: escanea\n    `.agents/training/canonical/self_generated/*.jsonl` → records totales,\n    newest/oldest, **`dormant_high_conf`** (confidence ≥0.7 sin timestamp\n    en `DOC_FRESHNESS_DORMANT_DAYS`, default 30) — el \"conocimiento en el\n    olvido\" a resurfacer vía battery regulator.\n  - `mode=full` (default): ambos + `suggested_actions` (doc_addendum,\n    doc_date_missing, doc_broken_ref, resurface_learning,\n    learnings_parse_check, repo_very_active) + reporte\n    `reports/doc-freshness-<ts>.json` + battery domain `docs:freshness`.\n- **Scheduler**: `spawn_doc_freshness_drift()` en `main.rs` — cada\n  `DOC_FRESHNESS_INTERVAL_SECS` (default 24h, mín 3600s), modo\n  `DOC_FRESHNESS_MODE` (default `full`), off vía `DOC_FRESHNESS=off`.\n  Publica evento al bus (`publish_agent_event`) y WARN si hay drift.\n- **Params**: `mode`, `write_report`, `max_docs`, `stale_days` (30),\n  `dormant_days` (30), `include_git` (default true; `DOC_FRESHNESS_NO_GIT=on`\n  lo desactiva). `DOC_FRESHNESS_EXTRA_DOCS` = CSV de docs extra.\n- **Cierre del loop — `apply_addendums` (2026-11-17, opt-in)**: con\n  `parameters.\n\nP: dónde interceptar en rust-llm-sidecar :8092 un provider remoto: cómo api.rs despacha /api/generate y /api/chat a runners llama-server, cómo models.rs registra modelos, cómo route_table elige modelo, y qué shape tiene deepseek_provider.rs en rust-sidecar para reusar el patrón HTTP OpenAI-compatible — entregable: puntos de integración concretos con paths y firmas\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar LlmGateway end-to-end en el monorepo ByeBut. CONTEXTO: rust-shared-modules/src/llm/ tiene ollama.rs (OllamaClient, llama.cpp local CPU :11434) y external.rs (ExternalLlmClient, API OpenAI-compatible via EXTERNAL_LLM_URL/API_KEY/MODEL). OBJETIVO: crear rust-shared-modules/src/llm/llm_gateway.rs como capa de ruteo con cadena de fallback ordenada: (1) providers externos OpenAI-compatible configurables por env BYEBUT_LLM_PROVIDERS=nombre1,nombre2 + BYEBUT_LLM_PROVIDER_<NOMBRE>_URL/_API_KEY/_MODEL (reusar ExternalLlmClient), (2) provider 'own' para futuro modelo propio/liviano via endpoint OpenAI-compatible (BYEBUT_LLM_OWN_URL), (3) Ollama local SOLO ultimo recurso con guard: default modelo chico qwen2.5:1.5b-instruct via BYEBUT_OLLAMA_MODEL, prohibido cargar modelos 7B salvo BYEBUT_LLM_ALLOW_HEAVY=on. Circuit breaker por provider (N fallos o HTTP 429 => provider down por BYEBUT_LLM_BREAKER_SECS, default 300). Toda respuesta declara provider+model (no fallback silencioso). Cablear: exportar en llm/mod.rs, integrar donde predictions.rs de rust-autonomous-sidecar ya decide external/ollama, documentar puntos de integracion para los ~70 call sites restantes. Tests unitarios del router en el mismo archivo (orden de providers, circuit breaker, fallback, guard de modelo pesado). Docs: docs/LLM_GATEWAY.md con matriz de env vars. RESTRICCION CRITICA DE HARDWARE: la maquina del usuario tiene i5-9400 6 cores sin GPU y se congela con modelos 7B en CPU. NINGUN agente del swarm debe invocar Ollama con modelos 7B ni hacer llamadas LLM pesadas para implementar esto: preferir edicion determinista de codigo, templates, y modelos chicos (qwen2.5:1.5b-instruct) si hace falta LLM. Verificacion: cargo check -p rust-shared-modules debe compilar sin errores.\\nR (prediction:strategic): \\\"domain=autonomous_swarm confidence=0.75 mode=evidence sources=0 degraded=[]\\\"\\n\\nP: investigar para spec Motor de Tasación: (1) qué endpoints de predicción/forecast existen en rust-prediction-sidecar :8087 y su shape request/response, (2) patrón de auth API key + rate limit + usage metering en server/routes (factcheck_billing, usage_events), (3) cómo se estructuran páginas públicas de marketing en landing-next, (4) qué dashboards verticales existen para paneles forecast — entregable: hallazgos con paths concretos, sin proponer endpoints internos (battery/learning/ml/canonical)\\nR (research:broker_context): \\\"=== CONTEXTO CANÓNICO BYEBUT ===\\\\nEjemplos relevantes del dataset canónico ByeBut:\\\\n\\\\nP: AUDITORIA SERVIDOR EXPRESS — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar server/ (Express + TypeScript, ~180 archivos en routes/): (1) correr `npx tsc --noEmit -p server/tsconfig.json` o el typecheck equivalente y registrar errores; (2) mapear rutas Express que proxyean a sidecars Rust — verificar que los puertos destino coincidan con el estado real (:8080 monolito blockchain, :8083 media, :8084 autonomous, :8087 prediction, :8091 core) y detectar rutas apuntando a servicios inexistentes o mocks; (3) services/ de billing (mercadoPago/*), studio (generatorEngine, promptInterpreter, llmRepairLoop, verificationPipeline); (4) middleware auth, rate limiting, CORS; (5) tests vitest existentes y su estado. READ-ONLY — no modifiques codigo. Entregable: reports/audit_swarm/server.md con tabla ruta×(backend destino/estado/mock) + top brechas. JSON resultado: resumen.\\\\nR (prediction:strategic): \\\\\\\"domain=blockchain confidence=0.63 mode=evidence sources=1 degraded=[]\\\\\\\"\\\\n\\\\nP: METRICAS DE TRAFICO DE AGENTES IA en landing-next (repo: C:/Users/byebu/Desktop/ByeBut Remix, Next.js 16 App Router, deploy Vercel). Contexto: ya existen GET /api/md/blog, /api/md/blog/{slug}, /llms-full.txt y rewrites /blog/{slug}.md + Accept:text/markdown en next.config.mjs (ver docs/AEO_AGENT_READINESS.md). Implementar instrumentacion: en los route handlers /api/md/* y /llms-full.txt, emitir fire-and-forg\"\n\nP: Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_islan\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.\n\nP: Create an evidence-based, read-only remediation plan for the 2026-11-20 ByeBut connectivity and product maturity audit. Validate the audit findings against the repository; classify APIs, frontend callers, proxies, authentication, persistence, production readiness, and product maturity. Prioritize: false positives in route/env/orphan scanners; auth and RLS E2E gaps; /ready dependency gaps; Prometheus/Alertmanager/Grafana availability; carbon marketplace buy path (currently 501/in-memory demo); FactCheck paid-flow and per-country accuracy/persistence; Studio persistence/preview; swarm agents without execution samples; route ownership and service contracts. Do not edit files, run migrations, make payments, deploy, or expose secrets. Return a sequenced plan with exact paths, risk, owner cell, acceptance criteria, and read-only evidence needed. State unsupported claims explicitly.\nR (prediction:strategic): \"domain=ip_patent confidence=0.78 mode=evidence sources=3 degraded=[]\"\n\nP: 4.0b Claims públicos — doctrina de veracidad AGENTS.md Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de perfor\nR (doc:AGENTS.md): Ningún texto visible para el usuario final (landing, páginas de marketing, pricing, FAQ, emails, docs públicas) puede afirmar algo que no esté verificado en código/runtime:\n\n- **Prohibido**: porcentajes de mejora/ahorro/ROI sin fuente, SLAs/uptime/compensaciones que no existen en contrato, certificaciones de compliance (HIPAA, GDPR, ISO 27001, SOC 2, COPPA) sin auditoría real, benchmarks de performance sin medición, \"datos que nunca salen\" cuando el deployment por defecto usa servicios remotos, métricas de \"clientes/usuarios\" inventadas.\n- **Permitido**: capacidades reales verificadas (endpoints que existen y responden), features en desarrollo etiquetados como tales (\"en desarrollo\", \"beta\", \"prueba\"), precios reales del código de billing, y claims de \"disponible como opción\" (ej. on-premises) en vez de defaults.\n- **Si un claim no se puede verificar en <5 minutos contra el repo/runtime**: se reformula como capacidad u objetivo (\"diseñado para…\", \"disponible…\", \"medición en desarrollo\"), no como hecho.\n- Datos innecesarios no se comparten ni se prometen: minimización por defecto, pero siempre con control y verificabilidad.\n- Auditoría de referencia: `docs/CLAIMS_AUDIT_2026-11-22.md`.\n\n---\n\nP: 8.1 Repo hygiene AGENTS.md - ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)\nR (doc:AGENTS.md): - ❌ Crear markdown nuevo en la raíz. Docs → `docs/`. Excepción: `AGENTS.md`, `README.md`, lo que el humano pida por nombre.\n- ❌ Borrar auditorías/planes \"para ordenar\" → archivar a `docs/archive/YYYY-MM/`\n- ❌ Commitear `.env*`, `*.backup`, `agent_state.json`, state local, secretos\n- ❌ Agregar más archivos temporales/logs/JSONs a la raíz (ya hay demasiados)\n\nP: Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELETE / REESCRIBIR, verificando contra disco. Reescritura del core con la estructura slim. Mover el inventario volátil a docs/STATE.md regenerado desde cero contra el estado actual. Sí, dale, arrancá auditoría, sección por sección. ¿Y qué es lo que pasa? Ahí va, esto mismo. Dale, genial, encaralo todo, \nR (ESG): \"Turno de sesión Devin exitosa. Goal del usuario: \\\"Mi recomendación honesta No haría una reescritura total de una — riesgo de perder instrucciones válidas enterradas. Haría: Auditoría sección por sección: marco cada una como KEEP / MOVE a docs / DELET\\\". Evidencia: 19 tool calls, sin comando de verificación. Resultado verificado: was_successful=true (basis: all_tools_succeeded).\"\n\nConsulta: drift audit: qué claims de docs/STATE.md y AGENTS.md quedaron stale tras matar llama.cpp/Ollama y activar providers remotos en :8092 (Groq/Gemini) + battery sense/act/pull — listar contradicciones concretas doc-vs-código con paths\n\n=== EVIDENCIA WEB (multi-fuente) ===\n- npm_packages_found: 673757\n- npm_package: \"@mastra/core\" — Mastra is a framework for building AI-powered applications and agents with a modern TypeScript stack. (https://www.npmjs.com/package/@mastra/core)\n- npm_package: \"@kontourai/surface\" — Shared transparency foundation under Kontour's products. Claims, evidence, freshness, and gaps in one inspectable shape. (https://www.npmjs.com/package/@kontourai/surface)\n- npm_package: \"agents\" — A home for your AI agents (https://www.npmjs.com/package/agents)\n- npm_package: \"mandrel\" — Claude Code-first opinionated workflow framework: instructions, skills, rules, and SDLC workflows that govern AI coding  (https://www.npmjs.com/package/mandrel)\n- npm_package: \"jose\" — JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes (https://www.npmjs.com/package/jose)\n\n",
+          "learning_recorded": true,
+          "llm_generation": false,
+          "mode": "context_broker",
+          "next_steps": [
+            {
+              "action": "Generar respuesta con el contexto ensamblado",
+              "hint": "result.context ya incluye canónico + evidencia web deduplicada",
+              "via": "chain: ContextBrokerAgent → PredictionsAgent con context_from_previous:true"
+            },
+            {
+              "action": "Solo canónico (sin web) si :8087 está caído",
+              "hint": "~22ms; el broker ya degrada solo pero esto es más directo",
+              "via": "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\"}"
+            }
+          ],
+          "prediction_metadata": {
+            "confidence": 0.9,
+            "risk_level": "low",
+            "suggested_action": "Proceed",
+            "technical_debt_score": null
+          },
+          "query": "drift audit: qué claims de docs/STATE.md y AGENTS.md quedaron stale tras matar llama.cpp/Ollama y activar providers remotos en :8092 (Groq/Gemini) + battery sense/act/pull — listar contradicciones concretas doc-vs-código con paths",
+          "simulated": false,
+          "stage_timings_ms": {
+            "agent_execute": 358,
+            "agent_instinct": 0,
+            "agent_perf_predict": 1,
+            "bridge_feedback": 0,
+            "cache_check": 27,
+            "cache_write": 12,
+            "nervio_intent": 0,
+            "post_hooks": 0,
+            "predictor": 0,
+            "routing": 0,
+            "step_timing_predict": 1,
+            "unattributed": 3
+          },
+          "suggested_next": "PredictionsAgent/PanelRagAgent via chain con context_from_previous",
+          "timing_prediction": {
+            "absolute_error_ms": 533.0,
+            "actual_ms": 356.0,
+            "confidence": 58.57142857142857,
+            "predicted_ms": 889.0
+          },
+          "timings_ms": { "canonical": 352, "total": 356, "web": 3 },
+          "web": {
+            "degraded": null,
+            "findings": [
+              "npm_packages_found: 673757",
+              "npm_package: \"@mastra/core\" — Mastra is a framework for building AI-powered applications and agents with a modern TypeScript stack. (https://www.npmjs.com/package/@mastra/core)",
+              "npm_package: \"@kontourai/surface\" — Shared transparency foundation under Kontour's products. Claims, evidence, freshness, and gaps in one inspectable shape. (https://www.npmjs.com/package/@kontourai/surface)",
+              "npm_package: \"agents\" — A home for your AI agents (https://www.npmjs.com/package/agents)",
+              "npm_package: \"mandrel\" — Claude Code-first opinionated workflow framework: instructions, skills, rules, and SDLC workflows that govern AI coding  (https://www.npmjs.com/package/mandrel)",
+              "npm_package: \"jose\" — JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes (https://www.npmjs.com/package/jose)"
+            ],
+            "findings_count": 6,
+            "sources": [
+              {
+                "category": "dev",
+                "data_points": [
+                  "npm_packages_found: 673757",
+                  "npm_package: \"@mastra/core\" — Mastra is a framework for building AI-powered applications and agents with a modern TypeScript stack. (https://www.npmjs.com/package/@mastra/core)",
+                  "npm_package: \"@kontourai/surface\" — Shared transparency foundation under Kontour's products. Claims, evidence, freshness, and gaps in one inspectable shape. (https://www.npmjs.com/package/@kontourai/surface)",
+                  "npm_package: \"agents\" — A home for your AI agents (https://www.npmjs.com/package/agents)",
+                  "npm_package: \"mandrel\" — Claude Code-first opinionated workflow framework: instructions, skills, rules, and SDLC workflows that govern AI coding  (https://www.npmjs.com/package/mandrel)",
+                  "npm_package: \"jose\" — JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes (https://www.npmjs.com/package/jose)"
+                ],
+                "is_validated": true,
+                "latency_ms": 1009,
+                "name": "npm Registry",
+                "provider": "npm",
+                "retrieval_date": "2026-11-28T20:46:12.420320500Z",
+                "tier": "primary",
+                "url": "https://registry.npmjs.org/-/v1/search?text=drift%20audit%20qu%C3%A9%20claims%20docs%20state%20agents%20quedaron&size=5"
+              }
+            ],
+            "sources_retrieved": 1
+          }
+        },
+        "success": true,
+        "task_id": "792e5ba9-c1df-4063-a395-3b176f7ec153-step-3"
+      }
+    ],
+    "success": true,
+    "summary": {
+      "all_succeeded": true,
+      "duration_ms": 679,
+      "failed": 0,
+      "succeeded": 4,
+      "total_steps": 4
+    }
+  },
+  "execution_time_ms": 691,
+  "wall_time_ms": 691,
+  "overhead_ms": 0,
+  "error": null,
+  "error_code": null
+}

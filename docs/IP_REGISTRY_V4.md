@@ -1,5 +1,7 @@
 # IP Registry V4 — Registro Maestro Consolidado de Propiedad Intelectual
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 **Fecha**: 2026-11-13
 **Estado**: CONFIDENCIAL — documento de trabajo interno
 **Alcance**: ~50 tecnologías (28 "registradas" + disclosures + candidatas + ~30 sin doc de PI)

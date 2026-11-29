@@ -1,5 +1,7 @@
 # PRICING & TENANCY STRATEGY — Decisiones de negocio pendientes
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 > **Fecha**: 2026-11-29 · **Tipo**: estudio/estrategia (no código)
 > **Fuentes de verdad usadas**: `packages/pricing/src/constants.ts` + `types.ts` (SSOT),
 > `landing-next/src/lib/pricing-view.ts`, `docs/TENANCY_MODEL.md`, `docs/STATE.md`,

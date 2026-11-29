@@ -1,5 +1,7 @@
 # ANÁLISIS ALLOY MINING — FAMILIA D (Tiempo y scheduling)
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 > Input: output de DeepSeek para FAMILIA D de `docs/ALLOY_MINING_PROMPTS.md` (21 snippets, D1.1–D5.3).
 > Verificado contra disco: `rust-sidecar`, `rust-autonomous-sidecar`, `rust-sidecar-core`, `rust-shared-modules`.
 > Nota de calidad: DeepSeek mejoró el formato — tiempo lógico inyectado (`now: Duration`), tests deterministas sin `sleep`. Adoptar como estándar para futuras tandas.

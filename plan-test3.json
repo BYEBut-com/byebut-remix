@@ -1,0 +1,123 @@
+{
+  "success": true,
+  "task_id": "c4a1e645-7e6d-4973-9f49-5b551eac6dab",
+  "agent_name": "PlanningAgent",
+  "result": {
+    "agent_performance_prediction": {
+      "agent_name": "PlanningAgent",
+      "confidence": 0.2857142857142857,
+      "samples": 2,
+      "score": 0.762325,
+      "source": "agent_metrics",
+      "task_type": "workflow"
+    },
+    "agent_selection_mode": "explicit",
+    "confidence_score": 0.335,
+    "domain": "general",
+    "generated_at": "2026-11-28T21:05:10.537787500Z",
+    "goal": "disenar migracion del billing a Stripe",
+    "next_steps": [
+      {
+        "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+        "hint": "Cada step referencia un agente registrado",
+        "via": "POST /api/v1/subagents/pipeline"
+      }
+    ],
+    "overall_risk_score": 45.0,
+    "parallelization_opportunities": [
+      ["fast_step_1", "fast_step_2", "fast_step_3", "fast_step_4"],
+      ["fast_step_2", "fast_step_3", "fast_step_4"],
+      ["fast_step_3", "fast_step_4"]
+    ],
+    "plan_id": "2db4b45e-1236-4b63-bb70-c82c548cd6a8",
+    "prediction_metadata": {
+      "confidence": 0.2857142857142857,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "recommendations": [
+      "Goal 'disenar migracion del billing a Stripe' in domain 'general' decomposed into 4 steps",
+      "Execute prediction engine check before starting implementation",
+      "Enable Observer to track predictions vs actual results"
+    ],
+    "stage_timings_ms": {
+      "agent_execute": 15505,
+      "agent_instinct": 0,
+      "agent_perf_predict": 1,
+      "bridge_feedback": 0,
+      "cache_check": 3,
+      "cache_write": 6,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 0,
+      "routing": 0,
+      "step_timing_predict": 0,
+      "unattributed": 3
+    },
+    "steps": [
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeAnalysisAgent",
+        "dependencies": [],
+        "description": "Descomponer el objetivo 'disenar migracion del billing a Stripe' en unidades ejecutables y validar supuestos.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 1.0,
+        "priority": "high",
+        "step_id": "fast_step_1",
+        "step_number": 1,
+        "title": "Analizar requerimientos: disenar migracion del billing a stripe"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Implementar el objetivo 'disenar migracion del billing a Stripe'.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 4.0,
+        "priority": "high",
+        "step_id": "fast_step_2",
+        "step_number": 2,
+        "title": "Implementar: disenar migracion del billing a stripe"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Verificar que 'disenar migracion del billing a Stripe' funciona correctamente.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 2.0,
+        "priority": "high",
+        "step_id": "fast_step_3",
+        "step_number": 3,
+        "title": "Verificar: disenar migracion del billing a stripe"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "InsightsAgent",
+        "dependencies": [],
+        "description": "Consolidar outputs y reportar cumplimiento de 'disenar migracion del billing a Stripe'.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 0.5,
+        "priority": "low",
+        "step_id": "fast_step_4",
+        "step_number": 4,
+        "title": "Reporte final: disenar migracion del billing a stripe"
+      }
+    ],
+    "timing_prediction": {
+      "absolute_error_ms": 21710.0,
+      "actual_ms": 15503.0,
+      "confidence": 40.0,
+      "predicted_ms": 37213.0
+    },
+    "total_estimated_cost_usd": 0.0,
+    "total_estimated_duration_hours": 7.5,
+    "total_steps": 4
+  },
+  "execution_time_ms": 15503,
+  "wall_time_ms": 15518,
+  "overhead_ms": 15,
+  "error": null,
+  "error_code": null
+}

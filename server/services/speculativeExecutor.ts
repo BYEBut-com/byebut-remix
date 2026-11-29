@@ -247,9 +247,7 @@ export function listRuns(): SpeculativeRun[] {
     if (run) merged.set(run.run_id, run);
   }
   // Orden de inserción (created_at asc) — mismo contrato que antes.
-  return [...merged.values()].sort((a, b) =>
-    a.created_at.localeCompare(b.created_at)
-  );
+  return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
 // ---------------------------------------------------------------------------
@@ -328,8 +326,7 @@ function llmBaseUrl(): string {
   return url.replace(/\/+$/, '');
 }
 
-const JUDGE_TIMEOUT_MS = () =>
-  Number(process.env.BYEBUT_SPECULATIVE_JUDGE_TIMEOUT_MS) || 15_000;
+const JUDGE_TIMEOUT_MS = () => Number(process.env.BYEBUT_SPECULATIVE_JUDGE_TIMEOUT_MS) || 15_000;
 const JUDGE_MODEL = () =>
   process.env.BYEBUT_SPECULATIVE_JUDGE_MODEL?.trim() || 'gemini-flash-lite-latest';
 const JUDGE_MAX_PREVIEW = 600;

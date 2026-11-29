@@ -1,0 +1,62 @@
+{
+  "name": "agent-blockers-map",
+  "description": "Mapa de agentes bloqueados: qué agentes de :8084 requieren LLM (Ollama/byebut-mistral/qwen2.5-coder muertos) vs cuáles son deterministas, y qué cambio mínimo los revive con los providers remotos de :8092.",
+  "goal": "map which of the 48 autonomous agents are LLM-blocked vs deterministic and the minimal rewiring to revive them",
+  "domain": "agents audit llm blocked rewiring",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "byebut-mistral|qwen2.5|nomic-embed|ollama|OllamaClient|generate_with_rag",
+        "paths": ["rust-autonomous-sidecar/src/subagents", "rust-autonomous-sidecar/src/agents"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "BYEBUT_OLLAMA_DISABLE|ollama_disabled|OllamaDisabled",
+        "paths": ["rust-shared-modules/src", "rust-autonomous-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "PlanningAgent|CodeGenerationAgent|WorkspaceWriter|PanelRag",
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents",
+          "docs/SUBAGENT_REGISTRY.md",
+          "docs/AGENT_CONTRACTS.md"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "agent blockers: qué agentes de rust-autonomous-sidecar necesitan generación LLM (hoy bloqueados por BYEBUT_OLLAMA_DISABLE=1 y modelos locales muertos) vs cuáles funcionan deterministas — qué modelo remoto de :8092 (gemini-3.6-flash, gpt-oss-120b, flash-lite) corresponde a cada uno y qué config mínima cambia",
+        "k": 8
+      }
+    }
+  ],
+  "acceptance": [
+    "lista de agentes LLM-blocked vs deterministas con paths",
+    "modelo remoto recomendado por agente",
+    "config/env mínima para revivir cada agente"
+  ]
+}

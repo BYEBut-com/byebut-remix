@@ -4,13 +4,13 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2822    |
+| Rutas Express relevadas                               | 2870    |
 | Llamadas API desde frontend                           | 106     |
 | **Frontend → backend FALTANTE**                       | **0**   |
-| Rutas Express sin caller frontend                     | 2639    |
-| **Env vars referenciadas sin definir**                | **359** |
-| Env vars solo con default                             | 365     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7669    |
+| Rutas Express sin caller frontend                     | 2685    |
+| **Env vars referenciadas sin definir**                | **383** |
+| Env vars solo con default                             | 387     |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7753    |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -60,7 +60,7 @@ _Ninguno._
 
 ### rust-autonomous-sidecar (:8084)
 
-- Rutas Rust: 79 | Proxied paths: 33
+- Rutas Rust: 81 | Proxied paths: 33
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/v1/architecture/patterns`
@@ -71,12 +71,12 @@ _Ninguno._
   - `/api/v1/autonomous/engine/{engine}/execute`
   - `/api/v1/autonomous/engine/{engine}/tasks`
   - `/api/v1/autonomous/events`
+  - `/api/v1/autonomous/rag/pull`
   - `/api/v1/autonomous/reload-dataset`
   - `/api/v1/autonomous/tasks/{task_id}`
   - `/api/v1/autonomous/tasks/{task_id}/stream`
   - `/api/v1/power/ensure`
   - `/api/v1/power/sleep`
-  - `/api/v1/power/status`
 
 ### rust-media-sidecar (:8083)
 
@@ -100,8 +100,9 @@ _Ninguno._
 
 ### rust-prediction-sidecar (:8087)
 
-- Rutas Rust: 167 | Proxied paths: 68
+- Rutas Rust: 172 | Proxied paths: 68
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
+  - `/api/v1/battery/act`
   - `/api/v1/battery/adaptive-memory`
   - `/api/v1/battery/balance`
   - `/api/v1/battery/export`
@@ -109,14 +110,13 @@ _Ninguno._
   - `/api/v1/battery/finetune-progress`
   - `/api/v1/battery/legitimacy`
   - `/api/v1/battery/quality`
+  - `/api/v1/battery/sense`
   - `/api/v1/battery/stats`
   - `/api/v1/business`
   - `/api/v1/business/oracle/status`
   - `/api/v1/business/outcomes`
   - `/api/v1/business/predictions`
   - `/api/v1/factcheck`
-  - `/api/v1/factcheck/admin/billing-events`
-  - `/api/v1/factcheck/admin/keys`
 
 ### rust-game-dev-sidecar (:8090)
 
@@ -149,15 +149,15 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 5493/8079 items no referenciados en main.rs/lib.rs
+### rust-sidecar: 5499/8085 items no referenciados en main.rs/lib.rs
 
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
-### rust-sidecar-core: 544/648 items no referenciados en main.rs/lib.rs
+### rust-sidecar-core: 570/678 items no referenciados en main.rs/lib.rs
 
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 679/1146 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 709/1183 items no referenciados en main.rs/lib.rs
 
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
@@ -165,9 +165,9 @@ _Ninguno._
 
 `FusionEngineService` (rust-media-sidecar/src/fusion_api.rs), `AdaptiveVideoConfig` (rust-media-sidecar/src/modules/adaptive_video.rs), `PostprocessRequest` (rust-media-sidecar/src/modules/asset_postprocess.rs), `PostOp` (rust-media-sidecar/src/modules/asset_postprocess.rs), `PostprocessResponse` (rust-media-sidecar/src/modules/asset_postprocess.rs), `CellMeta` (rust-media-sidecar/src/modules/asset_postprocess.rs), `BSREBridge` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_metrics` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_prediction` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_loss` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_gradient` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `ParameterOptimizer` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `OptimizationStep` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `optimize_for_biological` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `get_optimized_parameters` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs)
 
-### rust-prediction-sidecar: 605/739 items no referenciados en main.rs/lib.rs
+### rust-prediction-sidecar: 627/767 items no referenciados en main.rs/lib.rs
 
-`autopilot_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `promote_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `retire_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `run_cycle` (rust-prediction-sidecar/src/api/autopilot.rs), `PendingBusiness` (rust-prediction-sidecar/src/api/business_oracle.rs), `BusinessOutcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `register_prediction` (rust-prediction-sidecar/src/api/business_oracle.rs), `report_outcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_outcomes` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_predictions` (rust-prediction-sidecar/src/api/business_oracle.rs), `CryptoHealthStatusResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `ErrorResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `get_crypto_health_score` (rust-prediction-sidecar/src/api/crypto_health.rs), `crypto_health_check` (rust-prediction-sidecar/src/api/crypto_health.rs), `DistillScoreRequest` (rust-prediction-sidecar/src/api/distill.rs)
+`autopilot_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `promote_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `retire_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `run_cycle` (rust-prediction-sidecar/src/api/autopilot.rs), `PendingBusiness` (rust-prediction-sidecar/src/api/business_oracle.rs), `BusinessOutcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `register_prediction` (rust-prediction-sidecar/src/api/business_oracle.rs), `report_outcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_outcomes` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_predictions` (rust-prediction-sidecar/src/api/business_oracle.rs), `CalibrationConfig` (rust-prediction-sidecar/src/api/calibration.rs), `CalibrationState` (rust-prediction-sidecar/src/api/calibration.rs), `with_config` (rust-prediction-sidecar/src/api/calibration.rs), `from_pairs` (rust-prediction-sidecar/src/api/calibration.rs), `snapshot` (rust-prediction-sidecar/src/api/calibration.rs)
 
 ### rust-game-dev-sidecar: 229/285 items no referenciados en main.rs/lib.rs
 
@@ -179,7 +179,7 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (359)
+### Referenciadas SIN definir y SIN default (383)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RECONCILIATION_SCHEDUL` — node — server/cron/paymentReconciliation.ts
@@ -262,7 +262,7 @@ _Ninguno._
 - `USE_DYNAMIC_MERCADOPAGO_TOKEN` — node — server/routes/oauth.ts
 - `MERCADOPAGO_WEBHOOK_SECRE` — node — server/routes/payments.ts, server/services/mercadoPago.ts
 
-### Con default (informativo, 365)
+### Con default (informativo, 387)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts

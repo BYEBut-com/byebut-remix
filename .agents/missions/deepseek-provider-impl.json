@@ -1,0 +1,77 @@
+{
+  "name": "deepseek-provider-impl",
+  "description": "Implementar provider remoto DeepSeek en rust-llm-sidecar (:8092). Los modelos con provider=remote (deepseek-chat, deepseek-reasoner) forwardean /api/generate y /api/chat a la API OpenAI-compatible de DeepSeek en vez de spawnear llama-server. Contexto: BYEBUT_LLM_DISABLE_LOCAL=1 ya deployado (runner.ensure rechaza spawn local), kill-switch BYEBUT_OLLAMA_DISABLE=1 en :8084. Hallazgos de integración en ds-findings.txt.",
+  "goal": "implement remote DeepSeek provider in rust-llm-sidecar :8092 so agents get LLM without llama.cpp",
+  "domain": "rust llm provider deepseek api http",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pub struct ModelEntry|pub enum ModelKind|provider|gguf_path|fn list_models|/api/tags",
+        "paths": ["rust-llm-sidecar/src/models.rs", "rust-llm-sidecar/src/api.rs"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ensure\\(|runner\\.ensure|record_usage|store::|fn generate_handler|fn chat_handler",
+        "paths": ["rust-llm-sidecar/src/api.rs", "rust-llm-sidecar/src/store.rs"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pub async fn|pub fn|struct|impl|DEEPSEEK|base_url|api_key|chat/completions",
+        "paths": [
+          "rust-sidecar/src/llm_integration/deepseek_provider.rs",
+          "rust-sidecar/src/llm_integration/llm_client.rs"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "shape del cliente DeepSeek existente en rust-sidecar/src/llm_integration (deepseek_provider.rs, llm_client.rs): endpoints, auth header, request/response JSON, streaming si existe, env vars usadas — para reusar el mismo contrato en rust-llm-sidecar",
+        "k": 6
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "codegen",
+      "parameters": {
+        "goal": "Implementar provider remoto DeepSeek en rust-llm-sidecar (:8092). Requisitos: (1) models.rs: ModelEntry gana campo provider: ModelProvider {Local, Remote} (default Local) o flag is_remote; registrar deepseek-chat y deepseek-reasoner como modelos remote built-in que no requieren gguf. (2) api.rs: en /api/generate y /api/chat, si el modelo es remote → POST {DEEPSEEK_BASE_URL default https://api.deepseek.com}/chat/completions con Authorization: Bearer {DEEPSEEK_API_KEY}, body OpenAI-compatible {model, messages:[{role:system?},{role:user,prompt}], stream según flag, temperature}. Traducir respuesta OpenAI → shape Ollama ({response} para generate, {message:{content}} para chat). Streaming NDJSON compatible con clientes Ollama si stream:true. (3) config.rs: leer DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL desde env. (4) store.rs: registrar usage/billing igual que runners locales. (5) Si DeepSeek falla → error JSON honesto {error:...}, NUNCA caer a llama-server. (6) /api/tags debe listar los modelos remote. NO romper protocolo Ollama existente para modelos local (que hoy devuelven error por BYEBUT_LLM_DISABLE_LOCAL)."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "command": "cargo check -p rust-llm-sidecar"
+      }
+    }
+  ],
+  "acceptance": [
+    "cargo check -p rust-llm-sidecar compila",
+    "modelos deepseek-* aparecen en /api/tags de :8092",
+    "POST /api/generate con model=deepseek-chat forwardea a DeepSeek y devuelve shape Ollama",
+    "usage registrado en llm_sidecar.db",
+    "sin fallback silencioso a llama-server"
+  ]
+}

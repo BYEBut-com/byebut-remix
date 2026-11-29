@@ -1,8 +1,10 @@
 # ALLOY MASTER PLAN — Programa end-to-end de aleaciones minadas
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 > Fusión de `ALLOY_ANALYSIS_FAMILIA_{A..I}.md` + `ALLOY_ANALYSIS_FAMILIAS_E_F_G_H.md`.
 > Estado: **EN EJECUCIÓN**. Este doc es la fuente de verdad del programa; los análisis por familia son el detalle.
-> Última actualización: Fases 1-4 completas + Fase 5 casi completa — 5a/5b/5c/5d listas, 2a wired (AsyncTaskStore), 4e producers+fallback, 4c head anchor. Pendientes: 3e deps reales entre agentes, 4a/4b DirtyGraph consumer, agent-task FSM trace.
+> Última actualización: Fases 1-5 completas + batch JKL-M verificado. **Wiring de consumers ejecutado 2026-11-28 (squad)**: agent-task FSM trace (`agent_fsm_traces.jsonl`), deps reales entre agentes (`agent_dependencies()` + validación en init + `depends_on` en /contracts), FailurePropagator en pipelines/misiones, LeaseRenewal file-lease en ServiceGuardian, calibration suite en :8087 (`GET /api/v1/predictions/calibration`), BetaBernoulli en agent-performance, pull consumer canonical (`npm run sync:canonical`). Pendientes: DirtyGraph consumer (4a/4b), consumidor de CodeArtifact, vector_clock/saga sin fit honesto aún, NormalNormal.
 
 ---
 
@@ -50,12 +52,12 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 
 ### FASE 2 — Fundaciones de coordinación
 
-| #   | Aleación                                                             | Origen         | Target                                                                                                                  | Depende de   |
-| --- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ |
-| 2a  | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1      | **WIRED**: `AsyncTaskStore` (GenerationalSlab+índice) en async tasks de main.rs — stale-handle fix                      | ✅           |
-| 2b  | **Fencing tokens** en leases                                         | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian                                              | 2a           |
-| 2c  | AutoRenewLock (lease auto-renovado mientras holder vive)             | H3.2           | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs`                                                                  | 2b           |
-| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | —            |
+| #   | Aleación                                                             | Origen         | Target                                                                                                                  | Depende de |
+| --- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 2a  | **Slab generacional** (slot+generation, handles que no quedan stale) | C4.3+A7.1      | **WIRED**: `AsyncTaskStore` (GenerationalSlab+índice) en async tasks de main.rs — stale-handle fix                      | ✅         |
+| 2b  | **Fencing tokens** en leases                                         | C3.3+H3.1/H3.3 | `common/fencing.rs` ✅ + **WIRED**: epoch en lease file de ServiceGuardian                                              | 2a         |
+| 2c  | AutoRenewLock (lease auto-renovado mientras holder vive)             | H3.2           | `common/auto_renew.rs` ✅ primitiva sobre `fencing.rs`                                                                  | 2b         |
+| 2d  | Phantom-type DI builder para orchestrator wiring                     | I4.2           | `common/di_builder.rs` ✅ primitiva (`define_di_builder!` macro); migración de SubagentOrchestrator diseñada, pendiente | —          |
 
 ### FASE 3 — Resiliencia y supervisión unificada
 
@@ -311,6 +313,18 @@ Este plan convierte esos clusters en un programa de implementación por fases, c
 - **Descartados documentados**: J1 bandits (agent_instinct ya existe), gran parte de L (type-state ya en di_builder/fsm/plugin_lifecycle), K3 pipelines (`execute_pipeline` existe), M1.2 rules (5a ya existe con JSON-path; el DSL numérico de M1.1 queda sin promover), M2 capability tokens (gate existe; atenuación delegable queda como idea, MAC era FNV demo-grade), J3.4 AdaptiveScorer (limitación de diseño: no flaggea level-shifts), J4.3 (bug de diseño, fix quedó en temp), M3 gossip (sin consumidor distribuido real aún).
 - **Verificación**: `cargo test -p rust-shared-modules --lib -- calibration posteriors saga failure_propagator vector_clock` → 27/27; `cargo check -p rust-shared-modules` exit 0.
 - **Pendiente (wiring)**: consumidores reales — calibration suite → prediction sidecar; saga/failure_propagator → task graphs del orchestrator; vector_clock → service_bridge sync (5d). `.tmp-snippet-check` eliminado tras la promoción (los tests viven en los módulos).
+
+### ✅ SQUAD WIRING 2026-11-28 — consumers ejecutados
+
+- **Agent-task FSM trace**: `agent_fsm_start`/`agent_fsm_finish` en `main.rs` (~3820) conducen `SpecMachine::canonical("agent")` por task_id → snapshot JSONL `.agents/data/agent_fsm_traces.jsonl`; kill-switch `BYEBUT_AGENT_FSM`. Fix colateral: `submit_async_task` movía `task_id` al closure (E0382) → clona para el spawn.
+- **Deps reales entre agentes (3e)**: `agent_dependencies()` en `agent_contracts.rs` deriva aristas DUO_PAIRS (verifier→proposer) + `REPORT_DEPENDENCIES` (GuardianBriefing/ImprovementDiscovery ← reports de otros agentes); `agent_dependency_graph()` + `ensure_agent_dependencies_validated()` warn-only en `build_orchestrator`; `depends_on` expuesto en `GET /api/v1/subagents/contracts`.
+- **FailurePropagator wired**: `PipelineStepRequest.depends_on` (`goal_pipeline.rs`) + propagación en `execute_pipeline_steps` y en el executor paralelo de `mission_deducer.rs` — step con dep fallida reporta `skipped:` honesto sin ejecutar. 5 tests nuevos.
+- **LeaseRenewal** (`service_guardian_agent.rs`): task tokio que re-escribe `pid|ts|epoch` del file-lease durante `cargo_build` en `restart_execute` (build 900s > TTL 600s — antes otro proceso robaba el lease mid-build y el fencing check #2 abortaba). `BYEBUT_GUARDIAN_LEASE_RENEW=off`.
+- **Calibration suite (JKL-M)**: `rust-prediction-sidecar/src/api/calibration.rs` — `CalibrationState` global+por dominio (PredictionLedger+BrierIncremental+Buckets+Drift) sembrado desde battery en boot + `register_feedback` en vivo; `GET /api/v1/predictions/calibration?domain=`. Envs `BYEBUT_CALIBRATION_{BUCKETS,DRIFT_WINDOW,DRIFT_THRESHOLD}`.
+- **posteriors**: `BetaBernoulli` wireado en `agent_performance_predict` — success-rate = posterior mean (shrinkage a 0.5 con pocos samples) + `success_posterior` en response. `NormalNormal` sin consumidor.
+- **Canonical pull consumer (5d)**: `scripts/canonical-sync/pull.mjs` + `npm run sync:canonical` — snapshot→diff→delta por byte-offset → mirror `.agents/data/canonical_mirror` + `.sync_state.json`; `--max-files/--max-bytes/--dry-run/--watch/--prune`; auth `X-Sidecar-Key`. Verificado EN VIVO contra :8087.
+- **No-fit documentado**: vector_clock (single-process, sin capa de replicación — candidato: sync multi-nodo futuro); saga.rs (repair loop de misiones no mapea a Step forward/backward); NormalNormal (sin serie continua de observaciones).
+- **Verificación**: `cargo test -p rust-autonomous-sidecar --lib` 329/329; `cargo test -p rust-prediction-sidecar --lib` 229/229 (fix test pre-existente `guardian_audits_security_and_compliance`: shape real `{report:{...}}` + engine_version=CARGO_PKG_VERSION).
 
 ---
 

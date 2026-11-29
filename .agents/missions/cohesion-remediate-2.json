@@ -1,0 +1,130 @@
+{
+  "name": "cohesion-remediate-2",
+  "description": "Iteración 2 (enseñanza): PatchAgent aplica 2 fixes reales detectados en iteración 1 — (a) test family-integrity sin AuthProvider mock (3 tests rotos), (b) AssetDiscoveryAgent resuelve scan_dirs contra CWD en vez de workspace_root (bug de producción: pm2 corre con cwd=rust-autonomous-sidecar → scanned_files=0 siempre) + normaliza separadores Windows. Luego verificación: UnitTestAgent ambos targets, WarningCleaner retry (bypass ON), MigrationValidator con archivo real, RepoInspector evidencia duplicación /api vs /api/v1, DiffReview con BYEBUT_REVIEW_MODEL=:8092, E2E/Integration retry.",
+  "goal": "teach swarm fix failing tests asset discovery cwd bug patch verify unit tests diff review migration env",
+  "domain": "swarm",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/test/family-integrity.test.ts",
+        "edits": [
+          {
+            "search": "import ChildProfileManager from '../components/dashboard/dashboard/ChildProfileManager';",
+            "replace": "import ChildProfileManager from '../components/dashboard/dashboard/ChildProfileManager';\n\nvi.mock('@/contexts/AuthContext', async (importOriginal) => {\n  const mod = await importOriginal<typeof import('@/contexts/AuthContext')>();\n  return {\n    ...mod,\n    useAuth: () => ({\n      session: {\n        user: {\n          app_metadata: { role: 'admin' },\n          user_metadata: { full_name: 'Test Admin' },\n        },\n      },\n    }),\n  };\n});"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "rust-autonomous-sidecar/src/subagents/asset_discovery_agent.rs",
+        "edits": [
+          {
+            "search": "use std::path::Path;",
+            "replace": "use std::path::{Path, PathBuf};"
+          },
+          {
+            "search": "pub struct AssetDiscoveryAgent;\n\nimpl AssetDiscoveryAgent {",
+            "replace": "pub struct AssetDiscoveryAgent;\n\nfn workspace_root() -> PathBuf {\n    let manifest = std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\"));\n    manifest\n        .parent()\n        .map(|p| p.to_path_buf())\n        .unwrap_or_else(|| manifest.to_path_buf())\n}\n\nimpl AssetDiscoveryAgent {"
+          },
+          {
+            "search": "        for dir in &req.scan_dirs {\n            let path = Path::new(dir);\n            if path.exists() {\n                self.scan_directory(path, &mut discovered, &mut scanned_files, req.max_files);\n            }\n        }",
+            "replace": "        let root = workspace_root();\n        for dir in &req.scan_dirs {\n            let raw = Path::new(dir);\n            let path = if raw.is_absolute() {\n                raw.to_path_buf()\n            } else {\n                root.join(raw)\n            };\n            if path.exists() {\n                self.scan_directory(&path, &mut discovered, &mut scanned_files, req.max_files);\n            }\n        }"
+          },
+          {
+            "search": "        let path_str = path.to_string_lossy().to_string();",
+            "replace": "        let path_str = path.to_string_lossy().replace('\\\\', \"/\");"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "rust-autonomous-sidecar", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "landing-next", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "WarningCleanerAgent",
+      "task_type": "warning_clean",
+      "parameters": { "target_path": "rust-autonomous-sidecar" }
+    },
+    {
+      "agent_name": "MigrationValidatorAgent",
+      "task_type": "migration",
+      "parameters": { "migration_file": "supabase/migrations/20261201000006_asset_gaps.sql" }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "[\"']/api/(auth|v1/auth|dashboard|v1/dashboard)/",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server/routes/mfa.ts", "server/routes/auth.ts"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "code_review",
+      "parameters": {}
+    },
+    {
+      "agent_name": "IntegrationTestAgent",
+      "task_type": "integration",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "E2ETestAgent",
+      "task_type": "e2e",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "max_files": 2500
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ServiceGuardianAgent",
+      "task_type": "service_guardian",
+      "parameters": { "action": "health_sweep" }
+    }
+  ],
+  "acceptance": [
+    "family-integrity.test.ts tiene mock de useAuth con sesión admin → 3 tests verdes",
+    "asset_discovery_agent.rs resuelve scan_dirs contra workspace_root y normaliza '\\\\' → '/' en path_str",
+    "UnitTestAgent rust-autonomous-sidecar: 320/320 (asset_discovery verde)",
+    "UnitTestAgent landing-next: family-integrity verde",
+    "WarningCleanerAgent ejecuta sin pending_approval (bypass ON)",
+    "DiffReviewAgent completa review sin error 503 de modelo",
+    "Ningún archivo borrado"
+  ]
+}

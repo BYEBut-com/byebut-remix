@@ -1,0 +1,58 @@
+{
+  "name": "state-drift-audit",
+  "description": "Auditoría de drift: contradicciones entre docs/STATE.md, AGENTS.md, .env.example y el código live — features muertas, flags zombies, claims stale tras la muerte de llama.cpp y la llegada del LLM mesh remoto (:8092).",
+  "goal": "find documentation-vs-code drift and dead features after the llama.cpp kill and remote LLM mesh",
+  "domain": "documentation audit drift stale",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "BYEBUT_OLLAMA_DISABLE|BYEBUT_LLM_DISABLE_LOCAL|llama-server|nomic-embed|byebut-mistral",
+        "paths": ["docs", "AGENTS.md", ".env.example", "ecosystem.config.cjs"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|XXX|HACK|pendiente|sin implementar|not implemented",
+        "paths": ["docs"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "deprecated|dead_code|unused|orphan|_attic|legacy",
+        "paths": ["docs/STATE.md", "docs/SUBAGENT_REGISTRY.md", "docs/AGENT_CONTRACTS.md"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "drift audit: qué claims de docs/STATE.md y AGENTS.md quedaron stale tras matar llama.cpp/Ollama y activar providers remotos en :8092 (Groq/Gemini) + battery sense/act/pull — listar contradicciones concretas doc-vs-código con paths",
+        "k": 8
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector lista referencias stale a ollama/llama/mistral/nomic en docs y configs",
+    "ContextBroker devuelve contradicciones doc-vs-código concretas",
+    "la salida alimenta actualización de docs/STATE.md"
+  ]
+}

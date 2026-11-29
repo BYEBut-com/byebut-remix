@@ -1,0 +1,68 @@
+{
+  "name": "deepseek-provider-8092",
+  "description": "Cablear DeepSeek API como provider remoto en rust-llm-sidecar (:8092) para que los agentes del swarm tengan LLM sin Ollama/llama.cpp local. :8092 ya habla protocolo Ollama (/api/generate, /api/chat) y tiene model routing — agregar provider HTTP que forwardee a DeepSeek (API OpenAI-compatible) cuando el modelo pedido sea deepseek-*. Los clientes existentes (OllamaClient → BYEBUT_OLLAMA_URL=:8092) no cambian.",
+  "goal": "add remote DeepSeek provider to rust-llm-sidecar so agents get LLM generation without local llama-server",
+  "domain": "rust llm provider deepseek ollama-protocol",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "api/generate|api/chat|api/embed|route_table|runner|spawn|llama-server",
+        "paths": ["rust-llm-sidecar/src"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "struct.*Config|pub fn|env::var|BYEBUT_|OLLAMA_",
+        "paths": ["rust-llm-sidecar/src/config.rs", "rust-llm-sidecar/src/models.rs"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "deepseek|DeepSeek|DEEPSEEK|chat/completions|api_key|base_url",
+        "paths": ["rust-sidecar/src/llm_integration"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "dónde interceptar en rust-llm-sidecar :8092 un provider remoto: cómo api.rs despacha /api/generate y /api/chat a runners llama-server, cómo models.rs registra modelos, cómo route_table elige modelo, y qué shape tiene deepseek_provider.rs en rust-sidecar para reusar el patrón HTTP OpenAI-compatible — entregable: puntos de integración concretos con paths y firmas",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "DEEPSEEK_API_KEY|DEEPSEEK_BASE_URL|DEEPSEEK_MODEL|deepseek",
+        "paths": ["envs", ".env.example"],
+        "max_results": 20,
+        "regex_mode": true
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector mapea api.rs/models.rs/runner.rs de rust-llm-sidecar con paths y líneas",
+    "RepoInspector mapea deepseek_provider.rs/llm_client.rs de rust-sidecar",
+    "la salida alcanza para implementar el provider DeepSeek en :8092 (sin Ollama)"
+  ]
+}

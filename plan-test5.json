@@ -1,0 +1,144 @@
+{
+  "success": true,
+  "task_id": "e18390ba-ca84-4f1d-b71a-5756e395feb3",
+  "agent_name": "PlanningAgent",
+  "result": {
+    "agent_performance_prediction": {
+      "agent_name": "PlanningAgent",
+      "confidence": 0.4444444444444444,
+      "samples": 4,
+      "score": 0.8318041666666667,
+      "source": "agent_metrics",
+      "task_type": "workflow"
+    },
+    "agent_selection_mode": "explicit",
+    "confidence_score": 0.335,
+    "domain": "general",
+    "generated_at": "2026-11-28T21:44:19.918898900Z",
+    "goal": "planificar integracion de webhook de Stripe para renovaciones",
+    "next_steps": [
+      {
+        "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+        "hint": "Cada step referencia un agente registrado",
+        "via": "POST /api/v1/subagents/pipeline"
+      }
+    ],
+    "overall_risk_score": 45.0,
+    "parallelization_opportunities": [
+      ["llm_step_1", "llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_3", "llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_4", "llm_step_5", "llm_step_6"],
+      ["llm_step_5", "llm_step_6"]
+    ],
+    "plan_id": "21733f4a-2d69-4985-a159-1db8b6df221e",
+    "prediction_metadata": {
+      "confidence": 0.4444444444444444,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "recommendations": [
+      "Goal 'planificar integracion de webhook de Stripe para renovaciones' in domain 'general' decomposed into 6 steps",
+      "Critical steps require human approval before execution",
+      "Execute prediction engine check before starting implementation",
+      "Enable Observer to track predictions vs actual results"
+    ],
+    "stage_timings_ms": {
+      "agent_execute": 27570,
+      "agent_instinct": 0,
+      "agent_perf_predict": 3,
+      "bridge_feedback": 0,
+      "cache_check": 3,
+      "cache_write": 16,
+      "nervio_intent": 0,
+      "post_hooks": 0,
+      "predictor": 0,
+      "routing": 0,
+      "step_timing_predict": 1,
+      "unattributed": 11
+    },
+    "steps": [
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Identificar los eventos de Stripe relevantes para renovaciones (p.ej., invoice.payment_succeeded, checkout.session.completed), establecer los datos que se necesitan procesar y documentar los flujos de negocio asociados.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 2.0,
+        "priority": "high",
+        "step_id": "llm_step_1",
+        "step_number": 1,
+        "title": "Reunir requisitos y definir eventos del webhook"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Implementar un endpoint HTTPS en la aplicación, incluir verificación de firma usando el secret de Stripe, y aplicar medidas de protección contra ataques (rate‑limiting, validación de payload).",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 3.0,
+        "priority": "critical",
+        "step_id": "llm_step_2",
+        "step_number": 2,
+        "title": "Crear endpoint seguro para recibir el webhook"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Escribir código que procese los eventos recibidos, actualice el estado de suscripción, genere facturas internas y maneje errores o reintentos según la política de negocio.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 4.0,
+        "priority": "high",
+        "step_id": "llm_step_3",
+        "step_number": 3,
+        "title": "Desarrollar la lógica de manejo del webhook"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Crear pruebas que simulen eventos de Stripe, verifiquen la firma, validen la lógica de negocio y aseguren que el endpoint responde correctamente ante casos de éxito y error.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 3.0,
+        "priority": "medium",
+        "step_id": "llm_step_4",
+        "step_number": 4,
+        "title": "Implementar pruebas unitarias y de integración"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "CodeGenerationAgent",
+        "dependencies": [],
+        "description": "Publicar el endpoint en el entorno de staging, registrar la URL en el dashboard de Stripe, activar los eventos seleccionados y validar la comunicación end‑to‑end.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 2.0,
+        "priority": "medium",
+        "step_id": "llm_step_5",
+        "step_number": 5,
+        "title": "Desplegar en entorno de pruebas y configurar Stripe"
+      },
+      {
+        "acceptance_criteria": [],
+        "assigned_agent": "UnitTestAgent",
+        "dependencies": [],
+        "description": "Añadir al repositorio la guía de configuración del webhook, describir el flujo de renovación y establecer alertas de observabilidad para fallos de entrega o verificación.",
+        "estimated_cost_usd": 0.0,
+        "estimated_duration_hours": 2.0,
+        "priority": "low",
+        "step_id": "llm_step_6",
+        "step_number": 6,
+        "title": "Actualizar documentación y monitoreo"
+      }
+    ],
+    "total_estimated_cost_usd": 0.0,
+    "total_estimated_duration_hours": 16.0,
+    "total_steps": 6
+  },
+  "execution_time_ms": 27568,
+  "wall_time_ms": 27604,
+  "overhead_ms": 36,
+  "error": null,
+  "error_code": null
+}

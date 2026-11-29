@@ -235,7 +235,9 @@ function LibraryTabContent() {
       const body = (await res.json()) as { data?: VideoItem[] };
       const list = Array.isArray(body.data) ? body.data : [];
       setVideos(list);
-      setSelectedId((prev) => (prev && list.some((v) => v.id === prev) ? prev : (list[0]?.id ?? null)));
+      setSelectedId((prev) =>
+        prev && list.some((v) => v.id === prev) ? prev : (list[0]?.id ?? null)
+      );
     } catch {
       setVideos([]);
       setFetchError('No se pudo conectar con el servicio de videos.');
@@ -325,9 +327,7 @@ function LibraryTabContent() {
                     key={item.id}
                     onClick={() => setSelectedId(item.id)}
                     className={`rounded-lg overflow-hidden transition-all ${
-                      selectedId === item.id
-                        ? 'ring-2 ring-blue-500 shadow-lg'
-                        : 'hover:shadow-md'
+                      selectedId === item.id ? 'ring-2 ring-blue-500 shadow-lg' : 'hover:shadow-md'
                     }`}
                   >
                     {item.thumbnail_url ? (

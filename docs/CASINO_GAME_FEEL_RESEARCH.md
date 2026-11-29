@@ -1,5 +1,7 @@
 # CASINO_GAME_FEEL_RESEARCH — Game feel de casinos premium aplicado a ByeBut Games
 
+> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+
 > Reconstruido 2026-11-22. La versión anterior quedó corrupta (contenía un
 > route handler de API por una escritura destructiva del codegen — ver
 > `docs/CASINO_UX_GAPS_2026-11-22.md` §2). Este doc consolida la investigación

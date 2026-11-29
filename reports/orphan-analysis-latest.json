@@ -1,6 +1,6 @@
 {
   "schema": "orphan-analysis/v1",
-  "generated_at": "2026-11-18T01:33:24.827Z",
+  "generated_at": "2026-11-28T22:50:48.762Z",
   "method": "token-index reachability — nombre referenciado en cualquier .rs del workspace",
   "limitations": [
     "refs por nombre (no por path): un mismo nombre en crates distintos puede dar cross_crate falso positivo (conservador: infla \"usado\")",
@@ -10,84 +10,80 @@
     "unreachable/dead_island = candidato fuerte, NO prueba de borrado seguro (verificar con cargo check)"
   ],
   "totals": {
-    "pub_items_classified": 10997,
+    "pub_items_classified": 11866,
     "by_bucket": {
-      "crate_internal": 4797,
-      "module_internal": 2717,
-      "entry_wired": 1433,
-      "unreachable": 642,
-      "cross_crate": 1203,
-      "dead_undeclared_module": 85,
-      "test_only": 80,
-      "dead_island": 40
+      "crate_internal": 5254,
+      "module_internal": 2972,
+      "entry_wired": 1647,
+      "unreachable": 614,
+      "cross_crate": 1278,
+      "test_only": 77,
+      "dead_undeclared_module": 11,
+      "dead_island": 13
     }
   },
   "per_crate": {
     "rust-sidecar": {
-      "crate_internal": 3732,
-      "module_internal": 1925,
-      "entry_wired": 896,
-      "unreachable": 475,
-      "cross_crate": 366,
-      "dead_undeclared_module": 64,
-      "test_only": 71,
-      "dead_island": 15
+      "crate_internal": 3694,
+      "module_internal": 1917,
+      "entry_wired": 978,
+      "unreachable": 438,
+      "cross_crate": 382,
+      "test_only": 70,
+      "dead_undeclared_module": 11
     },
     "rust-sidecar-core": {
-      "module_internal": 77,
-      "entry_wired": 43,
-      "cross_crate": 368,
-      "crate_internal": 91,
-      "unreachable": 18,
-      "dead_island": 8
+      "module_internal": 95,
+      "entry_wired": 49,
+      "cross_crate": 376,
+      "crate_internal": 102,
+      "unreachable": 18
     },
     "rust-autonomous-sidecar": {
-      "module_internal": 293,
-      "cross_crate": 84,
-      "unreachable": 62,
-      "crate_internal": 274,
-      "entry_wired": 151,
-      "dead_undeclared_module": 16,
-      "test_only": 9
+      "module_internal": 329,
+      "cross_crate": 91,
+      "unreachable": 66,
+      "crate_internal": 330,
+      "entry_wired": 242,
+      "test_only": 7
     },
     "rust-media-sidecar": {
-      "module_internal": 14,
-      "entry_wired": 51,
+      "module_internal": 19,
+      "entry_wired": 53,
+      "cross_crate": 17,
       "crate_internal": 9,
-      "unreachable": 2,
-      "cross_crate": 15,
-      "dead_undeclared_module": 5
+      "unreachable": 2
     },
     "rust-prediction-sidecar": {
-      "module_internal": 102,
-      "crate_internal": 200,
-      "entry_wired": 34,
-      "cross_crate": 187,
-      "unreachable": 6,
+      "module_internal": 177,
+      "entry_wired": 56,
+      "crate_internal": 279,
+      "cross_crate": 195,
+      "unreachable": 7,
       "dead_island": 1
     },
     "rust-game-dev-sidecar": {
-      "crate_internal": 39,
-      "cross_crate": 9,
-      "module_internal": 34,
-      "entry_wired": 17,
+      "crate_internal": 126,
+      "cross_crate": 13,
+      "module_internal": 124,
+      "entry_wired": 21,
       "unreachable": 2
     },
     "rust-dev-core-gateway": {
-      "crate_internal": 36,
-      "module_internal": 22,
+      "crate_internal": 35,
+      "module_internal": 23,
       "entry_wired": 15,
       "cross_crate": 14,
       "unreachable": 3,
-      "dead_island": 8
+      "dead_island": 2
     },
     "rust-shared-modules": {
-      "module_internal": 104,
-      "cross_crate": 105,
-      "unreachable": 31,
-      "crate_internal": 339,
-      "entry_wired": 169,
-      "dead_island": 8
+      "module_internal": 142,
+      "cross_crate": 135,
+      "unreachable": 35,
+      "crate_internal": 602,
+      "entry_wired": 176,
+      "dead_island": 10
     },
     "rust-patent-forge": {
       "crate_internal": 52,
@@ -110,19 +106,23 @@
     "crate_internal": [
       {
         "file": "rust-sidecar/src/modules/meta_orchestrator.rs",
-        "items": 60
+        "items": 57
       },
       {
         "file": "rust-sidecar/src/modules/unified_knowledge_engine.rs",
-        "items": 44
+        "items": 43
       },
       {
         "file": "rust-sidecar/src/modules/unified_prediction_engine.rs",
         "items": 43
       },
       {
+        "file": "rust-shared-modules/src/learning/battery.rs",
+        "items": 37
+      },
+      {
         "file": "rust-sidecar/src/modules/blockchain/state_db.rs",
-        "items": 29
+        "items": 34
       },
       {
         "file": "rust-sidecar/src/modules/neural_learning_types.rs",
@@ -157,35 +157,23 @@
         "items": 24
       },
       {
-        "file": "rust-shared-modules/src/learning/battery.rs",
+        "file": "rust-sidecar/src/modules/auth.rs",
+        "items": 23
+      },
+      {
+        "file": "rust-prediction-sidecar/src/api/factcheck_store.rs",
         "items": 23
       },
       {
         "file": "rust-sidecar/src/modules/blockchain/hsm_integration.rs",
-        "items": 22
-      },
-      {
-        "file": "rust-sidecar/src/modules/auth.rs",
-        "items": 22
-      },
-      {
-        "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
-        "items": 20
-      },
-      {
-        "file": "rust-sidecar/src/knowledge/unified_knowledge_base.rs",
-        "items": 20
-      },
-      {
-        "file": "rust-sidecar/src/analysis/sed_report.rs",
-        "items": 20
+        "items": 21
       },
       {
         "file": "rust-sidecar/src/modules/biological/mitochondrial.rs",
-        "items": 20
+        "items": 21
       },
       {
-        "file": "rust-sidecar/src/modules/blockchain/bridge_common.rs",
+        "file": "rust-sidecar/src/analysis/sed_report.rs",
         "items": 20
       },
       {
@@ -193,11 +181,15 @@
         "items": 20
       },
       {
-        "file": "rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
-        "items": 20
+        "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
+        "items": 19
       },
       {
         "file": "rust-sidecar/src/modules/biological/recovery_orchestrator.rs",
+        "items": 19
+      },
+      {
+        "file": "rust-sidecar/src/modules/blockchain/bridge_common.rs",
         "items": 19
       },
       {
@@ -206,6 +198,10 @@
       },
       {
         "file": "rust-sidecar/src/modules/imperial_intelligence_engine.rs",
+        "items": 19
+      },
+      {
+        "file": "rust-sidecar/src/knowledge/unified_knowledge_base.rs",
         "items": 19
       }
     ],
@@ -220,7 +216,7 @@
       },
       {
         "file": "rust-sidecar/src/api/dashboard.rs",
-        "items": 44
+        "items": 45
       },
       {
         "file": "rust-sidecar/src/modules/landing_generator_v2.rs",
@@ -235,6 +231,10 @@
         "items": 35
       },
       {
+        "file": "rust-game-dev-sidecar/src/modules/casino/games/slots.rs",
+        "items": 32
+      },
+      {
         "file": "rust-sidecar/src/api/quantum_swarm.rs",
         "items": 30
       },
@@ -243,12 +243,12 @@
         "items": 28
       },
       {
-        "file": "rust-sidecar/src/api/autonomous.rs",
+        "file": "rust-sidecar/src/modules/blockchain/rpc_server.rs",
         "items": 27
       },
       {
-        "file": "rust-sidecar/src/modules/blockchain/rpc_server.rs",
-        "items": 27
+        "file": "rust-sidecar/src/api/autonomous.rs",
+        "items": 26
       },
       {
         "file": "byebut-lab/src/central_nervous_system.rs",
@@ -259,16 +259,16 @@
         "items": 26
       },
       {
+        "file": "rust-prediction-sidecar/src/api/domain_predictors.rs",
+        "items": 25
+      },
+      {
         "file": "byebut-lab/src/quantum_performance_optimizer.rs",
         "items": 25
       },
       {
         "file": "rust-sidecar/src/api/imperial_intelligence.rs",
         "items": 23
-      },
-      {
-        "file": "rust-sidecar/src/modules/curfew_engine.rs",
-        "items": 22
       },
       {
         "file": "byebut-lab/src/omniscient_tester.rs",
@@ -283,15 +283,15 @@
         "items": 21
       },
       {
+        "file": "rust-sidecar/src/api/swarm.rs",
+        "items": 21
+      },
+      {
         "file": "rust-sidecar/src/extraordinary/architecture_generator.rs",
         "items": 21
       },
       {
         "file": "rust-sidecar/src/modules/unified_knowledge_engine.rs",
-        "items": 21
-      },
-      {
-        "file": "rust-prediction-sidecar/src/api/domain_predictors.rs",
         "items": 21
       },
       {
@@ -303,30 +303,26 @@
         "items": 19
       },
       {
-        "file": "rust-sidecar/src/api/swarm.rs",
-        "items": 18
-      },
-      {
-        "file": "rust-sidecar/src/modules/debugger.rs",
-        "items": 16
+        "file": "rust-sidecar-core/src/modules/crypto_envelope.rs",
+        "items": 17
       }
     ],
     "entry_wired": [
+      {
+        "file": "rust-sidecar/src/modules/meta_orchestrator.rs",
+        "items": 19
+      },
       {
         "file": "rust-media-sidecar/src/main.rs",
         "items": 19
       },
       {
+        "file": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+        "items": 18
+      },
+      {
         "file": "rust-sidecar/src/modules/unified_prediction_engine.rs",
         "items": 16
-      },
-      {
-        "file": "rust-sidecar/src/modules/meta_orchestrator.rs",
-        "items": 15
-      },
-      {
-        "file": "rust-autonomous-sidecar/src/subagents/predictions.rs",
-        "items": 15
       },
       {
         "file": "generated_apps/landing_generator/backend/src/main.rs",
@@ -337,27 +333,35 @@
         "items": 14
       },
       {
+        "file": "rust-autonomous-sidecar/src/subagents/evolution/mod.rs",
+        "items": 13
+      },
+      {
+        "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
+        "items": 12
+      },
+      {
         "file": "rust-sidecar/src/modules/blockchain/rpc_server.rs",
         "items": 12
       },
       {
-        "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
-        "items": 11
+        "file": "rust-sidecar/src/modules/unified_knowledge_engine.rs",
+        "items": 10
+      },
+      {
+        "file": "rust-sidecar/src/tick_scheduler.rs",
+        "items": 10
       },
       {
         "file": "rust-autonomous-sidecar/src/subagents/mod.rs",
         "items": 10
       },
       {
-        "file": "rust-sidecar/src/modules/unified_knowledge_engine.rs",
-        "items": 9
-      },
-      {
-        "file": "rust-sidecar/src/tick_scheduler.rs",
-        "items": 9
-      },
-      {
         "file": "rust-sidecar/src/modules/activation_report_generator.rs",
+        "items": 9
+      },
+      {
+        "file": "rust-sidecar/src/error.rs",
         "items": 9
       },
       {
@@ -373,11 +377,15 @@
         "items": 8
       },
       {
-        "file": "rust-sidecar/src/error.rs",
+        "file": "rust-sidecar/src/autonomous/tool_composition.rs",
         "items": 8
       },
       {
         "file": "rust-sidecar/src/modules/uruguay_digital_legislative_protocol.rs",
+        "items": 8
+      },
+      {
+        "file": "rust-autonomous-sidecar/src/event_hub.rs",
         "items": 8
       },
       {
@@ -397,27 +405,11 @@
         "items": 7
       },
       {
-        "file": "rust-sidecar/src/autonomous/agent_runtime.rs",
-        "items": 7
-      },
-      {
-        "file": "rust-sidecar/src/autonomous/subagents/mod.rs",
-        "items": 7
-      },
-      {
-        "file": "rust-sidecar/src/autonomous/subagents/predictions.rs",
-        "items": 7
-      },
-      {
-        "file": "rust-sidecar/src/modules/ecosystem_fusion_engine.rs",
+        "file": "rust-sidecar/src/modules/blockchain/hsm_integration.rs",
         "items": 7
       }
     ],
     "unreachable": [
-      {
-        "file": "rust-sidecar/src/modules/curfew_engine.rs",
-        "items": 23
-      },
       {
         "file": "rust-sidecar/src/modules/debugger.rs",
         "items": 17
@@ -451,20 +443,12 @@
         "items": 7
       },
       {
-        "file": "rust-sidecar/src/autonomous/tool_composition.rs",
-        "items": 7
-      },
-      {
         "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
         "items": 7
       },
       {
         "file": "byebut-lab/src/predictive_debugger.rs",
         "items": 7
-      },
-      {
-        "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-        "items": 6
       },
       {
         "file": "rust-sidecar/src/modules/console_alert_system.rs",
@@ -513,6 +497,18 @@
       {
         "file": "rust-shared-modules/src/nexus/agent_coordinator.rs",
         "items": 5
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/audit_log.rs",
+        "items": 4
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/frontend_executor.rs",
+        "items": 4
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs",
+        "items": 4
       }
     ],
     "cross_crate": [
@@ -542,7 +538,7 @@
       },
       {
         "file": "rust-sidecar/src/modules/system_bridge.rs",
-        "items": 23
+        "items": 24
       },
       {
         "file": "rust-sidecar-core/src/modules/auth.rs",
@@ -558,7 +554,7 @@
       },
       {
         "file": "rust-sidecar-core/src/modules/drp_orchestrator.rs",
-        "items": 22
+        "items": 21
       },
       {
         "file": "byebut-lab/src/sentinel_security.rs",
@@ -567,6 +563,10 @@
       {
         "file": "rust-sidecar-core/src/modules/wellness_engine.rs",
         "items": 18
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/crypto_envelope.rs",
+        "items": 17
       },
       {
         "file": "byebut-lab/src/predictive_debugger.rs",
@@ -593,6 +593,10 @@
         "items": 14
       },
       {
+        "file": "rust-prediction-sidecar/src/prediction_modules/prediction_types.rs",
+        "items": 14
+      },
+      {
         "file": "rust-sidecar-core/src/modules/nuclear_enhanced_climate_tracker.rs",
         "items": 13
       },
@@ -601,54 +605,12 @@
         "items": 13
       },
       {
-        "file": "rust-prediction-sidecar/src/prediction_modules/prediction_types.rs",
-        "items": 13
-      },
-      {
-        "file": "rust-sidecar-core/src/modules/logging_engine.rs",
-        "items": 12
-      },
-      {
         "file": "rust-sidecar-core/src/modules/nuclear_water_intelligence.rs",
         "items": 12
       },
       {
         "file": "rust-sidecar-core/src/modules/security_sentry.rs",
         "items": 12
-      }
-    ],
-    "dead_undeclared_module": [
-      {
-        "file": "rust-sidecar/src/knowledge/temp_runtime_memory.rs",
-        "items": 14
-      },
-      {
-        "file": "rust-sidecar/src/knowledge/final_part1.rs",
-        "items": 13
-      },
-      {
-        "file": "rust-sidecar/src/knowledge/part1.rs",
-        "items": 13
-      },
-      {
-        "file": "rust-sidecar/src/knowledge/runtime_new.rs",
-        "items": 13
-      },
-      {
-        "file": "rust-sidecar/src/heatmap.rs",
-        "items": 11
-      },
-      {
-        "file": "rust-autonomous-sidecar/src/system_architecture.rs",
-        "items": 9
-      },
-      {
-        "file": "rust-autonomous-sidecar/src/realtime_intelligence.rs",
-        "items": 7
-      },
-      {
-        "file": "rust-media-sidecar/src/service_bridge_example.rs",
-        "items": 5
       }
     ],
     "test_only": [
@@ -673,10 +635,6 @@
         "items": 6
       },
       {
-        "file": "rust-autonomous-sidecar/src/services/prediction_bridge.rs",
-        "items": 5
-      },
-      {
         "file": "rust-sidecar/src/modules/plugin_marketplace.rs",
         "items": 3
       },
@@ -690,6 +648,10 @@
       },
       {
         "file": "rust-sidecar/src/swarm/agents/learning_agent.rs",
+        "items": 3
+      },
+      {
+        "file": "rust-autonomous-sidecar/src/services/prediction_bridge.rs",
         "items": 3
       },
       {
@@ -733,10 +695,6 @@
         "items": 1
       },
       {
-        "file": "rust-sidecar/src/modules/biological/mitochondrial.rs",
-        "items": 1
-      },
-      {
         "file": "rust-sidecar/src/modules/biological/shark_immune.rs",
         "items": 1
       },
@@ -751,47 +709,29 @@
       {
         "file": "rust-sidecar/src/modules/blockchain/p2p_network.rs",
         "items": 1
+      },
+      {
+        "file": "rust-sidecar/src/modules/blockchain/state_db.rs",
+        "items": 1
+      }
+    ],
+    "dead_undeclared_module": [
+      {
+        "file": "rust-sidecar/src/heatmap.rs",
+        "items": 11
       }
     ],
     "dead_island": [
-      {
-        "file": "rust-sidecar-core/src/swarm_integration.rs",
-        "items": 8
-      },
       {
         "file": "rust-shared-modules/src/proptest_utils.rs",
         "items": 8
       },
       {
-        "file": "rust-sidecar/src/modules/git_hook.rs",
-        "items": 6
-      },
-      {
-        "file": "rust-sidecar/src/modules/cicd_generator.rs",
-        "items": 3
-      },
-      {
-        "file": "rust-sidecar/src/modules/docker_generator.rs",
-        "items": 3
-      },
-      {
-        "file": "rust-sidecar/src/modules/logging_generator.rs",
-        "items": 3
-      },
-      {
-        "file": "rust-dev-core-gateway/src/cache/prefetch.rs",
-        "items": 2
-      },
-      {
-        "file": "rust-dev-core-gateway/src/debt/file_watcher.rs",
-        "items": 2
-      },
-      {
-        "file": "rust-dev-core-gateway/src/dispatcher/build_watcher.rs",
-        "items": 2
-      },
-      {
         "file": "rust-dev-core-gateway/src/inspector/mod.rs",
+        "items": 2
+      },
+      {
+        "file": "rust-shared-modules/src/llm/mod.rs",
         "items": 2
       },
       {
@@ -1211,12 +1151,6 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "register_tool",
-      "file": "rust-sidecar/src/autonomous/tool_composition.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "register_composition",
       "file": "rust-sidecar/src/autonomous/tool_composition.rs",
       "bucket": "unreachable"
@@ -1229,25 +1163,7 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "discover_tools",
-      "file": "rust-sidecar/src/autonomous/tool_composition.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "plan_tool_usage",
-      "file": "rust-sidecar/src/autonomous/tool_composition.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "execute_plan",
-      "file": "rust-sidecar/src/autonomous/tool_composition.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "get_tool_statistics",
       "file": "rust-sidecar/src/autonomous/tool_composition.rs",
       "bucket": "unreachable"
     },
@@ -1309,18 +1225,6 @@
       "crate": "rust-sidecar",
       "name": "generate_document",
       "file": "rust-sidecar/src/byebut_notebook/reports.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "export_pdf",
-      "file": "rust-sidecar/src/byebut_notebook/slide_deck.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "export_pptx",
-      "file": "rust-sidecar/src/byebut_notebook/slide_deck.rs",
       "bucket": "unreachable"
     },
     {
@@ -1763,12 +1667,6 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "chain_head",
-      "file": "rust-sidecar/src/mirror/seal.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "summarize_multi_doc",
       "file": "rust-sidecar/src/ml/summarization.rs",
       "bucket": "unreachable"
@@ -1807,42 +1705,6 @@
       "crate": "rust-sidecar",
       "name": "update_experiment_status",
       "file": "rust-sidecar/src/modules/ab_testing.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "create_test_from_prediction",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "start_test",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "record_visit",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "auto_deploy_winner",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "get_active_tests_status",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "get_completed_tests_history",
-      "file": "rust-sidecar/src/modules/ab_testing_engine.rs",
       "bucket": "unreachable"
     },
     {
@@ -1963,12 +1825,6 @@
       "crate": "rust-sidecar",
       "name": "record_health_check",
       "file": "rust-sidecar/src/modules/biological/bacterial_module.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "get_active_threats",
-      "file": "rust-sidecar/src/modules/biological/immune_system.rs",
       "bucket": "unreachable"
     },
     {
@@ -2345,24 +2201,6 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "CICDConfig",
-      "file": "rust-sidecar/src/modules/cicd_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "CICDOutput",
-      "file": "rust-sidecar/src/modules/cicd_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_cicd_config",
-      "file": "rust-sidecar/src/modules/cicd_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "learn_style",
       "file": "rust-sidecar/src/modules/code_clone_army.rs",
       "bucket": "unreachable"
@@ -2479,144 +2317,6 @@
       "crate": "rust-sidecar",
       "name": "UserContext",
       "file": "rust-sidecar/src/modules/context_detection.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "with_tampering_threshold",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "check_tampering",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "update_server_time",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "enforce_curfew",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "evaluate_complex_rule",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "create_exception_rule",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "evaluate_exception",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "analyze_usage_patterns",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_warning",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "add_school_event",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "get_school_adjustments",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "create_notification",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "request_override",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "check_override_active",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "log_activity",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "auto_detect_timezone",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "configure_warning_levels",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_parent_report",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "detect_anticipated_violation",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "ingest_usage_sample",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "predict_fatigue_curfew",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_fatigue_schedule",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "reset_fatigue_predictor",
-      "file": "rust-sidecar/src/modules/curfew_engine.rs",
       "bucket": "unreachable"
     },
     {
@@ -2759,24 +2459,6 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "DockerConfig",
-      "file": "rust-sidecar/src/modules/docker_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "DockerOutput",
-      "file": "rust-sidecar/src/modules/docker_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_docker_config",
-      "file": "rust-sidecar/src/modules/docker_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "with_treasury_keys",
       "file": "rust-sidecar/src/modules/ecosystem_fusion_engine.rs",
       "bucket": "unreachable"
@@ -2861,39 +2543,9 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "GitHookConfig",
-      "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "GitHookResult",
-      "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "GitHook",
-      "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "run_pre_push",
       "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "install_hook",
-      "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "uninstall_hook",
-      "file": "rust-sidecar/src/modules/git_hook.rs",
-      "bucket": "dead_island"
+      "bucket": "unreachable"
     },
     {
       "crate": "rust-sidecar",
@@ -3038,24 +2690,6 @@
       "name": "chunks_to_insight",
       "file": "rust-sidecar/src/modules/local_scraper.rs",
       "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "LoggingConfig",
-      "file": "rust-sidecar/src/modules/logging_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "LoggingOutput",
-      "file": "rust-sidecar/src/modules/logging_generator.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar",
-      "name": "generate_logging_config",
-      "file": "rust-sidecar/src/modules/logging_generator.rs",
-      "bucket": "dead_island"
     },
     {
       "crate": "rust-sidecar",
@@ -3647,12 +3281,6 @@
     },
     {
       "crate": "rust-sidecar",
-      "name": "with_engine",
-      "file": "rust-sidecar/src/swarm/agents/curfew_agent.rs",
-      "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-sidecar",
       "name": "restore_thresholds",
       "file": "rust-sidecar/src/swarm/agents/learning_agent.rs",
       "bucket": "unreachable"
@@ -3850,54 +3478,6 @@
       "bucket": "unreachable"
     },
     {
-      "crate": "rust-sidecar-core",
-      "name": "SupabaseTraceSink",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "init_tables",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "init_swarm_harness",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "get_harness",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "get_sink",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "before_dispatch_hook",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "set_tenant_autonomy",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-sidecar-core",
-      "name": "get_tenant_autonomy",
-      "file": "rust-sidecar-core/src/swarm_integration.rs",
-      "bucket": "dead_island"
-    },
-    {
       "crate": "rust-autonomous-sidecar",
       "name": "adapt_plan",
       "file": "rust-autonomous-sidecar/src/adaptive_planning.rs",
@@ -3943,6 +3523,18 @@
       "crate": "rust-autonomous-sidecar",
       "name": "get_capabilities_by_framework",
       "file": "rust-autonomous-sidecar/src/agent_capabilities.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-autonomous-sidecar",
+      "name": "maintenance_probe_for",
+      "file": "rust-autonomous-sidecar/src/agent_contracts.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-autonomous-sidecar",
+      "name": "contract_json",
+      "file": "rust-autonomous-sidecar/src/agent_contracts.rs",
       "bucket": "unreachable"
     },
     {
@@ -4223,8 +3815,14 @@
     },
     {
       "crate": "rust-autonomous-sidecar",
-      "name": "execute_with_prediction",
-      "file": "rust-autonomous-sidecar/src/predictive_execution.rs",
+      "name": "jsonl_repo",
+      "file": "rust-autonomous-sidecar/src/repo_scope.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-autonomous-sidecar",
+      "name": "FALLBACK_REPO",
+      "file": "rust-autonomous-sidecar/src/repo_scope.rs",
       "bucket": "unreachable"
     },
     {
@@ -4255,6 +3853,12 @@
       "crate": "rust-autonomous-sidecar",
       "name": "is_mutating_agent",
       "file": "rust-autonomous-sidecar/src/subagents/strategy_gate.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-autonomous-sidecar",
+      "name": "get_patterns_by_quality",
+      "file": "rust-autonomous-sidecar/src/system_architecture.rs",
       "bucket": "unreachable"
     },
     {
@@ -4301,6 +3905,12 @@
     },
     {
       "crate": "rust-prediction-sidecar",
+      "name": "legacy_delay_secs",
+      "file": "rust-prediction-sidecar/src/api/oracles/binance.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-prediction-sidecar",
       "name": "RepoQueryRequest",
       "file": "rust-prediction-sidecar/src/api/repo.rs",
       "bucket": "dead_island"
@@ -4340,42 +3950,6 @@
       "name": "inspect_transit",
       "file": "rust-dev-core-gateway/src/auditor/mod.rs",
       "bucket": "unreachable"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "CachePrefetcher",
-      "file": "rust-dev-core-gateway/src/cache/prefetch.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "prefetch_predicted_routes",
-      "file": "rust-dev-core-gateway/src/cache/prefetch.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "DebtFileWatcher",
-      "file": "rust-dev-core-gateway/src/debt/file_watcher.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "start_watching",
-      "file": "rust-dev-core-gateway/src/debt/file_watcher.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "BuildWatcher",
-      "file": "rust-dev-core-gateway/src/dispatcher/build_watcher.rs",
-      "bucket": "dead_island"
-    },
-    {
-      "crate": "rust-dev-core-gateway",
-      "name": "watch_builds",
-      "file": "rust-dev-core-gateway/src/dispatcher/build_watcher.rs",
-      "bucket": "dead_island"
     },
     {
       "crate": "rust-dev-core-gateway",
@@ -4451,6 +4025,24 @@
     },
     {
       "crate": "rust-shared-modules",
+      "name": "is_done",
+      "file": "rust-shared-modules/src/common/idempotency.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-shared-modules",
+      "name": "record_hop",
+      "file": "rust-shared-modules/src/common/provenance.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-shared-modules",
+      "name": "inflight_len",
+      "file": "rust-shared-modules/src/common/single_flight.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-shared-modules",
       "name": "generate_patches",
       "file": "rust-shared-modules/src/diana/remediation.rs",
       "bucket": "unreachable"
@@ -4472,6 +4064,24 @@
       "name": "with_temperature",
       "file": "rust-shared-modules/src/fusion/qsp_engine.rs",
       "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-shared-modules",
+      "name": "load_fts",
+      "file": "rust-shared-modules/src/llm/canonical_rag.rs",
+      "bucket": "unreachable"
+    },
+    {
+      "crate": "rust-shared-modules",
+      "name": "LlmClient",
+      "file": "rust-shared-modules/src/llm/mod.rs",
+      "bucket": "dead_island"
+    },
+    {
+      "crate": "rust-shared-modules",
+      "name": "LlmConfig",
+      "file": "rust-shared-modules/src/llm/mod.rs",
+      "bucket": "dead_island"
     },
     {
       "crate": "rust-shared-modules",
@@ -4895,7 +4505,7 @@
     }
   ],
   "duplicates_across_crates": {
-    "count": 1060,
+    "count": 1127,
     "top": [
       {
         "name": "health_check",
@@ -4929,6 +4539,28 @@
           "rust-autonomous-sidecar",
           "rust-prediction-sidecar",
           "byebut-lab"
+        ],
+        "crate_count": 5
+      },
+      {
+        "name": "analyze",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-prediction-sidecar",
+          "rust-shared-modules",
+          "rust-patent-forge"
+        ],
+        "crate_count": 5
+      },
+      {
+        "name": "as_str",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-prediction-sidecar",
+          "rust-game-dev-sidecar",
+          "rust-shared-modules"
         ],
         "crate_count": 5
       },
@@ -5043,21 +4675,11 @@
         "crate_count": 5
       },
       {
-        "name": "analyze",
-        "crates": [
-          "rust-sidecar",
-          "rust-prediction-sidecar",
-          "rust-shared-modules",
-          "rust-patent-forge"
-        ],
-        "crate_count": 4
-      },
-      {
-        "name": "as_str",
+        "name": "validate",
         "crates": [
           "rust-sidecar",
           "rust-autonomous-sidecar",
-          "rust-prediction-sidecar",
+          "rust-game-dev-sidecar",
           "rust-shared-modules"
         ],
         "crate_count": 4
@@ -5083,6 +4705,26 @@
         "crate_count": 4
       },
       {
+        "name": "execute",
+        "crates": [
+          "rust-sidecar",
+          "rust-sidecar-core",
+          "rust-autonomous-sidecar",
+          "rust-shared-modules"
+        ],
+        "crate_count": 4
+      },
+      {
+        "name": "stats",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-dev-core-gateway",
+          "rust-shared-modules"
+        ],
+        "crate_count": 4
+      },
+      {
         "name": "record_feedback",
         "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules", "byebut-lab"],
         "crate_count": 4
@@ -5099,16 +4741,6 @@
       },
       {
         "name": "TaskStatus",
-        "crates": [
-          "rust-sidecar",
-          "rust-sidecar-core",
-          "rust-autonomous-sidecar",
-          "rust-shared-modules"
-        ],
-        "crate_count": 4
-      },
-      {
-        "name": "execute",
         "crates": [
           "rust-sidecar",
           "rust-sidecar-core",
@@ -5158,6 +4790,16 @@
         "crate_count": 4
       },
       {
+        "name": "list",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-prediction-sidecar",
+          "rust-game-dev-sidecar"
+        ],
+        "crate_count": 4
+      },
+      {
         "name": "VulnerabilitySeverity",
         "crates": ["rust-sidecar", "rust-prediction-sidecar", "rust-shared-modules", "byebut-lab"],
         "crate_count": 4
@@ -5174,16 +4816,6 @@
           "rust-sidecar-core",
           "rust-autonomous-sidecar",
           "rust-media-sidecar"
-        ],
-        "crate_count": 4
-      },
-      {
-        "name": "stats",
-        "crates": [
-          "rust-sidecar",
-          "rust-autonomous-sidecar",
-          "rust-dev-core-gateway",
-          "rust-shared-modules"
         ],
         "crate_count": 4
       },
@@ -5213,6 +4845,26 @@
           "rust-sidecar",
           "rust-sidecar-core",
           "rust-autonomous-sidecar",
+          "rust-shared-modules"
+        ],
+        "crate_count": 4
+      },
+      {
+        "name": "check",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-shared-modules",
+          "rust-patent-forge"
+        ],
+        "crate_count": 4
+      },
+      {
+        "name": "insert",
+        "crates": [
+          "rust-sidecar",
+          "rust-autonomous-sidecar",
+          "rust-game-dev-sidecar",
           "rust-shared-modules"
         ],
         "crate_count": 4
@@ -5288,13 +4940,13 @@
         "crate_count": 3
       },
       {
-        "name": "register",
-        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-autonomous-sidecar"],
+        "name": "configure",
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-prediction-sidecar"],
         "crate_count": 3
       },
       {
-        "name": "configure",
-        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-prediction-sidecar"],
+        "name": "register",
+        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-autonomous-sidecar"],
         "crate_count": 3
       },
       {
@@ -5315,26 +4967,6 @@
       {
         "name": "RateLimiter",
         "crates": ["rust-sidecar", "rust-sidecar-core", "rust-patent-forge"],
-        "crate_count": 3
-      },
-      {
-        "name": "success",
-        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
-        "crate_count": 3
-      },
-      {
-        "name": "failure",
-        "crates": ["rust-sidecar", "rust-autonomous-sidecar", "rust-shared-modules"],
-        "crate_count": 3
-      },
-      {
-        "name": "PerformanceMetrics",
-        "crates": ["rust-sidecar", "rust-prediction-sidecar", "rust-shared-modules"],
-        "crate_count": 3
-      },
-      {
-        "name": "health",
-        "crates": ["rust-sidecar", "rust-sidecar-core", "rust-prediction-sidecar"],
         "crate_count": 3
       }
     ]

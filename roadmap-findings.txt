@@ -1,0 +1,163 @@
+
+===== STEP 0 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:12 | El repo `ByeBut Remix` acumula en 48 horas un ecosistema fullstack (Next.js + Express + Rust sidecars + Supabase/Postgres + Redis) con múltiples productos y activos tecnológicos. Esta entrega produce 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:30 | - **Profundidad**: Análisis + roadmap completo.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:269 | | **Blockers**           | Precision no medida a escala, calibración pendiente                               |
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:1066 | - El roadmap prioriza FactCheck B2B, pero Family Safety sigue siendo una alternativa válida si los datos lo soportan.
+C:/Users/byebu/Desktop/ByeBut Remix/docs/ANALISIS_48H_ROADMAP_2026-11-20.md:1067 | - La nube se analiza pero no se implementa en esta fase.
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AGENT_DELEGATION_PHASE1_2026-11-10.md:13 | | `7710d343` | AutoDiscoveryAgent             | `landing-next` (+root scripts)                                            | ✅ **451 needs**: 444 tech-debt (TODOs), 1 dependency, **6 security critical*
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AGENT_DELEGATION_PHASE1_2026-11-10.md:44 | 451 needs totales: 444 son TODO/FIXMEcomments (higiene), 1 dependency, 6 security (las del punto crítico arriba).
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_COMPLETA_2026-11-12.md:123 | **P1** 5. Default-deny auth en `/api/v1` (S1). 6. Restringir `next/image` remotePatterns (S4) y sacar `?key=` de los guards Rust (S5). 7. Completar docker-compose/topología de deploy con los sidecars 
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_COMPLETA_2026-11-12.md:166 | | `SuccessContent` (`/success`)                                                                                      | Reescrito: ya no llama a `/api/stripe/verify` (endpoint inexistente). Ahora inter
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_COMPLETA_2026-11-12.md:171 | | `api/payments/pix`                                                                                                 | Mismo agujero que Stripe/Solana (`amountBRL` del cliente) → ahora resuelve monto 
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_COMPLETA_2026-11-12.md:177 | **Queda fuera de alcance (decisión pendiente):**
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:93 | Viven en `rust-shared-modules/src/` (diana = tech_debt scanner AST, spark = auto-repair, nexus = agent mesh, chronos = build DAG, guardian = SAST, omni-test vía testing.rs). **Reales y ejecutados**: e
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:118 | | `market_research_engine.rs`                         | (657)                                                 | ⚠️ Mayormente real; TODO línea 533 "análisis real usando web scraping"                  
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:181 | - **~135 `page.tsx`**: marketing (/, about, blog, faq, press, partners, roadmap, roi-calculator…), **landings por segmento** (/families, /schools, /enterprise, /government, /healthcare, /retail, /offi
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:187 | - **Placeholders**: verification codes SEO literales (`'your-google-verification-code'`), OG images referenciadas inexistentes, `/5apps/tasks` con `Math.random()` cada 3s, MOCK_DATA en widgets, "TODO 
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:215 | - **`crates/byebut-chain-node/`**: MVP real — Ed25519 sigs, `ImpactProof` shape-validation, weighted validator selection, 20 tests, compila. **Pero**: signature check de transacciones TODO'd out ("opt
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:242 | | GUARDIAN "0 vulns, 100% compliance"                                        | Auto-reporte del propio motor de reglas — el pentest independiente encontró 22+ endpoints sin auth (ya fixeados)         
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:298 | - `market_research_engine` (TODO scraping), `specialized_predictors` (datasets "(simulated)"), `biological_engine` (ARIMA hand-rolled)
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:316 | - **ByeBut Chain L1**: MVP sin P2P/storage/RPC/testnet; tx sig check TODO'd
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:349 | 2. **Model tiering configurado pero no adoptado** — `BYEBUT_FAST_MODEL`/`BYEBUT_EMBED_MODEL` existen; roadmap 2.3 propone qwen2.5-coder para código — sin implementar task_type routing.
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:356 | 9. **Canonical dataset crece pero nadie evalúa si mejora al modelo** — LLM eval fue one-shot 06-11; no hay eval loop continuo (roadmap 2.5 lo propone).
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:361 | ## 14. DIRECCIÓN — QUÉ SIGUE (síntesis de roadmap propio + gaps encontrados)
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:363 | **Fase 0 — Hecho (10-11)**: P0 fixes aplicados, pentest, dataset 929, pipeline LLM, roadmap E2E por delegación real.
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MAESTRA_2026-11-10.md:365 | **Fase 1 — Production unblockers (pendiente)**:
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_MATRIZ_2026-11-16.md:38 | | O7  | **Puerto :8082 WS vs `RUST_BIOLOGICAL_SIDECAR_URL`**                    | La colisión está detectada (B9) pero no se señaló que **cambiar el WS de puerto o la env var es una decisión de arquit
+C:/Users/byebu/Desktop/ByeBut Remix/reports/AUDITORIA_PRODUCTO_CONECTIVIDAD_2026-11-20.md:46 | | **ByeBut Family Safety**            | Auth, perfiles familiares, enrolamiento y heartbeat de dispositivos, horarios/reglas, dashboards, onboarding y app `generated_apps/parental_control_lite`       
+C:/Users/byebu/Desktop/ByeBut Remix/reports/audit_swarm/goal_rust_backend.json:2 | "goal": "AUDITORIA TECNICA — Salud del codigo Rust del monorepo ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Sos un agente auditor senior. Alcance: TODOS los crates Rust del repo — r
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomous-report-20261026-192309.json:109 | "original_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomous-report-20261026-192309.json:111 | "patched_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomous-report-20261026-192309.json:114 | "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n+++ b/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n@@ -322,1 +322,1 @@\n-     let todo_pattern = Regex::new(r\
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomous-report-20261026-192309.json:781 | "line_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomous-report-20261026-192309.json:784 | "snippet": "\n    // Check for TODO/FIXME comments\n    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();\n\n    for entry in WalkDir::new(target_path)"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/autonomy/LATEST.md:18 | | TODO/FIXME markers                | 450     | —               |
+C:/Users/byebu/Desktop/ByeBut Remix/reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md:44 | - Hay **dos consensos Proof-of-Impact independientes** en memoria — los bloques/validadores de uno no existen en el otro.
+C:/Users/byebu/Desktop/ByeBut Remix/reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md:87 | ### 4.4 Stubs/TODOs puntuales
+C:/Users/byebu/Desktop/ByeBut Remix/reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md:89 | - `wasm_compiler.rs`: gas estimation placeholder (líneas 63, 246, 309-311), TODO persistencia (410)
+C:/Users/byebu/Desktop/ByeBut Remix/reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md:90 | - `wasm_vm.rs`: TODO cargar bytecode real (325), TODO ejecutar módulo real (335), TODO persistir (243)
+C:/Users/byebu/Desktop/ByeBut Remix/reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md:92 | - `rpc_server.rs:472,505`: TODO reportes/verificación ESG por entity
+C:/Users/byebu/Desktop/ByeBut Remix/reports/CASINO_UX_SWARM_REPORT_2026-11-22.md:10 | La fase corrió end-to-end y el resultado más valioso es **diagnóstico de
+C:/Users/byebu/Desktop/ByeBut Remix/reports/CASINO_UX_SWARM_REPORT_2026-11-22.md:72 | - `docs/CASINO_UX_SWARM_PLAN_2026-11-22.md` — plan de fase.
+C:/Users/byebu/Desktop/ByeBut Remix/reports/CASINO_UX_SWARM_REPORT_2026-11-22.md:79 | ## 8. Recomendación para la próxima fase (ejecutable ya)
+C:/Users/byebu/Desktop/ByeBut Remix/reports/CIERRE_RESIDUALES_2026-11-16.md:78 | release trackeado (decisión del usuario pendiente, ~peso muerto).
+C:/Users/byebu/Desktop/ByeBut Remix/reports/CLEANUP_EXECUTION_2026-11-08.json:2 | "phase": "cleanup",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/DAILY_OPERATIVE_P1_TO_P3.md:542 | - All validation phases PASS
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:21 | "description": "21 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:27 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:31 | "description": "1 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:37 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:41 | "description": "6 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:47 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:51 | "description": "4 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:57 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:61 | "description": "1 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:67 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:71 | "description": "3 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:77 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:81 | "description": "1 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:87 | "suggested_action": "Address or remove TODO comments"
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:91 | "description": "1 TODO/FIXME comments found",
+C:/Users/byebu/Desktop/ByeBut Remix/reports/delegation_2026-11-06/autodiscovery_rustsidecar.json:97 | "suggested_action": "Address or remove TODO comments"
+
+===== STEP 1 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:74 | # BYEBUT_LLM_LEARNED_MIN_SAMPLES=10          # BYEBUT_LLM_LEARNED=off desactiva
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:110 | ENABLE_GRAPHQL=false
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:112 | ENABLE_DEV_TOOLS=false
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:127 | BICC_WEBPACK_CACHE_ENABLED=false
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:140 | # STAKING_APY_CRON_ENABLED=false desactiva el cron.
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:164 | # GUARDIAN_BRIEFING=off desactiva el scheduler.
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:170 | # BYEBUT_DUO=off          → kill-switch: requests explícitos fallan DUO_DISABLED
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:171 | # BYEBUT_DUO_AUTO=off     → default: dúo opt-in (parameters.duo / duo_*)
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:226 | BYEBUT_RAG_EVAL_INTERVAL_SECS=21600  # golden set RAG cada 6h (0=off)
+C:/Users/byebu/Desktop/ByeBut Remix/.env.example:235 | # BYEBUT_COMPASS_SWEEP_INTERVAL_MIN=15   # minutos entre ticks (0=off)
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:55 | - Pre-flight Ollama 3s (`health_check`) en `code_generation_agent` (además `BYEBUT_CODEGEN_LLM=off` = modo degradado que deriva a PatchAgent), `planning_agent` (cae al template determinista), `diff_re
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:145 | - **Auto-curriculum** (`rust-autonomous-sidecar/src/training/curriculum.rs`): scheduler cada `BYEBUT_CURRICULUM_INTERVAL_SECS` (default 6h) en `:8084` — `gap_analysis` → `generate_questions` → fast mo
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:196 | - **Scheduler Compass+Escuadra** (`server/services/compass/scheduler.ts`): tick cada `BYEBUT_COMPASS_SWEEP_INTERVAL_MIN` min (default 15, `BYEBUT_COMPASS_SCHEDULER=off` apaga). Orden square→compass pa
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:262 | - **Duo Engine (proposer↔verifier)**: `rust-autonomous-sidecar/src/subagents/duo/` — modo de `SubagentOrchestrator::execute()` que corre dos agentes del registry en rondas de debate acotadas: el propo
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:295 | - **graph_dispatcher** (`rust-autonomous-sidecar/src/bin/graph_dispatcher.rs`): loop autónomo que consume `.nervio/graph.json` cada 30s (`GRAPH_DISPATCH_INTERVAL_SECS`), respeta `depends_on`, `GRAPH_M
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:324 | - **Maintenance sweep (2026-11-22)**: `POST :8084/api/v1/subagents/maintenance/sweep` + `GET .../maintenance/last` + scheduler `BYEBUT_MAINTENANCE_INTERVAL_SECS` (86400 en `.env` del sidecar, 0=off). 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:325 | - **Capability gate central (2026-11-22)**: `execute_for_agent` (`subagents/mod.rs`) aplica `repair_policy::gate` a todo agente con `write_scope` `workspace_write`|`service_control` (contrato en `agen
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:400 | - **Auth cache**: `verifySupabaseToken` (`server/services/supabaseClient.ts`) hacía `auth.getUser()` (llamada de red a Supabase) por CADA request autenticado. Ahora cache in-memory por SHA-256 del tok
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:414 | - **TTS en español con Piper (2026-11-22, Fase 1)**: `tools/piper/` (binario self-contained + espeak-ng-data) + voces `es_AR-daniela-high` (default marca, rioplatense), `es_MX-claude-high`, `es_MX-ald
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:493 | - **Ventanas negras eliminadas (2026-11-23)**: los consolas visibles venían de procesos HIJOS, no de pm2 (pm2 ya spawnea con `windowsHide`). Fixes: (1) `byebut-landing` — `next dev` hace `fork(start-s
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:573 | - **ai/page.tsx reescrito**: era 100% mock (steps hardcodeados "completed", métricas inventadas 85ms/96.4%, setTimeout que ignoraba la respuesta) → ahora consume `/api/v1/autonomous/health` (StatusInd
+
+===== STEP 2 RepoInspectorAgent =====
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:262 | - **Duo Engine (proposer↔verifier)**: `rust-autonomous-sidecar/src/subagents/duo/` — modo de `SubagentOrchestrator::execute()` que corre dos agentes del registry en rondas de debate acotadas: el propo
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:288 | - **Panel "Pulso del Sistema"**: `landing-next/src/app/dashboard/system/page.tsx` + `components/dashboard/SystemPulsePanel.tsx` — una pantalla con veredicto unificado (`GET /api/v1/subagents/verdict` 
+C:/Users/byebu/Desktop/ByeBut Remix/docs/STATE.md:300 | - **Header unificado (2026-11-24)**: `UnfoldingHeader` (`landing-next/src/components/interactive/`) es ahora EL header canónico de todo el sitio público — antes la landing usaba UnfoldingHeader y ~25 
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/agent_contracts.rs:1100 | "BYEBUT_DUO": std::env::var("BYEBUT_DUO").unwrap_or_else(|_| "on".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/agent_contracts.rs:1101 | "BYEBUT_DUO_MAX_ROUNDS": std::env::var("BYEBUT_DUO_MAX_ROUNDS").unwrap_or_else(|_| "3".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/agent_contracts.rs:1102 | "BYEBUT_DUO_TIMEOUT_MS": std::env::var("BYEBUT_DUO_TIMEOUT_MS").unwrap_or_else(|_| "600000".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/agent_contracts.rs:1103 | "BYEBUT_DUO_AUTO": std::env::var("BYEBUT_DUO_AUTO").unwrap_or_else(|_| "off".to_string()),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:557 | /// Pensado para evaluar el costo/beneficio de BYEBUT_DUO_AUTO.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:1551 | // `BYEBUT_MISSION_SCHEDULE="nombre:intervalo_seg,otro:intervalo2"` dispara
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:1598 | let spec = match env::var("BYEBUT_MISSION_SCHEDULE") {
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:1601 | tracing::info!("mission scheduler: sin BYEBUT_MISSION_SCHEDULE — off");
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:4129 | // BYEBUT_MISSION_SCHEDULE="nombre:secs,..." → misiones periódicas (capa G).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/main.rs:4136 | // Power Governor: sleep/wake por demanda (BYEBUT_POWER_MODE
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/power.rs:12 | //! Modos (`BYEBUT_POWER_MODE`):
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/power.rs:35 | //! - `BYEBUT_POWER_MODE`            off|monitor|on (default monitor)
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/power.rs:255 | match std::env::var("BYEBUT_POWER_MODE")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/repair_policy.rs:351 | // corrida de dúo" (TTL > BYEBUT_DUO_TIMEOUT_MS por defecto).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/repair_policy.rs:354 | std::env::var("BYEBUT_DUO_PASS_TTL_SECS")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:18 | //! - `BYEBUT_DUO=off` — kill-switch (el request falla honesto).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:19 | //! - `BYEBUT_DUO_MAX_ROUNDS` — default de rondas (3, clamp 1..=5).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:20 | //! - `BYEBUT_DUO_TIMEOUT_MS` — presupuesto wall-clock total (default 10min).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:49 | /// Rondas máx. (default del par o BYEBUT_DUO_MAX_ROUNDS; clamp 1..=5).
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:62 | /// `true` cuando el wrap lo inyectó `BYEBUT_DUO_AUTO` (auditable en
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:79 | /// true si el wrap fue inyectado por `BYEBUT_DUO_AUTO`.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:101 | std::env::var("BYEBUT_DUO")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:109 | // ─── Auto-dúo (BYEBUT_DUO_AUTO) ────────────────────────────────────────
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:118 | // Valores de `BYEBUT_DUO_AUTO`:
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:125 | // `BYEBUT_DUO=off` sigue siendo el kill-switch mayor: con él, el auto
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:153 | duo_auto_policy_from(std::env::var("BYEBUT_DUO_AUTO").ok())
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:209 | let v = std::env::var("BYEBUT_DUO_MAX_ROUNDS")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:218 | let ms = std::env::var("BYEBUT_DUO_TIMEOUT_MS")
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/mod.rs:341 | /// para evaluar el costo/beneficio de `BYEBUT_DUO_AUTO`. Las líneas
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs:111 | "DUO_DISABLED: BYEBUT_DUO=off".to_string(),
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs:688 | /// BYEBUT_DUO y sin lock podría correr en paralelo con los demás.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs:951 | // BYEBUT_DUO=off → fallo honesto sin ejecutar nada.
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs:952 | std::env::set_var("BYEBUT_DUO", "off");
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs:959 | std::env::remove_var("BYEBUT_DUO");
+C:/Users/byebu/Desktop/ByeBut Remix/rust-autonomous-sidecar/src/subagents/mod.rs:1120 | // Auto-dúo (`BYEBUT_DUO_AUTO`): si el agente efectivo del task es
+
+===== STEP 3 ContextBrokerAgent =====
+=== CONTEXTO CANÓNICO BYEBUT ===
+Ejemplos relevantes del dataset canónico ByeBut:
+
+P: | Trabajo | Devin (yo) | Swarm delegado | Brecha | |---|---|---|---| | W1 unified-valuation.mjs | ~1-2h | 1-3 días-mission (codegen degradado → iteración) | ~10-20× | | W3 alloy-bot fase 1 | ~2-3h | 2-4 días-mission | ~15× | | W2 Motor de Tasación | ~medio día | 4-7 días-mission | ~10× | | W4 capability fabric (diseño) | ~3-4h diseño | viable: missions de análisis → doc | ~5× | ¿Cómo probás esto?
+R (Codebase): "Turno de sesión Devin exitosa. Goal del usuario: \"| Trabajo | Devin (yo) | Swarm delegado | Brecha | |---|---|---|---| | W1 unified-valuation.mjs | ~1-2h | 1-3 días-mission (codegen degradado → iteración) | ~10-20× | | W3 alloy-bot fase 1 | ~2-3h | 2\". Evidencia: 10 tool calls, sin comando de verificación. Resultado verificado: was_successful=true (basis: all_tools_succeeded)."
+
+P: Construí un inventario exhaustivo activo→SKU→mercado→gap→roadmap de monetización para ByeBut Remix. Para cada activo (FactCheck API, Web Research API, Proof-of-Uptime/status, media sidecar, game-dev sidecar+plugins, casino B2B, Studio, LLM sidecar/Fusion, ESG/carbon, wallet L2, marketplace, Family Safety, dashboards verticales, swarm de agentes, knowledge battery) determiná: estado real (verificado/demo/parcial), qué falta técnicamente para cobrar, mercado objetivo, tamaño estimado de oportunidad, y prioridad P0/P1/P2 según esfuerzo vs ingreso. Cerrar con un roadmap en fases con gates medibles. Leé docs/STATE.md y docs/ANALISIS_48H_ROADMAP_2026-11-20.md como evidencia.
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.70 mode=degraded sources=0 degraded=[\"repo_context_timeout\"]"
+
+P: ESTUDIO DE MERCADO Y MONETIZACION — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Para cada producto vendible del repo — FactCheck API (verificacion factual soberana con ClaimReview/SEO), ByeBut Studio (generador full-stack NL→app), Fusion engines (7 engines de fusion de senales), Game-dev sidecar (asset forge + playbooks), Predictions engine, Media generation, Blockchain L1 + UDLP, Swarm de 41 agentes — investigar: (1) competidores directos reales en el mercado 2026 (usa WebSearchAgent/DocumentationAgent — 7 APIs publicas via :8087 /research/query); (2) propuesta de valor REAL vs pitch (que hace el codigo, no lo que promete el doc); (3) pricing existente en el repo (factcheck: pro $49 / business $299 USD/mes via MercadoPago; studio: ¿cobra?) vs pricing de mercado; (4) canal de venta natural (API B2B, suscripcion, marketplace); (5) que falta para vender (landing publica, docs, SDK, SLA, facturacion). Complementar con docs/VALUATION_CURRENT.md y docs/CAPABILITY_INVENTORY_2026-11-11.md del repo. READ-ONLY. Entregable: reports/audit_swarm/market.md con una ficha por producto: competidores, posicionamiento, modelo de monetizacion recomendado, brechas. JSON resultado: top-5 oportunidades de monetizacion ordenadas por factibilidad.
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.85 mode=evidence sources=1 degraded=[]"
+
+P: diseñar docs/CAPABILITY_FABRIC.md: (1) capability registry declarativo (capability → implementaciones: primitiva local / endpoint sidecar / LLM externo / código generado), (2) materializador por demanda (resolve on first request → warm TTL → hibernate), (3) políticas de hibernación (idle timeout, memory pressure, cost), (4) integración con plugin_lifecycle FSM + generational handles + di_builder, (5) multiverse_router para forks especulativos de capacidades, (6) mapa de wiring: qué capacidades del censo (53 agentes, 1228 endpoints, 21 dominios battery) se materializan on-demand primero, (7) fases de implementación
+R (prediction:strategic): "domain=autonomous_swarm confidence=0.53 mode=evidence sources=0 degraded=[]"
+
+P: Archivos que amplían verdades específicas AGENTS.md | Archivo                              | Qué contiene                        |
+| ------------------------------------ | ----------------------------------- |
+| `.harness/steering/tech-stack.md`    | Stack técnico detallado             |
+| `.harness/steering/product-truth.md` | Tabla canónica, auth, storage modes |
+| `docs/SOURCE_OF_TRUTH.md`            | Arquitectura general                |
+| `se
+R (doc:AGENTS.md): | Archivo                              | Qué contiene                        |
+| ------------------------------------ | ----------------------------------- |
+| `.harness/steering/tech-stack.md`    | Stack técnico detallado             |
+| `.harness/steering/product-truth.md` | Tabla canónica, auth, storage modes |
+| `docs/SOURCE_OF_TRUTH.md`            | Arquitectura general                |
+| `server/README.md`                   | Endpoints vigentes Express          |
+
+**Orden de lectura para task nueva**: esos 4 archivos + el código que vas a tocar.
+
+---
+
+P: Igual acá me falta... Me falta agregar al predictor como una nueva feature, como un nuevo servicio o producto. Tranqui, es extraordinario, pero es para nosotros en principio. Y para otras empresas, por supuesto, vamos a hacerlo para todos, dale. El tema es que no lo quiero quemar todavía a mis predictores porque están muy chetos. Los quiero usar para desarrollo propio y no los quiero quemar. Le podemos poner otro nombre, le podemos poner, yo qué sé, para el usuario, cálculo de nuestro algoritmo,
+R (Prediction): "Turno de sesión Devin exitosa. Goal del usuario: \"Igual acá me falta... Me falta agregar al predictor como una nueva feature, como un nuevo servicio o producto. Tranqui, es extraordinario, pero es para nosotros en principio. Y para otras empresas, po\". Evidencia: 17 tool calls, sin comando de verificación. Resultado verificado: was_successful=true (basis: all_tools_succeeded)."
+
+P: TEMA E — PRODUCTO Y MERCADO (10) docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md | #   | Innovación                                                                                                                 | Asset                                       

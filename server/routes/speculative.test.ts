@@ -257,9 +257,7 @@ describe('Speculative execution contract', () => {
     expect(res.body.judge).toBe('llm');
     expect(res.body.winner.name).toBe('b');
     // El judge pegó al LLM sidecar una sola vez.
-    const llmCalls = mocks.post.mock.calls.filter(([url]) =>
-      String(url).includes(':8092')
-    );
+    const llmCalls = mocks.post.mock.calls.filter(([url]) => String(url).includes(':8092'));
     expect(llmCalls).toHaveLength(1);
     expect(String(llmCalls[0][0])).toContain('/api/chat');
   });
@@ -316,9 +314,7 @@ describe('Speculative execution contract', () => {
     expect(res.status).toBe(200);
     expect(res.body.judge).toBe('heuristic');
     expect(res.body.judge_detail).toContain('BYEBUT_SPECULATIVE_JUDGE=off');
-    const llmCalls = mocks.post.mock.calls.filter(([url]) =>
-      String(url).includes(':8092')
-    );
+    const llmCalls = mocks.post.mock.calls.filter(([url]) => String(url).includes(':8092'));
     expect(llmCalls).toHaveLength(0);
   });
 });

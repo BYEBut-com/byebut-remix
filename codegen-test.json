@@ -1,0 +1,19 @@
+{
+  "success": false,
+  "task_id": "fd9af4a6-e064-4a49-9f24-4e4a8165b07b",
+  "agent_name": "DuoOrchestrator:codegen-verify",
+  "result": {
+    "agent": "CodeGenerationAgent",
+    "approval_id": "ra-20261128T210927-241f8c",
+    "duo": true,
+    "next": "POST /api/v1/subagents/repair-approvals/ra-20261128T210927-241f8c/decision {\"decision\":\"approve\"}",
+    "pair": "codegen-verify",
+    "status": "pending_approval",
+    "task_type": "workflow"
+  },
+  "execution_time_ms": 7,
+  "wall_time_ms": 7,
+  "overhead_ms": 0,
+  "error": "pending_approval:ra-20261128T210927-241f8c",
+  "error_code": "PENDING_APPROVAL"
+}

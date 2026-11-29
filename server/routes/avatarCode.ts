@@ -655,9 +655,7 @@ async function deterministicReply(
     /carpeta|directorio|dentro de|qu[eé] hay|lista|muestra|archivos? (de|en)|contenido de/i.test(m)
   ) {
     const files = await repoFiles();
-    const tops = [...new Set(files.map((f) => f.split('/')[0] ?? ''))].filter(
-      (t) => t.length >= 4
-    );
+    const tops = [...new Set(files.map((f) => f.split('/')[0] ?? ''))].filter((t) => t.length >= 4);
     const hit = tops.find((t) =>
       new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(m)
     );

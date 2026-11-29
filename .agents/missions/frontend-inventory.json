@@ -1,0 +1,106 @@
+{
+  "name": "frontend-inventory",
+  "description": "Inventario UX del frontend: landing principal, landings por vertical y los ~33 dashboards de /dashboard/*. Mapea productos, activos, funciones y herramientas visibles; detecta componentes huérfanos (solo .stories.tsx), duplicación y drift frontend↔backend. Todo read_only + ImprovementDiscovery safe_write. Output: reports/frontend-inventory-* que consume frontend-organize.",
+  "goal": "inventory frontend landing dashboards verticals ux taxonomy products assets features tools orphan components duplication",
+  "domain": "frontend",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export default function|export function",
+        "file_glob": "page.tsx",
+        "paths": ["landing-next/src/app"],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "frontend_backend_diff",
+      "parameters": {}
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": { "section": "summary" }
+    },
+    {
+      "agent_name": "AccessibilityTestAgent",
+      "task_type": "a11y",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "landing-next/src/components" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "dirs": ["landing-next/src", "landing-next/src/app", "landing-next/src/components"]
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "stories\\.tsx|\\.stories",
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src/components"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "Taxonomía UX de la plataforma ByeBut: landing principal, landings por vertical (familias, escuelas, empresas, healthcare, gobierno, retail, casino, video studio, esg) y dashboards de usuario. Qué productos, activos, funciones y herramientas muestra cada uno, qué está duplicado, qué es huérfano y qué falta para que cada dashboard cuente una historia simple y concreta.",
+        "mode": "llm"
+      }
+    },
+    {
+      "agent_name": "CreativityAgent",
+      "task_type": "creativity",
+      "parameters": {
+        "query": "Innovaciones frontend de alto impacto y bajo costo para los dashboards ByeBut: jerarquía de información por vertical, widgets que conectan producto real con datos del backend, navegación entre dashboards, estados vacíos honestos. Solo propuestas implementables en Next.js App Router + Tailwind existentes.",
+        "mode": "llm"
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "AccessibilityTestAgent",
+      "task_type": "a11y",
+      "parameters": { "target_path": "landing-next/src/app/dashboard" }
+    }
+  ],
+  "acceptance": [
+    "RepoInspectorAgent lista todas las page.tsx de app/ con evidencia",
+    "SemanticReviewAgent + ImprovementDiscoveryAgent identifican componentes huérfanos (solo stories) y duplicación con paths concretos",
+    "frontend_backend_diff reporta endpoints consumidos vs montados",
+    "InsightsAgent devuelve taxonomía UX citando corpus canónico",
+    "CreativityAgent propone solo innovaciones implementables con stack actual",
+    "Ningún step escribe código — todo read_only/safe_write"
+  ]
+}

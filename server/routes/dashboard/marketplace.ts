@@ -903,14 +903,19 @@ router.post(
   '/listings',
   validate(CreateMarketplaceListingSchema),
   async (req: Request, res: Response) => {
-    const { nft_id, member_id, account_id, price_eco_points, active = true } =
-      req.body as {
-        nft_id: string;
-        member_id: string;
-        account_id: string;
-        price_eco_points: number;
-        active?: boolean;
-      };
+    const {
+      nft_id,
+      member_id,
+      account_id,
+      price_eco_points,
+      active = true,
+    } = req.body as {
+      nft_id: string;
+      member_id: string;
+      account_id: string;
+      price_eco_points: number;
+      active?: boolean;
+    };
 
     const userId = (req as any).user?.id;
     logger.debug(
@@ -1074,17 +1079,13 @@ router.post(
     };
 
     const userId = (req as any).user?.id;
-    logger.debug(
-      `NFT buy listing: user=${userId} listing=${listingId} buyer=${buyer_member_id}`
-    );
+    logger.debug(`NFT buy listing: user=${userId} listing=${listingId} buyer=${buyer_member_id}`);
 
     try {
       // ── 1. Fetch NFT (el listing ES la fila nft_collection) ───────────────
       const { data: nft, error: nftError } = await supabaseAdmin
         .from('nft_collection')
-        .select(
-          'id, owner_member_id, is_tradeable, price_eco_points, nft_type, name, attributes'
-        )
+        .select('id, owner_member_id, is_tradeable, price_eco_points, nft_type, name, attributes')
         .eq('id', listingId)
         .maybeSingle();
 
@@ -1195,10 +1196,7 @@ router.post(
       const message = err instanceof Error ? err.message : String(err);
       logger.error('NFT buy listing exception:', err);
 
-      if (
-        message === 'Insufficient eco points balance' ||
-        message === 'Cannot buy your own NFT'
-      ) {
+      if (message === 'Insufficient eco points balance' || message === 'Cannot buy your own NFT') {
         return res.status(400).json({ error: 'Bad Request', message });
       }
       if (message === 'NFT not found') {

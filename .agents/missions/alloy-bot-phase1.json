@@ -1,0 +1,74 @@
+{
+  "name": "alloy-bot-phase1",
+  "description": "Fase 1 del bot de minería DeepSeek: scripts/alloy-bot/{mine,analyze,campaign,catalog}.mjs — llama DeepSeek API (keys en .env), parsea snippets a {pattern,state,rule,effect,tradeoffs,applies_to}, catálogo de prompts por familia/stack, budget caps y dry-run. Sin scheduler automático todavía (fase 2).",
+  "goal": "build alloy mining bot scripts that call DeepSeek API with prompt catalog and analyze returned snippets into primitive proposals",
+  "domain": "code_generation innovation alloy mining deepseek",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ALLOY_MINING_PROMPTS|FAMILIA|prompt",
+        "paths": ["docs/ALLOY_MINING_PROMPTS.md", "docs/ALLOY_MASTER_PLAN.md"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "DEEPSEEK_API_KEY|DEEPSEEK_API_BASE_URL|deepseek",
+        "paths": [".env", "envs/envs.json", "rust-sidecar/src/llm_integration"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "cómo el flujo Alloy convirtió snippets de DeepSeek en primitivas rust-shared-modules: estructura de docs/ALLOY_ANALYSIS_FAMILIA_*.md y clusters del ALLOY_MASTER_PLAN",
+        "k": 6
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "diseñar scripts/alloy-bot/: catalog.mjs (prompts por familia/stack — migrar familias A-I de ALLOY_MINING_PROMPTS + nuevas TS/Express/React/SQL), mine.mjs (POST a DEEPSEEK_API_BASE_URL chat/completions, guarda raw en reports/alloy-mining/), analyze.mjs (extrae snippets, genera {pattern,state,rule,effect,tradeoffs,applies_to}, compara vs código), campaign.mjs (orquesta N prompts, budget caps BYEBUT_ALLOY_MAX_PROMPTS_PER_RUN/MAX_TOKENS, dry-run), state.json tracking",
+        "constraints": "Node ESM fetch nativo, sin deps nuevas, API key desde .env, kill-switch BYEBUT_ALLOY_BOT=off"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "target_path": "scripts/alloy-bot/",
+        "spec_ref": "plan anterior"
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": {
+        "target_path": "scripts/alloy-bot/",
+        "command": "node scripts/alloy-bot/campaign.mjs --dry-run"
+      }
+    }
+  ],
+  "acceptance": [
+    "scripts/alloy-bot/{mine,analyze,campaign,catalog}.mjs existen",
+    "campaign.mjs --dry-run lista prompts sin llamar API",
+    "catalog.mjs incluye familias A-I migradas + familias TS/Express/React/SQL",
+    "budget caps y kill-switch implementados",
+    ".agents/alloy/state.json se crea/actualiza"
+  ]
+}

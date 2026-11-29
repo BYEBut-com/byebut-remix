@@ -1,78 +1,78 @@
 {
   "schema": "valuation-latest/v1",
   "project_id": "default",
-  "run_id": "2026-11-27_v3cjms",
-  "measured_at": "2026-11-27T03:05:37.433Z",
-  "git_sha": "3cc2e4a3",
+  "run_id": "2026-11-28_ks1mjv",
+  "measured_at": "2026-11-28T22:50:25.610Z",
+  "git_sha": "f8572f89",
   "metrics": [
     {
       "name": "repo.total_lines",
-      "value": 999024,
+      "value": 1000111,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.419Z"
+      "measured_at": "2026-11-28T22:50:25.578Z"
     },
     {
       "name": "repo.total_files",
-      "value": 3631,
+      "value": 3457,
       "unit": "files",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.419Z"
+      "measured_at": "2026-11-28T22:50:25.578Z"
     },
     {
       "name": "repo.test_files",
-      "value": 224,
+      "value": 220,
       "unit": "files",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z"
+      "measured_at": "2026-11-28T22:50:25.578Z"
     },
     {
       "name": "repo.area.rust-workspace.lines",
-      "value": 501341,
+      "value": 525357,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
-      "files": 1274
+      "measured_at": "2026-11-28T22:50:25.578Z",
+      "files": 1317
     },
     {
       "name": "repo.area.server-express.lines",
-      "value": 195669,
+      "value": 190997,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
-      "files": 638
+      "measured_at": "2026-11-28T22:50:25.578Z",
+      "files": 616
     },
     {
       "name": "repo.area.frontend-next.lines",
-      "value": 228312,
+      "value": 207946,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
-      "files": 1363
+      "measured_at": "2026-11-28T22:50:25.578Z",
+      "files": 1159
     },
     {
       "name": "repo.area.packages.lines",
-      "value": 1076,
+      "value": 1111,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
+      "measured_at": "2026-11-28T22:50:25.578Z",
       "files": 5
     },
     {
       "name": "repo.area.scripts.lines",
-      "value": 47806,
+      "value": 49866,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
-      "files": 273
+      "measured_at": "2026-11-28T22:50:25.578Z",
+      "files": 282
     },
     {
       "name": "repo.area.contracts-solidity.lines",
@@ -80,16 +80,16 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
+      "measured_at": "2026-11-28T22:50:25.578Z",
       "files": 8
     },
     {
       "name": "repo.area.specs.lines",
-      "value": 19334,
+      "value": 19348,
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
+      "measured_at": "2026-11-28T22:50:25.578Z",
       "files": 53
     },
     {
@@ -98,7 +98,7 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
+      "measured_at": "2026-11-28T22:50:25.578Z",
       "files": 17
     },
     {
@@ -107,48 +107,48 @@
       "unit": "sloc",
       "status": "verified",
       "source": "ground-truth S1",
-      "measured_at": "2026-11-27T03:05:37.420Z",
+      "measured_at": "2026-11-28T22:50:25.578Z",
       "files": 0
     },
     {
       "name": "engine.sloc_total",
-      "value": 2659770,
+      "value": 2842282,
       "unit": "sloc",
       "status": "verified",
       "source": "valuation-engine analyze (incluye JSON/MD)",
-      "measured_at": "2026-11-27T03:05:37.420Z"
+      "measured_at": "2026-11-28T22:50:25.578Z"
     },
     {
       "name": "engine.sloc_code_only",
-      "value": 880535,
+      "value": 880467,
       "unit": "sloc",
       "status": "verified",
       "source": "valuation-engine analyze",
-      "measured_at": "2026-11-27T03:05:37.420Z"
+      "measured_at": "2026-11-28T22:50:25.578Z"
     },
     {
       "name": "runtime.services_up",
-      "value": 6,
+      "value": 9,
       "unit": "services",
       "status": "verified",
       "source": "GET /health ×8",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "runtime.services_total",
-      "value": 8,
+      "value": 11,
       "unit": "services",
       "status": "verified",
       "source": "config",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "runtime.subagents_live",
-      "value": 48,
+      "value": null,
       "unit": "agents",
       "status": "verified",
       "source": ":8084/health",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.cca_licenses",
@@ -156,7 +156,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.cca_purchases",
@@ -164,7 +164,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.subscriptions",
@@ -172,7 +172,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.subscription_events",
@@ -180,7 +180,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.billing_ledger",
@@ -188,7 +188,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.wallet_transfers",
@@ -196,7 +196,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.bye_wallets",
@@ -204,7 +204,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "Supabase PostgREST count",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "business.mrr_usd",
@@ -212,7 +212,7 @@
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger MRR",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "business.arr_usd",
@@ -220,7 +220,7 @@
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger ARR",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "business.one_time_revenue_usd",
@@ -228,7 +228,7 @@
       "unit": "usd",
       "status": "verified",
       "source": "billing_ledger",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "billing.recurring_active_rows",
@@ -236,7 +236,7 @@
       "unit": "rows",
       "status": "verified",
       "source": "billing_ledger",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "ip.patent_pending_filings",
@@ -244,7 +244,7 @@
       "unit": "filings",
       "status": "claimed",
       "source": "IP_REGISTRY_INDEX.md — sin número de solicitud verificado",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "token.bye.users",
@@ -252,7 +252,7 @@
       "unit": "users",
       "status": "verified",
       "source": "docs/BYE_TOKENOMICS_PREDICTION — autodeclarado 0",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "deploy.sidecars_in_railway",
@@ -260,7 +260,7 @@
       "unit": "services",
       "status": "claimed",
       "source": "deploy workflows: solo rust-sidecar manual",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "llm.production_gpu",
@@ -268,7 +268,7 @@
       "unit": "gpus",
       "status": "verified",
       "source": "Ollama local CPU — sin GPU en prod",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "deploy.targets_up",
@@ -276,7 +276,7 @@
       "unit": "targets",
       "status": "verified",
       "source": "ground-truth S9 HTTP probes",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "deploy.targets_total",
@@ -284,7 +284,7 @@
       "unit": "targets",
       "status": "verified",
       "source": "ground-truth S9 config .env",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "market.research_sources",
@@ -292,7 +292,7 @@
       "unit": "sources",
       "status": "verified",
       "source": "prediction-sidecar :8087 research",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "market.research_queries_ok",
@@ -300,31 +300,399 @@
       "unit": "queries",
       "status": "verified",
       "source": "ground-truth S10",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "ip.novelty_delta",
-      "value": 0.9840653,
+      "value": 0.9846823,
       "unit": "score",
       "status": "verified",
       "source": ".patent-forge\\patent-report.json",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "ip.semantic_novelty_delta",
-      "value": 0.86271054,
+      "value": 0.45922506,
       "unit": "score",
       "status": "verified",
       "source": ".patent-forge\\patent-report.json",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
     },
     {
       "name": "ip.invariants_extracted",
-      "value": 34069,
+      "value": 41016,
       "unit": "invariants",
       "status": "verified",
       "source": ".patent-forge\\patent-report.json",
-      "measured_at": "2026-11-27T03:05:37.425Z"
+      "measured_at": "2026-11-28T22:50:25.592Z"
+    },
+    {
+      "name": "census.frontend.pages_total",
+      "value": 169,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.pages_dashboard",
+      "value": 35,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.pages_admin",
+      "value": 26,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.pages_ide",
+      "value": 15,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.pages_public",
+      "value": 93,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.dashboard_verticals",
+      "value": 22,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.components_tsx",
+      "value": 612,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.components_stories",
+      "value": 229,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.hooks",
+      "value": 41,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.loc_app",
+      "value": 54006,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.loc_components",
+      "value": 113806,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.loc_lib",
+      "value": 13500,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.frontend.loc_hooks",
+      "value": 7850,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.route_files",
+      "value": 226,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.service_files",
+      "value": 228,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.middleware_files",
+      "value": 30,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.express_endpoints",
+      "value": 1239,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.rust_source_files",
+      "value": 1184,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.rust_route_defs",
+      "value": 1070,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.loc_routes",
+      "value": 77633,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.loc_services",
+      "value": 76799,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.loc_middleware",
+      "value": 7139,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.backend.loc_root",
+      "value": 29426,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.data.migrations",
+      "value": 77,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.data.tables_created",
+      "value": 260,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.data.canonical_files",
+      "value": 62,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.data.canonical_mb",
+      "value": 414,
+      "unit": "mb",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.data.battery_domains",
+      "value": 22,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.agents.subagent_modules",
+      "value": 56,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.agents.agent_contract_file",
+      "value": true,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.agents.skills",
+      "value": 9,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.agents.sidecars",
+      "value": 11,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.ip.registry_docs",
+      "value": 45,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.ip.registry_v4_ids",
+      "value": 78,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.tests.files",
+      "value": 220,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.package.json.deps",
+      "value": 57,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.package.json.devDeps",
+      "value": 59,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.landing-next/package.json.deps",
+      "value": 60,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.landing-next/package.json.devDeps",
+      "value": 44,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.server/package.json.deps",
+      "value": 59,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.server/package.json.devDeps",
+      "value": 30,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.deps.cargo_workspace_members",
+      "value": 14,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.docs.md_files",
+      "value": 1011,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.docs.workflows",
+      "value": 27,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.ops.scripts",
+      "value": 369,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
+    },
+    {
+      "name": "census.markers.todo_fixme_hack",
+      "value": 424,
+      "unit": "count",
+      "status": "verified",
+      "source": "ground-truth S12 census",
+      "measured_at": "2026-11-28T22:50:25.593Z"
     },
     {
       "name": "business.wedges_total",
@@ -332,7 +700,7 @@
       "unit": "wedges",
       "status": "claimed",
       "source": "wedge-orchestrator",
-      "measured_at": "2026-11-27T03:05:37.426Z"
+      "measured_at": "2026-11-28T22:50:25.594Z"
     },
     {
       "name": "business.wedges_auto",
@@ -340,7 +708,7 @@
       "unit": "wedges",
       "status": "claimed",
       "source": "wedge-orchestrator",
-      "measured_at": "2026-11-27T03:05:37.426Z"
+      "measured_at": "2026-11-28T22:50:25.594Z"
     },
     {
       "name": "business.wedges_with_billing_evidence",
@@ -348,7 +716,7 @@
       "unit": "wedges",
       "status": "verified",
       "source": "wedge-orchestrator",
-      "measured_at": "2026-11-27T03:05:37.426Z"
+      "measured_at": "2026-11-28T22:50:25.594Z"
     },
     {
       "name": "business.wedges_status_warnings",
@@ -356,17 +724,17 @@
       "unit": "count",
       "status": "verified",
       "source": "wedge-orchestrator",
-      "measured_at": "2026-11-27T03:05:37.426Z"
+      "measured_at": "2026-11-28T22:50:25.594Z"
     }
   ],
   "valuation": {
     "replication_cost_usd": {
-      "gross_loc": 999024,
-      "wired_loc_estimate": 999024,
+      "gross_loc": 1000111,
+      "wired_loc_estimate": 1000111,
       "orphan_ratio_rust": null,
-      "low_usd": 2997072,
-      "mid_usd": 4495608,
-      "high_usd": 5994144,
+      "low_usd": 3000333,
+      "mid_usd": 4500500,
+      "high_usd": 6000666,
       "basis": "LOC wired × USD/LOC (rango industria para desarrollo asistido por IA)"
     },
     "business_dcf_usd": {
@@ -400,8 +768,8 @@
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -441,8 +809,8 @@
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -477,8 +845,8 @@
           "note": "pricing SSOT listo; falta conversión real y retención medida",
           "origin": "config",
           "evidence": {
-            "pricing_matches": 1,
-            "pricing_match_names": ["enterprisefamily"],
+            "pricing_matches": 0,
+            "pricing_match_names": [],
             "billing_tables": [
               {
                 "table": "subscriptions",
@@ -487,8 +855,8 @@
             ],
             "billing_rows_total": 2,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -537,8 +905,8 @@
             ],
             "billing_rows_total": 0,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -583,8 +951,8 @@
             ],
             "billing_rows_total": 1,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -625,8 +993,8 @@
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -667,8 +1035,8 @@
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
-            "ip_novelty_delta": 0.9840653,
-            "runtime_services_up": 6,
+            "ip_novelty_delta": 0.9846823,
+            "runtime_services_up": 9,
             "deploy_targets_up": 4
           },
           "status_audit": {
@@ -685,14 +1053,14 @@
       ]
     },
     "headline": {
-      "floor_usd": 4495608,
+      "floor_usd": 4500500,
       "current_realizable_usd": 1636050,
       "arr_measured_usd": 0,
       "arr_measured_label": "medido: $0",
       "scenario_seed_usd": {
-        "low": 4495608,
-        "mid": 6131658,
-        "high": 12336413
+        "low": 4500500,
+        "mid": 6136550,
+        "high": 12342935
       },
       "note": "floor = costo de replicación del código verificado. scenario_seed = piso + DCF de wedges si se ejecuta GTM. ARR sale de billing_ledger si el sensor respondió; si no, queda claimed."
     },
