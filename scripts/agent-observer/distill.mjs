@@ -8,11 +8,12 @@
 //   node scripts/agent-observer/distill.mjs --watch       # poll every 60s
 //   node scripts/agent-observer/distill.mjs --max 200     # cap events per run
 //
-// Env: OLLAMA_HOST (default http://localhost:11434), OBSERVER_MODEL
-//      (default byebut-mistral:latest — verificado 2026-11-24:
-//      qwen2.5:1.5b-instruct colapsa a respuestas memorizadas idénticas
-//      ante prompts distintos y no sirve para extracción; el 7B en CPU
-//      es lento pero produce learnings válidos).
+// Env: OBSERVER_LLM_URL / BYEBUT_LLM_URL / OLLAMA_HOST (default
+//      http://localhost:8092 — rust-llm-sidecar, protocolo Ollama-compatible;
+//      Ollama local :11434 está RETIRADO, ver docs/LLM_ROUTING.md),
+//      OBSERVER_MODEL (default gemini-flash-lite-latest — remoto gratis,
+//      ~1s/call vs minutos del byebut-mistral 7B en CPU; override con
+//      OBSERVER_MODEL=byebut-mistral:latest si se quiere local).
 // Never crashes the caller: exits 0 on any failure (logged to stderr).
 
 import { existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync, statSync, unlinkSync } from 'node:fs';
@@ -29,11 +30,14 @@ const STATE_FILE = join(STREAM_DIR, '.distill_state.json');
 const LOCK_FILE = join(STREAM_DIR, '.distill.lock');
 const LOCK_TTL_MS = 30 * 60 * 1000; // a stale lock older than this is ignored
 const OUT_FILE = join(ROOT, '.agents', 'training', 'canonical', 'self_generated', 'session_learnings.jsonl');
-const OLLAMA = process.env.OLLAMA_HOST || 'http://localhost:11434';
-const MODEL = process.env.OBSERVER_MODEL || 'byebut-mistral:latest';
-// byebut-mistral (7B Q4) on CPU needs minutes per call — 120s was too tight.
-// Override with DISTILL_TIMEOUT_MS; use OBSERVER_MODEL=qwen2.5:1.5b-instruct
-// for a much faster (lower quality) drain.
+const OLLAMA =
+  process.env.OBSERVER_LLM_URL ||
+  process.env.BYEBUT_LLM_URL ||
+  process.env.OLLAMA_HOST ||
+  'http://localhost:8092';
+const MODEL = process.env.OBSERVER_MODEL || 'gemini-flash-lite-latest';
+// DISTILL_TIMEOUT_MS default 360s — generoso para runners locales; los
+// modelos remotos de :8092 responden en ~1s. Override con DISTILL_TIMEOUT_MS.
 const DISTILL_TIMEOUT_MS = parseInt(process.env.DISTILL_TIMEOUT_MS || '360000', 10);
 // Gate opcional: DISTILL_SCORE_GATE=on → cada learning se puntúa contra
 // POST :8087/api/v1/predictions/distill/score y los "skip" no entran a la
@@ -300,7 +304,7 @@ async function runOnce() {
   // Watermark safety: solo avanzar hasta el primer evento de una sesión
   // fallida — los eventos posteriores se reintentan en la próxima corrida
   // (dedup por query evita duplicar learnings ya escritos). Sin esto, un
-  // Ollama caído perdía batches enteros en silencio.
+  // LLM sidecar caído perdía batches enteros en silencio.
   if (failedSessions.size) {
     if (source === 'daemon') {
       // Eventos del ring: retroceder daemon_since al primer fallo — el

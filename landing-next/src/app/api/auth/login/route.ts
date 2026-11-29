@@ -62,28 +62,67 @@ export async function POST(request: Request) {
     // que usa Express), NO se emite sesión: se devuelve mfa_required +
     // mfa_token y la sesión Supabase queda retenida en memoria hasta que
     // POST /api/auth/mfa/challenge verifique el segundo factor.
-    // Degradación honesta: sin service-role key, sin ENCRYPTION_KEY o sin
-    // secreto de challenge → login normal con warn (nunca se bloquea el
-    // acceso por MFA mal configurado).
+    //
+    // Fail-closed (paridad con Express): si CONFIRMAMOS que el usuario tiene
+    // MFA pero el challenge no puede emitirse (falta MFA_CHALLENGE_SECRET /
+    // DEVICE_JWT_SECRET o falla createMfaChallenge), se rechaza el login —
+    // nunca se emite sesión sin segundo factor a quien lo tiene habilitado.
+    //
+    // Degradación documentada (solo cuando NO podemos saber): sin
+    // service-role key no hay forma de consultar mfa_settings; en ese caso
+    // se hace warn y login normal — bloquear a TODOS los usuarios por una
+    // env var ausente sería peor. Un error transitorio de getMfaStatus
+    // (DB caída) también degrada con warn, igual que Express.
     try {
       const admin = getMfaAdminClient();
       if (!admin) {
         console.warn(
-          '[Login Route] MFA admin client no configurado (SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY) — login sin challenge MFA'
+          '[Login Route] MFA admin client no configurado (SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY) — no se puede determinar MFA; login sin challenge (degradado)'
         );
-      } else if (isMfaChallengeConfigured()) {
+      } else {
         const mfaStatus = await getMfaStatus(admin, user.id);
         const methods = methodsForStatus(mfaStatus);
         if (methods.length > 0) {
-          const challenge = createMfaChallenge({
-            session: {
-              access_token: session.access_token,
-              refresh_token: session.refresh_token,
-              expires_at: session.expires_at ?? expiresAt,
-            },
-            user,
-            methods,
-          });
+          if (!isMfaChallengeConfigured()) {
+            console.error(
+              '[Login Route] Usuario con MFA habilitado pero MFA_CHALLENGE_SECRET/DEVICE_JWT_SECRET ausente — login rechazado (fail-closed)'
+            );
+            return NextResponse.json(
+              {
+                success: false,
+                message:
+                  'El inicio de sesión con segundo factor no está disponible. Intentá más tarde o contactá soporte.',
+              },
+              { status: 503 }
+            );
+          }
+
+          let challenge: ReturnType<typeof createMfaChallenge>;
+          try {
+            challenge = createMfaChallenge({
+              session: {
+                access_token: session.access_token,
+                refresh_token: session.refresh_token,
+                expires_at: session.expires_at ?? expiresAt,
+              },
+              user,
+              methods,
+            });
+          } catch (challengeErr) {
+            console.error(
+              '[Login Route] No se pudo crear el challenge MFA para usuario con MFA habilitado — login rechazado (fail-closed):',
+              challengeErr
+            );
+            return NextResponse.json(
+              {
+                success: false,
+                message:
+                  'El inicio de sesión con segundo factor no está disponible. Intentá más tarde o contactá soporte.',
+              },
+              { status: 503 }
+            );
+          }
+
           return NextResponse.json({
             success: true,
             mfa_required: true,
@@ -92,13 +131,12 @@ export async function POST(request: Request) {
             message: 'Se requiere verificación de segundo factor',
           });
         }
-      } else {
-        console.warn(
-          '[Login Route] MFA_CHALLENGE_SECRET/DEVICE_JWT_SECRET ausente — usuarios con MFA entran sin segundo factor'
-        );
       }
     } catch (mfaErr) {
-      console.warn('[Login Route] MFA check falló, login continúa sin segundo factor:', mfaErr);
+      console.warn(
+        '[Login Route] MFA check falló (no se pudo determinar si el usuario tiene MFA); login continúa sin segundo factor:',
+        mfaErr
+      );
     }
     // ──────────────────────────────────────────────────────────────────────
 

@@ -184,6 +184,7 @@ import ecoPointsRoutes from './ecoPoints.js';
 import contentGenerationRoutes from './content-generation.js';
 import wiringAuditRoutes from './wiringAudit.js';
 import assetTrackerRoutes from './assetTracker.js';
+import referralsRoutes from './referrals.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -219,6 +220,11 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/permission-requests', permissionRequestsRoutes);
   apiV1Router.use('/age-verification', userRateLimiter, ageVerificationRoutes);
   apiV1Router.use('/minor-protection', userRateLimiter, minorDataProtectionRoutes);
+
+  // Programa de referidos (dashboard /referidos + claim post-registro).
+  // optionalAuth: GET y claim exigen req.user dentro del router; la
+  // validación de código (POST sin claim) puede ser anónima.
+  apiV1Router.use('/referrals', optionalAuth, referralsRoutes);
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);

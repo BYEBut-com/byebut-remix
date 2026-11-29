@@ -17,6 +17,10 @@ import {
   AlertCircle,
   HelpCircle,
   Loader2,
+  Users,
+  GraduationCap,
+  Building2,
+  Tv,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import MfaChallengeStep from '@/components/auth/mfa-challenge-step';
@@ -49,14 +53,36 @@ const COUNTRY_OPTIONS = [
   ),
 ];
 
+const USERTYPE_OPTIONS = [
+  { type: 'family', icon: Users, label: 'Familia', desc: 'Hogar & TV' },
+  { type: 'school', icon: GraduationCap, label: 'Escuela', desc: 'Aulas & Foco' },
+  { type: 'enterprise', icon: Building2, label: 'Empresa', desc: 'Productividad' },
+  { type: 'casino', icon: Tv, label: 'Comercial', desc: 'Eco-Dimming' },
+] as const;
+
 function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const plan = searchParams.get('plan') || 'trial-7';
   const initialMode = searchParams.get('mode') === 'login' ? 'login' : 'register';
 
+  // ?next=<ruta interna> post-login/registro (misma validación anti-open-redirect
+  // que /auth y /login legacy: solo paths '/' que no empiecen con '//').
+  const nextParam = searchParams.get('next');
+  const nextPath =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
+
+  // ?type=<user_type> llega desde /register legacy (redirect). Se valida con el
+  // mismo patrón que el backend y se propaga a user_metadata.user_type — antes
+  // el tipo elegido se perdía silenciosamente (siempre 'family').
+  const typeParam = searchParams.get('type');
+  const userType =
+    typeParam && /^[a-z][a-z0-9_-]{0,31}$/i.test(typeParam) ? typeParam : 'family';
+
   const [authMode, setAuthMode] = useState<'register' | 'login' | 'forgot'>(initialMode);
   const [showPassword, setShowPassword] = useState(false);
+  // Tipo de cuenta elegible en el form (default 'family' o ?type= del redirect legacy)
+  const [selectedUserType, setSelectedUserType] = useState<string>(userType);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -156,7 +182,7 @@ function SignupContent() {
         // MFA: el store cargó mfaChallenge — se muestra el paso de código.
         if (result === 'mfa_required') return;
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          window.location.href = nextPath || '/dashboard';
         }, 150);
         return;
       }
@@ -170,7 +196,7 @@ function SignupContent() {
         throw new Error('Debes aceptar los términos y condiciones');
       }
 
-      await register(formData.email, formData.password, formData.fullName, undefined, {
+      await register(formData.email, formData.password, formData.fullName, selectedUserType, {
         country: formData.country,
         plan,
       });
@@ -182,7 +208,7 @@ function SignupContent() {
           : '/dashboard?newUser=true';
 
       setTimeout(() => {
-        window.location.href = targetUrl;
+        window.location.href = nextPath || targetUrl;
       }, 150);
     } catch {
       // Error manejado en auth-store
@@ -423,6 +449,44 @@ function SignupContent() {
                         )}
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Tipo de cuenta (Solo en Registro) */}
+              {authMode === 'register' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-2">
+                    Perfil de uso:
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {USERTYPE_OPTIONS.map(({ type, icon: Icon, label, desc }) => {
+                      const isSelected = selectedUserType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setSelectedUserType(type)}
+                          className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                            isSelected
+                              ? 'bg-gradient-to-br from-[#059669] to-[#10B981] border-[#10B981] text-white shadow-lg shadow-emerald-950/50'
+                              : 'bg-[#0A0F1E] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                          }`}
+                          disabled={actionLoading}
+                        >
+                          <div className="flex items-center justify-between w-full mb-1">
+                            <Icon
+                              className={`w-4 h-4 ${isSelected ? 'text-[#2DD4BF]' : 'text-slate-500'}`}
+                            />
+                            {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-slate-100">{label}</p>
+                            <p className="text-[10px] text-slate-400 leading-tight">{desc}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 

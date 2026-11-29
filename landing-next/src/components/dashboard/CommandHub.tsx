@@ -205,7 +205,7 @@ const ENTRIES: HubEntry[] = [
     group: 'gestion',
   },
   {
-    href: '/dashboard/api',
+    href: '/developers',
     label: 'API',
     description: 'Llaves y documentación',
     icon: Code2,

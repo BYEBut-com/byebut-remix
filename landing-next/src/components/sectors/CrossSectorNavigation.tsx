@@ -74,13 +74,13 @@ const SECTORS: Record<Segment, SectorInfo> = {
   },
   web3: {
     name: SEGMENT_METADATA.web3.label,
-    path: '/web3',
+    path: '/web3-dev',
     description: SEGMENT_METADATA.web3.description,
     icon: '🔗',
   },
   esg: {
     name: SEGMENT_METADATA.esg.label,
-    path: '/esg',
+    path: '/carbon',
     description: SEGMENT_METADATA.esg.description,
     icon: '🌱',
   },

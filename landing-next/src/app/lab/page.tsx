@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 
 /**
  * ByeBut Landing Page - Extraordinary Experience
@@ -285,22 +286,42 @@ export default function LandingPage() {
               <p className="text-slate-400">Excellence beyond boundaries.</p>
             </div>
             {[
-              { title: 'Vision', links: ['About', 'Mission', 'Future'] },
-              { title: 'Experience', links: ['Journey', 'Create', 'Evolve'] },
-              { title: 'Connect', links: ['Contact', 'Community', 'Support'] },
+              {
+                title: 'Vision',
+                links: [
+                  { label: 'About', href: '/about' },
+                  { label: 'Mission', href: '/about' },
+                  { label: 'Future', href: '/roadmap' },
+                ],
+              },
+              {
+                title: 'Experience',
+                links: [
+                  { label: 'Journey', href: '/' },
+                  { label: 'Create', href: '/signup' },
+                  { label: 'Evolve', href: '/blog' },
+                ],
+              },
+              {
+                title: 'Connect',
+                links: [
+                  { label: 'Contact', href: '/contact' },
+                  { label: 'Community', href: '/community' },
+                  { label: 'Support', href: '/faq' },
+                ],
+              },
             ].map((col) => (
               <div key={col.title}>
                 <h4 className="text-lg font-semibold mb-4 text-slate-200">{col.title}</h4>
                 <ul className="space-y-2">
                   {col.links.map((link) => (
-                    <li key={link}>
-                      <motion.a
-                        href="#"
-                        whileHover={{ x: 5 }}
+                    <li key={link.label}>
+                      <Link
+                        href={link.href}
                         className="text-slate-400 hover:text-white transition-colors"
                       >
-                        {link}
-                      </motion.a>
+                        {link.label}
+                      </Link>
                     </li>
                   ))}
                 </ul>

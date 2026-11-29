@@ -14,10 +14,7 @@ interface LocalBrainContext {
 }
 
 function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 interface Rule {
@@ -76,7 +73,8 @@ const RULES: Rule[] = [
   },
   {
     re: /salud|hospital|clinic|medico/,
-    reply: 'ByeBut tiene una vertical de salud con compliance sanitario. Está en Soluciones → Salud.',
+    reply:
+      'ByeBut tiene una vertical de salud con compliance sanitario. Está en Soluciones → Salud.',
   },
   {
     re: /gobierno|municipio|estado|institucion/,
@@ -113,11 +111,12 @@ const RULES: Rule[] = [
   },
   {
     re: /registr|crear cuenta|signup|sign up|cuenta nueva/,
-    reply: 'Para crear tu cuenta tocá el botón Crear Cuenta arriba a la derecha, o entrá a /signup.',
+    reply:
+      'Para crear tu cuenta tocá el botón Crear Cuenta arriba a la derecha, o entrá a /signup.',
   },
   {
     re: /login|iniciar|ingresar|entrar|sesion|log in|sign in/,
-    reply: 'Para ingresar tocá Iniciar Sesión arriba a la derecha, o entrá a /login.',
+    reply: 'Para ingresar tocá Iniciar Sesión arriba a la derecha, o entrá a /auth.',
   },
   {
     re: /blog|novedades|noticias|articulo/,
@@ -148,8 +147,7 @@ const RULES: Rule[] = [
   },
   {
     re: /oferta|descuento|promo|gratis|free|trial/,
-    reply:
-      'Hay un plan gratuito para empezar — los detalles de cada plan están en Precios.',
+    reply: 'Hay un plan gratuito para empezar — los detalles de cada plan están en Precios.',
   },
 ];
 
@@ -157,10 +155,7 @@ const RULES: Rule[] = [
  * Devuelve una respuesta local si el mensaje matchea una FAQ de la
  * landing; null si no — en ese caso sigue el camino del LLM/fallback.
  */
-export function tryAvatarLocalReply(
-  message: string,
-  _context?: LocalBrainContext
-): string | null {
+export function tryAvatarLocalReply(message: string, _context?: LocalBrainContext): string | null {
   const m = normalize(message.trim());
   if (!m) return null;
   for (const rule of RULES) {

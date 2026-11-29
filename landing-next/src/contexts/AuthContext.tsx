@@ -180,8 +180,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       setError(null);
       if (!supabase) throw new Error('Supabase no está configurado');
+      // Mismo destino que el route handler /api/auth/reset-password:
+      // /auth/callback detecta mode=recovery y redirige a /auth/reset-password.
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: `${window.location.origin}/auth/callback?mode=recovery`,
       });
 
       if (error) throw error;

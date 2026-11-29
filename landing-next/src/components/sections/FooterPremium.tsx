@@ -10,13 +10,35 @@
 import Link from 'next/link';
 import { Logo } from '@/components/brand';
 import Image from 'next/image';
+import { useState } from 'react';
 import { type Segment } from '@/lib/segments';
+import { captureNewsletterLead } from '@/lib/crmIntegration';
 
 interface FooterPremiumProps {
   segment?: Segment;
 }
 
 export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterStatus, setNewsletterStatus] = useState<
+    'idle' | 'loading' | 'success' | 'error'
+  >('idle');
+  const [newsletterError, setNewsletterError] = useState('');
+
+  const handleNewsletterSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (newsletterStatus === 'loading') return;
+    setNewsletterStatus('loading');
+    setNewsletterError('');
+    const result = await captureNewsletterLead(newsletterEmail, 'footer_newsletter');
+    if (result.success) {
+      setNewsletterStatus('success');
+      setNewsletterEmail('');
+    } else {
+      setNewsletterStatus('error');
+      setNewsletterError(result.error || 'No se pudo completar la suscripción');
+    }
+  };
   return (
     <footer className="bg-transparent text-white relative overflow-hidden border-t border-white/5">
       {/* Subtle top ambient glow line */}
@@ -51,24 +73,39 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               >
                 Newsletter
               </label>
-              <div className="flex gap-2">
+              <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
                 <input
                   id="newsletter-email"
                   name="email"
                   type="email"
                   autoComplete="email"
+                  required
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder="tu@email.com"
                   aria-label="Email para newsletter"
                   className="bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                 />
                 <button
-                  disabled
-                  title="Próximamente"
-                  className="bg-emerald-500/20 text-emerald-400/60 px-4 py-2 rounded text-sm font-medium transition-colors cursor-not-allowed"
+                  type="submit"
+                  disabled={newsletterStatus === 'loading' || newsletterStatus === 'success'}
+                  className="bg-emerald-500/20 text-emerald-400 px-4 py-2 rounded text-sm font-medium transition-colors hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Suscribir
+                  {newsletterStatus === 'loading'
+                    ? 'Enviando…'
+                    : newsletterStatus === 'success'
+                      ? '¡Listo!'
+                      : 'Suscribir'}
                 </button>
-              </div>
+              </form>
+              {newsletterStatus === 'success' && (
+                <p className="mt-2 text-xs text-emerald-400">
+                  Gracias por suscribirte. Revisá tu correo para confirmar.
+                </p>
+              )}
+              {newsletterStatus === 'error' && (
+                <p className="mt-2 text-xs text-rose-400">{newsletterError}</p>
+              )}
             </div>
           </div>
 

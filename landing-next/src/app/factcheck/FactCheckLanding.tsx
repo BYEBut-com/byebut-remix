@@ -503,7 +503,7 @@ export default function FactCheckLanding() {
         body: JSON.stringify({ pack: packId }),
       });
       if (res.status === 401 || res.status === 403) {
-        window.location.href = '/login?next=/factcheck';
+        window.location.href = '/auth?mode=login&next=%2Ffactcheck';
         return;
       }
       const data = await res.json();

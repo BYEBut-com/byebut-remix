@@ -361,7 +361,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
               <Link
-                href="/#downloads"
+                href="/signup"
                 className="bg-white text-blue-700 hover:bg-slate-100 font-bold px-8 py-4 rounded-full transition-all shadow-lg text-base"
               >
                 Descargar Gratis

@@ -1,7 +1,7 @@
 # Canonical Training Datasets — ByeBut
 
 **Created**: 2026-11-06 (Ola 2.5 of `reports/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md`)
-**Last verified against disk**: 2026-11-11 (post-restore `c5314b60` de `rust-sidecar/` — los facts que digan "rust-sidecar eliminado" están OBSOLETOS, ver §Rules)
+**Last verified against disk**: 2026-11-29 (conteo por líneas JSONL real — la tabla de abajo es snapshot curado 2026-11-11; `self_generated/` creció a ~280K records, ver §Self-generated actual)
 **Purpose**: Single source of truth for all datasets used to train/fine-tune ByeBut agents and the `byebut-mistral` Ollama model.
 
 ## Layout
@@ -34,7 +34,31 @@
 | `self_generated/` | `battery_inbox.jsonl`                          | Ingesta genérica vía POST /api/v1/battery/record — incluye hook de subagentes (agent executions → domain "agent:<name>", source "agent:<name>", dedup por task_id)                                                        | 0       |
 | `self_generated/` | `github_repos.jsonl`                           | Top repos públicos por vertical (scripts/github_harvest.py → POST /battery/record, file "github_repos", source "github_harvest", domain = watchlist, dedup_key domain:repo). Solo metadata + extracto README — sin código | 1       |
 
-**Total canonical**: 21 files / 972 records (conteo verificado por líneas JSON 2026-11-11; curated 297 + `self_generated/` 675).
+**Total canonical**: ~280K records en 40 archivos (conteo real 2026-11-29). OJO: `self_generated/battery_inbox.jsonl` (~158K) es STAGING excluido del RAG y `prediction_feedback.jsonl` (~120K) entra al corpus pero desde 2026-11-29 el parser filtra records `domain:"selfplay*"` (escape hatch `BYEBUT_RAG_INCLUDE_SELFPLAY=1`). Desglose real de `self_generated/` en §Self-generated actual.
+
+### Self-generated actual (conteo 2026-11-29)
+
+| Archivo | Records | Nota |
+|---|---|---|
+| `battery_inbox.jsonl` | ~158K | STAGING — excluido del RAG (`BYEBUT_RAG_INCLUDE_INBOX`) |
+| `prediction_feedback.jsonl` | ~120K | Ground truth feedback; records `selfplay:*` filtrados del RAG desde 2026-11-29 |
+| `session_learnings.jsonl` | 762 | SCRIBE distill + verify determinístico (62% domain "General") |
+| `curriculum_learnings.jsonl` | 92 | Auto-curriculum :8084 |
+| `strategic_learnings.jsonl` | 62 | prediction:strategic |
+| `github_repos.jsonl` | 35 | harvest repos |
+| `frontend_learnings.jsonl` | 31 | QA shape |
+| `research_learnings.jsonl` | 38 | knowledge flywheel |
+| `math2corpus.jsonl` | 51 | corpus math (MANIFEST viejo decía 636 — stale) |
+| `self_training.jsonl` | 38 | SFT auto-generados (contiene records degenerados históricos) |
+| `game_dev_learning.jsonl` | 15 | SFT casino/gamedev |
+| `broker_contexts.jsonl` | 13 | |
+| `ops_failures.jsonl` | 13 | verified:devin_audit |
+| `factcheck_learning.jsonl` | 5 | |
+| `battery_regulated.jsonl` | 3 | |
+| `battery_sense_act.jsonl` | 2 | |
+| `patent_scans.jsonl` | 3 | |
+| `factcheck_market_analysis.jsonl` | 1 | |
+| `session-summary.jsonl`, `session-verification.jsonl`, `studio_generations.jsonl`, `swarm_calibration.jsonl` | 1 c/u | one-shots |
 
 ## NOT included here (by design)
 

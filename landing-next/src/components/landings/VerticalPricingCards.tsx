@@ -64,7 +64,7 @@ export default function VerticalPricingCards({
                 ))}
               </ul>
               <Link
-                href={tier.ctaLink || '#'}
+                href={tier.ctaLink || '/contact'}
                 className={`block text-center bg-gradient-to-r ${gradient} text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity`}
               >
                 {tier.ctaText || 'Get Started'}

@@ -44,6 +44,22 @@ function AuthCallbackContent() {
   const [message, setMessage] = useState('');
   const [mfaPending, setMfaPending] = useState(false);
 
+  // Flujo recovery por hash implícito (#type=recovery&access_token=...):
+  // detectSessionInUrl canjea los tokens y emite PASSWORD_RECOVERY. En ese
+  // caso NO corre el gate OAuth ni setAuthData — la sesión de recovery la
+  // consume /auth/reset-password para llamar supabase.auth.updateUser().
+  useEffect(() => {
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        router.replace('/auth/reset-password');
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [router]);
+
   useEffect(() => {
     /**
      * Gate MFA post-OAuth: la sesión ya existe client-side (exchange
@@ -129,6 +145,14 @@ function AuthCallbackContent() {
           setStatus('error');
           setMessage(errorDescription || error || 'Error en la autenticación con el proveedor');
           setTimeout(() => router.push('/auth?mode=login'), 3000);
+          return;
+        }
+
+        // Password recovery (PKCE): el email de Supabase llega acá con
+        // ?mode=recovery&code=... — el exchange ya lo hace detectSessionInUrl
+        // en background; la página dedicada pide la nueva contraseña.
+        if (mode === 'recovery') {
+          router.replace('/auth/reset-password');
           return;
         }
 

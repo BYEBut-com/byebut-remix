@@ -12,6 +12,7 @@
 import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import {
   getProviderStatus,
   getAllProviderStatuses,
@@ -22,6 +23,30 @@ import {
 } from '../services/ssoProvider.js';
 
 const router = express.Router();
+
+/**
+ * Rol del caller dentro de una organización.
+ * Mismo criterio que organizationPeople.ts: 'owner' si es owner_id /
+ * owner_user_id de la org; si no, el role de organization_members
+ * (solo membresías aceptadas). Devuelve null si no pertenece.
+ */
+async function getOrgRole(orgId: string, userId: string): Promise<string | null> {
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('owner_id, owner_user_id')
+    .eq('id', orgId)
+    .maybeSingle();
+  if (!org) return null;
+  if (org.owner_id === userId || org.owner_user_id === userId) return 'owner';
+  const { data: member } = await supabaseAdmin
+    .from('organization_members')
+    .select('role')
+    .eq('org_id', orgId)
+    .eq('user_id', userId)
+    .not('accepted_at', 'is', null)
+    .maybeSingle();
+  return member?.role ?? null;
+}
 
 // ─── Provider Status ────────────────────────────────────────────────────────
 
@@ -221,8 +246,16 @@ router.post(
       return;
     }
 
-    // TODO: Add role check for organization admin
-    // For now, we'll allow any authenticated user
+    // Configurar SSO enterprise modifica la org: solo owner/admin de la
+    // organización puede hacerlo (mismo criterio que organizationPeople.ts).
+    const callerRole = await getOrgRole(organizationId, req.user!.id);
+    if (callerRole !== 'owner' && callerRole !== 'admin') {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Only organization owners or admins can configure enterprise SSO',
+      });
+      return;
+    }
 
     const result = await configureEnterpriseSSO(organizationId, provider, {
       clientId,

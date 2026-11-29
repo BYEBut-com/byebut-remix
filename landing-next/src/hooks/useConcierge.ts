@@ -98,8 +98,7 @@ export function useConcierge(enabled = true) {
       }
       if (!res.ok) {
         failsRef.current += 1;
-        retryAtRef.current =
-          Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
+        retryAtRef.current = Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
         return;
       }
       failsRef.current = 0;
@@ -118,8 +117,7 @@ export function useConcierge(enabled = true) {
       });
     } catch {
       failsRef.current += 1;
-      retryAtRef.current =
-        Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
+      retryAtRef.current = Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
     }
   }, [enabled, reportOutcome]);
 

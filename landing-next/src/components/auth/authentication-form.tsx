@@ -23,6 +23,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
+import { authenticatedFetch } from '@/lib/api';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
@@ -142,10 +143,16 @@ export default function AuthenticationForm() {
   };
   const strength = getStrength(regPassword);
 
+  // ?next=<ruta interna> post-login/registro (p.ej. volver a /factcheck).
+  // Solo paths internos: empiezan con '/' y nunca con '//' (open redirect).
+  const nextParam = searchParams?.get('next');
+  const nextPath =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
+
   const redirectToDashboard = () => {
     // Redirección confiable al dashboard: asegura que las cookies httpOnly se lean frescas
     setTimeout(() => {
-      window.location.href = '/dashboard';
+      window.location.href = nextPath || '/dashboard';
     }, 150);
   };
 
@@ -173,10 +180,11 @@ export default function AuthenticationForm() {
       // Reclamar el código de referido ahora que hay sesión — fire-and-forget:
       // si el código es inválido o ya fue usado, el registro igual continúa.
       if (referralCode) {
-        fetch('/api/referrals', {
+        // authenticatedFetch adjunta Bearer del session store/supabase —
+        // la cookie byebut_session puede aún no estar sincronizada acá.
+        authenticatedFetch('/api/referrals', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify({ referralCode, claim: true }),
         }).catch(() => {
           /* referido es best-effort */
@@ -185,7 +193,7 @@ export default function AuthenticationForm() {
       }
 
       setTimeout(() => {
-        window.location.href = '/dashboard?newUser=true';
+        window.location.href = nextPath || '/dashboard?newUser=true';
       }, 150);
     } catch {}
   };

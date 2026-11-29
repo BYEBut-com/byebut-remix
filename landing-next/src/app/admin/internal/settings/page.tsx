@@ -48,7 +48,7 @@ export default function SettingsPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a los ajustes</p>
-          <Link href="/login" className="text-emerald-600 hover:underline">
+          <Link href="/auth?mode=login" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </Link>
         </div>

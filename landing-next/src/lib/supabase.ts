@@ -250,7 +250,7 @@ export async function resetPassword(email: string) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
   const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/auth/callback`,
+    redirectTo: `${window.location.origin}/auth/callback?mode=recovery`,
   });
   return { data, error };
 }

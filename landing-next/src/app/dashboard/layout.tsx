@@ -39,7 +39,7 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
       }
     }
     if (!user) {
-      redirect('/login');
+      redirect('/auth?mode=login');
     }
   }
 

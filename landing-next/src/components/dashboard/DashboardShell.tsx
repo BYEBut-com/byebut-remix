@@ -169,7 +169,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const handleSignOut = async () => {
     setIsUserMenuOpen(false);
     await signOut();
-    router.push('/login');
+    router.push('/auth?mode=login');
   };
 
   // ── User display name ───────────────────────────────────────────────────

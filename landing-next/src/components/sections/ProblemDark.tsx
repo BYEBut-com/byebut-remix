@@ -134,7 +134,7 @@ export function ProblemDark() {
             </div>
           </div>
           <Link
-            href="#como-funciona"
+            href="#beneficios"
             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm tracking-wide uppercase transition-all duration-300 shadow-[0_0_25px_rgba(16,185,129,0.3)] hover:scale-[1.02] whitespace-nowrap shrink-0"
           >
             <span>Ver cómo funciona</span>

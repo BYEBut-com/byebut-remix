@@ -8,6 +8,7 @@ import { Router, Request, Response } from 'express';
 import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/auth.js';
 import { randomInt, randomUUID } from 'crypto';
 
 export const sustainabilityRouter = Router();
@@ -238,58 +239,58 @@ sustainabilityRouter.post('/mint-token', async (req: Request, res: Response) => 
  * POST /api/v1/sustainability/certifier-partnership
  * Add a certifier partnership (admin only)
  */
-sustainabilityRouter.post('/certifier-partnership', async (req: Request, res: Response) => {
-  try {
-    const user = (req as AuthenticatedRequest).user;
-    if (!user) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+sustainabilityRouter.post(
+  '/certifier-partnership',
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const user = (req as AuthenticatedRequest).user;
+      if (!user) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
 
-    // TODO: Add admin check
-    // if (!user.is_admin) {
-    //   return res.status(403).json({ error: 'Forbidden' });
-    // }
-
-    const {
-      certifier_name,
-      certification_standards,
-      partnership_tier = 'Bronze',
-      verification_capacity_kg_per_month,
-      verification_fee_percent,
-    } = req.body;
-
-    if (!certifier_name || !certification_standards || !verification_capacity_kg_per_month) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    const partnership_id = `partnership-${Date.now()}`;
-
-    const partnershipResult = await pool.query(
-      `INSERT INTO certifier_partnerships
-       (partnership_id, certifier_name, certification_standards, partnership_tier, verification_capacity_kg_per_month, verification_fee_percent, reputation_score, verified_credits_count, partnership_start, partnership_status)
-       VALUES ($1, $2, $3, $4, $5, $6, 0.95, 0, NOW(), 'Active')
-       RETURNING *`,
-      [
-        partnership_id,
+      // requireAdmin (auth.ts) ya garantizó rol admin/super_admin/owner.
+      const {
         certifier_name,
         certification_standards,
-        partnership_tier,
+        partnership_tier = 'Bronze',
         verification_capacity_kg_per_month,
         verification_fee_percent,
-      ]
-    );
+      } = req.body;
 
-    res.json({
-      success: true,
-      partnership: partnershipResult.rows[0],
-    });
-  } catch (error) {
-    logger.error('Error adding certifier partnership:', error);
-    res.status(500).json({ error: 'Failed to add certifier partnership' });
+      if (!certifier_name || !certification_standards || !verification_capacity_kg_per_month) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const partnership_id = `partnership-${Date.now()}`;
+
+      const partnershipResult = await pool.query(
+        `INSERT INTO certifier_partnerships
+         (partnership_id, certifier_name, certification_standards, partnership_tier, verification_capacity_kg_per_month, verification_fee_percent, reputation_score, verified_credits_count, partnership_start, partnership_status)
+         VALUES ($1, $2, $3, $4, $5, $6, 0.95, 0, NOW(), 'Active')
+         RETURNING *`,
+        [
+          partnership_id,
+          certifier_name,
+          certification_standards,
+          partnership_tier,
+          verification_capacity_kg_per_month,
+          verification_fee_percent,
+        ]
+      );
+
+      res.json({
+        success: true,
+        partnership: partnershipResult.rows[0],
+      });
+    } catch (error) {
+      logger.error('Error adding certifier partnership:', error);
+      res.status(500).json({ error: 'Failed to add certifier partnership' });
+    }
+
+    return;
   }
-
-  return;
-});
+);
 
 /**
  * POST /api/v1/sustainability/regulatory-report

@@ -255,6 +255,18 @@ impl CanonicalFtsIndex {
             conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
                 .map_err(|e| format!("migrate wipe: {e}"))?;
         }
+        // user_version=3: `parse_record_line` ahora filtra records
+        // `domain:"selfplay*"` (señal de métricas, no conocimiento —
+        // ~120K rows de ruido indexadas antes del filtro). Las filas
+        // viejas no se alcanzan por sync incremental (mismo size+mtime
+        // → skip) — wipe único para reindexar con el parser nuevo.
+        // Mismo patrón marca→wipe que user_version=2.
+        if version < 3 {
+            conn.execute_batch("PRAGMA user_version=3")
+                .map_err(|e| format!("migrate user_version=3: {e}"))?;
+            conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
+                .map_err(|e| format!("migrate wipe v3: {e}"))?;
+        }
         Ok(())
     }
 

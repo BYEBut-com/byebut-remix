@@ -4,12 +4,12 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 2870 |
-| Llamadas API desde frontend | 106 |
+| Rutas Express relevadas | 2878 |
+| Llamadas API desde frontend | 107 |
 | **Frontend → backend FALTANTE** | **0** |
-| Rutas Express sin caller frontend | 2685 |
-| **Env vars referenciadas sin definir** | **383** |
-| Env vars solo con default | 388 |
+| Rutas Express sin caller frontend | 2689 |
+| **Env vars referenciadas sin definir** | **379** |
+| Env vars solo con default | 386 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 7753 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -165,13 +165,12 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (383)
+### Referenciadas SIN definir y SIN default (379)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RECONCILIATION_SCHEDUL` — node — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UT` — node — server/cron/stakingApyCron.ts
 - `STAKING_APY_CRON_ENABLED` — node — server/cron/stakingApyCron.ts
-- `MERCADOPAGO_PUBLIC_KEY` — node — server/index.ts, server/scripts/validate-environment.ts
 - `POR` — node — server/index.ts, server/scripts/validateConfig.ts, server/services/generatorEngine.ts
 - `HOS` — node — server/index.ts
 - `SUPABASE_UR` — node — server/index.ts, server/lib/supabase-server.ts, server/scripts/applyMigrationViaSupabaseAPI.ts
@@ -184,7 +183,6 @@ _Ninguno._
 - `ENABLE_AUXILIARY_JOBS` — node — server/index.ts
 - `WS_EMBED` — node — server/index.ts, server/services/websocketServer.ts
 - `WS_POR` — node — server/index.ts, server/scripts/validateConfig.ts
-- `SENDGRID_API_KEY` — node — server/integration/initializeSecurity.ts, server/routes/consent.ts, server/services/notifications.ts
 - `API_UR` — node — server/jobs/queue-processor.ts, server/routes/dashboard/onboarding.ts
 - `ENABLE_MULTI_TENANT` — node — server/middleware/extractTenantId.ts
 - `DISABLE_RATE_LIMITING` — node — server/middleware/rateLimiter.ts
@@ -204,6 +202,7 @@ _Ninguno._
 - `INTERNAL_BROADCAST_SECRET` — node/rust — server/routes/broadcast.test.ts, server/routes/broadcast.ts, server/services/rustBridge.ts
 - `RUST_WS_UR` — node — server/routes/broadcast.ts, server/services/rustWsProxy.ts
 - `RUST_SIDECAR_CORE_UR` — node — server/routes/co2.ts, server/routes/zkp.ts
+- `SENDGRID_API_KEY` — node — server/routes/consent.ts, server/services/notifications.ts
 - `SENDGRID_FROM_EMAI` — node — server/routes/consent.ts, server/services/notifications.ts
 - `OLLAMA_UR` — node — server/routes/context.ts, server/routes/studio.ts, server/services/llmRepairLoop.ts
 - `CONTEXT_LLM_MODE` — node — server/routes/context.ts
@@ -243,12 +242,13 @@ _Ninguno._
 - `LEADS_CRM_WEBHOOK_URL` — node — server/routes/leads.ts
 - `SIDECAR_API_KE` — node — server/routes/marketplace_carbon.ts, scripts/export_casino_package.mjs, scripts/ground-truth/loop.mjs
 - `COOKIE_DOMAI` — node — server/routes/mfa.ts
-- `MERCADOPAGO_APP_ID` — node — server/routes/oauth.ts, server/services/mercadoPago.ts
-- `MERCADOPAGO_APP_SECRET` — node — server/routes/oauth.ts, server/services/mercadoPago.ts
 - `USE_DYNAMIC_MERCADOPAGO_TOKEN` — node — server/routes/oauth.ts
 - `MERCADOPAGO_WEBHOOK_SECRE` — node — server/routes/payments.ts, server/services/mercadoPago.ts
+- `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
+- `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
+- `PREDICTION_MARKET_BETS_ENABLED` — node — server/routes/predictions.ts
 
-### Con default (informativo, 388)
+### Con default (informativo, 386)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
@@ -260,7 +260,6 @@ _Ninguno._
 - `RUST_SIDECAR_PORT` — server/routes/agent_learning.ts, rust-sidecar/src/main.rs
 - `RUST_SIDECAR_HOST` — server/routes/agent_learning.ts
 - `DEEPSEEK_TIMEOUT_MS` — server/routes/agent_learning.ts
-- `SIDECAR_API_KEY` — server/routes/autonomous-rust.ts, server/routes/avatarCode.ts
 - `LLM_SIDECAR_URL` — server/routes/avatarCode.ts
 - `AVATAR_CODE_MODEL` — server/routes/avatarCode.ts
 - `ENABLE_AUDIT` — server/routes/biological_healing.ts, server/services/biologicalAuditLogger.ts
@@ -290,3 +289,4 @@ _Ninguno._
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
 - `READINESS_SIDECARS` — server/routes/health.ts
+- `BYEBUT_EVENTS_STREAM` — server/routes/health.ts, server/routes/monitoring.ts

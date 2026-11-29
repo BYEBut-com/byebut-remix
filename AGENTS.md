@@ -60,9 +60,9 @@ Tu trabajo:
 ### Componentes PÚBLICOS (usuario final — Landing & Dashboards de vertical)
 
 **Rutas verificadas** (`landing-next/src/app/dashboard/`, verificar contra disco — la lista rota):
-`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/my-apps`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/api`
+`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`
 
-**Movidas a internas** (2026-11-27, `/admin/internal/*` — gate `checkAdminAccess`, no visibles para usuarios finales): `/dashboard/system`→`/admin/internal/system`, `/dashboard/monitoring`→`/admin/internal/monitoring`, `/dashboard/predictions`→`/admin/internal/predictions` (+`/validation`), `/dashboard/valuation`→`/admin/internal/valuation`, `/dashboard/marketing`→`/admin/internal/marketing`, `/dashboard/kyc`→`/admin/internal/kyc`, `/dashboard/settings`→`/admin/internal/settings`, `/dashboard/devices`→`/admin/internal/devices` (+`/[id]`), `/dashboard/org-admin`→`/admin/internal/org-admin` (+`/create`). Las rutas `/dashboard/*` viejas fueron eliminadas (404).
+**Movidas a internas** (2026-11-27, `/admin/internal/*` — gate `checkAdminAccess`, no visibles para usuarios finales): `/dashboard/system`→`/admin/internal/system`, `/dashboard/monitoring`→`/admin/internal/monitoring`, `/dashboard/predictions`→`/admin/internal/predictions` (+`/validation`), `/dashboard/valuation`→`/admin/internal/valuation`, `/dashboard/marketing`→`/admin/internal/marketing`, `/dashboard/kyc`→`/admin/internal/kyc`, `/dashboard/settings`→`/admin/internal/settings`, `/dashboard/devices`→`/admin/internal/devices` (+`/[id]`), `/dashboard/org-admin`→`/admin/internal/org-admin` (+`/create`). Las rutas `/dashboard/*` viejas fueron eliminadas — desde 2026-11-29 `next.config.mjs` las redirige 307 a su equivalente `/admin/internal/*`.
 
 **5 Superpoderes Rust** (usuario final):
 Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
@@ -111,7 +111,7 @@ Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 
 **Herramientas del IDE**: Autonomous Development Agent, PredictionsPanel (7 motores), ContinuousLearningPanel (5 loops), TechRadarPanel.
 
-**Paneles huérfanos del IDE** (existen completos, NO montados en `IDEDashboard` — solo `.stories.tsx`): `FloatingPanel/` (~40 archivos), `NeuralMediaStudioPanel/` (salvo TimelineTab), `AutonomousAgentPanel`, `SidebarGroup`, `ScientificCalculatorWidget`. Árbol `components/dashboard/dashboard/*` (~50 componentes) también huérfano. Mapa completo en `docs/STATE_ARCHIVE_2026-11.md` §0.3 (snapshot 2026-11-11, re-verificar).
+**Paneles huérfanos del IDE** (existen completos, NO montados en `IDEDashboard` — solo `.stories.tsx`): `FloatingPanel/` (~40 archivos), `NeuralMediaStudioPanel/` (salvo TimelineTab), `AutonomousAgentPanel`, `SidebarGroup`, `ScientificCalculatorWidget`. OJO (verificado 2026-11-29): el árbol `components/dashboard/dashboard/*` (~50 componentes) **NO es huérfano** — lo montan páginas reales (`family`, `carbon`, `nft`, `enterprise`, admin). Mapa completo en `docs/STATE_ARCHIVE_2026-11.md` §0.3 (snapshot 2026-11-11, re-verificar).
 
 **REGLA DE ORO**: El IDE es para uso INTERNO del sistema. Nunca expongas sus herramientas al usuario final.
 
@@ -182,7 +182,7 @@ rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
   Startup rápido      <1 segundo, sin subagentes
 
 rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE en :8084, verificado 2026-11-11), puerto 8084
-  41 agentes          SubagentOrchestrator (`subagents/mod.rs`, 41 verificados vía `/health` 2026-11-18); TODOS REALES —
+  48 agentes          SubagentOrchestrator (`subagents/mod.rs`, 48 verificados en disco 2026-11-29); TODOS REALES —
                       panel unificado PanelRagAgent ×5 (Ollama byebut-mistral +
                       canonical RAG), 6 testing agents (runners reales +
                       cargo/npm audit), 3 rescatados de _attic (compiler-fix,

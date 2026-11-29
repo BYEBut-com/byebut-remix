@@ -326,6 +326,18 @@ const nextConfig = {
       { source: '/dashboard/subagent-executor', destination: '/admin/internal/subagent-executor', permanent: false },
       { source: '/dashboard/swarm-intelligence', destination: '/admin/internal/swarm-intelligence', permanent: false },
       { source: '/dashboard/ui-optimization', destination: '/admin/internal/ui-optimization', permanent: false },
+      // Consolas movidas a /admin/internal/* el 2026-11-27 — las rutas viejas
+      // 404eaban; :path* cubre subrutas (devices/[id], org-admin/create,
+      // predictions/validation).
+      { source: '/dashboard/system/:path*', destination: '/admin/internal/system/:path*', permanent: false },
+      { source: '/dashboard/monitoring/:path*', destination: '/admin/internal/monitoring/:path*', permanent: false },
+      { source: '/dashboard/predictions/:path*', destination: '/admin/internal/predictions/:path*', permanent: false },
+      { source: '/dashboard/valuation/:path*', destination: '/admin/internal/valuation/:path*', permanent: false },
+      { source: '/dashboard/marketing/:path*', destination: '/admin/internal/marketing/:path*', permanent: false },
+      { source: '/dashboard/kyc/:path*', destination: '/admin/internal/kyc/:path*', permanent: false },
+      { source: '/dashboard/settings/:path*', destination: '/admin/internal/settings/:path*', permanent: false },
+      { source: '/dashboard/devices/:path*', destination: '/admin/internal/devices/:path*', permanent: false },
+      { source: '/dashboard/org-admin/:path*', destination: '/admin/internal/org-admin/:path*', permanent: false },
       // Duplicados de verticales → canonical (las landings bespoke son las
       // linkeadas por nav/sitemap; las de template quedan como alias 308).
       { source: '/family', destination: '/families', permanent: true },

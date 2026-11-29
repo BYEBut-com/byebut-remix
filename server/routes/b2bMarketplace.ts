@@ -13,9 +13,12 @@ import {
   asyncHandler,
   BadRequestError,
   ForbiddenError,
+  RateLimitError,
   ServiceUnavailableError,
+  UnauthorizedError,
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
+import { validateApiKey } from '../services/apiKeys.js';
 import {
   validateB2BAccess,
   recordDataAccess,
@@ -100,9 +103,36 @@ router.get(
       );
     }
 
-    // Validar API key (TODO: implementar validateApiKey de apiKeys.js)
+    // Validar API key contra la tabla api_keys (mismo store que
+    // /api/v1/public/* — hash SHA-256, is_active, expiry y quota mensual).
     if (!apiKey) {
-      throw new BadRequestError('API key required', 'MISSING_API_KEY');
+      throw new UnauthorizedError('API key required', 'MISSING_API_KEY');
+    }
+
+    const keyValidation = await validateApiKey(apiKey);
+
+    if (keyValidation.quotaExceeded) {
+      throw new RateLimitError(
+        'Monthly request limit reached for this API key',
+        'QUOTA_EXCEEDED',
+        {
+          requests_this_month: keyValidation.requestsThisMonth,
+          monthly_request_limit: keyValidation.monthlyRequestLimit,
+          usage_resets_at: keyValidation.usageResetsAt ?? null,
+        }
+      );
+    }
+
+    if (!keyValidation.valid) {
+      throw new UnauthorizedError('Invalid or expired API key', 'INVALID_API_KEY');
+    }
+
+    // La API key debe pertenecer a la organización declarada en X-Tenant-ID.
+    if (keyValidation.organizationId !== orgId) {
+      throw new ForbiddenError(
+        'API key does not belong to the organization in X-Tenant-ID',
+        'API_KEY_ORG_MISMATCH'
+      );
     }
 
     // Obtener parámetros de query

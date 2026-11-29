@@ -76,8 +76,11 @@ describe('family profile integration', () => {
 
     expect(await screen.findByText('Perfil real')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/child-profiles',
-      expect.objectContaining({ headers: expect.any(Object) })
+      expect.stringContaining('/api/v1/child-profiles'),
+      expect.objectContaining({
+        headers: expect.any(Headers),
+        credentials: 'include',
+      })
     );
   });
 

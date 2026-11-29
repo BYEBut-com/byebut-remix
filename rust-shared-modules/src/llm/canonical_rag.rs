@@ -294,6 +294,26 @@ pub(crate) fn parse_record_line(
         return None;
     }
 
+    // Selfplay = señal de métricas, no conocimiento: se filtra en el
+    // parser compartido para que memory Y FTS queden limpios a la vez.
+    // Domain puede venir top-level o en metadata (ambos schemas existen).
+    if !rag_include_selfplay() {
+        let domain = record
+            .domain
+            .as_deref()
+            .or_else(|| {
+                record
+                    .metadata
+                    .as_ref()
+                    .and_then(|m| m.get("domain"))
+                    .and_then(|v| v.as_str())
+            })
+            .unwrap_or("");
+        if domain.starts_with("selfplay") {
+            return None;
+        }
+    }
+
     let dedup_key = record
         .metadata
         .as_ref()
@@ -448,6 +468,17 @@ pub(crate) fn parse_record_line(
 /// curado — escape hatch `BYEBUT_RAG_INCLUDE_INBOX=1`.
 pub(crate) fn rag_include_inbox() -> bool {
     std::env::var("BYEBUT_RAG_INCLUDE_INBOX")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .unwrap_or(false)
+}
+
+/// ¿Ingerir records `domain:"selfplay*"`? Son señal de stats/ground-truth
+/// (predictions feedback, self-play timing), no conocimiento recuperable —
+/// ~120K records `selfplay:*` (mayoría `selfplay:timing` con
+/// `was_successful:null`) dominaban el retrieval. Escape hatch:
+/// `BYEBUT_RAG_INCLUDE_SELFPLAY=1`.
+pub(crate) fn rag_include_selfplay() -> bool {
+    std::env::var("BYEBUT_RAG_INCLUDE_SELFPLAY")
         .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
         .unwrap_or(false)
 }

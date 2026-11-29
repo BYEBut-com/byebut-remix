@@ -390,8 +390,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   resetPassword: async (email: string) => {
     set({ actionLoading: true, actionError: null, actionSuccess: false });
     try {
-      const apiBase = getApiBaseUrl();
-      const response = await fetch(`${apiBase}/api/auth/reset-password`, {
+      // Siempre same-origin: Express :3002 NO implementa /api/auth/reset-password
+      // (solo existe el route handler de Next). En dev apiBase apuntaría a
+      // Express y el request daría 404 — el email de recovery nunca salía.
+      const response = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
