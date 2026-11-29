@@ -285,10 +285,14 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
             }}
           >
             <input
+              id="concierge-chat-input"
+              name="concierge-message"
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={`Preguntale a ${avatarName}…`}
+              aria-label={`Mensaje para ${avatarName}`}
+              autoComplete="off"
               maxLength={500}
               className="flex-1 min-w-0 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20 transition-all"
             />

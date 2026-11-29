@@ -1483,6 +1483,7 @@ export function Avatar3D({
                 id="avatar3d-chat-input"
                 name="avatar3d-chat"
                 autoComplete="off"
+                aria-label={soul === 'code' ? 'Pregunta sobre el código' : 'Pregunta para ByeBut'}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={

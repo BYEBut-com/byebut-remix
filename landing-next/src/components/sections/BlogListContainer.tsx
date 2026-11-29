@@ -232,8 +232,12 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
         {/* Search bar with keyboard navigation */}
         <div className="relative w-full md:w-80">
           <input
+            id="blog-search-input"
+            name="q"
             type="text"
             placeholder="Buscar artículos... (⌘K)"
+            aria-label="Buscar artículos del blog"
+            autoComplete="off"
             value={searchQuery === ' ' ? '' : searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -405,8 +409,11 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
             onSubmit={handleNewsletterSubmit}
           >
             <input
+              id="blog-newsletter-email"
+              name="email"
               type="email"
               autoComplete="email"
+              aria-label="Correo electrónico para newsletter"
               placeholder="Tu correo electrónico..."
               required
               value={newsletterEmail}
