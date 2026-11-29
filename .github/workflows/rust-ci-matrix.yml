@@ -16,25 +16,29 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Rust
-        uses: actions-rs/toolchain@v1
+        # actions-rs/toolchain@v1 está deprecado → dtolnay/rust-toolchain.
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ matrix.rust-version }}
-          override: true
-
-      - name: Build and test
-        run: cargo build --verbose && cargo test --verbose
 
       - name: Cache Cargo
-        uses: actions/cache@v2
+        # actions/cache@v2 deprecado → v4. Va ANTES del build para que el
+        # primer cargo build ya restaure ~/.cargo y ~/.rustup del key.
+        uses: actions/cache@v4
         with:
-          path: ~/.cargo
+          path: |
+            ~/.cargo
+            ~/.rustup
           key: ${{ runner.os }}-cargo-${{ matrix.rust-version }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-${{ matrix.rust-version }}-
             ${{ runner.os }}-cargo-
+
+      - name: Build and test
+        run: cargo build --verbose && cargo test --verbose
 
       - name: Pyright check
         run: |

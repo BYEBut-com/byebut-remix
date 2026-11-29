@@ -17,7 +17,10 @@ jobs:
         uses: supabase/setup-cli@v1
 
       - name: Link Supabase project
-        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
+        # NOTA: `supabase link --project-ref` espera el project-ref de Supabase
+        # (el subdominio de la URL, ej. bcnlkieshcjseyyqnrwx), NO el project-id
+        # numérico. Requiere el secret SUPABASE_PROJECT_REF configurado en el repo.
+        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 

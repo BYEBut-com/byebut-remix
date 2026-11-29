@@ -10,15 +10,11 @@ app.post(
   validateBody([rules.string('period', true, 7, 20), rules.enum('region', ['US', 'EU'], true)]),
   (req, res) => res.json(req.body)
 );
-app.get(
-  '/validated-query',
-  validateQuery([rules.string('sort', true)]),
-  (req, res) => res.json(req.query)
+app.get('/validated-query', validateQuery([rules.string('sort', true)]), (req, res) =>
+  res.json(req.query)
 );
-app.get(
-  '/validated-params/:id',
-  validateParams([rules.string('id', true, 1, 128)]),
-  (req, res) => res.json(req.params)
+app.get('/validated-params/:id', validateParams([rules.string('id', true, 1, 128)]), (req, res) =>
+  res.json(req.params)
 );
 
 describe('validateBody with rule arrays', () => {

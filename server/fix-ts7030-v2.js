@@ -316,7 +316,7 @@ function fixFile(filePath, linesToFix) {
   const fullPath = path.join(serverDir, filePath);
   console.log(`Processing: ${filePath} (lines: ${linesToFix.join(', ')})`);
 
-  let content = fs.readFileSync(fullPath, 'utf8');
+  const content = fs.readFileSync(fullPath, 'utf8');
   const lines = content.split('\n');
   let modified = false;
 

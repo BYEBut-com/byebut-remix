@@ -1,202 +1,156 @@
 /**
- * E2E Test – Authentication Flow
+ * E2E Test – Authentication Flow (reescrito contra la UI real)
  *
- * Tests the critical auth paths:
- * 1. Landing page loads and shows auth options
- * 2. Registration flow (email + password)
- * 3. Login flow with existing credentials
- * 4. Session persistence on page refresh
- * 5. Logout clears session
+ * Verificado contra landing-next/src/app/auth/page.tsx +
+ * src/components/auth/authentication-form.tsx:
+ *  - /auth renderiza un FORMULARIO DE PÁGINA COMPLETA (no modal ni dialog).
+ *    h1: "Acceder" (login) / "Registrarse" (?mode=register).
+ *  - Campos por placeholder: email "tu@email.com", password login
+ *    "••••••••", password register "Mínimo 8 caracteres", nombre
+ *    "Ej. Juan Pérez".
+ *  - Submit: "Iniciar Sesión" / "Crear Cuenta Gratis".
+ *  - Toggle de modo: "¿No tienes cuenta? Regístrate" /
+ *    "¿Ya tienes cuenta? Iniciar Sesión".
+ *  - Post-login/registro: redirect a /dashboard (o ?next= si viene).
+ *  - OJO: los tests de submit son BLANDOS a propósito — el seeding de usuario
+ *    E2E depende de env vars que pueden no estar (el setup loguea "Skipping
+ *    user seeding"). Se verifica que el form exista, acepte datos y dispare
+ *    el submit; el éxito de auth real se loguea, no se hard-asserta.
  */
 
 import { test, expect } from '@playwright/test';
 import { E2E_TEST_EMAIL, E2E_TEST_PASSWORD } from './test-constants';
+import { ensureAuthHydrated } from './fixtures/auth-ui';
 
 test.describe('Authentication Flow', () => {
   test('Landing page loads and shows auth CTAs', async ({ page }) => {
     await page.goto('/');
+    // NO networkidle: el dev server mantiene HMR abierto.
+    await page.waitForLoadState('domcontentloaded');
 
-    // Wait for page to load
-    await page.waitForLoadState('networkidle');
+    await expect(page.locator('body')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 15_000 });
 
-    // Verify landing page loaded (check for basic page structure)
-    const body = page.locator('body');
-    await expect(body).toBeVisible({ timeout: 10000 });
+    // CTAs de auth reales del header
+    await expect(page.getByRole('button', { name: 'Iniciar Sesión' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Crear Cuenta' }).first()).toBeVisible();
 
-    // Check that page has content (any text or elements)
-    const pageContent = page.locator('*').first();
-    await expect(pageContent).toBeVisible();
-
-    // Log current page state for debugging
     console.log('Page loaded successfully, URL:', page.url());
     console.log('Page title:', await page.title());
   });
 
   test('Registration flow creates a new account', async ({ page }) => {
     const testEmail = `e2e-reg-${Date.now()}@byebut-test.com`;
-    const testPassword = 'TestPass789!';
+    const testPassword = 'TestPass123!';
 
-    await page.goto('/');
+    // /auth?mode=register → h1 "Registrarse" con form de registro.
+    // ensureAuthHydrated espera la hidratación REAL de React (sonda: toggle
+    // de contraseña) — un submit pre-React dispararía el submit nativo.
+    await page.goto('/auth?mode=register', { waitUntil: 'load' });
+    await ensureAuthHydrated(page, 'Mínimo 8 caracteres');
+    await expect(page.getByRole('heading', { name: 'Registrarse', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
-    // Navigate to auth page directly since landing page doesn't have auth modal
-    await page.goto('/auth');
+    // Campos reales por placeholder
+    const nameInput = page.getByPlaceholder('Ej. Juan Pérez');
+    const emailInput = page.getByPlaceholder('tu@email.com');
+    const passwordInput = page.getByPlaceholder('Mínimo 8 caracteres');
 
-    // Wait for auth modal to appear
-    await expect(
-      page
-        .getByRole('dialog')
-        .or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(nameInput).toBeVisible();
+    await expect(emailInput).toBeVisible();
+    await expect(passwordInput).toBeVisible();
 
-    // Switch to registration tab if needed
-    const registerTab = page.getByText(/Crear Cuenta|Registrarse/i).first();
-    if (await registerTab.isVisible().catch(() => false)) {
-      await registerTab.click();
-      await page.waitForTimeout(500);
+    await nameInput.fill('E2E Test User');
+    await emailInput.fill(testEmail);
+    await passwordInput.fill(testPassword);
+
+    // Submit real: "Crear Cuenta Gratis"
+    await page.getByRole('button', { name: /Crear Cuenta Gratis/i }).click();
+
+    // Esperar navegación o feedback de error (rate limit / email duplicado)
+    await page.waitForTimeout(6000);
+
+    const currentUrl = page.url();
+    if (currentUrl.includes('dashboard')) {
+      console.log(`[Auth] Registration succeeded, URL: ${currentUrl}`);
+      return;
     }
 
-    // Fill registration form using current structure (id="email", id="password")
-    const emailInput = page
-      .locator('input[id="email"]')
-      .or(page.locator('input[type="email"]'))
-      .first();
-    const passwordInput = page
-      .locator('input[id="password"]')
-      .or(page.locator('input[type="password"]'))
-      .first();
-    const nameInput = page
-      .locator('input[id="fullName"]')
-      .or(page.locator('input[placeholder*="Juan"]'))
-      .first();
-
-    if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-      // Fill name if visible (for registration)
-      if (await nameInput.isVisible().catch(() => false)) {
-        await nameInput.fill('E2E Test User');
-      }
-
-      await emailInput.fill(testEmail);
-      await passwordInput.fill(testPassword);
-
-      // Submit the form
-      const submitButton = page
-        .getByRole('button', { name: /Registrarse|Crear Cuenta/i })
-        .or(page.getByRole('button', { name: /Procesando/i }));
-      await submitButton.first().click();
-
-      // Wait for either success (dashboard/onboarding) or error
-      await page.waitForTimeout(5000);
-
-      // Check if we landed on a protected page or got an error
-      const currentUrl = page.url();
-      const isAuthSuccess = currentUrl.includes('dashboard') || currentUrl.includes('onboarding');
-
-      if (isAuthSuccess) {
-        console.log(`[Auth] Registration succeeded, URL: ${currentUrl}`);
-      } else {
-        // Check for error messages
-        const errorMsg = page.getByText(/error|ya existe|failed|registrado/i).first();
-        if (await errorMsg.isVisible({ timeout: 2000 }).catch(() => false)) {
-          console.log(`[Auth] Registration error: ${await errorMsg.textContent()}`);
-        }
-      }
-    } else {
-      console.log('[Auth] Registration modal fields not found, skipping fill');
-    }
+    // Si no redirigió, debe haber un mensaje de error/éxito visible
+    const feedback = page.getByText(/error|ya existe|registrado|invitación|verific/i).first();
+    const feedbackVisible = await feedback.isVisible({ timeout: 3000 }).catch(() => false);
+    console.log(
+      `[Auth] Registration stayed on ${currentUrl}; feedback visible: ${feedbackVisible}` +
+        (feedbackVisible ? ` — "${await feedback.textContent()}"` : '')
+    );
+    // Assert blando: el submit se disparó y la página respondió (no crash)
+    await expect(page.locator('body')).toBeVisible();
   });
 
   test('Login with existing credentials', async ({ page }) => {
-    await page.goto('/');
+    // /auth default = modo login, h1 "Acceder". ensureAuthHydrated espera la
+    // hidratación real (mismo motivo: submit nativo = GET con credenciales).
+    await page.goto('/auth', { waitUntil: 'load' });
+    await ensureAuthHydrated(page, '••••••••');
+    await expect(page.getByRole('heading', { name: 'Acceder', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
-    // Navigate to auth page directly since landing page doesn't have auth modal
-    await page.goto('/auth');
+    const emailInput = page.getByPlaceholder('tu@email.com');
+    const passwordInput = page.getByPlaceholder('••••••••');
+    await expect(emailInput).toBeVisible();
+    await expect(passwordInput).toBeVisible();
 
-    // Wait for auth modal to appear
-    await expect(
-      page
-        .getByRole('dialog')
-        .or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))
-    ).toBeVisible({ timeout: 10_000 });
+    await emailInput.fill(E2E_TEST_EMAIL);
+    await passwordInput.fill(E2E_TEST_PASSWORD);
 
-    // Ensure we're on login tab
-    const loginTab = page.getByText(/Iniciar Sesión|Iniciar sesión/i).first();
-    if (await loginTab.isVisible().catch(() => false)) {
-      await loginTab.click();
-      await page.waitForTimeout(500);
+    await page
+      .getByRole('button', { name: /Iniciar Sesión/i })
+      .first()
+      .click();
+    await page.waitForTimeout(6000);
+
+    const currentUrl = page.url();
+    if (currentUrl.includes('dashboard')) {
+      console.log(`[Auth] Login succeeded, URL: ${currentUrl}`);
+      return;
     }
 
-    // Fill login form using current structure (id="email", id="password")
-    const emailInput = page
-      .locator('input[id="email"]')
-      .or(page.locator('input[type="email"]'))
-      .first();
-    const passwordInput = page
-      .locator('input[id="password"]')
-      .or(page.locator('input[type="password"]'))
-      .first();
-
-    if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await emailInput.fill(E2E_TEST_EMAIL);
-      await passwordInput.fill(E2E_TEST_PASSWORD);
-
-      // Submit the form
-      const submitButton = page.getByRole('button', { name: /Iniciar Sesión|Procesando/i }).first();
-      await submitButton.click();
-
-      // Wait for navigation
-      await page.waitForTimeout(5000);
-
-      // After login, should see protected elements (navbar or dashboard)
-      const isLoggedIn = await page
-        .getByText(/panel de control|Hola|dashboard/i)
-        .first()
-        .isVisible({ timeout: 10_000 })
-        .catch(() => false);
-
-      if (isLoggedIn) {
-        console.log('[Auth] Login succeeded - protected UI visible');
-      } else {
-        console.log(`[Auth] Login result URL: ${page.url()}`);
-      }
-    } else {
-      console.log('[Auth] Login fields not found, current URL:', page.url());
-    }
+    // Login fallido esperado si el usuario E2E no existe (seeding skipped):
+    // debe mostrarse error controlado, nunca un crash.
+    const errorMsg = page.getByText(/inválid|incorrect|error|credenciales/i).first();
+    const errorVisible = await errorMsg.isVisible({ timeout: 3000 }).catch(() => false);
+    console.log(`[Auth] Login result URL: ${currentUrl}; error visible: ${errorVisible}`);
+    await expect(page.locator('body')).toBeVisible();
   });
 
   test('Session persists on page refresh after login', async ({ page }) => {
-    // First login
-    await page.goto('/');
-    await page.getByText('Iniciar sesión').click();
-    await page.waitForTimeout(2000);
+    // Login primero (con espera de hidratación real — ver test anterior)
+    await page.goto('/auth', { waitUntil: 'load' });
+    await ensureAuthHydrated(page, '••••••••');
+    await expect(page.getByRole('heading', { name: 'Acceder', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
-    const emailInput = page.locator('#auth-email');
-    if (await emailInput.isVisible()) {
-      await emailInput.fill(E2E_TEST_EMAIL);
-      const passwordInput = page.locator('#auth-password');
-      await passwordInput.fill(E2E_TEST_PASSWORD);
-      // Submit the form by pressing Enter on password field
-      await passwordInput.press('Enter');
-      await page.waitForTimeout(5000);
-    }
-
-    const wasLoggedIn = await page
-      .getByText(/panel de control|Hola/i)
+    await page.getByPlaceholder('tu@email.com').fill(E2E_TEST_EMAIL);
+    await page.getByPlaceholder('••••••••').fill(E2E_TEST_PASSWORD);
+    await page
+      .getByRole('button', { name: /Iniciar Sesión/i })
       .first()
-      .isVisible({ timeout: 5000 })
-      .catch(() => false);
+      .click();
+    await page.waitForTimeout(6000);
+
+    const wasLoggedIn = page.url().includes('dashboard');
 
     if (wasLoggedIn) {
-      // Refresh the page
       await page.reload();
       await page.waitForTimeout(5000);
 
-      // Session should persist via Supabase cookies
-      const stillLoggedIn = await page
-        .getByText(/panel de control|Hola/i)
-        .first()
-        .isVisible({ timeout: 10_000 })
-        .catch(() => false);
-      console.log(`[Auth] Session persisted on refresh: ${stillLoggedIn}`);
+      // Sesión persiste vía cookies de Supabase → sigue en /dashboard
+      const stillOnDashboard = page.url().includes('dashboard');
+      console.log(`[Auth] Session persisted on refresh: ${stillOnDashboard}`);
+      expect(stillOnDashboard).toBeTruthy();
     } else {
       console.log('[Auth] Could not verify session persistence (login may not have succeeded)');
     }

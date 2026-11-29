@@ -35,9 +35,12 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
-    extraHTTPHeaders: {
-      'x-e2e-test': 'true',
-    },
+    // OJO: NO re-agregar extraHTTPHeaders globales. 'x-e2e-test' se inyecta
+    // en TODOS los requests del browser — incluidas las llamadas
+    // cross-origin a Express (:3102), cuyo CORS no lo permite en
+    // allowedHeaders → el preflight falla y todo fetch UI→API muere.
+    // Los tests que lo necesitan lo envían explícito por request
+    // (enforcement-fixtures, no-mocks, webhook-tester).
   },
 
   projects: [

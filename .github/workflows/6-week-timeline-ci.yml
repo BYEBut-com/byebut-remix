@@ -2,7 +2,7 @@ name: 6-Week Timeline CI/CD
 
 on:
   push:
-    branches: [ develop, feature/6-week-timeline-*, main ]
+    branches: [develop, feature/6-week-timeline-*, main]
     paths:
       - 'landing-next/**'
       - 'server/**'
@@ -12,7 +12,7 @@ on:
       - 'package.json'
       - 'tsconfig.json'
   pull_request:
-    branches: [ develop, main ]
+    branches: [develop, main]
     paths:
       - 'landing-next/**'
       - 'server/**'
@@ -193,7 +193,10 @@ jobs:
   flutter-setup:
     name: Setup Flutter Environment
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/feature/6-week-timeline-*' || github.ref == 'refs/heads/develop'
+    # DESHABILITADO: no existe código Flutter en el repo (no hay pubspec.yaml
+    # ni app Flutter; mobile/ no existe). El job solo listaba el directorio.
+    # Reactivar si se agrega una app Flutter real.
+    if: false
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

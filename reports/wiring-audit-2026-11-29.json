@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-11-29T05:47:43.332Z",
+  "generated_at": "2026-11-29T08:58:10.809Z",
   "summary": {
-    "express_routes": 2874,
+    "express_routes": 2881,
     "next_api_routes": 79,
     "frontend_api_calls": 107,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 2686,
     "env_vars_missing": 370,
-    "env_vars_default_only": 380,
+    "env_vars_default_only": 379,
     "rust_orphan_items_total": 7746
   },
   "express_routes": [
@@ -14187,6 +14187,31 @@
       "file": "server/routes/broadcast.ts"
     },
     {
+      "method": "ALL",
+      "path": "/api/child-devices/devices_unified",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/child-devices/unlinked",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/child-devices/device_id",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/child-devices/child_devices",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/child-devices/device_id",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/child-devices/register",
       "file": "server/routes/childDevices.ts"
@@ -14264,6 +14289,16 @@
     {
       "method": "POST",
       "path": "/api/child-devices/:device_id/reconcile",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/child-devices/:device_id/screen-time",
+      "file": "server/routes/childDevices.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/child-devices/:device_id/unlink",
       "file": "server/routes/childDevices.ts"
     },
     {
@@ -24921,12 +24956,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "MFA_CHALLENGE_SECRET",
-        "defined_in": null,
-        "files": ["server/services/mfaChallenge.ts", "landing-next/src/lib/mfa/challenge.ts"],
-        "kinds": ["node"]
-      },
-      {
         "name": "SES_FROM_EMAIL",
         "defined_in": null,
         "files": ["server/services/notifications.ts"],
@@ -27277,6 +27306,12 @@
         "kinds": ["node"]
       },
       {
+        "name": "MFA_CHALLENGE_SECRET",
+        "defined_in": ".env.example",
+        "files": ["server/services/mfaChallenge.ts", "landing-next/src/lib/mfa/challenge.ts"],
+        "kinds": ["node"]
+      },
+      {
         "name": "ENCRYPTION_KEY",
         "defined_in": ".env.example",
         "files": [
@@ -27700,6 +27735,6 @@
       }
     ],
     "total_refs": 849,
-    "total_defined": 158
+    "total_defined": 159
   }
 }

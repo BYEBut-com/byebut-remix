@@ -1733,4 +1733,189 @@ router.post(
   })
 );
 
+// Rate limiter for agent-initiated reports (screen-time summary, self-unlink).
+// Per-device keying igual que heartbeat; ventana amplia porque el agente
+// reporta su summary en cada ciclo de tracking.
+const agentReportRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req: Request): string => {
+    const deviceId = req.params?.['device_id'];
+    return typeof deviceId === 'string' && deviceId.length > 0
+      ? `agent:${deviceId}`
+      : `agent:ip:${ipKeyGenerator(req.ip ?? '')}`;
+  },
+  handler: (_req: Request, res: Response): void => {
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many agent report requests.',
+    });
+  },
+});
+
+// ============================================================================
+// AGENT-INITIATED: SCREEN TIME REPORT + SELF-UNLINK (device auth)
+// ============================================================================
+
+/**
+ * POST /api/child-devices/{device_id}/screen-time
+ * Device agent reports its daily screen-time summary (usage tracker).
+ * Auth: device JWT (requireDeviceAuth) + device_id must match JWT claim.
+ *
+ * El body es el usage_summary del tracker Python:
+ *   { today: { date, total_seconds, total_minutes, ... }, weekly: {...}, ... }
+ *
+ * Se hace upsert de screen_time_daily_summary (el tracker del agente es la
+ * fuente de verdad del total diario — NO se insertan sesiones falsas).
+ */
+router.post(
+  '/:device_id/screen-time',
+  agentReportRateLimiter,
+  requireDeviceAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const device_id = String(req.params.device_id);
+    const device = req.device!;
+
+    if (device_id !== device.device_id) {
+      throw new UnauthorizedError('device_id does not match authenticated device');
+    }
+
+    const body = (req.body || {}) as {
+      today?: { date?: string; total_seconds?: number; total_minutes?: number };
+    };
+    const today = body.today;
+    const reportDate =
+      typeof today?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today.date)
+        ? today.date
+        : new Date().toISOString().split('T')[0];
+    const totalSeconds = Number(today?.total_seconds ?? 0);
+    const totalMinutes = Number.isFinite(totalSeconds)
+      ? Math.round(totalSeconds / 60)
+      : Math.max(0, Math.round(Number(today?.total_minutes ?? 0)));
+
+    // Resolver el UUID interno de devices_unified (FK de screen_time_*).
+    const { data: deviceRecord, error: deviceError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, is_active')
+      .eq('device_id', device_id)
+      .maybeSingle();
+
+    if (deviceError) {
+      logger.error('[ChildDevices] Screen-time report: device lookup failed', deviceError, {
+        device_id,
+      });
+      throw new NotFoundError('Device not found');
+    }
+    if (!deviceRecord) {
+      throw new NotFoundError('Device not found');
+    }
+    if (deviceRecord.is_active === false) {
+      throw new UnauthorizedError('Device is not active');
+    }
+
+    const childDeviceId = deviceRecord.id as string;
+
+    // Update-then-insert (no hay unique constraint garantizada en el dump).
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from('screen_time_daily_summary')
+      .update({ total_minutes: totalMinutes, updated_at: new Date().toISOString() })
+      .eq('child_device_id', childDeviceId)
+      .eq('date', reportDate)
+      .select('id');
+
+    if (updateError) {
+      logger.warn('[ChildDevices] Screen-time summary update failed', {
+        device_id,
+        error: updateError.message,
+      });
+    }
+
+    if (!updateError && (!updated || updated.length === 0)) {
+      const { error: insertError } = await supabaseAdmin
+        .from('screen_time_daily_summary')
+        .insert({ child_device_id: childDeviceId, date: reportDate, total_minutes: totalMinutes });
+      if (insertError) {
+        // Race o schema viejo: no fallar el reporte del agente por esto.
+        logger.warn('[ChildDevices] Screen-time summary insert failed', {
+          device_id,
+          error: insertError.message,
+        });
+      }
+    }
+
+    await auditLog(supabaseAdmin, {
+      userId: device.user_id,
+      eventType: 'device_screen_time_reported',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        device_id,
+        date: reportDate,
+        total_minutes: totalMinutes,
+      },
+    });
+
+    return res.status(200).json({
+      ok: true,
+      device_id,
+      date: reportDate,
+      total_minutes: totalMinutes,
+    });
+  })
+);
+
+/**
+ * POST /api/child-devices/{device_id}/unlink
+ * Device agent self-unlink (botón "Desvincular" del tray).
+ * Auth: device JWT + device_id must match JWT claim.
+ * Soft-delete (is_active=false) en devices_unified y child_devices.
+ */
+router.post(
+  '/:device_id/unlink',
+  agentReportRateLimiter,
+  requireDeviceAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const device_id = String(req.params.device_id);
+    const device = req.device!;
+
+    if (device_id !== device.device_id) {
+      throw new UnauthorizedError('device_id does not match authenticated device');
+    }
+
+    const now = new Date().toISOString();
+    const results = await Promise.all([
+      supabaseAdmin
+        .from('devices_unified')
+        .update({ is_active: false, status: 'unlinked', updated_at: now })
+        .eq('device_id', device_id),
+      supabaseAdmin
+        .from('child_devices')
+        .update({ is_active: false, updated_at: now })
+        .eq('device_id', device_id),
+    ]);
+
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      logger.error('[ChildDevices] Self-unlink failed', failed.error, { device_id });
+      throw new NotFoundError('Device not found');
+    }
+
+    await auditLog(supabaseAdmin, {
+      userId: device.user_id,
+      eventType: 'device_unregister',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: { device_id, source: 'device_agent' },
+    });
+
+    logger.info('[ChildDevices] Device self-unlinked by agent', { device_id });
+
+    return res.status(200).json({ ok: true, device_id, message: 'Device unlinked' });
+  })
+);
+
 export default router;

@@ -1,250 +1,106 @@
 /**
- * E2E Test – Critical Family Loop
+ * E2E Test – Critical Family Loop (actualizado a la UI real)
  *
- * Tests the complete value flow:
- * 1. Register/Login
- * 2. FamilyDashboard loads (empty state or real devices)
- * 3. Pause a device
- * 4. See Swarm Decision with explanation
- * 5. Approve/Reject and submit star rating feedback
- *
- * This is the "make or break" test for the family MVP.
- * If this test fails, the demo is not ready.
+ * Lo que cambió respecto al spec viejo:
+ *  - Login: /auth?mode=login con form real (placeholder tu@email.com,
+ *    botón "Iniciar Sesión") — ya no existe #auth ni modal "Probar gratis".
+ *  - Dashboard familiar real: /dashboard/family/children
+ *    ("Dispositivos de Menores", tabla child_devices, empty state
+ *    "No hay dispositivos vinculados. Agregá el primero →").
+ *  - El panel "Decisión del Swarm" / aprobar-rechazar / estrellas
+ *    YA NO EXISTE en la UI familiar → test.skip honesto.
+ *  - Pause/resume real: dialog "Controles parentales" →
+ *    "Pausar dispositivo"/"Reanudar dispositivo" (requiere device vinculado).
  */
 
 import { test, expect } from '@playwright/test';
 import { E2E_TEST_EMAIL, E2E_TEST_PASSWORD, E2E_FRONTEND_URL } from './test-constants';
 
+/** Login real contra /auth?mode=login. Devuelve true si se llegó al dashboard. */
+async function tryLogin(page: import('@playwright/test').Page): Promise<boolean> {
+  await page.goto(`${E2E_FRONTEND_URL}/auth?mode=login`);
+  await page.waitForLoadState('networkidle');
+
+  const emailInput = page.getByPlaceholder('tu@email.com');
+  const passwordInput = page.getByPlaceholder('••••••••');
+
+  if (!(await emailInput.isVisible().catch(() => false))) {
+    console.log('[FamilyLoop] Form de login no encontrado');
+    return false;
+  }
+
+  await emailInput.fill(E2E_TEST_EMAIL);
+  await passwordInput.fill(E2E_TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
+
+  // El login redirige con window.location.href → /dashboard
+  try {
+    await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
+    return true;
+  } catch {
+    console.log(`[FamilyLoop] Login no redirigió (URL actual: ${page.url()})`);
+    return false;
+  }
+}
+
 test.describe('Critical Family Loop', () => {
-  test.beforeEach(async ({ page }) => {
-    // Start fresh on landing page
-    await page.goto(E2E_FRONTEND_URL);
+  test('auth page renders real login form', async ({ page }) => {
+    await page.goto(`${E2E_FRONTEND_URL}/auth?mode=login`);
+    await expect(page.getByRole('heading', { name: 'Acceder' })).toBeVisible();
+    await expect(page.getByPlaceholder('tu@email.com')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Iniciar Sesión' })).toBeVisible();
+    await expect(page.getByText('¿No tienes cuenta? Regístrate')).toBeVisible();
+  });
+
+  test('login → dashboard familiar → página de dispositivos de menores', async ({ page }) => {
+    test.setTimeout(60_000);
+
+    const loggedIn = await tryLogin(page);
+    if (!loggedIn) {
+      // Sin credenciales E2E válidas (global-setup se saltea sin Supabase keys)
+      test.skip(true, 'Credenciales E2E no configuradas — login no redirigió al dashboard');
+      return;
+    }
+
+    // Dashboard real de dispositivos de menores
+    await page.goto(`${E2E_FRONTEND_URL}/dashboard/family/children`);
     await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('heading', { name: 'Dispositivos de Menores' })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Empty state honesto o tabla con devices — nunca hardcodeado
+    const emptyState = page.getByText(/No hay dispositivos vinculados/);
+    const table = page.locator('table');
+    await expect(emptyState.or(table.first())).toBeVisible({ timeout: 15_000 });
+
+    // Botón real para vincular por código de 6 caracteres
+    await expect(page.locator('#add-child-btn', { hasText: 'Agregar dispositivo' })).toBeVisible();
+
+    // El dialog de vinculación valida 6 caracteres (código real del agente)
+    await page.locator('#add-child-btn').click();
+    await expect(page.getByText('Vincular dispositivo de menor')).toBeVisible();
+    const codeInput = page.locator('#link-code');
+    await expect(codeInput).toBeVisible();
+    await expect(codeInput).toHaveAttribute('placeholder', 'Ej: ABC123');
+    await expect(codeInput).toHaveAttribute('maxlength', '6');
+
+    // Botón deshabilitado hasta tener exactamente 6 caracteres
+    const submitBtn = page.locator('#save-child-btn');
+    await expect(submitBtn).toBeDisabled();
+    await codeInput.fill('ABC123');
+    await expect(submitBtn).not.toBeDisabled();
   });
 
-  test('Full family loop: Login → Dashboard → Pause → Swarm → Feedback', async ({ page }) => {
-    // ── Step 1: Login ────────────────────────────────────────────────
-    console.log('[E2E] Step 1: Login');
-
-    // Navigate directly to auth for testing
-    await page.goto('http://localhost:3000/#auth');
-    await page.waitForTimeout(2000);
-
-    // Try to fill login credentials
-    const emailInput = page.getByPlaceholder(/email|correo/i).first();
-    const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
-
-    if (await emailInput.isVisible().catch(() => false)) {
-      await emailInput.fill(E2E_TEST_EMAIL);
-      await passwordInput.fill(E2E_TEST_PASSWORD);
-
-      const loginBtn = page.getByRole('button', { name: /iniciar|login|entrar/i }).first();
-      if (await loginBtn.isVisible().catch(() => false)) {
-        await loginBtn.click();
-      } else {
-        await passwordInput.press('Enter');
-      }
-
-      // Wait for login to process
-      await page.waitForTimeout(5000);
-      console.log(`[E2E] Login result URL: ${page.url()}`);
-    } else {
-      console.log('[E2E] Login modal not found, trying registration flow');
-      // Try registering a new user
-      const regEmail = `e2e-loop-${Date.now()}@byebut-test.com`;
-      const regPass = 'LoopTest123!';
-
-      const emailField = page.getByPlaceholder(/email|correo/i).first();
-      if (await emailField.isVisible().catch(() => false)) {
-        await emailField.fill(regEmail);
-        const passField = page.getByPlaceholder(/contraseña|password/i).first();
-        await passField.fill(regPass);
-
-        const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
-        if (await registerBtn.isVisible().catch(() => false)) {
-          await registerBtn.click();
-        } else {
-          await passField.press('Enter');
-        }
-        await page.waitForTimeout(5000);
-        console.log(`[E2E] Registration result URL: ${page.url()}`);
-      }
-    }
-
-    // ── Step 2: Dashboard loads (empty state or devices) ────────────
-    console.log('[E2E] Step 2: Check dashboard');
-
-    // Wait for any content to load (loading spinner or content)
-    await page.waitForTimeout(3000);
-
-    // Check if dashboard or main content area is visible
-    const dashboardContent = page.locator('#app-main-content');
-    await expect(dashboardContent).toBeVisible({ timeout: 15_000 });
-
-    // Check for either device list OR empty state
-    const deviceSection = page.getByText(/Tus hijos y dispositivos/i);
-    const emptyStateText = page.getByText(/Todavía no hay dispositivos/i);
-
-    const hasDeviceSection = await deviceSection.isVisible().catch(() => false);
-    const hasEmptyState = await emptyStateText.isVisible().catch(() => false);
-
-    console.log(`[E2E] Dashboard shows devices: ${hasDeviceSection}, empty: ${hasEmptyState}`);
-
-    if (hasDeviceSection) {
-      await expect(deviceSection).toBeVisible();
-    }
-
-    // ── Step 3: Pause a device ──────────────────────────────────────
-    console.log('[E2E] Step 3: Pause device');
-
-    // Look for a "Pausar" button on a device card
-    const pauseButton = page.getByRole('button', { name: /Pausar/i }).first();
-
-    if (await pauseButton.isVisible().catch(() => false)) {
-      await pauseButton.click();
-      console.log('[E2E] Clicked Pausar button');
-
-      // Wait for loading state and API response
-      await page.waitForTimeout(5000);
-
-      // Check for success toast
-      const successToast = page.getByText(/internet pausado/i).first();
-      const isSuccessToast = await successToast.isVisible({ timeout: 10_000 }).catch(() => false);
-      console.log(`[E2E] Pause success toast: ${isSuccessToast}`);
-
-      if (isSuccessToast) {
-        await expect(successToast).toBeVisible();
-      }
-
-      // Check that device status changed to paused
-      const resumeButton = page.getByRole('button', { name: /Reanudar/i }).first();
-      const hasResumeButton = await resumeButton.isVisible({ timeout: 5000 }).catch(() => false);
-      console.log(`[E2E] Resume button visible (device paused): ${hasResumeButton}`);
-    } else {
-      console.log('[E2E] No Pausar button found. Trying Simular evento Swarm instead.');
-
-      // Try the "Simular evento Swarm" button as an alternative
-      const swarmButton = page.getByRole('button', { name: /Simular evento Swarm/i });
-      if (await swarmButton.isVisible().catch(() => false)) {
-        await swarmButton.click();
-        await page.waitForTimeout(5000);
-        console.log('[E2E] Clicked Simular evento Swarm');
-      }
-    }
-
-    // ── Step 4: See Swarm Decision ──────────────────────────────────
-    console.log('[E2E] Step 4: Check Swarm Decision panel');
-
-    await page.waitForTimeout(3000); // Wait for polling
-
-    // The Swarm decision panel should be visible
-    const swarmSection = page.getByText(/Decisión del Swarm/i);
-    const swarmVisible = await swarmSection.isVisible({ timeout: 10_000 }).catch(() => false);
-    console.log(`[E2E] Swarm decision panel visible: ${swarmVisible}`);
-
-    if (swarmVisible) {
-      await expect(swarmSection).toBeVisible();
-
-      // Check for explanation content
-      const explanation = page.getByText(/Explicación|summary|razonamiento/i).first();
-      const hasExplanation = await explanation.isVisible({ timeout: 5000 }).catch(() => false);
-      console.log(`[E2E] Swarm explanation visible: ${hasExplanation}`);
-
-      // Check for agent role badge
-      const agentBadge = page.locator('text=CurfewAgent,text=LearningAgent,text=Curfew').first();
-      const hasAgent = await agentBadge.isVisible({ timeout: 5000 }).catch(() => false);
-      if (hasAgent) {
-        console.log(`[E2E] Agent badge visible: ${await agentBadge.textContent()}`);
-      }
-
-      // Check for autonomy level indicator
-      const autonomyBadge = page.getByText(/Autonomía:|Shadow|Assisted|Full/i).first();
-      const hasAutonomy = await autonomyBadge.isVisible({ timeout: 3000 }).catch(() => false);
-      if (hasAutonomy) {
-        console.log(`[E2E] Autonomy level: ${await autonomyBadge.textContent()}`);
-      }
-    }
-
-    // ── Step 5: Approve/Reject and submit rating ────────────────────
-    console.log('[E2E] Step 5: Submit feedback');
-
-    // Look for approve/reject buttons
-    const approveButton = page.getByRole('button', { name: /Aprobar/i }).first();
-    const rejectButton = page.getByRole('button', { name: /Rechazar/i }).first();
-
-    if (await approveButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await approveButton.click();
-      await page.waitForTimeout(2000);
-      console.log('[E2E] Clicked Aprobar');
-    }
-
-    if (await rejectButton.isVisible({ timeout: 1000 }).catch(() => false)) {
-      console.log('[E2E] Reject button also visible (assisted mode)');
-    }
-
-    // Submit star rating (click the 5th star)
-    const stars = page.locator('button').filter({ has: page.locator('svg') });
-    const starCount = await stars.count();
-    console.log(`[E2E] Found ${starCount} star buttons`);
-
-    if (starCount > 0) {
-      // Click the last star (highest rating)
-      await stars.last().click();
-      await page.waitForTimeout(2000);
-      console.log('[E2E] Submitted star rating');
-
-      // Check for feedback confirmation
-      const feedbackSent = page.getByText(/Feedback enviado/i);
-      const hasFeedback = await feedbackSent.isVisible({ timeout: 5000 }).catch(() => false);
-      console.log(`[E2E] Feedback confirmation visible: ${hasFeedback}`);
-    }
-
-    // ── Take a screenshot for verification ──────────────────────────
-    await page.screenshot({ path: 'e2e-test-results/family-loop-final-state.png', fullPage: true });
-
-    console.log('[E2E] Family loop test complete');
+  test('registro desde /auth?mode=register muestra flujo real', async ({ page }) => {
+    await page.goto(`${E2E_FRONTEND_URL}/auth?mode=register`);
+    await expect(page.getByRole('heading', { name: 'Registrarse' })).toBeVisible();
+    await expect(page.getByPlaceholder('tu@email.com')).toBeVisible();
+    // Selector de perfil de uso (solo en registro)
+    await expect(page.getByText('Perfil de uso:')).toBeVisible();
   });
 
-  test('Dashboard shows honest empty state when no devices', async ({ page }) => {
-    // This test uses a freshly registered user with no devices
-    const freshEmail = `e2e-empty-${Date.now()}@byebut-test.com`;
-
-    await page.goto(E2E_FRONTEND_URL);
-    await page.getByRole('button', { name: /Probar gratis/i }).click();
-    await page.waitForTimeout(2000);
-
-    const emailField = page.getByPlaceholder(/email|correo/i).first();
-    if (await emailField.isVisible().catch(() => false)) {
-      await emailField.fill(freshEmail);
-      await page
-        .getByPlaceholder(/contraseña|password/i)
-        .first()
-        .fill('EmptyTest123!');
-      const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
-      if (await registerBtn.isVisible().catch(() => false)) {
-        await registerBtn.click();
-      }
-      await page.waitForTimeout(5000);
-
-      // Wait for dashboard content
-      await page.waitForTimeout(3000);
-
-      // Verify empty state message is honest
-      const emptyState = page.getByText(/Todavía no hay dispositivos/i);
-      const emptyVisible = await emptyState.isVisible({ timeout: 10_000 }).catch(() => false);
-      console.log(`[E2E] Empty state visible for new user: ${emptyVisible}`);
-
-      if (emptyVisible) {
-        await expect(emptyState).toBeVisible();
-      }
-
-      // Verify NO hardcoded names appear
-      await expect(page.getByText('Mateo').first())
-        .not.toBeVisible({ timeout: 2000 })
-        .catch(() => {});
-      await expect(page.getByText('Sofía').first())
-        .not.toBeVisible({ timeout: 2000 })
-        .catch(() => {});
-    }
-  });
+  // ── Flujos que ya no existen en la UI ────────────────────────────────────
+  test.skip('Swarm decision panel / Aprobar-Rechazar / star rating: la UI del dashboard familiar ya no incluye el panel de decisiones del Swarm ni feedback con estrellas. La pausa/reanudación real vive en /dashboard/family/children → "Controles parentales" (ver spec enforcement.spec.ts a nivel API).', async () => {});
 });

@@ -88,6 +88,8 @@ export default [
       'specs/**',
       'src/app/landing/**',
       '.eslintrc-naming-rules.js',
+      // Codemods one-off con path hardcodeado (muertos, no parte del build).
+      'server/fix-ts7030*.js',
 
       'blockchain/**',
       'dist-valuation/**',

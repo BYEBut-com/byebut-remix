@@ -32,6 +32,10 @@ interface TrialSubscription {
   user_name?: string;
   external_reference?: string;
   payment_provider?: string;
+  /** Id del preapproval_PLAN de MP (guardado por signup/checkout). Es el
+   *  link verificable con preapproval.preapproval_plan_id cuando MP no
+   *  propaga external_reference al preapproval. */
+  mercado_pago_id?: string;
 }
 
 /**
@@ -54,6 +58,7 @@ export async function getTrialsExpiringSoon(
       trial_ends_at,
       external_reference,
       payment_provider,
+      mercado_pago_id,
       profiles(email, full_name)
     `
     )
@@ -76,6 +81,7 @@ export async function getTrialsExpiringSoon(
     user_name: sub.profiles?.full_name || sub.profiles?.email?.split('@')[0],
     external_reference: sub.external_reference,
     payment_provider: sub.payment_provider,
+    mercado_pago_id: sub.mercado_pago_id,
   }));
 }
 
@@ -94,6 +100,7 @@ export async function getExpiredTrials(): Promise<TrialSubscription[]> {
       trial_ends_at,
       external_reference,
       payment_provider,
+      mercado_pago_id,
       profiles(email, full_name)
     `
     )
@@ -115,6 +122,7 @@ export async function getExpiredTrials(): Promise<TrialSubscription[]> {
     user_name: sub.profiles?.full_name || sub.profiles?.email?.split('@')[0],
     external_reference: sub.external_reference,
     payment_provider: sub.payment_provider,
+    mercado_pago_id: sub.mercado_pago_id,
   }));
 }
 
@@ -257,16 +265,21 @@ async function attemptAutoCharge(
     return { success: false, error: 'missing_payer_email' };
   }
 
-  // external_reference exigido para matchear el preapproval correcto: un
-  // mismo email puede tener suscripciones MP de otros productos (FactCheck,
-  // enterprise). Sin referencia no hay forma segura de reconciliar → free.
-  if (!trial.external_reference) {
+  // external_reference + mercado_pago_id (plan id) son las dos keys
+  // verificables para matchear el preapproval correcto: un mismo email
+  // puede tener suscripciones MP de otros productos (FactCheck,
+  // enterprise). MP no documenta external_reference en preapproval_plan —
+  // el link garantizado es preapproval.preapproval_plan_id ↔
+  // subscriptions.mercado_pago_id. Sin ninguna de las dos keys no hay
+  // forma segura de reconciliar → free.
+  if (!trial.external_reference && !trial.mercado_pago_id) {
     return { success: false, error: 'missing_external_reference' };
   }
 
   const preapproval = await findAuthorizedPreapprovalByEmail(
     trial.user_email,
-    trial.external_reference
+    trial.external_reference,
+    trial.mercado_pago_id
   );
   if (!preapproval?.id) {
     // Sin preapproval autorizado en MP no hay nada que cobrar automáticamente.
@@ -275,7 +288,11 @@ async function attemptAutoCharge(
 
   // MP cobra solo. Reflejamos la suscripción como activa (mismo efecto que
   // handlePreapprovalEvent del webhook) y guardamos el id para reconciliación.
-  const { error } = await supabaseAdmin
+  // Guard de idempotencia: .eq('status','trial') evita pisar una fila que el
+  // webhook (o una corrida previa del job) ya activó/canceló entre el fetch
+  // y este update. 0 filas afectadas → ya reconciliada → success para NO
+  // convertir a free un usuario que sí quedó pago.
+  const { data: updatedRows, error } = await supabaseAdmin
     .from('subscriptions')
     .update({
       status: 'active',
@@ -285,7 +302,9 @@ async function attemptAutoCharge(
       external_subscription_id: String(preapproval.id),
       updated_at: new Date().toISOString(),
     })
-    .eq('id', trial.id);
+    .eq('id', trial.id)
+    .eq('status', 'trial')
+    .select('id');
 
   if (error) {
     logger.error('[TrialAutomation] Error linking MP preapproval to subscription:', {
@@ -294,6 +313,14 @@ async function attemptAutoCharge(
       error: error.message,
     });
     return { success: false, error: error.message };
+  }
+
+  if (!updatedRows || updatedRows.length === 0) {
+    logger.info(
+      '[TrialAutomation] Subscription ya no está en trial (webhook previo o estado cambiado) — se omite auto-charge:',
+      { subscriptionId: trial.id, preapprovalId: preapproval.id }
+    );
+    return { success: true };
   }
 
   logger.info('[TrialAutomation] Trial delegated to Mercado Pago preapproval:', {

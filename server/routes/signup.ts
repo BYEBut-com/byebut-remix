@@ -345,6 +345,16 @@ router.post(
     // cargo automático del preapproval reconcilie esta misma fila.
     const externalReference = `signup-${userId}-${planId}-${Date.now()}`;
 
+    // Doble trial: el trial local (TRIAL_DAYS otorgado en /signup) y el
+    // free_trial del plan de MP son independientes — si el usuario ya
+    // tuvo trial, MP no debe regalar otro período gratis. trial_start_date
+    // queda persistido aunque el trial se haya activado/cancelado después,
+    // así que su presencia marca "trial ya consumido".
+    const alreadyHadTrial = Boolean(
+      currentSub.trial_start_date || currentSub.trial_end_date || currentSub.trial_ends_at
+    );
+    const trialDays = alreadyHadTrial ? 0 : undefined; // undefined → default premium.trialDays
+
     let mercadoPagoResult = null;
     let status = 'pending';
 
@@ -357,6 +367,7 @@ router.post(
           billingCycle: 'monthly',
           currency: 'USD',
           externalReference,
+          trialDays,
         });
       } else {
         // Create subscription preference (user needs to approve).
@@ -368,6 +379,7 @@ router.post(
           billingCycle: 'monthly',
           currency: 'USD',
           externalReference,
+          trialDays,
         });
       }
 

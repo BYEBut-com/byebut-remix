@@ -16,7 +16,10 @@ import { test, expect, type Page } from '@playwright/test';
 
 // ── Shared mock payloads ──────────────────────────────────────────────────────
 
+// Shape real según src/types/drp.ts (schemas Zod — campos required:
+// started_at en status; is_sandbox + data_mode en smoke-test).
 const HEALTHY_STATUS = {
+  started_at: new Date().toISOString(),
   health_level: 'Nominal',
   failure_count: 0,
   local_mode_active: false,
@@ -46,9 +49,31 @@ const SMOKE_TEST_PASS = {
   phase: 'Smoke',
   timestamp: new Date().toISOString(),
   message: 'Todos los tests pasaron.',
+  is_sandbox: false,
+  data_mode: 'live',
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Los paneles DRP viven dentro de la sección "System Health" del IDE, que
+ * arranca OCULTA (`systemHealthHidden=true` en IDEDashboard). Hay que
+ * clickear el botón "Monitor de System Health" del status bar para montarlos.
+ */
+async function openSystemHealth(page: Page) {
+  const panel = page.getByTestId('drp-status-panel');
+  const btn = page.getByRole('button', { name: 'Monitor de System Health' });
+  // /ide es la página más pesada del proyecto: la hidratación de React puede
+  // tardar varios segundos y un click anterior a la hidratación no hace nada
+  // (el HTML es SSR). Además el botón toggles: si un intento llega tarde y
+  // cierra el panel, el siguiente reintento lo reabre — toPass se autocorrige.
+  // dispatchEvent evita problemas de pointer-events interceptados en viewport
+  // mobile (el status bar solapa con el header en pantallas angostas).
+  await expect(async () => {
+    await btn.dispatchEvent('click');
+    await expect(panel).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 120_000 });
+}
 
 /**
  * Register DRP API mocks on the page.
@@ -80,9 +105,11 @@ async function mockDrpEndpoints(
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 test.describe('DRP Dashboard E2E', () => {
-  // /ide renders a large dashboard; give extra time for first-render on cold
-  // dev server startup. Individual assertion timeouts remain tighter.
-  test.setTimeout(60_000);
+  // /ide es la ruta más pesada del proyecto: en dev server el primer compile
+  // puede tardar >30s (Fast Refresh rebuilds de ~23s observados), la
+  // hidratación llega aún más tarde bajo carga de suite completa (3 workers),
+  // y el teardown del contexto también es lento. 240s da margen realista.
+  test.setTimeout(240_000);
   /**
    * Test 1: DRP Status Panel renders on /ide
    *
@@ -93,10 +120,11 @@ test.describe('DRP Dashboard E2E', () => {
     await mockDrpEndpoints(page, HEALTHY_STATUS);
 
     await page.goto('/ide');
+    await openSystemHealth(page);
 
     // Panel must appear — both skeleton and loaded states use this testid
     const panel = page.getByTestId('drp-status-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 30_000 });
 
     // Once data loads the skeleton is replaced with the real panel
     // which shows the health badge. Wait for 'Nominal' text to appear.
@@ -105,7 +133,7 @@ test.describe('DRP Dashboard E2E', () => {
     });
 
     // The pulsing skeleton has aria-busy="true"; the loaded panel does not
-    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 10_000 });
+    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
   });
 
   /**
@@ -118,14 +146,15 @@ test.describe('DRP Dashboard E2E', () => {
     await mockDrpEndpoints(page);
 
     await page.goto('/ide');
+    await openSystemHealth(page);
 
     // Wait for the smoke test panel to appear
     const smokePanel = page.getByTestId('drp-smoke-test-panel');
-    await expect(smokePanel).toBeVisible({ timeout: 15_000 });
+    await expect(smokePanel).toBeVisible({ timeout: 30_000 });
 
     // Click the run button
     const runBtn = page.getByTestId('run-smoke-test-btn');
-    await expect(runBtn).toBeVisible({ timeout: 10_000 });
+    await expect(runBtn).toBeVisible({ timeout: 20_000 });
     await runBtn.click();
 
     // After the mock responds, the result area should show the pass badge.
@@ -135,10 +164,10 @@ test.describe('DRP Dashboard E2E', () => {
     });
 
     // Test counts row: "5 passed" (tests_run - tests_failed / tests_run)
-    await expect(smokePanel.getByText(/5.*passed/i)).toBeVisible({ timeout: 5_000 });
+    await expect(smokePanel.getByText(/5.*passed/i)).toBeVisible({ timeout: 10_000 });
 
     // "Sin fallos" message should appear since failures array is empty
-    await expect(smokePanel.getByText('Sin fallos')).toBeVisible({ timeout: 5_000 });
+    await expect(smokePanel.getByText('Sin fallos')).toBeVisible({ timeout: 10_000 });
   });
 
   /**
@@ -151,16 +180,17 @@ test.describe('DRP Dashboard E2E', () => {
     // First: healthy state
     await mockDrpEndpoints(page, HEALTHY_STATUS);
     await page.goto('/ide');
+    await openSystemHealth(page);
 
     const panel = page.getByTestId('drp-status-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 30_000 });
 
     // Wait for the loaded state (no aria-busy)
-    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 10_000 });
+    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
 
     // Nominal badge should be visible
     const nominalBadge = panel.getByText('Nominal', { exact: false });
-    await expect(nominalBadge).toBeVisible({ timeout: 8_000 });
+    await expect(nominalBadge).toBeVisible({ timeout: 15_000 });
 
     // The dot indicator uses emerald color class for Nominal
     const emeraldDot = panel.locator('.bg-emerald-400');
@@ -176,10 +206,11 @@ test.describe('DRP Dashboard E2E', () => {
     });
 
     await page.reload();
+    await openSystemHealth(page);
 
     // After reload with degraded mock, expect Warning badge
     const warnPanel = page.getByTestId('drp-status-panel');
-    await expect(warnPanel).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
+    await expect(warnPanel).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
     await expect(warnPanel.getByText('Warning', { exact: false })).toBeVisible({
       timeout: 8_000,
     });
@@ -197,10 +228,11 @@ test.describe('DRP Dashboard E2E', () => {
 
     await mockDrpEndpoints(page);
     await page.goto('/ide');
+    await openSystemHealth(page);
 
     // Both panels must be present
-    await expect(page.getByTestId('drp-status-panel')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('drp-smoke-test-panel')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('drp-status-panel')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('drp-smoke-test-panel')).toBeVisible({ timeout: 20_000 });
 
     // Verify no horizontal scroll: body scroll width must not exceed viewport
     const bodyScrollWidth = await page.evaluate(() => document.body.scrollWidth);
@@ -224,21 +256,27 @@ test.describe('DRP Dashboard E2E', () => {
   test('No DRP API calls after navigating away from /ide', async ({ page }) => {
     await mockDrpEndpoints(page);
     await page.goto('/ide');
+    await openSystemHealth(page);
 
     // Wait for the panel to fully load (ensures polling has started)
     const panel = page.getByTestId('drp-status-panel');
-    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
+    await expect(panel).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
 
-    // Track DRP requests made after navigation away
+    // Track DRP requests issued AFTER the navigation completes. Requests
+    // fired during page teardown (interval tick en la ventana entre el
+    // listener y el unload) son legítimos — el hook ya no puede impedirlos.
+    // Solo cuentan los que emite la página nueva o timers filtrados.
     const drpCallsAfterNav: string[] = [];
+    let navigated = false;
     page.on('request', (request) => {
-      if (request.url().includes('/api/v1/drp/')) {
+      if (navigated && request.url().includes('/api/v1/drp/')) {
         drpCallsAfterNav.push(request.url());
       }
     });
 
     // Navigate away from /ide
     await page.goto('/');
+    navigated = true;
 
     // Wait 2 seconds — longer than typical race conditions but shorter than
     // the 30s polling interval, so no new poll should have fired

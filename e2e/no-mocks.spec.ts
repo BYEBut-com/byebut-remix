@@ -11,10 +11,14 @@
 
 import { test, expect } from '@playwright/test';
 
+// Backend Express real (:3102 por defecto en este entorno; sobreescribible).
+const API_BASE_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3102';
+
 test.describe('Integrity Guards – No Fake Data', () => {
   test('Landing page does not contain enterprise mock names', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    // NO networkidle: el dev server mantiene HMR abierto.
+    await page.waitForLoadState('domcontentloaded');
 
     // These brand names should NOT appear as "customers" or "clients"
     const mockBrands = [
@@ -48,19 +52,21 @@ test.describe('Integrity Guards – No Fake Data', () => {
   });
 
   test('FamilyDashboard avoids hardcoded children names', async ({ page }) => {
-    await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    // /login no existe: la ruta canónica es /auth (modo login por defecto).
+    await page.goto('/auth');
+    await page.waitForLoadState('domcontentloaded');
 
     // Best-effort login attempt; without seeded credentials the dashboard is
     // unreachable, so the integrity check runs against whatever rendered.
-    const emailInput = page.getByPlaceholder(/email|correo/i).first();
+    // Placeholders reales del AuthenticationForm.
+    const emailInput = page.getByPlaceholder('tu@email.com');
     if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       await emailInput.fill('test@test.com');
-      const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
+      const passwordInput = page.getByPlaceholder('••••••••');
       if (await passwordInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await passwordInput.fill('Test1234!');
       }
-      const loginBtn = page.getByRole('button', { name: /iniciar|login|entrar/i }).first();
+      const loginBtn = page.getByRole('button', { name: /iniciar sesión/i }).first();
       if (await loginBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await loginBtn.click();
         await page.waitForTimeout(3000);
@@ -85,7 +91,7 @@ test.describe('Integrity Guards – No Fake Data', () => {
 
   test('API health endpoint returns honest sidecar status', async ({ page }) => {
     // Make a direct API call to check health endpoint
-    const response = await page.request.get('http://localhost:3002/api/health');
+    const response = await page.request.get(`${API_BASE_URL}/api/health`);
 
     expect(response.ok()).toBeTruthy();
 
@@ -104,7 +110,7 @@ test.describe('Integrity Guards – No Fake Data', () => {
 
   test('Swarm API returns real data or explicit error (no fake decisions)', async ({ page }) => {
     // Test the swarm decisions endpoint directly
-    const response = await page.request.get('http://localhost:3002/api/swarm/decisions', {
+    const response = await page.request.get(`${API_BASE_URL}/api/swarm/decisions`, {
       headers: {
         'Content-Type': 'application/json',
         'x-e2e-test': 'true',
@@ -128,18 +134,23 @@ test.describe('Integrity Guards – No Fake Data', () => {
   });
 
   test('Sidecar down does not break the application', async ({ page }) => {
-    await page.goto('/register');
-    await page.waitForLoadState('networkidle');
+    // /register no existe: /auth?mode=register es el registro real.
+    await page.goto('/auth?mode=register');
+    await page.waitForLoadState('domcontentloaded');
 
-    const emailInput = page.getByPlaceholder(/email|correo/i).first();
+    const emailInput = page.getByPlaceholder('tu@email.com');
     if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       const testEmail = `e2e-sidecar-${Date.now()}@test.com`;
       await emailInput.fill(testEmail);
-      const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
+      const nameInput = page.getByPlaceholder('Ej. Juan Pérez');
+      if (await nameInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await nameInput.fill('E2E Sidecar Test');
+      }
+      const passwordInput = page.getByPlaceholder('Mínimo 8 caracteres');
       if (await passwordInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await passwordInput.fill('SidecarTest123!');
       }
-      const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
+      const registerBtn = page.getByRole('button', { name: /Crear Cuenta Gratis/i }).first();
       if (await registerBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await registerBtn.click();
       }

@@ -47,6 +47,7 @@ export type AuditEventType =
   | 'child_profile_deleted'
   | 'extra_time_added'
   | 'device_heartbeat_success'
+  | 'device_screen_time_reported'
   | 'unlock_token_issued'
   | 'unlock_token_invalidated'
   | 'device_command_enqueued'

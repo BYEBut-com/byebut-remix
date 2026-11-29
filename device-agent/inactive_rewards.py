@@ -97,6 +97,12 @@ class InactiveRewardsTracker:
 
     def calculate_rewards(self, inactive_seconds: float) -> float:
         """Calculate $BYE rewards for inactive period"""
+        # Anti-spam: ignore periods below the minimum threshold and
+        # negative/invalid durations (also guards direct callers that
+        # bypass record_activity's check).
+        if inactive_seconds < self.MIN_INACTIVE_SECONDS:
+            return 0.0
+
         # Reset daily if new day
         self.check_daily_reset()
 

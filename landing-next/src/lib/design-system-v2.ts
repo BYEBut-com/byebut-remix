@@ -680,7 +680,8 @@ export const PATTERNS = {
         linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
       background-size: 40px 40px;
     `,
-    tailwind: 'bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:40px_40px]',
+    tailwind:
+      'bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:40px_40px]',
   },
 
   // Dot pattern for subtle texture
@@ -689,7 +690,8 @@ export const PATTERNS = {
       background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
       background-size: 20px 20px;
     `,
-    tailwind: 'bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]',
+    tailwind:
+      'bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]',
   },
 
   // Noise texture for organic feel
@@ -716,8 +718,12 @@ export function getGlowShadow(
   const config = intensityMap[intensity];
   return `
     0 1px 3px rgba(0, 0, 0, 0.12),
-    0 ${config.spread}px 40px -10px ${color}${Math.round(config.opacity * 255).toString(16).padStart(2, '0')},
-    0 0 20px ${color}${Math.round(config.ambient * 255).toString(16).padStart(2, '0')}
+    0 ${config.spread}px 40px -10px ${color}${Math.round(config.opacity * 255)
+      .toString(16)
+      .padStart(2, '0')},
+    0 0 20px ${color}${Math.round(config.ambient * 255)
+      .toString(16)
+      .padStart(2, '0')}
   `;
 }
 

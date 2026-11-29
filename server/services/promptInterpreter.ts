@@ -268,7 +268,7 @@ function sanitizeBlueprint(raw: LlmBlueprint, region: string, warnings: string[]
   }
 
   // Endpoints: use LLM's, else synthesize CRUD per entity
-  let endpoints: EndpointSpec[] = raw.endpoints
+  const endpoints: EndpointSpec[] = raw.endpoints
     .filter((ep) => ep.path.startsWith('/'))
     .map((ep) => ({
       method: ep.method,

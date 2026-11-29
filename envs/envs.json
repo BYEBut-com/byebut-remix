@@ -870,6 +870,20 @@
       "consumers": ["rust-sidecars"]
     },
     {
+      "key": "GEMINI_API_KEY",
+      "kind": "secret",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Leída por rust-llm-sidecar/src/remote.rs como GEMINI_API_KEY (env_prefix GEMINI del provider 'gemini', endpoint OpenAI-compatible de Google AI Studio). Declarada 2026-11-29."
+    },
+    {
+      "key": "SAMBANOVA_API_KEY",
+      "kind": "secret",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-llm-sidecar"],
+      "notes": "Leída por rust-llm-sidecar/src/remote.rs como SAMBANOVA_API_KEY (env_prefix SAMBANOVA del provider 'sambanova'). Declarada 2026-11-29."
+    },
+    {
       "key": "HF_TOKEN",
       "kind": "secret",
       "targets": ["local-root"],
@@ -2284,6 +2298,41 @@
         "landing-next"
       ],
       "description": "Declarada por EnvMeshAgent 2026-11-23 (existía en .env sin schema)."
+    },
+    {
+      "key": "BYEBUT_LLM_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": [
+        "server",
+        "rust-sidecar",
+        "rust-autonomous-sidecar",
+        "rust-prediction-sidecar",
+        "rust-game-dev-sidecar",
+        "scripts"
+      ],
+      "notes": "URL del rust-llm-sidecar (:8092) — protocolo Ollama /api/chat|/api/generate|/api/embed. La leen server/services/speculativeExecutor.ts, rust-shared-modules/src/llm/ollama.rs (vía sidecars), rust-sidecar (ollama_client, presentation_agent, unified_prediction_engine), rust-autonomous-sidecar (main.rs, subagents), rust-prediction-sidecar, rust-game-dev-sidecar y scripts/agent-observer/distill.mjs. Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_EMBED_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar", "rust-prediction-sidecar"],
+      "notes": "URL base de embeddings (RAG v2); la leen rust-autonomous-sidecar (subagents/mod.rs, main.rs, context_agent.rs, predictions.rs, bin/context_bench.rs) y rust-prediction-sidecar (prediction_modules/strategic.rs); ambas caen a BYEBUT_LLM_URL/BYEBUT_EMBED_OLLAMA_URL si está vacía. Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_LLM_TIMEOUT_SECS",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-shared-modules", "rust-sidecars"],
+      "notes": "Timeout canónico de requests al LLM en segundos — leída por rust-shared-modules/src/llm/ollama.rs (con fallback a BYEBUT_OLLAMA_TIMEOUT_SECS); la heredan los sidecars que usan ese client. Declarada 2026-11-29."
+    },
+    {
+      "key": "BYEBUT_DUO_AUTO",
+      "kind": "config",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "notes": "Kill-switch/modo del Duo Engine (proposer↔verifier): off = opt-in, all = todo task de par corre debate, o lista de pares (patch-verify,codegen-verify,security-duo). Leída en rust-autonomous-sidecar/src/subagents/mod.rs. Declarada 2026-11-29."
     },
     {
       "key": "BYEBUT_MISSION_SCHEDULE",

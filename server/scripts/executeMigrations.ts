@@ -13,12 +13,12 @@ async function runMigrations() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const anonKey = process.env.SUPABASE_ANON_KEY;
-  
+
   if (!supabaseUrl || !serviceRoleKey) {
     console.error('❌ Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment');
     process.exit(1);
   }
-  
+
   // Try with anon key first, fall back to service_role
   const apiKey = anonKey || serviceRoleKey;
   const supabase = createClient(supabaseUrl, apiKey);
@@ -26,21 +26,24 @@ async function runMigrations() {
   try {
     console.log('🔌 Connecting to Supabase using @supabase/server...');
     console.log('📡 Project:', supabaseUrl.replace('https://', '').replace('.supabase.co', ''));
-    
+
     // Read the migration script
-    const migrationPath = path.join(__dirname, '../../supabase/EXECUTE_MULTI_MODEL_BILLING_MIGRATIONS.sql');
+    const migrationPath = path.join(
+      __dirname,
+      '../../supabase/EXECUTE_MULTI_MODEL_BILLING_MIGRATIONS.sql'
+    );
     const migrationScript = fs.readFileSync(migrationPath, 'utf8');
-    
+
     console.log('📜 Executing migration script...');
-    
+
     // Try to execute via Supabase SQL API
     const response = await fetch(`${supabaseUrl}/rest/v1/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': serviceRoleKey,
-        'Authorization': `Bearer ${serviceRoleKey}`,
-        'Prefer': 'return=minimal',
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        Prefer: 'return=minimal',
       },
       body: JSON.stringify({
         query: migrationScript,
@@ -70,11 +73,8 @@ async function runMigrations() {
     console.log('\n📊 Verifying tables...');
     for (const tableName of tablesToCheck) {
       try {
-        const { data, error } = await supabase
-          .from(tableName)
-          .select('*')
-          .limit(1);
-        
+        const { data, error } = await supabase.from(tableName).select('*').limit(1);
+
         if (error) {
           console.log(`   ❌ ${tableName}: ${error.message}`);
         } else {
@@ -86,7 +86,6 @@ async function runMigrations() {
     }
 
     console.log('\n🎉 Migration execution complete!');
-
   } catch (error: any) {
     console.error('❌ Error executing migrations:', error.message);
     console.log('\n⚠️ FALLBACK: Please execute manually in Supabase SQL Editor');

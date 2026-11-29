@@ -110,7 +110,7 @@ function extractKeywords(goal: string): string[] {
   const pathMentions = goal.match(/[\w./-]+\.(ts|tsx|rs|js|jsx|py|sql|json|md)/g) ?? [];
   const words = goal
     .toLowerCase()
-    .replace(/[{}()\[\]<>"'`]/g, ' ')
+    .replace(/[{}()[\]<>"'`]/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length > 3 && !STOPWORDS.has(w) && !/\.(ts|tsx|rs)$/.test(w));
   return [...new Set([...pathMentions.map((p) => p.toLowerCase()), ...words])].slice(0, 8);

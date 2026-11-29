@@ -382,7 +382,6 @@ router.get('/tasks/:taskId/stream', async (req: Request, res: Response) => {
       reader.cancel().catch(() => {});
     });
 
-    // eslint-disable-next-line no-constant-condition
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;

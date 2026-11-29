@@ -54,14 +54,22 @@ describe('Consulting Integration', () => {
 
   describe('hookConsultingProjectCreated', () => {
     it('debe vincular proyecto a suscripción unificada', async () => {
-      await hookConsultingProjectCreated('550e8400-e29b-41d4-a716-446655440031', '550e8400-e29b-41d4-a716-446655440030', 'implementation');
+      await hookConsultingProjectCreated(
+        '550e8400-e29b-41d4-a716-446655440031',
+        '550e8400-e29b-41d4-a716-446655440030',
+        'implementation'
+      );
 
       // Verificar que se llamó a update en subscriptions
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscriptions');
     });
 
     it('debe registrar evento de vinculación', async () => {
-      await hookConsultingProjectCreated('550e8400-e29b-41d4-a716-446655440031', '550e8400-e29b-41d4-a716-446655440030', 'implementation');
+      await hookConsultingProjectCreated(
+        '550e8400-e29b-41d4-a716-446655440031',
+        '550e8400-e29b-41d4-a716-446655440030',
+        'implementation'
+      );
 
       // Verificar que se llamó a insert en subscription_events
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscription_events');
@@ -73,7 +81,11 @@ describe('Consulting Integration', () => {
       const validTypes = ['implementation', 'optimization', 'esg', 'training'];
 
       for (const type of validTypes) {
-        await hookConsultingProjectCreated('550e8400-e29b-41d4-a716-446655440031', '550e8400-e29b-41d4-a716-446655440030', type as any);
+        await hookConsultingProjectCreated(
+          '550e8400-e29b-41d4-a716-446655440031',
+          '550e8400-e29b-41d4-a716-446655440030',
+          type as any
+        );
         // Si no throw, el hook aceptó el tipo
         expect(true).toBe(true);
       }

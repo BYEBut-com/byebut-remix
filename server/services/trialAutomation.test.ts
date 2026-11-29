@@ -19,6 +19,7 @@ import {
 } from './trialAutomation.js';
 import { supabaseAdmin } from './supabaseClient.js';
 import { sendEmail } from './emailService.js';
+import { findAuthorizedPreapprovalByEmail } from './mercadoPago.js';
 
 // Mock dependencies
 vi.mock('./supabaseClient.js', () => ({
@@ -59,7 +60,29 @@ vi.mock('./emailService.js', () => ({
 describe('Trial Automation Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Default del mock global (vitest.setup.ts): sin preapproval autorizado.
+    vi.mocked(findAuthorizedPreapprovalByEmail).mockResolvedValue(null);
   });
+
+  /**
+   * Mock de supabaseAdmin.from('subscriptions') que soporta tanto el update
+   * de conversión a free (.update().eq() awaited) como el de auto-charge
+   * (.update().eq().eq().select() awaited). `updateResult` aplica a TODOS
+   * los updates — los tests que necesitan distinción usan updateSpy.
+   */
+  function mockSubscriptionUpdates(updateResult: { data: any; error: any }) {
+    const updateSpy = vi.fn(() => {
+      const eqNode: any = {
+        eq: vi.fn(() => eqNode),
+        select: vi.fn(() => Promise.resolve(updateResult)),
+        then: (onFulfilled: any, onRejected: any) =>
+          Promise.resolve({ error: updateResult.error }).then(onFulfilled, onRejected),
+      };
+      return { eq: vi.fn(() => eqNode) };
+    });
+    vi.mocked(supabaseAdmin.from).mockImplementation(() => ({ update: updateSpy }) as any);
+    return updateSpy;
+  }
 
   describe('getTrialsExpiringSoon', () => {
     it('should fetch trials expiring within specified days', async () => {
@@ -273,6 +296,91 @@ describe('Trial Automation Service', () => {
       } as any);
 
       await expect(processExpiredTrial(trial)).rejects.toThrow('Update failed');
+    });
+  });
+
+  describe('attemptAutoCharge (via processExpiredTrial)', () => {
+    const baseTrial = {
+      id: 'sub-9',
+      user_id: 'user-9',
+      plan_type: 'family',
+      status: 'trial',
+      trial_ends_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      user_email: 'payer@example.com',
+      user_name: 'Payer',
+      external_reference: 'signup-user-9-family-9.99-123',
+      payment_provider: 'mercadopago',
+      mercado_pago_id: 'plan-abc-123',
+    };
+
+    it('auto-charges when MP returns an authorized preapproval matched by plan id', async () => {
+      vi.mocked(findAuthorizedPreapprovalByEmail).mockResolvedValue({
+        id: 'preapproval-1',
+        status: 'authorized',
+        preapproval_plan_id: 'plan-abc-123',
+      });
+      const updateSpy = mockSubscriptionUpdates({ data: [{ id: 'sub-9' }], error: null });
+
+      const result = await processExpiredTrial(baseTrial);
+
+      expect(result.autoCharged).toBe(true);
+      expect(result.convertedToFree).toBe(false);
+      expect(result.emailSent).toBe(false);
+      // Se pasan AMBAS keys: external_reference y el plan id (mercado_pago_id)
+      // — MP no documenta external_reference en preapproval_plan, el link
+      // verificable es preapproval_plan_id.
+      expect(findAuthorizedPreapprovalByEmail).toHaveBeenCalledWith(
+        'payer@example.com',
+        'signup-user-9-family-9.99-123',
+        'plan-abc-123'
+      );
+      // Update de activación: status active + mp_preapproval_id, con guard
+      // .eq('status','trial') para no pisar una fila ya reconciliada.
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'active',
+          mp_preapproval_id: 'preapproval-1',
+        })
+      );
+    });
+
+    it('does not convert to free when the trial row was already reconciled (0 rows updated)', async () => {
+      vi.mocked(findAuthorizedPreapprovalByEmail).mockResolvedValue({
+        id: 'preapproval-1',
+        status: 'authorized',
+      });
+      // Guard .eq('status','trial') no matchea → webhook ya activó la fila.
+      mockSubscriptionUpdates({ data: [], error: null });
+
+      const result = await processExpiredTrial(baseTrial);
+
+      // success=true ⇒ processExpiredTrial NO convierte a free ni envía email.
+      expect(result.autoCharged).toBe(true);
+      expect(result.convertedToFree).toBe(false);
+      expect(result.emailSent).toBe(false);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not call MP search when neither external_reference nor plan id exist', async () => {
+      const trial = { ...baseTrial, external_reference: undefined, mercado_pago_id: undefined };
+      mockSubscriptionUpdates({ data: [{ id: 'sub-9' }], error: null });
+
+      const result = await processExpiredTrial(trial);
+
+      expect(findAuthorizedPreapprovalByEmail).not.toHaveBeenCalled();
+      expect(result.autoCharged).toBe(false);
+      expect(result.convertedToFree).toBe(true);
+    });
+
+    it('converts to free when MP has no authorized preapproval', async () => {
+      vi.mocked(findAuthorizedPreapprovalByEmail).mockResolvedValue(null);
+      mockSubscriptionUpdates({ data: [{ id: 'sub-9' }], error: null });
+
+      const result = await processExpiredTrial(baseTrial);
+
+      expect(result.autoCharged).toBe(false);
+      expect(result.convertedToFree).toBe(true);
+      expect(result.checkoutLink).toContain('trial_expired=true');
     });
   });
 

@@ -54,14 +54,22 @@ describe('Performance Billing Integration', () => {
 
   describe('hookPerformanceContractCreated', () => {
     it('debe vincular contrato a suscripción unificada', async () => {
-      await hookPerformanceContractCreated('550e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440000', 'casino');
+      await hookPerformanceContractCreated(
+        '550e8400-e29b-41d4-a716-446655440001',
+        '550e8400-e29b-41d4-a716-446655440000',
+        'casino'
+      );
 
       // Verificar que se llamó a update en subscriptions
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscriptions');
     });
 
     it('debe registrar evento de vinculación', async () => {
-      await hookPerformanceContractCreated('550e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440000', 'casino');
+      await hookPerformanceContractCreated(
+        '550e8400-e29b-41d4-a716-446655440001',
+        '550e8400-e29b-41d4-a716-446655440000',
+        'casino'
+      );
 
       // Verificar que se llamó a insert en subscription_events
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscription_events');
@@ -73,7 +81,11 @@ describe('Performance Billing Integration', () => {
       const validSegments = ['casino', 'government', 'retail'];
 
       for (const segment of validSegments) {
-        await hookPerformanceContractCreated('550e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440000', segment as any);
+        await hookPerformanceContractCreated(
+          '550e8400-e29b-41d4-a716-446655440001',
+          '550e8400-e29b-41d4-a716-446655440000',
+          segment as any
+        );
         // Si no throw, el hook aceptó el segmento
         expect(true).toBe(true);
       }

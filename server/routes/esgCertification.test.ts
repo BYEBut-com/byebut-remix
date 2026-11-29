@@ -54,14 +54,22 @@ describe('ESG Certification Integration', () => {
 
   describe('hookESGCertificationCreated', () => {
     it('debe vincular certificación a suscripción unificada', async () => {
-      await hookESGCertificationCreated('550e8400-e29b-41d4-a716-446655440011', '550e8400-e29b-41d4-a716-446655440010', 'premium');
+      await hookESGCertificationCreated(
+        '550e8400-e29b-41d4-a716-446655440011',
+        '550e8400-e29b-41d4-a716-446655440010',
+        'premium'
+      );
 
       // Verificar que se llamó a update en subscriptions
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscriptions');
     });
 
     it('debe registrar evento de vinculación', async () => {
-      await hookESGCertificationCreated('550e8400-e29b-41d4-a716-446655440011', '550e8400-e29b-41d4-a716-446655440010', 'premium');
+      await hookESGCertificationCreated(
+        '550e8400-e29b-41d4-a716-446655440011',
+        '550e8400-e29b-41d4-a716-446655440010',
+        'premium'
+      );
 
       // Verificar que se llamó a insert en subscription_events
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscription_events');
@@ -73,7 +81,11 @@ describe('ESG Certification Integration', () => {
       const validTypes = ['basic', 'premium', 'enterprise'];
 
       for (const type of validTypes) {
-        await hookESGCertificationCreated('550e8400-e29b-41d4-a716-446655440011', '550e8400-e29b-41d4-a716-446655440010', type as any);
+        await hookESGCertificationCreated(
+          '550e8400-e29b-41d4-a716-446655440011',
+          '550e8400-e29b-41d4-a716-446655440010',
+          type as any
+        );
         // Si no throw, el hook aceptó el tipo
         expect(true).toBe(true);
       }

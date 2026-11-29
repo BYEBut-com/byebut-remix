@@ -75,11 +75,20 @@ jobs:
 
       - name: Create .env file from GitHub Secrets
         run: |
+          # JWT_SECRET y SWARM_ENCRYPTION_KEY son required por
+          # server/services/secretManager.ts (>=32 chars). Si el secret no
+          # está configurado en GitHub, caemos a un random local para que el
+          # backend pueda bootear en el runner efímero.
+          JWT_SECRET="${{ secrets.JWT_SECRET }}"
+          SWARM_KEY="${{ secrets.SWARM_ENCRYPTION_KEY }}"
+          [ -z "$JWT_SECRET" ] && JWT_SECRET=$(openssl rand -hex 32)
+          [ -z "$SWARM_KEY" ] && SWARM_KEY=$(openssl rand -hex 32)
           echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> .env
           echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" >> .env
           echo "VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> .env
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> .env
-          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+          echo "JWT_SECRET=$JWT_SECRET" >> .env
+          echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY" >> .env
           echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test" >> .env
           echo "PORT=3102" >> .env
           echo "FRONTEND_URL=http://localhost:3000" >> .env

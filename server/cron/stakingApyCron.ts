@@ -36,7 +36,9 @@ export function startStakingApyCron(): void {
   const enabled = process.env.STAKING_APY_CRON_ENABLED !== 'false';
 
   if (!enabled) {
-    logger.info('[StakingCron] Staking APY distribution cron is disabled (STAKING_APY_CRON_ENABLED=false)');
+    logger.info(
+      '[StakingCron] Staking APY distribution cron is disabled (STAKING_APY_CRON_ENABLED=false)'
+    );
     return;
   }
 

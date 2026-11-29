@@ -78,7 +78,7 @@ function escDrawtext(s: string): string {
     .replace(/:/g, '\\:')
     .replace(/,/g, '\\,')
     .replace(/%/g, '\\%')
-    .replace(/[\[\];\n\r]/g, ' ');
+    .replace(/[\][\];\n\r]/g, ' ');
 }
 
 function findFontPath(): string | null {

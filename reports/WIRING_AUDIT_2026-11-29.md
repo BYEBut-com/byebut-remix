@@ -4,12 +4,12 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2874    |
+| Rutas Express relevadas                               | 2881    |
 | Llamadas API desde frontend                           | 107     |
 | **Frontend → backend FALTANTE**                       | **0**   |
 | Rutas Express sin caller frontend                     | 2686    |
 | **Env vars referenciadas sin definir**                | **370** |
-| Env vars solo con default                             | 380     |
+| Env vars solo con default                             | 379     |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 7746    |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -262,7 +262,7 @@ _Ninguno._
 - `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
 
-### Con default (informativo, 380)
+### Con default (informativo, 379)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts

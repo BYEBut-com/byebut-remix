@@ -62,7 +62,9 @@ export default function LocalRustPanel() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="text-[11px] uppercase tracking-[0.18em] text-sky-400">Local Rust</div>
-            <h2 className="mt-1 text-lg font-semibold text-white">Control de evidencia y privacidad</h2>
+            <h2 className="mt-1 text-lg font-semibold text-white">
+              Control de evidencia y privacidad
+            </h2>
           </div>
           <div
             className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
@@ -98,7 +100,10 @@ export default function LocalRustPanel() {
                 { label: 'Propuesto', value: summary.metrics.proposed, tone: 'amber' },
                 { label: 'Validado', value: summary.metrics.validated, tone: 'emerald' },
               ].map((metric) => (
-                <div key={metric.label} className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                <div
+                  key={metric.label}
+                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+                >
                   <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">
                     {metric.label}
                   </div>
@@ -141,7 +146,9 @@ export default function LocalRustPanel() {
                       <div className="truncate text-slate-400">{connector.source}</div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className={`rounded-full border px-2 py-0.5 ${statusStyles[connector.status] ?? statusStyles.default}`}>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 ${statusStyles[connector.status] ?? statusStyles.default}`}
+                      >
                         {connector.status}
                       </span>
                       <span className="text-[9px] uppercase tracking-[0.18em] text-slate-500">

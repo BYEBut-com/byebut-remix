@@ -22,8 +22,20 @@ describe('MultiModelRevenueService — Pure Functions', () => {
   describe('calculateTotalRevenue', () => {
     it('should calculate total revenue correctly', () => {
       const streams = [
-        { stream: 'subscription_family' as const, amount_usd: 1000, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
+        {
+          stream: 'subscription_family' as const,
+          amount_usd: 1000,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'performance_casino' as const,
+          amount_usd: 500,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
       ];
       const result = calculateTotalRevenue(streams);
       expect(result).toBe(1500);
@@ -35,8 +47,20 @@ describe('MultiModelRevenueService — Pure Functions', () => {
 
     it('should satisfy invariant: total = sum of all stream revenues', () => {
       const streams = [
-        { stream: 'subscription_family' as const, amount_usd: 1000, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
+        {
+          stream: 'subscription_family' as const,
+          amount_usd: 1000,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'performance_casino' as const,
+          amount_usd: 500,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
       ];
       expect(calculateTotalRevenue(streams)).toBe(1500);
       expect(calculateTotalRevenue([])).toBe(0);
@@ -46,9 +70,27 @@ describe('MultiModelRevenueService — Pure Functions', () => {
   describe('calculateMRRFromStreams', () => {
     it('should calculate MRR from recurring streams only', () => {
       const streams = [
-        { stream: 'subscription_family' as const, amount_usd: 1000, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'data_analytics' as const, amount_usd: 200, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
+        {
+          stream: 'subscription_family' as const,
+          amount_usd: 1000,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'performance_casino' as const,
+          amount_usd: 500,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'data_analytics' as const,
+          amount_usd: 200,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
       ];
       const result = calculateMRRFromStreams(streams);
       expect(result).toBe(1200); // Only subscription_family and data_analytics are recurring
@@ -56,19 +98,53 @@ describe('MultiModelRevenueService — Pure Functions', () => {
 
     it('should return 0 when no recurring streams', () => {
       const streams = [
-        { stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
+        {
+          stream: 'performance_casino' as const,
+          amount_usd: 500,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
       ];
       expect(calculateMRRFromStreams(streams)).toBe(0);
     });
 
     it('should satisfy invariant: MRR = sum of recurring streams only', () => {
       const streams = [
-        { stream: 'subscription_family' as const, amount_usd: 1000, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
-        { stream: 'data_analytics' as const, amount_usd: 200, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' },
+        {
+          stream: 'subscription_family' as const,
+          amount_usd: 1000,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'performance_casino' as const,
+          amount_usd: 500,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
+        {
+          stream: 'data_analytics' as const,
+          amount_usd: 200,
+          period_start: '2026-10-01',
+          period_end: '2026-10-31',
+          calculated_at: '2026-10-31T00:00:00Z',
+        },
       ];
       expect(calculateMRRFromStreams(streams)).toBe(1200);
-      expect(calculateMRRFromStreams([{ stream: 'performance_casino' as const, amount_usd: 500, period_start: '2026-10-01', period_end: '2026-10-31', calculated_at: '2026-10-31T00:00:00Z' }])).toBe(0);
+      expect(
+        calculateMRRFromStreams([
+          {
+            stream: 'performance_casino' as const,
+            amount_usd: 500,
+            period_start: '2026-10-01',
+            period_end: '2026-10-31',
+            calculated_at: '2026-10-31T00:00:00Z',
+          },
+        ])
+      ).toBe(0);
     });
   });
 

@@ -54,14 +54,22 @@ describe('Data Analytics Integration', () => {
 
   describe('hookDataSubscriptionCreated', () => {
     it('debe vincular suscripción de datos a suscripción unificada', async () => {
-      await hookDataSubscriptionCreated('550e8400-e29b-41d4-a716-446655440021', '550e8400-e29b-41d4-a716-446655440020', 'analytics');
+      await hookDataSubscriptionCreated(
+        '550e8400-e29b-41d4-a716-446655440021',
+        '550e8400-e29b-41d4-a716-446655440020',
+        'analytics'
+      );
 
       // Verificar que se llamó a update en subscriptions
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscriptions');
     });
 
     it('debe registrar evento de vinculación', async () => {
-      await hookDataSubscriptionCreated('550e8400-e29b-41d4-a716-446655440021', '550e8400-e29b-41d4-a716-446655440020', 'analytics');
+      await hookDataSubscriptionCreated(
+        '550e8400-e29b-41d4-a716-446655440021',
+        '550e8400-e29b-41d4-a716-446655440020',
+        'analytics'
+      );
 
       // Verificar que se llamó a insert en subscription_events
       expect(supabaseAdmin.from).toHaveBeenCalledWith('subscription_events');
@@ -73,7 +81,11 @@ describe('Data Analytics Integration', () => {
       const validTypes = ['analytics', 'benchmarking', 'insights', 'api'];
 
       for (const type of validTypes) {
-        await hookDataSubscriptionCreated('550e8400-e29b-41d4-a716-446655440021', '550e8400-e29b-41d4-a716-446655440020', type as any);
+        await hookDataSubscriptionCreated(
+          '550e8400-e29b-41d4-a716-446655440021',
+          '550e8400-e29b-41d4-a716-446655440020',
+          type as any
+        );
         // Si no throw, el hook aceptó el tipo
         expect(true).toBe(true);
       }

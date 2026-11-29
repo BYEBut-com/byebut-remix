@@ -7,8 +7,8 @@
  * to prevent bloated components and maintain code quality.
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
 const MAX_FILE_SIZE = 500 * 1024; // 500KB
 const MAX_LINES = 500;
@@ -64,7 +64,19 @@ console.log(`Max file size: ${(MAX_FILE_SIZE / 1024).toFixed(0)}KB`);
 console.log(`Max lines per file: ${MAX_LINES}`);
 console.log('');
 
-const passed = checkDirectory('src');
+// No existe src/ en la raíz del monorepo: el frontend vive en
+// landing-next/src y el backend en server/ (node_modules ya se saltea).
+const TARGET_DIRS = ['landing-next/src', 'server'];
+
+let passed = true;
+for (const dir of TARGET_DIRS) {
+  if (!fs.existsSync(dir)) {
+    console.warn(`⚠️  Directory not found, skipping: ${dir}`);
+    continue;
+  }
+  console.log(`Checking ${dir}...`);
+  passed = checkDirectory(dir) && passed;
+}
 
 if (passed) {
   console.log('✅ All files within size limits');

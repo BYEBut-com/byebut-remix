@@ -325,11 +325,26 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
     }
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
+
+    // Doble trial: si el usuario ya consumió el trial local, MP no debe
+    // regalar otro free_trial (mismo criterio que signup.ts /checkout).
+    const { data: existingSub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('trial_start_date, trial_end_date, trial_ends_at')
+      .eq('user_id', req.user!.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const alreadyHadTrial = Boolean(
+      existingSub?.trial_start_date || existingSub?.trial_end_date || existingSub?.trial_ends_at
+    );
+
     const plan = await createFamilySubscription({
       payerEmail,
       billingCycle,
       currency,
       externalReference: ref,
+      trialDays: alreadyHadTrial ? 0 : undefined,
     });
 
     const planPricing = getFamilyPlanPrice(FAMILY_PRICING.premium, billingCycle, currency);
@@ -1288,12 +1303,26 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
     }
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
+
+    // Doble trial (mismo criterio que /family-subscription y signup.ts).
+    const { data: existingSub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('trial_start_date, trial_end_date, trial_ends_at')
+      .eq('user_id', req.user!.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const alreadyHadTrial = Boolean(
+      existingSub?.trial_start_date || existingSub?.trial_end_date || existingSub?.trial_ends_at
+    );
+
     const plan = await createFamilySubscriptionWithCardToken({
       payerEmail,
       billingCycle: billingCycle || 'annual',
       currency: currency || 'USD',
       externalReference: ref,
       cardTokenId,
+      trialDays: alreadyHadTrial ? 0 : undefined,
     });
 
     res.status(201).json({

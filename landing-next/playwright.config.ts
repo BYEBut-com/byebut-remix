@@ -9,7 +9,12 @@ import { defineConfig, devices } from '@playwright/test';
  * - Interactive demo scenarios
  * - Authentication flows
  * - Responsive design
+ *
+ * La URL base se puede overridear con PLAYWRIGHT_BASE_URL (ej. cuando la
+ * landing corre en otro puerto, como el pm2 local en :3100).
  */
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -18,7 +23,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html'], ['list'], ['junit', { outputFile: 'test-results/junit.xml' }]],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: BASE_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -49,7 +54,7 @@ export default defineConfig({
 
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:3000',
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
   },

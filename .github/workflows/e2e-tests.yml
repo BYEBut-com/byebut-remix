@@ -9,10 +9,33 @@ on:
     # Run E2E tests daily at 2 AM UTC
     - cron: '0 2 * * *'
 
+env:
+  NODE_VERSION: '22'
+  # Mismo convenio de puertos que .github/workflows/e2e.yml:
+  # - Frontend Next.js en :3000 (webServer de e2e/playwright.config.ts → `npm run dev`)
+  # - Backend Express en :3102 (webServer → `npm run dev:server`, PORT del .env)
+  E2E_FRONTEND_URL: http://localhost:3000
+  E2E_BACKEND_URL: http://localhost:3102
+
 jobs:
   e2e-tests:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: byebut_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout code
@@ -21,28 +44,67 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Install landing-next dependencies
+        # landing-next/ NO es workspace npm de la raíz → npm ci propio.
+        # El webServer de e2e/playwright.config.ts levanta `npm run dev`
+        # (→ cd landing-next && next dev :3000) y necesita node_modules.
+        run: npm --prefix landing-next ci
+
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Start services
+      - name: Create .env file from GitHub Secrets
+        # Requeridos por secretManager.ts para bootear Express:
+        # JWT_SECRET (>=32), DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY,
+        # SUPABASE_SERVICE_ROLE_KEY, SWARM_ENCRYPTION_KEY (>=32).
+        # JWT_SECRET/SWARM_ENCRYPTION_KEY caen a un random local si el secret
+        # no está configurado (self-consistent: el mismo server firma y verifica).
         run: |
-          npm run dev:all &
-          sleep 30
+          JWT_SECRET="${{ secrets.JWT_SECRET }}"
+          SWARM_KEY="${{ secrets.SWARM_ENCRYPTION_KEY }}"
+          [ -z "$JWT_SECRET" ] && JWT_SECRET=$(openssl rand -hex 32)
+          [ -z "$SWARM_KEY" ] && SWARM_KEY=$(openssl rand -hex 32)
+          {
+            echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}"
+            echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
+            echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+            echo "JWT_SECRET=$JWT_SECRET"
+            echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
+            echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test"
+            echo "PORT=3102"
+            echo "FRONTEND_URL=http://localhost:3000"
+            echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3100,http://localhost:3102"
+            echo "RUST_SIDECAR_URL=http://localhost:8080"
+            echo "E2E_TEST_EMAIL=${{ secrets.E2E_TEST_EMAIL }}"
+            echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}"
+          } >> .env
 
+      - name: Run database migrations
+        # Entrypoint real: npm run migrate:db → scripts/migrations/runAllMigrations.ts
+        run: npm run migrate:db
+        continue-on-error: true
+
+      # NO levantar servers manualmente: e2e/playwright.config.ts declara
+      # webServer[] que spawnea `npm run dev:server` (:3102) y `npm run dev`
+      # (:3000). En CI reuseExistingServer=false → nada debe ocupar esos
+      # puertos antes del step de tests.
       - name: Run E2E tests
+        # test:e2e = playwright test --config=e2e/playwright.config.ts
         run: npm run test:e2e
         env:
           NODE_ENV: test
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+          CI: 'true'
 
       - name: Upload test results
         if: always()
@@ -57,12 +119,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-screenshots
-          path: test-results/
+          # outputDir default de Playwright = test-results/ (relativo al
+          # config → e2e/test-results). Se suben ambas rutas por las dudas.
+          path: |
+            test-results/
+            e2e/test-results/
           retention-days: 7
 
   integration-tests:
     timeout-minutes: 30
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: byebut_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout code
@@ -77,12 +158,58 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Create .env file from GitHub Secrets
+        # vitest.config.integration.ts espera Express en :3002 y Supabase envs.
+        # PORT=3002 (no 3102) porque los tests de integración apuntan al default.
+        run: |
+          JWT_SECRET="${{ secrets.JWT_SECRET }}"
+          SWARM_KEY="${{ secrets.SWARM_ENCRYPTION_KEY }}"
+          [ -z "$JWT_SECRET" ] && JWT_SECRET=$(openssl rand -hex 32)
+          [ -z "$SWARM_KEY" ] && SWARM_KEY=$(openssl rand -hex 32)
+          {
+            echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}"
+            echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
+            echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+            echo "JWT_SECRET=$JWT_SECRET"
+            echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
+            echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test"
+            echo "PORT=3002"
+            echo "FRONTEND_URL=http://localhost:3000"
+            echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002"
+            echo "RUST_SIDECAR_URL=http://localhost:8080"
+          } >> .env
+
+      - name: Run database migrations
+        run: npm run migrate:db
+        continue-on-error: true
+
+      - name: Start backend for integration tests
+        # Los tests de integración pegan contra Express :3002 (default).
+        # El sidecar Rust :8080 no existe en CI — los tests que lo requieren
+        # deben degradar graceful (ver vitest.config.integration.ts).
+        run: |
+          npm run dev:server > server-integration.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3002/health > /dev/null 2>&1 || curl -sf http://localhost:3002/api/ping > /dev/null 2>&1; then
+              echo "Backend is up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend did not start in time"; cat server-integration.log; exit 1
+
       - name: Run integration tests
-        run: npm run test -- --run server/tests/*.integ.test.ts
+        # Antes: `npm run test -- --run server/tests/*.integ.test.ts` — ese
+        # glob no matchea ningún archivo y vitest fallaba sin tests.
+        # El entrypoint real es npm run test:integration.
+        run: npm run test:integration
         env:
           NODE_ENV: test
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # JWT_SECRET no se pasa acá: si el secret está vacío pisaría el
+          # fallback random del .env (dotenv no sobreescribe envs existentes).
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/byebut_test
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4

@@ -38,7 +38,7 @@ from main import DeviceAgent
 
 
 @pytest.fixture
-def device_agent(tmp_path, sample_parent_user_id, monkeypatch):
+def device_agent(tmp_path, sample_parent_user_id, sample_parent_user_token, monkeypatch):
     """
     Create a DeviceAgent instance for testing.
     Uses temporary state file to avoid side effects.
@@ -59,6 +59,7 @@ def device_agent(tmp_path, sample_parent_user_id, monkeypatch):
             device_name="test-device",
             platform="windows",
             parent_user_id=sample_parent_user_id,
+            parent_user_token=sample_parent_user_token,
             backend_url="http://localhost:3002"
         )
         
@@ -319,16 +320,21 @@ class TestRecoveryPathInvariants:
         device_agent.private_key_hex = None  # Missing!
         device_agent.public_key_hex = None   # Missing!
         
-        # Mock the re-registration HTTP response
+        # Mock the re-registration HTTP responses (current contract:
+        # POST /api/v1/devices/register + POST /api/auth/device-token)
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/child-devices/register',
+                'http://localhost:3002/api/v1/devices/register',
                 json={
-                    'device_id': sample_device_id,  # New device_id from re-registration
-                    'device_token': 'new-token-789',
-                    'registration_code': 'NEW123'
+                    'device': {'device_id': sample_device_id},
                 },
+                status=200
+            )
+            rsps.add(
+                responses.POST,
+                'http://localhost:3002/api/auth/device-token',
+                json={'device_token': 'new-token-789'},
                 status=200
             )
             
@@ -404,12 +410,16 @@ class TestRecoveryPathInvariants:
             with responses.RequestsMock() as rsps:
                 rsps.add(
                     responses.POST,
-                    'http://localhost:3002/api/child-devices/register',
+                    'http://localhost:3002/api/v1/devices/register',
                     json={
-                        'device_id': 'new-device-456',
-                        'device_token': 'new-token-789',
-                        'registration_code': 'NEW123'
+                        'device': {'device_id': 'new-device-456'},
                     },
+                    status=200
+                )
+                rsps.add(
+                    responses.POST,
+                    'http://localhost:3002/api/auth/device-token',
+                    json={'device_token': 'new-token-789'},
                     status=200
                 )
                 

@@ -11,7 +11,10 @@ export interface LeadAttributionRecord {
 }
 
 // Lead attribution utility
-export function getLeadAttribution(urlString: string = '', landingPage: string = '/'): LeadAttributionRecord {
+export function getLeadAttribution(
+  urlString: string = '',
+  landingPage: string = '/'
+): LeadAttributionRecord {
   const normalizedUrl = urlString.startsWith('?') ? urlString.slice(1) : urlString;
   const params = new URLSearchParams(normalizedUrl);
 
@@ -82,7 +85,9 @@ export function readStoredLeadEvents(): Array<{ source: string; campaign: string
   }
 }
 
-export function summarizeLeadAttribution(data: Array<{ source: string; campaign: string; count: number }>) {
+export function summarizeLeadAttribution(
+  data: Array<{ source: string; campaign: string; count: number }>
+) {
   const summary = {
     total: 0,
     sources: {} as Record<string, number>,

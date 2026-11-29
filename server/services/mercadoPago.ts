@@ -963,6 +963,14 @@ export async function createFamilySubscription(params: {
   billingCycle: 'monthly' | 'annual';
   currency?: string;
   externalReference: string;
+  /**
+   * Días de free_trial a configurar en MP. Default: premium.trialDays.
+   * Pasar 0 para NO incluir free_trial — obligatorio cuando el usuario ya
+   * consumió el trial local de ByeBut (signup/checkout), porque el trial
+   * local y el free_trial de MP son independientes y sumados regalan DOS
+   * períodos gratis.
+   */
+  trialDays?: number;
 }): Promise<SubscriptionPlanResponse> {
   if (!mpAccessToken) {
     const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
@@ -982,6 +990,7 @@ export async function createFamilySubscription(params: {
     selectedCurrency === 'UYU'
       ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
       : premium.mpPlanReason;
+  const trialDays = params.trialDays ?? premium.trialDays;
 
   if (FORCE_SIMULATION) {
     console.log('[MercadoPago] Simulation mode - creating fake family subscription');
@@ -997,6 +1006,16 @@ export async function createFamilySubscription(params: {
   }
 
   try {
+    // NOTA external_reference: este body crea un preapproval_PLAN, no un
+    // preapproval. El SDK de MP (PreApprovalPlanRequest) NO documenta
+    // external_reference para planes — MP puede ignorarlo. Los campos
+    // verificables del preapproval (la suscripción que el usuario crea al
+    // aceptar en init_point) son `external_reference` y
+    // `preapproval_plan_id`. La cadena local↔MP se verifica por:
+    //   subscriptions.mercado_pago_id == preapproval.preapproval_plan_id
+    // (ver handlePreapprovalEvent y findAuthorizedPreapprovalByEmail).
+    // Se sigue enviando external_reference por compatibilidad, pero NO hay
+    // que asumir que MP lo propague al preapproval.
     const body = {
       reason: planReason,
       external_reference: params.externalReference,
@@ -1007,10 +1026,11 @@ export async function createFamilySubscription(params: {
         transaction_amount: totalAmount,
         currency_id: selectedCurrency,
         billing_day: 1,
-        free_trial: {
-          frequency: premium.trialDays,
-          frequency_type: 'days' as const,
-        },
+        // free_trial solo si trialDays > 0 — omitirlo si el usuario ya
+        // consumió el trial local (doble trial).
+        ...(trialDays > 0
+          ? { free_trial: { frequency: trialDays, frequency_type: 'days' as const } }
+          : {}),
       },
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
@@ -1138,6 +1158,12 @@ export async function createFamilySubscriptionWithCardToken(params: {
   currency?: string;
   externalReference: string;
   cardTokenId: string;
+  /**
+   * Días de free_trial en MP. Default: premium.trialDays. Pasar 0 para
+   * omitir free_trial cuando el usuario ya consumió el trial local
+   * (ver createFamilySubscription).
+   */
+  trialDays?: number;
 }): Promise<SubscriptionPlanResponse> {
   if (!mpAccessToken) {
     const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
@@ -1164,6 +1190,7 @@ export async function createFamilySubscriptionWithCardToken(params: {
     selectedCurrency === 'UYU'
       ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
       : premium.mpPlanReason;
+  const trialDays = params.trialDays ?? premium.trialDays;
 
   if (FORCE_SIMULATION) {
     console.log(
@@ -1192,10 +1219,10 @@ export async function createFamilySubscriptionWithCardToken(params: {
         transaction_amount: totalAmount,
         currency_id: selectedCurrency,
         billing_day: 1,
-        free_trial: {
-          frequency: premium.trialDays,
-          frequency_type: 'days' as const,
-        },
+        // free_trial solo si trialDays > 0 (doble trial — ver createFamilySubscription).
+        ...(trialDays > 0
+          ? { free_trial: { frequency: trialDays, frequency_type: 'days' as const } }
+          : {}),
       },
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
@@ -1339,14 +1366,58 @@ export async function createSubscriptionWithCardToken(params: {
 export interface AuthorizedPreapprovalSummary {
   id?: string;
   status?: string;
-  external_reference?: number;
+  external_reference?: number | string;
   preapproval_plan_id?: string;
   next_payment_date?: number;
 }
 
+/**
+ * Match puro (testeable) entre los preapprovals 'authorized' devueltos por
+ * preapproval.search y las keys locales.
+ *
+ * Campos reales de MP (recurso PREAPPROVAL, no plan):
+ *  - `external_reference`: string — solo está si MP lo propagó (el plan no
+ *    lo documenta; puede venir vacío).
+ *  - `preapproval_plan_id`: id del plan que originó la suscripción — ESTE
+ *    es el link verificable con subscriptions.mercado_pago_id.
+ *
+ * Prioridad: external_reference exacto → preapproval_plan_id → si no se
+ * pidió ninguna key y hay UN solo resultado, ese (comportamiento previo).
+ */
+export function selectAuthorizedPreapproval(
+  results: Array<{
+    id?: string;
+    status?: string;
+    external_reference?: number | string;
+    preapproval_plan_id?: string;
+    next_payment_date?: number;
+  }>,
+  externalReference?: string,
+  preapprovalPlanId?: string
+): AuthorizedPreapprovalSummary | null {
+  const byExtRef = externalReference
+    ? results.find((r) => String(r.external_reference ?? '') === externalReference)
+    : undefined;
+  if (byExtRef) return toSummary(byExtRef);
+
+  const byPlan = preapprovalPlanId
+    ? results.find((r) => String(r.preapproval_plan_id ?? '') === preapprovalPlanId)
+    : undefined;
+  if (byPlan) return toSummary(byPlan);
+
+  // Sin keys no hay forma segura de elegir entre varios productos del
+  // mismo payer → solo aceptamos UN único preapproval authorized.
+  if (!externalReference && !preapprovalPlanId && results.length === 1) {
+    const only = results[0];
+    return only ? toSummary(only) : null;
+  }
+  return null;
+}
+
 export async function findAuthorizedPreapprovalByEmail(
   payerEmail: string,
-  externalReference?: string
+  externalReference?: string,
+  preapprovalPlanId?: string
 ): Promise<AuthorizedPreapprovalSummary | null> {
   const email = payerEmail?.trim();
   if (!email) return null;
@@ -1368,17 +1439,9 @@ export async function findAuthorizedPreapprovalByEmail(
 
     // Evitar falsos positivos: un mismo payer puede tener preapprovals de
     // otros productos (FactCheck fcsub_*, enterprise, cca). Si el caller nos
-    // da external_reference, exigimos match exacto; si no, solo aceptamos
-    // cuando hay UN único preapproval authorized para ese email.
-    if (externalReference) {
-      const match = results.find((r) => String(r.external_reference ?? '') === externalReference);
-      return match ? toSummary(match) : null;
-    }
-    if (results.length === 1) {
-      const only = results[0];
-      return only ? toSummary(only) : null;
-    }
-    return null;
+    // da external_reference o el plan id (subscriptions.mercado_pago_id),
+    // exigimos match; si no, solo aceptamos un único autorizado.
+    return selectAuthorizedPreapproval(results, externalReference, preapprovalPlanId);
   } catch (error) {
     console.error('[MercadoPago] Error searching authorized preapproval:', error);
     return null;
@@ -1388,7 +1451,7 @@ export async function findAuthorizedPreapprovalByEmail(
 function toSummary(match: {
   id?: string;
   status?: string;
-  external_reference?: number;
+  external_reference?: number | string;
   preapproval_plan_id?: string;
   next_payment_date?: number;
 }): AuthorizedPreapprovalSummary {
@@ -2413,14 +2476,105 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
   }
 
   try {
-    // Update subscription status based on preapproval
-    const { data, error } = await supabaseAdmin
+    // El webhook solo trae la URL del recurso. El estado real del
+    // preapproval (external_reference, preapproval_plan_id, status) vive en
+    // el recurso 'preapproval' de MP — NO en el 'preapproval_plan'. Lo
+    // resolvemos vía API para matchear la fila local por cualquier key
+    // verificable. En simulación se puede inyectar vía event.simulation
+    // (mismo patrón que handlePaymentEvent).
+    const sim = FORCE_SIMULATION
+      ? ((event as unknown as { simulation?: Record<string, unknown> }).simulation ?? {})
+      : null;
+    let mpPreapproval: any = null;
+    if (!FORCE_SIMULATION) {
+      try {
+        mpPreapproval = await preapproval.get({ id: preapprovalId });
+      } catch (getErr) {
+        console.warn(
+          `[MercadoPago] Could not fetch preapproval ${preapprovalId} for webhook:`,
+          getErr instanceof Error ? getErr.message : getErr
+        );
+      }
+    }
+
+    const mpStatusRaw =
+      (sim?.status as string | undefined) ??
+      (typeof mpPreapproval?.status === 'string' ? mpPreapproval.status : undefined);
+    const extRefRaw = sim?.external_reference ?? mpPreapproval?.external_reference;
+    const planIdRaw = sim?.preapproval_plan_id ?? mpPreapproval?.preapproval_plan_id;
+    const externalReference = extRefRaw != null ? String(extRefRaw) : undefined;
+    const preapprovalPlanId = planIdRaw != null ? String(planIdRaw) : undefined;
+
+    // Lookup con fallback de keys (todas verificables contra MP):
+    //  1. mp_preapproval_id  — match directo si ya fue vinculado antes.
+    //  2. external_reference — si MP propagó la ref al preapproval.
+    //  3. mercado_pago_id    — en el flujo init_point guardamos el PLAN id
+    //                          acá; el preapproval cuelga de ese plan vía
+    //                          preapproval_plan_id.
+    const candidates: Array<[string, string | undefined]> = [
+      ['mp_preapproval_id', preapprovalId],
+      ['external_reference', externalReference],
+      ['mercado_pago_id', preapprovalPlanId],
+    ];
+
+    let data: any = null;
+    for (const [column, value] of candidates) {
+      if (!value) continue;
+      const { data: row, error } = await supabaseAdmin
+        .from('subscriptions')
+        .select('*')
+        .eq(column, value)
+        .maybeSingle();
+      if (error) {
+        console.warn(`[MercadoPago] Preapproval lookup by ${column} warning:`, error.message);
+        continue;
+      }
+      if (row) {
+        data = row;
+        break;
+      }
+    }
+
+    if (!data) {
+      console.warn(`[MercadoPago] No local subscription matches preapproval ${preapprovalId}`);
+      return { handled: true, action: 'preapproval_no_matching_subscription' };
+    }
+
+    // Estado destino: solo sobreescribimos cuando MP nos dice algo
+    // concluyente. Sin datos de MP (simulación / fetch falló) se mantiene
+    // el comportamiento previo (activar).
+    const newStatus =
+      mpStatusRaw === 'cancelled'
+        ? 'cancelled'
+        : mpStatusRaw === 'authorized'
+          ? 'active'
+          : mpStatusRaw
+            ? data.status // paused/pending/otro → no tocar el estado local
+            : 'active';
+
+    // Idempotencia: si la fila ya está vinculada a ESTE preapproval y en el
+    // estado destino, no re-escribir. El webhook y attemptAutoCharge (job de
+    // trials) pueden llegar en cualquier orden — el resultado es el mismo.
+    if (data.mp_preapproval_id === preapprovalId && data.status === newStatus) {
+      return {
+        handled: true,
+        action: 'preapproval_already_current',
+        idempotent: true,
+        subscription: data,
+      };
+    }
+
+    const { data: updated, error } = await supabaseAdmin
       .from('subscriptions')
       .update({
-        status: 'active',
+        status: newStatus,
+        // Vincular el preapproval id real: habilita el match directo en
+        // eventos futuros y en pagos recurrentes (point_of_interaction).
+        mp_preapproval_id: preapprovalId,
+        auto_renew: newStatus === 'active',
         updated_at: new Date().toISOString(),
       })
-      .eq('mp_preapproval_id', preapprovalId)
+      .eq('id', data.id)
       .select()
       .single();
 
@@ -2429,12 +2583,13 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
       return { handled: true, action: 'preapproval_update_warning', error: error.message };
     }
 
-    console.log(`[MercadoPago] ✅ Subscription activated via preapproval: ${preapprovalId}`);
+    console.log(`[MercadoPago] ✅ Subscription ${newStatus} via preapproval: ${preapprovalId}`);
 
-    // Auto-provisión FactCheck: si la suscripción activada es fcsub_*,
-    // emitir la API key del plan pago sin intervención manual.
-    const extRef = (data as { external_reference?: string } | null)?.external_reference;
-    const fcRef = parseFcsubRef(extRef ?? null);
+    // Auto-provisión FactCheck: solo si la suscripción quedó activa y la ref
+    // es fcsub_*, emitir la API key del plan pago sin intervención manual.
+    const extRefStr =
+      ((updated ?? data) as { external_reference?: string } | null)?.external_reference ?? null;
+    const fcRef = newStatus === 'active' ? parseFcsubRef(extRefStr) : null;
     if (fcRef) {
       try {
         const prov = await provisionFactCheckKey({
@@ -2446,9 +2601,9 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
           `[MercadoPago] ✅ FactCheck ${fcRef.plan} key provisioned via preapproval for ${fcRef.userId}`
         );
         void prov;
-        if (extRef && 'key' in prov && prov.key) {
+        if (extRefStr && 'key' in prov && prov.key) {
           reportBillingEvent({
-            externalReference: extRef,
+            externalReference: extRefStr,
             event: 'paid',
             plan: fcRef.plan,
             apiKey: prov.key,
@@ -2463,7 +2618,7 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
     return {
       handled: true,
       action: 'preapproval_updated',
-      subscription: data,
+      subscription: updated ?? data,
     };
   } catch (error) {
     console.error('[MercadoPago] Error handling preapproval:', error);
@@ -2488,6 +2643,26 @@ async function handlePreapprovalPlanEvent(event: WebhookEvent): Promise<WebhookP
  * Handle approved payment - activate subscription
  */
 async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
+  // Cargos recurrentes de suscripción: MP puede no propagar
+  // external_reference al pago (el campo vive en el preapproval y el plan
+  // no lo documenta — ver createFamilySubscription). Si el pago viene sin
+  // ref pero con subscription_id (= preapproval id en
+  // point_of_interaction.transaction_data), resolver la ref local por
+  // mp_preapproval_id para no perder la reconciliación.
+  if (!record.externalReference && record.subscriptionId) {
+    const { data: linked } = await supabaseAdmin
+      .from('subscriptions')
+      .select('external_reference')
+      .eq('mp_preapproval_id', record.subscriptionId)
+      .maybeSingle();
+    if (linked?.external_reference) {
+      record.externalReference = linked.external_reference;
+      console.log(
+        `[MercadoPago] Resolved external_reference ${record.externalReference} via preapproval ${record.subscriptionId}`
+      );
+    }
+  }
+
   if (!record.externalReference) {
     console.warn('[MercadoPago] Approved payment has no external reference');
     return;

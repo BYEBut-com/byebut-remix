@@ -32,7 +32,6 @@ import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 const GOVERNOR_SERVICE = 'rust-autonomous-sidecar';
 
 declare global {
-  // eslint-disable-next-line no-var
   var __byebutPowerWakePatched: boolean | undefined;
 }
 

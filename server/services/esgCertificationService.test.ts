@@ -89,8 +89,20 @@ describe('ESGCertificationService — Pure Functions', () => {
       const validExpiry = new Date(today);
       validExpiry.setDate(today.getDate() + 30);
 
-      expect(isCertificationValid(validIssue.toISOString().split('T')[0], validExpiry.toISOString().split('T')[0], 'active')).toBe(true);
-      expect(isCertificationValid(validIssue.toISOString().split('T')[0], validExpiry.toISOString().split('T')[0], 'pending')).toBe(false);
+      expect(
+        isCertificationValid(
+          validIssue.toISOString().split('T')[0],
+          validExpiry.toISOString().split('T')[0],
+          'active'
+        )
+      ).toBe(true);
+      expect(
+        isCertificationValid(
+          validIssue.toISOString().split('T')[0],
+          validExpiry.toISOString().split('T')[0],
+          'pending'
+        )
+      ).toBe(false);
     });
   });
 

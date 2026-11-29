@@ -143,13 +143,19 @@ class TestRewardCalculation:
         - Rewards stop after reaching DAILY_CAP_BYE (0.02)
         - Cap is reset on new day
         """
-        # Simulate earning up to daily cap
-        # DAILY_CAP_BYE = 0.02
-        # To reach cap: 0.02 / 0.00001 = 2000 units = 60000 seconds (16.67 hours)
-        
-        # Earn to daily cap
-        rewards_tracker.calculate_rewards(60000)
-        assert rewards_tracker.total_bye_earned_today == 0.02, \
+        # Simulate earning up to daily cap. A single call can't reach it
+        # because the HOURLY_CAP applies per hour bucket — simulate hour
+        # rollover by clearing the hourly counters between calls.
+        # Each 3600s call earns exactly HOURLY_CAP_BYE (0.0012).
+        # 16 calls -> 0.0192; the 17th is capped to 0.0008 -> total 0.02.
+        for _ in range(20):
+            if rewards_tracker.total_bye_earned_today >= rewards_tracker.DAILY_CAP_BYE:
+                break
+            rewards_tracker.hourly_bye_earned = {}  # simulate new hour
+            rewards_tracker.hourly_inactive_seconds = {}
+            rewards_tracker.calculate_rewards(3600)
+
+        assert rewards_tracker.total_bye_earned_today == pytest.approx(0.02), \
             "Should earn exactly daily cap for ~16.67 hours inactivity"
         
         # Try to earn more (should be capped)
@@ -193,14 +199,13 @@ class TestPeripheralInactivity:
         - current_inactive_start is set to None after activity
         - Rewards are calculated for the completed inactive period
         """
-        # Start tracking inactive period
+        # Start tracking inactive period, then simulate ~30s of inactivity
+        # (below MIN_INACTIVE_SECONDS=10s no reward would be earned)
         rewards_tracker.start_inactive_tracking()
         assert rewards_tracker.current_inactive_start is not None, \
             "Inactive tracking should be started"
-        
-        # Wait a moment
-        time.sleep(0.1)
-        
+        rewards_tracker.current_inactive_start = time.time() - 30
+
         # Record activity
         rewards_tracker.record_activity()
         assert rewards_tracker.current_inactive_start is None, \
@@ -284,10 +289,18 @@ class TestAntiCheat:
         # Proof IDs should be different (UUID-based)
         assert proof1['proof_id'] != proof2['proof_id'], \
             "Each proof should have unique ID"
-        
-        # Signatures should be different (different UUID in message)
-        assert proof1['signature'] != proof2['signature'], \
-            "Each proof should have unique signature"
+
+        # The HMAC message is device_id|value|timestamp (Rust L1 contract in
+        # rust-sidecar/src/modules/blockchain/impact_proof.rs). With identical
+        # inputs the signature is deterministically identical — what matters
+        # for replay protection is that different claims produce different
+        # signatures.
+        assert proof1['signature'] == proof2['signature'], \
+            "Signature is deterministic over (device_id, value, timestamp)"
+
+        proof3 = rewards_tracker._create_l1_impact_proof(1.0, timestamp + 1)
+        assert proof3['signature'] != proof1['signature'], \
+            "Different timestamp must produce a different signature"
 
     def test_signature_verification(self, rewards_tracker):
         """
@@ -363,17 +376,17 @@ class TestBackendSync:
             assert result is True, "Sync should succeed"
             assert mock_post.called, "HTTP POST should be called"
             
-            # Verify call arguments
+            # Verify call arguments — /api/v1/ecosystem/inactive-reward was
+            # removed (Fase 4); rewards sync via /api/v1/ecosystem/fusion/action
+            # with {device_id, action_type, inactive_seconds, timestamp}.
             call_args = mock_post.call_args
-            assert 'api/v1/ecosystem/inactive-reward' in call_args[0][0], \
+            assert 'api/v1/ecosystem/fusion/action' in call_args[0][0], \
                 "Should call correct endpoint"
-            
+
             payload = call_args[1]['json']
-            assert payload['user_id'] == rewards_tracker.user_id
             assert payload['device_id'] == rewards_tracker.device_id
-            assert payload['reward_bye'] == 0.00005
-            assert 'l1_proof' in payload, \
-                "L1 proof should be included in payload"
+            assert payload['action_type'] == 'inactive_period'
+            assert payload['inactive_seconds'] == 150
             
             # Verify rewards are reset
             assert rewards_tracker.total_bye_earned_today == 0.0, \
@@ -607,7 +620,7 @@ class TestSustainableActionDetector:
         
         assert action is not None, "Efficient discharge should trigger action"
         assert action['action_type'] == ActionType.ENERGY_EFFICIENCY.value
-        assert action['metadata']['discharge_rate_per_hour'] == 0.5
+        assert action['metadata']['discharge_rate_per_hour'] == pytest.approx(0.5, rel=1e-3)
         
         # Test power save mode
         action = detector.detect_energy_efficiency(25.0, power_save_mode=True)

@@ -87,9 +87,12 @@ async function tryAcquireAdvisoryLock(): Promise<boolean> {
     if (error) {
       // Fallback: if the RPC doesn't exist, proceed without lock
       // (single-instance scenario)
-      logger.warn('[StakingDistribution] Advisory lock RPC not available, proceeding without lock', {
-        error: error.message,
-      });
+      logger.warn(
+        '[StakingDistribution] Advisory lock RPC not available, proceeding without lock',
+        {
+          error: error.message,
+        }
+      );
       return true;
     }
 
@@ -260,9 +263,7 @@ async function processPosition(
   const referenceDate = position.last_reward_at
     ? new Date(position.last_reward_at)
     : new Date(position.started_at);
-  const daysElapsed = Math.floor(
-    (now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const daysElapsed = Math.floor((now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24));
 
   if (daysElapsed < 1) {
     return { skipped: true, reward: 0 };

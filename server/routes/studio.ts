@@ -490,7 +490,7 @@ studioRouter.post(
       );
 
       // 1. Deterministic full-stack generation
-      let files = await GeneratorEngine.generateFromBlueprint(blueprint);
+      const files = await GeneratorEngine.generateFromBlueprint(blueprint);
 
       // 2. Predictions analysis (best-effort)
       let predictions: unknown = null;

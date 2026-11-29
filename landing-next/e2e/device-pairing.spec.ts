@@ -1,152 +1,61 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Device Pairing Flow', () => {
-  test('should show device pairing page', async ({ page }) => {
-    await page.goto('/dashboard');
+/**
+ * Device Pairing Flow E2E (reescrito contra la realidad)
+ *
+ * El flujo real de vinculación es:
+ *  1. Padre: /dashboard/family → "Gestionar dispositivos de menores"
+ *     → /dashboard/family/children → "Agregar dispositivo" → código de 6 chars
+ *     (POST /api/child-devices/link-by-code)
+ *  2. Agente/hijo: POST /api/v1/devices/enrollment/start (padre) genera
+ *     enrollment_token + manual_code (6 dígitos, 15 min, un solo uso);
+ *     el agente claimea con POST /api/v1/devices/enrollment/claim.
+ *  3. Página pública /enroll?code=XXXXXX muestra el código en grande
+ *     y el link "Descargar agente para Windows".
+ *
+ * El spec viejo asumía un dashboard con "Vincular dispositivo", tipos
+ * Android/iOS/Windows y "Copiar código" — esa UI no existe.
+ * Los pasos autenticados quedan en skip honesto (requieren sesión).
+ */
 
-    // Verificar que hay opción de vincular dispositivo
-    await expect(page.locator('text=/Vincular dispositivo/')).toBeVisible();
+test.describe('Device Pairing — página pública /enroll', () => {
+  test('muestra el código de vinculación de 6 dígitos', async ({ page }) => {
+    await page.goto('/enroll?code=123456');
+
+    await expect(
+      page
+        .getByRole('heading', { name: 'Vincular tu dispositivo' })
+        .or(page.getByRole('heading', { name: 'Vinculá tu dispositivo' }))
+    ).toBeVisible();
+
+    // El código se muestra en grande (solo dígitos del query param)
+    await expect(page.locator('p.font-mono')).toHaveText('123456');
   });
 
-  test('should show pairing code', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
+  test('muestra instrucciones paso a paso y descarga del agente', async ({ page }) => {
+    await page.goto('/enroll?code=654321');
 
-    // Verificar que se muestra el código de emparejamiento
-    await expect(page.locator('text=/Código de emparejamiento/')).toBeVisible();
+    await expect(page.getByText(/Descargá e instalá el agente ByeBut/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Descargar agente para Windows' })).toHaveAttribute(
+      'href',
+      '/api/v1/downloads/windows/exe'
+    );
   });
 
-  test('should handle device type selection', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
+  test('sin código muestra aviso honesto', async ({ page }) => {
+    await page.goto('/enroll');
 
-    // Verificar que hay opciones de tipo de dispositivo
-    await expect(page.locator('text=/Android/')).toBeVisible();
-    await expect(page.locator('text=/iOS/')).toBeVisible();
-    await expect(page.locator('text=/Windows/')).toBeVisible();
+    await expect(page.getByText(/No encontramos un código en este enlace/)).toBeVisible();
+    // El botón de descarga sigue disponible
+    await expect(page.getByRole('link', { name: 'Descargar agente para Windows' })).toBeVisible();
   });
 
-  test('should handle Android device pairing', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-    await page.click('text=/Android/');
-
-    // Verificar que se muestran instrucciones específicas para Android
-    await expect(page.locator('text=/Descargar app Android/')).toBeVisible();
+  test('ignora caracteres no numéricos del código', async ({ page }) => {
+    await page.goto('/enroll?code=AB-12-34');
+    await expect(page.locator('p.font-mono')).toHaveText('1234');
   });
+});
 
-  test('should handle iOS device pairing', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-    await page.click('text=/iOS/');
-
-    // Verificar que se muestran instrucciones específicas para iOS
-    await expect(page.locator('text=/Descargar app iOS/')).toBeVisible();
-  });
-
-  test('should handle Windows device pairing', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-    await page.click('text=/Windows/');
-
-    // Verificar que se muestran instrucciones específicas para Windows
-    await expect(page.locator('text=/Descargar app Windows/')).toBeVisible();
-  });
-
-  test('should show pairing instructions', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-
-    // Verificar que se muestran instrucciones paso a paso
-    await expect(page.locator('text=/Instrucciones/')).toBeVisible();
-  });
-
-  test('should handle pairing code copy', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-
-    // Verificar que hay botón para copiar código
-    await expect(page.locator('button:has-text("Copiar código")')).toBeVisible();
-  });
-
-  test('should show pairing status', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Vincular dispositivo/');
-
-    // Verificar que se muestra el estado de emparejamiento
-    await expect(page.locator('text=/Estado de emparejamiento/')).toBeVisible();
-  });
-
-  test('should handle paired device list', async ({ page }) => {
-    await page.goto('/dashboard');
-
-    // Verificar que se muestra la lista de dispositivos vinculados
-    await expect(page.locator('text=/Dispositivos vinculados/')).toBeVisible();
-  });
-
-  test('should show device management options', async ({ page }) => {
-    await page.goto('/dashboard');
-
-    // Verificar que hay opciones de gestión de dispositivos
-    await expect(page.locator('text=/Gestionar dispositivos/')).toBeVisible();
-  });
-
-  test('should handle device unpairing', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-
-    // Verificar que hay opción de desvincular
-    await expect(page.locator('text=/Desvincular/')).toBeVisible();
-  });
-
-  test('should show device status indicators', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-
-    // Verificar que se muestran indicadores de estado de dispositivos
-    await expect(page.locator('text=/Conectado/')).toBeVisible();
-    await expect(page.locator('text=/Desconectado/')).toBeVisible();
-  });
-
-  test('should handle device naming', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-
-    // Verificar que hay opción de renombrar dispositivo
-    await expect(page.locator('text=/Renombrar/')).toBeVisible();
-  });
-
-  test('should show device activity monitoring', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-
-    // Verificar que se muestra el monitoreo de actividad
-    await expect(page.locator('text=/Actividad del dispositivo/')).toBeVisible();
-  });
-
-  test('should handle parental controls setup', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-
-    // Verificar que hay opción de configurar controles parentales
-    await expect(page.locator('text=/Controles parentales/')).toBeVisible();
-  });
-
-  test('should show device time limits configuration', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-    await page.click('text=/Controles parentales/');
-
-    // Verificar que hay configuración de límites de tiempo
-    await expect(page.locator('text=/Límites de tiempo/')).toBeVisible();
-  });
-
-  test('should handle content filtering settings', async ({ page }) => {
-    await page.goto('/dashboard');
-    await page.click('text=/Gestionar dispositivos/');
-    await page.click('text=/Controles parentales/');
-
-    // Verificar que hay configuración de filtrado de contenido
-    await expect(page.locator('text=/Filtrado de contenido/')).toBeVisible();
-  });
+test.describe('Device Pairing — dashboard autenticado', () => {
+  test.skip('Listado de dispositivos, "Agregar dispositivo" (código de 6 chars → /api/child-devices/link-by-code), "Controles parentales" (pausar/reanudar), eliminar dispositivo: todo vive en /dashboard/family/children y requiere sesión. Cobertura API equivalente en e2e/enforcement.spec.ts (enrollment → claim → list → pause → resume → delete).', async () => {});
 });

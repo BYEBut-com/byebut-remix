@@ -516,6 +516,8 @@ async function fileVitals(rel: string): Promise<FileVitals | null> {
     };
     if (st.size > 2 * 1024 * 1024) return { ...base, binary: true };
     const text = await fsp.readFile(abs, 'utf8').catch(() => null);
+    // El regex de abajo detecta bytes de control a propósito (marca binarios).
+    // eslint-disable-next-line no-control-regex
     if (text == null || /[\x00-\x08\x0E-\x1F]/.test(text.slice(0, 4096))) {
       return { ...base, binary: true };
     }
