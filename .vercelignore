@@ -1,35 +1,21 @@
-# Environment files (security)
-.env
-.env.local
-.env.*.local
-.env.production
-.env.development
-.env.staging
+# CLI deploys: solo se sube el frontend (landing-next) + packages/pricing
+# (dependencia file:../packages/pricing de landing-next, con dist/ prebuilt
+# commiteado en git).
+# `/*` solo matchea el primer nivel, así que los hijos de los dirs
+# re-incluidos no se ven afectados.
+/*
+!/landing-next
+!/packages
+!/packages/pricing
+packages/byebut-games/
 
-# Node modules (will be installed by Vercel)
-node_modules/
-
-# Rust projects and build artifacts
-rust-sidecar/
-rust-device-agent/
-target_test/
-
-# Build artifacts not needed for deployment
-*.pdb
-*.o
-*.a
-*.rs.bk
-
-# Test artifacts
-playwright-report/
-test-results/
-e2e-test-results/
-
-# Other large directories
-target_test/
-
-# IDE and system files
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# Artefactos que no hace falta subir
+landing-next/node_modules/
+landing-next/.next/
+landing-next/.vercel/
+landing-next/.env
+landing-next/.env.*
+landing-next/*.log
+landing-next/tsconfig.tsbuildinfo
+packages/pricing/node_modules/
+packages/pricing/.env*

@@ -1,2599 +1,1906 @@
 {
-  "generated_at": "2026-11-22T03:28:30.658665Z",
-
-  "scope": "Swarm calibration ByeBut — 44 agentes rust-autonomous-sidecar :8084",
-
+  "generated_at": "2026-11-29T00:12:29.000Z",
+  "scope": "Swarm calibration ByeBut — 48 agentes rust-autonomous-sidecar :8084",
   "data_sources": {
-    "capacity": "GET :8084/api/v1/subagents/capacity (stats event bus persistidas)",
-
-    "contracts": "GET :8084/api/v1/subagents/contracts (43 contratos)",
-
-    "smoke": "POST :8084/api/v1/subagents/smoke → 7/7 probes OK (34.7s)",
-
-    "prediction_feedback": ".agents/training/canonical/self_generated/prediction_feedback.jsonl (53.575 records)",
-
-    "event_bus": "GET :8084/api/v1/subagents/events"
+    "capacity": "GET :8084/api/v1/subagents/capacity (stats event bus persistidas; scope=global, 15000)",
+    "contracts": "GET :8084/api/v1/subagents/contracts (48 contratos)",
+    "smoke": "POST :8084/api/v1/subagents/smoke → 9/9 probes OK",
+    "prediction_feedback": ".agents/training/canonical/self_generated/prediction_feedback.jsonl (118.925)",
+    "event_bus": "GET :8084/api/v1/subagents/events (by_event snapshot)"
   },
-
   "headline": {
-    "agents_total": 44,
-
-    "agents_with_executions": 17,
-
-    "agents_zero_exec": 27,
-
-    "smoke_probes_passed": "7/7",
-
-    "event_bus_agent_completed": 1260
+    "agents_total": 48,
+    "agents_with_executions": 47,
+    "agents_zero_exec": 1,
+    "smoke_probes_passed": "9/9",
+    "event_bus_agent_completed": 9231
   },
-
   "ranking_by_value_score": [
     {
-      "agent": "ObservabilityAgent",
-
-      "executions": 165,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 2455.6666666666665,
-
-      "p50_ms": 2338,
-
-      "p95_ms": 3340,
-
-      "p99_ms": 4627,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.0026072563780682218,
-
-      "prediction_samples": 150,
-
-      "task_types": [
-        "observability",
-
-        "sre",
-
-        "alert",
-
-        "alerts",
-
-        "alertmanager",
-
-        "prometheus",
-
-        "oncall",
-
-        "incident",
-
-        "triage",
-
-        "alert_triage",
-
-        "alert_check"
-      ],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
-
-      "value_score": 0.9696
-    },
-
-    {
-      "agent": "CasinoGameAgent",
-
-      "executions": 170,
-
-      "success_rate": 98.8,
-
-      "failures": 2,
-
-      "avg_ms": 654.4529411764706,
-
-      "p50_ms": 20,
-
-      "p95_ms": 2975,
-
-      "p99_ms": 5598,
-
-      "capacity_pct": 98.8,
-
-      "prediction_mae": 0.03642044675086953,
-
-      "prediction_samples": 158,
-
-      "task_types": ["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
-
-      "value_score": 0.9286
-    },
-
-    {
-      "agent": "PredictionsAgent",
-
-      "executions": 164,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 1366.560975609756,
-
-      "p50_ms": 56,
-
-      "p95_ms": 7878,
-
-      "p99_ms": 13252,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.01960149783349833,
-
-      "prediction_samples": 151,
-
-      "task_types": ["predict", "prediction", "bug_prediction", "regression"],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
-
-      "value_score": 0.916
-    },
-
-    {
-      "agent": "DocumentationAgent",
-
-      "executions": 164,
-
-      "success_rate": 93.3,
-
-      "failures": 11,
-
-      "avg_ms": 2905.7134146341464,
-
-      "p50_ms": 1618,
-
-      "p95_ms": 8404,
-
-      "p99_ms": 12984,
-
-      "capacity_pct": 93.3,
-
-      "prediction_mae": 0.03664435872165037,
-
-      "prediction_samples": 137,
-
-      "task_types": ["doc_search", "documentation_search", "api_docs", "crate_docs"],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
-
-      "value_score": 0.8358
-    },
-
-    {
-      "agent": "ContextBrokerAgent",
-
-      "executions": 163,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 8758.625766871166,
-
-      "p50_ms": 7725,
-
-      "p95_ms": 16346,
-
-      "p99_ms": 20754,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.03516276281616229,
-
-      "prediction_samples": 146,
-
-      "task_types": [
-        "broker",
-
-        "deep_context",
-
-        "research_context",
-
-        "context_broker",
-
-        "full_context"
-      ],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.",
-
-      "value_score": 0.8334
-    },
-
-    {
-      "agent": "WebSearchAgent",
-
-      "executions": 164,
-
-      "success_rate": 92.1,
-
-      "failures": 13,
-
-      "avg_ms": 5336.164634146341,
-
-      "p50_ms": 4333,
-
-      "p95_ms": 13228,
-
-      "p99_ms": 18439,
-
-      "capacity_pct": 92.1,
-
-      "prediction_mae": 0.08046338094332062,
-
-      "prediction_samples": 140,
-
-      "task_types": ["web_search", "search_web", "research_web"],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
-
-      "value_score": 0.7533
-    },
-
-    {
-      "agent": "WiringAuditAgent",
-
-      "executions": 176,
-
-      "success_rate": 99.4,
-
-      "failures": 1,
-
-      "avg_ms": 12968.52840909091,
-
-      "p50_ms": 12095,
-
-      "p95_ms": 26834,
-
-      "p99_ms": 39631,
-
-      "capacity_pct": 99.4,
-
-      "prediction_mae": 0.12139780393249906,
-
-      "prediction_samples": 161,
-
-      "task_types": [
-        "wiring_audit",
-
-        "wiring",
-
-        "orphan_detection",
-
-        "proxy_integrity",
-
-        "env_var_audit",
-
-        "frontend_backend_diff"
-      ],
-
-      "write_scope": "delegates_http",
-
-      "purpose": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
-
-      "value_score": 0.6783
-    },
-
-    {
       "agent": "GuardianBriefingAgent",
-
-      "executions": 17,
-
+      "executions": 106,
       "success_rate": 100.0,
-
       "failures": 0,
-
-      "avg_ms": 96.88235294117646,
-
-      "p50_ms": 91,
-
-      "p95_ms": 205,
-
-      "p99_ms": 205,
-
+      "avg_ms": 120.5754716981132,
+      "p50_ms": 71,
+      "p95_ms": 236,
+      "p99_ms": 825,
       "capacity_pct": 100.0,
-
-      "prediction_mae": 0.001115793400481202,
-
-      "prediction_samples": 15,
-
+      "prediction_mae": 0.0007,
+      "prediction_samples": 219,
       "task_types": [
         "guardian_briefing",
-
         "briefing",
-
         "owner_digest",
-
         "daily_briefing",
-
         "launch_readiness",
-
         "status_digest",
-
         "token_launch",
-
         "executive_summary"
       ],
-
       "write_scope": "read_only",
-
       "purpose": "Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).",
-
-      "value_score": 0.1695
+      "value_score": 0.9973
     },
-
     {
-      "agent": "PredictionValidationAgent",
-
-      "executions": 17,
-
+      "agent": "ObservabilityAgent",
+      "executions": 723,
       "success_rate": 100.0,
-
       "failures": 0,
-
-      "avg_ms": 3312.0,
-
-      "p50_ms": 2731,
-
-      "p95_ms": 8205,
-
-      "p99_ms": 8205,
-
+      "avg_ms": 2508.7441217150763,
+      "p50_ms": 2315,
+      "p95_ms": 3249,
+      "p99_ms": 9912,
       "capacity_pct": 100.0,
-
-      "prediction_mae": 0.13361730049044876,
-
-      "prediction_samples": 17,
-
-      "task_types": ["validate_predictors", "prediction_validation", "no_speculation"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
-
-      "value_score": 0.1372
-    },
-
-    {
-      "agent": "DocFreshnessAgent",
-
-      "executions": 14,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 20591.071428571428,
-
-      "p50_ms": 18746,
-
-      "p95_ms": 44524,
-
-      "p99_ms": 44524,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.045196106000565194,
-
-      "prediction_samples": 14,
-
+      "prediction_mae": 0.0023,
+      "prediction_samples": 1188,
       "task_types": [
-        "doc_freshness",
-
-        "docs_audit",
-
-        "stale_docs",
-
-        "doc_drift",
-
-        "docs_outdated",
-
-        "documentation_freshness",
-
-        "learnings_dormant",
-
-        "forgotten_learnings",
-
-        "knowledge_resurface",
-
-        "agents_md"
+        "observability",
+        "sre",
+        "alert",
+        "alerts",
+        "alertmanager",
+        "prometheus",
+        "oncall",
+        "incident",
+        "triage",
+        "alert_triage",
+        "alert_check"
       ],
-
-      "write_scope": "workspace_write",
-
-      "purpose": "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
-
-      "value_score": 0.0841
+      "write_scope": "delegates_http",
+      "purpose": "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
+      "value_score": 0.9706
     },
-
-    {
-      "agent": "EnvMeshAgent",
-
-      "executions": 17,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 10131.64705882353,
-
-      "p50_ms": 1672,
-
-      "p95_ms": 74502,
-
-      "p99_ms": 74502,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.11149496430191333,
-
-      "prediction_samples": 17,
-
-      "task_types": [
-        "env_mesh",
-
-        "env_audit",
-
-        "env_drift",
-
-        "env_sync",
-
-        "secrets_inventory",
-
-        "envvar",
-
-        "environment_variables",
-
-        "dotenv",
-
-        "vercel_envs",
-
-        "railway_vars"
-      ],
-
-      "write_scope": "read_only",
-
-      "purpose": "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
-
-      "value_score": 0.0573
-    },
-
-    {
-      "agent": "SemanticReviewAgent",
-
-      "executions": 1,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 80.0,
-
-      "p50_ms": 80,
-
-      "p95_ms": 80,
-
-      "p99_ms": 80,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.0008166666666664657,
-
-      "prediction_samples": 1,
-
-      "task_types": ["semantic_review", "dead_code_review", "code_dead_review"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
-
-      "value_score": 0.01
-    },
-
     {
       "agent": "FusionDelegateAgent",
-
-      "executions": 1,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 1379.0,
-
-      "p50_ms": 1379,
-
-      "p95_ms": 1379,
-
-      "p99_ms": 1379,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.4885083333333333,
-
-      "prediction_samples": 1,
-
-      "task_types": null,
-
-      "write_scope": null,
-
-      "purpose": "",
-
-      "value_score": 0.0051
+      "executions": 551,
+      "success_rate": 99.5,
+      "failures": 3,
+      "avg_ms": 303.77495462794917,
+      "p50_ms": 32,
+      "p95_ms": 2476,
+      "p99_ms": 3572,
+      "capacity_pct": 99.5,
+      "prediction_mae": 0.0154,
+      "prediction_samples": 889,
+      "task_types": [
+        "fusion",
+        "delegate",
+        "fusion_delegate",
+        "agent_delegate"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
+      "value_score": 0.959
     },
-
     {
-      "agent": "TestExecutionAgent",
-
-      "executions": 1,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 0.0,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.5,
-
-      "prediction_samples": 1,
-
-      "task_types": ["test", "verify", "validation"],
-
-      "write_scope": "read_only",
-
-      "purpose": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
-
-      "value_score": 0.005
+      "agent": "CasinoGameAgent",
+      "executions": 475,
+      "success_rate": 95.6,
+      "failures": 21,
+      "avg_ms": 835.7957894736842,
+      "p50_ms": 20,
+      "p95_ms": 3040,
+      "p99_ms": 7602,
+      "capacity_pct": 95.6,
+      "prediction_mae": 0.0402,
+      "prediction_samples": 714,
+      "task_types": [
+        "casino",
+        "slot",
+        "roulette",
+        "crash_game",
+        "game_creator",
+        "slot_machine"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
+      "value_score": 0.8942
     },
-
     {
-      "agent": "UnitTestAgent",
-
-      "executions": 19,
-
-      "success_rate": 89.5,
-
-      "failures": 2,
-
-      "avg_ms": 53477.21052631579,
-
-      "p50_ms": 7830,
-
-      "p95_ms": 382258,
-
-      "p99_ms": 382258,
-
-      "capacity_pct": 89.5,
-
-      "prediction_mae": 0.19005812759376303,
-
-      "prediction_samples": 15,
-
-      "task_types": ["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
-
-      "value_score": 0.0
+      "agent": "CompassAgent",
+      "executions": 179,
+      "success_rate": 99.4,
+      "failures": 1,
+      "avg_ms": 5875.877094972067,
+      "p50_ms": 5222,
+      "p95_ms": 14800,
+      "p99_ms": 28203,
+      "capacity_pct": 99.4,
+      "prediction_mae": 0.0329,
+      "prediction_samples": 252,
+      "task_types": [
+        "compass",
+        "compass_state",
+        "compass_sweep",
+        "network_compass",
+        "strategic_heading",
+        "swarm_compass",
+        "network_health",
+        "gap_detection"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
+      "value_score": 0.8431
     },
-
-    {
-      "agent": "SecurityTestAgent",
-
-      "executions": 13,
-
-      "success_rate": 0,
-
-      "failures": 13,
-
-      "avg_ms": 8068.923076923077,
-
-      "p50_ms": 5620,
-
-      "p95_ms": 32568,
-
-      "p99_ms": 32568,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["security_scan", "vulnerability_scan", "audit"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "DiffReviewAgent",
-
-      "executions": 1,
-
-      "success_rate": 100.0,
-
-      "failures": 0,
-
-      "avg_ms": 193129.0,
-
-      "p50_ms": 193129,
-
-      "p95_ms": 193129,
-
-      "p99_ms": 193129,
-
-      "capacity_pct": 100.0,
-
-      "prediction_mae": 0.75,
-
-      "prediction_samples": 1,
-
-      "task_types": ["code_review", "diff_review", "review_changes", "pr_review"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que Sema",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "AccessibilityTestAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["a11y", "accessibility", "wcag", "axe"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "AutoDiscoveryAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["discover", "discovery", "scan"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "AutoRepairAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["repair", "fix", "auto", "correction"],
-
-      "write_scope": "read_only",
-
-      "purpose": "SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "ChronosAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "CodeAnalysisAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "CodeGenerationAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["code_generation", "generate_code", "local_code_generation"],
-
-      "write_scope": "workspace_write",
-
-      "purpose": "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "CompilerFixAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Parsea errores de rustc/cargo y sugiere fixes concretos (cargo check real).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "ContextAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "CreativityAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["creativity", "creative", "refactor_suggest", "innovation"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "DebtTrackerAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["debt", "technical_debt", "debt_tracking", "debt_scan"],
-
-      "write_scope": "read_only",
-
-      "purpose": "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "E2ETestAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["e2e", "end_to_end", "playwright", "cypress"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Tests end-to-end con runners reales (playwright/cypress) y timeout.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "InsightsAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["insight", "architecture", "pattern", "design"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "IntegrationTestAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["integration", "api_tests", "db_tests", "integration_tests"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Tests de integración con runners reales (APIs, DB, servicios).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "MarketAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["market", "market_analysis", "trend", "benchmark", "tam"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "MigrationValidatorAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["migration", "migration_validation"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "NexusAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["route", "routing", "mesh", "load_balance", "microservice"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "OutputTransformerAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["transform_output", "auto_route", "output_transform", "shit_to_cake"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "PatchAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["code_patch", "surgical_edit", "apply_patch", "patch"],
-
-      "write_scope": "workspace_write",
-
-      "purpose": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "PerformanceTestAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["performance", "perf", "load_test", "k6", "artillery"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Tests de performance/load con runners reales (k6, artillery).",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "PlanningAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["plan", "planning", "strategy", "roadmap"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
-
-      "value_score": 0.0
-    },
-
     {
       "agent": "RepoInspectorAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["repo_inspect", "grep", "code_verification", "inspect"],
-
-      "write_scope": "read_only",
-
-      "purpose": "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "SecurityAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["security", "vulnerability", "audit", "security_scan"],
-
-      "write_scope": "read_only",
-
-      "purpose": "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine.",
-
-      "value_score": 0.0
-    },
-
-    {
-      "agent": "ServiceGuardianAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
+      "executions": 157,
+      "success_rate": 98.1,
+      "failures": 3,
+      "avg_ms": 10683.420382165605,
+      "p50_ms": 57,
+      "p95_ms": 17484,
+      "p99_ms": 174071,
+      "capacity_pct": 98.1,
+      "prediction_mae": 0.0818,
+      "prediction_samples": 389,
       "task_types": [
-        "service_guardian",
-
-        "guardian",
-
-        "restart_service",
-
-        "self_healing",
-
-        "health_sweep",
-
-        "clear_stale_locks"
+        "repo_inspect",
+        "grep",
+        "code_verification",
+        "inspect"
       ],
-
-      "write_scope": "service_control",
-
-      "purpose": "Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.",
-
-      "value_score": 0.0
+      "write_scope": "read_only",
+      "purpose": "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
+      "value_score": 0.7694
     },
-
     {
-      "agent": "TechnologyAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
+      "agent": "PredictionsAgent",
+      "executions": 744,
+      "success_rate": 100.0,
       "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["technology", "stack", "tech", "dependency"],
-
-      "write_scope": "llm_generate",
-
-      "purpose": "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
-
-      "value_score": 0.0
+      "avg_ms": 2832.4368279569894,
+      "p50_ms": 30,
+      "p95_ms": 30134,
+      "p99_ms": 126502,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0128,
+      "prediction_samples": 1256,
+      "task_types": [
+        "predict",
+        "prediction",
+        "bug_prediction",
+        "regression"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
+      "value_score": 0.7393
     },
-
     {
-      "agent": "WarningCleanerAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
+      "agent": "ContextBrokerAgent",
+      "executions": 726,
+      "success_rate": 100.0,
       "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
-
+      "avg_ms": 11344.94214876033,
+      "p50_ms": 5401,
+      "p95_ms": 34698,
+      "p99_ms": 185246,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0287,
+      "prediction_samples": 1315,
+      "task_types": [
+        "broker",
+        "deep_context",
+        "research_context",
+        "context_broker",
+        "full_context"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.",
+      "value_score": 0.6904
+    },
+    {
+      "agent": "DocumentationAgent",
+      "executions": 719,
+      "success_rate": 91.0,
+      "failures": 65,
+      "avg_ms": 5952.280945757997,
+      "p50_ms": 2221,
+      "p95_ms": 25108,
+      "p99_ms": 119356,
+      "capacity_pct": 91.0,
+      "prediction_mae": 0.0584,
+      "prediction_samples": 1165,
+      "task_types": [
+        "doc_search",
+        "documentation_search",
+        "api_docs",
+        "crate_docs"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
+      "value_score": 0.6773
+    },
+    {
+      "agent": "EnvMeshAgent",
+      "executions": 107,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 11489.803738317756,
+      "p50_ms": 1616,
+      "p95_ms": 50646,
+      "p99_ms": 91802,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0669,
+      "prediction_samples": 295,
+      "task_types": [
+        "env_mesh",
+        "env_audit",
+        "env_drift",
+        "env_sync",
+        "secrets_inventory",
+        "envvar",
+        "environment_variables",
+        "dotenv",
+        "vercel_envs",
+        "railway_vars"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
+      "value_score": 0.5393
+    },
+    {
+      "agent": "WiringAuditAgent",
+      "executions": 1576,
+      "success_rate": 69.6,
+      "failures": 479,
+      "avg_ms": 6528.501269035533,
+      "p50_ms": 52,
+      "p95_ms": 27607,
+      "p99_ms": 71344,
+      "capacity_pct": 69.6,
+      "prediction_mae": 0.2251,
+      "prediction_samples": 2946,
+      "task_types": [
+        "wiring_audit",
+        "wiring",
+        "orphan_detection",
+        "proxy_integrity",
+        "env_var_audit",
+        "frontend_backend_diff"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
+      "value_score": 0.4153
+    },
+    {
+      "agent": "DocFreshnessAgent",
+      "executions": 95,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 34733.2,
+      "p50_ms": 24269,
+      "p95_ms": 85375,
+      "p99_ms": 262509,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0351,
+      "prediction_samples": 244,
+      "task_types": [
+        "doc_freshness",
+        "docs_audit",
+        "stale_docs",
+        "doc_drift",
+        "docs_outdated",
+        "documentation_freshness",
+        "learnings_dormant",
+        "forgotten_learnings",
+        "knowledge_resurface",
+        "agents_md"
+      ],
       "write_scope": "workspace_write",
-
-      "purpose": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
-
-      "value_score": 0.0
+      "purpose": "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
+      "value_score": 0.2645
     },
-
+    {
+      "agent": "PatchAgent",
+      "executions": 83,
+      "success_rate": 39.8,
+      "failures": 50,
+      "avg_ms": 21.734939759036145,
+      "p50_ms": 10,
+      "p95_ms": 96,
+      "p99_ms": 220,
+      "capacity_pct": 39.8,
+      "prediction_mae": 0.2169,
+      "prediction_samples": 150,
+      "task_types": [
+        "code_patch",
+        "surgical_edit",
+        "apply_patch",
+        "patch"
+      ],
+      "write_scope": "workspace_write",
+      "purpose": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
+      "value_score": 0.2582
+    },
     {
       "agent": "WorkflowAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
-      "task_types": ["workflow", "workflow_analysis", "bottleneck"],
-
+      "executions": 27,
+      "success_rate": 96.3,
+      "failures": 1,
+      "avg_ms": 25117.85185185185,
+      "p50_ms": 2299,
+      "p95_ms": 5543,
+      "p99_ms": 614877,
+      "capacity_pct": 96.3,
+      "prediction_mae": 0.0107,
+      "prediction_samples": 152,
+      "task_types": [
+        "workflow",
+        "workflow_analysis",
+        "bottleneck"
+      ],
       "write_scope": "llm_generate",
-
       "purpose": "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
-
-      "value_score": 0.0
+      "value_score": 0.2453
     },
-
+    {
+      "agent": "SecurityTestAgent",
+      "executions": 173,
+      "success_rate": 61.8,
+      "failures": 66,
+      "avg_ms": 23054.86705202312,
+      "p50_ms": 20490,
+      "p95_ms": 69298,
+      "p99_ms": 100882,
+      "capacity_pct": 61.8,
+      "prediction_mae": 0.1519,
+      "prediction_samples": 8,
+      "task_types": [
+        "security_scan",
+        "vulnerability_scan",
+        "audit"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
+      "value_score": 0.2216
+    },
     {
       "agent": "WorkspaceWriterAgent",
-
-      "executions": 0,
-
-      "success_rate": 0,
-
-      "failures": 0,
-
-      "avg_ms": null,
-
-      "p50_ms": null,
-
-      "p95_ms": null,
-
-      "p99_ms": null,
-
-      "capacity_pct": 0,
-
-      "prediction_mae": null,
-
-      "prediction_samples": null,
-
+      "executions": 48,
+      "success_rate": 45.8,
+      "failures": 26,
+      "avg_ms": 26.354166666666668,
+      "p50_ms": 23,
+      "p95_ms": 86,
+      "p99_ms": 89,
+      "capacity_pct": 45.8,
+      "prediction_mae": 0.0536,
+      "prediction_samples": 14,
       "task_types": [
         "document",
-
         "docs",
-
         "writeup",
-
         "write_docs",
-
         "document_write",
-
         "write_document",
-
         "documentation_write"
       ],
-
       "write_scope": "workspace_write",
-
       "purpose": "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).",
-
+      "value_score": 0.2081
+    },
+    {
+      "agent": "AutoRepairAgent",
+      "executions": 20,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 5.05,
+      "p50_ms": 1,
+      "p95_ms": 74,
+      "p99_ms": 74,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0198,
+      "prediction_samples": 9,
+      "task_types": [
+        "repair",
+        "fix",
+        "auto",
+        "correction"
+      ],
+      "write_scope": "read_only",
+      "purpose": "SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).",
+      "value_score": 0.1959
+    },
+    {
+      "agent": "PredictionValidationAgent",
+      "executions": 870,
+      "success_rate": 99.7,
+      "failures": 3,
+      "avg_ms": 11542.706896551725,
+      "p50_ms": 2170,
+      "p95_ms": 105332,
+      "p99_ms": 255938,
+      "capacity_pct": 99.7,
+      "prediction_mae": 0.0766,
+      "prediction_samples": 1902,
+      "task_types": [
+        "validate_predictors",
+        "prediction_validation",
+        "no_speculation"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
+      "value_score": 0.1125
+    },
+    {
+      "agent": "CodeAnalysisAgent",
+      "executions": 10,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 708.7,
+      "p50_ms": 143,
+      "p95_ms": 4626,
+      "p99_ms": 4626,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0104,
+      "prediction_samples": 7,
+      "task_types": [
+        "analyze",
+        "analysis",
+        "static_analysis",
+        "code_quality",
+        "complexity"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
+      "value_score": 0.0951
+    },
+    {
+      "agent": "ImprovementDiscoveryAgent",
+      "executions": 12,
+      "success_rate": 91.7,
+      "failures": 1,
+      "avg_ms": 4516.166666666667,
+      "p50_ms": 998,
+      "p95_ms": 20802,
+      "p99_ms": 20802,
+      "capacity_pct": 91.7,
+      "prediction_mae": 0.0531,
+      "prediction_samples": 12,
+      "task_types": [
+        "improvement",
+        "improvements",
+        "code_improvement",
+        "innovation_scan",
+        "proposals",
+        "suggest_improvements",
+        "enhancement_scan",
+        "improvement_discovery"
+      ],
+      "write_scope": "workspace_write",
+      "purpose": "Motor de descubrimiento de mejoras determinístico: señales del workspace + catálogo de patrones + stats de outcomes → proposal cards rankeadas con predicted_effect verificable. Sin LLM.",
+      "value_score": 0.0861
+    },
+    {
+      "agent": "ContextAgent",
+      "executions": 8,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 2524.625,
+      "p50_ms": 746,
+      "p95_ms": 6142,
+      "p99_ms": 6142,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0117,
+      "prediction_samples": 16,
+      "task_types": [
+        "context",
+        "context_assembly",
+        "retrieve",
+        "rag_context",
+        "context_pack"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
+      "value_score": 0.075
+    },
+    {
+      "agent": "TechnologyAgent",
+      "executions": 8,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 1964.375,
+      "p50_ms": 1266,
+      "p95_ms": 5846,
+      "p99_ms": 5846,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0287,
+      "prediction_samples": 8,
+      "task_types": [
+        "technology",
+        "stack",
+        "tech",
+        "dependency"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
+      "value_score": 0.0739
+    },
+    {
+      "agent": "NexusAgent",
+      "executions": 6,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 10.5,
+      "p50_ms": 21,
+      "p95_ms": 42,
+      "p99_ms": 42,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0216,
+      "prediction_samples": 5,
+      "task_types": [
+        "route",
+        "routing",
+        "mesh",
+        "load_balance",
+        "microservice"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
+      "value_score": 0.0587
+    },
+    {
+      "agent": "DebtTrackerAgent",
+      "executions": 7,
+      "success_rate": 85.7,
+      "failures": 1,
+      "avg_ms": 2105.714285714286,
+      "p50_ms": 2129,
+      "p95_ms": 4449,
+      "p99_ms": 4449,
+      "capacity_pct": 85.7,
+      "prediction_mae": 0.0308,
+      "prediction_samples": 112,
+      "task_types": [
+        "debt",
+        "technical_debt",
+        "debt_tracking",
+        "debt_scan"
+      ],
+      "write_scope": "read_only",
+      "purpose": "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
+      "value_score": 0.056
+    },
+    {
+      "agent": "SemanticReviewAgent",
+      "executions": 5,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 212.6,
+      "p50_ms": 15,
+      "p95_ms": 953,
+      "p99_ms": 953,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0035,
+      "prediction_samples": 10,
+      "task_types": [
+        "semantic_review",
+        "dead_code_review",
+        "code_dead_review"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
+      "value_score": 0.0494
+    },
+    {
+      "agent": "MigrationValidatorAgent",
+      "executions": 11,
+      "success_rate": 63.6,
+      "failures": 4,
+      "avg_ms": 9.454545454545455,
+      "p50_ms": 9,
+      "p95_ms": 38,
+      "p99_ms": 38,
+      "capacity_pct": 63.6,
+      "prediction_mae": 0.3063,
+      "prediction_samples": 12,
+      "task_types": [
+        "migration",
+        "migration_validation"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
+      "value_score": 0.0485
+    },
+    {
+      "agent": "OutputTransformerAgent",
+      "executions": 5,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 4272.8,
+      "p50_ms": 6092,
+      "p95_ms": 6821,
+      "p99_ms": 6821,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0564,
+      "prediction_samples": 4,
+      "task_types": [
+        "transform_output",
+        "auto_route",
+        "output_transform",
+        "shit_to_cake"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
+      "value_score": 0.0445
+    },
+    {
+      "agent": "ServiceGuardianAgent",
+      "executions": 4,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 405.0,
+      "p50_ms": 391,
+      "p95_ms": 447,
+      "p99_ms": 447,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0321,
+      "prediction_samples": 33,
+      "task_types": [
+        "service_guardian",
+        "guardian",
+        "restart_service",
+        "self_healing",
+        "health_sweep",
+        "clear_stale_locks"
+      ],
+      "write_scope": "service_control",
+      "purpose": "Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.",
+      "value_score": 0.0386
+    },
+    {
+      "agent": "AutoDiscoveryAgent",
+      "executions": 4,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 1525.75,
+      "p50_ms": 142,
+      "p95_ms": 5769,
+      "p99_ms": 5769,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.1294,
+      "prediction_samples": 2,
+      "task_types": [
+        "discover",
+        "discovery",
+        "scan"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
+      "value_score": 0.0331
+    },
+    {
+      "agent": "TestExecutionAgent",
+      "executions": 3,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 0.3333333333333333,
+      "p50_ms": 1,
+      "p95_ms": 1,
+      "p99_ms": 1,
+      "capacity_pct": 100.0,
+      "prediction_mae": null,
+      "prediction_samples": 0,
+      "task_types": [
+        "test",
+        "verify",
+        "validation"
+      ],
+      "write_scope": "read_only",
+      "purpose": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
+      "value_score": 0.03
+    },
+    {
+      "agent": "CompilerFixAgent",
+      "executions": 6,
+      "success_rate": 83.3,
+      "failures": 1,
+      "avg_ms": 5.5,
+      "p50_ms": 33,
+      "p95_ms": 33,
+      "p99_ms": 33,
+      "capacity_pct": 83.3,
+      "prediction_mae": 0.4375,
+      "prediction_samples": 6,
+      "task_types": [
+        "compiler_fix",
+        "fix_compile",
+        "compile_error",
+        "cargo_check"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Parsea UN error de rustc/cargo puntual y sugiere el fix — NO es un runner genérico de cargo check.",
+      "value_score": 0.0281
+    },
+    {
+      "agent": "AccessibilityTestAgent",
+      "executions": 2,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 0.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0,
+      "prediction_samples": 1,
+      "task_types": [
+        "a11y",
+        "accessibility",
+        "wcag",
+        "axe"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
+      "value_score": 0.02
+    },
+    {
+      "agent": "GroundTruthAgent",
+      "executions": 2,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 11.0,
+      "p50_ms": 1,
+      "p95_ms": 21,
+      "p99_ms": 21,
+      "capacity_pct": 100.0,
+      "prediction_mae": null,
+      "prediction_samples": 0,
+      "task_types": [
+        "ground_truth",
+        "groundtruth",
+        "valuation",
+        "valuate",
+        "repo_valuation",
+        "project_eval",
+        "business_metrics"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Ejecuta/reporta el Ground Truth Engine (scripts/ground-truth/collect.mjs): valuación canónica del repo — métricas verified/claimed/dead + DCF de wedges. Determinista, sin LLM.",
+      "value_score": 0.02
+    },
+    {
+      "agent": "SecurityAgent",
+      "executions": 3,
+      "success_rate": 66.7,
+      "failures": 1,
+      "avg_ms": 18.333333333333332,
+      "p50_ms": 16,
+      "p95_ms": 39,
+      "p99_ms": 39,
+      "capacity_pct": 66.7,
+      "prediction_mae": 0.1959,
+      "prediction_samples": 27,
+      "task_types": [
+        "security",
+        "vulnerability",
+        "audit",
+        "security_scan"
+      ],
+      "write_scope": "read_only",
+      "purpose": "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine. Audita UN archivo (heurística de contenido), no un directorio.",
+      "value_score": 0.0161
+    },
+    {
+      "agent": "UptimeSentryAgent",
+      "executions": 2,
+      "success_rate": 50.0,
+      "failures": 1,
+      "avg_ms": 165.5,
+      "p50_ms": 5,
+      "p95_ms": 326,
+      "p99_ms": 326,
+      "capacity_pct": 50.0,
+      "prediction_mae": null,
+      "prediction_samples": 0,
+      "task_types": [
+        "uptime",
+        "status",
+        "sentry",
+        "availability",
+        "proof_of_uptime"
+      ],
+      "write_scope": "service_control",
+      "purpose": "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
+      "value_score": 0.01
+    },
+    {
+      "agent": "ChronosAgent",
+      "executions": 2,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 14.0,
+      "p50_ms": 3,
+      "p95_ms": 25,
+      "p99_ms": 25,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.5624,
+      "prediction_samples": 2,
+      "task_types": [
+        "chronos",
+        "build",
+        "dag",
+        "dependency_resolution",
+        "orchestrate_build"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.",
+      "value_score": 0.0087
+    },
+    {
+      "agent": "CodeGenerationAgent",
+      "executions": 49,
+      "success_rate": 6.1,
+      "failures": 46,
+      "avg_ms": 273691.8163265306,
+      "p50_ms": 179,
+      "p95_ms": 2100039,
+      "p99_ms": 2100101,
+      "capacity_pct": 6.1,
+      "prediction_mae": 0.3372,
+      "prediction_samples": 88,
+      "task_types": [
+        "code_generation",
+        "generate_code",
+        "local_code_generation"
+      ],
+      "write_scope": "workspace_write",
+      "purpose": "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "CreativityAgent",
+      "executions": 7,
+      "success_rate": 85.7,
+      "failures": 1,
+      "avg_ms": 91589.85714285714,
+      "p50_ms": 4656,
+      "p95_ms": 613065,
+      "p99_ms": 613065,
+      "capacity_pct": 85.7,
+      "prediction_mae": 0.0705,
+      "prediction_samples": 3,
+      "task_types": [
+        "creativity",
+        "creative",
+        "refactor_suggest",
+        "innovation"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "DiffReviewAgent",
+      "executions": 3,
+      "success_rate": 33.3,
+      "failures": 2,
+      "avg_ms": 64816.666666666664,
+      "p50_ms": 755,
+      "p95_ms": 193129,
+      "p99_ms": 193129,
+      "capacity_pct": 33.3,
+      "prediction_mae": 0.0296,
+      "prediction_samples": 4,
+      "task_types": [
+        "code_review",
+        "diff_review",
+        "review_changes",
+        "pr_review"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent (dead-code analyzer) no cubre.",
+      "value_score": 0.0
+    },
+    {
+      "agent": "E2ETestAgent",
+      "executions": 4,
+      "success_rate": 0.0,
+      "failures": 4,
+      "avg_ms": 8752.0,
+      "p50_ms": 2206,
+      "p95_ms": 27483,
+      "p99_ms": 27483,
+      "capacity_pct": 0,
+      "prediction_mae": 0.2283,
+      "prediction_samples": 6,
+      "task_types": [
+        "e2e",
+        "end_to_end",
+        "playwright",
+        "cypress"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Tests end-to-end con runners reales (playwright/cypress) y timeout.",
+      "value_score": 0.0
+    },
+    {
+      "agent": "InsightsAgent",
+      "executions": 9,
+      "success_rate": 77.8,
+      "failures": 2,
+      "avg_ms": 225283.44444444444,
+      "p50_ms": 7285,
+      "p95_ms": 908571,
+      "p99_ms": 908571,
+      "capacity_pct": 77.8,
+      "prediction_mae": 0.389,
+      "prediction_samples": 5,
+      "task_types": [
+        "insight",
+        "architecture",
+        "pattern",
+        "design"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "IntegrationTestAgent",
+      "executions": 3,
+      "success_rate": 0.0,
+      "failures": 3,
+      "avg_ms": 5791.666666666667,
+      "p50_ms": 6153,
+      "p95_ms": 6565,
+      "p99_ms": 6565,
+      "capacity_pct": 0,
+      "prediction_mae": 0.0273,
+      "prediction_samples": 4,
+      "task_types": [
+        "integration",
+        "api_tests",
+        "db_tests",
+        "integration_tests"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Tests de integración con runners reales (APIs, DB, servicios).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "MarketAgent",
+      "executions": 9,
+      "success_rate": 66.7,
+      "failures": 3,
+      "avg_ms": 226022.0,
+      "p50_ms": 5954,
+      "p95_ms": 702195,
+      "p99_ms": 702195,
+      "capacity_pct": 66.7,
+      "prediction_mae": 0.6071,
+      "prediction_samples": 7,
+      "task_types": [
+        "market",
+        "market_analysis",
+        "trend",
+        "benchmark",
+        "tam"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "PerformanceTestAgent",
+      "executions": 0,
+      "success_rate": 0.0,
+      "failures": 0,
+      "avg_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "capacity_pct": 0,
+      "prediction_mae": null,
+      "prediction_samples": 0,
+      "task_types": [
+        "performance",
+        "perf",
+        "load_test",
+        "k6",
+        "artillery"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Tests de performance/load con runners reales (k6, artillery).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "PlanningAgent",
+      "executions": 19,
+      "success_rate": 100.0,
+      "failures": 0,
+      "avg_ms": 64447.73684210526,
+      "p50_ms": 28880,
+      "p95_ms": 276412,
+      "p99_ms": 276412,
+      "capacity_pct": 100.0,
+      "prediction_mae": 0.0672,
+      "prediction_samples": 19,
+      "task_types": [
+        "plan",
+        "planning",
+        "strategy",
+        "roadmap"
+      ],
+      "write_scope": "llm_generate",
+      "purpose": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
+      "value_score": 0.0
+    },
+    {
+      "agent": "UnitTestAgent",
+      "executions": 871,
+      "success_rate": 87.1,
+      "failures": 112,
+      "avg_ms": 78859.05855338692,
+      "p50_ms": 10704,
+      "p95_ms": 426665,
+      "p99_ms": 600427,
+      "capacity_pct": 87.1,
+      "prediction_mae": 0.196,
+      "prediction_samples": 1859,
+      "task_types": [
+        "unit",
+        "unit_tests",
+        "unit_test",
+        "unittest",
+        "unit-test"
+      ],
+      "write_scope": "read_only",
+      "purpose": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
+      "value_score": 0.0
+    },
+    {
+      "agent": "WarningCleanerAgent",
+      "executions": 2,
+      "success_rate": 0.0,
+      "failures": 2,
+      "avg_ms": 3.0,
+      "p50_ms": 6,
+      "p95_ms": 6,
+      "p99_ms": 6,
+      "capacity_pct": 0,
+      "prediction_mae": null,
+      "prediction_samples": 0,
+      "task_types": [
+        "warning_clean",
+        "clippy_fix",
+        "clean_warnings"
+      ],
+      "write_scope": "workspace_write",
+      "purpose": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
+      "value_score": 0.0
+    },
+    {
+      "agent": "WebSearchAgent",
+      "executions": 764,
+      "success_rate": 87.6,
+      "failures": 95,
+      "avg_ms": 20164.553664921466,
+      "p50_ms": 5208,
+      "p95_ms": 133921,
+      "p99_ms": 311153,
+      "capacity_pct": 87.6,
+      "prediction_mae": 0.1454,
+      "prediction_samples": 1264,
+      "task_types": [
+        "web_search",
+        "search_web",
+        "research_web"
+      ],
+      "write_scope": "delegates_http",
+      "purpose": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
       "value_score": 0.0
     }
   ],
-
   "classification": {
     "useful": [
       {
-        "agent": "ObservabilityAgent",
-
-        "executions": 165,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 3340,
-
-        "task_types": [
-          "observability",
-
-          "sre",
-
-          "alert",
-
-          "alerts",
-
-          "alertmanager",
-
-          "prometheus",
-
-          "oncall",
-
-          "incident",
-
-          "triage",
-
-          "alert_triage",
-
-          "alert_check"
-        ],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.9696
-      },
-
-      {
-        "agent": "CasinoGameAgent",
-
-        "executions": 170,
-
-        "success_rate": 98.8,
-
-        "p95_ms": 2975,
-
-        "task_types": ["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.9286
-      },
-
-      {
-        "agent": "PredictionsAgent",
-
-        "executions": 164,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 7878,
-
-        "task_types": ["predict", "prediction", "bug_prediction", "regression"],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.916
-      },
-
-      {
-        "agent": "DocumentationAgent",
-
-        "executions": 164,
-
-        "success_rate": 93.3,
-
-        "p95_ms": 8404,
-
-        "task_types": ["doc_search", "documentation_search", "api_docs", "crate_docs"],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.8358
-      },
-
-      {
-        "agent": "ContextBrokerAgent",
-
-        "executions": 163,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 16346,
-
-        "task_types": [
-          "broker",
-
-          "deep_context",
-
-          "research_context",
-
-          "context_broker",
-
-          "full_context"
-        ],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.8334
-      },
-
-      {
-        "agent": "WebSearchAgent",
-
-        "executions": 164,
-
-        "success_rate": 92.1,
-
-        "p95_ms": 13228,
-
-        "task_types": ["web_search", "search_web", "research_web"],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.7533
-      },
-
-      {
-        "agent": "WiringAuditAgent",
-
-        "executions": 176,
-
-        "success_rate": 99.4,
-
-        "p95_ms": 26834,
-
-        "task_types": [
-          "wiring_audit",
-
-          "wiring",
-
-          "orphan_detection",
-
-          "proxy_integrity",
-
-          "env_var_audit",
-
-          "frontend_backend_diff"
-        ],
-
-        "write_scope": "delegates_http",
-
-        "value_score": 0.6783
-      },
-
-      {
         "agent": "GuardianBriefingAgent",
-
-        "executions": 17,
-
+        "executions": 106,
         "success_rate": 100.0,
-
-        "p95_ms": 205,
-
+        "p95_ms": 236,
         "task_types": [
           "guardian_briefing",
-
           "briefing",
-
           "owner_digest",
-
           "daily_briefing",
-
           "launch_readiness",
-
           "status_digest",
-
           "token_launch",
-
           "executive_summary"
         ],
-
         "write_scope": "read_only",
-
-        "value_score": 0.1695
+        "value_score": 0.9973
       },
-
       {
-        "agent": "PredictionValidationAgent",
-
-        "executions": 17,
-
+        "agent": "ObservabilityAgent",
+        "executions": 723,
         "success_rate": 100.0,
-
-        "p95_ms": 8205,
-
-        "task_types": ["validate_predictors", "prediction_validation", "no_speculation"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.1372
-      },
-
-      {
-        "agent": "DocFreshnessAgent",
-
-        "executions": 14,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 44524,
-
+        "p95_ms": 3249,
         "task_types": [
-          "doc_freshness",
-
-          "docs_audit",
-
-          "stale_docs",
-
-          "doc_drift",
-
-          "docs_outdated",
-
-          "documentation_freshness",
-
-          "learnings_dormant",
-
-          "forgotten_learnings",
-
-          "knowledge_resurface",
-
-          "agents_md"
+          "observability",
+          "sre",
+          "alert",
+          "alerts",
+          "alertmanager",
+          "prometheus",
+          "oncall",
+          "incident",
+          "triage",
+          "alert_triage",
+          "alert_check"
         ],
-
-        "write_scope": "workspace_write",
-
-        "value_score": 0.0841
+        "write_scope": "delegates_http",
+        "value_score": 0.9706
       },
-
       {
-        "agent": "EnvMeshAgent",
-
-        "executions": 17,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 74502,
-
+        "agent": "FusionDelegateAgent",
+        "executions": 551,
+        "success_rate": 99.5,
+        "p95_ms": 2476,
         "task_types": [
-          "env_mesh",
-
-          "env_audit",
-
-          "env_drift",
-
-          "env_sync",
-
-          "secrets_inventory",
-
-          "envvar",
-
-          "environment_variables",
-
-          "dotenv",
-
-          "vercel_envs",
-
-          "railway_vars"
+          "fusion",
+          "delegate",
+          "fusion_delegate",
+          "agent_delegate"
         ],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0573
-      }
-    ],
-
-    "needs_wiring": [
-      {
-        "agent": "AccessibilityTestAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["a11y", "accessibility", "wcag", "axe"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
+        "write_scope": "delegates_http",
+        "value_score": 0.959
       },
-
       {
-        "agent": "AutoDiscoveryAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["discover", "discovery", "scan"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
+        "agent": "CasinoGameAgent",
+        "executions": 475,
+        "success_rate": 95.6,
+        "p95_ms": 3040,
+        "task_types": [
+          "casino",
+          "slot",
+          "roulette",
+          "crash_game",
+          "game_creator",
+          "slot_machine"
+        ],
+        "write_scope": "delegates_http",
+        "value_score": 0.8942
       },
-
       {
-        "agent": "AutoRepairAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["repair", "fix", "auto", "correction"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
+        "agent": "CompassAgent",
+        "executions": 179,
+        "success_rate": 99.4,
+        "p95_ms": 14800,
+        "task_types": [
+          "compass",
+          "compass_state",
+          "compass_sweep",
+          "network_compass",
+          "strategic_heading",
+          "swarm_compass",
+          "network_health",
+          "gap_detection"
+        ],
+        "write_scope": "delegates_http",
+        "value_score": 0.8431
       },
-
-      {
-        "agent": "ChronosAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "CodeAnalysisAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "CodeGenerationAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["code_generation", "generate_code", "local_code_generation"],
-
-        "write_scope": "workspace_write",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "CompilerFixAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "ContextAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "CreativityAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["creativity", "creative", "refactor_suggest", "innovation"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "DebtTrackerAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["debt", "technical_debt", "debt_tracking", "debt_scan"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "E2ETestAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["e2e", "end_to_end", "playwright", "cypress"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "InsightsAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["insight", "architecture", "pattern", "design"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "IntegrationTestAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["integration", "api_tests", "db_tests", "integration_tests"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "MarketAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["market", "market_analysis", "trend", "benchmark", "tam"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "MigrationValidatorAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["migration", "migration_validation"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "NexusAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["route", "routing", "mesh", "load_balance", "microservice"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "OutputTransformerAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["transform_output", "auto_route", "output_transform", "shit_to_cake"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "PatchAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["code_patch", "surgical_edit", "apply_patch", "patch"],
-
-        "write_scope": "workspace_write",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "PerformanceTestAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["performance", "perf", "load_test", "k6", "artillery"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "PlanningAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["plan", "planning", "strategy", "roadmap"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
       {
         "agent": "RepoInspectorAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["repo_inspect", "grep", "code_verification", "inspect"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "SecurityAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["security", "vulnerability", "audit", "security_scan"],
-
-        "write_scope": "read_only",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "ServiceGuardianAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
+        "executions": 157,
+        "success_rate": 98.1,
+        "p95_ms": 17484,
         "task_types": [
-          "service_guardian",
-
-          "guardian",
-
-          "restart_service",
-
-          "self_healing",
-
-          "health_sweep",
-
-          "clear_stale_locks"
+          "repo_inspect",
+          "grep",
+          "code_verification",
+          "inspect"
         ],
-
-        "write_scope": "service_control",
-
-        "value_score": 0.0
+        "write_scope": "read_only",
+        "value_score": 0.7694
       },
-
       {
-        "agent": "TechnologyAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["technology", "stack", "tech", "dependency"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
+        "agent": "PredictionsAgent",
+        "executions": 744,
+        "success_rate": 100.0,
+        "p95_ms": 30134,
+        "task_types": [
+          "predict",
+          "prediction",
+          "bug_prediction",
+          "regression"
+        ],
+        "write_scope": "delegates_http",
+        "value_score": 0.7393
       },
-
       {
-        "agent": "WarningCleanerAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
-
+        "agent": "ContextBrokerAgent",
+        "executions": 726,
+        "success_rate": 100.0,
+        "p95_ms": 34698,
+        "task_types": [
+          "broker",
+          "deep_context",
+          "research_context",
+          "context_broker",
+          "full_context"
+        ],
+        "write_scope": "delegates_http",
+        "value_score": 0.6904
+      },
+      {
+        "agent": "DocumentationAgent",
+        "executions": 719,
+        "success_rate": 91.0,
+        "p95_ms": 25108,
+        "task_types": [
+          "doc_search",
+          "documentation_search",
+          "api_docs",
+          "crate_docs"
+        ],
+        "write_scope": "delegates_http",
+        "value_score": 0.6773
+      },
+      {
+        "agent": "EnvMeshAgent",
+        "executions": 107,
+        "success_rate": 100.0,
+        "p95_ms": 50646,
+        "task_types": [
+          "env_mesh",
+          "env_audit",
+          "env_drift",
+          "env_sync",
+          "secrets_inventory",
+          "envvar",
+          "environment_variables",
+          "dotenv",
+          "vercel_envs",
+          "railway_vars"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.5393
+      },
+      {
+        "agent": "DocFreshnessAgent",
+        "executions": 95,
+        "success_rate": 100.0,
+        "p95_ms": 85375,
+        "task_types": [
+          "doc_freshness",
+          "docs_audit",
+          "stale_docs",
+          "doc_drift",
+          "docs_outdated",
+          "documentation_freshness",
+          "learnings_dormant",
+          "forgotten_learnings",
+          "knowledge_resurface",
+          "agents_md"
+        ],
         "write_scope": "workspace_write",
-
-        "value_score": 0.0
+        "value_score": 0.2645
       },
-
       {
         "agent": "WorkflowAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
-        "task_types": ["workflow", "workflow_analysis", "bottleneck"],
-
-        "write_scope": "llm_generate",
-
-        "value_score": 0.0
-      },
-
-      {
-        "agent": "WorkspaceWriterAgent",
-
-        "executions": 0,
-
-        "success_rate": 0,
-
-        "p95_ms": null,
-
+        "executions": 27,
+        "success_rate": 96.3,
+        "p95_ms": 5543,
         "task_types": [
-          "document",
-
-          "docs",
-
-          "writeup",
-
-          "write_docs",
-
-          "document_write",
-
-          "write_document",
-
-          "documentation_write"
+          "workflow",
+          "workflow_analysis",
+          "bottleneck"
         ],
-
+        "write_scope": "llm_generate",
+        "value_score": 0.2453
+      },
+      {
+        "agent": "AutoRepairAgent",
+        "executions": 20,
+        "success_rate": 100.0,
+        "p95_ms": 74,
+        "task_types": [
+          "repair",
+          "fix",
+          "auto",
+          "correction"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.1959
+      },
+      {
+        "agent": "PredictionValidationAgent",
+        "executions": 870,
+        "success_rate": 99.7,
+        "p95_ms": 105332,
+        "task_types": [
+          "validate_predictors",
+          "prediction_validation",
+          "no_speculation"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.1125
+      },
+      {
+        "agent": "CodeAnalysisAgent",
+        "executions": 10,
+        "success_rate": 100.0,
+        "p95_ms": 4626,
+        "task_types": [
+          "analyze",
+          "analysis",
+          "static_analysis",
+          "code_quality",
+          "complexity"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0951
+      },
+      {
+        "agent": "ImprovementDiscoveryAgent",
+        "executions": 12,
+        "success_rate": 91.7,
+        "p95_ms": 20802,
+        "task_types": [
+          "improvement",
+          "improvements",
+          "code_improvement",
+          "innovation_scan",
+          "proposals",
+          "suggest_improvements",
+          "enhancement_scan",
+          "improvement_discovery"
+        ],
         "write_scope": "workspace_write",
-
+        "value_score": 0.0861
+      },
+      {
+        "agent": "ContextAgent",
+        "executions": 8,
+        "success_rate": 100.0,
+        "p95_ms": 6142,
+        "task_types": [
+          "context",
+          "context_assembly",
+          "retrieve",
+          "rag_context",
+          "context_pack"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.075
+      },
+      {
+        "agent": "TechnologyAgent",
+        "executions": 8,
+        "success_rate": 100.0,
+        "p95_ms": 5846,
+        "task_types": [
+          "technology",
+          "stack",
+          "tech",
+          "dependency"
+        ],
+        "write_scope": "llm_generate",
+        "value_score": 0.0739
+      },
+      {
+        "agent": "NexusAgent",
+        "executions": 6,
+        "success_rate": 100.0,
+        "p95_ms": 42,
+        "task_types": [
+          "route",
+          "routing",
+          "mesh",
+          "load_balance",
+          "microservice"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0587
+      },
+      {
+        "agent": "DebtTrackerAgent",
+        "executions": 7,
+        "success_rate": 85.7,
+        "p95_ms": 4449,
+        "task_types": [
+          "debt",
+          "technical_debt",
+          "debt_tracking",
+          "debt_scan"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.056
+      }
+    ],
+    "needs_wiring": [
+      {
+        "agent": "PerformanceTestAgent",
+        "executions": 0,
+        "success_rate": 0.0,
+        "p95_ms": null,
+        "task_types": [
+          "performance",
+          "perf",
+          "load_test",
+          "k6",
+          "artillery"
+        ],
+        "write_scope": "read_only",
         "value_score": 0.0
       }
     ],
-
     "noise": [
       {
-        "agent": "SecurityTestAgent",
-
-        "executions": 13,
-
-        "success_rate": 0,
-
-        "p95_ms": 32568,
-
-        "task_types": ["security_scan", "vulnerability_scan", "audit"],
-
+        "agent": "PatchAgent",
+        "executions": 83,
+        "success_rate": 39.8,
+        "p95_ms": 96,
+        "task_types": [
+          "code_patch",
+          "surgical_edit",
+          "apply_patch",
+          "patch"
+        ],
+        "write_scope": "workspace_write",
+        "value_score": 0.2582
+      },
+      {
+        "agent": "WorkspaceWriterAgent",
+        "executions": 48,
+        "success_rate": 45.8,
+        "p95_ms": 86,
+        "task_types": [
+          "document",
+          "docs",
+          "writeup",
+          "write_docs",
+          "document_write",
+          "write_document",
+          "documentation_write"
+        ],
+        "write_scope": "workspace_write",
+        "value_score": 0.2081
+      },
+      {
+        "agent": "CodeGenerationAgent",
+        "executions": 49,
+        "success_rate": 6.1,
+        "p95_ms": 2100039,
+        "task_types": [
+          "code_generation",
+          "generate_code",
+          "local_code_generation"
+        ],
+        "write_scope": "workspace_write",
+        "value_score": 0.0
+      },
+      {
+        "agent": "DiffReviewAgent",
+        "executions": 3,
+        "success_rate": 33.3,
+        "p95_ms": 193129,
+        "task_types": [
+          "code_review",
+          "diff_review",
+          "review_changes",
+          "pr_review"
+        ],
         "write_scope": "read_only",
-
+        "value_score": 0.0
+      },
+      {
+        "agent": "E2ETestAgent",
+        "executions": 4,
+        "success_rate": 0.0,
+        "p95_ms": 27483,
+        "task_types": [
+          "e2e",
+          "end_to_end",
+          "playwright",
+          "cypress"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0
+      },
+      {
+        "agent": "IntegrationTestAgent",
+        "executions": 3,
+        "success_rate": 0.0,
+        "p95_ms": 6565,
+        "task_types": [
+          "integration",
+          "api_tests",
+          "db_tests",
+          "integration_tests"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0
+      },
+      {
+        "agent": "WarningCleanerAgent",
+        "executions": 2,
+        "success_rate": 0.0,
+        "p95_ms": 6,
+        "task_types": [
+          "warning_clean",
+          "clippy_fix",
+          "clean_warnings"
+        ],
+        "write_scope": "workspace_write",
         "value_score": 0.0
       }
     ],
-
     "stale_or_minimal": [
       {
         "agent": "SemanticReviewAgent",
-
-        "executions": 1,
-
+        "executions": 5,
         "success_rate": 100.0,
-
-        "p95_ms": 80,
-
-        "task_types": ["semantic_review", "dead_code_review", "code_dead_review"],
-
+        "p95_ms": 953,
+        "task_types": [
+          "semantic_review",
+          "dead_code_review",
+          "code_dead_review"
+        ],
         "write_scope": "read_only",
-
-        "value_score": 0.01
+        "value_score": 0.0494
       },
-
       {
-        "agent": "FusionDelegateAgent",
-
-        "executions": 1,
-
-        "success_rate": 100.0,
-
-        "p95_ms": 1379,
-
-        "task_types": null,
-
-        "write_scope": null,
-
-        "value_score": 0.0051
+        "agent": "MigrationValidatorAgent",
+        "executions": 11,
+        "success_rate": 63.6,
+        "p95_ms": 38,
+        "task_types": [
+          "migration",
+          "migration_validation"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0485
       },
-
+      {
+        "agent": "OutputTransformerAgent",
+        "executions": 5,
+        "success_rate": 100.0,
+        "p95_ms": 6821,
+        "task_types": [
+          "transform_output",
+          "auto_route",
+          "output_transform",
+          "shit_to_cake"
+        ],
+        "write_scope": "llm_generate",
+        "value_score": 0.0445
+      },
+      {
+        "agent": "ServiceGuardianAgent",
+        "executions": 4,
+        "success_rate": 100.0,
+        "p95_ms": 447,
+        "task_types": [
+          "service_guardian",
+          "guardian",
+          "restart_service",
+          "self_healing",
+          "health_sweep",
+          "clear_stale_locks"
+        ],
+        "write_scope": "service_control",
+        "value_score": 0.0386
+      },
+      {
+        "agent": "AutoDiscoveryAgent",
+        "executions": 4,
+        "success_rate": 100.0,
+        "p95_ms": 5769,
+        "task_types": [
+          "discover",
+          "discovery",
+          "scan"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0331
+      },
       {
         "agent": "TestExecutionAgent",
-
-        "executions": 1,
-
+        "executions": 3,
         "success_rate": 100.0,
-
-        "p95_ms": null,
-
-        "task_types": ["test", "verify", "validation"],
-
+        "p95_ms": 1,
+        "task_types": [
+          "test",
+          "verify",
+          "validation"
+        ],
         "write_scope": "read_only",
-
-        "value_score": 0.005
+        "value_score": 0.03
       },
-
       {
-        "agent": "UnitTestAgent",
-
-        "executions": 19,
-
-        "success_rate": 89.5,
-
-        "p95_ms": 382258,
-
-        "task_types": ["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
-
+        "agent": "CompilerFixAgent",
+        "executions": 6,
+        "success_rate": 83.3,
+        "p95_ms": 33,
+        "task_types": [
+          "compiler_fix",
+          "fix_compile",
+          "compile_error",
+          "cargo_check"
+        ],
         "write_scope": "read_only",
-
+        "value_score": 0.0281
+      },
+      {
+        "agent": "AccessibilityTestAgent",
+        "executions": 2,
+        "success_rate": 100.0,
+        "p95_ms": null,
+        "task_types": [
+          "a11y",
+          "accessibility",
+          "wcag",
+          "axe"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.02
+      },
+      {
+        "agent": "GroundTruthAgent",
+        "executions": 2,
+        "success_rate": 100.0,
+        "p95_ms": 21,
+        "task_types": [
+          "ground_truth",
+          "groundtruth",
+          "valuation",
+          "valuate",
+          "repo_valuation",
+          "project_eval",
+          "business_metrics"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.02
+      },
+      {
+        "agent": "SecurityAgent",
+        "executions": 3,
+        "success_rate": 66.7,
+        "p95_ms": 39,
+        "task_types": [
+          "security",
+          "vulnerability",
+          "audit",
+          "security_scan"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0161
+      },
+      {
+        "agent": "UptimeSentryAgent",
+        "executions": 2,
+        "success_rate": 50.0,
+        "p95_ms": 326,
+        "task_types": [
+          "uptime",
+          "status",
+          "sentry",
+          "availability",
+          "proof_of_uptime"
+        ],
+        "write_scope": "service_control",
+        "value_score": 0.01
+      },
+      {
+        "agent": "ChronosAgent",
+        "executions": 2,
+        "success_rate": 100.0,
+        "p95_ms": 25,
+        "task_types": [
+          "chronos",
+          "build",
+          "dag",
+          "dependency_resolution",
+          "orchestrate_build"
+        ],
+        "write_scope": "read_only",
+        "value_score": 0.0087
+      },
+      {
+        "agent": "CreativityAgent",
+        "executions": 7,
+        "success_rate": 85.7,
+        "p95_ms": 613065,
+        "task_types": [
+          "creativity",
+          "creative",
+          "refactor_suggest",
+          "innovation"
+        ],
+        "write_scope": "llm_generate",
         "value_score": 0.0
       },
-
       {
-        "agent": "DiffReviewAgent",
-
-        "executions": 1,
-
+        "agent": "InsightsAgent",
+        "executions": 9,
+        "success_rate": 77.8,
+        "p95_ms": 908571,
+        "task_types": [
+          "insight",
+          "architecture",
+          "pattern",
+          "design"
+        ],
+        "write_scope": "llm_generate",
+        "value_score": 0.0
+      },
+      {
+        "agent": "MarketAgent",
+        "executions": 9,
+        "success_rate": 66.7,
+        "p95_ms": 702195,
+        "task_types": [
+          "market",
+          "market_analysis",
+          "trend",
+          "benchmark",
+          "tam"
+        ],
+        "write_scope": "llm_generate",
+        "value_score": 0.0
+      },
+      {
+        "agent": "PlanningAgent",
+        "executions": 19,
         "success_rate": 100.0,
-
-        "p95_ms": 193129,
-
-        "task_types": ["code_review", "diff_review", "review_changes", "pr_review"],
-
+        "p95_ms": 276412,
+        "task_types": [
+          "plan",
+          "planning",
+          "strategy",
+          "roadmap"
+        ],
+        "write_scope": "llm_generate",
+        "value_score": 0.0
+      },
+      {
+        "agent": "UnitTestAgent",
+        "executions": 871,
+        "success_rate": 87.1,
+        "p95_ms": 426665,
+        "task_types": [
+          "unit",
+          "unit_tests",
+          "unit_test",
+          "unittest",
+          "unit-test"
+        ],
         "write_scope": "read_only",
-
+        "value_score": 0.0
+      },
+      {
+        "agent": "WarningCleanerAgent",
+        "executions": 2,
+        "success_rate": 0.0,
+        "p95_ms": 6,
+        "task_types": [
+          "warning_clean",
+          "clippy_fix",
+          "clean_warnings"
+        ],
+        "write_scope": "workspace_write",
+        "value_score": 0.0
+      },
+      {
+        "agent": "WebSearchAgent",
+        "executions": 764,
+        "success_rate": 87.6,
+        "p95_ms": 133921,
+        "task_types": [
+          "web_search",
+          "search_web",
+          "research_web"
+        ],
+        "write_scope": "delegates_http",
         "value_score": 0.0
       }
     ]
   },
-
   "feedback_dataset_quality": {
-    "total_records": 53575,
-
-    "selfplay_timing_share_pct": 91.9,
-
-    "note": "~92% de prediction_feedback.jsonl es dominio selfplay:timing — señal de agentes real es minoritaria. agent_perf histórico por task_type: wiring_audit 651, unit_test 375, validate_predictors 368, casino 268, code_patch 54, workflow 41, repo_inspect 34, strategic planning 30."
+    "total_records": 118925,
+    "selfplay_timing_share_pct": 84.8,
+    "note": "~85% de prediction_feedback.jsonl es selfplay:timing — la señal de agentes real quedó en ~15%. Sesgo histórico confirmado y en crecimiento relativo."
   },
-
   "findings": [
-    "Solo 18/44 agentes tienen ejecuciones registradas; 26 tienen contrato válido pero 0 exec → problema de ROUTING/WIRING, no de implementación.",
-
-    "Top valor real: ObservabilityAgent, CasinoGameAgent, PredictionsAgent, DocumentationAgent, ContextBrokerAgent, WebSearchAgent (todos delegates_http, success>92%, alto volumen).",
-
-    "WiringAuditAgent es el más ejecutado (176) pero p95=26.8s — útil pero lento; candidato a async/cached.",
-
-    "SecurityTestAgent: 13 exec, 0% success → roto o mal cableado, no ruido.",
-
-    "UnitTestAgent: 89.5% succ pero p95=382s → tests reales muy lentos; necesita scope/timeout.",
-
-    "DiffReviewAgent p95=193s, SemanticReviewAgent 1 exec, TestExecutionAgent 1 exec, FusionDelegateAgent 1 exec → subutilizados.",
-
-    "GuardianBriefingAgent p95=205ms 100% — el agente más rápido y confiable, pero solo 17 exec.",
-
-    "La mayoría de agentes 0-exec son read_only con task_types claros → listos para routing; los workspace_write (PatchAgent, CodeGenerationAgent, WarningCleanerAgent, WorkspaceWriterAgent) requieren gates de seguridad antes de activar."
+    "47/48 agentes contrato tienen ejecuciones registradas; solo PerformanceTestAgent sigue en 0 (runner pesado k6/artillery — gated por diseño, demanda humana). El problema de routing masivo de la edición anterior está resuelto.",
+    "Top valor real: GuardianBriefingAgent (p95=236ms, 100%), ObservabilityAgent (723 exec, 100%, MAE pred 0.002), FusionDelegateAgent (551 exec, 99.5% — antes 1 exec), CasinoGameAgent, CompassAgent (agente nuevo, 179 exec, 99.4%).",
+    "WiringAuditAgent es el más ejecutado (1576) pero success_rate lifetime=69.6% y p95=27.6s — el diagnóstico 2026-11-28 atribuye la mayoría de fallos históricos a sidecars dormidos y params de orquestador ya corregidos; las stats son lifetime-aggregated y no se resetean, así que el número sobrestima el estado actual.",
+    "PatchAgent: 83 exec pero 39.8% success → ruido real, no gated: los workspace_write ya pasan por approval queue; los fallos sugieren params/edits rechazados.",
+    "IntegrationTestAgent (3 exec, 0%) y WarningCleanerAgent (2 exec, 0%) → noise; SecurityTestAgent mejoró de 0% histórico a ~62% lifetime (últimos runs OK según diagnóstico) pero sigue con fallos residuales.",
+    "WebSearchAgent/UnitTestAgent/MarketAgent/PlanningAgent quedan con value_score=0 por p95>120s (latency_factor negativo→0): no son inútiles, son lentos — candidatos a async/cached o scope más acotado.",
+    "El sesgo del feedback dataset empeoró: 84.8% selfplay:timing (antes 91.9% sobre menos registros, pero el volumen total creció 2.2× — la señal real creció en términos absolutos)."
   ],
-
   "wiring_recommendations": [
     {
-      "agent": "PlanningAgent",
-
-      "action": "wire routing task_type=plan/strategy",
-
-      "blocker": "0 exec — nunca ruteado; contrato llm_generate"
+      "agent": "PerformanceTestAgent",
+      "action": "mantener gated; si se quiere señal, probe acotado con runner liviano o mock",
+      "blocker": "0 exec — runner pesado, excluido de MAINTENANCE_PROBES a propósito"
     },
-
     {
-      "agent": "RepoInspectorAgent",
-
-      "action": "wire como fallback de WiringAuditAgent (su contract.fallback ya lo declara)",
-
-      "blocker": "34 exec históricos en feedback pero 0 en capacity actual"
+      "agent": "WiringAuditAgent",
+      "action": "investigar success_rate 69.6% en runs recientes vs lifetime; considerar async/cached (p95 27.6s)",
+      "blocker": "stats lifetime mezclan binarios viejos; necesita ventana reciente"
     },
-
     {
       "agent": "PatchAgent",
-
-      "action": "activar con gate humano (workspace_write)",
-
-      "blocker": "write_scope=workspace_write — requiere aprobación"
+      "action": "revisar fallos del approval flow (39.8% succ con 83 exec)",
+      "blocker": "write_scope=workspace_write — los fallos pueden ser denies legítimos contados como fail"
     },
-
     {
-      "agent": "SecurityAgent",
-
-      "action": "investigar por qué SecurityTestAgent falla 100%",
-
-      "blocker": "0% success_rate"
+      "agent": "WebSearchAgent",
+      "action": "acotar scope o cachear (p95 133s hunde value_score)",
+      "blocker": "latencia de :8087 research/query"
     },
-
     {
-      "agent": "SemanticReviewAgent",
-
-      "action": "correr sweep dead_code sobre _attic y paneles huérfanos IDE",
-
-      "blocker": "solo 1 exec histórica"
+      "agent": "UnitTestAgent",
+      "action": "scope/timeout por crate; p95 426s",
+      "blocker": "tests reales muy lentos"
     },
-
     {
       "agent": "MarketAgent",
-
-      "action": "conectar con factcheck-market-analysis (reporte 2026-11-22)",
-
-      "blocker": "0 exec"
+      "action": "conectar con factcheck-market-analysis (regenerado 2026-11-29)",
+      "blocker": "9 exec, 66.7% succ, value_score 0 por latencia"
     }
   ],
-
-  "methodology": "value_score = success_rate × min(exec,100)/100 × latency_factor(p95<120s) × prediction_factor(1-MAE). Clasificación por thresholds sobre /capacity + contratos. PlanningAgent background task lanzado pero expiró sin respuesta capturada — clasificación determinista como fallback.",
-
+  "methodology": "value_score = success_rate(frac) × min(exec,100)/100 × latency_factor(1−p95/120s, null→1) × prediction_factor(1−MAE). prediction_mae = MAE normalizado |pred−actual|/max(|actual|,1) por campo numérico (cap 1.0 por campo), promediado por record y por task_type sobre prediction_feedback.jsonl no-selfplay; mapeo task_type→agente vía contracts.task_types. OJO: success_rate/capacity_pct de /capacity vienen del event bus lifetime-aggregated (mezclan binarios viejos — ver swarm-diagnostic-2026-11-28). Clasificación: useful = exec>0 & succ≥80% & score>0.05; noise = succ<50%; stale_or_minimal = exec≤2 o score≤0.05; needs_wiring = exec=0.",
   "honest_caveats": [
-    "capacity stats son del event bus (ventana persistida); prediction_feedback.jsonl es histórico más amplio — discrepancias reflejan resets/sesiones.",
-
+    "capacity stats son lifetime-aggregated del event bus: mezclan ejecuciones de binarios viejos con el actual (ver reports/swarm-diagnostic-2026-11-28.md). success_rate/p95 no reflejan necesariamente el binario live.",
     "value_score es heurístico, no valor de negocio medido; calibrar con uso real por vertical.",
-
-    "Agentes LLM (llm_generate) no fueron benchmarked individualmente — 0 exec puede ser falta de demanda, no defecto."
+    "prediction_mae usa MAE normalizado |pred−actual|/max(|actual|,1) con cap 1.0 — no es la misma fórmula exacta del reporte 2026-11-22 (metodología documentada acá por primera vez); comparar magnitudes, no valores absolutos.",
+    "Smoke se corrió en vivo (9/9 OK); el maintenance sweep de ~00:05 UTC reportó 20/21 probes OK según nota operativa — el evento maintenance.completed quedó success:false por el probe fallido.",
+    "Agentes LLM (llm_generate) siguen dependiendo de Ollama; el pre-flight health check (commit 487cb6f1) reduce timeouts pero no elimina la dependencia."
   ],
-
   "post_wiring": {
-    "measured_at": "2026-11-22T04:19:11.257129600+00:00",
-
+    "measured_at": "2026-11-29T00:12:29.000Z",
     "maintenance_sweep": {
       "endpoint": "POST /api/v1/subagents/maintenance/sweep",
-
-      "last_report": "reports/swarm-maintenance-latest.json",
-
-      "passed": 17,
-
-      "failed": 0,
-
-      "total": 17,
-
+      "last_report": "reports/swarm-maintenance-latest.json (stale desde 2026-11-22 — el sweep corre por scheduler/env, no reescribe el archivo)",
+      "passed": "20/21 (según nota operativa 2026-11-29 ~00:05 UTC; MAINTENANCE_PROBES tiene 21 entradas en agent_contracts.rs)",
+      "event_evidence": "GET /events muestra maintenance.completed 2026-11-29T00:06:31Z, wall 278s, success:false (1 probe falló)",
       "scheduler_env": "BYEBUT_MAINTENANCE_INTERVAL_SECS",
-
       "scheduler_default_secs": 86400,
-
-      "probes_file": "rust-autonomous-sidecar/src/agent_contracts.rs::MAINTENANCE_PROBES"
+      "probes_file": "rust-autonomous-sidecar/src/agent_contracts.rs::MAINTENANCE_PROBES",
+      "concurrency_note": "La capa resilience (subagents/middleware.rs) documenta una race aceptada: el Mutex del circuit breaker no puede cruzar .await — check y record son scopes separados; el threshold absorbe el solape de ejecuciones concurrentes."
     },
-
-    "agents_with_executions": 34,
-
-    "agents_registered": 45,
-
+    "agents_with_executions": 47,
+    "agents_registered": 48,
     "agents_zero_exec": [
-      "AccessibilityTestAgent",
-
-      "ChronosAgent",
-
-      "CodeGenerationAgent",
-
-      "E2ETestAgent",
-
-      "IntegrationTestAgent",
-
-      "PatchAgent",
-
-      "PerformanceTestAgent",
-
-      "ServiceGuardianAgent",
-
-      "UptimeSentryAgent",
-
-      "WarningCleanerAgent",
-
-      "WorkspaceWriterAgent"
+      "PerformanceTestAgent"
     ],
-
     "delta_vs_baseline": {
-      "baseline_agents_with_exec": 17,
-
-      "baseline_agents_zero_exec": 27,
-
-      "note": "17 agentes pasaron de 0 a >=1 exec real via maintenance sweep; quedan 11 en 0 (write_scope/service_control/runners pesados/event-driven)"
+      "baseline_2026_11_22_agents_with_exec": 17,
+      "now_agents_with_exec": 47,
+      "note": "De 27 agentes en 0 exec (2026-11-22) queda solo PerformanceTestAgent. Los write-gated (Patch/CodeGeneration/WarningCleaner/WorkspaceWriter) ya tienen vía de activación vía approval queue y efectivamente ejecutaron (PatchAgent 83 exec)."
     },
-
-    "remaining_zero_exec_classification": {
-      "write_gated": [
-        "CodeGenerationAgent",
-
-        "PatchAgent",
-
-        "WarningCleanerAgent",
-
-        "WorkspaceWriterAgent"
-      ],
-
-      "service_control_gated": ["ServiceGuardianAgent"],
-
-      "heavy_runners_need_demand": [
-        "AccessibilityTestAgent",
-
-        "E2ETestAgent",
-
-        "IntegrationTestAgent",
-
-        "PerformanceTestAgent"
-      ],
-
-      "event_or_wrapper_driven": ["ChronosAgent", "UptimeSentryAgent"]
-    },
-
     "capability_gate": {
-      "implemented_at": "2026-11-22",
-
-      "mechanism": "repair_policy::gate central en execute_for_agent para write_scope workspace_write|service_control",
-
-      "gated_agents": [
-        "CodeGenerationAgent",
-
-        "PatchAgent",
-
-        "WarningCleanerAgent",
-
-        "WorkspaceWriterAgent",
-
-        "UptimeSentryAgent"
-      ],
-
-      "self_gated": ["ServiceGuardianAgent", "DocFreshnessAgent(safe_write)"],
-
+      "mechanism": "repair_policy::gate central en execute_for_agent para write_scope workspace_write|service_control (implementado 2026-11-22)",
       "flow": "execute -> HTTP 202 PENDING_APPROVAL -> repair-approvals/{id}/decision approve -> re-exec consumiendo approval_id",
-      "verified": "PatchAgent pending->approve->executed; WorkspaceWriterAgent pending->deny; CodeGenerationAgent interceptado en vivo",
-      "remaining_zero_exec_now_activation_path": "los 11 gated ya tienen via de activacion under-demand: write_scope via approval queue, read_only pesados via POST /execute directo"
+      "status": "activo; PatchAgent ya acumuló 83 exec (39.8% success — revisar si los fallos son denies o errores reales)"
     }
   }
 }
