@@ -83,12 +83,7 @@
       "capacity_pct": 99.5,
       "prediction_mae": 0.0154,
       "prediction_samples": 889,
-      "task_types": [
-        "fusion",
-        "delegate",
-        "fusion_delegate",
-        "agent_delegate"
-      ],
+      "task_types": ["fusion", "delegate", "fusion_delegate", "agent_delegate"],
       "write_scope": "delegates_http",
       "purpose": "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
       "value_score": 0.959
@@ -105,14 +100,7 @@
       "capacity_pct": 95.6,
       "prediction_mae": 0.0402,
       "prediction_samples": 714,
-      "task_types": [
-        "casino",
-        "slot",
-        "roulette",
-        "crash_game",
-        "game_creator",
-        "slot_machine"
-      ],
+      "task_types": ["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
       "write_scope": "delegates_http",
       "purpose": "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
       "value_score": 0.8942
@@ -155,12 +143,7 @@
       "capacity_pct": 98.1,
       "prediction_mae": 0.0818,
       "prediction_samples": 389,
-      "task_types": [
-        "repo_inspect",
-        "grep",
-        "code_verification",
-        "inspect"
-      ],
+      "task_types": ["repo_inspect", "grep", "code_verification", "inspect"],
       "write_scope": "read_only",
       "purpose": "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
       "value_score": 0.7694
@@ -177,12 +160,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0128,
       "prediction_samples": 1256,
-      "task_types": [
-        "predict",
-        "prediction",
-        "bug_prediction",
-        "regression"
-      ],
+      "task_types": ["predict", "prediction", "bug_prediction", "regression"],
       "write_scope": "delegates_http",
       "purpose": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
       "value_score": 0.7393
@@ -222,12 +200,7 @@
       "capacity_pct": 91.0,
       "prediction_mae": 0.0584,
       "prediction_samples": 1165,
-      "task_types": [
-        "doc_search",
-        "documentation_search",
-        "api_docs",
-        "crate_docs"
-      ],
+      "task_types": ["doc_search", "documentation_search", "api_docs", "crate_docs"],
       "write_scope": "delegates_http",
       "purpose": "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
       "value_score": 0.6773
@@ -324,12 +297,7 @@
       "capacity_pct": 39.8,
       "prediction_mae": 0.2169,
       "prediction_samples": 150,
-      "task_types": [
-        "code_patch",
-        "surgical_edit",
-        "apply_patch",
-        "patch"
-      ],
+      "task_types": ["code_patch", "surgical_edit", "apply_patch", "patch"],
       "write_scope": "workspace_write",
       "purpose": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
       "value_score": 0.2582
@@ -346,11 +314,7 @@
       "capacity_pct": 96.3,
       "prediction_mae": 0.0107,
       "prediction_samples": 152,
-      "task_types": [
-        "workflow",
-        "workflow_analysis",
-        "bottleneck"
-      ],
+      "task_types": ["workflow", "workflow_analysis", "bottleneck"],
       "write_scope": "llm_generate",
       "purpose": "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
       "value_score": 0.2453
@@ -367,11 +331,7 @@
       "capacity_pct": 61.8,
       "prediction_mae": 0.1519,
       "prediction_samples": 8,
-      "task_types": [
-        "security_scan",
-        "vulnerability_scan",
-        "audit"
-      ],
+      "task_types": ["security_scan", "vulnerability_scan", "audit"],
       "write_scope": "read_only",
       "purpose": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
       "value_score": 0.2216
@@ -413,12 +373,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0198,
       "prediction_samples": 9,
-      "task_types": [
-        "repair",
-        "fix",
-        "auto",
-        "correction"
-      ],
+      "task_types": ["repair", "fix", "auto", "correction"],
       "write_scope": "read_only",
       "purpose": "SPARK: genera findings accionables de reparación a partir de errores/vulnerabilidades (leak detection, OOM prevention).",
       "value_score": 0.1959
@@ -435,11 +390,7 @@
       "capacity_pct": 99.7,
       "prediction_mae": 0.0766,
       "prediction_samples": 1902,
-      "task_types": [
-        "validate_predictors",
-        "prediction_validation",
-        "no_speculation"
-      ],
+      "task_types": ["validate_predictors", "prediction_validation", "no_speculation"],
       "write_scope": "read_only",
       "purpose": "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
       "value_score": 0.1125
@@ -456,13 +407,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0104,
       "prediction_samples": 7,
-      "task_types": [
-        "analyze",
-        "analysis",
-        "static_analysis",
-        "code_quality",
-        "complexity"
-      ],
+      "task_types": ["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
       "write_scope": "read_only",
       "purpose": "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
       "value_score": 0.0951
@@ -505,13 +450,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0117,
       "prediction_samples": 16,
-      "task_types": [
-        "context",
-        "context_assembly",
-        "retrieve",
-        "rag_context",
-        "context_pack"
-      ],
+      "task_types": ["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
       "write_scope": "read_only",
       "purpose": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
       "value_score": 0.075
@@ -528,12 +467,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0287,
       "prediction_samples": 8,
-      "task_types": [
-        "technology",
-        "stack",
-        "tech",
-        "dependency"
-      ],
+      "task_types": ["technology", "stack", "tech", "dependency"],
       "write_scope": "llm_generate",
       "purpose": "Recomendación de stack tecnológico, dependencias y compatibilidad para el repo (PanelRag).",
       "value_score": 0.0739
@@ -550,13 +484,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0216,
       "prediction_samples": 5,
-      "task_types": [
-        "route",
-        "routing",
-        "mesh",
-        "load_balance",
-        "microservice"
-      ],
+      "task_types": ["route", "routing", "mesh", "load_balance", "microservice"],
       "write_scope": "read_only",
       "purpose": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
       "value_score": 0.0587
@@ -573,12 +501,7 @@
       "capacity_pct": 85.7,
       "prediction_mae": 0.0308,
       "prediction_samples": 112,
-      "task_types": [
-        "debt",
-        "technical_debt",
-        "debt_tracking",
-        "debt_scan"
-      ],
+      "task_types": ["debt", "technical_debt", "debt_tracking", "debt_scan"],
       "write_scope": "read_only",
       "purpose": "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
       "value_score": 0.056
@@ -595,11 +518,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0035,
       "prediction_samples": 10,
-      "task_types": [
-        "semantic_review",
-        "dead_code_review",
-        "code_dead_review"
-      ],
+      "task_types": ["semantic_review", "dead_code_review", "code_dead_review"],
       "write_scope": "read_only",
       "purpose": "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
       "value_score": 0.0494
@@ -616,10 +535,7 @@
       "capacity_pct": 63.6,
       "prediction_mae": 0.3063,
       "prediction_samples": 12,
-      "task_types": [
-        "migration",
-        "migration_validation"
-      ],
+      "task_types": ["migration", "migration_validation"],
       "write_scope": "read_only",
       "purpose": "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
       "value_score": 0.0485
@@ -636,12 +552,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0564,
       "prediction_samples": 4,
-      "task_types": [
-        "transform_output",
-        "auto_route",
-        "output_transform",
-        "shit_to_cake"
-      ],
+      "task_types": ["transform_output", "auto_route", "output_transform", "shit_to_cake"],
       "write_scope": "llm_generate",
       "purpose": "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
       "value_score": 0.0445
@@ -682,11 +593,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.1294,
       "prediction_samples": 2,
-      "task_types": [
-        "discover",
-        "discovery",
-        "scan"
-      ],
+      "task_types": ["discover", "discovery", "scan"],
       "write_scope": "read_only",
       "purpose": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
       "value_score": 0.0331
@@ -703,11 +610,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": null,
       "prediction_samples": 0,
-      "task_types": [
-        "test",
-        "verify",
-        "validation"
-      ],
+      "task_types": ["test", "verify", "validation"],
       "write_scope": "read_only",
       "purpose": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
       "value_score": 0.03
@@ -724,12 +627,7 @@
       "capacity_pct": 83.3,
       "prediction_mae": 0.4375,
       "prediction_samples": 6,
-      "task_types": [
-        "compiler_fix",
-        "fix_compile",
-        "compile_error",
-        "cargo_check"
-      ],
+      "task_types": ["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
       "write_scope": "read_only",
       "purpose": "Parsea UN error de rustc/cargo puntual y sugiere el fix — NO es un runner genérico de cargo check.",
       "value_score": 0.0281
@@ -746,12 +644,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0,
       "prediction_samples": 1,
-      "task_types": [
-        "a11y",
-        "accessibility",
-        "wcag",
-        "axe"
-      ],
+      "task_types": ["a11y", "accessibility", "wcag", "axe"],
       "write_scope": "read_only",
       "purpose": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
       "value_score": 0.02
@@ -793,12 +686,7 @@
       "capacity_pct": 66.7,
       "prediction_mae": 0.1959,
       "prediction_samples": 27,
-      "task_types": [
-        "security",
-        "vulnerability",
-        "audit",
-        "security_scan"
-      ],
+      "task_types": ["security", "vulnerability", "audit", "security_scan"],
       "write_scope": "read_only",
       "purpose": "GUARDIAN: auditoría de seguridad — vulnerabilidades, compliance y assessment de capacidades vía GuardianEngine. Audita UN archivo (heurística de contenido), no un directorio.",
       "value_score": 0.0161
@@ -815,13 +703,7 @@
       "capacity_pct": 50.0,
       "prediction_mae": null,
       "prediction_samples": 0,
-      "task_types": [
-        "uptime",
-        "status",
-        "sentry",
-        "availability",
-        "proof_of_uptime"
-      ],
+      "task_types": ["uptime", "status", "sentry", "availability", "proof_of_uptime"],
       "write_scope": "service_control",
       "purpose": "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
       "value_score": 0.01
@@ -838,13 +720,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.5624,
       "prediction_samples": 2,
-      "task_types": [
-        "chronos",
-        "build",
-        "dag",
-        "dependency_resolution",
-        "orchestrate_build"
-      ],
+      "task_types": ["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
       "write_scope": "read_only",
       "purpose": "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC.",
       "value_score": 0.0087
@@ -861,11 +737,7 @@
       "capacity_pct": 6.1,
       "prediction_mae": 0.3372,
       "prediction_samples": 88,
-      "task_types": [
-        "code_generation",
-        "generate_code",
-        "local_code_generation"
-      ],
+      "task_types": ["code_generation", "generate_code", "local_code_generation"],
       "write_scope": "workspace_write",
       "purpose": "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
       "value_score": 0.0
@@ -882,12 +754,7 @@
       "capacity_pct": 85.7,
       "prediction_mae": 0.0705,
       "prediction_samples": 3,
-      "task_types": [
-        "creativity",
-        "creative",
-        "refactor_suggest",
-        "innovation"
-      ],
+      "task_types": ["creativity", "creative", "refactor_suggest", "innovation"],
       "write_scope": "llm_generate",
       "purpose": "Sugerencias creativas de refactor y patrones alternativos fundamentadas en el corpus canónico (PanelRag).",
       "value_score": 0.0
@@ -904,12 +771,7 @@
       "capacity_pct": 33.3,
       "prediction_mae": 0.0296,
       "prediction_samples": 4,
-      "task_types": [
-        "code_review",
-        "diff_review",
-        "review_changes",
-        "pr_review"
-      ],
+      "task_types": ["code_review", "diff_review", "review_changes", "pr_review"],
       "write_scope": "read_only",
       "purpose": "Review de diffs reales vía Ollama local: git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent (dead-code analyzer) no cubre.",
       "value_score": 0.0
@@ -926,12 +788,7 @@
       "capacity_pct": 0,
       "prediction_mae": 0.2283,
       "prediction_samples": 6,
-      "task_types": [
-        "e2e",
-        "end_to_end",
-        "playwright",
-        "cypress"
-      ],
+      "task_types": ["e2e", "end_to_end", "playwright", "cypress"],
       "write_scope": "read_only",
       "purpose": "Tests end-to-end con runners reales (playwright/cypress) y timeout.",
       "value_score": 0.0
@@ -948,12 +805,7 @@
       "capacity_pct": 77.8,
       "prediction_mae": 0.389,
       "prediction_samples": 5,
-      "task_types": [
-        "insight",
-        "architecture",
-        "pattern",
-        "design"
-      ],
+      "task_types": ["insight", "architecture", "pattern", "design"],
       "write_scope": "llm_generate",
       "purpose": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
       "value_score": 0.0
@@ -970,12 +822,7 @@
       "capacity_pct": 0,
       "prediction_mae": 0.0273,
       "prediction_samples": 4,
-      "task_types": [
-        "integration",
-        "api_tests",
-        "db_tests",
-        "integration_tests"
-      ],
+      "task_types": ["integration", "api_tests", "db_tests", "integration_tests"],
       "write_scope": "read_only",
       "purpose": "Tests de integración con runners reales (APIs, DB, servicios).",
       "value_score": 0.0
@@ -992,13 +839,7 @@
       "capacity_pct": 66.7,
       "prediction_mae": 0.6071,
       "prediction_samples": 7,
-      "task_types": [
-        "market",
-        "market_analysis",
-        "trend",
-        "benchmark",
-        "tam"
-      ],
+      "task_types": ["market", "market_analysis", "trend", "benchmark", "tam"],
       "write_scope": "llm_generate",
       "purpose": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
       "value_score": 0.0
@@ -1015,13 +856,7 @@
       "capacity_pct": 0,
       "prediction_mae": null,
       "prediction_samples": 0,
-      "task_types": [
-        "performance",
-        "perf",
-        "load_test",
-        "k6",
-        "artillery"
-      ],
+      "task_types": ["performance", "perf", "load_test", "k6", "artillery"],
       "write_scope": "read_only",
       "purpose": "Tests de performance/load con runners reales (k6, artillery).",
       "value_score": 0.0
@@ -1038,12 +873,7 @@
       "capacity_pct": 100.0,
       "prediction_mae": 0.0672,
       "prediction_samples": 19,
-      "task_types": [
-        "plan",
-        "planning",
-        "strategy",
-        "roadmap"
-      ],
+      "task_types": ["plan", "planning", "strategy", "roadmap"],
       "write_scope": "llm_generate",
       "purpose": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
       "value_score": 0.0
@@ -1060,13 +890,7 @@
       "capacity_pct": 87.1,
       "prediction_mae": 0.196,
       "prediction_samples": 1859,
-      "task_types": [
-        "unit",
-        "unit_tests",
-        "unit_test",
-        "unittest",
-        "unit-test"
-      ],
+      "task_types": ["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
       "write_scope": "read_only",
       "purpose": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
       "value_score": 0.0
@@ -1083,11 +907,7 @@
       "capacity_pct": 0,
       "prediction_mae": null,
       "prediction_samples": 0,
-      "task_types": [
-        "warning_clean",
-        "clippy_fix",
-        "clean_warnings"
-      ],
+      "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
       "write_scope": "workspace_write",
       "purpose": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
       "value_score": 0.0
@@ -1104,11 +924,7 @@
       "capacity_pct": 87.6,
       "prediction_mae": 0.1454,
       "prediction_samples": 1264,
-      "task_types": [
-        "web_search",
-        "search_web",
-        "research_web"
-      ],
+      "task_types": ["web_search", "search_web", "research_web"],
       "write_scope": "delegates_http",
       "purpose": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
       "value_score": 0.0
@@ -1160,12 +976,7 @@
         "executions": 551,
         "success_rate": 99.5,
         "p95_ms": 2476,
-        "task_types": [
-          "fusion",
-          "delegate",
-          "fusion_delegate",
-          "agent_delegate"
-        ],
+        "task_types": ["fusion", "delegate", "fusion_delegate", "agent_delegate"],
         "write_scope": "delegates_http",
         "value_score": 0.959
       },
@@ -1174,14 +985,7 @@
         "executions": 475,
         "success_rate": 95.6,
         "p95_ms": 3040,
-        "task_types": [
-          "casino",
-          "slot",
-          "roulette",
-          "crash_game",
-          "game_creator",
-          "slot_machine"
-        ],
+        "task_types": ["casino", "slot", "roulette", "crash_game", "game_creator", "slot_machine"],
         "write_scope": "delegates_http",
         "value_score": 0.8942
       },
@@ -1208,12 +1012,7 @@
         "executions": 157,
         "success_rate": 98.1,
         "p95_ms": 17484,
-        "task_types": [
-          "repo_inspect",
-          "grep",
-          "code_verification",
-          "inspect"
-        ],
+        "task_types": ["repo_inspect", "grep", "code_verification", "inspect"],
         "write_scope": "read_only",
         "value_score": 0.7694
       },
@@ -1222,12 +1021,7 @@
         "executions": 744,
         "success_rate": 100.0,
         "p95_ms": 30134,
-        "task_types": [
-          "predict",
-          "prediction",
-          "bug_prediction",
-          "regression"
-        ],
+        "task_types": ["predict", "prediction", "bug_prediction", "regression"],
         "write_scope": "delegates_http",
         "value_score": 0.7393
       },
@@ -1251,12 +1045,7 @@
         "executions": 719,
         "success_rate": 91.0,
         "p95_ms": 25108,
-        "task_types": [
-          "doc_search",
-          "documentation_search",
-          "api_docs",
-          "crate_docs"
-        ],
+        "task_types": ["doc_search", "documentation_search", "api_docs", "crate_docs"],
         "write_scope": "delegates_http",
         "value_score": 0.6773
       },
@@ -1305,11 +1094,7 @@
         "executions": 27,
         "success_rate": 96.3,
         "p95_ms": 5543,
-        "task_types": [
-          "workflow",
-          "workflow_analysis",
-          "bottleneck"
-        ],
+        "task_types": ["workflow", "workflow_analysis", "bottleneck"],
         "write_scope": "llm_generate",
         "value_score": 0.2453
       },
@@ -1318,12 +1103,7 @@
         "executions": 20,
         "success_rate": 100.0,
         "p95_ms": 74,
-        "task_types": [
-          "repair",
-          "fix",
-          "auto",
-          "correction"
-        ],
+        "task_types": ["repair", "fix", "auto", "correction"],
         "write_scope": "read_only",
         "value_score": 0.1959
       },
@@ -1332,11 +1112,7 @@
         "executions": 870,
         "success_rate": 99.7,
         "p95_ms": 105332,
-        "task_types": [
-          "validate_predictors",
-          "prediction_validation",
-          "no_speculation"
-        ],
+        "task_types": ["validate_predictors", "prediction_validation", "no_speculation"],
         "write_scope": "read_only",
         "value_score": 0.1125
       },
@@ -1345,13 +1121,7 @@
         "executions": 10,
         "success_rate": 100.0,
         "p95_ms": 4626,
-        "task_types": [
-          "analyze",
-          "analysis",
-          "static_analysis",
-          "code_quality",
-          "complexity"
-        ],
+        "task_types": ["analyze", "analysis", "static_analysis", "code_quality", "complexity"],
         "write_scope": "read_only",
         "value_score": 0.0951
       },
@@ -1378,13 +1148,7 @@
         "executions": 8,
         "success_rate": 100.0,
         "p95_ms": 6142,
-        "task_types": [
-          "context",
-          "context_assembly",
-          "retrieve",
-          "rag_context",
-          "context_pack"
-        ],
+        "task_types": ["context", "context_assembly", "retrieve", "rag_context", "context_pack"],
         "write_scope": "read_only",
         "value_score": 0.075
       },
@@ -1393,12 +1157,7 @@
         "executions": 8,
         "success_rate": 100.0,
         "p95_ms": 5846,
-        "task_types": [
-          "technology",
-          "stack",
-          "tech",
-          "dependency"
-        ],
+        "task_types": ["technology", "stack", "tech", "dependency"],
         "write_scope": "llm_generate",
         "value_score": 0.0739
       },
@@ -1407,13 +1166,7 @@
         "executions": 6,
         "success_rate": 100.0,
         "p95_ms": 42,
-        "task_types": [
-          "route",
-          "routing",
-          "mesh",
-          "load_balance",
-          "microservice"
-        ],
+        "task_types": ["route", "routing", "mesh", "load_balance", "microservice"],
         "write_scope": "read_only",
         "value_score": 0.0587
       },
@@ -1422,12 +1175,7 @@
         "executions": 7,
         "success_rate": 85.7,
         "p95_ms": 4449,
-        "task_types": [
-          "debt",
-          "technical_debt",
-          "debt_tracking",
-          "debt_scan"
-        ],
+        "task_types": ["debt", "technical_debt", "debt_tracking", "debt_scan"],
         "write_scope": "read_only",
         "value_score": 0.056
       }
@@ -1438,13 +1186,7 @@
         "executions": 0,
         "success_rate": 0.0,
         "p95_ms": null,
-        "task_types": [
-          "performance",
-          "perf",
-          "load_test",
-          "k6",
-          "artillery"
-        ],
+        "task_types": ["performance", "perf", "load_test", "k6", "artillery"],
         "write_scope": "read_only",
         "value_score": 0.0
       }
@@ -1455,12 +1197,7 @@
         "executions": 83,
         "success_rate": 39.8,
         "p95_ms": 96,
-        "task_types": [
-          "code_patch",
-          "surgical_edit",
-          "apply_patch",
-          "patch"
-        ],
+        "task_types": ["code_patch", "surgical_edit", "apply_patch", "patch"],
         "write_scope": "workspace_write",
         "value_score": 0.2582
       },
@@ -1486,11 +1223,7 @@
         "executions": 49,
         "success_rate": 6.1,
         "p95_ms": 2100039,
-        "task_types": [
-          "code_generation",
-          "generate_code",
-          "local_code_generation"
-        ],
+        "task_types": ["code_generation", "generate_code", "local_code_generation"],
         "write_scope": "workspace_write",
         "value_score": 0.0
       },
@@ -1499,12 +1232,7 @@
         "executions": 3,
         "success_rate": 33.3,
         "p95_ms": 193129,
-        "task_types": [
-          "code_review",
-          "diff_review",
-          "review_changes",
-          "pr_review"
-        ],
+        "task_types": ["code_review", "diff_review", "review_changes", "pr_review"],
         "write_scope": "read_only",
         "value_score": 0.0
       },
@@ -1513,12 +1241,7 @@
         "executions": 4,
         "success_rate": 0.0,
         "p95_ms": 27483,
-        "task_types": [
-          "e2e",
-          "end_to_end",
-          "playwright",
-          "cypress"
-        ],
+        "task_types": ["e2e", "end_to_end", "playwright", "cypress"],
         "write_scope": "read_only",
         "value_score": 0.0
       },
@@ -1527,12 +1250,7 @@
         "executions": 3,
         "success_rate": 0.0,
         "p95_ms": 6565,
-        "task_types": [
-          "integration",
-          "api_tests",
-          "db_tests",
-          "integration_tests"
-        ],
+        "task_types": ["integration", "api_tests", "db_tests", "integration_tests"],
         "write_scope": "read_only",
         "value_score": 0.0
       },
@@ -1541,11 +1259,7 @@
         "executions": 2,
         "success_rate": 0.0,
         "p95_ms": 6,
-        "task_types": [
-          "warning_clean",
-          "clippy_fix",
-          "clean_warnings"
-        ],
+        "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
         "write_scope": "workspace_write",
         "value_score": 0.0
       }
@@ -1556,11 +1270,7 @@
         "executions": 5,
         "success_rate": 100.0,
         "p95_ms": 953,
-        "task_types": [
-          "semantic_review",
-          "dead_code_review",
-          "code_dead_review"
-        ],
+        "task_types": ["semantic_review", "dead_code_review", "code_dead_review"],
         "write_scope": "read_only",
         "value_score": 0.0494
       },
@@ -1569,10 +1279,7 @@
         "executions": 11,
         "success_rate": 63.6,
         "p95_ms": 38,
-        "task_types": [
-          "migration",
-          "migration_validation"
-        ],
+        "task_types": ["migration", "migration_validation"],
         "write_scope": "read_only",
         "value_score": 0.0485
       },
@@ -1581,12 +1288,7 @@
         "executions": 5,
         "success_rate": 100.0,
         "p95_ms": 6821,
-        "task_types": [
-          "transform_output",
-          "auto_route",
-          "output_transform",
-          "shit_to_cake"
-        ],
+        "task_types": ["transform_output", "auto_route", "output_transform", "shit_to_cake"],
         "write_scope": "llm_generate",
         "value_score": 0.0445
       },
@@ -1611,11 +1313,7 @@
         "executions": 4,
         "success_rate": 100.0,
         "p95_ms": 5769,
-        "task_types": [
-          "discover",
-          "discovery",
-          "scan"
-        ],
+        "task_types": ["discover", "discovery", "scan"],
         "write_scope": "read_only",
         "value_score": 0.0331
       },
@@ -1624,11 +1322,7 @@
         "executions": 3,
         "success_rate": 100.0,
         "p95_ms": 1,
-        "task_types": [
-          "test",
-          "verify",
-          "validation"
-        ],
+        "task_types": ["test", "verify", "validation"],
         "write_scope": "read_only",
         "value_score": 0.03
       },
@@ -1637,12 +1331,7 @@
         "executions": 6,
         "success_rate": 83.3,
         "p95_ms": 33,
-        "task_types": [
-          "compiler_fix",
-          "fix_compile",
-          "compile_error",
-          "cargo_check"
-        ],
+        "task_types": ["compiler_fix", "fix_compile", "compile_error", "cargo_check"],
         "write_scope": "read_only",
         "value_score": 0.0281
       },
@@ -1651,12 +1340,7 @@
         "executions": 2,
         "success_rate": 100.0,
         "p95_ms": null,
-        "task_types": [
-          "a11y",
-          "accessibility",
-          "wcag",
-          "axe"
-        ],
+        "task_types": ["a11y", "accessibility", "wcag", "axe"],
         "write_scope": "read_only",
         "value_score": 0.02
       },
@@ -1682,12 +1366,7 @@
         "executions": 3,
         "success_rate": 66.7,
         "p95_ms": 39,
-        "task_types": [
-          "security",
-          "vulnerability",
-          "audit",
-          "security_scan"
-        ],
+        "task_types": ["security", "vulnerability", "audit", "security_scan"],
         "write_scope": "read_only",
         "value_score": 0.0161
       },
@@ -1696,13 +1375,7 @@
         "executions": 2,
         "success_rate": 50.0,
         "p95_ms": 326,
-        "task_types": [
-          "uptime",
-          "status",
-          "sentry",
-          "availability",
-          "proof_of_uptime"
-        ],
+        "task_types": ["uptime", "status", "sentry", "availability", "proof_of_uptime"],
         "write_scope": "service_control",
         "value_score": 0.01
       },
@@ -1711,13 +1384,7 @@
         "executions": 2,
         "success_rate": 100.0,
         "p95_ms": 25,
-        "task_types": [
-          "chronos",
-          "build",
-          "dag",
-          "dependency_resolution",
-          "orchestrate_build"
-        ],
+        "task_types": ["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
         "write_scope": "read_only",
         "value_score": 0.0087
       },
@@ -1726,12 +1393,7 @@
         "executions": 7,
         "success_rate": 85.7,
         "p95_ms": 613065,
-        "task_types": [
-          "creativity",
-          "creative",
-          "refactor_suggest",
-          "innovation"
-        ],
+        "task_types": ["creativity", "creative", "refactor_suggest", "innovation"],
         "write_scope": "llm_generate",
         "value_score": 0.0
       },
@@ -1740,12 +1402,7 @@
         "executions": 9,
         "success_rate": 77.8,
         "p95_ms": 908571,
-        "task_types": [
-          "insight",
-          "architecture",
-          "pattern",
-          "design"
-        ],
+        "task_types": ["insight", "architecture", "pattern", "design"],
         "write_scope": "llm_generate",
         "value_score": 0.0
       },
@@ -1754,13 +1411,7 @@
         "executions": 9,
         "success_rate": 66.7,
         "p95_ms": 702195,
-        "task_types": [
-          "market",
-          "market_analysis",
-          "trend",
-          "benchmark",
-          "tam"
-        ],
+        "task_types": ["market", "market_analysis", "trend", "benchmark", "tam"],
         "write_scope": "llm_generate",
         "value_score": 0.0
       },
@@ -1769,12 +1420,7 @@
         "executions": 19,
         "success_rate": 100.0,
         "p95_ms": 276412,
-        "task_types": [
-          "plan",
-          "planning",
-          "strategy",
-          "roadmap"
-        ],
+        "task_types": ["plan", "planning", "strategy", "roadmap"],
         "write_scope": "llm_generate",
         "value_score": 0.0
       },
@@ -1783,13 +1429,7 @@
         "executions": 871,
         "success_rate": 87.1,
         "p95_ms": 426665,
-        "task_types": [
-          "unit",
-          "unit_tests",
-          "unit_test",
-          "unittest",
-          "unit-test"
-        ],
+        "task_types": ["unit", "unit_tests", "unit_test", "unittest", "unit-test"],
         "write_scope": "read_only",
         "value_score": 0.0
       },
@@ -1798,11 +1438,7 @@
         "executions": 2,
         "success_rate": 0.0,
         "p95_ms": 6,
-        "task_types": [
-          "warning_clean",
-          "clippy_fix",
-          "clean_warnings"
-        ],
+        "task_types": ["warning_clean", "clippy_fix", "clean_warnings"],
         "write_scope": "workspace_write",
         "value_score": 0.0
       },
@@ -1811,11 +1447,7 @@
         "executions": 764,
         "success_rate": 87.6,
         "p95_ms": 133921,
-        "task_types": [
-          "web_search",
-          "search_web",
-          "research_web"
-        ],
+        "task_types": ["web_search", "search_web", "research_web"],
         "write_scope": "delegates_http",
         "value_score": 0.0
       }
@@ -1889,9 +1521,7 @@
     },
     "agents_with_executions": 47,
     "agents_registered": 48,
-    "agents_zero_exec": [
-      "PerformanceTestAgent"
-    ],
+    "agents_zero_exec": ["PerformanceTestAgent"],
     "delta_vs_baseline": {
       "baseline_2026_11_22_agents_with_exec": 17,
       "now_agents_with_exec": 47,

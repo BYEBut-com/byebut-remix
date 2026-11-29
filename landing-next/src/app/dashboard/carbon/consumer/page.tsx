@@ -9,7 +9,7 @@
  * - Historical chart (line chart with recharts)
  * - Activity breakdown (pie chart)
  * - Device breakdown (table with progress bars)
- * - Recommendations section (placeholder for task 3.6)
+ * - Recommendations section
  */
 
 'use client';
