@@ -33,6 +33,7 @@ export interface ConciergeAction {
 }
 
 const POLL_MS = 20_000;
+const MAX_BACKOFF_MS = 5 * 60_000;
 const NONE_ACTION: ConciergeAction = {
   type: 'none',
   intervention_id: null,
@@ -46,6 +47,11 @@ const NONE_ACTION: ConciergeAction = {
 export function useConcierge(enabled = true) {
   const [action, setAction] = useState<ConciergeAction>(NONE_ACTION);
   const shownRef = useRef<string | null>(null);
+  // 404 = endpoint no existe en el backend deployado → dejar de pollear.
+  // Otros fallos → backoff exponencial hasta MAX_BACKOFF_MS.
+  const deadRef = useRef(false);
+  const retryAtRef = useRef(0);
+  const failsRef = useRef(0);
 
   const reportOutcome = useCallback(
     (interventionId: string, outcome: 'shown' | 'dismissed' | 'clicked' | 'converted') => {
@@ -77,7 +83,8 @@ export function useConcierge(enabled = true) {
   }, [action.intervention_id, reportOutcome]);
 
   const poll = useCallback(async () => {
-    if (typeof window === 'undefined' || !enabled) return;
+    if (typeof window === 'undefined' || !enabled || deadRef.current) return;
+    if (Date.now() < retryAtRef.current) return;
     const sessionId = getLandingSessionId();
     if (!sessionId) return;
     try {
@@ -85,7 +92,18 @@ export function useConcierge(enabled = true) {
         buildApiUrl(`/api/v1/landing/intelligence/next-action?sessionId=${sessionId}`),
         { credentials: 'include' }
       );
-      if (!res.ok) return;
+      if (res.status === 404 || res.status === 501) {
+        deadRef.current = true;
+        return;
+      }
+      if (!res.ok) {
+        failsRef.current += 1;
+        retryAtRef.current =
+          Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
+        return;
+      }
+      failsRef.current = 0;
+      retryAtRef.current = 0;
       const data = await res.json();
       if (!data?.success || !data.action) return;
       const next = data.action as ConciergeAction;
@@ -99,7 +117,9 @@ export function useConcierge(enabled = true) {
         return next;
       });
     } catch {
-      // silencioso
+      failsRef.current += 1;
+      retryAtRef.current =
+        Date.now() + Math.min(POLL_MS * 2 ** failsRef.current, MAX_BACKOFF_MS);
     }
   }, [enabled, reportOutcome]);
 
