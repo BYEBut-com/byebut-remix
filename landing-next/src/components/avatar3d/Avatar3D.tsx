@@ -73,6 +73,7 @@ import {
   type PlanStepResult,
 } from './avatarCodeState';
 import { greetingFor, hydrateAvatarMemory, rememberTurn, touchAvatarVisit } from './avatarMemory';
+import { tryAvatarLocalReply } from './avatarLocalBrain';
 import {
   AUTONOMY_META,
   AUTONOMY_MODES,
@@ -530,6 +531,28 @@ export function Avatar3D({
               void audio.play().catch(() => {});
             }
             activeEmote = detectAvatarEmotion(reply);
+            emoteStart = clock.getElapsedTime();
+            return;
+          }
+          // FAQs de la landing sin LLM: en producción no hay sidecar de
+          // lenguaje alcanzable, así que el cerebro local responde al
+          // instante y el LLM queda para preguntas abiertas.
+          const localReply = tryAvatarLocalReply(text, {
+            page: window.location.pathname,
+            hint: contextHint,
+          });
+          if (localReply) {
+            setChatReply(localReply);
+            showBubble(localReply.slice(0, 140));
+            rememberTurn(text, localReply);
+            const audio = await synthesizeAvatarSpeech(localReply);
+            if (cancelled()) return;
+            if (audio) {
+              const dur = Number.isFinite(audio.duration) ? audio.duration : 3;
+              talkingUntil = clock.getElapsedTime() + Math.max(1.5, dur);
+              void audio.play().catch(() => {});
+            }
+            activeEmote = detectAvatarEmotion(localReply);
             emoteStart = clock.getElapsedTime();
             return;
           }
