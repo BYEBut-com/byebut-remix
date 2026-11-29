@@ -76,8 +76,7 @@ function SignupContent() {
   // mismo patrón que el backend y se propaga a user_metadata.user_type — antes
   // el tipo elegido se perdía silenciosamente (siempre 'family').
   const typeParam = searchParams.get('type');
-  const userType =
-    typeParam && /^[a-z][a-z0-9_-]{0,31}$/i.test(typeParam) ? typeParam : 'family';
+  const userType = typeParam && /^[a-z][a-z0-9_-]{0,31}$/i.test(typeParam) ? typeParam : 'family';
 
   const [authMode, setAuthMode] = useState<'register' | 'login' | 'forgot'>(initialMode);
   const [showPassword, setShowPassword] = useState(false);

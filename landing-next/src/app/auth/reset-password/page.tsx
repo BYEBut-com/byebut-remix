@@ -81,10 +81,7 @@ export default function ResetPasswordPage() {
     const {
       data: { subscription },
     } = client.auth.onAuthStateChange((event) => {
-      if (
-        (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') &&
-        !settledRef.current
-      ) {
+      if ((event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') && !settledRef.current) {
         void hasSession().then((ok) => {
           if (ok && !cancelled && !settledRef.current) {
             settledRef.current = true;
@@ -150,9 +147,7 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-black text-white tracking-tight">
-            Restablecer Contraseña
-          </h1>
+          <h1 className="text-2xl font-black text-white tracking-tight">Restablecer Contraseña</h1>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
             Elegí una nueva contraseña para tu cuenta
           </p>

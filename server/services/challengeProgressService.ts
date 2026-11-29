@@ -22,6 +22,7 @@
 
 import { supabaseAdmin } from '../lib/supabase-server';
 import { logger } from './logger';
+import { RUST_WS_SIDECAR_URL } from '../config/sidecar.js';
 import axios from 'axios';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -265,7 +266,7 @@ async function broadcastChallengeProgress(
   overallPercentage: number,
   status: string
 ): Promise<void> {
-  const rustUrl = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
+  const rustUrl = RUST_WS_SIDECAR_URL;
 
   try {
     await axios.post(

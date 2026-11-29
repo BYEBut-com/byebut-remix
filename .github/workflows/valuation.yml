@@ -48,7 +48,7 @@ env:
   # ── History retention ────────────────────────────────────────────────────
   VALUATION_MAX_HISTORY: '50'
   # ── Valuation project path (relative to repo root) ───────────────────────
-  VALUATION_DIR: '.harness/specs/byebut-technical-financial-valuation'
+  VALUATION_DIR: 'specs/byebut-technical-financial-valuation'
 
 jobs:
   # ────────────────────────────────────────────────────────────────────────────
@@ -92,8 +92,9 @@ jobs:
         working-directory: ${{ env.VALUATION_DIR }}
         # Analyse the entire monorepo root (two levels up from the valuation dir)
         run: |
+          # VALUATION_DIR quedó a 2 niveles del root (specs/<dir>) → ../../
           node dist/main.js analyze \
-            --workspace ../../../ \
+            --workspace ../../ \
             --json > /tmp/valuation_analysis.json
           echo "Analysis complete. Preview:"
           node -e "

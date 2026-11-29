@@ -135,7 +135,15 @@ export const SIDECARS = [
     bin: 'rust-dev-core-gateway',
     port: 4040,
     health: 'http://127.0.0.1:4040/health',
-    env: { GATEWAY_HOST: '127.0.0.1', GATEWAY_PORT: '4040', RUST_LOG: 'info' },
+    env: {
+      GATEWAY_HOST: '127.0.0.1',
+      GATEWAY_PORT: '4040',
+      RUST_LOG: 'info',
+      // Upstreams reales del stack (3100/3102/8091 — el gateway no carga .env).
+      EXPRESS_BACKEND_URL: 'http://127.0.0.1:3102',
+      NEXT_FRONTEND_URL: 'http://127.0.0.1:3100',
+      RUST_SIDECAR_CORE_URL: 'http://127.0.0.1:8091',
+    },
   },
   {
     name: 'rust-llm-sidecar',

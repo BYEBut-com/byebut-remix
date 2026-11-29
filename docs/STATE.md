@@ -50,6 +50,20 @@ Sesión de análisis masivo (4 subagentes explore: landing/auth/backend/dashboar
 - **Ola 1.5 — fixes extra**: referral claim POST ahora manda Bearer token (`authentication-form`); `/signup` tiene selector visual de tipo de cuenta (antes solo `?type=`).
 - **Commit**: TODO el trabajo (ola 1 + 1.5 + 2) commiteado junto — 66 archivos, ~+5.7K/−9.3K líneas (la mayoría del delta negativo son los dead files borrados).
 
+### Corrida 3 — módulos/componentes/conexiones/endpoints (2026-11-29, misma sesión)
+
+4 agentes de auditoría (Rust sidecars, landing-next profundo, server wiring, conexiones cruzadas) + 3 squads de implementación.
+
+- **🔴 `image-generation.ts` arreglado**: llamaba `POST :8080/api/v1/media/generate` (inexistente → siempre 500) y con contrato inventado. Ahora `generate-image` con body real (`{prompt, provider, size, style}`) y normalización de response (`payload.result` anidado). El fallback a pollinations.ai se mantiene (el sidecar nunca devuelve `storage_url` — pendiente mejora real: servir `media_data` bytes).
+- **🔴 Broadcast WS unificado a :8085**: `/broadcast` solo existe en ws-server Axum (:8085), pero 3 productores apuntaban a :8080 (`broadcast.ts` vía fallback `RUST_SIDECAR_URL`, `challengeProgressService`, `dashboard/marketplace` vía `WS_SIDECAR_PORT ?? 8080`). Nuevo `RUST_WS_SIDECAR_URL` en `config/sidecar.ts` (`RUST_WS_URL || RUST_WS_UPSTREAM_URL || prod rust-ws:8085 / dev localhost:8085`); tests actualizados.
+- **Gateway :4040 upstreams corregidos**: defaults `config.rs` eran :3002/:3000/:8080 → ahora :3102/:3100/:8091 + envs explícitas en `ecosystem.config.cjs`, `dev.mjs`, `start-all-sidecars.ps1`. Verificado live: proxy `/api/v1/predictions/health`→:8087 y `/api/v1/ecosystem/fusion/metrics`→:3102 OK.
+- **`service_bridge.rs` (autonomous)**: 4 servicios fantasma eliminados (biological/energy/blockchain/knowledge sidecars inexistentes), default core :8080→:8091, hint `next_steps` `/battery/regulate`→`/battery/balance` (ruta real).
+- **Dead code server borrado**: `carbonService`, `checksumValidation`, `lib/authStore`, `lokiLogger`, método `submitSwarmFeedback` de rustBridge (upstream inexistente). `notifications.ts` NO se borró — lo usa `dataExportService` (falso positivo del audit).
+- **Dead code landing borrado**: 8 route handlers a backend Go :8081 inexistente (`api/carbon/*`, `api/esg/score`, `api/marketplace/credits`, `api/media-health` — todos 0 callers verificados), hooks `useLandingMetrics`/`useLegalCompliance`/`useNeuroHeatmap`, `lib/localDatabase`+`syncEngine`+`privacyApi` (cadena 100% muerta), `VideoComposer`/`ImageGallery` huérfanos. `useAuth.test.ts` → renombrado `auth-store.integration.test.ts` (era válido, nombre mentía). `/resources/parenting-guide` → `noindex` (stub público).
+- **Falsos positivos evitados**: `lib/solana/` VIVO (lo usan `api/v1/solana/*` routes → `/dashboard/nft`); `rust-sidecar-core/src/api/` existe (el glob del auditor falló); scripts `verify-supabase`/`diagnose:*` SÍ existen; package.json no necesitó cambios.
+- **CI/device-agent**: `e2e.yml` migraciones → `npm run migrate:db` + puertos :3100/:3102 (step frontend vite-vs-Next sigue roto, notado); `valuation.yml` `VALUATION_DIR` → `specs/...` real; `device-agent` fallback :3002→:3102, `inactive_rewards.py` migrado a `/api/v1/ecosystem/fusion/action` (202-aware); `envs.json` kind `config` declarado.
+- **Pendiente honesto**: cron jobs `dataExports`/`geoRouting`/`verification` sin scheduler en index.ts (posible pg_cron externo — no borrados); doble mount `/esg-onchain` frágil (documentado, no tocado); `installer/build_*/main.py` divergentes; e2e.yml frontend step; 7.7K rust "orphans" son mayormente API surface no-ruteada (no dead code real); `media_data` bytes→storage_url real pendiente.
+
 ---
 
 ## Squad cierre de gaps — 5 agentes en paralelo (2026-11-28, noche)

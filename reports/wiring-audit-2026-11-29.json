@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-11-29T03:23:32.159Z",
+  "generated_at": "2026-11-29T04:19:24.233Z",
   "summary": {
     "express_routes": 2878,
-    "next_api_routes": 88,
+    "next_api_routes": 79,
     "frontend_api_calls": 107,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 2689,
-    "env_vars_missing": 379,
-    "env_vars_default_only": 386,
+    "env_vars_missing": 371,
+    "env_vars_default_only": 381,
     "rust_orphan_items_total": 7753
   },
   "express_routes": [
@@ -21695,11 +21695,33 @@
           "server/config/sidecar.ts",
           "server/index.ts",
           "server/routes/agent_learning.ts",
-          "server/routes/broadcast.ts",
           "server/routes/dashboard/carbon-offset.ts",
           "server/routes/ecosystem.ts",
           "server/routes/esgOnchain.ts",
-          "server/routes/gif_explanations.ts"
+          "server/routes/gif_explanations.ts",
+          "server/routes/monitoring.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "RUST_WS_UR",
+        "defined_in": null,
+        "files": [
+          "server/config/sidecar.ts",
+          "server/services/rustWsProxy.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "RUST_WS_UPSTREAM_UR",
+        "defined_in": null,
+        "files": [
+          "server/config/sidecar.ts",
+          "server/services/rustWsProxy.ts"
         ],
         "kinds": [
           "node"
@@ -21818,7 +21840,6 @@
           "server/index.ts",
           "server/routes/timeline-health.ts",
           "server/scripts/backupCronJob.ts",
-          "server/utils/lokiLogger.ts",
           "scripts/archive/execute-retention-scheduled.ts",
           "scripts/generate-compliance-report.ts"
         ],
@@ -22073,17 +22094,6 @@
         ]
       },
       {
-        "name": "RUST_WS_UR",
-        "defined_in": null,
-        "files": [
-          "server/routes/broadcast.ts",
-          "server/services/rustWsProxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "RUST_SIDECAR_CORE_UR",
         "defined_in": null,
         "files": [
@@ -22158,16 +22168,6 @@
         "defined_in": null,
         "files": [
           "server/routes/context.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "WS_SIDECAR_PORT",
-        "defined_in": null,
-        "files": [
-          "server/routes/dashboard/marketplace.ts"
         ],
         "kinds": [
           "node"
@@ -23633,16 +23633,6 @@
         ]
       },
       {
-        "name": "RUST_WS_UPSTREAM_UR",
-        "defined_in": null,
-        "files": [
-          "server/services/rustWsProxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "APP_SECRETS_ENCRYPTION_KEY",
         "defined_in": null,
         "files": [
@@ -23951,66 +23941,6 @@
         ]
       },
       {
-        "name": "LOKI_UR",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_USERNAME",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_PASSWORD",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_BATCH_SIZ",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_BATCH_INTERVAL_M",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "VERCEL_GIT_COMMIT_SH",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "R2_BUCKET_NAME",
         "defined_in": null,
         "files": [
@@ -24088,22 +24018,6 @@
         ]
       },
       {
-        "name": "GO_BACKEND_UR",
-        "defined_in": null,
-        "files": [
-          "landing-next/src/app/api/carbon/aggregate/route.ts",
-          "landing-next/src/app/api/carbon/certifications/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/credits/organization/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/credits/summary/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/organization/[organizationId]/route.ts",
-          "landing-next/src/app/api/esg/score/[organizationId]/route.ts",
-          "landing-next/src/app/api/marketplace/credits/route.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "AGENT_VERSIO",
         "defined_in": null,
         "files": [
@@ -24133,7 +24047,6 @@
           "landing-next/src/app/dashboard/casino/page.tsx",
           "landing-next/src/app/dashboard/esg/hooks/useEsgData.ts",
           "landing-next/src/app/dashboard/healthcare/page.tsx",
-          "landing-next/src/hooks/useLegalCompliance.ts",
           "landing-next/src/lib/rust-sidecar-api.ts"
         ],
         "kinds": [
@@ -25752,6 +25665,17 @@
     ],
     "with_default_only": [
       {
+        "name": "RUST_WS_URL",
+        "defined_in": null,
+        "files": [
+          "server/config/sidecar.ts",
+          "server/routes/broadcast.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "RECONCILIATION_SCHEDULE",
         "defined_in": null,
         "files": [
@@ -25912,11 +25836,11 @@
         ]
       },
       {
-        "name": "RUST_WS_URL",
+        "name": "RUST_WS_UPSTREAM_URL",
         "defined_in": null,
         "files": [
           "server/routes/broadcast.test.ts",
-          "server/routes/broadcast.ts"
+          "server/services/rustWsProxy.ts"
         ],
         "kinds": [
           "node"
@@ -26869,16 +26793,6 @@
         ]
       },
       {
-        "name": "RUST_WS_UPSTREAM_URL",
-        "defined_in": null,
-        "files": [
-          "server/services/rustWsProxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "STAKING_APY_DEFAULT",
         "defined_in": null,
         "files": [
@@ -27039,46 +26953,6 @@
         ]
       },
       {
-        "name": "LOKI_URL",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_BATCH_SIZE",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "LOKI_BATCH_INTERVAL_MS",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "VERCEL_GIT_COMMIT_SHA",
-        "defined_in": null,
-        "files": [
-          "server/utils/lokiLogger.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "PREDICTION_SIDECAR_URL",
         "defined_in": null,
         "files": [
@@ -27093,22 +26967,6 @@
         ]
       },
       {
-        "name": "GO_BACKEND_URL",
-        "defined_in": null,
-        "files": [
-          "landing-next/src/app/api/carbon/aggregate/route.ts",
-          "landing-next/src/app/api/carbon/certifications/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/credits/organization/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/credits/summary/[organizationId]/route.ts",
-          "landing-next/src/app/api/carbon/organization/[organizationId]/route.ts",
-          "landing-next/src/app/api/esg/score/[organizationId]/route.ts",
-          "landing-next/src/app/api/marketplace/credits/route.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "DEVICE_AGENT_RELEASE_SIGNATURE",
         "defined_in": null,
         "files": [
@@ -27116,18 +26974,6 @@
         ],
         "kinds": [
           "node"
-        ]
-      },
-      {
-        "name": "MEDIA_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "landing-next/src/app/api/media-health/route.ts",
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "node",
-          "rust"
         ]
       },
       {
@@ -28115,7 +27961,6 @@
         "files": [
           "rust-sidecar/src/services/service_bridge.rs",
           "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
         "kinds": [
@@ -28128,7 +27973,6 @@
         "files": [
           "rust-sidecar/src/services/service_bridge.rs",
           "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
         "kinds": [
@@ -28141,7 +27985,6 @@
         "files": [
           "rust-sidecar/src/services/service_bridge.rs",
           "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
         "kinds": [
@@ -28154,7 +27997,6 @@
         "files": [
           "rust-sidecar/src/services/service_bridge.rs",
           "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-autonomous-sidecar/src/services/service_bridge.rs",
           "rust-prediction-sidecar/src/services/service_bridge.rs"
         ],
         "kinds": [
@@ -28563,6 +28405,16 @@
       },
       {
         "name": "BYEBUT_AGENT_FSM",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "MEDIA_SIDECAR_URL",
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/main.rs"
@@ -29841,6 +29693,24 @@
         ]
       },
       {
+        "name": "NODE_ENV",
+        "defined_in": ".env.example",
+        "files": [
+          "server/config/sidecar.ts",
+          "server/index.ts",
+          "server/middleware/auth.ts",
+          "server/middleware/errorHandler.ts",
+          "server/middleware/internalToken.ts",
+          "server/middleware/webhookSecurity.ts",
+          "server/routes/agent.command.test.ts",
+          "server/routes/agent.ts"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
         "name": "PORT",
         "defined_in": ".env.example",
         "files": [
@@ -29875,12 +29745,12 @@
         "files": [
           "server/index.ts",
           "server/lib/supabase-server.ts",
-          "server/middleware/checksumValidation.test.ts",
           "server/routes/auth.ts",
           "server/routes/deviceUpdates.ts",
           "server/routes/timeline-health.ts",
           "server/scripts/applyMigrationViaSupabaseAPI.ts",
-          "server/scripts/applyPgCronMigrations.ts"
+          "server/scripts/applyPgCronMigrations.ts",
+          "server/scripts/applyProfilesMigration.ts"
         ],
         "kinds": [
           "node",
@@ -29896,24 +29766,6 @@
         ],
         "kinds": [
           "node"
-        ]
-      },
-      {
-        "name": "NODE_ENV",
-        "defined_in": ".env.example",
-        "files": [
-          "server/index.ts",
-          "server/middleware/auth.ts",
-          "server/middleware/errorHandler.ts",
-          "server/middleware/internalToken.ts",
-          "server/middleware/webhookSecurity.ts",
-          "server/routes/agent.command.test.ts",
-          "server/routes/agent.ts",
-          "server/routes/auth.ts"
-        ],
-        "kinds": [
-          "node",
-          "rust"
         ]
       },
       {
@@ -29991,24 +29843,6 @@
         ]
       },
       {
-        "name": "JWT_SECRET",
-        "defined_in": ".env.example",
-        "files": [
-          "server/lib/authStore.ts",
-          "server/scripts/validate-environment.ts",
-          "server/scripts/validateConfig.ts",
-          "server/services/generatorEngine.ts",
-          "server/tests/integration/device-registration.test.ts",
-          "server/tests/integration/p0-devices.test.ts",
-          "scripts/config/check-env.ts",
-          "scripts/production-setup/validate-production.ts"
-        ],
-        "kinds": [
-          "node",
-          "rust"
-        ]
-      },
-      {
         "name": "NEXT_PUBLIC_SUPABASE_URL",
         "defined_in": "landing-next/.env.example",
         "files": [
@@ -30030,13 +29864,13 @@
         "defined_in": ".env.example",
         "files": [
           "server/lib/supabase-server.ts",
-          "server/middleware/checksumValidation.test.ts",
           "server/routes/deviceUpdates.ts",
           "server/scripts/applyMigrationViaSupabaseAPI.ts",
           "server/scripts/applyPgCronMigrations.ts",
           "server/scripts/applyProfilesMigration.ts",
           "server/scripts/backupCronJob.ts",
-          "server/scripts/configureDatabaseBackups.ts"
+          "server/scripts/configureDatabaseBackups.ts",
+          "server/scripts/databaseBackup.ts"
         ],
         "kinds": [
           "node"
@@ -30324,11 +30158,28 @@
         ]
       },
       {
+        "name": "JWT_SECRET",
+        "defined_in": ".env.example",
+        "files": [
+          "server/scripts/validate-environment.ts",
+          "server/scripts/validateConfig.ts",
+          "server/services/generatorEngine.ts",
+          "server/tests/integration/device-registration.test.ts",
+          "server/tests/integration/p0-devices.test.ts",
+          "scripts/config/check-env.ts",
+          "scripts/production-setup/validate-production.ts",
+          "scripts/setup/dev.mjs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
         "name": "LOG_LEVEL",
         "defined_in": ".env.example",
         "files": [
           "server/services/advancedGeneratorIntegration.ts",
-          "server/utils/lokiLogger.ts",
           "rust-sidecar/src/modules/telemetry.rs"
         ],
         "kinds": [
@@ -30510,8 +30361,7 @@
           "landing-next/src/app/dashboard/healthcare/page.tsx",
           "landing-next/src/components/agent/ChatBuildPanel.tsx",
           "landing-next/src/components/ide/IDEDashboard.tsx",
-          "landing-next/src/hooks/useBiologicalWebSocket.ts",
-          "landing-next/src/hooks/useLegalCompliance.ts"
+          "landing-next/src/hooks/useBiologicalWebSocket.ts"
         ],
         "kinds": [
           "node"
@@ -31034,7 +30884,7 @@
         ]
       }
     ],
-    "total_refs": 862,
+    "total_refs": 849,
     "total_defined": 155
   }
 }

@@ -4,8 +4,6 @@
  */
 
 export { VideoPlayer } from './VideoPlayer';
-export { VideoComposer } from './VideoComposer';
-export { ImageGallery } from './ImageGallery';
 export { ScheduledVideoUploader } from './ScheduledVideoUploader';
 export { VideoSearch } from './VideoSearch';
 export { OptimizedThumbnail } from './OptimizedThumbnail';

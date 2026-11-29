@@ -26,18 +26,13 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../services/logger.js';
-import { RUST_SIDECAR_URL, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
+import { RUST_WS_SIDECAR_URL } from '../config/sidecar.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-/** Get base URL of the Rust WebSocket sidecar (adjustable via env). */
+/** Get base URL of the Rust WebSocket sidecar (Axum ws-server, :8085 — /broadcast is NOT on :8080). */
 function getRustWsUrl(): string {
-  return (
-    process.env.RUST_WS_URL ||
-    process.env.RUST_SIDECAR_URL ||
-    RUST_SIDECAR_URL ||
-    (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080')
-  );
+  return RUST_WS_SIDECAR_URL;
 }
 
 /** Get shared secret for internal callers. If unset, auth is skipped in dev. */

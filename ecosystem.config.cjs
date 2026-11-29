@@ -236,7 +236,14 @@ module.exports = {
       name: 'byebut-dev-gateway',
       cwd: path.join(ROOT, 'rust-dev-core-gateway'),
       script: path.join(ROOT, 'target', 'release', 'rust-dev-core-gateway.exe'),
-      env: { GATEWAY_PORT: '4040', RUST_LOG: 'info' },
+      env: {
+        GATEWAY_PORT: '4040',
+        RUST_LOG: 'info',
+        // Upstreams reales del stack pm2 (el gateway no carga .env).
+        EXPRESS_BACKEND_URL: 'http://127.0.0.1:3102',
+        NEXT_FRONTEND_URL: 'http://127.0.0.1:3100',
+        RUST_SIDECAR_CORE_URL: 'http://127.0.0.1:8091',
+      },
       ...base,
       ...logs('dev-gateway'),
     },

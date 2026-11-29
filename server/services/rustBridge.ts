@@ -1195,34 +1195,6 @@ export class RustSidecarBridge {
     }
   }
 
-  async submitSwarmFeedback(
-    tenantId: string,
-    decisionId: string,
-    rating: number,
-    feedbackText?: string
-  ) {
-    try {
-      const response = await this.client.post(
-        '/api/swarm/feedback',
-        { decision_id: decisionId, rating, feedback_text: feedbackText },
-        {
-          headers: { 'X-Tenant-ID': tenantId },
-        }
-      );
-      return response.data;
-    } catch (error) {
-      console.warn('[RustBridge] Sidecar no disponible — submitSwarmFeedback');
-      const handledError = this.handleError(error, 'Swarm feedback submit failed');
-
-      // Explicitly log when sidecar is unavailable
-      if (handledError instanceof SidecarUnavailableError) {
-        console.error('[RustBridge] SIDECAR UNAVAILABLE: Swarm feedback service is down');
-      }
-
-      throw handledError;
-    }
-  }
-
   // ==========================================================================
   // METRICS & MONITORING
   // ==========================================================================

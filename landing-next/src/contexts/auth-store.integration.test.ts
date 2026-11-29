@@ -1,5 +1,6 @@
 /**
- * useAuth Hook Tests
+ * Auth Store — integration tests (flujo login/logout/updateUserProfile
+ * contra fetch + Supabase mockeados). Complementa auth-store.test.ts.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -67,7 +68,7 @@ const mockAuthPayload = {
   expiresAt: new Date(Date.now() + 3600000).toISOString(),
 };
 
-describe('useAuth', () => {
+describe('Auth Store (integration flow)', () => {
   beforeEach(() => {
     // Reset store before each test
     useAuthStore.getState().reset();

@@ -112,15 +112,11 @@ router.get(
     const keyValidation = await validateApiKey(apiKey);
 
     if (keyValidation.quotaExceeded) {
-      throw new RateLimitError(
-        'Monthly request limit reached for this API key',
-        'QUOTA_EXCEEDED',
-        {
-          requests_this_month: keyValidation.requestsThisMonth,
-          monthly_request_limit: keyValidation.monthlyRequestLimit,
-          usage_resets_at: keyValidation.usageResetsAt ?? null,
-        }
-      );
+      throw new RateLimitError('Monthly request limit reached for this API key', 'QUOTA_EXCEEDED', {
+        requests_this_month: keyValidation.requestsThisMonth,
+        monthly_request_limit: keyValidation.monthlyRequestLimit,
+        usage_resets_at: keyValidation.usageResetsAt ?? null,
+      });
     }
 
     if (!keyValidation.valid) {

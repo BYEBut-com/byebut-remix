@@ -12,9 +12,6 @@ import { supabase } from './supabase';
 import { useAuthStore } from '@/contexts/auth-store';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
-import { localDB, type StorageMode } from './localDatabase';
-import { syncEngine } from './syncEngine';
-
 // Local development defaults to Express; deployments may configure a backend URL.
 const API_BASE_URL =
   process.env.NODE_ENV === 'production'
@@ -1440,13 +1437,6 @@ export const downloadsApi = {
     }>('GET', '/api/downloads/info'),
 };
 
-export const privacyApi = {
-  getStorageMode: (): StorageMode => localDB.getStorageMode(),
-  setStorageMode: (mode: StorageMode): void => localDB.setStorageMode(mode),
-  forceSync: (): Promise<void> => syncEngine.forceSync(),
-  subscribeSyncStatus: (listener: (status: any) => void) => syncEngine.subscribe(listener),
-};
-
 export default {
   auth: authApi,
   organizations: organizationsApi,
@@ -1466,5 +1456,4 @@ export default {
   schools: schoolsApi,
   enterpriseMetrics: enterpriseMetricsApi,
   downloads: downloadsApi,
-  privacy: privacyApi,
 };

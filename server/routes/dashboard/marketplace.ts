@@ -34,6 +34,7 @@ import {
   cancelTradeOffer,
 } from '../../services/nftService';
 import { cacheGet, cacheSet } from '../../lib/redis';
+import { RUST_WS_SIDECAR_URL } from '../../config/sidecar.js';
 import { extractJWT, authenticateUser } from '../../middleware/auth';
 import crypto from 'crypto';
 
@@ -651,9 +652,8 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
       `✓ NFT purchased: nft_id=${nft_id} buyer=${buyer_member_id} price=${price} eco_points`
     );
 
-    // ── 6. Fire-and-forget broadcast to Rust WS sidecar ────────────────────
-    const wsPort = process.env.WS_SIDECAR_PORT ?? '8080';
-    const broadcastUrl = `http://localhost:${wsPort}/broadcast`;
+    // ── 6. Fire-and-forget broadcast to Rust WS sidecar (:8085 Axum ws-server) ─
+    const broadcastUrl = `${RUST_WS_SIDECAR_URL}/broadcast`;
 
     fetch(broadcastUrl, {
       method: 'POST',

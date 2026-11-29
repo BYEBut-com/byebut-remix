@@ -5,6 +5,7 @@ import Link from 'next/link';
 export const metadata = {
   title: 'Guía de Padres | ByeBut',
   description: 'Guía completa de crianza digital y control parental para familias que usan ByeBut',
+  robots: { index: false, follow: false },
 };
 
 export default function ParentingGuidePage() {

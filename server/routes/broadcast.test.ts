@@ -28,6 +28,7 @@ describe('POST /broadcast', () => {
     originalEnv = {
       INTERNAL_BROADCAST_SECRET: process.env.INTERNAL_BROADCAST_SECRET,
       RUST_WS_URL: process.env.RUST_WS_URL,
+      RUST_WS_UPSTREAM_URL: process.env.RUST_WS_UPSTREAM_URL,
       RUST_SIDECAR_URL: process.env.RUST_SIDECAR_URL,
       NODE_ENV: process.env.NODE_ENV,
     };
@@ -35,6 +36,7 @@ describe('POST /broadcast', () => {
     // Clean env vars for test
     delete (process.env as any).INTERNAL_BROADCAST_SECRET;
     delete (process.env as any).RUST_WS_URL;
+    delete (process.env as any).RUST_WS_UPSTREAM_URL;
     delete (process.env as any).RUST_SIDECAR_URL;
 
     // Setup fresh Express app
@@ -79,7 +81,8 @@ describe('POST /broadcast', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch).toHaveBeenCalledWith('http://localhost:8080/broadcast', expect.any(Object));
+      // /broadcast lives on the Axum ws-server (:8085), NOT the actix sidecar (:8080)
+      expect(mockFetch).toHaveBeenCalledWith('http://localhost:8085/broadcast', expect.any(Object));
     });
 
     it('should reject invalid account_id (not UUID)', async () => {
@@ -295,7 +298,7 @@ describe('POST /broadcast', () => {
         });
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:8080/broadcast',
+        'http://localhost:8085/broadcast',
         expect.objectContaining({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -310,22 +313,29 @@ describe('POST /broadcast', () => {
       expect(body.event.device_id).toBe('dev-123');
     });
 
-    it('should use RUST_SIDECAR_URL from env', async () => {
-      process.env.RUST_SIDECAR_URL = 'http://custom-sidecar:9000';
+    it('should use RUST_WS_URL from env', async () => {
+      // RUST_WS_SIDECAR_URL is resolved at module load — re-import with env set
+      process.env.RUST_WS_URL = 'http://custom-ws:9000';
+      vi.resetModules();
+      const { default: freshRouter } = await import('./broadcast.js');
+
+      const freshApp = express();
+      freshApp.use(express.json());
+      freshApp.use('/broadcast', freshRouter);
 
       const mockFetch = vi
         .fn()
         .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
       global.fetch = mockFetch;
 
-      await request(app).post('/broadcast').send({
+      await request(freshApp).post('/broadcast').send({
         account_id: '123e4567-e89b-12d3-a456-426614174000',
         event_type: 'CarbonUpdate',
         payload: {},
       });
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'http://custom-sidecar:9000/broadcast',
+        'http://custom-ws:9000/broadcast',
         expect.any(Object)
       );
     });

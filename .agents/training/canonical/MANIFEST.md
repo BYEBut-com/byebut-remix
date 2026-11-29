@@ -38,27 +38,27 @@
 
 ### Self-generated actual (conteo 2026-11-29)
 
-| Archivo | Records | Nota |
-|---|---|---|
-| `battery_inbox.jsonl` | ~158K | STAGING — excluido del RAG (`BYEBUT_RAG_INCLUDE_INBOX`) |
-| `prediction_feedback.jsonl` | ~120K | Ground truth feedback; records `selfplay:*` filtrados del RAG desde 2026-11-29 |
-| `session_learnings.jsonl` | 762 | SCRIBE distill + verify determinístico (62% domain "General") |
-| `curriculum_learnings.jsonl` | 92 | Auto-curriculum :8084 |
-| `strategic_learnings.jsonl` | 62 | prediction:strategic |
-| `github_repos.jsonl` | 35 | harvest repos |
-| `frontend_learnings.jsonl` | 31 | QA shape |
-| `research_learnings.jsonl` | 38 | knowledge flywheel |
-| `math2corpus.jsonl` | 51 | corpus math (MANIFEST viejo decía 636 — stale) |
-| `self_training.jsonl` | 38 | SFT auto-generados (contiene records degenerados históricos) |
-| `game_dev_learning.jsonl` | 15 | SFT casino/gamedev |
-| `broker_contexts.jsonl` | 13 | |
-| `ops_failures.jsonl` | 13 | verified:devin_audit |
-| `factcheck_learning.jsonl` | 5 | |
-| `battery_regulated.jsonl` | 3 | |
-| `battery_sense_act.jsonl` | 2 | |
-| `patent_scans.jsonl` | 3 | |
-| `factcheck_market_analysis.jsonl` | 1 | |
-| `session-summary.jsonl`, `session-verification.jsonl`, `studio_generations.jsonl`, `swarm_calibration.jsonl` | 1 c/u | one-shots |
+| Archivo                                                                                                      | Records | Nota                                                                           |
+| ------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
+| `battery_inbox.jsonl`                                                                                        | ~158K   | STAGING — excluido del RAG (`BYEBUT_RAG_INCLUDE_INBOX`)                        |
+| `prediction_feedback.jsonl`                                                                                  | ~120K   | Ground truth feedback; records `selfplay:*` filtrados del RAG desde 2026-11-29 |
+| `session_learnings.jsonl`                                                                                    | 762     | SCRIBE distill + verify determinístico (62% domain "General")                  |
+| `curriculum_learnings.jsonl`                                                                                 | 92      | Auto-curriculum :8084                                                          |
+| `strategic_learnings.jsonl`                                                                                  | 62      | prediction:strategic                                                           |
+| `github_repos.jsonl`                                                                                         | 35      | harvest repos                                                                  |
+| `frontend_learnings.jsonl`                                                                                   | 31      | QA shape                                                                       |
+| `research_learnings.jsonl`                                                                                   | 38      | knowledge flywheel                                                             |
+| `math2corpus.jsonl`                                                                                          | 51      | corpus math (MANIFEST viejo decía 636 — stale)                                 |
+| `self_training.jsonl`                                                                                        | 38      | SFT auto-generados (contiene records degenerados históricos)                   |
+| `game_dev_learning.jsonl`                                                                                    | 15      | SFT casino/gamedev                                                             |
+| `broker_contexts.jsonl`                                                                                      | 13      |                                                                                |
+| `ops_failures.jsonl`                                                                                         | 13      | verified:devin_audit                                                           |
+| `factcheck_learning.jsonl`                                                                                   | 5       |                                                                                |
+| `battery_regulated.jsonl`                                                                                    | 3       |                                                                                |
+| `battery_sense_act.jsonl`                                                                                    | 2       |                                                                                |
+| `patent_scans.jsonl`                                                                                         | 3       |                                                                                |
+| `factcheck_market_analysis.jsonl`                                                                            | 1       |                                                                                |
+| `session-summary.jsonl`, `session-verification.jsonl`, `studio_generations.jsonl`, `swarm_calibration.jsonl` | 1 c/u   | one-shots                                                                      |
 
 ## NOT included here (by design)
 

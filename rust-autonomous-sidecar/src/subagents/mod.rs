@@ -759,7 +759,7 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
         }
         "DocFreshnessAgent" => {
             push(&mut steps, "Para cada doc stale: agregar ADDENDUM fechado (nunca reescribir)", "editar docs/*.md + AGENTS.md", "Convención del repo: disco > AGENTS.md > memoria");
-            push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/regulate o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
+            push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/balance (body opcional {\"domains\":[\"<dominio>\"]}) o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
             push(&mut steps, "Re-correr el audit tras los addendums", "POST /api/v1/subagents/execute {\"agent_name\":\"DocFreshnessAgent\"}", "Verificar que docs_stale baja en reports/doc-freshness-*.json");
         }
         "FusionDelegateAgent" => {

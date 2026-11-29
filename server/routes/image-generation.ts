@@ -150,26 +150,45 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     const validatedData = ImageGenerationRequestSchema.parse(req.body);
 
     // Call Rust sidecar for image generation (with graceful fallback in dev)
+    // Real contract: POST /api/v1/media/generate-image
+    // Body: { prompt, provider, size, style?, context? } — provider & size required.
+    // Response: { result: MediaGenerationResult, quality_metrics, cached, execution_time_ms }
+    // NOTE: MediaGenerationResult has NO storage_url — the pollinations fallback below handles that.
+    const FORMAT_TO_SIZE: Record<string, string> = {
+      square: '1024x1024',
+      portrait: '576x1024',
+      landscape: '1024x576',
+      story: '576x1024',
+    };
     let result: any;
     try {
-      const rustResponse = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: validatedData.prompt,
-          format: validatedData.format,
-          quality: validatedData.quality,
-          style_preset: validatedData.style_preset,
-          brand_constraints: validatedData.brand_constraints,
-          provider: validatedData.provider,
-        }),
-        signal: AbortSignal.timeout(10000), // 10s timeout
-      });
+      const rustResponse = await fetch(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate-image`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: validatedData.prompt,
+            // 'auto' isn't a sidecar provider — route it to the sovereign engine
+            provider: validatedData.provider === 'auto' ? 'sovereign' : validatedData.provider,
+            size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
+            style: validatedData.style_preset,
+          }),
+          signal: AbortSignal.timeout(10000), // 10s timeout
+        }
+      );
 
       if (!rustResponse.ok) {
         throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
       }
-      result = await rustResponse.json();
+      const payload = await rustResponse.json();
+      const inner = payload?.result ?? payload;
+      result = {
+        ...inner,
+        provider: inner?.provider,
+        metadata: inner?.metadata,
+        storage_url: inner?.storage_url,
+      };
     } catch (rustError) {
       logger.error('[ImageGen] Rust sidecar image generation failed:', rustError);
       return res.status(500).json({ error: 'Image generation service unavailable' });

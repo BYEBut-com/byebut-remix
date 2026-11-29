@@ -27,12 +27,14 @@ impl ServiceRegistry {
         let mut services = HashMap::new();
 
         // Inicializar con configuración desde variables de entorno
+        // 8091 es rust-sidecar-core; :8080 es el monolito byebut-sidecar
+        // (blockchain L1) — no confundir.
         services.insert(
             "rust-sidecar-core".to_string(),
             ServiceConfig {
                 name: "rust-sidecar-core".to_string(),
                 url: std::env::var("RUST_SIDECAR_CORE_URL")
-                    .unwrap_or_else(|_| "http://localhost:8080".to_string()),
+                    .unwrap_or_else(|_| "http://localhost:8091".to_string()),
                 version: "0.1.0".to_string(),
                 enabled: true,
             },
@@ -61,28 +63,6 @@ impl ServiceRegistry {
         );
 
         services.insert(
-            "rust-biological-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-biological-sidecar".to_string(),
-                url: std::env::var("RUST_BIOLOGICAL_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8085".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
-            "rust-energy-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-energy-sidecar".to_string(),
-                url: std::env::var("RUST_ENERGY_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8086".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
             "rust-prediction-sidecar".to_string(),
             ServiceConfig {
                 name: "rust-prediction-sidecar".to_string(),
@@ -93,27 +73,9 @@ impl ServiceRegistry {
             },
         );
 
-        services.insert(
-            "rust-blockchain-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-blockchain-sidecar".to_string(),
-                url: std::env::var("RUST_BLOCKCHAIN_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8088".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
-            "rust-knowledge-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-knowledge-sidecar".to_string(),
-                url: std::env::var("RUST_KNOWLEDGE_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8089".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
+        // NOTA: rust-biological-sidecar (:8085), rust-energy-sidecar (:8086),
+        // rust-blockchain-sidecar (:8088) y rust-knowledge-sidecar (:8089) NO
+        // existen como crates — entradas fantasma eliminadas del registry.
 
         Self { services }
     }

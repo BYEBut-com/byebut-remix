@@ -122,10 +122,7 @@ router.get('/', async (req: Request, res: Response) => {
       .eq('user_id', user.id)
       .eq('reason', 'referral');
 
-    const tokensFromTxs = (tokenTxs ?? []).reduce(
-      (acc, t) => acc + (Number(t.amount_bye) || 0),
-      0
-    );
+    const tokensFromTxs = (tokenTxs ?? []).reduce((acc, t) => acc + (Number(t.amount_bye) || 0), 0);
     const tokensFromRefs = rows.reduce(
       (acc, r) => acc + (Number(r.referrer_tokens_awarded) || REFERRER_TOKENS),
       0
@@ -330,10 +327,7 @@ router.post('/', async (req: Request, res: Response) => {
 
       for (const sub of trials ?? []) {
         const base = new Date(
-          Math.max(
-            new Date((sub.trial_ends_at as string) || 0).getTime() || 0,
-            Date.now()
-          )
+          Math.max(new Date((sub.trial_ends_at as string) || 0).getTime() || 0, Date.now())
         );
         base.setDate(base.getDate() + BONUS_DAYS);
         const newEnd = base.toISOString();

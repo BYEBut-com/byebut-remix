@@ -62,9 +62,10 @@ impl GatewayConfig {
 
         // Register all known ByeBut services as upstream targets
         let services = vec![
-            ("next-frontend", "NEXT_FRONTEND_URL", "http://localhost:3000", "/"),
-            ("express-backend", "EXPRESS_BACKEND_URL", "http://localhost:3002", "/api/health"),
-            ("rust-sidecar-core", "RUST_SIDECAR_CORE_URL", "http://localhost:8080", "/health"),
+            ("next-frontend", "NEXT_FRONTEND_URL", "http://127.0.0.1:3100", "/"),
+            ("express-backend", "EXPRESS_BACKEND_URL", "http://127.0.0.1:3102", "/api/health"),
+            // 8091 es rust-sidecar-core; :8080 es el monolito byebut-sidecar (L1).
+            ("rust-sidecar-core", "RUST_SIDECAR_CORE_URL", "http://127.0.0.1:8091", "/health"),
             ("rust-media-sidecar", "RUST_MEDIA_SIDECAR_URL", "http://localhost:8083", "/health"),
             ("rust-autonomous-sidecar", "RUST_AUTONOMOUS_SIDECAR_URL", "http://localhost:8084", "/health"),
             ("rust-prediction-sidecar", "RUST_PREDICTION_SIDECAR_URL", "http://localhost:8087", "/health"),

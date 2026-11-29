@@ -18,8 +18,8 @@ on:
 
 env:
   NODE_VERSION: '22'
-  E2E_FRONTEND_URL: http://localhost:3000
-  E2E_BACKEND_URL: http://localhost:3001
+  E2E_FRONTEND_URL: http://localhost:3100
+  E2E_BACKEND_URL: http://localhost:3102
 
 jobs:
   e2e:
@@ -66,15 +66,18 @@ jobs:
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> .env
           echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
           echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test" >> .env
-          echo "PORT=3001" >> .env
-          echo "FRONTEND_URL=http://localhost:3000" >> .env
-          echo "ALLOWED_ORIGINS=http://localhost:3000" >> .env
+          echo "PORT=3102" >> .env
+          echo "FRONTEND_URL=http://localhost:3100" >> .env
+          echo "ALLOWED_ORIGINS=http://localhost:3100" >> .env
           echo "RUST_SIDECAR_URL=http://localhost:8080" >> .env
           echo "E2E_TEST_EMAIL=${{ secrets.E2E_TEST_EMAIL }}" >> .env
           echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}" >> .env
 
       - name: Run database migrations
-        run: node scripts/migrations/apply_migrations.js
+        # Entrypoint real: npm run migrate:db → scripts/migrations/runAllMigrations.ts
+        # (aplica supabase/migrations/*.sql sobre DATABASE_URL; el archivo
+        # apply_migrations.js nunca existió).
+        run: npm run migrate:db
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -85,22 +88,24 @@ jobs:
           npx tsx server/index.ts &
           echo "Waiting for backend to be ready..."
           sleep 10
-          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3001/api/health || echo "Backend health check failed"
+          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3102/api/health || echo "Backend health check failed"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          PORT: 3001
+          PORT: 3102
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/byebut_test
 
+      # NOTA: el frontend del repo es Next.js (landing-next/), no Vite —
+      # este step probablemente esté stale y necesite `npm --prefix landing-next run dev`.
       - name: Start frontend dev server
         run: |
-          npx vite --port=3000 --host=0.0.0.0 &
+          npx vite --port=3100 --host=0.0.0.0 &
           echo "Waiting for frontend to be ready..."
           sleep 5
-          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3000 || echo "Frontend health check failed"
+          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3100 || echo "Frontend health check failed"
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}

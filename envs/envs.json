@@ -5,7 +5,8 @@
   "kinds": {
     "public": "Expone al cliente (NEXT_PUBLIC_*, VITE_*). Segura de commitear y de servir en browser.",
     "secret": "Credencial o dato sensible. Nunca en frontend, nunca en logs, nunca en git.",
-    "system": "Config operativa no sensible (puertos, flags, timeouts)."
+    "system": "Config operativa no sensible (puertos, flags, timeouts).",
+    "config": "Config declarada por EnvMeshAgent para vars no sensibles que no encajan en public/system (endpoints internos, toggles de agentes). Equivalente práctico a system; se mantiene distinta para trazabilidad del inventor."
   },
   "targets": [
     {

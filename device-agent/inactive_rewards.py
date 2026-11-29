@@ -202,16 +202,6 @@ class InactiveRewardsTracker:
             impact_hours = self.total_inactive_seconds_today / 3600.0
             l1_proof = self._create_l1_impact_proof(impact_hours, now_unix)
 
-            payload = {
-                "user_id": self.user_id,
-                "device_id": self.device_id,
-                "action_type": "inactive_period",
-                "inactive_seconds": self.total_inactive_seconds_today,
-                "reward_bye": self.total_bye_earned_today,
-                "timestamp": datetime.now().isoformat(),
-                "l1_proof": l1_proof
-            }
-
             # 1. Intentar minado directo a ByeBut Chain L1 si hay endpoint disponible
             try:
                 proof_mint_payload = {
@@ -237,15 +227,38 @@ class InactiveRewardsTracker:
             except Exception as e:
                 logger.debug(f"[L1 Chain] Direct mint skipped or deferred: {e}")
 
-            # 2. Sincronizar al endpoint del ecosistema
+            # 2. Sincronizar al endpoint del ecosistema.
+            # NOTA: /api/v1/ecosystem/inactive-reward fue REMOVIDO (Fase 4) —
+            # quedó absorbido por POST /api/v1/ecosystem/fusion/action.
+            # Contrato real (server/routes/ecosystem.ts): el server toma
+            # user_id del token auth y solo reenvía {device_id, action_type,
+            # inactive_seconds, timestamp} al sidecar Rust. reward_bye y
+            # l1_proof no forman parte del contrato (el reward lo calcula el
+            # motor de fusión).
+            fusion_payload = {
+                "device_id": self.device_id,
+                "action_type": "inactive_period",
+                "inactive_seconds": self.total_inactive_seconds_today,
+                "timestamp": datetime.now().isoformat(),
+            }
             response = requests.post(
-                f"{self.backend_url}/api/v1/ecosystem/inactive-reward",
-                json=payload,
+                f"{self.backend_url}/api/v1/ecosystem/fusion/action",
+                json=fusion_payload,
                 headers=headers,
                 timeout=10
             )
 
-            if response.status_code == 200:
+            # El endpoint proxea al sidecar Rust y devuelve su JSON; éxito =
+            # HTTP 2xx + success:true en el body (o 200/202 sin success).
+            synced = False
+            if response.status_code in (200, 202):
+                try:
+                    body = response.json()
+                    synced = body.get("success", True) is not False
+                except ValueError:
+                    synced = True
+
+            if synced:
                 logger.info(f"Synced {self.total_bye_earned_today:.8f} $BYE to backend")
                 # Reset after successful sync
                 self.total_bye_earned_today = 0.0
@@ -468,7 +481,9 @@ class EnhancedInactiveRewardsTracker(InactiveRewardsTracker):
                         timeout=10
                     )
 
-                    if response.status_code == 200:
+                    # /device-action devuelve 202 cuando encola en Bull y 200
+                    # en fallback síncrono — ambos son éxito.
+                    if response.status_code in (200, 202):
                         logger.info(f"Synced action: {action['action_type']}")
                     else:
                         logger.error(f"Failed to sync action: {response.status_code} - {response.text}")

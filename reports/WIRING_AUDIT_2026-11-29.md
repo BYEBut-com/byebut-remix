@@ -8,8 +8,8 @@
 | Llamadas API desde frontend | 107 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 2689 |
-| **Env vars referenciadas sin definir** | **379** |
-| Env vars solo con default | 386 |
+| **Env vars referenciadas sin definir** | **371** |
+| Env vars solo con default | 381 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 7753 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -165,9 +165,11 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (379)
+### Referenciadas SIN definir y SIN default (371)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
+- `RUST_WS_UR` — node — server/config/sidecar.ts, server/services/rustWsProxy.ts
+- `RUST_WS_UPSTREAM_UR` — node — server/config/sidecar.ts, server/services/rustWsProxy.ts
 - `RECONCILIATION_SCHEDUL` — node — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UT` — node — server/cron/stakingApyCron.ts
 - `STAKING_APY_CRON_ENABLED` — node — server/cron/stakingApyCron.ts
@@ -200,7 +202,6 @@ _Ninguno._
 - `AVATAR_CODE_MODE` — node — server/routes/avatarCode.ts
 - `AVATAR_CODE_LLM` — node — server/routes/avatarCode.ts
 - `INTERNAL_BROADCAST_SECRET` — node/rust — server/routes/broadcast.test.ts, server/routes/broadcast.ts, server/services/rustBridge.ts
-- `RUST_WS_UR` — node — server/routes/broadcast.ts, server/services/rustWsProxy.ts
 - `RUST_SIDECAR_CORE_UR` — node — server/routes/co2.ts, server/routes/zkp.ts
 - `SENDGRID_API_KEY` — node — server/routes/consent.ts, server/services/notifications.ts
 - `SENDGRID_FROM_EMAI` — node — server/routes/consent.ts, server/services/notifications.ts
@@ -208,7 +209,6 @@ _Ninguno._
 - `CONTEXT_LLM_MODE` — node — server/routes/context.ts
 - `STUDIO_LLM_MODE` — node — server/routes/context.ts, server/routes/studio.ts, server/services/promptInterpreter.ts
 - `CONTEXT_LLM_TIMEOUT_M` — node — server/routes/context.ts
-- `WS_SIDECAR_PORT` — node — server/routes/dashboard/marketplace.ts
 - `BACKEND_UR` — node — server/routes/dashboard/onboarding.ts, server/tests/devices-http.test.ts, landing-next/src/app/api/child-devices/route.ts
 - `BYEBUT_AGENT_DOWNLOAD_UR` — node — server/routes/dashboard/onboarding.ts, server/routes/deviceAgent.ts
 - `BYEBUT_AGENT_LATEST_VERSION` — node — server/routes/deviceAgent.ts
@@ -248,8 +248,9 @@ _Ninguno._
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
 - `PREDICTION_MARKET_BETS_ENABLED` — node — server/routes/predictions.ts
 
-### Con default (informativo, 386)
+### Con default (informativo, 381)
 
+- `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
 - `WS_PORT` — server/index.ts, server/scripts/validateConfig.ts
@@ -263,7 +264,7 @@ _Ninguno._
 - `LLM_SIDECAR_URL` — server/routes/avatarCode.ts
 - `AVATAR_CODE_MODEL` — server/routes/avatarCode.ts
 - `ENABLE_AUDIT` — server/routes/biological_healing.ts, server/services/biologicalAuditLogger.ts
-- `RUST_WS_URL` — server/routes/broadcast.test.ts, server/routes/broadcast.ts
+- `RUST_WS_UPSTREAM_URL` — server/routes/broadcast.test.ts, server/services/rustWsProxy.ts
 - `SENDGRID_FROM_EMAIL` — server/routes/consent.ts, server/services/notifications.ts
 - `OLLAMA_URL` — server/routes/context.ts, server/routes/studio.ts
 - `CONTEXT_LLM_MODEL` — server/routes/context.ts
@@ -289,4 +290,3 @@ _Ninguno._
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
 - `READINESS_SIDECARS` — server/routes/health.ts
-- `BYEBUT_EVENTS_STREAM` — server/routes/health.ts, server/routes/monitoring.ts

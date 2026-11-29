@@ -143,7 +143,8 @@ def _default_backend_url() -> str:
     registry_url = _registry_backend_url()
     if registry_url:
         return registry_url
-    return 'http://localhost:3002'
+    # :3102 es el puerto real del API en pm2 (:3002 quedó viejo).
+    return 'http://localhost:3102'
 
 
 def _agent_state_dir() -> str:

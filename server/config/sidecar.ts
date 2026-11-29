@@ -7,6 +7,13 @@
 
 export const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
+// WebSocket sidecar (Axum ws-server binary) — /broadcast lives here, NOT on :8080.
+// Production upstream matches server/services/rustWsProxy.ts ('http://rust-ws:8085').
+export const RUST_WS_SIDECAR_URL =
+  process.env.RUST_WS_URL ||
+  process.env.RUST_WS_UPSTREAM_URL ||
+  (process.env.NODE_ENV === 'production' ? 'http://rust-ws:8085' : 'http://localhost:8085');
+
 // Remove trailing slash for consistent URL building
 export const RUST_SIDECAR_URL_CLEAN = RUST_SIDECAR_URL.replace(/\/+$/, '');
 
