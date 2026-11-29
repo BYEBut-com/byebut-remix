@@ -12,6 +12,7 @@
 import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
 import { FAMILY_PRICING } from '../config/pricing.js';
+import { findAuthorizedPreapprovalByEmail } from './mercadoPago.js';
 import {
   getTrialExpiringEmailTemplate,
   getTrialExpiredEmailTemplate,
@@ -148,7 +149,8 @@ export async function sendTrialExpiringWarning(trial: TrialSubscription): Promis
 
 /**
  * Procesa trial expirado:
- * - Intenta auto-charge si hay payment method guardado
+ * - Delega el cobro a Mercado Pago si existe preapproval 'authorized'
+ *   (MP cobra solo; no persistimos cardToken propio por PCI)
  * - Si no, convierte a free plan y envía email de trial expired con link de checkout
  */
 export async function processExpiredTrial(trial: TrialSubscription): Promise<{
@@ -163,18 +165,18 @@ export async function processExpiredTrial(trial: TrialSubscription): Promise<{
   let checkoutLink: string | undefined;
 
   try {
-    // Intentar auto-charge si hay payment method guardado
-    if (trial.payment_provider === 'mercadopago' && trial.external_reference) {
-      const chargeResult = await attemptAutoCharge(trial);
-      autoCharged = chargeResult.success;
+    // Intentar auto-charge / reconciliación con Mercado Pago.
+    // Sin cardToken propio (PCI): si el usuario autorizó un preapproval de MP,
+    // MP cobra solo — no convertir a free.
+    const chargeResult = await attemptAutoCharge(trial);
+    autoCharged = chargeResult.success;
 
-      if (autoCharged) {
-        logger.info('[TrialAutomation] Auto-charge successful:', {
-          subscriptionId: trial.id,
-          externalReference: trial.external_reference,
-        });
-        return { autoCharged: true, convertedToFree: false, emailSent: false };
-      }
+    if (autoCharged) {
+      logger.info('[TrialAutomation] Auto-charge/delegation successful:', {
+        subscriptionId: trial.id,
+        externalReference: trial.external_reference,
+      });
+      return { autoCharged: true, convertedToFree: false, emailSent: false };
     }
 
     // Si auto-charge falló o no hay payment method, convertir a free plan
@@ -230,16 +232,79 @@ export async function processExpiredTrial(trial: TrialSubscription): Promise<{
 }
 
 /**
- * Intenta auto-charge usando Mercado Pago
- * TODO: Implementar lógica real de auto-charge usando card token guardado
+ * "Auto-charge" del trial expirado — vía Mercado Pago preapproval.
+ *
+ * Decisión de diseño (NO implementar cardToken propio): persistir tokens de
+ * tarjeta en nuestro backend tiene riesgo PCI y Mercado Pago ya resuelve el
+ * cargo automático: el usuario autoriza UNA vez en el checkout de MP
+ * (init_point del preapproval/preapproval_plan) y MP guarda la tarjeta y
+ * debita solo según `auto_recurring`. Nuestro rol acá es reconciliar:
+ *
+ *  1. Buscar en MP un preapproval 'authorized' para el email del pagador.
+ *  2. Si existe → MP va a cobrar; marcar la suscripción local como activa y
+ *     enlazar mp_preapproval_id para que los webhooks ('preapproval',
+ *     'payment') reconcilien montos/períodos. NO se crea ningún cargo manual.
+ *  3. Si no existe → retornar false → processExpiredTrial convierte a free
+ *     plan y envía el email con link de checkout (comportamiento previo).
+ *
+ * El resultado es idempotente: si el webhook ya activó la suscripción, la
+ * fila deja de tener status='trial' y este job no la vuelve a tocar.
  */
 async function attemptAutoCharge(
   trial: TrialSubscription
 ): Promise<{ success: boolean; error?: string }> {
-  // Placeholder: Implementar lógica real cuando tengamos card tokens guardados
-  // Por ahora, retorna false para forzar conversión a free plan
-  logger.warn('[TrialAutomation] Auto-charge not implemented yet, returning false');
-  return { success: false, error: 'Auto-charge not implemented' };
+  if (!trial.user_email) {
+    return { success: false, error: 'missing_payer_email' };
+  }
+
+  // external_reference exigido para matchear el preapproval correcto: un
+  // mismo email puede tener suscripciones MP de otros productos (FactCheck,
+  // enterprise). Sin referencia no hay forma segura de reconciliar → free.
+  if (!trial.external_reference) {
+    return { success: false, error: 'missing_external_reference' };
+  }
+
+  const preapproval = await findAuthorizedPreapprovalByEmail(
+    trial.user_email,
+    trial.external_reference
+  );
+  if (!preapproval?.id) {
+    // Sin preapproval autorizado en MP no hay nada que cobrar automáticamente.
+    return { success: false, error: 'no_authorized_preapproval' };
+  }
+
+  // MP cobra solo. Reflejamos la suscripción como activa (mismo efecto que
+  // handlePreapprovalEvent del webhook) y guardamos el id para reconciliación.
+  const { error } = await supabaseAdmin
+    .from('subscriptions')
+    .update({
+      status: 'active',
+      payment_provider: 'mercadopago',
+      auto_renew: true,
+      mp_preapproval_id: String(preapproval.id),
+      external_subscription_id: String(preapproval.id),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', trial.id);
+
+  if (error) {
+    logger.error('[TrialAutomation] Error linking MP preapproval to subscription:', {
+      subscriptionId: trial.id,
+      preapprovalId: preapproval.id,
+      error: error.message,
+    });
+    return { success: false, error: error.message };
+  }
+
+  logger.info('[TrialAutomation] Trial delegated to Mercado Pago preapproval:', {
+    subscriptionId: trial.id,
+    preapprovalId: preapproval.id,
+    nextPaymentDate: preapproval.next_payment_date
+      ? new Date(preapproval.next_payment_date).toISOString()
+      : null,
+  });
+
+  return { success: true };
 }
 
 /**

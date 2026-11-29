@@ -182,36 +182,9 @@ router.post(
 
     const user_id = authUser.id;
 
-    // Gate de suscripción: los certificados ESG con claim de período son una
-    // feature premium — requieren plan pago activo o trial vigente.
-    // (El auto-issue por hitos de 1kg en carbon-log queda como reward gratis.)
-    const { data: sub } = await supabaseAdmin
-      .from('subscriptions')
-      .select('plan_type, status, trial_ends_at, current_period_ends_at')
-      .eq('user_id', user_id)
-      .maybeSingle();
-
-    const nowDate = new Date();
-    const trialActive = sub?.trial_ends_at ? new Date(sub.trial_ends_at) > nowDate : false;
-    const periodActive = sub?.current_period_ends_at
-      ? new Date(sub.current_period_ends_at) > nowDate
-      : false;
-    const paidActive =
-      !!sub &&
-      sub.status === 'active' &&
-      sub.plan_type !== 'free' &&
-      (periodActive || trialActive || !sub.current_period_ends_at);
-
-    if (!paidActive) {
-      return res.status(402).json({
-        error: 'PAYMENT_REQUIRED',
-        message:
-          'Los certificados ESG requieren una suscripción activa. Actualizá tu plan para emitir claims de período.',
-        upgrade_url: '/dashboard/billing',
-      });
-    }
-
-    // Parse period to determine date range
+    // Parse period to determine date range — validación de input barata,
+    // va antes del gate de suscripción para rechazar períodos inválidos
+    // sin tocar la DB.
     const periodMatch = period.match(/^(\d{4})(?:-(Q[1-4]|0[1-9]|1[0-2]))?$/);
     if (!periodMatch) {
       return res.status(400).json({
@@ -241,6 +214,35 @@ router.post(
       const yearNumber = Number(year);
       startDate = utcMonthStart(yearNumber, 0);
       endDate = utcMonthStart(yearNumber + 1, 0);
+    }
+
+    // Gate de suscripción: los certificados ESG con claim de período son una
+    // feature premium — requieren plan pago activo o trial vigente.
+    // (El auto-issue por hitos de 1kg en carbon-log queda como reward gratis.)
+    const { data: sub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('plan_type, status, trial_ends_at, current_period_ends_at')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    const nowDate = new Date();
+    const trialActive = sub?.trial_ends_at ? new Date(sub.trial_ends_at) > nowDate : false;
+    const periodActive = sub?.current_period_ends_at
+      ? new Date(sub.current_period_ends_at) > nowDate
+      : false;
+    const paidActive =
+      !!sub &&
+      sub.status === 'active' &&
+      sub.plan_type !== 'free' &&
+      (periodActive || trialActive || !sub.current_period_ends_at);
+
+    if (!paidActive) {
+      return res.status(402).json({
+        error: 'PAYMENT_REQUIRED',
+        message:
+          'Los certificados ESG requieren una suscripción activa. Actualizá tu plan para emitir claims de período.',
+        upgrade_url: '/dashboard/billing',
+      });
     }
 
     // Query CO2 savings for this user in this period

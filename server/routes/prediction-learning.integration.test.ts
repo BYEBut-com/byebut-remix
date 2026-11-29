@@ -32,10 +32,12 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
   });
 
   describe('POST /api/v1/predictions/feedback', () => {
-    it('returns 400 when prediction_id is missing', async () => {
+    // Contrato actual (prediction-learning.ts): coexisten dos formas —
+    // loop completo (prediction_id + predicted/actual) y feedback ligero
+    // sin prediction_id. 400 solo cuando NO hay ningún campo observable.
+    it('returns 400 when no observable feedback field is present', async () => {
       const response = await request(app).post('/api/v1/predictions/feedback').send({
-        predicted_impact: 0.8,
-        actual_impact: 0.75,
+        domain: 'security',
       });
 
       expect(response.status).toBe(400);
@@ -43,14 +45,32 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
       expect(mocks.requestPredictionSidecar).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when predicted_impact is missing', async () => {
+    it('forwards lightweight feedback without prediction_id, normalized for the sidecar', async () => {
+      const mockSidecarResponse = {
+        success: true,
+        registered: true,
+        domain: 'engine:innovation',
+      };
+      mocks.requestPredictionSidecar.mockResolvedValueOnce(mockSidecarResponse);
+
       const response = await request(app).post('/api/v1/predictions/feedback').send({
-        prediction_id: 'pred-123',
-        actual_impact: 0.75,
+        engine: 'innovation',
+        was_helpful: true,
+        actual_impact: 0.5,
       });
 
-      expect(response.status).toBe(400);
-      expect(response.body).toEqual({ error: 'Missing required fields' });
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(mockSidecarResponse);
+      expect(mocks.requestPredictionSidecar).toHaveBeenCalledWith(
+        'post',
+        '/api/v1/predictions/feedback',
+        expect.objectContaining({
+          was_successful: true,
+          domain: 'engine:innovation',
+          actual_impact: 0.5,
+        }),
+        1500
+      );
     });
 
     it('returns 200 with has_sufficient_data when body is valid', async () => {

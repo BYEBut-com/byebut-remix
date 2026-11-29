@@ -14,11 +14,24 @@ const mocks = vi.hoisted(() => {
     select: vi.fn(),
     single: vi.fn(),
   };
+  // Gate de suscripción (feature premium): plan pago activo vigente.
+  const subscriptionQuery = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    maybeSingle: vi.fn(),
+  };
+  const organizationQuery = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    maybeSingle: vi.fn(),
+  };
 
   return {
     from: vi.fn(),
     carbonQuery,
     certificateQuery,
+    subscriptionQuery,
+    organizationQuery,
     auditLog: vi.fn(),
   };
 });
@@ -49,6 +62,12 @@ vi.mock('../services/auditLogger.js', () => ({
   extractIp: vi.fn(() => '127.0.0.1'),
 }));
 
+// El anclaje on-chain pega al rust-sidecar (:8080); en tests se mockea para
+// mantener el contrato hermético (el route trata null como "no anclado").
+vi.mock('../services/chainAnchor.js', () => ({
+  anchorOnChainAudited: vi.fn(async () => null),
+}));
+
 import esgRouter from './esg.js';
 
 const app = express();
@@ -60,16 +79,42 @@ app.use((error: Error, _request: any, response: any, _next: any) => {
 
 describe('POST /api/v1/esg/certificate-claim', () => {
   beforeEach(() => {
-    mocks.from
-      .mockReset()
-      .mockImplementation((table: string) =>
-        table === 'carbon_logs' ? mocks.carbonQuery : mocks.certificateQuery
-      );
+    mocks.from.mockReset().mockImplementation((table: string) => {
+      switch (table) {
+        case 'carbon_logs':
+          return mocks.carbonQuery;
+        case 'subscriptions':
+          return mocks.subscriptionQuery;
+        case 'organizations':
+          return mocks.organizationQuery;
+        default:
+          return mocks.certificateQuery;
+      }
+    });
 
     mocks.carbonQuery.select.mockReset().mockReturnValue(mocks.carbonQuery);
     mocks.carbonQuery.eq.mockReset().mockReturnValue(mocks.carbonQuery);
     mocks.carbonQuery.gte.mockReset().mockReturnValue(mocks.carbonQuery);
     mocks.carbonQuery.lt.mockReset().mockResolvedValue({ data: [], error: null });
+
+    mocks.subscriptionQuery.select.mockReset().mockReturnValue(mocks.subscriptionQuery);
+    mocks.subscriptionQuery.eq.mockReset().mockReturnValue(mocks.subscriptionQuery);
+    mocks.subscriptionQuery.maybeSingle.mockReset().mockResolvedValue({
+      data: {
+        plan_type: 'pro',
+        status: 'active',
+        trial_ends_at: null,
+        current_period_ends_at: '2099-01-01T00:00:00.000Z',
+      },
+      error: null,
+    });
+
+    mocks.organizationQuery.select.mockReset().mockReturnValue(mocks.organizationQuery);
+    mocks.organizationQuery.eq.mockReset().mockReturnValue(mocks.organizationQuery);
+    mocks.organizationQuery.maybeSingle.mockReset().mockResolvedValue({
+      data: { id: 'org-1' },
+      error: null,
+    });
 
     mocks.certificateQuery.insert.mockReset().mockReturnValue(mocks.certificateQuery);
     mocks.certificateQuery.select.mockReset().mockReturnValue(mocks.certificateQuery);

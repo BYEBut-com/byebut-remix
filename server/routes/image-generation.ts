@@ -16,9 +16,48 @@ import { RustSidecarBridge } from '../services/rustBridge.js';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
+import { r2Config, uploadFile } from '../services/storageR2.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge();
+
+// El sidecar (:8080) exige X-Sidecar-Key en /api/v1/* cuando SIDECAR_API_KEY está seteada.
+const SIDECAR_API_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+
+/**
+ * Convierte el campo `media_data` del sidecar a Buffer.
+ *
+ * OJO con la serialización real (verificado en rust-sidecar):
+ * - `MediaGenerationResult.media_data: Vec<u8>` se serializa como ARRAY de
+ *   números JSON (serde default, sin #[serde(with)]) → Buffer.from(array).
+ * - Los providers "flat" (pollinations/sd-turbo en neural_media.rs) devuelven
+ *   `data_base64` como string base64, no media_data.
+ * Aceptamos ambos por robustez.
+ */
+function bufferFromMediaData(mediaData: unknown): Buffer | null {
+  if (Array.isArray(mediaData)) {
+    if (mediaData.length === 0) return null;
+    if (mediaData.every((n) => typeof n === 'number' && n >= 0 && n <= 255)) {
+      return Buffer.from(mediaData as number[]);
+    }
+    return null;
+  }
+  if (typeof mediaData === 'string' && mediaData.length > 0) {
+    const b64 = mediaData.includes('base64,') ? mediaData.split('base64,')[1] : mediaData;
+    const buf = Buffer.from(b64 ?? '', 'base64');
+    return buf.length > 0 ? buf : null;
+  }
+  return null;
+}
+
+/** URL pública estable para un objeto subido a R2 (mismo patrón que storageR2.uploadBinary). */
+function r2PublicUrl(key: string): string {
+  return (
+    process.env.R2_PUBLIC_BASE_URL ||
+    process.env.R2_PUBLIC_URL ||
+    `${r2Config.endpoint}/${r2Config.bucket}/${key}`
+  );
+}
 
 /**
  * Schemas for image generation
@@ -150,31 +189,49 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     const validatedData = ImageGenerationRequestSchema.parse(req.body);
 
     // Call Rust sidecar for image generation (with graceful fallback in dev)
-    // Real contract: POST /api/v1/media/generate-image
-    // Body: { prompt, provider, size, style?, context? } — provider & size required.
-    // Response: { result: MediaGenerationResult, quality_metrics, cached, execution_time_ms }
-    // NOTE: MediaGenerationResult has NO storage_url — the pollinations fallback below handles that.
+    // Real contract (verificado en rust-sidecar/src/api/neural_media.rs):
+    // POST /api/v1/media/generate-image
+    // Body: { prompt, provider, size, style?, context? }
+    // Providers que devuelven BYTES reales:
+    //   - "pollinations"|"flux"|"flux-pro"|"turbo" → shape FLAT:
+    //     { success, provider, model, format, width, height, size_bytes,
+    //       generation_time_ms, engine, data_base64, metadata }
+    //   - "sd-turbo"|"local-sd" → shape FLAT análoga con data_base64.
+    //   - "openai"|"local" (state path, hoy inalcanzable: NeuralMediaState
+    //     está deshabilitado en main.rs) → { result: MediaGenerationResult }
+    //     donde result.media_data es Vec<u8> → array de números JSON.
+    //   - "sovereign"|""|default → { result: { id, media_type, bytes_len,
+    //     style, engine } } SIN bytes — solo metadata del render procedural.
+    // Por eso 'auto' mapea a 'pollinations' (FLUX real, gratis, sin API key).
     const FORMAT_TO_SIZE: Record<string, string> = {
       square: '1024x1024',
       portrait: '576x1024',
       landscape: '1024x576',
       story: '576x1024',
     };
+    const SIDECAR_PROVIDER_MAP: Record<string, string> = {
+      auto: 'pollinations',
+      openai: 'openai',
+    };
     let result: any;
+    let imageBuffer: Buffer | null = null;
+    let imageFormat = 'png';
     try {
       const rustResponse = await fetch(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate-image`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
           body: JSON.stringify({
             prompt: validatedData.prompt,
-            // 'auto' isn't a sidecar provider — route it to the sovereign engine
-            provider: validatedData.provider === 'auto' ? 'sovereign' : validatedData.provider,
+            provider: SIDECAR_PROVIDER_MAP[validatedData.provider] ?? 'pollinations',
             size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
             style: validatedData.style_preset,
           }),
-          signal: AbortSignal.timeout(10000), // 10s timeout
+          signal: AbortSignal.timeout(30000), // pollinations/FLUX remoto puede tardar >10s
         }
       );
 
@@ -182,27 +239,93 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
         throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
       }
       const payload: any = await rustResponse.json();
-      const inner = payload?.result ?? payload;
-      result = {
-        ...inner,
-        provider: inner?.provider,
-        metadata: inner?.metadata,
-        storage_url: inner?.storage_url,
-      };
+
+      // Shape FLAT (pollinations / sd-turbo): bytes en data_base64 a nivel raíz.
+      if (typeof payload?.data_base64 === 'string' && payload.data_base64.length > 0) {
+        imageBuffer = Buffer.from(payload.data_base64, 'base64');
+        imageFormat = typeof payload.format === 'string' ? payload.format : 'png';
+        result = {
+          provider: payload.provider,
+          model: payload.model,
+          engine: payload.engine,
+          format: payload.format,
+          width: payload.width,
+          height: payload.height,
+          metadata: {
+            ...(payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {}),
+            width: payload.width,
+            height: payload.height,
+            generation_time_ms: payload.generation_time_ms,
+            size_bytes: payload.size_bytes,
+          },
+          storage_url: undefined,
+        };
+      } else {
+        // Shape envuelto { result: MediaGenerationResult } (state path / cache).
+        const inner = payload?.result ?? payload;
+        imageBuffer = inner?.media_data ? bufferFromMediaData(inner.media_data) : null;
+        imageFormat = typeof inner?.format === 'string' ? inner.format : 'png';
+        result = {
+          ...inner,
+          provider: inner?.provider,
+          model: inner?.model,
+          metadata: {
+            ...(inner?.metadata && typeof inner.metadata === 'object' ? inner.metadata : {}),
+            width: inner?.width,
+            height: inner?.height,
+            generation_time_ms: inner?.generation_time_ms,
+            cost_usd: inner?.cost_usd,
+          },
+          storage_url: inner?.storage_url,
+        };
+      }
     } catch (rustError) {
-      logger.error('[ImageGen] Rust sidecar image generation failed:', rustError);
-      return res.status(500).json({ error: 'Image generation service unavailable' });
+      // Sidecar caído / timeout / provider remoto sin cuota → NO devolver 500:
+      // degradar al fallback pollinations.ai (imagen real servida al browser).
+      logger.warn('[ImageGen] Rust sidecar image generation failed, using fallback:', {
+        error: rustError,
+      });
+      result = {};
     }
 
-    // Si Rust sidecar devolvió la simulación de bytes inválidos (data:image/png...)
-    // o no hay storage_url, proveer la imagen generada por IA real (Flux) para visualización inmediata en el navegador
-    if (
-      !result?.storage_url ||
-      (typeof result.storage_url === 'string' &&
-        result.storage_url.startsWith('data:image/png;base64'))
-    ) {
+    // Persistir los bytes reales: R2 si está configurado; si no, data URL
+    // (preview honesto — el sidecar nunca devuelve storage_url).
+    if (imageBuffer && imageBuffer.length > 0) {
+      const fmt = imageFormat.toLowerCase();
+      const ext = fmt === 'jpg' || fmt === 'jpeg' ? 'jpg' : fmt === 'webp' ? 'webp' : 'png';
+      const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+      const imageId = uuidv4();
+
+      if (r2Config.isConfigured) {
+        try {
+          const key = `generated-images/${userId}/${imageId}.${ext}`;
+          await uploadFile(key, imageBuffer, mime, {
+            metadata: {
+              user_id: userId,
+              provider: String(result?.provider ?? 'unknown'),
+              format: ext,
+            },
+          });
+          result.storage_url = r2PublicUrl(key);
+          logger.info(`[ImageGen] Stored generated image in R2: ${key}`);
+        } catch (r2Error) {
+          logger.warn('[ImageGen] R2 upload failed, falling back to data URL', {
+            error: r2Error,
+          });
+        }
+      }
+
+      if (!result.storage_url) {
+        result.storage_url = `data:${mime};base64,${imageBuffer.toString('base64')}`;
+      }
+    }
+
+    // Fallback final: el sidecar no devolvió bytes utilizables (ej. provider
+    // "sovereign" que solo retorna metadata) → imagen real vía pollinations.ai
+    // para visualización inmediata en el navegador.
+    if (!result?.storage_url) {
       result.storage_url = `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`;
-      result.provider = 'Flux-AI';
+      result.provider = result?.provider ?? 'Flux-AI';
     }
 
     // Store in database (skip if database unavailable)

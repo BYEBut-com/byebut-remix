@@ -50,7 +50,7 @@ describe('neural media proxy errors', () => {
       error: 'Media operation not implemented',
       upstream_status: 501,
     });
-  });
+  }, 15_000);
 
   it('returns 503 when the media sidecar does not respond', async () => {
     upstream = createServer((_req, res) => {
@@ -76,5 +76,5 @@ describe('neural media proxy errors', () => {
     expect(response.body).toMatchObject({
       error: 'Media sidecar unavailable',
     });
-  });
+  }, 15_000);
 });

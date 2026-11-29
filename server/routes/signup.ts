@@ -173,6 +173,9 @@ router.post(
           status: 'trial',
           trial_start_date: new Date().toISOString(),
           trial_end_date: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+          // trialAutomation (jobs/trialEndJob) filtra por trial_ends_at —
+          // sin esta columna el trial nunca entra al job de expiración.
+          trial_ends_at: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
           auto_renew: false,
           payment_method: 'trial',
           device_count: deviceCount,
@@ -337,6 +340,10 @@ router.post(
     }
 
     // ─── Create Mercado Pago Subscription ────────────────────────────────────
+    // external_reference propio: el webhook de MP (handleApprovedPayment /
+    // handlePreapprovalEvent) upserta por esta key — necesario para que el
+    // cargo automático del preapproval reconcilie esta misma fila.
+    const externalReference = `signup-${userId}-${planId}-${Date.now()}`;
 
     let mercadoPagoResult = null;
     let status = 'pending';
@@ -349,19 +356,24 @@ router.post(
           payerEmail: email,
           billingCycle: 'monthly',
           currency: 'USD',
-          externalReference: `signup-${userId}-${planId}-${Date.now()}`,
+          externalReference,
         });
       } else {
-        // Create subscription preference (user needs to approve)
+        // Create subscription preference (user needs to approve).
+        // Mercado Pago preapproval_plan: el usuario autoriza UNA vez en
+        // init_point y MP cobra solo al vencer el ciclo (auto_recurring) —
+        // no necesitamos persistir cardToken propio (PCI).
         mercadoPagoResult = await createFamilySubscription({
           payerEmail: email,
           billingCycle: 'monthly',
           currency: 'USD',
-          externalReference: `signup-${userId}-${planId}-${Date.now()}`,
+          externalReference,
         });
       }
 
-      status = 'active'; // If no error, assume success
+      // 'authorized' = MP ya tiene la tarjeta y va a debitar solo.
+      // 'pending' = falta que el usuario apruebe en init_point.
+      status = mercadoPagoResult?.status === 'authorized' ? 'active' : 'pending';
     } catch (mpError) {
       console.error('[Signup Checkout] Mercado Pago error:', mpError);
       status = 'failed';
@@ -374,10 +386,22 @@ router.post(
       .from('subscriptions')
       .update({
         plan_type: planId,
-        status: status === 'pending' ? 'pending' : 'active',
-        trial_end_date: null,
-        auto_renew: true,
+        // 'active' solo cuando MP ya autorizó el cobro recurrente.
+        // 'pending' (falta init_point) y 'failed' quedan en 'trial': el
+        // trial sigue vivo y trialAutomation lo expira/convierte a free si
+        // el usuario nunca autoriza — evita suscripciones premium colgadas.
+        status: status === 'active' ? 'active' : 'trial',
+        // Solo cortar el trial cuando MP ya autorizó el cobro recurrente.
+        ...(status === 'active' ? { trial_end_date: null, trial_ends_at: null } : {}),
+        auto_renew: status !== 'failed',
         payment_method: 'mercado-pago',
+        // Columnas de reconciliación con MP (webhook + trialAutomation).
+        ...(status !== 'failed'
+          ? {
+              payment_provider: 'mercadopago',
+              external_reference: externalReference,
+            }
+          : {}),
         mercado_pago_id: mercadoPagoResult?.id || null,
         updated_at: new Date().toISOString(),
       })

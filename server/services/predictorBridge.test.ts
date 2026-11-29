@@ -4,6 +4,18 @@ import axios from 'axios';
 
 vi.mock('axios');
 
+// requestPredictionSidecar hace `await powerEnsure()` (fetch real al power
+// governor :8084) antes de cada axios.post. Ese await vuelve no determinístico
+// el orden de las llamadas en Promise.all (prepareExecutionContext) y metía
+// latencia de red real en tests. Se mockea: URL → servicio no gobernado.
+vi.mock('./powerGovernor.js', () => ({
+  powerEnsure: vi.fn(async () => null),
+  powerServiceForUrl: vi.fn(() => null),
+  powerTouch: vi.fn(),
+  powerTouchUrl: vi.fn(),
+  withPowerWake: vi.fn(async (_url: string, fn: () => Promise<unknown>) => fn()),
+}));
+
 describe('PredictorBridge', () => {
   beforeEach(() => {
     vi.clearAllMocks();

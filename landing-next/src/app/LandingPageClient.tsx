@@ -245,7 +245,7 @@ export default function LandingPageClient() {
 
   // Vista de sección por IntersectionObserver (sections clave de la home)
   useEffect(() => {
-    const SECTION_IDS = ['segmentos', 'beneficios', 'pricing', 'faq-home', 'empezar'];
+    const SECTION_IDS = ['segmentos', 'beneficios', 'pricing', 'faq-home'];
     const seen = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {

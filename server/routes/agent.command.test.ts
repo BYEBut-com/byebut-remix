@@ -16,8 +16,31 @@ vi.mock('../index.js', () => ({
   },
 }));
 
+// Replica la semántica real de requireAdmin (auth.ts / adminAuth.ts):
+// 401 sin req.user, 403 si el rol no es admin/super_admin/owner.
+// El test inyecta req.user vía header x-test-role antes de montar el router.
+const adminGuard = vi.hoisted(() => (req: any, res: any, next: () => void) => {
+  const user = req.user;
+  if (!user) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const role =
+    user.app_metadata?.role ?? user.role ?? user.metadata?.role ?? user.user_metadata?.role;
+  if (!['admin', 'super_admin', 'owner'].includes(role)) {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+  next();
+});
+
 vi.mock('../middleware/auth.js', () => ({
   optionalAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+  requireAdmin: adminGuard,
+}));
+
+vi.mock('../middleware/adminAuth.js', () => ({
+  requireAdmin: adminGuard,
 }));
 
 import agentRouter from './agent.js';
@@ -135,8 +158,11 @@ describe('Agent command authorization', () => {
       capabilities: ['chat'],
     });
 
-    const status = await request(app).get('/api/agent/status');
-    const capabilities = await request(app).get('/api/agent/capabilities');
+    // Fuera de NODE_ENV=development todo el router /api/agent exige admin.
+    const status = await request(app).get('/api/agent/status').set('x-test-role', 'admin');
+    const capabilities = await request(app)
+      .get('/api/agent/capabilities')
+      .set('x-test-role', 'admin');
 
     expect(status.status).toBe(200);
     expect(status.body).toEqual({ agent_active: true });
@@ -155,7 +181,7 @@ describe('Agent command authorization', () => {
 
   it('returns degraded status when the Rust sidecar is unavailable for status', async () => {
     mocks.getAgentStatus.mockRejectedValue(new Error('connection refused'));
-    const status = await request(app).get('/api/agent/status');
+    const status = await request(app).get('/api/agent/status').set('x-test-role', 'admin');
 
     expect(status.status).toBe(200);
     expect(status.body.status).toBe('degraded');

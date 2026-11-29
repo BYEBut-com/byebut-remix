@@ -14,9 +14,9 @@
     "export": "node dist/main.js export",
     "completion:bash": "node dist/main.js completion bash",
     "completion:zsh": "node dist/main.js completion zsh",
-    "migrate-config": "ts-node scripts/migrate-to-new-config.ts",
-    "validate-report": "ts-node scripts/validate-report.ts",
-    "audit-report": "ts-node scripts/audit-trail-report.ts"
+    "migrate-config": "tsx scripts/migrate-to-new-config.ts",
+    "validate-report": "tsx scripts/validate-report.ts",
+    "audit-report": "tsx scripts/audit-trail-report.ts"
   },
   "keywords": [
     "valuation",
@@ -43,6 +43,7 @@
     "fast-check": "^3.15.1",
     "minimatch": "^9.0.3",
     "prettier": "^3.1.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.3.3",
     "vitest": "^1.1.0"
   }

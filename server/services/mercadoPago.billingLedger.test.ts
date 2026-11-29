@@ -75,16 +75,25 @@ describe('Mercado Pago live webhook billing ledger', () => {
   });
 
   it('records the verified preapproval cycle, not an amount-derived cycle', async () => {
-    const { processWebhook } = await vi.importActual<typeof import('./mercadoPago.js')>(
-      './mercadoPago.js'
-    );
+    const { processWebhook } =
+      await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
+    // FORCE_SIMULATION_MODE=true en .env: el pago se toma de event.simulation
+    // (ver handlePaymentEvent), no del SDK de MP.
     const result = await processWebhook({
       id: 'mp-event-99',
       topic: 'payment',
       action: 'payment.updated',
       resource: '/payments/mp-payment-99',
       receivedAt: '2026-10-07T10:00:00.000Z',
-    });
+      simulation: {
+        status: 'approved',
+        external_reference: 'BB-FAM-renewal',
+        transaction_amount: 99.99,
+        currency_id: 'USD',
+        payer_email: 'payer@example.test',
+        subscription_id: 'preapproval-12m',
+      },
+    } as any);
 
     expect(result).toMatchObject({ handled: true, action: 'payment_processed' });
     expect(mocks.preapprovalGet).toHaveBeenCalledWith({ id: 'preapproval-12m' });
@@ -104,9 +113,8 @@ describe('Mercado Pago live webhook billing ledger', () => {
   });
 
   it('preserves a non-USD payment as native currency without fabricating USD', async () => {
-    const { processWebhook } = await vi.importActual<typeof import('./mercadoPago.js')>(
-      './mercadoPago.js'
-    );
+    const { processWebhook } =
+      await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
     mocks.paymentGet.mockResolvedValueOnce({
       id: 'mp-payment-uyu',
       status: 'approved',
@@ -126,7 +134,15 @@ describe('Mercado Pago live webhook billing ledger', () => {
       action: 'payment.updated',
       resource: '/payments/mp-payment-uyu',
       receivedAt: '2026-10-07T10:00:00.000Z',
-    });
+      simulation: {
+        status: 'approved',
+        external_reference: 'BB-FAM-uyu',
+        transaction_amount: 400,
+        currency_id: 'UYU',
+        payer_email: 'payer@example.test',
+        subscription_id: 'preapproval-1m',
+      },
+    } as any);
 
     expect(mocks.recordBillingLedgerEntry).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -158,16 +174,22 @@ describe('Mercado Pago live webhook billing ledger', () => {
       return query;
     });
 
-    const { processWebhook } = await vi.importActual<typeof import('./mercadoPago.js')>(
-      './mercadoPago.js'
-    );
+    const { processWebhook } =
+      await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
     const result = await processWebhook({
       id: 'mp-event-provision-failed',
       topic: 'payment',
       action: 'payment.updated',
       resource: '/payments/mp-payment-99',
       receivedAt: '2026-10-07T10:00:00.000Z',
-    });
+      simulation: {
+        status: 'approved',
+        external_reference: 'BB-FAM-renewal',
+        transaction_amount: 99.99,
+        currency_id: 'USD',
+        payer_email: 'payer@example.test',
+      },
+    } as any);
 
     expect(result).toMatchObject({
       handled: false,
@@ -205,16 +227,23 @@ describe('Mercado Pago live webhook billing ledger', () => {
       return query;
     });
 
-    const { processWebhook } = await vi.importActual<typeof import('./mercadoPago.js')>(
-      './mercadoPago.js'
-    );
+    const { processWebhook } =
+      await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
     const result = await processWebhook({
       id: 'mp-event-dunning-failed',
       topic: 'payment',
       action: 'payment.updated',
       resource: '/payments/mp-payment-rejected',
       receivedAt: '2026-10-07T10:00:00.000Z',
-    });
+      simulation: {
+        status: 'rejected',
+        external_reference: 'BB-FAM-rejected',
+        transaction_amount: 9.99,
+        currency_id: 'USD',
+        payer_email: 'payer@example.test',
+        payment_method_id: 'visa',
+      },
+    } as any);
 
     expect(result).toMatchObject({ handled: false, error: 'dunning unavailable' });
   });

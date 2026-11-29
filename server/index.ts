@@ -802,9 +802,7 @@ async function startServer() {
       // Limpiezas diarias que antes eran scripts one-shot huérfanos
       // (npm scripts *:cron sin scheduler externo). Ahora corren in-app.
       try {
-        const { startVerificationCleanupCron } = await import(
-          './scripts/verificationCronJob.js'
-        );
+        const { startVerificationCleanupCron } = await import('./scripts/verificationCronJob.js');
         startVerificationCleanupCron();
         logger.info('🔐 Verification codes cleanup cron initialized (every 24h)');
       } catch (verificationCronError) {
@@ -814,9 +812,7 @@ async function startServer() {
       }
 
       try {
-        const { startDataExportsCleanupCron } = await import(
-          './scripts/dataExportsCronJob.js'
-        );
+        const { startDataExportsCleanupCron } = await import('./scripts/dataExportsCronJob.js');
         startDataExportsCleanupCron();
         logger.info('📦 Data exports cleanup cron initialized (every 24h)');
       } catch (dataExportsCronError) {

@@ -5,6 +5,75 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+// Mock hermético de Supabase: webhookEventLogger es CRUD puro sobre
+// `webhook_events`. Sin este mock los tests pegaban a la Supabase real.
+const webhookStore = vi.hoisted(() => ({ rows: new Map<string, Record<string, unknown>>() }));
+
+vi.mock('../services/supabaseClient.js', () => {
+  const from = () => {
+    let mode: 'select' | 'insert' | 'update' = 'select';
+    let payload: Record<string, unknown> | null = null;
+    const filters: Record<string, unknown> = {};
+
+    const match = (row: Record<string, unknown>) =>
+      Object.entries(filters).every(([k, v]) => row[k] === v);
+
+    const exec = async (single: boolean) => {
+      if (mode === 'insert') {
+        const row = {
+          id: `evt-${webhookStore.rows.size + 1}`,
+          created_at: new Date().toISOString(),
+          processed: false,
+          ...payload,
+        };
+        if (webhookStore.rows.has(row.webhook_event_id as string)) {
+          return { data: null, error: { code: '23505', message: 'duplicate' } };
+        }
+        webhookStore.rows.set(row.webhook_event_id as string, row);
+        return { data: row, error: null };
+      }
+      if (mode === 'update') {
+        for (const row of webhookStore.rows.values()) {
+          if (match(row)) Object.assign(row, payload);
+        }
+        return { data: null, error: null };
+      }
+      const found = [...webhookStore.rows.values()].filter(match);
+      if (single) {
+        return found.length
+          ? { data: found[0], error: null }
+          : { data: null, error: { code: 'PGRST116', message: 'no rows' } };
+      }
+      return { data: found, error: null };
+    };
+
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: (k: string, v: unknown) => {
+        filters[k] = v;
+        return builder;
+      },
+      insert: (row: Record<string, unknown>) => {
+        mode = 'insert';
+        payload = row;
+        return builder;
+      },
+      update: (row: Record<string, unknown>) => {
+        mode = 'update';
+        payload = row;
+        return builder;
+      },
+      single: () => exec(true),
+      maybeSingle: () => exec(true),
+      then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
+        exec(false).then(res, rej),
+    };
+    return builder;
+  };
+  return { supabaseAdmin: { from } };
+});
+
 import { stateEngine, PaymentState } from '../services/paymentStateEngine';
 import {
   logWebhookEvent,
@@ -13,6 +82,8 @@ import {
   markWebhookEventAsProcessed,
 } from '../services/webhookEventLogger';
 import { mapMpStatusToState } from '../services/webhookPaymentProcessor';
+
+beforeEach(() => webhookStore.rows.clear());
 
 describe('Payment State Engine', () => {
   describe('isTransitionAllowed', () => {
@@ -26,8 +97,15 @@ describe('Payment State Engine', () => {
       expect(result).toBe(true);
     });
 
-    it('should reject APPROVED → PENDING transition (illegal)', () => {
+    it('should allow APPROVED → PENDING for provider reconciliation', () => {
+      // Legal desde que existe SYNCED_FROM_PROVIDER: un pago aprobado que el
+      // provider reporta distinto vuelve a PENDING para re-procesar webhook.
       const result = stateEngine.isTransitionAllowed('APPROVED', 'PENDING');
+      expect(result).toBe(true);
+    });
+
+    it('should reject ACTIVE → APPROVED transition (illegal)', () => {
+      const result = stateEngine.isTransitionAllowed('ACTIVE', 'APPROVED');
       expect(result).toBe(false);
     });
 

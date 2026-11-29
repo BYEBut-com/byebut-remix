@@ -1324,6 +1324,84 @@ export async function createSubscriptionWithCardToken(params: {
 }
 
 /**
+ * Busca el primer preapproval (suscripción recurrente) en estado 'authorized'
+ * para un email de pagador.
+ *
+ * Contexto trial→paid: NO persistimos cardToken propio (riesgo PCI). El cargo
+ * automático lo ejecuta Mercado Pago: el usuario autoriza UNA vez vía
+ * init_point del preapproval_plan y MP guarda la tarjeta y debita solo al
+ * vencer el trial (`auto_recurring`). Esta función permite reconciliar el
+ * estado local con esa autorización sin tocar datos de tarjeta.
+ *
+ * Devuelve el registro del preapproval o null si no hay token configurado,
+ * estamos en simulación, o no existe suscripción autorizada para el email.
+ */
+export interface AuthorizedPreapprovalSummary {
+  id?: string;
+  status?: string;
+  external_reference?: number;
+  preapproval_plan_id?: string;
+  next_payment_date?: number;
+}
+
+export async function findAuthorizedPreapprovalByEmail(
+  payerEmail: string,
+  externalReference?: string
+): Promise<AuthorizedPreapprovalSummary | null> {
+  const email = payerEmail?.trim();
+  if (!email) return null;
+  if (!mpAccessToken || FORCE_SIMULATION) {
+    // Sin credenciales reales no hay nada que reconciliar (tests / dev local).
+    return null;
+  }
+
+  try {
+    const response = await preapproval.search({
+      options: {
+        payer_email: email,
+        status: 'authorized',
+        limit: 10,
+      },
+    });
+    const results = response.results ?? [];
+    if (results.length === 0) return null;
+
+    // Evitar falsos positivos: un mismo payer puede tener preapprovals de
+    // otros productos (FactCheck fcsub_*, enterprise, cca). Si el caller nos
+    // da external_reference, exigimos match exacto; si no, solo aceptamos
+    // cuando hay UN único preapproval authorized para ese email.
+    if (externalReference) {
+      const match = results.find((r) => String(r.external_reference ?? '') === externalReference);
+      return match ? toSummary(match) : null;
+    }
+    if (results.length === 1) {
+      const only = results[0];
+      return only ? toSummary(only) : null;
+    }
+    return null;
+  } catch (error) {
+    console.error('[MercadoPago] Error searching authorized preapproval:', error);
+    return null;
+  }
+}
+
+function toSummary(match: {
+  id?: string;
+  status?: string;
+  external_reference?: number;
+  preapproval_plan_id?: string;
+  next_payment_date?: number;
+}): AuthorizedPreapprovalSummary {
+  return {
+    id: match.id,
+    status: match.status,
+    external_reference: match.external_reference,
+    preapproval_plan_id: match.preapproval_plan_id,
+    next_payment_date: match.next_payment_date,
+  };
+}
+
+/**
  * Valida un card token antes de usarlo
  */
 export async function validateCardToken(

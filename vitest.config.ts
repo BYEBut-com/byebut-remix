@@ -10,7 +10,12 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./server/vitest.setup.ts'],
+    // server/vitest.setup.ts: mocks globales del backend.
+    // landing-next/vitest.setup.ts: mocks de next/navigation, next/image,
+    // supabase-js, canvas-confetti y next-intl — sin él, los tests de
+    // landing-next que corren bajo este config fallan con "app router is
+    // not mounted" (useRouter sin contexto).
+    setupFiles: ['./server/vitest.setup.ts', './landing-next/vitest.setup.ts'],
     css: true,
     // Unit tests only: service logic, middleware, route handlers with mocks.
     // Tests that require a running backend (localhost:3002/4000) live in
@@ -22,6 +27,7 @@ export default defineConfig({
       'server/scripts/**/*.test.ts',
       'server/utils/**/*.test.ts',
       'server/tests/unit/**/*.test.ts',
+      'server/tests/*.test.ts',
       'landing-next/src/**/*.test.ts',
       'landing-next/src/**/*.test.tsx',
     ],
@@ -40,6 +46,16 @@ export default defineConfig({
       // Require backend at localhost:3002/4000 — use test:integration
       'server/tests/integration.test.ts',
       'server/tests/devices-http.test.ts',
+      // Require backend at localhost:3002/4000 or live Supabase/sidecar —
+      // use test:integration or run manually.
+      'server/tests/rls-integration.test.ts',
+      'server/tests/rust-bridge-latency.test.ts',
+      'server/tests/mercadoPago.e2e.test.ts',
+      // Exploración de bug de subscriptions (Phase 1): espera el error
+      // "not yet implemented" que ya no existe — el subscribe ahora pasa por
+      // assertOrgAccess y necesita Supabase real. Artefacto de diagnóstico,
+      // no unit test.
+      'server/tests/graphql-subscriptions-bug-condition.test.ts',
       // Requires a running Rust sidecar; keep it out of the mocked unit suite.
       'server/services/rustBridge.test.ts',
       'tests/e2e/**',

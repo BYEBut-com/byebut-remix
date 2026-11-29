@@ -2,14 +2,16 @@ import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockFrom, mockSelect, mockEq, mockMaybeSingle, mockCacheGet, mockCacheSet } = vi.hoisted(() => ({
-  mockFrom: vi.fn(),
-  mockSelect: vi.fn(),
-  mockEq: vi.fn(),
-  mockMaybeSingle: vi.fn(),
-  mockCacheGet: vi.fn(),
-  mockCacheSet: vi.fn(),
-}));
+const { mockFrom, mockSelect, mockEq, mockMaybeSingle, mockCacheGet, mockCacheSet } = vi.hoisted(
+  () => ({
+    mockFrom: vi.fn(),
+    mockSelect: vi.fn(),
+    mockEq: vi.fn(),
+    mockMaybeSingle: vi.fn(),
+    mockCacheGet: vi.fn(),
+    mockCacheSet: vi.fn(),
+  })
+);
 
 vi.mock('../../lib/supabase-server', () => ({
   supabaseAdmin: { from: mockFrom },
@@ -31,17 +33,25 @@ function makeQuery(table: string, data: unknown) {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
+    in: vi.fn(),
+    gte: vi.fn(),
+    lte: vi.fn(),
     order: vi.fn(),
     limit: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-    then: (resolve: (value: { data: unknown; error: null }) => unknown, reject: (error: unknown) => unknown) =>
-      Promise.resolve({ data, error: null }).then(resolve, reject),
+    then: (
+      resolve: (value: { data: unknown; error: null }) => unknown,
+      reject: (error: unknown) => unknown
+    ) => Promise.resolve({ data, error: null }).then(resolve, reject),
   };
   query.select.mockImplementation((column: string) => {
-    if (table === 'carbon_stats') selectedCarbonColumns.push(column);
+    if (table === 'carbon_logs') selectedCarbonColumns.push(column);
     return query;
   });
   query.eq.mockReturnValue(query);
+  query.in.mockReturnValue(query);
+  query.gte.mockReturnValue(query);
+  query.lte.mockReturnValue(query);
   query.order.mockReturnValue(query);
   query.limit.mockReturnValue(query);
   return query;
@@ -114,19 +124,27 @@ describe('dashboard config account authorization', () => {
     expect(mockEq).toHaveBeenCalledWith('account_id', otherAccountId);
   });
 
-  it('reads the persisted carbon_stats column and returns the weekly/monthly DTO', async () => {
-    const membershipQuery = makeQuery('account_members', null);
+  it('aggregates carbon_logs per member user and returns the weekly/monthly DTO', async () => {
+    const memberUserId = 'user-member-1';
+    const day = 864e5;
+    const now = Date.now();
+    // account_members se consulta dos veces: maybeSingle (auth middleware)
+    // y await directo (handler → memberUserIds para agregados user-keyed).
+    const membershipQuery = makeQuery('account_members', [{ user_id: memberUserId }]);
     membershipQuery.maybeSingle.mockResolvedValue({ data: { account_id: accountId }, error: null });
     const devicesQuery = makeQuery('devices_unified', []);
-    const carbonQuery = makeQuery('carbon_stats', null);
-    carbonQuery.maybeSingle
-      .mockResolvedValueOnce({ data: { total_co2_saved_kg: 1.25 }, error: null })
-      .mockResolvedValueOnce({ data: { total_co2_saved_kg: 4.5 }, error: null });
+    // 1250g hace 1 día (semana) + 3250g hace 20 días (solo mes) → 1.25 / 4.5 kg.
+    const carbonQuery = makeQuery('carbon_logs', [
+      { co2_grams: 1250, created_at: new Date(now - 1 * day).toISOString() },
+      { co2_grams: 3250, created_at: new Date(now - 20 * day).toISOString() },
+    ]);
+    const screenQuery = makeQuery('screen_time_logs', []);
     const pointsQuery = makeQuery('eco_points_transactions', null);
     mockFrom.mockImplementation((table: string) => {
       if (table === 'account_members') return membershipQuery;
       if (table === 'devices_unified') return devicesQuery;
-      if (table === 'carbon_stats') return carbonQuery;
+      if (table === 'carbon_logs') return carbonQuery;
+      if (table === 'screen_time_logs') return screenQuery;
       if (table === 'eco_points_transactions') return pointsQuery;
       throw new Error(`Unexpected table ${table}`);
     });
@@ -143,6 +161,6 @@ describe('dashboard config account authorization', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.carbon).toEqual({ weekKg: 1.25, monthKg: 4.5 });
-    expect(selectedCarbonColumns).toEqual(['total_co2_saved_kg', 'total_co2_saved_kg']);
+    expect(selectedCarbonColumns).toEqual(['co2_grams, created_at']);
   });
 });

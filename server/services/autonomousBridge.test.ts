@@ -30,9 +30,9 @@ describe('AutonomousBridge', () => {
   });
 
   it('sends an explicit empty prediction context accepted by the Rust request schema', async () => {
-    const post = vi
-      .spyOn(axios, 'post')
-      .mockResolvedValue({ data: { execution_id: 'execution-1', status: 'started', message: 'Started' } } as never);
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({
+      data: { execution_id: 'execution-1', status: 'started', message: 'Started' },
+    } as never);
 
     await new AutonomousBridge('http://127.0.0.1:8080').createFullStack({
       goal: 'Create an app',

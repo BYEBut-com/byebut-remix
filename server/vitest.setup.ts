@@ -204,4 +204,7 @@ vi.mock('./services/emailService', () => ({
 vi.mock('./services/mercadoPago', () => ({
   createPayment: vi.fn(() => Promise.resolve({ id: 'test-payment', status: 'pending' })),
   retryPayment: vi.fn(() => Promise.resolve({ success: true })),
+  // Default: sin preapproval autorizado → trialAutomation convierte a free
+  // (comportamiento previo al auto-charge vía MP).
+  findAuthorizedPreapprovalByEmail: vi.fn(() => Promise.resolve(null)),
 }));

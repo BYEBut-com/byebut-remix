@@ -34,6 +34,12 @@ describe('RustSidecarBridge - 5 Superpowers Contracts', () => {
       post: mockPost,
       get: vi.fn(),
       request: mockRequest,
+      // El constructor registra un interceptor de wake-on-demand
+      // (powerGovernor) cuando la URL mapea a un servicio gobernable.
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
     } as any);
 
     bridge = new RustSidecarBridge('http://127.0.0.1:8080', {

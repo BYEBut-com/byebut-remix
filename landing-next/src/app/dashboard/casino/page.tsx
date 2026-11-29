@@ -171,9 +171,7 @@ export default function CasinoDashboard() {
   const rawCasinoId = currentOrg?.id || accountId || '';
   const casinoId = idsReady && UUID_RE.test(rawCasinoId) ? rawCasinoId : null;
   const rustUrl =
-    casinoId && RUST_SIDECAR_BASE
-      ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${casinoId}`
-      : '';
+    casinoId && RUST_SIDECAR_BASE ? `${RUST_SIDECAR_BASE}/api/dashboard/casino/${casinoId}` : '';
   const expressUrl = casinoId ? `/api/v1/dashboard/casino/${casinoId}` : '';
 
   const fetch_ = useCallback(async () => {

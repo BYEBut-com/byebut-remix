@@ -9,12 +9,27 @@
  * Los tests fixme de la spec v1 fueron eliminados: apuntaban a una UI que ya no existe.
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { E2E_FRONTEND_URL } from './test-constants';
+
+/**
+ * Espera a que la hidratación de React/Next termine antes de interactuar.
+ * `domcontentloaded` dispara antes de que los handlers estén attachados —
+ * en `next dev` la compilación + hydration puede tardar varios segundos y
+ * un click temprano se pierde silenciosamente.
+ */
+async function gotoHydrated(page: Page) {
+  await page.goto(E2E_FRONTEND_URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => (window as { next?: unknown }).next !== undefined, {
+    timeout: 30_000,
+  });
+  // Buffer extra para que terminen los chunks below-the-fold (dynamic imports).
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+}
 
 test.describe('Landing v2 – Journey completo', () => {
   test('Hero: headline neutral, badge y CTA visible (segmento sin elegir)', async ({ page }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
     // Con selectedSegment=null el hero muestra el copy aspiracional neutral
     await expect(
@@ -23,13 +38,13 @@ test.describe('Landing v2 – Journey completo', () => {
 
     await expect(page.getByText(/La Plataforma de Bienestar Soberano/i)).toBeVisible();
 
-    const cta = page.getByRole('link', { name: /Acceder Ahora sin Costo/i });
+    const cta = page.getByRole('link', { name: /^Acceder$/i });
     await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute('href', /\/signup/);
+    await expect(cta).toHaveAttribute('href', /\/auth\?mode=login/);
   });
 
   test('Segment selector: grupos y cambio de segmento actualiza el hero', async ({ page }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
     await expect(page.getByRole('heading', { name: /Tu Espacio, Tu Decisión/i })).toBeVisible({
       timeout: 15_000,
@@ -59,9 +74,16 @@ test.describe('Landing v2 – Journey completo', () => {
   });
 
   test('Navegación por segmento: Empresas → /enterprise carga', async ({ page }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
-    const empresas = page.getByRole('link', { name: /Empresas/i }).first();
+    // "Empresas" vive dentro del mega-menú "Soluciones" del header — hay
+    // que abrirlo primero (es un button que despliega links, no un link).
+    await page
+      .getByRole('button', { name: /Soluciones/i })
+      .first()
+      .click();
+    const empresas = page.getByRole('link', { name: /^Empresas$/i }).first();
+    await expect(empresas).toBeVisible({ timeout: 10_000 });
     await empresas.click();
 
     await expect(page).toHaveURL(/\/enterprise/, { timeout: 15_000 });
@@ -73,15 +95,17 @@ test.describe('Landing v2 – Journey completo', () => {
   test('Secciones de conversión: problema, beneficios, precios, FAQ y CTA final', async ({
     page,
   }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
-    // Scroll por cada sección y verificar su heading
+    // Scroll por cada sección y verificar su heading.
+    // NOTA: `#empezar` (FinalCTA) fue eliminado de la landing — el funnel
+    // cierra en LandingFAQ + Footer. La lista SECTION_IDS del cliente ya
+    // no lo trackea.
     const sections: Array<[string, RegExp]> = [
       ['#problema', /Las pantallas llegaron/i],
       ['#beneficios', /INGENIERÍA PARA TU TRANQUILIDAD/i],
       ['#pricing', /ELEGÍ TU NIVEL DE BIENESTAR/i],
       ['#faq-home', /Lo que todos preguntan/i],
-      ['#empezar', /./], // FinalCTA: solo verificar que la sección existe
     ];
 
     for (const [selector, heading] of sections) {
@@ -95,7 +119,7 @@ test.describe('Landing v2 – Journey completo', () => {
   });
 
   test('Footer: links de navegación y legales presentes', async ({ page }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
     const footer = page.locator('footer').first();
     await footer.scrollIntoViewIfNeeded();
@@ -107,7 +131,7 @@ test.describe('Landing v2 – Journey completo', () => {
   });
 
   test('Header: navegación principal y acceso a login/signup', async ({ page }) => {
-    await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page);
 
     const header = page.locator('header').first();
     await expect(header).toBeVisible({ timeout: 15_000 });

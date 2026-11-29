@@ -17,7 +17,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const FRONTEND_URL = process.env.E2E_FRONTEND_URL || 'http://localhost:3000';
-const BACKEND_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3002';
+const BACKEND_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3102';
 
 export default defineConfig({
   testDir: './',

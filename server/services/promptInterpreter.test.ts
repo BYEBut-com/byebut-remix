@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
-// Force the heuristic path: Ollama unreachable
-beforeAll(() => {
+// Force the heuristic path: Ollama unreachable. Debe correr ANTES del import
+// del módulo — OLLAMA_URL y LLM_TIMEOUT_MS se leen a nivel módulo.
+vi.hoisted(() => {
   process.env.OLLAMA_URL = 'http://localhost:9';
+  process.env.STUDIO_LLM_TIMEOUT_MS = '500';
 });
 
 import { interpretPrompt } from './promptInterpreter.js';

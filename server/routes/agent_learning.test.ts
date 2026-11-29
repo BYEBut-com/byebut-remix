@@ -12,6 +12,29 @@ import {
 
 describe('Agent Learning DeepSeek Local Integration & Continuous Learning System', () => {
   const originalSidecarUrl = process.env.RUST_SIDECAR_URL;
+
+  // Respuesta exitosa del "LLM" (Rust sidecar /api/v1/llm/generate).
+  // Solo las respuestas NO simuladas se graban en learningStorage y pueden
+  // ser reusadas por el caché inteligente (confidence >= 0.85).
+  const stubLlmFetch = () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: { body?: string }) => {
+        const body = init?.body ? JSON.parse(init.body) : {};
+        return {
+          ok: true,
+          json: async () => ({
+            text: `Respuesta del modelo para: ${body.prompt ?? ''}`,
+            confidence: 0.92,
+            sources: [{ name: 'rust-sidecar LLM', relevance: 0.95 }],
+            reasoning: ['Análisis del modelo DeepSeek Local'],
+            action_items: [{ description: 'Siguiente paso sugerido', priority: 'High' }],
+          }),
+        };
+      })
+    );
+  };
+
   beforeEach(() => {
     learningStorage.clear();
     // Force the deterministic offline fallback: the canned guidance is what
@@ -19,6 +42,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
     process.env.RUST_SIDECAR_URL = 'http://127.0.0.1:1';
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     if (originalSidecarUrl === undefined) {
       delete process.env.RUST_SIDECAR_URL;
     } else {
@@ -28,6 +52,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
 
   describe('DeepSeek Local Invocation & Fallback', () => {
     it('should invoke agent and receive contextual guidance with high confidence', async () => {
+      stubLlmFetch();
       const response = await invokeAgent({
         prompt: '¿Cómo implemento Proof-of-Impact?',
         domain: LearningDomain.RoadmapBlockchain,
@@ -57,7 +82,11 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
 
       expect(response.text).toBeTruthy();
       expect(response.text).toContain('co2_tracker.rs');
-      expect(response.confidence).toBeGreaterThan(0.7);
+      // Contrato actual: el fallback offline reporta confianza baja y honesta
+      // (0.3) y se marca simulated — no es un análisis del modelo.
+      expect(response.confidence).toBe(0.3);
+      expect(response.simulated).toBe(true);
+      expect(response.source).toBe('fallback');
     });
 
     it('should provide default DeepSeek local configuration correctly', () => {
@@ -91,6 +120,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
     });
 
     it('should record learning after each interaction', async () => {
+      stubLlmFetch();
       const request = {
         prompt: 'Cómo optimizar queries en Supabase Postgres?',
         domain: LearningDomain.TechnicalKnowledge,
@@ -106,6 +136,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
     });
 
     it('should reuse learned responses for similar questions (smart cache)', async () => {
+      stubLlmFetch();
       // 1. Primera pregunta
       const firstResponse = await invokeAgentWithLearning({
         prompt: 'Cómo estructurar el bloque en ByeBut Chain?',
@@ -132,6 +163,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
     });
 
     it('should find similar learning records by domain and prompt', async () => {
+      stubLlmFetch();
       await invokeAgent({
         prompt: 'Configurar libp2p gossipsub en Rust',
         domain: LearningDomain.RoadmapBlockchain,
@@ -149,6 +181,7 @@ describe('Agent Learning DeepSeek Local Integration & Continuous Learning System
 
   describe('Feedback and Retraining Loop', () => {
     it('should mark record for retraining when low rating is assigned', async () => {
+      stubLlmFetch();
       const request = {
         prompt: 'Pregunta de prueba para feedback',
         domain: LearningDomain.BusinessLogic,

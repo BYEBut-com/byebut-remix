@@ -493,3 +493,9 @@ device-agent/installer/output/
 device-agent/installer/build_linux/
 device-agent/installer/build_macos/
 device-agent/installer/build_windows/
+
+# Artefactos compilados de generated_apps (se regeneran con cargo build)
+generated_apps/**/*.exe
+
+# Hash de config renderizada (runtime artifact)
+config/.last_config_hash
