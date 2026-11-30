@@ -9,6 +9,7 @@ use swarm_harness::{DecisionTrace, Deviation, TraceSink};
 use sqlx::PgPool;
 use anyhow::{Result, Context};
 use tracing::{info, error, warn};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 /// Supabase-backed TraceSink for multi-tenant swarm traceability
 pub struct SupabaseTraceSink {
@@ -191,18 +192,27 @@ impl TraceSink for SupabaseTraceSink {
     }
 }
 
-/// Global SWARM_HARNESS instance for the sidecar
-pub static mut GLOBAL_HARNESS: Option<swarm_harness::SwarmHarness> = None;
-pub static mut GLOBAL_SINK: Option<SupabaseTraceSink> = None;
+/// Global SWARM_HARNESS instance for the sidecar.
+///
+/// Stored behind `OnceLock` + `Mutex` to avoid `static mut` (Rust 2024
+/// `static_mut_refs` lint) while keeping interior-mutability semantics:
+/// readers obtain a `MutexGuard` that dereferences to `&mut T`.
+static GLOBAL_HARNESS: OnceLock<Mutex<swarm_harness::SwarmHarness>> = OnceLock::new();
+static GLOBAL_SINK: OnceLock<Mutex<SupabaseTraceSink>> = OnceLock::new();
 
 /// Initialize the global SWARM_HARNESS with Supabase backend
 pub async fn init_swarm_harness(pool: PgPool) -> Result<()> {
     let sink = SupabaseTraceSink::new(pool.clone());
     sink.init_tables().await?;
 
-    unsafe {
-        GLOBAL_HARNESS = Some(swarm_harness::SwarmHarness::new());
-        GLOBAL_SINK = Some(sink);
+    if GLOBAL_HARNESS
+        .set(Mutex::new(swarm_harness::SwarmHarness::new()))
+        .is_err()
+    {
+        warn!("SWARM_HARNESS already initialized, keeping existing instance");
+    }
+    if GLOBAL_SINK.set(Mutex::new(sink)).is_err() {
+        warn!("SWARM_HARNESS sink already initialized, keeping existing instance");
     }
 
     info!("SWARM_HARNESS initialized with Supabase backend");
@@ -210,13 +220,13 @@ pub async fn init_swarm_harness(pool: PgPool) -> Result<()> {
 }
 
 /// Get the global SWARM_HARNESS instance
-pub fn get_harness() -> Option<&'static mut swarm_harness::SwarmHarness> {
-    unsafe { GLOBAL_HARNESS.as_mut() }
+pub fn get_harness() -> Option<MutexGuard<'static, swarm_harness::SwarmHarness>> {
+    GLOBAL_HARNESS.get()?.lock().ok()
 }
 
 /// Get the global TraceSink
-pub fn get_sink() -> Option<&'static mut SupabaseTraceSink> {
-    unsafe { GLOBAL_SINK.as_mut() }
+pub fn get_sink() -> Option<MutexGuard<'static, SupabaseTraceSink>> {
+    GLOBAL_SINK.get()?.lock().ok()
 }
 
 /// Hook into the dispatcher before executing an agent action
@@ -230,7 +240,7 @@ pub fn before_dispatch_hook(
     learning_delta: Option<f64>,
     explanation: &str,
 ) -> swarm_harness::GateDecision {
-    let harness = match get_harness() {
+    let mut harness = match get_harness() {
         Some(h) => h,
         None => {
             error!("SWARM_HARNESS not initialized, allowing action without gatekeeping");
@@ -238,7 +248,7 @@ pub fn before_dispatch_hook(
         }
     };
 
-    let sink = match get_sink() {
+    let mut sink = match get_sink() {
         Some(s) => s,
         None => {
             error!("SWARM_HARNESS sink not initialized, allowing action without traceability");
@@ -257,12 +267,12 @@ pub fn before_dispatch_hook(
         explanation: explanation.to_string(),
     };
 
-    harness.before_dispatch(input, sink)
+    harness.before_dispatch(input, &mut *sink)
 }
 
 /// Set autonomy level for a tenant
 pub fn set_tenant_autonomy(tenant_id: &str, level: swarm_harness::AutonomyLevel) {
-    if let Some(harness) = get_harness() {
+    if let Some(mut harness) = get_harness() {
         harness.set_autonomy(tenant_id, level);
         info!("SWARM_HARNESS autonomy set: tenant={}, level={:?}", tenant_id, level);
     }

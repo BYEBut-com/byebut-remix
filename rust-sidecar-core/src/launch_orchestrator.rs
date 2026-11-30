@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, SystemTime};
 use serde::{Deserialize, Serialize};
-use tokio::task::JoinHandle;
 use anyhow::{anyhow, Result};
 
 /// Estado global del lanzamiento.
@@ -280,7 +279,7 @@ const mountOrder = [
             if path.exists() {
                 // Opción 1: si no tiene importers reales, borrar.
                 // Opción 2: si tiene importers, migrar a shared prueba fallidas.
-                let has_imports = self.check_imports(&file).await?;
+                let has_imports = self.check_imports(file).await?;
 
                 if !has_imports {
                     match self.safe_rm(file).await {
@@ -433,7 +432,7 @@ const mountOrder = [
 
     async fn run_command(&self, cmd: &str) -> Result<String> {
         let output = Command::new("pwsh")
-            .args(&["-Command", cmd])
+            .args(["-Command", cmd])
             .current_dir(&self.repo_root)
             .output()?;
 
@@ -498,7 +497,7 @@ mod tests {
 
     #[test]
     fn test_rollback_stack() {
-        let mut state = LaunchState {
+        let state = LaunchState {
             phase: LaunchPhase::Initialized,
             start_time: SystemTime::now(),
             subtasks: HashMap::new(),
