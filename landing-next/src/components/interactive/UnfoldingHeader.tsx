@@ -63,7 +63,7 @@ const menuItems: MenuItem[] = [
       {
         label: 'ROI Calculator',
         description: 'Medí el ahorro en energía y huella de carbono',
-        href: '/roi-calculator',
+        href: '/roi',
         tag: 'Calculá',
       },
       {
@@ -218,7 +218,7 @@ export function UnfoldingHeader() {
 
   // Cerrar al click afuera o con Escape
   useEffect(() => {
-    if (!activeMenu && !mobileOpen) return;
+    if (!activeMenu && !mobileOpen && !authOpen) return;
     const onDown = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
         setActiveMenu(null);
@@ -229,6 +229,7 @@ export function UnfoldingHeader() {
       if (e.key === 'Escape') {
         setActiveMenu(null);
         setMobileOpen(false);
+        setAuthOpen(false);
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -237,7 +238,7 @@ export function UnfoldingHeader() {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [activeMenu, mobileOpen]);
+  }, [activeMenu, mobileOpen, authOpen]);
 
   return (
     <>
@@ -330,9 +331,10 @@ export function UnfoldingHeader() {
                     onClick={() => setUserMenuOpen((v) => !v)}
                     aria-expanded={userMenuOpen}
                     aria-haspopup="true"
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    aria-label={`Abrir menú de ${userName}`}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
-                    <span className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 text-sm font-semibold">
+                    <span className="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-xs font-semibold text-emerald-300">
                       {userInitial}
                     </span>
                     <span className="hidden lg:inline text-sm font-medium text-slate-200 max-w-[120px] truncate">
@@ -388,14 +390,14 @@ export function UnfoldingHeader() {
                   <button
                     type="button"
                     onClick={() => openAuth('login')}
-                    className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-slate-300 hover:text-white rounded-lg transition-colors"
+                    className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-slate-300 hover:text-white rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Iniciar Sesión
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuth('register')}
-                    className="hidden sm:inline-flex px-4 sm:px-5 py-2 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 transition-all shadow-[0_0_24px_rgba(16,185,129,0.25)]"
+                    className="hidden sm:inline-flex px-4 sm:px-5 py-2 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 transition-all shadow-[0_0_24px_rgba(16,185,129,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >
                     Crear Cuenta
                   </button>
