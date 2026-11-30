@@ -789,6 +789,13 @@ body:has(.public-page) {
   cursor: grabbing;
 }
 
+@media (max-width: 639px) {
+  .avatar3d-wrap.avatar3d-landing,
+  .avatar3d-restore.avatar3d-landing {
+    display: none !important;
+  }
+}
+
 .avatar3d-canvas {
   position: absolute;
   inset: 0;

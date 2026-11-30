@@ -137,6 +137,8 @@ interface Avatar3DProps {
   defaultSkinId?: string;
   /** Contexto del vertical para el system prompt de la mascota. */
   contextHint?: string;
+  /** Oculta la mascota en móviles para evitar solapamientos con el hero. */
+  landing?: boolean;
 }
 
 export function Avatar3D({
@@ -144,6 +146,7 @@ export function Avatar3D({
   storageKey,
   defaultSkinId,
   contextHint,
+  landing = false,
 }: Avatar3DProps = {}) {
   const router = useRouter();
   const posStorageKey = storageKey ?? STORAGE_KEY;
@@ -1383,7 +1386,7 @@ export function Avatar3D({
     <>
       <div
         ref={wrapRef}
-        className="avatar3d-wrap"
+        className={`avatar3d-wrap${landing ? ' avatar3d-landing' : ''}`}
         role="button"
         aria-label="Avatar ByeBut 3D — arrastralo o tocá para que reaccione"
         onPointerDown={onPointerDown}
@@ -1921,7 +1924,7 @@ export function Avatar3D({
       {closed && (
         <button
           type="button"
-          className="avatar3d-restore"
+          className={`avatar3d-restore${landing ? ' avatar3d-landing' : ''}`}
           style={{
             left: posRef.current.x,
             top: posRef.current.y,

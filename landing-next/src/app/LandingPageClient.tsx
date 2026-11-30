@@ -355,7 +355,7 @@ export default function LandingPageClient() {
       <ConciergeLayer avatarId={avatarForSegment(selectedSegment)} />
 
       {/* Mascota 3D flotante y draggable — vive sobre toda la landing. */}
-      <Avatar3D />
+      <Avatar3D landing />
 
       <div className="relative z-10">
         <FooterPremium segment={selectedSegment ?? undefined} />
