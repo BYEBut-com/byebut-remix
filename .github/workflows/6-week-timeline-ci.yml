@@ -161,4 +161,3 @@ jobs:
           name: nextjs-build
           path: landing-next/.next/
           retention-days: 7
-

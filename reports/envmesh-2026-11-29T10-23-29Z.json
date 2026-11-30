@@ -133,9 +133,7 @@
       "provider": "local",
       "reachable": true,
       "target": "local-landing",
-      "undeclared": [
-        "ENCRYPTION_KEY"
-      ]
+      "undeclared": ["ENCRYPTION_KEY"]
     },
     {
       "detail": null,
@@ -353,9 +351,7 @@
         "WS_EMBED",
         "WS_PORT"
       ],
-      "missing_required": [
-        "MFA_CHALLENGE_SECRET"
-      ],
+      "missing_required": ["MFA_CHALLENGE_SECRET"],
       "present_count": 71,
       "provider": "railway",
       "reachable": true,

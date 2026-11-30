@@ -27,7 +27,12 @@ function ToastCard({ toast }: { toast: Toast }) {
           className="shrink-0 rounded p-0.5 text-current opacity-60 transition-opacity hover:opacity-100"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <path
+              d="M1 1l12 12M13 1L1 13"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
           </svg>
         </button>
       </div>

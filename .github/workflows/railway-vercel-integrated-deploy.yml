@@ -120,7 +120,7 @@ jobs:
           RETRY=0
           MAX_RETRIES=30
           BACKEND_URL="${{ steps.railway-url.outputs.backend_url }}"
-          
+
           while [ $RETRY -lt $MAX_RETRIES ]; do
             if curl -sf "$BACKEND_URL/health" > /dev/null 2>&1; then
               echo "✓ Backend is healthy"
@@ -130,19 +130,19 @@ jobs:
             sleep 2
             RETRY=$((RETRY + 1))
           done
-          
+
           echo "✗ Backend health check failed after $MAX_RETRIES attempts"
           exit 1
 
       - name: Test critical endpoints
         run: |
           BACKEND_URL="${{ steps.railway-url.outputs.backend_url }}"
-          
+
           # Test /devices/register mock endpoint
           curl -sf "$BACKEND_URL/api/health" \
             -H "Content-Type: application/json" \
             || exit 1
-          
+
           echo "✓ API endpoints responding"
 
     outputs:
@@ -203,7 +203,7 @@ jobs:
           RETRY=0
           MAX_RETRIES=30
           RUST_URL="${{ secrets.RAILWAY_RUST_SIDECAR_URL }}"
-          
+
           while [ $RETRY -lt $MAX_RETRIES ]; do
             if curl -sf "$RUST_URL/api/health" > /dev/null 2>&1; then
               echo "✓ Rust Sidecar is healthy"
@@ -213,7 +213,7 @@ jobs:
             sleep 2
             RETRY=$((RETRY + 1))
           done
-          
+
           echo "✗ Rust Sidecar health check failed"
           exit 1
 
