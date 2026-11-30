@@ -657,19 +657,22 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
 
     fetch(broadcastUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        // El ws-server (:8085) exige shared secret en /broadcast.
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+      },
       body: JSON.stringify({
         account_id,
+        // Contrato Rust adjacently tagged: {"type":"<Variante>","payload":{...}}
+        // NFTPurchased requiere: account_id, member_id, nft_id, nft_name
         event: {
-          type: 'nft_purchased',
-          data: {
+          type: 'NFTPurchased',
+          payload: {
+            account_id,
+            member_id: buyer_member_id,
             nft_id,
             nft_name: nftRow.name,
-            nft_type: nftRow.nft_type,
-            buyer_member_id,
-            seller_member_id: nftRow.owner_member_id,
-            price_eco_points: price,
-            purchased_at: new Date().toISOString(),
           },
         },
       }),

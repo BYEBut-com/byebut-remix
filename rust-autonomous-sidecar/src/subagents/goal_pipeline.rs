@@ -272,6 +272,171 @@ pub fn plan_to_pipeline_steps(
                 }
                 parameters = codegen_params;
             }
+            // PatchAgent: lee `parameters.file_path` (RELATIVO al
+            // project_root — la absolutización de abajo no toca
+            // file_path) + `parameters.edits[{search, replace}]` directo
+            // del map (sin deny_unknown_fields, pero ambos requeridos).
+            // `edits` NUNCA se inventan — un search/replace erróneo
+            // corrompe archivos; si el step no los trae se marca
+            // `non_executable_reason` y run_step_tracked lo skipea
+            // honesto ("skipped: ...") en vez de fallar con
+            // "parameters.file_path requerido" (error dominante del DLQ).
+            if agent_name.as_deref() == Some("PatchAgent") {
+                if !parameters.contains_key("file_path") {
+                    let goal_text = plan
+                        .get("goal")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    let desc_text = step
+                        .get("description")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    if let Some(fp) = infer_first_file_path(goal_text, desc_text) {
+                        parameters.insert("file_path".to_string(), serde_json::json!(fp));
+                    }
+                }
+                let has_edits = parameters
+                    .get("edits")
+                    .and_then(|v| v.as_array())
+                    .map(|a| !a.is_empty())
+                    .unwrap_or(false);
+                let has_file = parameters
+                    .get("file_path")
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false);
+                if !has_edits || !has_file {
+                    let why = match (has_edits, has_file) {
+                        (false, false) => {
+                            "faltan parameters.edits[] y parameters.file_path"
+                        }
+                        (false, true) => "falta parameters.edits[] ({search, replace})",
+                        (true, false) => "falta parameters.file_path (relativo al workspace)",
+                        (true, true) => unreachable!(),
+                    };
+                    parameters.insert(
+                        "non_executable_reason".to_string(),
+                        serde_json::json!(format!(
+                            "PatchAgent step no ejecutable: {why} — re-planificar con edits explícitos o usar WorkspaceWriterAgent para reescritura completa"
+                        )),
+                    );
+                }
+            }
+            // DocumentWriterAgent / WorkspaceWriterAgent (mismo agente,
+            // name() distingue por write_scope): execute() deserializa
+            // parameters como DocumentWriteTask
+            // {task_id, file_path, content, mode, description}. Sin
+            // deny_unknown_fields los metadatos del plan no molestan,
+            // pero los 5 campos son obligatorios — antes fallaba siempre
+            // con "missing field task_id". Se inyectan los que el step
+            // puede proveer; `content` NUNCA se inventa (sin él el serde
+            // falla honesto).
+            if matches!(
+                agent_name.as_deref(),
+                Some("DocumentWriterAgent") | Some("WorkspaceWriterAgent")
+            ) {
+                let doc_task_id = step_id
+                    .clone()
+                    .unwrap_or_else(|| format!("{base_id}-step-{i}"));
+                parameters
+                    .entry("task_id".to_string())
+                    .or_insert_with(|| serde_json::json!(doc_task_id));
+                if !parameters.contains_key("file_path") {
+                    // Solo paths explícitos del caller o targets
+                    // documentales inferidos (.md/.txt) — un .rs
+                    // inferido como destino de escritura sería
+                    // destructivo, así que NO se usa infer_first_file_path.
+                    let explicit = ["target_file", "output_path", "doc_path"]
+                        .iter()
+                        .find_map(|k| parameters.get(*k).and_then(|v| v.as_str()).map(str::to_string));
+                    let fp = explicit.or_else(|| {
+                        let goal_text = plan
+                            .get("goal")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        let desc_text = step
+                            .get("description")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        infer_doc_path(goal_text, desc_text)
+                    });
+                    if let Some(fp) = fp {
+                        parameters.insert("file_path".to_string(), serde_json::json!(fp));
+                    }
+                }
+                // Aliases razonables de content → campo canónico.
+                if !parameters.contains_key("content") {
+                    let alias_val = ["content_markdown", "body", "text", "document"]
+                        .iter()
+                        .find_map(|k| parameters.get(*k).cloned());
+                    if let Some(v) = alias_val {
+                        parameters.insert("content".to_string(), v);
+                    }
+                }
+                // mode: el enum WriteMode espera "Create"|"Overwrite"|
+                // "Append" exactos — normalizar case; ausente → Overwrite
+                // (idempotente en re-runs del pipeline). Valor inválido
+                // se deja pasar: el serde falla honesto.
+                let mode_canon = match parameters.get("mode") {
+                    None => Some("Overwrite".to_string()),
+                    Some(serde_json::Value::String(m)) => {
+                        match m.trim().to_ascii_lowercase().as_str() {
+                            "create" => Some("Create".to_string()),
+                            "overwrite" => Some("Overwrite".to_string()),
+                            "append" => Some("Append".to_string()),
+                            _ => None,
+                        }
+                    }
+                    Some(_) => None,
+                };
+                if let Some(c) = mode_canon {
+                    parameters.insert("mode".to_string(), serde_json::json!(c));
+                }
+                if !parameters.contains_key("description") {
+                    let d = parameters
+                        .get("step_title")
+                        .and_then(|v| v.as_str())
+                        .or_else(|| {
+                            parameters.get("step_description").and_then(|v| v.as_str())
+                        })
+                        .unwrap_or("plan step document write")
+                        .to_string();
+                    parameters.insert("description".to_string(), serde_json::json!(d));
+                }
+            }
+            // WarningCleanerAgent: deserializa WarningCleanRequest
+            // {file_path, workspace_path, run_rustfmt, run_clippy_fix}.
+            // `workspace_path` del request es metadata (el agente usa su
+            // propio workspace para cwd — el campo del request ni se
+            // lee) pero serde lo exige: defaults post-P2 lo relajan y
+            // acá se inyecta el repo_root para llamadas directas.
+            // run_rustfmt/run_clippy_fix defaultean true (contrato).
+            if agent_name.as_deref() == Some("WarningCleanerAgent") {
+                parameters
+                    .entry("run_rustfmt".to_string())
+                    .or_insert(serde_json::json!(true));
+                parameters
+                    .entry("run_clippy_fix".to_string())
+                    .or_insert(serde_json::json!(true));
+                if !parameters.contains_key("workspace_path") {
+                    let s = repo_root.to_string_lossy().to_string();
+                    let s = s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string();
+                    parameters.insert("workspace_path".to_string(), serde_json::json!(s));
+                }
+                if !parameters.contains_key("file_path") {
+                    // rustfmt necesita un file: target_path solo sirve
+                    // si parece archivo .rs; si no, "." — rustfmt falla
+                    // suave (warn) y el resultado reporta
+                    // rustfmt_ran=false honestamente.
+                    let fp = parameters
+                        .get("target_path")
+                        .and_then(|v| v.as_str())
+                        .filter(|p| p.ends_with(".rs"))
+                        .map(str::to_string)
+                        .unwrap_or_else(|| ".".to_string());
+                    parameters.insert("file_path".to_string(), serde_json::json!(fp));
+                }
+            }
             // Absolutizar paths contra el workspace root: `repo` y
             // `target_path` relativos se anclan acá para que todos los
             // agentes resuelvan el mismo árbol sin depender del CWD del
@@ -364,6 +529,40 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         .iter()
         .map(|p| serde_json::json!({"path": p, "mode": "Overwrite"}))
         .collect::<Vec<_>>()))
+}
+
+/// Primer path de archivo (cualquier extensión conocida) mencionado en
+/// goal/step — reusa `infer_allowed_files`. Uso: PatchAgent, donde un
+/// file_path equivocado solo produce "search aparece 0 veces" (falla sin
+/// escribir), así que inferir es seguro. Para escritura de CONTENIDO no
+/// sirve: ver `infer_doc_path`.
+fn infer_first_file_path(goal: &str, description: &str) -> Option<String> {
+    let v = infer_allowed_files(goal, description)?;
+    v.as_array()?
+        .first()?
+        .get("path")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// Primer path con pinta de DOCUMENTO (.md/.markdown/.txt/.rst/.adoc)
+/// mencionado en goal/step — target de escritura para
+/// DocumentWriterAgent/WorkspaceWriterAgent. Otros paths (código,
+/// configs) NO se infieren como destino: volcar contenido documental en
+/// un .rs sería destructivo. Sin match → None → el serde del agente
+/// falla "missing field file_path" (honesto).
+fn infer_doc_path(goal: &str, description: &str) -> Option<String> {
+    const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
+    let v = infer_allowed_files(goal, description)?;
+    for item in v.as_array()? {
+        if let Some(p) = item.get("path").and_then(|x| x.as_str()) {
+            let ext = p.rsplit('.').next().unwrap_or("");
+            if DOC_EXTS.contains(&ext) {
+                return Some(p.to_string());
+            }
+        }
+    }
+    None
 }
 
 /// Infiere el `pattern` de RepoInspectorAgent desde el goal/step: primero
@@ -590,17 +789,41 @@ pub(crate) async fn run_step_tracked(
     base_id: &str,
     via: &str,
 ) -> SubagentResult {
+    // Step marcado no ejecutable por plan_to_pipeline_steps (el contrato
+    // del agente no puede satisfacerse con los datos del plan — p.ej.
+    // PatchAgent sin edits). Skip honesto: resultado "skipped:" en la
+    // posición del step, SIN ejecutar el agente ni publicar
+    // agent.completed — mismo tratamiento que una dep rota (los callers
+    // hacen fp.fail → los steps dependientes también skipean, y el
+    // auto-repair de execute_goal excluye errores "skipped:").
+    let non_executable = step
+        .parameters
+        .as_ref()
+        .and_then(|p| p.get("non_executable_reason"))
+        .and_then(|v| v.as_str())
+        .map(str::to_string);
     let task = step.into_task("workflow", index, base_id);
+    if let Some(reason) = non_executable {
+        return SubagentResult::failure(
+            task.task_id,
+            task.agent_name.unwrap_or_else(|| "SkippedStep".to_string()),
+            format!("skipped: {reason}"),
+            0,
+        );
+    }
     let task_type = task.task_type.clone();
     let task_id = task.task_id.clone();
     let result = orch.execute(&task).await;
     // Visibilidad: sin este evento los steps de misión/pipeline
     // eran invisibles en /events (parecían stall — F13).
-    crate::event_hub::publish_agent_completed(
+    // publish_agent_outcome reclasifica pending_approval (capability
+    // gate) como agent.pending_approval — no descuenta success_rate.
+    crate::event_hub::publish_agent_outcome(
         &task_id,
         &result.agent_name,
         &task_type,
         result.success,
+        result.error.as_deref(),
         result.execution_time_ms,
         None,
         None,
@@ -1429,5 +1652,164 @@ mod tests {
         // index=2: dep 0 válida, 2=self inválida, 9>total inválida.
         assert_eq!(step_dep_indices(&step, 2, 3), vec![0]);
         assert!(step_dep_indices(&pipe_step("A", None), 0, 1).is_empty());
+    }
+
+    // ── Contract builders por agente (FIX P0) ──────────────────────
+
+    #[test]
+    fn patch_agent_step_gets_file_path_and_keeps_caller_edits() {
+        let plan = serde_json::json!({
+            "goal": "aplicar patch en rust-sidecar/src/lib.rs",
+            "steps": [
+                {
+                    "step_id": "p1",
+                    "description": "fix import en rust-sidecar/src/lib.rs",
+                    "assigned_agent": "PatchAgent"
+                }
+            ]
+        });
+        let mut extra = serde_json::Map::new();
+        extra.insert(
+            "edits".to_string(),
+            serde_json::json!([{"search": "old", "replace": "new"}]),
+        );
+        let steps = plan_to_pipeline_steps(&plan, "g", Some(&extra));
+        let p = steps[0].parameters.as_ref().unwrap();
+        assert_eq!(
+            p["edits"],
+            serde_json::json!([{"search": "old", "replace": "new"}])
+        );
+        // file_path inferido del goal/step — relativo (PatchAgent lo
+        // exige relativo; la absolutización no toca file_path).
+        let fp = p["file_path"].as_str().unwrap();
+        assert!(fp.ends_with(".rs"), "file_path inferido: {fp}");
+        assert!(!std::path::Path::new(fp).is_absolute());
+        assert!(p.get("non_executable_reason").is_none());
+    }
+
+    #[test]
+    fn patch_agent_step_without_edits_is_marked_non_executable() {
+        let plan = serde_json::json!({
+            "goal": "arreglar el módulo",
+            "steps": [
+                {
+                    "step_id": "p2",
+                    "description": "aplicar corrección",
+                    "assigned_agent": "PatchAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "g", None);
+        let p = steps[0].parameters.as_ref().unwrap();
+        let reason = p["non_executable_reason"]
+            .as_str()
+            .expect("sin edits ni file_path → marker");
+        assert!(reason.contains("edits"), "reason: {reason}");
+    }
+
+    #[test]
+    fn document_writer_step_gets_full_task_contract() {
+        let plan = serde_json::json!({
+            "goal": "escribir documentación de la API",
+            "steps": [
+                {
+                    "step_id": "w1",
+                    "title": "Docs API",
+                    "description": "write docs/api.md con la referencia",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let mut extra = serde_json::Map::new();
+        extra.insert(
+            "content".to_string(),
+            serde_json::json!("# API\ncontenido real del documento"),
+        );
+        let steps = plan_to_pipeline_steps(&plan, "g9", Some(&extra));
+        let p = steps[0].parameters.as_ref().unwrap();
+        assert_eq!(p["task_id"], serde_json::json!("g9-w1"));
+        assert_eq!(p["file_path"], serde_json::json!("docs/api.md"));
+        assert_eq!(p["mode"], serde_json::json!("Overwrite"));
+        assert_eq!(
+            p["content"],
+            serde_json::json!("# API\ncontenido real del documento")
+        );
+        assert!(p["description"].as_str().unwrap().contains("Docs API"));
+    }
+
+    #[test]
+    fn document_writer_does_not_invent_content() {
+        let plan = serde_json::json!({
+            "goal": "g",
+            "steps": [
+                {
+                    "step_id": "w2",
+                    "description": "write docs/x.md",
+                    "assigned_agent": "DocumentWriterAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "g", None);
+        let p = steps[0].parameters.as_ref().unwrap();
+        // content NO se inventa — el serde del agente falla honesto.
+        assert!(p.get("content").is_none());
+        assert_eq!(p["task_id"], serde_json::json!("g-w2"));
+        assert_eq!(p["mode"], serde_json::json!("Overwrite"));
+    }
+
+    #[test]
+    fn warning_cleaner_step_gets_request_defaults() {
+        let plan = serde_json::json!({
+            "goal": "limpiar warnings del crate",
+            "steps": [
+                {
+                    "step_id": "wc1",
+                    "description": "run rustfmt and clippy --fix",
+                    "assigned_agent": "WarningCleanerAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "g", None);
+        let p = steps[0].parameters.as_ref().unwrap();
+        assert_eq!(p["run_rustfmt"], serde_json::json!(true));
+        assert_eq!(p["run_clippy_fix"], serde_json::json!(true));
+        assert!(p["workspace_path"].as_str().unwrap().len() > 3);
+        assert_eq!(p["file_path"], serde_json::json!("."));
+    }
+
+    #[tokio::test]
+    async fn non_executable_marker_skips_step_without_running_agent() {
+        let (orch, counters) = pipe_orch();
+        let mut params = serde_json::Map::new();
+        params.insert(
+            "non_executable_reason".to_string(),
+            json!("PatchAgent step no ejecutable: falta edits"),
+        );
+        let steps = vec![PipelineStepRequest {
+            task_id: None,
+            agent_name: Some("PipeOk".to_string()),
+            task_type: Some("pipe_test".to_string()),
+            task: None,
+            parameters: Some(params),
+            context: None,
+            required_capability: None,
+            depends_on: None,
+        }];
+        let results = orch.execute_pipeline_steps(steps, "t5", false).await;
+        assert!(!results[0].success);
+        assert!(
+            results[0]
+                .error
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("skipped:"),
+            "step no ejecutable debe reportar skipped: {:?}",
+            results[0].error
+        );
+        assert_eq!(
+            counters[0].load(Ordering::SeqCst),
+            0,
+            "el agente NO debe ejecutarse"
+        );
     }
 }

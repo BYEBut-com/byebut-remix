@@ -91,7 +91,7 @@
       "key": "DATABASE_URL",
       "kind": "secret",
       "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
-      "required": ["railway-backend"],
+      "required": ["local-root", "railway-backend"],
       "consumers": ["server", "rust-sidecar-core", "rust-sidecar"]
     },
     {
@@ -164,7 +164,7 @@
         "railway-backend",
         "railway-sidecars"
       ],
-      "required": ["railway-backend", "vercel-landing"],
+      "required": ["local-root", "railway-backend", "vercel-landing"],
       "consumers": ["server", "landing-next", "rust-sidecars"]
     },
     {
@@ -177,16 +177,24 @@
     {
       "key": "SUPABASE_ANON_KEY",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend"],
-      "consumers": ["server"]
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "required": ["local-root", "railway-backend"],
+      "consumers": ["server", "rust-sidecars"],
+      "notes": "ws-server (:8085) la usa como apikey de PostgREST para el binding account_id↔user del WS /ws."
     },
     {
       "key": "SUPABASE_SERVICE_ROLE_KEY",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend", "vercel-landing", "local-landing"],
-      "required": ["railway-backend"],
-      "consumers": ["server"],
-      "notes": "Bypass de RLS — solo backend, nunca frontend."
+      "targets": [
+        "local-root",
+        "railway-backend",
+        "vercel-landing",
+        "local-landing",
+        "railway-sidecars"
+      ],
+      "required": ["local-root", "railway-backend"],
+      "consumers": ["server", "rust-sidecars"],
+      "notes": "Bypass de RLS — solo backend, nunca frontend. rust-sidecars: ws-server la usa SOLO para el binding account_id↔user del WS /ws (la RLS de account_members es recursiva, 42P17, y no acepta JWT de usuario); los filtros user_id=eq.<sub> hacen el control de acceso."
     },
     {
       "key": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -249,21 +257,27 @@
       "key": "JWT_SECRET",
       "kind": "secret",
       "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
-      "required": ["railway-backend"],
+      "required": ["local-root", "railway-backend"],
       "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "SESSION_SECRET",
       "kind": "secret",
       "targets": ["local-root", "railway-backend"],
-      "required": ["railway-backend"],
+      "required": ["local-root", "railway-backend"],
       "consumers": ["server"]
     },
     {
       "key": "ENCRYPTION_KEY",
       "kind": "secret",
-      "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
-      "required": ["railway-backend"],
+      "targets": [
+        "local-root",
+        "local-landing",
+        "railway-backend",
+        "railway-sidecars",
+        "vercel-landing"
+      ],
+      "required": ["local-root", "railway-backend"],
       "consumers": ["server", "rust-sidecars"]
     },
     {
@@ -313,7 +327,7 @@
       "key": "FRONTEND_URL",
       "kind": "system",
       "targets": ["local-root", "railway-backend", "vercel-landing"],
-      "required": ["railway-backend"],
+      "required": ["local-root", "railway-backend"],
       "consumers": ["server"]
     },
     {

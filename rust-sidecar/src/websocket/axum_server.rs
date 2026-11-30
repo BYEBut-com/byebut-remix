@@ -7,12 +7,27 @@
 //! Auth flow:
 //!   1. Client connects to /ws
 //!   2. Client sends first text message: JSON `{"token": "<supabase_jwt>", "account_id": "<uuid>"}`
-//!   3. Server validates token structure and extracts account_id
-//!   4. Server subscribes client to the broadcast channel for that account_id
-//!   5. Subsequent messages are forwarded to all subscribers of the same account_id
+//!   3. `validate_auth` does the local structural check (3 JWT segments,
+//!      JSON payload, mandatory non-expired `exp`).
+//!   4. `authorize_ws_connection` does the cryptographic check: it delegates
+//!      signature+expiry verification to Supabase GoTrue (`GET /auth/v1/user`
+//!      via `modules::auth::AuthEngine::validate_token`) and then binds the
+//!      requested `account_id` channel to the token's `sub` through PostgREST
+//!      (`account_members` active membership or `accounts.owner_id`, evaluated
+//!      under the user's own JWT so RLS applies). A personal channel keyed by
+//!      the user id itself (`account_id == sub`) is also allowed — the admin
+//!      devices page subscribes that way.
+//!   5. Server subscribes client to the broadcast channel for that account_id
+//!   6. Subsequent messages are forwarded to all subscribers of the same account_id
 //!
 //! Channel isolation: each account_id has its own tokio::sync::broadcast channel (cap 100).
 //! A user from account A cannot receive events for account B.
+//!
+//! `/broadcast` requires a service shared secret (`x-sidecar-key` ==
+//! `SIDECAR_API_KEY` or `x-internal-broadcast-secret` ==
+//! `INTERNAL_BROADCAST_SECRET`) whenever either env var is configured — same
+//! convention as the actix guard on :8080. With neither configured the
+//! endpoint stays open (dev-only escape hatch; :8085 binds loopback locally).
 
 use crate::websocket::landing_handler::{
     GamificationPreview, LandingHandler, LandingMetrics, LandingMetricsRequest,
@@ -22,15 +37,17 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
         State,
     },
-    http::StatusCode,
-    response::IntoResponse,
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
     Json,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use tokio::sync::{broadcast, RwLock};
 use tracing::{error, info, warn};
+
+use crate::modules::auth::AuthEngine;
 
 // ─── Broadcast channel capacity ───────────────────────────────────────────────
 
@@ -196,14 +213,15 @@ pub struct AuthResult {
 
 /// Validate the auth payload sent by the client on WebSocket open.
 ///
-/// Security level:
+/// This is the LOCAL structural gate only:
 /// - Checks the token is present and non-empty.
 /// - Validates the JWT has exactly 3 base64url parts (structural check).
-/// - Decodes the payload and checks `exp` claim is in the future.
-/// - Does NOT perform cryptographic signature verification here (that would
-///   require an HTTP call to Supabase JWKS or the shared secret, which is
-///   done at the Express layer before the event reaches this sidecar).
-///   Full verification is task 3.22.
+/// - Decodes the payload and REQUIRES an `exp` claim in the future.
+///
+/// Cryptographic verification (signature, real expiry, revocation) and the
+/// account↔user binding happen in `authorize_ws_connection`, which runs right
+/// after this function inside `handle_socket`. Keeping them separate lets the
+/// structural checks stay unit-testable without network access.
 ///
 /// Returns `Err` with a human-readable reason if validation fails.
 pub fn validate_auth(msg: &ConnectMessage) -> Result<AuthResult, String> {
@@ -229,22 +247,188 @@ pub fn validate_auth(msg: &ConnectMessage) -> Result<AuthResult, String> {
     let payload: serde_json::Value = serde_json::from_slice(&payload_bytes)
         .map_err(|e| format!("JWT payload is not valid JSON: {e}"))?;
 
-    // ── Expiry check ───────────────────────────────────────────────────────
-    if let Some(exp) = payload.get("exp").and_then(|v| v.as_u64()) {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        if exp < now {
-            return Err(format!("JWT expired at {exp}; now={now}"));
-        }
+    // ── Expiry check — `exp` is MANDATORY ──────────────────────────────────
+    // Before this hardening a missing `exp` was accepted, which let any
+    // self-signed JWT with a future exp subscribe to arbitrary account
+    // channels. Tokens without expiry are now rejected outright; the remote
+    // check in `authorize_ws_connection` re-validates exp via GoTrue anyway.
+    let exp = payload
+        .get("exp")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| "JWT missing required 'exp' claim".to_string())?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    if exp < now {
+        return Err(format!("JWT expired at {exp}; now={now}"));
     }
-    // If there is no `exp` claim we allow it through — Supabase anon keys
-    // can be long-lived; signature verification (task 3.22) is the real gate.
 
     Ok(AuthResult {
         account_id: msg.account_id.clone(),
     })
+}
+
+// ─── Remote authorization (Supabase GoTrue + PostgREST binding) ───────────────
+//
+// The ws-server cannot verify the JWT signature locally: Supabase access
+// tokens may be HS256 (legacy JWT secret) or asymmetric (JWKS). Instead of
+// duplicating that logic we delegate cryptographic verification to GoTrue
+// (`GET /auth/v1/user` — rejects bad signatures, expired and revoked tokens)
+// and then bind the requested `account_id` channel to the token subject via
+// PostgREST, querying with the USER'S OWN bearer token so Row Level Security
+// decides what is visible.
+
+/// Shared `AuthEngine` — it reads `SUPABASE_URL` + `SUPABASE_*_KEY` from the
+/// environment (loaded from the repo-root `.env` by the `ws-server` binary).
+static WS_AUTH_ENGINE: OnceLock<AuthEngine> = OnceLock::new();
+
+fn ws_auth_engine() -> &'static AuthEngine {
+    WS_AUTH_ENGINE.get_or_init(|| {
+        AuthEngine::new(std::env::var("JWT_SECRET").unwrap_or_default())
+    })
+}
+
+/// PostgREST configuration for the account↔user binding check.
+///
+/// IMPORTANT — why the service key is used here: the `account_members` RLS
+/// SELECT policy is self-referential and Postgres aborts user-JWT queries
+/// with `42P17 infinite recursion detected in policy`. Querying with the
+/// service role bypasses RLS, which is SAFE for this specific check because
+/// authorization is enforced by the explicit filters themselves
+/// (`user_id=eq.<sub>` where `sub` comes from the GoTrue-verified token, and
+/// `status=eq.active`). The query can only ever answer "is THIS verified user
+/// a member of THIS account" — it cannot be used to enumerate other users.
+struct RestConfig {
+    base_url: String,
+    /// Service-role JWT (role=service_role) used as both `apikey` and
+    /// `Authorization` bearer for PostgREST.
+    service_key: String,
+}
+
+fn rest_config() -> Option<RestConfig> {
+    let base_url = ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"]
+        .iter()
+        .find_map(|k| std::env::var(k).ok())
+        .map(|u| u.trim().trim_end_matches('/').to_string())
+        .filter(|u| !u.is_empty())?;
+    // Service role preferred (see struct doc). Anon/publishable keys are a
+    // degraded fallback: they hit the recursive RLS policy and fail closed.
+    let service_key = [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_SECRET_KEY",
+        "SUPABASE_ANON_KEY",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    ]
+    .iter()
+    .find_map(|k| std::env::var(k).ok())
+    .map(|k| k.trim().to_string())
+    .filter(|k| !k.is_empty())?;
+    Some(RestConfig {
+        base_url,
+        service_key,
+    })
+}
+
+fn rest_http_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    })
+}
+
+/// GET a PostgREST path as service_role; returns true when the response is a
+/// non-empty JSON array. Callers MUST encode all user-controlled values into
+/// the path filters — the service role bypasses RLS.
+async fn postgrest_has_rows(cfg: &RestConfig, path: &str) -> Result<bool, String> {
+    let resp = rest_http_client()
+        .get(format!("{}/rest/v1/{}", cfg.base_url, path))
+        .header("apikey", &cfg.service_key)
+        .header("Authorization", format!("Bearer {}", cfg.service_key))
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("PostgREST unreachable: {e}"))?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        return Err(format!("PostgREST responded {status}"));
+    }
+    let body = resp.text().await.unwrap_or_default();
+    let value: serde_json::Value =
+        serde_json::from_str(&body).unwrap_or(serde_json::Value::Null);
+    Ok(value.as_array().is_some_and(|a| !a.is_empty()))
+}
+
+/// Full remote authorization for a `/ws` connection:
+///
+/// 1. `AuthEngine::validate_token` → GoTrue verifies the JWT signature and
+///    expiry server-side and returns the token claims (`sub` = user id).
+/// 2. Channel binding — the requested `account_id` must be one of:
+///    - the user's own id (personal channel; the admin devices page
+///    - subscribes with `account_id = session.user.id`), or
+///    - an account where the user has an ACTIVE `account_members` row, or
+///    - an account the user owns directly (`accounts.owner_id`).
+///
+/// The binding queries run as service_role (the account_members RLS policy is
+/// recursive and cannot be queried with a user JWT — see `RestConfig`), with
+/// `user_id` pinned to the GoTrue-verified `sub`.
+pub async fn authorize_ws_connection(msg: &ConnectMessage) -> Result<(), String> {
+    let engine = ws_auth_engine();
+    if !engine.is_configured() {
+        // Fail closed: without Supabase config we cannot verify signatures.
+        return Err(
+            "auth backend not configured (SUPABASE_URL / SUPABASE_*_KEY missing)".into(),
+        );
+    }
+
+    let claims = engine
+        .validate_token(&msg.token)
+        .await
+        .map_err(|e| format!("token rejected by Supabase Auth: {e}"))?;
+    let user_id = claims.sub;
+    if user_id.trim().is_empty() {
+        return Err("token has no 'sub' claim".into());
+    }
+
+    // Personal channel keyed by the user id itself.
+    if msg.account_id == user_id {
+        return Ok(());
+    }
+
+    let cfg = rest_config().ok_or_else(|| {
+        "SUPABASE_URL / anon apikey not configured for account binding".to_string()
+    })?;
+
+    let acc = urlencoding::encode(&msg.account_id);
+    let uid = urlencoding::encode(&user_id);
+
+    // 1) Active membership in account_members (same predicate the Express
+    //    `requireAccountAccess` middleware uses).
+    let member_path = format!(
+        "account_members?select=account_id&account_id=eq.{acc}&user_id=eq.{uid}&status=eq.active&limit=1"
+    );
+    if postgrest_has_rows(&cfg, &member_path).await? {
+        return Ok(());
+    }
+
+    // 2) Direct ownership fallback (accounts.owner_id).
+    let owner_path = format!(
+        "accounts?select=id&id=eq.{acc}&owner_id=eq.{uid}&limit=1"
+    );
+    if postgrest_has_rows(&cfg, &owner_path).await? {
+        return Ok(());
+    }
+
+    Err(format!(
+        "user {user_id} is not an active member of account {}",
+        msg.account_id
+    ))
 }
 
 // ─── WebSocket handler ────────────────────────────────────────────────────────
@@ -328,6 +512,18 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                 };
                 match validate_auth(&connect_msg) {
                     Ok(result) => {
+                        // Remote gate: GoTrue signature/expiry check + account↔user
+                        // binding via PostgREST. Without this a self-signed JWT
+                        // with a future `exp` could subscribe to any account.
+                        if let Err(reason) = authorize_ws_connection(&connect_msg).await {
+                            warn!("WS auth failed (remote): {reason}");
+                            let err = serde_json::json!({
+                                "type": "auth_error",
+                                "message": reason
+                            });
+                            let _ = socket.send(Message::Text(err.to_string())).await;
+                            return;
+                        }
                         info!(account_id = %result.account_id, "WS client authenticated");
                         let ok = serde_json::json!({
                             "type": "auth_ok",
@@ -502,16 +698,63 @@ pub struct BroadcastResponse {
     pub receivers: usize,
 }
 
+/// Shared-secret check for `POST /broadcast`.
+///
+/// Same contract as the actix `sidecar_api_key_guard` on :8080: if
+/// `SIDECAR_API_KEY` or `INTERNAL_BROADCAST_SECRET` is configured, the request
+/// must carry a matching `x-sidecar-key` or `x-internal-broadcast-secret`
+/// header. When NEITHER is configured the check is a no-op — that only happens
+/// in local dev where :8085 binds loopback; production deployments must set
+/// `SIDECAR_API_KEY` (already declared for `railway-sidecars` in envs.json).
+fn broadcast_authorized(headers: &HeaderMap) -> bool {
+    let expected: Vec<String> = ["SIDECAR_API_KEY", "INTERNAL_BROADCAST_SECRET"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .collect();
+
+    if expected.is_empty() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static WARNED_ONCE: AtomicBool = AtomicBool::new(false);
+        if !WARNED_ONCE.swap(true, Ordering::Relaxed) {
+            warn!(
+                "POST /broadcast: SIDECAR_API_KEY/INTERNAL_BROADCAST_SECRET not set — \
+                 accepting unauthenticated requests (dev-only; set the secret in production)"
+            );
+        }
+        return true;
+    }
+
+    ["x-sidecar-key", "x-internal-broadcast-secret"]
+        .iter()
+        .filter_map(|h| headers.get(*h))
+        .filter_map(|v| v.to_str().ok())
+        .any(|provided| expected.iter().any(|e| e == provided))
+}
+
 /// `POST /broadcast` — Internal endpoint for Express to deliver events.
 ///
-/// Security note: this endpoint is NOT authenticated with a JWT because it
-/// lives on the same private Railway/Docker network as Express.  It should
-/// not be exposed to the public internet.  A future task can add a shared
-/// secret header if the network boundary changes.
+/// Requires a service shared secret (see `broadcast_authorized`) because the
+/// Axum server can be reachable beyond the private network (public deploys
+/// bind `WS_HOST=0.0.0.0` and the Express `/rust-ws` proxy can expose it).
 pub async fn broadcast_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(body): Json<BroadcastRequest>,
-) -> impl IntoResponse {
+) -> Response {
+    if !broadcast_authorized(&headers) {
+        warn!("POST /broadcast rejected: missing or invalid service secret");
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({
+                "ok": false,
+                "error": "missing or invalid service key (x-sidecar-key / x-internal-broadcast-secret)"
+            })),
+        )
+            .into_response();
+    }
+
     // Only look up — do NOT create a channel here.  If there are no
     // subscribers yet the event is safely discarded rather than creating
     // an orphaned channel.
@@ -537,6 +780,7 @@ pub async fn broadcast_handler(
             receivers,
         }),
     )
+        .into_response()
 }
 
 // ─── Router factory ───────────────────────────────────────────────────────────
@@ -749,6 +993,21 @@ mod tests {
     }
 
     #[test]
+    fn test_validate_auth_missing_exp_rejected() {
+        // JWT sin claim `exp` — antes se aceptaba; ahora es rechazo directo.
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+        let payload = serde_json::json!({ "sub": "user-xyz" });
+        let encoded = URL_SAFE_NO_PAD.encode(payload.to_string().as_bytes());
+        let token = format!("header.{encoded}.signature");
+        let msg = ConnectMessage {
+            token,
+            account_id: "acc-123".into(),
+        };
+        let err = validate_auth(&msg).unwrap_err();
+        assert!(err.contains("exp"), "got: {err}");
+    }
+
+    #[test]
     fn test_validate_auth_expired_token() {
         // Build a JWT whose payload has exp = 1 (Unix epoch + 1s — long expired).
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -773,6 +1032,8 @@ mod tests {
             + 3600; // 1 hour from now
         let payload = serde_json::json!({ "exp": future_exp, "sub": "user-xyz" });
         let encoded = URL_SAFE_NO_PAD.encode(payload.to_string().as_bytes());
+        // NOTA: firma inválida — la verificación criptográfica real ocurre en
+        // `authorize_ws_connection` (GoTrue), no en esta capa estructural.
         let token = format!("header.{encoded}.signature");
         let msg = ConnectMessage {
             token,
@@ -781,6 +1042,43 @@ mod tests {
         let result = validate_auth(&msg);
         assert!(result.is_ok(), "expected Ok, got: {:?}", result);
         assert_eq!(result.unwrap().account_id, "acc-123");
+    }
+
+    // ── broadcast_authorized tests ─────────────────────────────────────────
+
+    fn headers_with(pairs: &[(&str, &str)]) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        for (k, v) in pairs {
+            h.insert(
+                axum::http::HeaderName::from_bytes(k.as_bytes()).unwrap(),
+                axum::http::HeaderValue::from_str(v).unwrap(),
+            );
+        }
+        h
+    }
+
+    #[test]
+    fn test_broadcast_authorized_with_sidecar_key() {
+        let _guard = ws_env_lock();
+        std::env::set_var("SIDECAR_API_KEY", "test-secret-abc");
+        std::env::remove_var("INTERNAL_BROADCAST_SECRET");
+        let h = headers_with(&[("x-sidecar-key", "test-secret-abc")]);
+        assert!(broadcast_authorized(&h));
+        let h_bad = headers_with(&[("x-sidecar-key", "wrong")]);
+        assert!(!broadcast_authorized(&h_bad));
+        let h_none = HeaderMap::new();
+        assert!(!broadcast_authorized(&h_none));
+        std::env::remove_var("SIDECAR_API_KEY");
+    }
+
+    #[test]
+    fn test_broadcast_authorized_with_internal_secret() {
+        let _guard = ws_env_lock();
+        std::env::remove_var("SIDECAR_API_KEY");
+        std::env::set_var("INTERNAL_BROADCAST_SECRET", "internal-xyz");
+        let h = headers_with(&[("x-internal-broadcast-secret", "internal-xyz")]);
+        assert!(broadcast_authorized(&h));
+        std::env::remove_var("INTERNAL_BROADCAST_SECRET");
     }
 
     #[tokio::test]

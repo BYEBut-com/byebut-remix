@@ -184,6 +184,21 @@ module.exports = {
         WS_HOST: '127.0.0.1',
         WS_PORT: '8085',
         RUST_LOG: 'info',
+        // /ws auth: GoTrue verifica la firma del JWT y PostgREST valida el
+        // binding account_id↔user (la RLS de account_members es recursiva —
+        // se usa service role con filtro explícito user_id=eq.<sub>).
+        // /broadcast exige x-sidecar-key.
+        ...(envFromFile('SUPABASE_URL') ? { SUPABASE_URL: envFromFile('SUPABASE_URL') } : {}),
+        ...(envFromFile('SUPABASE_ANON_KEY')
+          ? { SUPABASE_ANON_KEY: envFromFile('SUPABASE_ANON_KEY') }
+          : {}),
+        ...(envFromFile('SUPABASE_SERVICE_ROLE_KEY')
+          ? { SUPABASE_SERVICE_ROLE_KEY: envFromFile('SUPABASE_SERVICE_ROLE_KEY') }
+          : {}),
+        ...(envFromFile('SIDECAR_API_KEY') ? { SIDECAR_API_KEY } : {}),
+        ...(envFromFile('INTERNAL_BROADCAST_SECRET')
+          ? { INTERNAL_BROADCAST_SECRET: envFromFile('INTERNAL_BROADCAST_SECRET') }
+          : {}),
       },
       ...base,
       ...logs('ws-server'),

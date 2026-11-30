@@ -25,6 +25,23 @@ use walkdir::WalkDir;
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 const DEFAULT_TIMEOUT_SECS: u64 = 300;
 const MAX_TIMEOUT_SECS: u64 = 900;
+/// Límite del tail que se adjunta al MENSAJE de fallo (el
+/// `combined_tail` ya viene capeado a MAX_OUTPUT_TAIL_BYTES en el log;
+/// esto lo achica más para que quepa en error/DLQ sin truncar datos).
+const FAILURE_TAIL_CHARS: usize = 1_200;
+
+/// Últimos FAILURE_TAIL_CHARS chars del output — mismo límite que
+/// UnitTestAgent usa en su mensaje de fallo, para que E2E/Integration
+/// también sean diagnosticables desde logs y agent_dlq.jsonl.
+fn failure_output_tail(text: &str) -> String {
+    text.chars()
+        .rev()
+        .take(FAILURE_TAIL_CHARS)
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect()
+}
 
 /// Resultado de una ejecución real de tests.
 pub(crate) struct TestRunOutput {
@@ -391,15 +408,7 @@ impl Subagent for UnitTestAgent {
                         start.elapsed().as_millis() as u64,
                     )
                 } else {
-                    let tail: String = run
-                        .combined_tail
-                        .chars()
-                        .rev()
-                        .take(1_200)
-                        .collect::<String>()
-                        .chars()
-                        .rev()
-                        .collect();
+                    let tail = failure_output_tail(&run.combined_tail);
                     SubagentResult::failure(
                         task.task_id.clone(),
                         self.name(),
@@ -545,10 +554,11 @@ impl Subagent for IntegrationTestAgent {
                                 start.elapsed().as_millis() as u64,
                             )
                         } else {
+                            let tail = failure_output_tail(&run.combined_tail);
                             SubagentResult::failure(
                                 task.task_id.clone(),
                                 self.name(),
-                                format!("Integration tests fallaron (exit={:?}, timed_out={})", run.exit_code, run.timed_out),
+                                format!("Integration tests fallaron (exit={:?}, timed_out={}). Output:\n{tail}", run.exit_code, run.timed_out),
                                 start.elapsed().as_millis() as u64,
                             )
                         }
@@ -717,10 +727,11 @@ impl Subagent for E2ETestAgent {
                                 start.elapsed().as_millis() as u64,
                             )
                         } else {
+                            let tail = failure_output_tail(&run.combined_tail);
                             SubagentResult::failure(
                                 task.task_id.clone(),
                                 self.name(),
-                                format!("E2E tests fallaron (exit={:?}, timed_out={})", run.exit_code, run.timed_out),
+                                format!("E2E tests fallaron (exit={:?}, timed_out={}). Output:\n{tail}", run.exit_code, run.timed_out),
                                 start.elapsed().as_millis() as u64,
                             )
                         }

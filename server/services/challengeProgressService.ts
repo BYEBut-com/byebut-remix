@@ -260,11 +260,22 @@ async function awardNFTToTopContributor(
 
 // ── Internal: broadcast challenge_progress event (fire-and-forget) ────────────
 
+/**
+ * Broadcast a ChallengeProgress event to the Rust WS sidecar (:8085).
+ *
+ * Contrato Rust (axum_server.rs): RealtimeEvent usa serde adjacently tagged
+ *   #[serde(tag = "type", content = "payload")]
+ * → {"account_id": "...", "event": {"type":"ChallengeProgress","payload":{
+ *      "challenge_id": "...", "member_id": "...", "progress_percentage": 0-100
+ *    }}}
+ * La variante NO tiene campos `status`/`overall_percentage`: se emite un
+ * evento por participante con su porcentaje individual.
+ */
 async function broadcastChallengeProgress(
   accountId: string,
   challengeId: string,
-  overallPercentage: number,
-  status: string
+  memberId: string,
+  progressPercentage: number
 ): Promise<void> {
   const rustUrl = RUST_WS_SIDECAR_URL;
 
@@ -274,17 +285,24 @@ async function broadcastChallengeProgress(
       {
         account_id: accountId,
         event: {
-          ChallengeProgress: {
+          type: 'ChallengeProgress',
+          payload: {
             challenge_id: challengeId,
-            overall_percentage: overallPercentage,
-            status,
+            member_id: memberId,
+            progress_percentage: progressPercentage,
           },
         },
       },
-      { timeout: 2000 }
+      {
+        timeout: 2000,
+        // El ws-server (:8085) exige shared secret en /broadcast.
+        headers: process.env.SIDECAR_API_KEY
+          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
+          : {},
+      }
     );
     logger.debug(
-      `✓ Broadcast challenge_progress for challenge=${challengeId} account=${accountId}`
+      `✓ Broadcast challenge_progress for challenge=${challengeId} member=${memberId} account=${accountId}`
     );
   } catch {
     // Fire-and-forget: sidecar may be unavailable; do not fail the job
@@ -358,7 +376,12 @@ export async function updateChallengeProgress(challengeId: string): Promise<Chal
     } else {
       logger.info(`Challenge=${challengeId} expired`);
       await invalidateChallengesCache(challenge.account_id);
-      await broadcastChallengeProgress(challenge.account_id, challengeId, 0, 'expired');
+      // Un evento por participante (la variante ChallengeProgress exige member_id).
+      for (const participantId of Array.isArray(challenge.participants)
+        ? challenge.participants
+        : []) {
+        await broadcastChallengeProgress(challenge.account_id, challengeId, participantId, 0);
+      }
     }
 
     return (expired as unknown as Challenge) ?? challenge;
@@ -432,8 +455,16 @@ export async function updateChallengeProgress(challengeId: string): Promise<Chal
     await awardNFTToTopContributor(challenge, breakdown);
   }
 
-  // 8. Broadcast event (fire-and-forget)
-  await broadcastChallengeProgress(challenge.account_id, challengeId, overallPercentage, newStatus);
+  // 8. Broadcast event (fire-and-forget) — un evento por participante con su
+  // porcentaje individual (la variante Rust ChallengeProgress requiere member_id).
+  for (const participant of breakdown) {
+    await broadcastChallengeProgress(
+      challenge.account_id,
+      challengeId,
+      participant.member_id,
+      participant.percentage
+    );
+  }
 
   return updated as unknown as Challenge;
 }

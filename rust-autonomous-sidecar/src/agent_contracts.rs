@@ -802,6 +802,11 @@ pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
     EnergyBudget { agent: "DocumentationAgent", wall_budget_ms: 300_000 },
     EnergyBudget { agent: "WebSearchAgent", wall_budget_ms: 300_000 },
     EnergyBudget { agent: "ContextBrokerAgent", wall_budget_ms: 300_000 },
+    // DiffReviewAgent: review de diffs vía Ollama local con timeout
+    // interno de 300s; diffs grandes en CPU lo exceden — el default
+    // read_only (120s) lo cortaba antes de que el LLM respondiera
+    // ("wall_budget exceeded: 120000ms" en DLQ).
+    EnergyBudget { agent: "DiffReviewAgent", wall_budget_ms: 320_000 },
 ];
 
 /// Wall-clock budget efectivo para un agente (ms). None = sin budget

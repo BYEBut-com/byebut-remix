@@ -46,8 +46,8 @@ export function scheduleTrialEndJob(cronSchedule: string = '0 2 * * *'): void {
     // Importación dinámica para no fallar si node-cron no está instalado
     import('node-cron')
       .then((cron) => {
-        cron.default.schedule(cronSchedule, executeTrialEndJob);
-        logger.info(`[TrialEndJob] Scheduled to run at: ${cronSchedule}`);
+        cron.default.schedule(cronSchedule, executeTrialEndJob, { timezone: 'UTC' });
+        logger.info(`[TrialEndJob] Scheduled to run at: ${cronSchedule} (UTC)`);
       })
       .catch((error) => {
         logger.warn('[TrialEndJob] node-cron not available, job not scheduled:', error);

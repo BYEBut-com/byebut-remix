@@ -9,11 +9,21 @@ use serde::{Deserialize, Serialize};
 use crate::hidden_command::hidden_command;
 use tracing::info;
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WarningCleanRequest {
+    /// Archivo a formatear (relativo al workspace). Si viene vacío,
+    /// execute() lo normaliza al workspace_path — ver nota abajo.
+    #[serde(default)]
     pub file_path: String,
+    #[serde(default)]
     pub workspace_path: String,
+    #[serde(default = "default_true")]
     pub run_rustfmt: bool,
+    #[serde(default = "default_true")]
     pub run_clippy_fix: bool,
 }
 
@@ -97,7 +107,22 @@ impl Subagent for WarningCleanerAgent {
             }
         };
 
-        info!("Limpiando warnings en: {}", request.file_path);
+        // Normalización post-parse: `file_path` vacío defaultea al
+        // workspace_path (contrato: solo declara `target_path` como
+        // input — los callers del pipeline no siempre pueden nombrar un
+        // archivo). Si el path no es un file, rustfmt falla suave
+        // (warn) y el resultado reporta rustfmt_ran=false honestamente.
+        let file_path = if request.file_path.trim().is_empty() {
+            if request.workspace_path.trim().is_empty() {
+                ".".to_string()
+            } else {
+                request.workspace_path.clone()
+            }
+        } else {
+            request.file_path.clone()
+        };
+
+        info!("Limpiando warnings en: {}", file_path);
 
         // Conteo REAL de warnings clippy antes/después del fix.
         let warnings_before = if request.run_clippy_fix {
@@ -112,7 +137,7 @@ impl Subagent for WarningCleanerAgent {
         let mut clippy_ran = false;
 
         if request.run_rustfmt {
-            match self.run_rustfmt(&request.file_path) {
+            match self.run_rustfmt(&file_path) {
                 Ok(output) => {
                     rustfmt_output = Some(output);
                     rustfmt_ran = true;

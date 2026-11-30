@@ -68,8 +68,8 @@ export async function extractTenantId(req: Request, res: Response, next: NextFun
   }
 
   // Verifica membresía real: owner de la org u organization_members aceptado
-  // (accepted_at NOT NULL). Mismo criterio que assertOrgAccess en
-  // server/graphql/resolvers.ts y GET /api/v1/organizations.
+  // (accepted_at NOT NULL). Mismo criterio que GET /api/v1/organizations
+  // (el viejo assertOrgAccess de server/graphql/ se eliminó con el endpoint).
   try {
     const { data: org } = await supabaseAdmin
       .from('organizations')

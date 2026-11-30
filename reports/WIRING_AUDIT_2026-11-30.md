@@ -4,13 +4,13 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2881    |
+| Rutas Express relevadas                               | 2880    |
 | Llamadas API desde frontend                           | 107     |
 | **Frontend → backend FALTANTE**                       | **0**   |
-| Rutas Express sin caller frontend                     | 2686    |
+| Rutas Express sin caller frontend                     | 2685    |
 | **Env vars referenciadas sin definir**                | **352** |
 | Env vars solo con default                             | 378     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7746    |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7749    |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -149,7 +149,7 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 5495/8052 items no referenciados en main.rs/lib.rs
+### rust-sidecar: 5496/8053 items no referenciados en main.rs/lib.rs
 
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
@@ -157,7 +157,7 @@ _Ninguno._
 
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 709/1183 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 711/1185 items no referenciados en main.rs/lib.rs
 
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 

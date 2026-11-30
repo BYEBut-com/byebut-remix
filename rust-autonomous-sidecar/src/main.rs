@@ -952,6 +952,7 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         &response.agent_name,
         &task_type,
         response.success,
+        response.error.as_deref(),
         response.execution_time_ms,
         Some(response.wall_time_ms),
         Some(rust_autonomous_sidecar::repo_scope::resolved_repo(&task)),
@@ -1002,16 +1003,21 @@ fn publish_agent_event(
     agent_name: &str,
     task_type: &str,
     success: bool,
+    error: Option<&str>,
     execution_time_ms: u64,
     wall_time_ms: Option<u64>,
     repo: Option<String>,
     payload: Option<serde_json::Value>,
 ) {
-    rust_autonomous_sidecar::event_hub::publish_agent_completed(
+    // publish_agent_outcome reclasifica pending_approval (capability
+    // gate) como agent.pending_approval con success=None — no descuenta
+    // el success_rate del agente (no ejecutó ni falló).
+    rust_autonomous_sidecar::event_hub::publish_agent_outcome(
         task_id,
         agent_name,
         task_type,
         success,
+        error,
         execution_time_ms,
         wall_time_ms,
         repo,
@@ -2910,6 +2916,7 @@ fn spawn_battery_verifier() {
                     &agent,
                     &task_type,
                     res.success,
+                    res.error.as_deref(),
                     res.execution_time_ms,
                     None,
                     None,
@@ -2983,6 +2990,7 @@ fn spawn_envmesh_drift() {
                 "EnvMeshAgent",
                 "env_audit",
                 res.success,
+                res.error.as_deref(),
                 res.execution_time_ms,
                 None,
                 None,
@@ -3078,6 +3086,7 @@ fn spawn_doc_freshness_drift() {
                 "DocFreshnessAgent",
                 "doc_freshness",
                 res.success,
+                res.error.as_deref(),
                 res.execution_time_ms,
                 None,
                 None,
@@ -3153,6 +3162,7 @@ fn spawn_guardian_briefing() {
                 "GuardianBriefingAgent",
                 "guardian_briefing",
                 res.success,
+                res.error.as_deref(),
                 res.execution_time_ms,
                 None,
                 None,

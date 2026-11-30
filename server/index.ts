@@ -42,7 +42,6 @@ import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
 import { startQueueProcessor } from './jobs/queue-processor.js';
-import { graphqlHandler } from './graphql/handler.js';
 import { requireAuthDevBypass } from './middleware/auth.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
@@ -456,12 +455,13 @@ app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
 // ─── Rate limiting general ─────────────────────────────────────────────────
 app.use('/api', generalRateLimiter);
 
-// ─── GraphQL endpoint (SECURED: AFTER rate limiting, REQUIRES AUTH) ────────
-// P0 audit 2026-11-27: /graphql era público y los resolvers usaban
-// supabaseAdmin (service role) sin verificar membresía de org.
-// requireAuthDevBypass = requireAuth en producción; en dev bypasea solo si
-// no hay Authorization header (los clientes GraphQL mandan Bearer igual).
-app.post('/graphql', generalRateLimiter, requireAuthDevBypass, graphqlHandler);
+// ─── GraphQL endpoint — REMOVIDO (2026-12) ────────────────────────────────
+// El "handler" era un regex sobre el string de query (no GraphQL real),
+// subscriptions eran código muerto sin transporte, y no había NINGÚN
+// consumidor en landing-next ni en server/routes (verificado con rg).
+// Se eliminaron server/graphql/, services/subscriptionEventEmitter.ts y
+// el test graphql-subscriptions-bug-condition. Si se necesita GraphQL de
+// verdad, implementar con graphql-js + yoga/express middleware.
 
 // ─── Ruta raíz ─────────────────────────────────────────────────────────────
 app.get('/', (_req: Request, res: Response) => {
@@ -474,7 +474,6 @@ app.get('/', (_req: Request, res: Response) => {
       docs: '/api/docs',
       health: '/health',
       api: '/api',
-      graphql: '/graphql',
       openapi: '/api/openapi.json',
       version: '/api/version',
     },
@@ -830,6 +829,18 @@ async function startServer() {
       } catch (geoRoutingCronError) {
         logger.warn(
           '⚠️  Geo-routing cron initialization failed - continuing without scheduled geo-routing maintenance'
+        );
+      }
+
+      // Trial automation: expira trials, auto-cobra preapproval MP y
+      // convierte a free plan. Sin este wiring el job era dead code.
+      try {
+        const { scheduleTrialEndJob } = await import('./jobs/trialEndJob.js');
+        scheduleTrialEndJob();
+        logger.info('⏰ Trial end job initialized (daily 02:00 UTC)');
+      } catch (trialEndError) {
+        logger.warn(
+          '⚠️  Trial end job initialization failed - trials will not auto-expire or auto-charge'
         );
       }
     } else {

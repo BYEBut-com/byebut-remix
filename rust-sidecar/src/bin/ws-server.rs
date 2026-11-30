@@ -8,6 +8,11 @@
 //! - `WS_PORT`  — port to listen on (default: 8080)
 //! - `WS_HOST`  — interface to bind    (default: 0.0.0.0 in production / 127.0.0.1 locally)
 //! - `RAILWAY_ENVIRONMENT` / `NODE_ENV` — detect production vs. local
+//! - `SUPABASE_URL` + `SUPABASE_ANON_KEY` (or publishable) — required for `/ws`
+//!   auth: GoTrue verifies the JWT signature and PostgREST binds the
+//!   `account_id` channel to the token subject. Loaded from `.env` when present.
+//! - `SIDECAR_API_KEY` / `INTERNAL_BROADCAST_SECRET` — shared secrets that
+//!   `POST /broadcast` requires via `x-sidecar-key` / `x-internal-broadcast-secret`.
 //!
 //! ## Endpoints
 //! - `GET  /ws`        — WebSocket upgrade; clients connect here
@@ -41,6 +46,25 @@ async fn main() {
                 .add_directive(tracing::Level::INFO.into()),
         )
         .init();
+
+    // Load .env files so SUPABASE_URL / SUPABASE_*_KEY (GoTrue token
+    // verification + PostgREST account binding) and SIDECAR_API_KEY /
+    // INTERNAL_BROADCAST_SECRET (the /broadcast guard) are available without
+    // requiring every launcher (pm2, dev.mjs, cargo run) to inject them.
+    // dotenvy does NOT override variables already present in the environment.
+    // Same lookup order as the main `byebut-sidecar` binary (main.rs).
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for env_path in [manifest_dir.join(".env"), manifest_dir.join("../.env")] {
+        if env_path.is_file() {
+            if let Err(error) = dotenvy::from_path(&env_path) {
+                tracing::warn!(
+                    path = %env_path.display(),
+                    %error,
+                    "Could not fully load optional environment file"
+                );
+            }
+        }
+    }
 
     // ── Bind address ──────────────────────────────────────────────────────
     let is_production = env::var("RAILWAY_ENVIRONMENT").is_ok()

@@ -107,11 +107,17 @@ for (const f of jsonl(FEEDBACK_FILE)) {
 outcomes.sort((a, b) => a.ts - b.ts);
 
 // ── 3. Join: outcome ← usage del mismo caller en ventana previa ────────
-// Índice por caller para no escanear todo por outcome.
+// Normalización de namespace: rag_usage caller puede venir como
+// "auto:ContextBrokerAgent" (inyección automática) mientras el outcome
+// agentperf parsea "ContextBrokerAgent". Se strippea el prefijo "auto:"
+// en AMBOS lados para que matcheen.
+const normalizeAgent = (name) => String(name || 'unknown').replace(/^auto:/, '');
+
 const byCaller = new Map();
 for (const u of usage) {
-  if (!byCaller.has(u.caller)) byCaller.set(u.caller, []);
-  byCaller.get(u.caller).push(u);
+  const key = normalizeAgent(u.caller);
+  if (!byCaller.has(key)) byCaller.set(key, []);
+  byCaller.get(key).push(u);
 }
 
 const kid = new Map(); // id → aggregate
@@ -135,35 +141,45 @@ for (const u of usage) {
   if (u.caller !== 'unknown') a.strong_exposures += 1;
 }
 
+// Aplica UN outcome a un knowledge id una sola vez (antes se sumaba por
+// cada usage event en ventana → un id inyectado 50 veces + 1 outcome
+// contaba outcomes=50).
+function applyOutcome(a, o) {
+  a.outcomes += 1;
+  if (o.accuracy != null) { a.acc_sum += o.accuracy; a.acc_n += 1; }
+  if (o.success === true) a.succ_n += 1;
+  else if (o.success === false) a.fail_n += 1;
+}
+
 let matchedOutcomes = 0;
 for (const o of outcomes) {
   const lo = o.ts - WINDOW_MS;
-  const candidates = byCaller.get(o.agent) || [];
-  let hit = false;
+  const agentKey = normalizeAgent(o.agent);
+  const candidates = byCaller.get(agentKey) || [];
+  // Set de knowledge ids expuestos en la ventana — dedup por id.
+  const hitIds = new Set();
   for (const u of candidates) {
     if (u.ts < lo) continue;
     if (u.ts > o.ts) break;
-    const a = kid.get(u.id);
-    if (!a) continue;
-    a.outcomes += 1;
-    if (o.accuracy != null) { a.acc_sum += o.accuracy; a.acc_n += 1; }
-    if (o.success === true) a.succ_n += 1;
-    else if (o.success === false) a.fail_n += 1;
-    hit = true;
+    hitIds.add(u.id);
+  }
+  for (const id of hitIds) {
+    const a = kid.get(id);
+    if (a) applyOutcome(a, o);
   }
   // Weak attribution: solo si el agente no tiene caller propio registrado
   // o no hubo match fuerte — eventos "unknown" dentro de la ventana.
-  if (!hit) {
+  if (hitIds.size === 0) {
     const unk = byCaller.get('unknown') || [];
+    const unkIds = new Set();
     for (const u of unk) {
       if (u.ts < lo) continue;
       if (u.ts > o.ts) break;
-      const a = kid.get(u.id);
-      if (!a) continue;
-      a.outcomes += 1;
-      if (o.accuracy != null) { a.acc_sum += o.accuracy; a.acc_n += 1; }
-      if (o.success === true) a.succ_n += 1;
-      else if (o.success === false) a.fail_n += 1;
+      unkIds.add(u.id);
+    }
+    for (const id of unkIds) {
+      const a = kid.get(id);
+      if (a) applyOutcome(a, o);
     }
   } else {
     matchedOutcomes += 1;

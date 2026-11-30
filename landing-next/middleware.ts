@@ -71,7 +71,9 @@ export async function middleware(request: NextRequest) {
       response.headers.set('x-brand-color', tenantInfo.branding.primary_color);
       response.headers.set('x-brand-secondary-color', tenantInfo.branding.secondary_color);
 
-      return response;
+      // Security headers también aplican a páginas de subdominio
+      // (antes este early-return los salteaba: sin CSP/HSTS/X-Frame-Options).
+      return applySecurityHeaders(response, request, pathname);
     }
   }
 
@@ -88,8 +90,14 @@ export async function middleware(request: NextRequest) {
   const isAdminTool = pathname === '/admin' || pathname.startsWith('/admin/');
   const isDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
 
+  // /admin/internal/* tiene su propio gate más estricto (checkAdminAccess en
+  // el layout: ENABLE_INTERNAL_IDE + rol admin real). NO debe depender del
+  // flag público ENABLE_ADMIN_DASHBOARD — si está en false en prod, las
+  // herramientas internas quedaban inaccesibles aunque el usuario fuera admin.
+  const isPublicAdminTool = isAdminTool && !pathname.startsWith('/admin/internal');
+
   if (
-    isAdminTool &&
+    isPublicAdminTool &&
     process.env.NODE_ENV === 'production' &&
     process.env.ENABLE_ADMIN_DASHBOARD !== 'true'
   ) {
@@ -116,7 +124,7 @@ export async function middleware(request: NextRequest) {
       response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
       response.headers.set('Cache-Control', 'no-store');
       response.headers.set('X-Dev-Mode', 'auth-bypass-enabled');
-      return response;
+      return applySecurityHeaders(response, request, pathname);
     }
 
     // Check for auth token in cookies or header (from auth store)
@@ -125,18 +133,7 @@ export async function middleware(request: NextRequest) {
       request.headers.get('authorization')?.replace('Bearer ', '');
 
     if (!authToken) {
-      const allCookies = request.cookies.getAll();
-      const sbCookie = allCookies.find(
-        (c) => c.name.startsWith('sb-') && c.name.includes('-auth-token')
-      );
-      if (sbCookie) {
-        try {
-          const parsed = JSON.parse(decodeURIComponent(sbCookie.value));
-          authToken = parsed.access_token || (Array.isArray(parsed) ? parsed[0] : parsed);
-        } catch {
-          authToken = sbCookie.value;
-        }
-      }
+      authToken = extractSupabaseSessionToken(request);
     }
 
     if (authToken) {
@@ -157,7 +154,7 @@ export async function middleware(request: NextRequest) {
         if (user && !error) {
           response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
           response.headers.set('Cache-Control', 'no-store');
-          return response;
+          return applySecurityHeaders(response, request, pathname);
         }
       } catch (error) {
         console.log('Auth validation failed:', error);
@@ -254,6 +251,19 @@ export async function middleware(request: NextRequest) {
     await supabase.auth.getSession();
   }
 
+  return applySecurityHeaders(response, request, pathname);
+}
+
+/**
+ * Aplica security headers (CSP, HSTS, X-Frame-Options, cache-control, bot
+ * detection) a una respuesta. Extraído para que el early-return de
+ * subdominios con tenant también lleve los mismos headers.
+ */
+function applySecurityHeaders(
+  response: NextResponse,
+  request: NextRequest,
+  pathname: string
+): NextResponse {
   // Security headers
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
@@ -360,6 +370,100 @@ export async function middleware(request: NextRequest) {
   }
 
   return response;
+}
+
+/**
+ * Extrae el access_token de la sesión Supabase desde las cookies.
+ *
+ * Maneja el chunking de @supabase/ssr: cuando la sesión supera el tamaño
+ * máximo de cookie se parte en `sb-<ref>-auth-token.0`, `.1`, `.2`, ...
+ * (sin cookie base). El código viejo tomaba el primer chunk, el
+ * JSON.parse fallaba y authToken quedaba como JSON parcial → getUser
+ * fallaba → redirect a login aunque el usuario estuviera logueado.
+ *
+ * Acá se agrupan los chunks por nombre base, se ordenan por sufijo
+ * numérico y se concatenan ANTES de parsear.
+ */
+function extractSupabaseSessionToken(request: NextRequest): string | undefined {
+  const allCookies = request.cookies.getAll();
+
+  // Agrupa por nombre base: sb-<ref>-auth-token[.N]
+  const groups = new Map<string, { idx: number; value: string }[]>();
+  for (const c of allCookies) {
+    const m = c.name.match(/^(sb-[^-]+-auth-token)(?:\.(\d+))?$/);
+    if (!m) continue;
+    const base = m[1];
+    const idx = m[2] !== undefined ? parseInt(m[2], 10) : -1;
+    const list = groups.get(base) ?? [];
+    list.push({ idx, value: c.value });
+    groups.set(base, list);
+  }
+
+  for (const chunks of groups.values()) {
+    const numbered = chunks.filter((c) => c.idx >= 0).sort((a, b) => a.idx - b.idx);
+    // Si hay chunks numerados, la sesión está chunked: concatenar en orden.
+    // Si no, hay una sola cookie sin sufijo.
+    const raw = numbered.length > 0 ? numbered.map((c) => c.value).join('') : chunks[0].value;
+    if (!raw) continue;
+
+    const token = parseSupabaseSessionCookie(raw);
+    if (token) return token;
+  }
+
+  return undefined;
+}
+
+/**
+ * Parsea el valor de la cookie de sesión Supabase (JSON, posiblemente
+ * URL-encoded y/o con prefijo `base64-`) y devuelve el access_token.
+ */
+function parseSupabaseSessionCookie(raw: string): string | undefined {
+  const candidates: string[] = [];
+
+  const pushDecoded = (value: string) => {
+    try {
+      candidates.push(decodeURIComponent(value));
+    } catch {
+      candidates.push(value);
+    }
+  };
+  pushDecoded(raw);
+
+  // Supabase SSR puede guardar la sesión como `base64-<base64url>`.
+  for (const text of [...candidates]) {
+    if (text.startsWith('base64-')) {
+      try {
+        const b64 = text.slice('base64-'.length).replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+        candidates.push(new TextDecoder().decode(bytes));
+      } catch {
+        /* noop */
+      }
+    }
+  }
+
+  for (const text of candidates) {
+    try {
+      const parsed = JSON.parse(text);
+      const token =
+        parsed?.access_token ??
+        (Array.isArray(parsed) ? (parsed[0]?.access_token ?? parsed[0]) : undefined);
+      if (typeof token === 'string' && token.length > 0) return token;
+    } catch {
+      /* no es JSON — puede ser el token crudo */
+    }
+  }
+
+  // Fallback: el valor entero puede ser el JWT en plano.
+  try {
+    const decoded = decodeURIComponent(raw);
+    if (decoded.split('.').length === 3) return decoded;
+  } catch {
+    /* noop */
+  }
+
+  return undefined;
 }
 
 /**

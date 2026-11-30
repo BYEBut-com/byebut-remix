@@ -221,12 +221,13 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedReques
     const ecoPointsAwarded = Math.floor(carbonResult.co2_saved_kg * ECO_POINTS_PER_KG);
 
     // ── 8. Broadcast CarbonUpdate via WebSocket (fire-and-forget) ───────────
+    // La variante Rust CarbonUpdate exige account_id + co2_saved_kg + activity_type
+    // (member_id es Option → null si el device no tiene miembro asignado).
     await broadcastEvent(accountId, 'CarbonUpdate', {
-      device_id: body.device_id,
+      account_id: accountId,
+      member_id: memberId,
       activity_type: body.activity_type,
       co2_saved_kg: carbonResult.co2_saved_kg,
-      eco_points_awarded: ecoPointsAwarded,
-      logged_at: loggedAt.toISOString(),
     });
 
     // ── 8b. Auto-issue ESG certificate anchor when lifetime telemetry

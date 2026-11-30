@@ -148,8 +148,11 @@ export function startHeartbeatSyncCron(): () => void {
   // Ejecutar sync cada minuto
   const cronJob = nodeCron.schedule('* * * * *', async () => {
     await syncHeartbeatsToPostgres();
-    // Opcional: marcar devices offline (comentado por ahora)
-    // await markOfflineDevices();
+    // Marca devices 'online' con last_heartbeat > 5min como 'offline'.
+    // Seguro: corre DESPUÉS del sync (los heartbeats activos en Redis ya
+    // refrescaron last_heartbeat), solo toca status='online', y los devices
+    // con last_heartbeat NULL quedan excluidos por la comparación .lt().
+    await markOfflineDevices();
   });
 
   logger.info('[HeartbeatSync] Cron job started - syncing heartbeats every minute');

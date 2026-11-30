@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-30T01:56:10.576Z",
+  "generated_at": "2026-11-30T04:45:01.764Z",
   "summary": {
-    "express_routes": 2881,
+    "express_routes": 2880,
     "next_api_routes": 79,
     "frontend_api_calls": 107,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 2686,
+    "express_routes_uncalled_by_frontend": 2685,
     "env_vars_missing": 352,
     "env_vars_default_only": 378,
-    "rust_orphan_items_total": 7746
+    "rust_orphan_items_total": 7749
   },
   "express_routes": [
     {
@@ -14362,11 +14362,6 @@
       "file": "server/index.ts"
     },
     {
-      "method": "POST",
-      "path": "/graphql",
-      "file": "server/index.ts"
-    },
-    {
       "method": "GET",
       "path": "/",
       "file": "server/index.ts"
@@ -17161,7 +17156,7 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 8052,
+      "total_public_items": 8053,
       "wired_in_main_or_lib": 649,
       "orphans": [
         {
@@ -17965,7 +17960,7 @@
           "file": "rust-sidecar/src/api/architect.rs"
         }
       ],
-      "orphan_count": 5495
+      "orphan_count": 5496
     },
     "rust-sidecar-core": {
       "total_public_items": 678,
@@ -18775,7 +18770,7 @@
       "orphan_count": 570
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1183,
+      "total_public_items": 1185,
       "wired_in_main_or_lib": 177,
       "orphans": [
         {
@@ -19579,7 +19574,7 @@
           "file": "rust-autonomous-sidecar/src/continuous_improvement.rs"
         }
       ],
-      "orphan_count": 709
+      "orphan_count": 711
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -26952,12 +26947,12 @@
         "files": [
           "server/routes/autonomous-rust.ts",
           "server/routes/avatarCode.ts",
+          "server/routes/broadcast.ts",
           "server/routes/compass.ts",
           "server/routes/content-generation.ts",
           "server/routes/dashboard/carbon-offset.ts",
-          "server/routes/drp.ts",
-          "server/routes/esg.ts",
-          "server/routes/groundTruth.ts"
+          "server/routes/dashboard/marketplace.ts",
+          "server/routes/drp.ts"
         ],
         "kinds": ["node", "rust"]
       },

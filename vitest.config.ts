@@ -51,11 +51,8 @@ export default defineConfig({
       'server/tests/rls-integration.test.ts',
       'server/tests/rust-bridge-latency.test.ts',
       'server/tests/mercadoPago.e2e.test.ts',
-      // Exploración de bug de subscriptions (Phase 1): espera el error
-      // "not yet implemented" que ya no existe — el subscribe ahora pasa por
-      // assertOrgAccess y necesita Supabase real. Artefacto de diagnóstico,
-      // no unit test.
-      'server/tests/graphql-subscriptions-bug-condition.test.ts',
+      // (graphql-subscriptions-bug-condition.test.ts eliminado junto con
+      // server/graphql/ — endpoint sin consumidores, ver index.ts)
       // Requires a running Rust sidecar; keep it out of the mocked unit suite.
       'server/services/rustBridge.test.ts',
       'tests/e2e/**',

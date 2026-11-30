@@ -314,6 +314,74 @@ pub fn init() -> Arc<SidecarEvents> {
     events
 }
 
+/// Despacha un AgentEvent ya construido: hub local (stats) +
+/// realtime_intelligence EventStream + XADD al stream Redis
+/// (fire-and-forget, timeout 5s — Redis nunca bloquea la ejecución).
+/// `intel_type`/`severity`/`summary` definen la clasificación del evento
+/// en el stream CEP (warning+ escala a logs warn/error).
+fn dispatch_agent_event(
+    events: &SidecarEvents,
+    event: AgentEvent,
+    intel_type: EventType,
+    severity: EventSeverity,
+    summary: String,
+) {
+    // Dispatch local primero: los stats reflejan la ejecución aunque el
+    // XADD falle o Redis no esté configurado.
+    events.hub.dispatch(&event);
+
+    // realtime_intelligence EventStream: el mismo evento alimenta el
+    // stream CEP — fallos de agentes escalan a logs warn/error.
+    let intel_event = IntelEvent {
+        id: format!(
+            "intel-{}-{}",
+            event.task_id.as_deref().unwrap_or(""),
+            event.agent_name.as_deref().unwrap_or("")
+        ),
+        event_type: intel_type,
+        severity,
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        source: "subagent-orchestrator".to_string(),
+        payload: IntelPayload {
+            data: json!({
+                "summary": summary,
+                "task_id": event.task_id,
+                "agent_name": event.agent_name,
+                "task_type": event.task_type,
+                "success": event.success,
+                "execution_time_ms": event.execution_time_ms,
+            }),
+            metadata: HashMap::new(),
+        },
+        correlation_id: event.task_id.clone(),
+        causation_id: None,
+    };
+    // publish es síncrono y barato (processors en memoria) — nunca bloquea.
+    let _ = events.intel_stream.publish(intel_event);
+
+    if let Ok(redis_url) = std::env::var("REDIS_URL") {
+        if !redis_url.trim().is_empty() {
+            let url = redis_url;
+            tokio::spawn(async move {
+                match tokio::time::timeout(
+                    std::time::Duration::from_secs(5),
+                    events::publish(&url, &event),
+                )
+                .await
+                {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => {
+                        tracing::debug!("event bus: XADD failed (non-blocking): {}", e)
+                    }
+                    Err(_) => {
+                        tracing::debug!("event bus: XADD timeout 5s (non-blocking)")
+                    }
+                }
+            });
+        }
+    }
+}
+
 /// Publica `agent.completed`: dispatch local inmediato + XADD al stream
 /// (fire-and-forget, timeout 5s — Redis nunca bloquea la ejecución).
 /// `repo`: repo/workspace del task (`None` → `repo_tag()` = BYEBUT_REPO
@@ -357,63 +425,116 @@ pub fn publish_agent_completed(
     if let Some(p) = payload {
         event.payload = p;
     }
-    // Dispatch local primero: los stats reflejan la ejecución aunque el
-    // XADD falle o Redis no esté configurado.
-    events.hub.dispatch(&event);
-
-    // realtime_intelligence EventStream: el mismo evento alimenta el
-    // stream CEP — fallos de agentes escalan a logs warn/error.
-    let intel_event = IntelEvent {
-        id: format!("intel-{}-{}", task_id, agent_name),
-        event_type: if success {
-            EventType::SystemMetric
-        } else {
-            EventType::ApplicationError
-        },
-        severity: if success {
-            EventSeverity::Info
-        } else {
-            EventSeverity::Error
-        },
-        timestamp: chrono::Utc::now().to_rfc3339(),
-        source: "subagent-orchestrator".to_string(),
-        payload: IntelPayload {
-            data: json!({
-                "summary": format!("agent {} ({}) {}", agent_name, task_type, if success { "ok" } else { "FAILED" }),
-                "task_id": task_id,
-                "agent_name": agent_name,
-                "task_type": task_type,
-                "success": success,
-                "execution_time_ms": execution_time_ms,
-            }),
-            metadata: HashMap::new(),
-        },
-        correlation_id: Some(task_id.to_string()),
-        causation_id: None,
+    let (intel_type, severity) = if success {
+        (EventType::SystemMetric, EventSeverity::Info)
+    } else {
+        (EventType::ApplicationError, EventSeverity::Error)
     };
-    // publish es síncrono y barato (processors en memoria) — nunca bloquea.
-    let _ = events.intel_stream.publish(intel_event);
+    let summary = format!(
+        "agent {} ({}) {}",
+        agent_name,
+        task_type,
+        if success { "ok" } else { "FAILED" }
+    );
+    dispatch_agent_event(&events, event, intel_type, severity, summary);
+}
 
-    if let Ok(redis_url) = std::env::var("REDIS_URL") {
-        if !redis_url.trim().is_empty() {
-            let url = redis_url;
-            tokio::spawn(async move {
-                match tokio::time::timeout(
-                    std::time::Duration::from_secs(5),
-                    events::publish(&url, &event),
-                )
-                .await
-                {
-                    Ok(Ok(_)) => {}
-                    Ok(Err(e)) => {
-                        tracing::debug!("event bus: XADD failed (non-blocking): {}", e)
-                    }
-                    Err(_) => {
-                        tracing::debug!("event bus: XADD timeout 5s (non-blocking)")
-                    }
-                }
-            });
+/// Publica `agent.pending_approval`: la capability gate frenó la task —
+/// NO ejecutó ni falló, espera aprobación humana. `success=None` la deja
+/// "undecided" en los stats (fuera del denominador de success_rate —
+/// antes cada invocación gated descontaba como failure: 107 approvals
+/// acumuladas en repair_approvals.json) y el tipo de evento propio la
+/// hace visible en by_event/recent sin disfrazarla de fallo.
+#[allow(clippy::too_many_arguments)]
+pub fn publish_agent_pending_approval(
+    task_id: &str,
+    agent_name: &str,
+    task_type: &str,
+    approval_id: &str,
+    execution_time_ms: u64,
+    wall_time_ms: Option<u64>,
+    repo: Option<String>,
+    payload: Option<serde_json::Value>,
+) {
+    let events = init();
+    let mut event = AgentEvent::new("agent.pending_approval", "rust-autonomous-sidecar");
+    event.task_id = Some(task_id.to_string());
+    event.agent_name = Some(agent_name.to_string());
+    event.task_type = Some(task_type.to_string());
+    event.success = None;
+    event.execution_time_ms = Some(execution_time_ms);
+    if let Some(wall) = wall_time_ms {
+        if wall > 0 {
+            event.wall_time_ms = Some(wall);
         }
+    }
+    event.repo = repo
+        .as_deref()
+        .and_then(sanitize_repo)
+        .or_else(|| Some(rust_shared_modules::learning::repo_tag()));
+    let mut p = payload.unwrap_or_else(|| json!({}));
+    if let Some(obj) = p.as_object_mut() {
+        obj.insert("status".to_string(), json!("pending_approval"));
+        obj.insert("approval_id".to_string(), json!(approval_id));
+    } else {
+        p = json!({
+            "status": "pending_approval",
+            "approval_id": approval_id,
+        });
+    }
+    event.payload = p;
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemWarning,
+        EventSeverity::Warning,
+        format!(
+            "agent {} ({}) pending_approval {}",
+            agent_name, task_type, approval_id
+        ),
+    );
+}
+
+/// Publica el resultado de una ejecución de agente decidiendo por el
+/// error: `pending_approval:<id>` (capability gate) →
+/// `agent.pending_approval` con success=None (fuera del success_rate);
+/// cualquier otro resultado → `agent.completed` con success real.
+/// Único punto de clasificación — todos los publishers del sidecar
+/// deberían pasar por acá.
+#[allow(clippy::too_many_arguments)]
+pub fn publish_agent_outcome(
+    task_id: &str,
+    agent_name: &str,
+    task_type: &str,
+    success: bool,
+    error: Option<&str>,
+    execution_time_ms: u64,
+    wall_time_ms: Option<u64>,
+    repo: Option<String>,
+    payload: Option<serde_json::Value>,
+) {
+    if let Some(approval_id) = error.and_then(|e| e.strip_prefix("pending_approval:")) {
+        publish_agent_pending_approval(
+            task_id,
+            agent_name,
+            task_type,
+            approval_id,
+            execution_time_ms,
+            wall_time_ms,
+            repo,
+            payload,
+        );
+    } else {
+        publish_agent_completed(
+            task_id,
+            agent_name,
+            task_type,
+            success,
+            execution_time_ms,
+            wall_time_ms,
+            repo,
+            payload,
+        );
     }
 }
 

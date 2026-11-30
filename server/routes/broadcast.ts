@@ -147,7 +147,9 @@ router.post('/', requireInternalSecret, async (req: Request, res: Response): Pro
   const sidecarUrl = `${getRustWsUrl()}/broadcast`;
   const sidecarBody = JSON.stringify({
     account_id,
-    event: { type: event_type, ...payload },
+    // El sidecar Rust usa serde adjacently tagged:
+    // #[serde(tag = "type", content = "payload")] → {"type":"<Variante>","payload":{...}}
+    event: { type: event_type, payload },
   });
 
   logger.info('[Broadcast] Forwarding event to Rust sidecar', {
@@ -164,7 +166,11 @@ router.post('/', requireInternalSecret, async (req: Request, res: Response): Pro
     try {
       sidecarRes = await fetch(sidecarUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          // El ws-server (:8085) exige shared secret en /broadcast.
+          ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+        },
         body: sidecarBody,
         signal: controller.signal,
       });
@@ -261,10 +267,16 @@ export async function broadcastEvent(
     try {
       response = await fetch(sidecarUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          // El ws-server (:8085) exige shared secret en /broadcast.
+          ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+        },
         body: JSON.stringify({
           account_id: accountId,
-          event: { type: eventType, ...payload },
+          // Mismo contrato adjacently tagged del sidecar Rust:
+          // {"type":"<Variante>","payload":{...campos del struct...}}
+          event: { type: eventType, payload },
         }),
         signal: controller.signal,
       });

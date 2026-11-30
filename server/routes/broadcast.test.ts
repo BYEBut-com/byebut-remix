@@ -308,9 +308,10 @@ describe('POST /broadcast', () => {
       const callArgs = mockFetch.mock.calls[0];
       const body = JSON.parse(callArgs[1].body);
       expect(body.account_id).toBe('123e4567-e89b-12d3-a456-426614174000');
+      // El sidecar Rust espera serde adjacently tagged: {type, payload}
       expect(body.event.type).toBe('CarbonUpdate');
-      expect(body.event.co2_saved_kg).toBe(1.5);
-      expect(body.event.device_id).toBe('dev-123');
+      expect(body.event.payload.co2_saved_kg).toBe(1.5);
+      expect(body.event.payload.device_id).toBe('dev-123');
     });
 
     it('should use RUST_WS_URL from env', async () => {
