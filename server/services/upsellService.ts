@@ -291,20 +291,74 @@ async function evaluateTrigger(
         context: { daysUntilEnd, trialEnd },
       };
 
-    case 'high_engagement_free_user':
+    case 'high_engagement_free_user': {
       const plan = userData.subscriptions?.[0]?.plan_type || 'free';
-      // Simulated engagement check
-      const engagementScore = Math.random() * 100; // In production, get real data
-      const engagementTriggered = plan === 'free' && engagementScore > 60;
+      // Engagement real: promedio de minutos diarios de screen_time_logs
+      // en los últimos 14 días (misma fuente que dashboardAnalytics/usageLimits).
+      const engagement = await getUserEngagementMetrics(userId);
+      const engagementScore = Math.min(100, Math.round(engagement.avgDailyMinutes));
+      const engagementTriggered = plan === 'free' && engagement.avgDailyMinutes > 60;
       return {
         triggered: engagementTriggered,
-        reason: engagementTriggered ? 'Tienes un alto nivel de actividad en el plan gratuito' : '',
-        context: { plan, engagementScore },
+        reason: engagementTriggered
+          ? `Promedio de ${Math.round(engagement.avgDailyMinutes)} min/día de uso en los últimos ${ENGAGEMENT_WINDOW_DAYS} días`
+          : '',
+        context: {
+          plan,
+          engagementScore,
+          avgDailyMinutes: engagement.avgDailyMinutes,
+          daysWithData: engagement.daysWithData,
+          simulated: false,
+          engagementSource: 'screen_time_logs',
+        },
       };
+    }
 
     default:
       // For other triggers, return false for now
       return { triggered: false, reason: '', context };
+  }
+}
+
+const ENGAGEMENT_WINDOW_DAYS = 14;
+
+/**
+ * Get user's real engagement metrics from screen_time_logs.
+ * Returns average daily minutes over the last ENGAGEMENT_WINDOW_DAYS days.
+ * On error or missing table, returns zeros (trigger simply won't fire —
+ * nunca inventa engagement).
+ */
+async function getUserEngagementMetrics(
+  userId: string
+): Promise<{ avgDailyMinutes: number; daysWithData: number }> {
+  try {
+    const since = new Date(Date.now() - ENGAGEMENT_WINDOW_DAYS * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .split('T')[0];
+
+    const { data, error } = await supabaseAdmin
+      .from('screen_time_logs')
+      .select('date, minutes')
+      .eq('user_id', userId)
+      .gte('date', since);
+
+    if (error || !data || data.length === 0) {
+      return { avgDailyMinutes: 0, daysWithData: 0 };
+    }
+
+    const minutesByDay = new Map<string, number>();
+    for (const row of data as { date: string; minutes: number | null }[]) {
+      minutesByDay.set(row.date, (minutesByDay.get(row.date) ?? 0) + (row.minutes || 0));
+    }
+
+    const totalMinutes = [...minutesByDay.values()].reduce((sum, m) => sum + m, 0);
+    return {
+      avgDailyMinutes: totalMinutes / ENGAGEMENT_WINDOW_DAYS,
+      daysWithData: minutesByDay.size,
+    };
+  } catch (error) {
+    console.error('[Upsell] Error getting engagement metrics:', error);
+    return { avgDailyMinutes: 0, daysWithData: 0 };
   }
 }
 

@@ -78,10 +78,9 @@ test.describe('Child Management Flow', () => {
     await expect(submitBtn).toBeDisabled();
 
     // Código inválido de 6 chars → submit habilita y la API responde error.
-    // OJO: src/hooks/use-toast.ts es un STUB — no hay <Toaster/> montado, los
-    // toasts solo van a console.error('[Toast] No se pudo vincular: ...').
-    // La señal real de rechazo: el Dialog NO se cierra, el código queda en el
-    // input y se loguea el toast destructivo por consola.
+    // use-toast.ts ahora es un store compartido con <Toaster/> montado en el
+    // root layout → el toast destructivo se renderiza (role="alert") y además
+    // queda el fallback console.error por compatibilidad.
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -98,6 +97,11 @@ test.describe('Child Management Flow', () => {
     await expect
       .poll(() => consoleErrors.join('\n'), { timeout: 15_000 })
       .toContain('No se pudo vincular');
+
+    // El toast destructivo ahora SÍ es visible (Toaster en root layout).
+    await expect(page.getByRole('alert').filter({ hasText: 'No se pudo vincular' })).toBeVisible({
+      timeout: 5_000,
+    });
   });
 
   test('Pause/resume controls require an enrolled device (skip sin devices)', async ({ page }) => {

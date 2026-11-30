@@ -18,6 +18,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -376,7 +377,7 @@ export function getSurgeonTask(id: string): SurgeonTask | undefined {
 }
 
 export async function runSurgeonTask(goal: string, taskId?: string): Promise<SurgeonTask> {
-  const id = taskId ?? `sg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const id = taskId ?? `sg-${randomUUID()}`;
   const task: SurgeonTask = { id, goal, status: 'running', started_at: new Date().toISOString() };
   tasks.set(id, task);
 

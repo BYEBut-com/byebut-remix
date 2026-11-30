@@ -14,6 +14,7 @@ import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistratio
 import { I18nProvider } from '@/components/I18nProvider';
 import { PWAInstallPromptWrapper } from '@/components/PWAInstallPromptWrapper';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { Toaster } from '@/components/ui/toaster';
 import { OrganizationSchema, WebsiteSchema } from '@/components/seo/StructuredData';
 import { Analytics } from '@/components/Analytics';
 
@@ -134,6 +135,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <AuthProvider>
                   <InitAuthProvider>
                     <ScrollToTop />
+                    <Toaster />
                     <PWAInstallPromptWrapper />
                     <ServiceWorkerRegistration />
                     {children}

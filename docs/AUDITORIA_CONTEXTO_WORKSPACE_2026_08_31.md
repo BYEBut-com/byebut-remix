@@ -1,3 +1,5 @@
+> **ADDENDUM 2026-11-30 — DOCUMENTO HISTÓRICO**: este archivo es un registro fechado del pasado. El estado vigente del sistema vive en `docs/STATE.md` y las reglas de trabajo en `AGENTS.md`. Conteos, puertos, features y decisiones descritas acá pueden estar desactualizados — si algo de este doc contradice al código o a `docs/STATE.md`, ganan esos.
+
 # 🔍 AUDITORÍA COMPLETA DE CONTEXTO — ByeBut Workspace
 
 **Fecha**: 2026-08-31 23:59 UTC

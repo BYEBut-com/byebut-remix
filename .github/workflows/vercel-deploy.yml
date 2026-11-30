@@ -1,5 +1,9 @@
 name: Vercel Deployment
 
+# NOTA (2026-11-30): corre en el runner self-hosted `byebut-local-runner`.
+# Secrets: VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_ORG_ID — todos creados
+# (VERCEL_ORG_ID se cargó con el valor de VERCEL_TEAM_ID de .env).
+
 on:
   push:
     branches: [main]

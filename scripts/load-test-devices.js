@@ -16,6 +16,7 @@
 
 import http from 'http';
 import { URL } from 'url';
+import { randomUUID } from 'crypto';
 
 // Parse command line arguments
 const args = process.argv.slice(2);
@@ -55,7 +56,7 @@ const endpoints = {
     method: 'POST',
     path: '/api/v1/devices/register',
     body: JSON.stringify({
-      device_id: `test-device-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      device_id: `test-device-${Date.now()}-${randomUUID().slice(0, 8)}`,
       device_type: 'laptop',
       device_name: 'Test Load Device',
       storage_mode: 'local',

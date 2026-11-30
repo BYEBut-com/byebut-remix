@@ -2815,6 +2815,440 @@
       "targets": ["local-root"],
       "consumers": ["rust-dev-core-gateway"],
       "description": "URL de health-check del frontend Next para rust-dev-core-gateway (default http://127.0.0.1:3100, path /). Declarada 2026-11-29."
+    },
+    {
+      "key": "X_WEBHOOK_SECRET",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Secreto de firma HMAC para webhooks de X/Twitter (server/routes/platform-webhooks.ts). Sin él la verificación falla."
+    },
+    {
+      "key": "INSTAGRAM_APP_SECRET",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Secreto de firma para webhooks de Instagram (server/routes/platform-webhooks.ts)."
+    },
+    {
+      "key": "INTERNAL_QUEUE_TOKEN",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Auth service-to-service para endpoints internos (marketing queue, uptime) — server/middleware/internalToken.ts."
+    },
+    {
+      "key": "LEADS_CRM_WEBHOOK_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Si está seteada, server/routes/leads.ts reenvía los leads capturados a ese webhook del CRM."
+    },
+    {
+      "key": "CLOUDFLARE_ZONE_ID",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Zone ID de Cloudflare para geoRouting (server/routes/geoRouting.ts). No es secreto pero va junto a la API key."
+    },
+    {
+      "key": "CLOUDFLARE_API_KEY",
+      "kind": "secret",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "API key de Cloudflare para geoRouting (server/routes/geoRouting.ts)."
+    },
+    {
+      "key": "READINESS_SIDECARS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Lista de sidecars a chequear en /health readiness (server/routes/health.ts), separada por comas."
+    },
+    {
+      "key": "COOKIE_DOMAIN",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Dominio de cookies de auth; default .byebut.com (server/routes/auth.ts, mfa.ts)."
+    },
+    {
+      "key": "FACTCHECK_SELF_SERVE_PAID",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "FACTCHECK_SELF_SERVE_PAID=on habilita emisión self-serve de planes pagos de fact-checker (server/routes/factcheckKeys.ts)."
+    },
+    {
+      "key": "STAKING_APY_CRON_ENABLED",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server/cron"],
+      "notes": "STAKING_APY_CRON_ENABLED=false deshabilita el cron de distribución APY de staking (server/cron/stakingApyCron.ts). Default enabled."
+    },
+    {
+      "key": "STAKING_DISTRIBUTION_HOUR_UTC",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server/cron"],
+      "notes": "Hora UTC de distribución APY (default 3) — server/cron/stakingApyCron.ts."
+    },
+    {
+      "key": "REDIS_REQUIRED",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "REDIS_REQUIRED=true hace que Redis sea obligatorio en producción (server/index.ts)."
+    },
+    {
+      "key": "ENABLE_BACKGROUND_JOBS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Opt-in para background jobs fuera de producción (server/index.ts). Default off en dev."
+    },
+    {
+      "key": "ENABLE_AUXILIARY_JOBS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Opt-in para jobs auxiliares (server/index.ts)."
+    },
+    {
+      "key": "DISABLE_RATE_LIMITING",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "DISABLE_RATE_LIMITING=true desactiva rate limiting fuera de producción; en prod siempre está activo (server/middleware/rateLimiter.ts)."
+    },
+    {
+      "key": "HEARTBEAT_SYNC_IMMEDIATE",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "HEARTBEAT_SYNC_IMMEDIATE=true fuerza sync Postgres inmediato en heartbeats de devices (server/routes/devices-unified.ts)."
+    },
+    {
+      "key": "BYEBUT_WORKSPACE_ROOT",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "notes": "Raíz del workspace para agentes del autonomous sidecar (planning/semantic_review/improvement_discovery agents)."
+    },
+    {
+      "key": "RUST_SIDECAR_HOST",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Host del Rust sidecar para agent_learning (server/routes/agent_learning.ts, default 127.0.0.1)."
+    },
+    {
+      "key": "DEEPSEEK_TIMEOUT_MS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Timeout en ms para llamadas a DeepSeek en agent_learning (default 8000)."
+    },
+    {
+      "key": "CONTEXT_LLM_TIMEOUT_MS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Timeout en ms del LLM de contexto (server/routes/context.ts, default 90000)."
+    },
+    {
+      "key": "STUDIO_LLM_TIMEOUT_MS",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Timeout en ms del LLM de Studio (server/services/promptInterpreter.ts, default 180000)."
+    },
+    {
+      "key": "API_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server/jobs", "server/routes"],
+      "notes": "URL base del backend para queue-processor y onboarding (fallback de BACKEND_URL; default http://localhost:3002)."
+    },
+    {
+      "key": "LLM_SIDECAR_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "landing-next"],
+      "notes": "URL del LLM sidecar; la leen server/routes/avatarCode.ts y landing-next/next.config.mjs."
+    },
+    {
+      "key": "AVATAR_CODE_LLM",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "AVATAR_CODE_LLM=off fuerza modo determinista del avatar code (server/routes/avatarCode.ts)."
+    },
+    {
+      "key": "AVATAR_CODE_MODEL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Modelo LLM para avatarCode (server/routes/avatarCode.ts)."
+    },
+    {
+      "key": "CONTEXT_LLM_MODEL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Modelo LLM para contexto; fallback STUDIO_LLM_MODEL (server/routes/context.ts)."
+    },
+    {
+      "key": "STUDIO_LLM_MODEL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Modelo LLM de Studio; default qwen2.5:1.5b-instruct (server/services/promptInterpreter.ts)."
+    },
+    {
+      "key": "BYEBUT_AGENT_LATEST_VERSION",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Versión latest del update feed del device-agent (server/routes/deviceAgent.ts)."
+    },
+    {
+      "key": "BYEBUT_AGENT_DOWNLOAD_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL de descarga del último release del device-agent."
+    },
+    {
+      "key": "BYEBUT_AGENT_CHECKSUM_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Checksum SHA256 del artefacto del update feed."
+    },
+    {
+      "key": "BYEBUT_AGENT_SIGNATURE",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Firma del update feed del device-agent (verificable con DEVICE_AGENT_PUBLIC_KEY)."
+    },
+    {
+      "key": "BYEBUT_AGENT_SIZE_BYTES",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Tamaño en bytes del artefacto del update feed."
+    },
+    {
+      "key": "BYEBUT_AGENT_RELEASE_DATE",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Fecha de release ISO del update feed."
+    },
+    {
+      "key": "BYEBUT_AGENT_CHANGELOG",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Changelog del update feed."
+    },
+    {
+      "key": "BYEBUT_AGENT_UPDATE_MANDATORY",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "BYEBUT_AGENT_UPDATE_MANDATORY=true marca el update como obligatorio."
+    },
+    {
+      "key": "DOWNLOAD_WIN_EXE_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL del instalador Windows .exe — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_WIN_EXE_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "SHA256 del .exe — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_WIN_MSI_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL del instalador Windows .msi — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_WIN_MSI_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "SHA256 del .msi — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_MAC_DMG_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL del .dmg de macOS — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_MAC_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "SHA256 del .dmg — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_LINUX_DEB_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL del .deb de Linux — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_LINUX_DEB_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "SHA256 del .deb — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_LINUX_APPIMAGE_URL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "URL del AppImage de Linux — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "DOWNLOAD_LINUX_APPIMAGE_SHA256",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "SHA256 del AppImage — server/routes/downloads.ts (manifest de descargas públicas)."
+    },
+    {
+      "key": "BYEBUT_DEVICE_NAME",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "notes": "Nombre del dispositivo que reporta el device-agent (device-agent/main.py)."
+    },
+    {
+      "key": "BYEBUT_PARENT_USER_TOKEN",
+      "kind": "secret",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "notes": "Token del usuario padre para auth contra el backend."
+    },
+    {
+      "key": "BYEBUT_ENROLLMENT_TOKEN",
+      "kind": "secret",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "notes": "Token de enrollment del dispositivo."
+    },
+    {
+      "key": "BYEBUT_LOG_LEVEL",
+      "kind": "system",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "notes": "Nivel de log del device-agent."
+    },
+    {
+      "key": "UPDATE_SERVER_URL",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["device-agent"],
+      "notes": "URL del servidor de updates del auto_updater (fallback BYEBUT_UPDATE_SERVER)."
+    },
+    {
+      "key": "NEXT_PUBLIC_LLM_SIDECAR_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "URL pública del LLM sidecar para el browser; fallback de LLM_SIDECAR_URL en next.config.mjs."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_HEALTH_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_INSPECT_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_FILE_READ_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_FILE_WRITE_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_SHELL_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_AGENT_APPLY_FIX_URL",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Endpoint del agente IDE consumido por ByeButAgentConsole (landing-next)."
+    },
+    {
+      "key": "NEXT_PUBLIC_BYE_TOKEN_ADDRESS_MAINNET",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Contract address mainnet para web3 (landing-next/src/lib/web3/contracts.ts)."
+    },
+    {
+      "key": "NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Contract address mainnet para web3 (landing-next/src/lib/web3/contracts.ts)."
+    },
+    {
+      "key": "NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Contract address mainnet para web3 (landing-next/src/lib/web3/contracts.ts)."
+    },
+    {
+      "key": "NEXT_PUBLIC_GOOGLE_VERIFICATION",
+      "kind": "public",
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"],
+      "notes": "Token de verificación de Google Search Console (landing-next/src/lib/seo.ts)."
     }
   ]
 }

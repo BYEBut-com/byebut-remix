@@ -9,6 +9,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { randomBytes } from 'crypto';
 import { join } from 'path';
 import * as readline from 'readline/promises';
 import { stdin as input, stdout as output } from 'process';
@@ -26,12 +27,8 @@ interface Config {
 }
 
 function generateSecureJWT(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-  let result = '';
-  for (let i = 0; i < 64; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+  // CSPRNG: 48 bytes → 64 chars base64url. Math.random NO es apto para secrets.
+  return randomBytes(48).toString('base64url');
 }
 
 async function promptInput(question: string, isSecret: boolean = false): Promise<string> {

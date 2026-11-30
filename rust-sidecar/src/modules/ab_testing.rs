@@ -199,8 +199,10 @@ impl ABTestingEngine {
             return Ok(control_variant.id.clone());
         }
 
-        // Assign variant based on traffic percentage
-        let variant_id = self.select_variant(&experiment.variants)?;
+        // Assign variant based on traffic percentage — deterministic per
+        // (user_id, experiment_id) so the same user always lands in the same
+        // variant and exposures are reproducible.
+        let variant_id = self.select_variant(user_id, experiment_id, &experiment.variants)?;
         self.record_assignment(user_id, experiment_id, &variant_id)?;
 
         Ok(variant_id)
@@ -386,14 +388,30 @@ impl ABTestingEngine {
         })
     }
 
-    /// Select variant based on traffic percentage
-    fn select_variant(&self, variants: &[ExperimentVariant]) -> ABTestingResult<String> {
-        let random: u32 = rand::random();
-        let mut cumulative = 0;
+    /// Select variant deterministically from a stable hash of
+    /// (user_id, experiment_id) mapped onto the cumulative traffic
+    /// percentages (0-100). Replaces `rand::random::<u32>()`, which was
+    /// doubly broken: non-deterministic per call AND effectively always
+    /// returned the first variant (a u32 random ~never falls below a
+    /// cumulative sum of ≤100).
+    fn select_variant(
+        &self,
+        user_id: Uuid,
+        experiment_id: &str,
+        variants: &[ExperimentVariant],
+    ) -> ABTestingResult<String> {
+        // FNV-1a 64-bit over user_id bytes + experiment_id
+        let mut hash: u64 = 0xcbf29ce484222325;
+        for byte in user_id.as_bytes().iter().chain(experiment_id.as_bytes()) {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        let bucket = (hash % 100) as u32;
 
+        let mut cumulative = 0;
         for variant in variants {
             cumulative += variant.traffic_percentage;
-            if random < cumulative {
+            if bucket < cumulative {
                 return Ok(variant.id.clone());
             }
         }
@@ -552,5 +570,72 @@ mod tests {
         };
 
         assert!(engine.create_experiment(experiment).is_err());
+    }
+
+    fn running_experiment(id: &str) -> Experiment {
+        Experiment {
+            id: id.to_string(),
+            name: "Determinism Test".to_string(),
+            description: "Test".to_string(),
+            status: ExperimentStatus::Running,
+            variants: vec![
+                ExperimentVariant {
+                    id: "control".to_string(),
+                    name: "Control".to_string(),
+                    description: "Control group".to_string(),
+                    traffic_percentage: 50,
+                    config: serde_json::json!({}),
+                },
+                ExperimentVariant {
+                    id: "variant_a".to_string(),
+                    name: "Variant A".to_string(),
+                    description: "Test variant".to_string(),
+                    traffic_percentage: 50,
+                    config: serde_json::json!({}),
+                },
+            ],
+            target_audience: TargetAudience {
+                user_type: None,
+                country: None,
+                min_age: None,
+                max_age: None,
+                custom_criteria: None,
+            },
+            start_date: Utc::now(),
+            end_date: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn test_variant_assignment_is_deterministic_per_user() {
+        let engine = ABTestingEngine::new();
+        engine
+            .create_experiment(running_experiment("exp_det"))
+            .unwrap();
+
+        let user = Uuid::new_v4();
+        // First assignment persists; second call hits AlreadyAssigned, so
+        // verify determinism through the pure selector instead.
+        let first = engine
+            .select_variant(user, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+            .unwrap();
+        let second = engine
+            .select_variant(user, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+            .unwrap();
+        assert_eq!(first, second);
+        assert!(matches!(first.as_str(), "control" | "variant_a"));
+
+        // Different users must not all collapse into one variant.
+        let mut seen = std::collections::HashSet::new();
+        for _ in 0..200 {
+            let u = Uuid::new_v4();
+            let v = engine
+                .select_variant(u, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+                .unwrap();
+            seen.insert(v);
+        }
+        assert_eq!(seen.len(), 2, "50/50 split should reach both variants");
     }
 }

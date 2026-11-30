@@ -1,32 +1,71 @@
-import { useState, useCallback } from 'react';
+'use client';
+
+import { useSyncExternalStore, useCallback } from 'react';
 
 export interface Toast {
-  id?: string;
+  id: string;
   title?: string;
   description?: string;
   variant?: 'default' | 'destructive';
 }
 
+type ToastInput = Omit<Toast, 'id'> & { id?: string };
+
 interface UseToastReturn {
-  toast: (props: Toast) => void;
+  toast: (props: ToastInput) => void;
   dismiss: (toastId?: string) => void;
 }
 
+/**
+ * Store module-level: antes cada useToast() tenía su propio estado interno
+ * y ningún Toaster podía ver los toasts de otros componentes — el feedback
+ * nunca se renderizaba. Ahora hay una sola lista compartida suscripta vía
+ * useSyncExternalStore; montar <Toaster/> una vez en el root layout
+ * alcanza para mostrar todos los toasts de la app.
+ */
+let toasts: Toast[] = [];
+const listeners = new Set<() => void>();
+let toastCounter = 0;
+
+const EMPTY: Toast[] = [];
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot(): Toast[] {
+  return toasts;
+}
+
+function getServerSnapshot(): Toast[] {
+  return EMPTY;
+}
+
+export function dismissToast(toastId?: string) {
+  if (toastId) {
+    toasts = toasts.filter((t) => t.id !== toastId);
+  } else {
+    toasts = [];
+  }
+  emit();
+}
+
 export function useToast(): UseToastReturn {
-  const [, setToasts] = useState<Toast[]>([]);
+  const toast = useCallback((props: ToastInput) => {
+    const id = props.id || `toast-${++toastCounter}-${Date.now()}`;
+    toasts = [...toasts.filter((t) => t.id !== id), { ...props, id }];
+    emit();
 
-  const toast = useCallback((props: Toast) => {
-    const id = props.id || Date.now().toString();
-    const newToast = { ...props, id };
+    // Auto-dismiss: los destructivos duran más (el usuario necesita leerlos).
+    const ttl = props.variant === 'destructive' ? 8000 : 5000;
+    setTimeout(() => dismissToast(id), ttl);
 
-    setToasts((prev) => [...prev, newToast]);
-
-    // Auto-dismiss after 3 seconds
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3000);
-
-    // Log to console as fallback
+    // Fallback a consola: tests e2e y logs dependen de este output.
     if (props.variant === 'destructive') {
       console.error(`[Toast] ${props.title}: ${props.description}`);
     } else {
@@ -35,15 +74,15 @@ export function useToast(): UseToastReturn {
   }, []);
 
   const dismiss = useCallback((toastId?: string) => {
-    if (toastId) {
-      setToasts((prev) => prev.filter((t) => t.id !== toastId));
-    } else {
-      setToasts([]);
-    }
+    dismissToast(toastId);
   }, []);
 
-  return {
-    toast,
-    dismiss,
-  };
+  return { toast, dismiss };
+}
+
+/**
+ * Lista viva de toasts para el componente <Toaster/>.
+ */
+export function useToasts(): Toast[] {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

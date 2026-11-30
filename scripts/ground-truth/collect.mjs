@@ -38,6 +38,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1381,7 +1382,7 @@ async function registerWedgePredictions(wedgesOrq) {
 // ─── main ────────────────────────────────────────────────────────────────────
 
 async function main() {
-  const run_id = `${DATE}_${Math.random().toString(36).slice(2, 8)}`;
+  const run_id = `${DATE}_${randomUUID().slice(0, 8)}`;
   const git = gitSha();
 
   const repo = sensorRepoMetrics();

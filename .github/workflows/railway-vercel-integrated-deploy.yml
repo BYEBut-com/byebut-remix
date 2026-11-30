@@ -1,5 +1,14 @@
 name: Deploy to Railway + Vercel (Integrated)
 
+# NOTA (2026-11-30): secrets requeridos por este workflow (todos creados
+# el 2026-11-30 desde .env raíz salvo RAILWAY_TOKEN/VERCEL_* que ya existían):
+#   RAILWAY_TOKEN, RAILWAY_PROJECT_ID, RAILWAY_BACKEND_URL,
+#   RAILWAY_RUST_SIDECAR_URL, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_ORG_ID
+#   (VERCEL_ORG_ID se cargó con el valor de VERCEL_TEAM_ID).
+#   SLACK_WEBHOOK_URL sigue sin existir — el step de notificación tiene
+#   continue-on-error:true, no rompe el deploy.
+# `railway up` necesita proyecto linkeado → ver steps `Link Railway project`.
+
 on:
   push:
     branches: [main]
@@ -78,11 +87,21 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
+      - name: Login to Railway
+        run: railway login
+
+      - name: Link Railway project
+        # `railway up` requiere proyecto linkeado; en CI no hay ~/.railway
+        # persistente. Requiere el secret RAILWAY_PROJECT_ID (ver header).
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: railway link -p "$RAILWAY_PROJECT_ID" -s backend -e production
+
       - name: Deploy to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
-          railway login
           railway up --service backend --detach
           sleep 10
           echo "Backend deployment initiated"
@@ -162,11 +181,19 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
+      - name: Login to Railway
+        run: railway login
+
+      - name: Link Railway project
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+        run: railway link -p "$RAILWAY_PROJECT_ID" -s rust-sidecar -e production
+
       - name: Deploy Rust Sidecar to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
-          railway login
           railway up --service rust-sidecar --detach
           sleep 10
           echo "Rust Sidecar deployment initiated"
