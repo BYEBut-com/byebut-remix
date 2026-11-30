@@ -1,0 +1,51 @@
+{
+  "name": "innovation-next-options",
+  "description": "Descubrimiento de nuevas opciones de innovación post-poda: wire_* verdicts, dead islands, conectores sociales, y candidatos A1-A9/B/C del catálogo que estén más cerca de verificables.",
+  "goal": "descubrir nuevas opciones de innovacion integrables y verificables que nadie mas use",
+  "domain": "innovation",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "discover",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "review",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "opportunities wire_learning wire_security wire_devtools prune_deprecated dead_island en reports semantic-review-latest y orphan-analysis-latest",
+        "k": 5
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "elegir la proxima innovacion verificable a implementar dado: A8 calibracion ya deployada, capability gate con rollback real, primer batch attic podado, LLM rewired a gemini-flash-lite",
+        "domain": "innovation"
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate",
+      "parameters": {
+        "predictions": [
+          {
+            "claim": "rewiring LLM mejora success_rate de agentes que degradaban",
+            "domain": "agent_perf"
+          }
+        ]
+      }
+    }
+  ],
+  "acceptance": ["top_proposals fresco", "plan con pasos concretos"]
+}

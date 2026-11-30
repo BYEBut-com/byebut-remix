@@ -1,0 +1,64 @@
+{
+  "name": "maturity-05-infra-ops",
+  "description": "Madurez de infraestructura y operación: env vars, salud de servicios, observabilidad, migraciones, orquestación temporal.",
+  "goal": "audit infrastructure maturity env vars service health observability migrations ops",
+  "domain": "infrastructure operations maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_mesh",
+      "parameters": {}
+    },
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_audit",
+      "parameters": {
+        "scope": "local",
+        "focus": "BYEBUT_*, SIDECAR_*, DATABASE_URL, REDIS_URL, OLLAMA",
+        "targets": ["local-root"]
+      }
+    },
+    {
+      "agent_name": "ServiceGuardianAgent",
+      "task_type": "service_guardian",
+      "parameters": { "action": "health_sweep" }
+    },
+    {
+      "agent_name": "UptimeSentryAgent",
+      "task_type": "uptime",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ObservabilityAgent",
+      "task_type": "observability",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ChronosAgent",
+      "task_type": "chronos",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|HACK|rollback|down migration|IF NOT EXISTS|CREATE TABLE",
+        "paths": ["supabase/migrations"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    }
+  ],
+  "acceptance": [
+    "EnvMeshAgent cruza env vars código↔.env.example y reporta drift",
+    "ServiceGuardianAgent hace health_sweep de los servicios",
+    "ObservabilityAgent evalúa logging/métricas/tracing disponible",
+    "RepoInspector revisa migraciones Supabase (rollback, idempotencia)",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

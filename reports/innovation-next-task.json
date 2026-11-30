@@ -1,0 +1,892 @@
+{
+  "task_id": "1a17b4e4-e062-4025-b693-3502c741e19d",
+  "status": "failed",
+  "agent_name": "MissionDeductor",
+  "response": {
+    "success": false,
+    "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017",
+    "agent_name": "MissionDeductor",
+    "result": {
+      "acceptance": ["top_proposals fresco", "plan con pasos concretos"],
+      "deduction": {
+        "agents": [
+          "ImprovementDiscoveryAgent",
+          "SemanticReviewAgent",
+          "ContextBrokerAgent",
+          "PlanningAgent",
+          "PredictionValidationAgent"
+        ],
+        "domain": "innovation",
+        "goal": "descubrir nuevas opciones de innovacion integrables y verificables que nadie mas use",
+        "mode": "explicit",
+        "steps_declared": 5,
+        "warnings": []
+      },
+      "description": "Descubrimiento de nuevas opciones de innovación post-poda: wire_* verdicts, dead islands, conectores sociales, y candidatos A1-A9/B/C del catálogo que estén más cerca de verificables.",
+      "domain": "innovation",
+      "duration_ms": 31385,
+      "fsm": {
+        "machine": "mission",
+        "state": "failed",
+        "trace": [
+          { "from": "created", "on": "plan", "to": "planned" },
+          { "from": "planned", "on": "execute", "to": "running" },
+          { "from": "running", "on": "fail", "to": "failed" }
+        ]
+      },
+      "goal": "descubrir nuevas opciones de innovacion integrables y verificables que nadie mas use",
+      "mission": "innovation-next-options",
+      "mode": "mission_executed",
+      "repair": { "attempted": 0, "details": [], "succeeded": 0 },
+      "results": [
+        {
+          "agent_name": "ImprovementDiscoveryAgent",
+          "error": null,
+          "execution_time_ms": 4416,
+          "result": {
+            "agent_performance_prediction": {
+              "agent_name": "ImprovementDiscoveryAgent",
+              "confidence": 0.1,
+              "samples": 0,
+              "score": 0.5,
+              "source": "prior_uninformed",
+              "task_type": "discover"
+            },
+            "agent_selection_mode": "explicit",
+            "files_scanned": 1500,
+            "next_steps": [
+              {
+                "action": "Ejecutar la propuesta top (dead_code_action) con SemanticReviewAgent",
+                "hint": "La card incluye files/evidence/predicted_effect — verificar antes de actuar",
+                "via": "POST /api/v1/subagents/execute"
+              },
+              {
+                "action": "Tras ejecutar, registrar outcome para aprender",
+                "hint": "Cierra el loop: el score del patrón se pondera por éxito histórico",
+                "via": "mode=record_outcome con pattern_id + outcome"
+              },
+              {
+                "action": "Re-correr el scan para ver el ranking actualizado",
+                "hint": "reports/improvements-latest.json se regenera",
+                "via": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\"}"
+              }
+            ],
+            "prediction_metadata": {
+              "confidence": 0.1,
+              "risk_level": "medium",
+              "suggested_action": "Proceed with monitoring",
+              "technical_debt_score": null
+            },
+            "proposals_total": 9,
+            "report": "reports/improvements-latest.json",
+            "stage_timings_ms": {
+              "agent_execute": 4425,
+              "agent_instinct": 0,
+              "agent_perf_predict": 1,
+              "bridge_feedback": 0,
+              "cache_check": 3,
+              "cache_write": 34,
+              "nervio_intent": 0,
+              "post_hooks": 3,
+              "predictor": 3,
+              "routing": 0,
+              "step_timing_predict": 1,
+              "unattributed": 4
+            },
+            "timing_prediction": {
+              "absolute_error_ms": 17221.0,
+              "actual_ms": 4416.0,
+              "confidence": 30.0,
+              "predicted_ms": 21637.0
+            },
+            "top_proposals": [
+              {
+                "description": "Veredictos wire_*/prune_* del último semantic-review: conectar capacidades huérfanas o podar residuos.",
+                "effort": "S",
+                "evidence": { "source": "semantic-review-latest.json" },
+                "evidence_count": 17,
+                "files": [
+                  "rust-dev-core-gateway/src/inspector/mod.rs → wire_devtools",
+                  "byebut-lab/src/predictive_debugger.rs → wire_devtools",
+                  "byebut-lab/src/sentinel_security.rs → wire_security",
+                  "rust-sidecar-core/src/modules/co2_tracker.rs → wire_impact",
+                  "rust-sidecar/src/agent_interface/chat_interface.rs → prune_deprecated",
+                  "rust-sidecar/src/autonomous/audit_log.rs → wire_security",
+                  "rust-sidecar/src/autonomous/continuous_learning.rs → wire_learning",
+                  "rust-sidecar/src/autonomous/meta_learning.rs → wire_learning",
+                  "rust-sidecar/src/autonomous/self_reflection.rs → wire_learning",
+                  "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs → wire_learning",
+                  "rust-sidecar/src/modules/blockchain/block.rs → prune_blocked",
+                  "rust-sidecar/src/modules/blockchain/validator_onboarding.rs → prune_blocked",
+                  "rust-sidecar/src/modules/console_alert_system.rs → wire_learning",
+                  "rust-sidecar/src/modules/debugger.rs → wire_devtools",
+                  "rust-sidecar/src/modules/media_generation/image_generator.rs → wire_studio",
+                  "rust-sidecar/src/modules/meta_learning_engine.rs → wire_learning",
+                  "rust-sidecar/src/modules/multi_agent_capture.rs → wire_learning"
+                ],
+                "files_total": 17,
+                "id": "dead_code_action-17",
+                "impact": 65.0,
+                "pattern_id": "dead_code_action",
+                "predicted_effect": "Accionar 17 veredictos → capacidades wireadas o podadas",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"dead_code_action\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 49,
+                "suggested_executor": "SemanticReviewAgent",
+                "title": "Código muerto accionable (semantic review)",
+                "verify_with": "SemanticReviewAgent"
+              },
+              {
+                "description": "Variables usadas en código ausentes de los .env.example: rompe onboarding y despliegues. Documentar o eliminar.",
+                "effort": "S",
+                "evidence": {
+                  "vars": [
+                    "ADMIN_EMAILS",
+                    "ADMIN_HEALTH_TOKEN",
+                    "AGENT_API_KEY",
+                    "AGENT_INSTINCT",
+                    "AGENT_INSTINCT_PRIOR",
+                    "AGENT_INSTINCT_PRIOR_REBUILD_SECS",
+                    "AGESIC_PDI_API_KEY",
+                    "AGESIC_PDI_BASE_URL",
+                    "AGESIC_PDI_ORG_ID",
+                    "ALERTMANAGER_URL",
+                    "ALERT_EMAIL_TO",
+                    "ALERT_RECIPIENTS",
+                    "API_KEY",
+                    "API_TOKEN",
+                    "API_URL",
+                    "APP_SECRETS_ENCRYPTION_KEY",
+                    "APP_SECRETS_MASTER_KEY",
+                    "AUTONOMOUS_SIDECAR_URL",
+                    "AUTO_UPDATE_LEXICONS",
+                    "AVATAR_CODE_LLM",
+                    "AVATAR_CODE_MODEL",
+                    "AWS_ACCESS_KEY_ID",
+                    "AWS_SECRET_ACCESS_KEY",
+                    "AWS_SES_REGION",
+                    "B2B_DATA_PACKAGE_BASE_PRICE_USD",
+                    "BACKUP_COMPRESSION",
+                    "BACKUP_DIR",
+                    "BACKUP_RETENTION_DAYS",
+                    "BACKUP_SCHEDULE",
+                    "BATTERY_URL",
+                    "BATTERY_VERIFIER_INTERVAL_SECS",
+                    "BICC_CACHE_BIND",
+                    "BICC_PREFETCH_INTERVAL_SECS",
+                    "BRAVE_SEARCH_ALLOW_EGRESS",
+                    "BROADCASTER_ENABLED",
+                    "BYEBUT_AGENT_AUDIT_PATH",
+                    "BYEBUT_AGENT_CHANGELOG",
+                    "BYEBUT_AGENT_CHECKSUM_SHA256",
+                    "BYEBUT_AGENT_DLQ_PATH",
+                    "BYEBUT_AGENT_DOWNLOAD_URL",
+                    "BYEBUT_AGENT_FSM",
+                    "BYEBUT_AGENT_LATEST_VERSION",
+                    "BYEBUT_AGENT_RELEASE_DATE",
+                    "BYEBUT_AGENT_SIGNATURE",
+                    "BYEBUT_AGENT_SIZE_BYTES",
+                    "BYEBUT_AGENT_UPDATE_MANDATORY",
+                    "BYEBUT_AGENT_WALL_BUDGET_MS",
+                    "BYEBUT_AM_DISTILL",
+                    "BYEBUT_AM_DISTILL_CALLERS",
+                    "BYEBUT_AM_MAX_RECORDS"
+                  ]
+                },
+                "evidence_count": 430,
+                "files": [
+                  "ADMIN_EMAILS",
+                  "ADMIN_HEALTH_TOKEN",
+                  "AGENT_API_KEY",
+                  "AGENT_INSTINCT",
+                  "AGENT_INSTINCT_PRIOR",
+                  "AGENT_INSTINCT_PRIOR_REBUILD_SECS",
+                  "AGESIC_PDI_API_KEY",
+                  "AGESIC_PDI_BASE_URL",
+                  "AGESIC_PDI_ORG_ID",
+                  "ALERTMANAGER_URL",
+                  "ALERT_EMAIL_TO",
+                  "ALERT_RECIPIENTS",
+                  "API_KEY",
+                  "API_TOKEN",
+                  "API_URL",
+                  "APP_SECRETS_ENCRYPTION_KEY",
+                  "APP_SECRETS_MASTER_KEY",
+                  "AUTONOMOUS_SIDECAR_URL",
+                  "AUTO_UPDATE_LEXICONS",
+                  "AVATAR_CODE_LLM"
+                ],
+                "files_total": 430,
+                "id": "env_var_undeclared-430",
+                "impact": 60.0,
+                "pattern_id": "env_var_undeclared",
+                "predicted_effect": "Documentar 430 env vars → onboarding/deploy sin sorpresas",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"env_var_undeclared\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 45,
+                "suggested_executor": "EnvMeshAgent",
+                "title": "Env vars leídas pero no declaradas en .env.example",
+                "verify_with": "EnvMeshAgent"
+              },
+              {
+                "description": "Panics potenciales en paths no-test. Reemplazar por ?/map_err según el error type del módulo.",
+                "effort": "M",
+                "evidence": { "note": "unsafe también reportado en evidence" },
+                "evidence_count": 191,
+                "files": [
+                  "rust-sidecar/src/modules/quantum_speculative_engine.rs (9 unwrap/expect)",
+                  "rust-sidecar/src/autonomous/adaptive_decision.rs (4 unwrap/expect)",
+                  "rust-sidecar/src/modules/blockchain/abi_codec.rs (15 unwrap/expect)",
+                  "rust-sidecar/src/modules/presentation_agent/rag_engine.rs (5 unwrap/expect)",
+                  "rust-sidecar/src/modules/biological/bacterial_module.rs (4 unwrap/expect)",
+                  "rust-sidecar/src/modules/blockchain/zk_proving_system.rs (25 unwrap/expect)",
+                  "rust-sidecar/src/modules/media_generation/style_transfer.rs (11 unwrap/expect)",
+                  "rust-shared-modules/src/bicc/cargo.rs (27 unwrap/expect)",
+                  "rust-shared-modules/src/build_verifier/types.rs (9 unwrap/expect)",
+                  "rust-sidecar/src/modules/verifiable_credentials.rs (7 unwrap/expect)",
+                  "rust-sidecar/src/modules/scientific_calculator/scientific.rs (6 unwrap/expect)",
+                  "rust-sidecar/src/main.rs (19 unwrap/expect)",
+                  "rust-autonomous-sidecar/src/cryptography_patterns.rs (6 unwrap/expect)",
+                  "rust-shared-modules/src/common/plugin_lifecycle.rs (15 unwrap/expect)",
+                  "rust-sidecar/src/modules/media_generation/video_generator.rs (6 unwrap/expect)",
+                  "rust-shared-modules/src/guardian/sast_scanner.rs (5 unwrap/expect)",
+                  "rust-autonomous-sidecar/src/advanced_patterns.rs (4 unwrap/expect)",
+                  "rust-sidecar/src/modules/prediction_tracking.rs (5 unwrap/expect)",
+                  "rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs (24 unwrap/expect)",
+                  "rust-shared-modules/src/diana/remediation.rs (11 unwrap/expect)"
+                ],
+                "files_total": 191,
+                "id": "unwrap_in_production-191",
+                "impact": 75.0,
+                "pattern_id": "unwrap_in_production",
+                "predicted_effect": "Reemplazar ~191 unwrap/expect/unsafe → menos panic paths",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"unwrap_in_production\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 42,
+                "suggested_executor": "AutoRepairAgent",
+                "title": "unwrap()/expect() en código de producción",
+                "verify_with": "CompilerFixAgent"
+              },
+              {
+                "description": "Deuda explícita acumulada. Triar: convertir en issues/AGENTS.md o resolver los triviales.",
+                "effort": "S",
+                "evidence": { "min_markers": 5 },
+                "evidence_count": 15,
+                "files": [
+                  "rust-sidecar/src/main.rs (15 marcadores)",
+                  "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs (7 marcadores)",
+                  "rust-shared-modules/src/tech_debt_register_scanner.rs (10 marcadores)",
+                  "rust-shared-modules/src/diana/scanner.rs (15 marcadores)",
+                  "rust-sidecar/src/modules/biological/shark_immune.rs (9 marcadores)",
+                  "server/routes/analysis_sed.ts (5 marcadores)",
+                  "rust-sidecar/src/modules/git_hook.rs (9 marcadores)",
+                  "rust-autonomous-sidecar/src/language_templates.rs (20 marcadores)",
+                  "rust-autonomous-sidecar/src/code_training.rs (8 marcadores)",
+                  "rust-sidecar/src/modules/state_tracker.rs (9 marcadores)",
+                  "rust-sidecar/src/modules/bicc/cross_language.rs (5 marcadores)",
+                  "server/routes/biological_healing.ts (5 marcadores)",
+                  "rust-sidecar/src/modules/media_generation/multi_reference.rs (7 marcadores)",
+                  "rust-shared-modules/src/llm/canonical_rag.rs (6 marcadores)",
+                  "rust-autonomous-sidecar/src/subagents/output_transformer_agent.rs (5 marcadores)"
+                ],
+                "files_total": 15,
+                "id": "todo_fixme_density-15",
+                "impact": 55.0,
+                "pattern_id": "todo_fixme_density",
+                "predicted_effect": "Triar 15 archivos con TODO/FIXME → deuda explícita bajo control",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"todo_fixme_density\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 41,
+                "suggested_executor": "PlanningAgent",
+                "title": "Densidad alta de TODO/FIXME/HACK",
+                "verify_with": "CompilerFixAgent"
+              },
+              {
+                "description": "Archivos con >=5 funciones públicas y sin #[cfg(test)] ni tests/ hermano. Scaffold de tests unitarios.",
+                "effort": "M",
+                "evidence": { "min_pub_fns": 5 },
+                "evidence_count": 138,
+                "files": [
+                  "rust-sidecar/src/api/visualization.rs",
+                  "rust-sidecar/src/api/nuclear_materials.rs",
+                  "rust-autonomous-sidecar/src/modules/marketing_integration.rs",
+                  "rust-sidecar/src/modules/git_operations.rs",
+                  "rust-sidecar/src/autonomous/full_stack_orchestrator.rs",
+                  "rust-sidecar/src/websocket/server.rs",
+                  "rust-sidecar/src/api/public_agent.rs",
+                  "rust-sidecar/src/api/co2.rs",
+                  "rust-sidecar/src/modules/bicc/merkle_dag.rs",
+                  "rust-sidecar/src/modules/interactive_training_bot/training_session.rs",
+                  "rust-sidecar/src/api/quantum_swarm.rs",
+                  "rust-sidecar/src/modules/bicc/semantic_dedup.rs",
+                  "rust-sidecar/src/api/interactive_training.rs",
+                  "rust-sidecar/src/api/policy.rs",
+                  "rust-autonomous-sidecar/src/repo_scope.rs",
+                  "rust-sidecar/src/api/crypto.rs",
+                  "rust-sidecar/src/byebut_notebook/notebook.rs",
+                  "rust-sidecar/src/api/ab_testing.rs",
+                  "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
+                  "rust-sidecar/src/autonomous/subagents/generator.rs"
+                ],
+                "files_total": 138,
+                "id": "missing_tests-138",
+                "impact": 70.0,
+                "pattern_id": "missing_tests",
+                "predicted_effect": "Scaffold de tests para 138 módulos → cobertura pub fn",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"missing_tests\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 39,
+                "suggested_executor": "UnitTestAgent",
+                "title": "Módulos pub sin cobertura de tests",
+                "verify_with": "UnitTestAgent"
+              },
+              {
+                "description": "Un módulo marcado DEPRECATED sigue siendo importado/usado. Migrar consumidores al reemplazo canónico o eliminar el módulo — reduce confusión arquitectónica y superficie duplicada.",
+                "effort": "M",
+                "evidence": {
+                  "modules": {
+                    "aiMLService": 1,
+                    "assetTracker": 1,
+                    "chat_interface": 4,
+                    "data_loss_prevention": 2,
+                    "improvement_discovery_agent": 2,
+                    "intelligence_engine": 25,
+                    "knowledge_synthesizer": 5,
+                    "nftMarketplace": 2,
+                    "pattern_repository": 2,
+                    "rule_engine": 16,
+                    "runMigrations": 2,
+                    "semantic_review_agent": 1,
+                    "system_bridge": 16,
+                    "wellness_engine": 32
+                  }
+                },
+                "evidence_count": 14,
+                "files": [
+                  "pattern_repository (2 refs)",
+                  "improvement_discovery_agent (2 refs)",
+                  "assetTracker (1 refs)",
+                  "semantic_review_agent (1 refs)",
+                  "data_loss_prevention (2 refs)",
+                  "nftMarketplace (2 refs)",
+                  "runMigrations (2 refs)",
+                  "intelligence_engine (25 refs)",
+                  "wellness_engine (32 refs)",
+                  "knowledge_synthesizer (5 refs)",
+                  "rule_engine (16 refs)",
+                  "system_bridge (16 refs)",
+                  "chat_interface (4 refs)",
+                  "aiMLService (1 refs)"
+                ],
+                "files_total": 14,
+                "id": "deprecated_module_referenced-14",
+                "impact": 80.0,
+                "pattern_id": "deprecated_module_referenced",
+                "predicted_effect": "Eliminar/migrar 14 referencias → -14 imports, -1 módulo duplicado",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"deprecated_module_referenced\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "medium",
+                "score": 38,
+                "suggested_executor": "PatchAgent",
+                "title": "Módulo deprecado aún referenciado",
+                "verify_with": "PatchAgent"
+              },
+              {
+                "description": "Muchas líneas con indentación >=12 espacios: refactor a early-returns/guard clauses. Baja complejidad ciclomática.",
+                "effort": "M",
+                "evidence": { "min_deep_lines": 20 },
+                "evidence_count": 1,
+                "files": ["rust-sidecar/src/modules/code_quality.rs (29 líneas nesting)"],
+                "files_total": 1,
+                "id": "deep_nesting_refactor-1",
+                "impact": 65.0,
+                "pattern_id": "deep_nesting_refactor",
+                "predicted_effect": "1 archivos con nesting profundo → complejidad ciclomática menor",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"deep_nesting_refactor\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "low",
+                "score": 30,
+                "suggested_executor": "WarningCleanerAgent",
+                "title": "Nesting profundo",
+                "verify_with": "CompilerFixAgent"
+              },
+              {
+                "description": "Buckets unreachable/dead_island del último orphan-analysis: wirear o eliminar.",
+                "effort": "M",
+                "evidence": { "source": "orphan-analysis-latest.json" },
+                "evidence_count": 25,
+                "files": [
+                  "rust-sidecar/src/modules/debugger.rs (unreachable)",
+                  "rust-sidecar/src/modules/unified_knowledge_engine.rs (unreachable)",
+                  "byebut-lab/src/sentinel_security.rs (unreachable)",
+                  "rust-sidecar-core/src/modules/co2_tracker.rs (unreachable)",
+                  "rust-sidecar/src/modules/blockchain/block.rs (unreachable)",
+                  "rust-sidecar/src/modules/multi_agent_capture.rs (unreachable)",
+                  "byebut-lab/src/omniscient_tester.rs (unreachable)",
+                  "rust-sidecar/src/autonomous/continuous_learning.rs (unreachable)",
+                  "rust-sidecar/src/modules/meta_learning_engine.rs (unreachable)",
+                  "byebut-lab/src/predictive_debugger.rs (unreachable)",
+                  "rust-sidecar/src/modules/console_alert_system.rs (unreachable)",
+                  "rust-sidecar/src/modules/media_generation/image_generator.rs (unreachable)",
+                  "byebut-lab/src/quantum_performance_optimizer.rs (unreachable)",
+                  "rust-sidecar/src/agent_interface/chat_interface.rs (unreachable)",
+                  "rust-sidecar/src/autonomous/meta_learning.rs (unreachable)",
+                  "rust-sidecar/src/autonomous/self_reflection.rs (unreachable)",
+                  "rust-sidecar/src/modules/ab_testing.rs (unreachable)",
+                  "rust-sidecar/src/modules/blockchain/validator_onboarding.rs (unreachable)",
+                  "rust-sidecar/src/swarm/orchestrator.rs (unreachable)",
+                  "rust-sidecar-core/src/modules/crypto_envelope.rs (unreachable)"
+                ],
+                "files_total": 25,
+                "id": "orphan_module-25",
+                "impact": 60.0,
+                "pattern_id": "orphan_module",
+                "predicted_effect": "Resolver 25 módulos huérfanos → wiring u orphan count -N",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"orphan_module\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "medium",
+                "score": 29,
+                "suggested_executor": "SemanticReviewAgent",
+                "title": "Módulos huérfanos del orphan-analysis",
+                "verify_with": "SemanticReviewAgent"
+              },
+              {
+                "description": "Archivo >800 líneas: candidato a split por responsabilidad. Reduce costo de review y merge conflicts.",
+                "effort": "L",
+                "evidence": { "threshold_lines": 800 },
+                "evidence_count": 150,
+                "files": [
+                  "rust-sidecar-core/src/modules/drp_orchestrator.rs (814 líneas)",
+                  "rust-sidecar/src/modules/quantum_speculative_engine.rs (868 líneas)",
+                  "server/routes/dashboard/marketplace.ts (1216 líneas)",
+                  "rust-shared-modules/src/property_tests_wave2.rs (1204 líneas)",
+                  "rust-sidecar/src/modules/blockchain/zk_proving_system.rs (1057 líneas)",
+                  "rust-sidecar/src/modules/media_generation/style_transfer.rs (1089 líneas)",
+                  "server/services/landingIntelligenceService.ts (1000 líneas)",
+                  "rust-shared-modules/src/bicc/cargo.rs (859 líneas)",
+                  "rust-sidecar/src/modules/blockchain/spv_verification.rs (814 líneas)",
+                  "rust-autonomous-sidecar/src/knowledge_base.rs (894 líneas)",
+                  "rust-sidecar/src/main.rs (3067 líneas)",
+                  "rust-shared-modules/src/meta_orchestrator/plugins.rs (927 líneas)",
+                  "rust-sidecar/src/modules/esg_reporting_engine.rs (871 líneas)",
+                  "server/routes/childDevices.ts (1921 líneas)",
+                  "rust-sidecar/src/api/quantum_swarm.rs (871 líneas)",
+                  "server/routes/esg.ts (892 líneas)",
+                  "rust-sidecar/src/modules/media_generation/video_generator.rs (2010 líneas)",
+                  "rust-autonomous-sidecar/src/advanced_patterns.rs (1129 líneas)",
+                  "rust-sidecar/src/modules/self_play_training.rs (1182 líneas)",
+                  "rust-sidecar/src/modules/meta_learning_engine.rs (1768 líneas)"
+                ],
+                "files_total": 150,
+                "id": "large_file_split-150",
+                "impact": 70.0,
+                "pattern_id": "large_file_split",
+                "predicted_effect": "Dividir 150 archivos >800 líneas → menor costo de review/merge",
+                "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"large_file_split\",\"outcome\":\"implemented|rejected|failed\"}}",
+                "risk": "medium",
+                "score": 22,
+                "suggested_executor": "CodeAnalysisAgent",
+                "title": "Archivo sobredimensionado",
+                "verify_with": "PatchAgent"
+              }
+            ]
+          },
+          "success": true,
+          "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017-step-0"
+        },
+        {
+          "agent_name": "SemanticReviewAgent",
+          "error": null,
+          "execution_time_ms": 30,
+          "result": {
+            "agent_performance_prediction": {
+              "agent_name": "SemanticReviewAgent",
+              "confidence": 0.1,
+              "samples": 0,
+              "score": 0.5,
+              "source": "prior_uninformed",
+              "task_type": "review"
+            },
+            "agent_selection_mode": "explicit",
+            "files_reviewed": 30,
+            "next_steps": [
+              {
+                "action": "Encadenar con un agente complementario",
+                "hint": "Ver /api/v1/subagents/agents para el registry completo",
+                "via": "POST /api/v1/subagents/execute"
+              }
+            ],
+            "prediction_metadata": {
+              "confidence": 0.1,
+              "risk_level": "medium",
+              "suggested_action": "Proceed with monitoring",
+              "technical_debt_score": null
+            },
+            "report": "reports/semantic-review-latest.json",
+            "stage_timings_ms": {
+              "agent_execute": 36,
+              "agent_instinct": 0,
+              "agent_perf_predict": 33,
+              "bridge_feedback": 0,
+              "cache_check": 56,
+              "cache_write": 20,
+              "nervio_intent": 0,
+              "post_hooks": 0,
+              "predictor": 0,
+              "routing": 0,
+              "step_timing_predict": 2,
+              "unattributed": 3
+            },
+            "verdict_counts": {
+              "keep_test": 3,
+              "needs_review": 9,
+              "prune_blocked": 2,
+              "prune_deprecated": 1,
+              "verify_wasm": 1,
+              "wire_devtools": 3,
+              "wire_impact": 1,
+              "wire_learning": 7,
+              "wire_security": 2,
+              "wire_studio": 1
+            }
+          },
+          "success": true,
+          "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017-step-1"
+        },
+        {
+          "agent_name": "ContextBrokerAgent",
+          "error": null,
+          "execution_time_ms": 2151,
+          "result": {
+            "agent_performance_prediction": {
+              "agent_name": "ContextBrokerAgent",
+              "confidence": 0.9,
+              "samples": 860,
+              "score": 0.914996936208385,
+              "source": "agent_metrics",
+              "task_type": "broker"
+            },
+            "agent_selection_mode": "explicit",
+            "assembled_context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_islan\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.\n\nP: Plan de conexión de módulos WIRE_IT — conectar capacidades apagadas según verdicts del semantic review\nR (prediction:strategic): \"domain=general confidence=0.39 mode=evidence sources=2 degraded=[]\"\n\nP: Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.\nR (Operations): \"Turno de sesión Devin exitosa. Goal del usuario: \\\"Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.\\\". Evidencia: 101 tool calls, última verificación (sleep 5 && curl -s --max-time 5 http://127.0.0.1:8084/health | head -c 200 && ec): OK. Resultado verificado: was_successful=true (basis: verification_command).\"\n\nP: ¿Qué resultado real tuvo la predicción agentperf:SemanticReviewAgent:semantic_review:ecosystem-analysis-run2-step-2 del dominio agent_perf:semantic_review?\nR (prediction:feedback:agent_perf:semantic_review): {\"actual\":{\"cost\":null,\"impact\":98.42583333333332,\"time_hours\":null},\"confidence_pct\":28.57142857142857,\"feedback_accuracy\":0.7758671927254868,\"predicted\":{\"cost\":null,\"impact\":99.81041666666668,\"time_hours\":null},\"was_successful\":true}\n\nP: Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer \nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer de \"these changes\".\n- **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),\n  `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),\n  `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca\n  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).\n- **Output**: `{verdict (approve|changes_requested|comment|null), issues[]\n{severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.\n- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434\n  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con\n  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en\n  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.\n  El 7B alucina algunos issues (reportó un falso \"null check\" sobre un\n  early-return existente) — tratar como segunda opinión, verificar antes\n  de actuar. `write_scope: read_only`.\n- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.\n\nConsulta: opportunities wire_learning wire_security wire_devtools prune_deprecated dead_island en reports semantic-review-latest y orphan-analysis-latest\n\n=== EVIDENCIA WEB (multi-fuente) ===\n- arxiv_papers_found: 5\n- arxiv_paper: \"Thread-wire surfaces: Near-wire minimizers and topological finiteness (superseded)\"\n- arxiv_paper: \"Automatic High Resolution Wire Segmentation and Removal\"\n- arxiv_paper: \"Conductance anomalies in quantum wires\"\n- arxiv_paper: \"Design and Development of a Remotely Wire-Driven Walking Robot\"\n- arxiv_paper: \"Detachable Wire Drive : Reconfigurable Robot Architecture with Shared Actuators\"\n- openalex_works: 6\n- openalex_work: \"An Evaluation of Long-Term Air Quality Trends in North Texas using Statistical and Machine Learning Techniques\" (2020) doi:10.12794/metadc1703414\n- openalex_work: \"From Specs to Apps: Verifying and Monitoring Models of Signal and WhatsApp\" (2026) doi:10.1145/3830454.3846691\n- openalex_work: \"Dissecting HTTP/2 and QUIC : measurement, evaluation and optimization\" (2019) doi:10.5821/dissertation-2117-169283\n- openalex_work: \"A QUIC-Enabled Transport Layer for the Internet of Things: Challenges and Solutions\" (2026) doi:10.22215/etd/2026-16929\n- openalex_work: \"Overcoming Barriers to Information Exchange on the Web\" (2023) doi:10.7302/22284\n- unpaywall_oa: doi:10.12794/metadc1703414 → https://digital.library.unt.edu/ark:/67531/metadc1703414/m2/1/high_res_d/LIM-DISSERTATION-2020.pdf\n- unpaywall_oa: doi:10.1145/3830454.3846691 → https://doi.org/10.1145/3830454.3846691\n- unpaywall_oa: doi:10.5821/dissertation-2117-169283 → https://upcommons.upc.edu/bitstream/2117/169283/1/TJM1de1.pdf\n\n",
+            "canonical": {
+              "count": 5,
+              "dataset_size": 116976,
+              "examples": [
+                {
+                  "domain": "doc:docs/SUBAGENT_REGISTRY.md",
+                  "origin": "canonical",
+                  "output": "- **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.",
+                  "query": "Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_",
+                  "source_file": "docs/SUBAGENT_REGISTRY.md"
+                },
+                {
+                  "domain": "prediction:strategic",
+                  "origin": "canonical",
+                  "output": "\"domain=general confidence=0.39 mode=evidence sources=2 degraded=[]\"",
+                  "query": "Plan de conexión de módulos WIRE_IT — conectar capacidades apagadas según verdicts del semantic review",
+                  "source_file": "strategic_learnings.jsonl"
+                },
+                {
+                  "domain": "Operations",
+                  "origin": "canonical",
+                  "output": "\"Turno de sesión Devin exitosa. Goal del usuario: \\\"Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.\\\". Evidencia: 101 tool calls, última verificación (sleep 5 && curl -s --max-time 5 http://127.0.0.1:8084/health | head -c 200 && ec): OK. Resultado verificado: was_successful=true (basis: verification_command).\"",
+                  "query": "Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.",
+                  "source_file": "session_learnings.jsonl"
+                },
+                {
+                  "domain": "prediction:feedback:agent_perf:semantic_review",
+                  "origin": "canonical",
+                  "output": "{\"actual\":{\"cost\":null,\"impact\":98.42583333333332,\"time_hours\":null},\"confidence_pct\":28.57142857142857,\"feedback_accuracy\":0.7758671927254868,\"predicted\":{\"cost\":null,\"impact\":99.81041666666668,\"time_hours\":null},\"was_successful\":true}",
+                  "query": "¿Qué resultado real tuvo la predicción agentperf:SemanticReviewAgent:semantic_review:ecosystem-analysis-run2-step-2 del dominio agent_perf:semantic_review?",
+                  "source_file": "prediction_feedback.jsonl"
+                },
+                {
+                  "domain": "doc:docs/SUBAGENT_REGISTRY.md",
+                  "origin": "canonical",
+                  "output": "- **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer de \"these changes\".\n- **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),\n  `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),\n  `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca\n  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).\n- **Output**: `{verdict (approve|changes_requested|comment|null), issues[]\n{severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.\n- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434\n  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con\n  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en\n  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.\n  El 7B alucina algunos issues (reportó un falso \"null check\" sobre un\n  early-return existente) — tratar como segunda opinión, verificar antes\n  de actuar. `write_scope: read_only`.\n- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.",
+                  "query": "Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer",
+                  "source_file": "docs/SUBAGENT_REGISTRY.md"
+                }
+              ],
+              "semantic_rag": false
+            },
+            "canonical_degraded": null,
+            "context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: Subagent: SemanticReviewAgent (2026-11-18 — registry completo: **41 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_islan\nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/semantic_review_agent.rs`\n- **Routing**: `semantic_review`, `dead_code_review`, `code_dead_review`\n  - nombre directo (aliases agregados 2026-11-20 vía agent_contracts).\n- **Rol**: review semántica de código \"muerto\" — la segunda pasada que el\n  wiring audit no hace. Lee `reports/orphan-analysis-latest.json`\n  (buckets `unreachable`/`dead_island`/`dead_undeclared_module`), escanea\n  el header de cada archivo y clasifica por INTENCIÓN:\n  `prune_deprecated | prune_fragment | prune_blocked | wire_learning |\nwire_impact | wire_security | wire_studio | wire_devtools |\nwire_observability | verify_wasm | keep_test | needs_review`.\n- **Salida**: `reports/semantic-review-latest.json` (+ timestamped).\n- **Params**: `report` (path alternativo al orphan-analysis),\n  `max_files` (default 400, env `SEMANTIC_REVIEW_MAX_FILES`).\n- **Verificado en vivo**: 44 archivos → 4 prune_fragment, 2\n  prune_deprecated, 2 prune_blocked, 17 wire_* (learning 6, studio 5,\n  devtools 3, security/impact/observability 1 c/u), 1 verify_wasm,\n  4 keep_test, 14 needs_review.\n\nP: Plan de conexión de módulos WIRE_IT — conectar capacidades apagadas según verdicts del semantic review\nR (prediction:strategic): \"domain=general confidence=0.39 mode=evidence sources=2 degraded=[]\"\n\nP: Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.\nR (Operations): \"Turno de sesión Devin exitosa. Goal del usuario: \\\"Realizá el learning loop, que es el corazón, y luego levantá semantic review agent en vivo, reveal del sidecar y delegá las misiones de conexión al Swarm con los veredictos como contexto.\\\". Evidencia: 101 tool calls, última verificación (sleep 5 && curl -s --max-time 5 http://127.0.0.1:8084/health | head -c 200 && ec): OK. Resultado verificado: was_successful=true (basis: verification_command).\"\n\nP: ¿Qué resultado real tuvo la predicción agentperf:SemanticReviewAgent:semantic_review:ecosystem-analysis-run2-step-2 del dominio agent_perf:semantic_review?\nR (prediction:feedback:agent_perf:semantic_review): {\"actual\":{\"cost\":null,\"impact\":98.42583333333332,\"time_hours\":null},\"confidence_pct\":28.57142857142857,\"feedback_accuracy\":0.7758671927254868,\"predicted\":{\"cost\":null,\"impact\":99.81041666666668,\"time_hours\":null},\"was_successful\":true}\n\nP: Subagent: DiffReviewAgent (2026-11-20 — registry completo: **43 agentes**) docs/SUBAGENT_REGISTRY.md - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer \nR (doc:docs/SUBAGENT_REGISTRY.md): - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`\n- **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,\n  `diff_review`, `review_changes`, `pr_review`.\n- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado\n  el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de\n  código muerto (orphans/dead code), NO un reviewer de \"these changes\".\n- **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),\n  `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),\n  `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca\n  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).\n- **Output**: `{verdict (approve|changes_requested|comment|null), issues[]\n{severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.\n- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434\n  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con\n  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en\n  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.\n  El 7B alucina algunos issues (reportó un falso \"null check\" sobre un\n  early-return existente) — tratar como segunda opinión, verificar antes\n  de actuar. `write_scope: read_only`.\n- **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.\n\nConsulta: opportunities wire_learning wire_security wire_devtools prune_deprecated dead_island en reports semantic-review-latest y orphan-analysis-latest\n\n=== EVIDENCIA WEB (multi-fuente) ===\n- arxiv_papers_found: 5\n- arxiv_paper: \"Thread-wire surfaces: Near-wire minimizers and topological finiteness (superseded)\"\n- arxiv_paper: \"Automatic High Resolution Wire Segmentation and Removal\"\n- arxiv_paper: \"Conductance anomalies in quantum wires\"\n- arxiv_paper: \"Design and Development of a Remotely Wire-Driven Walking Robot\"\n- arxiv_paper: \"Detachable Wire Drive : Reconfigurable Robot Architecture with Shared Actuators\"\n- openalex_works: 6\n- openalex_work: \"An Evaluation of Long-Term Air Quality Trends in North Texas using Statistical and Machine Learning Techniques\" (2020) doi:10.12794/metadc1703414\n- openalex_work: \"From Specs to Apps: Verifying and Monitoring Models of Signal and WhatsApp\" (2026) doi:10.1145/3830454.3846691\n- openalex_work: \"Dissecting HTTP/2 and QUIC : measurement, evaluation and optimization\" (2019) doi:10.5821/dissertation-2117-169283\n- openalex_work: \"A QUIC-Enabled Transport Layer for the Internet of Things: Challenges and Solutions\" (2026) doi:10.22215/etd/2026-16929\n- openalex_work: \"Overcoming Barriers to Information Exchange on the Web\" (2023) doi:10.7302/22284\n- unpaywall_oa: doi:10.12794/metadc1703414 → https://digital.library.unt.edu/ark:/67531/metadc1703414/m2/1/high_res_d/LIM-DISSERTATION-2020.pdf\n- unpaywall_oa: doi:10.1145/3830454.3846691 → https://doi.org/10.1145/3830454.3846691\n- unpaywall_oa: doi:10.5821/dissertation-2117-169283 → https://upcommons.upc.edu/bitstream/2117/169283/1/TJM1de1.pdf\n\n",
+            "learning_recorded": true,
+            "llm_generation": false,
+            "mode": "context_broker",
+            "next_steps": [
+              {
+                "action": "Generar respuesta con el contexto ensamblado",
+                "hint": "result.context ya incluye canónico + evidencia web deduplicada",
+                "via": "chain: ContextBrokerAgent → PredictionsAgent con context_from_previous:true"
+              },
+              {
+                "action": "Solo canónico (sin web) si :8087 está caído",
+                "hint": "~22ms; el broker ya degrada solo pero esto es más directo",
+                "via": "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\"}"
+              }
+            ],
+            "prediction_metadata": {
+              "confidence": 0.9,
+              "risk_level": "low",
+              "suggested_action": "Proceed",
+              "technical_debt_score": null
+            },
+            "query": "opportunities wire_learning wire_security wire_devtools prune_deprecated dead_island en reports semantic-review-latest y orphan-analysis-latest",
+            "simulated": false,
+            "stage_timings_ms": {
+              "agent_execute": 2154,
+              "agent_instinct": 0,
+              "agent_perf_predict": 7,
+              "bridge_feedback": 0,
+              "cache_check": 17,
+              "cache_write": 19,
+              "nervio_intent": 0,
+              "post_hooks": 0,
+              "predictor": 0,
+              "routing": 0,
+              "step_timing_predict": 0,
+              "unattributed": 171
+            },
+            "suggested_next": "PredictionsAgent/PanelRagAgent via chain con context_from_previous",
+            "timing_prediction": {
+              "absolute_error_ms": 4753.0,
+              "actual_ms": 2151.0,
+              "confidence": 89.0,
+              "predicted_ms": 6904.0
+            },
+            "timings_ms": { "canonical": 17, "total": 2151, "web": 2134 },
+            "web": {
+              "degraded": null,
+              "findings": [
+                "arxiv_papers_found: 5",
+                "arxiv_paper: \"Thread-wire surfaces: Near-wire minimizers and topological finiteness (superseded)\"",
+                "arxiv_paper: \"Automatic High Resolution Wire Segmentation and Removal\"",
+                "arxiv_paper: \"Conductance anomalies in quantum wires\"",
+                "arxiv_paper: \"Design and Development of a Remotely Wire-Driven Walking Robot\"",
+                "arxiv_paper: \"Detachable Wire Drive : Reconfigurable Robot Architecture with Shared Actuators\"",
+                "openalex_works: 6",
+                "openalex_work: \"An Evaluation of Long-Term Air Quality Trends in North Texas using Statistical and Machine Learning Techniques\" (2020) doi:10.12794/metadc1703414",
+                "openalex_work: \"From Specs to Apps: Verifying and Monitoring Models of Signal and WhatsApp\" (2026) doi:10.1145/3830454.3846691",
+                "openalex_work: \"Dissecting HTTP/2 and QUIC : measurement, evaluation and optimization\" (2019) doi:10.5821/dissertation-2117-169283",
+                "openalex_work: \"A QUIC-Enabled Transport Layer for the Internet of Things: Challenges and Solutions\" (2026) doi:10.22215/etd/2026-16929",
+                "openalex_work: \"Overcoming Barriers to Information Exchange on the Web\" (2023) doi:10.7302/22284",
+                "unpaywall_oa: doi:10.12794/metadc1703414 → https://digital.library.unt.edu/ark:/67531/metadc1703414/m2/1/high_res_d/LIM-DISSERTATION-2020.pdf",
+                "unpaywall_oa: doi:10.1145/3830454.3846691 → https://doi.org/10.1145/3830454.3846691",
+                "unpaywall_oa: doi:10.5821/dissertation-2117-169283 → https://upcommons.upc.edu/bitstream/2117/169283/1/TJM1de1.pdf"
+              ],
+              "findings_count": 15,
+              "sources": [
+                {
+                  "category": "academic",
+                  "data_points": [
+                    "arxiv_papers_found: 5",
+                    "arxiv_paper: \"Thread-wire surfaces: Near-wire minimizers and topological finiteness (superseded)\"",
+                    "arxiv_paper: \"Automatic High Resolution Wire Segmentation and Removal\"",
+                    "arxiv_paper: \"Conductance anomalies in quantum wires\"",
+                    "arxiv_paper: \"Design and Development of a Remotely Wire-Driven Walking Robot\"",
+                    "arxiv_paper: \"Detachable Wire Drive : Reconfigurable Robot Architecture with Shared Actuators\""
+                  ],
+                  "is_validated": true,
+                  "latency_ms": 977,
+                  "name": "arXiv API",
+                  "provider": "arxiv",
+                  "retrieval_date": "2026-11-30T14:15:28.555806100Z",
+                  "tier": "primary",
+                  "url": "https://export.arxiv.org/api/query?search_query=all:opportunities%20wire%20learning%20wire%20security%20wire%20devtools%20prune&start=0&max_results=5"
+                },
+                {
+                  "category": "academic",
+                  "data_points": [
+                    "openalex_works: 6",
+                    "openalex_work: \"An Evaluation of Long-Term Air Quality Trends in North Texas using Statistical and Machine Learning Techniques\" (2020) doi:10.12794/metadc1703414",
+                    "openalex_work: \"From Specs to Apps: Verifying and Monitoring Models of Signal and WhatsApp\" (2026) doi:10.1145/3830454.3846691",
+                    "openalex_work: \"Dissecting HTTP/2 and QUIC : measurement, evaluation and optimization\" (2019) doi:10.5821/dissertation-2117-169283",
+                    "openalex_work: \"A QUIC-Enabled Transport Layer for the Internet of Things: Challenges and Solutions\" (2026) doi:10.22215/etd/2026-16929",
+                    "openalex_work: \"Overcoming Barriers to Information Exchange on the Web\" (2023) doi:10.7302/22284"
+                  ],
+                  "is_validated": true,
+                  "latency_ms": 1068,
+                  "name": "OpenAlex",
+                  "provider": "openalex",
+                  "retrieval_date": "2026-11-30T14:15:28.646940100Z",
+                  "tier": "aggregator",
+                  "url": "https://api.openalex.org/works?search=opportunities%20wire%20learning%20wire%20security%20wire%20devtools%20prune&per-page=5&select=display_name,publication_year,doi"
+                },
+                {
+                  "data_points": [
+                    "unpaywall_oa: doi:10.12794/metadc1703414 → https://digital.library.unt.edu/ark:/67531/metadc1703414/m2/1/high_res_d/LIM-DISSERTATION-2020.pdf",
+                    "unpaywall_oa: doi:10.1145/3830454.3846691 → https://doi.org/10.1145/3830454.3846691",
+                    "unpaywall_oa: doi:10.5821/dissertation-2117-169283 → https://upcommons.upc.edu/bitstream/2117/169283/1/TJM1de1.pdf"
+                  ],
+                  "is_validated": true,
+                  "name": "Unpaywall (OA resolution)",
+                  "retrieval_date": "2026-11-30T14:15:29.709089600Z",
+                  "url": "https://unpaywall.org"
+                }
+              ],
+              "sources_retrieved": 3
+            }
+          },
+          "success": true,
+          "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017-step-2"
+        },
+        {
+          "agent_name": "PlanningAgent",
+          "error": null,
+          "execution_time_ms": 21538,
+          "result": {
+            "agent_performance_prediction": {
+              "agent_name": "PlanningAgent",
+              "confidence": 0.7619047619047619,
+              "samples": 16,
+              "score": 0.7083333333333333,
+              "source": "agent_metrics",
+              "task_type": "plan"
+            },
+            "agent_selection_mode": "explicit",
+            "confidence_score": 0.235,
+            "domain": "innovation",
+            "generated_at": "2026-11-30T14:15:54.096968500Z",
+            "goal": "elegir la proxima innovacion verificable a implementar dado: A8 calibracion ya deployada, capability gate con rollback real, primer batch attic podado, LLM rewired a gemini-flash-lite",
+            "next_steps": [
+              {
+                "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+                "hint": "Cada step referencia un agente registrado",
+                "via": "POST /api/v1/subagents/pipeline"
+              }
+            ],
+            "overall_risk_score": 45.0,
+            "parallelization_opportunities": [
+              ["llm_step_1", "llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5"],
+              ["llm_step_2", "llm_step_3", "llm_step_4", "llm_step_5"],
+              ["llm_step_3", "llm_step_4", "llm_step_5"],
+              ["llm_step_4", "llm_step_5"]
+            ],
+            "plan_id": "45803199-8a86-48da-a9eb-b36d0bbc081c",
+            "prediction_metadata": {
+              "confidence": 0.7619047619047619,
+              "risk_level": "low",
+              "suggested_action": "Proceed",
+              "technical_debt_score": null
+            },
+            "recommendations": [
+              "Goal 'elegir la proxima innovacion verificable a implementar dado: A8 calibracion ya deployada, capability gate con rollback real, primer batch attic podado, LLM rewired a gemini-flash-lite' in domain 'innovation' decomposed into 5 steps",
+              "Critical steps require human approval before execution",
+              "Execute prediction engine check before starting implementation",
+              "Enable Observer to track predictions vs actual results"
+            ],
+            "stage_timings_ms": {
+              "agent_execute": 21541,
+              "agent_instinct": 0,
+              "agent_perf_predict": 2,
+              "bridge_feedback": 0,
+              "cache_check": 5,
+              "cache_write": 3,
+              "nervio_intent": 0,
+              "post_hooks": 0,
+              "predictor": 0,
+              "routing": 0,
+              "step_timing_predict": 1,
+              "unattributed": 2818
+            },
+            "steps": [
+              {
+                "acceptance_criteria": [],
+                "assigned_agent": "UnitTestAgent",
+                "dependencies": [],
+                "description": "Ejecutar RepoInspectorAgent para listar todos los módulos, crates y componentes relevantes (A8 calibración, capability gate, attic batch, LLM gateway). Registrar su nivel de verificación (deployado, demo, parcial) y dependencias críticas.",
+                "estimated_cost_usd": 0.0,
+                "estimated_duration_hours": 4.0,
+                "priority": "critical",
+                "step_id": "llm_step_1",
+                "step_number": 1,
+                "title": "Inventario de activos y estado actual"
+              },
+              {
+                "acceptance_criteria": [],
+                "assigned_agent": "UnitTestAgent",
+                "dependencies": [],
+                "description": "Utilizar InsightsAgent para extraer del repositorio y la documentación la lista de innovaciones potenciales (p.ej., Prediction Bond, Cross‑Domain Mesh, Self‑Calibrating Confidence, etc.). Evaluar cada candidato bajo los criterios: verificabilidad end‑to‑end, singularidad frente a prior art, madurez del asset y alineación con los activos ya desplegados.",
+                "estimated_cost_usd": 0.0,
+                "estimated_duration_hours": 6.0,
+                "priority": "high",
+                "step_id": "llm_step_2",
+                "step_number": 2,
+                "title": "Análisis de candidatos de innovación"
+              },
+              {
+                "acceptance_criteria": [],
+                "assigned_agent": "UnitTestAgent",
+                "dependencies": [],
+                "description": "Aplicar PredictionsAgent para estimar el impacto esperado (ingreso, reducción de complejidad, tiempo de puesta en producción) y el riesgo técnico de cada candidato. Generar una puntuación compuesta que combine verificabilidad, singularidad y alineación con A8, capability gate y LLM re‑wired.",
+                "estimated_cost_usd": 0.0,
+                "estimated_duration_hours": 5.0,
+                "priority": "high",
+                "step_id": "llm_step_3",
+                "step_number": 3,
+                "title": "Modelado de impacto y priorización"
+              },
+              {
+                "acceptance_criteria": [],
+                "assigned_agent": "UnitTestAgent",
+                "dependencies": [],
+                "description": "Invocar MarketAgent para consultar fuentes externas (WebSearchAgent) y obtener información de competidores y demanda para los top‑3 candidatos. Paralelamente, usar CodeAnalysisAgent para identificar brechas técnicas restantes (tests faltantes, integración LLM, rollback de capability gate).",
+                "estimated_cost_usd": 0.0,
+                "estimated_duration_hours": 8.0,
+                "priority": "medium",
+                "step_id": "llm_step_4",
+                "step_number": 4,
+                "title": "Validación de mercado y viabilidad técnica"
+              },
+              {
+                "acceptance_criteria": [],
+                "assigned_agent": "UnitTestAgent",
+                "dependencies": [],
+                "description": "Consolidar los resultados en un documento estructurado mediante PlanningAgent: recomendación de la innovación verificable a implementar, justificación basada en métricas, pasos de integración, hitos de validación y estimación de recursos.",
+                "estimated_cost_usd": 0.0,
+                "estimated_duration_hours": 6.0,
+                "priority": "medium",
+                "step_id": "llm_step_5",
+                "step_number": 5,
+                "title": "Entrega del informe de decisión y roadmap inicial"
+              }
+            ],
+            "timing_prediction": {
+              "absolute_error_ms": 5514.0,
+              "actual_ms": 21538.0,
+              "confidence": 30.0,
+              "predicted_ms": 16024.0
+            },
+            "total_estimated_cost_usd": 0.0,
+            "total_estimated_duration_hours": 29.0,
+            "total_steps": 5
+          },
+          "success": true,
+          "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017-step-3"
+        },
+        {
+          "agent_name": "PredictionValidationAgent",
+          "error": "Task type 'validate' not supported by PredictionValidationAgent",
+          "execution_time_ms": 0,
+          "result": null,
+          "success": false,
+          "task_id": "dcaffe52-7d32-456b-aba6-22b93e5e2017-step-4"
+        }
+      ],
+      "success": false,
+      "summary": {
+        "all_succeeded": false,
+        "duration_ms": 31385,
+        "failed": 1,
+        "succeeded": 4,
+        "total_steps": 5
+      }
+    },
+    "execution_time_ms": 31401,
+    "wall_time_ms": 31401,
+    "overhead_ms": 0,
+    "error": "mission failed — see result",
+    "error_code": "MISSION_FAILED"
+  },
+  "created_at": "2026-11-30T14:15:22.718100+00:00",
+  "completed_at": "2026-11-30T14:15:54.120740600+00:00"
+}

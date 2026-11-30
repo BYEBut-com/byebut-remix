@@ -17,9 +17,9 @@
       }
     },
     {
-      "agent_name": "CompilerFixAgent",
-      "task_type": "compiler_fix",
-      "parameters": { "target_path": "." }
+      "agent_name": "WarningCleanerAgent",
+      "task_type": "warning_clean",
+      "parameters": { "target_path": "rust-sidecar" }
     },
     {
       "agent_name": "WarningCleanerAgent",
@@ -29,7 +29,9 @@
     {
       "agent_name": "MigrationValidatorAgent",
       "task_type": "migration",
-      "parameters": {}
+      "parameters": {
+        "migration_file": "supabase/migrations/20261202000001_device_commands_parental_commands.sql"
+      }
     },
     {
       "agent_name": "DocFreshnessAgent",
@@ -65,7 +67,7 @@
       "agent_name": "RepoInspectorAgent",
       "task_type": "repo_inspect",
       "parameters": {
-        "pattern": "app\\.(use|\\.)(get|post|put|delete)\\(['\"]/api/(?!v1)",
+        "pattern": "app\\.(use|\\.)(get|post|put|delete)\\(['\"]/api/",
         "regex_mode": true,
         "file_glob": "*.ts",
         "paths": ["server/routes"],

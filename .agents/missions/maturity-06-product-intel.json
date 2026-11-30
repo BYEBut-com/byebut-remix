@@ -1,0 +1,69 @@
+{
+  "name": "maturity-06-product-intel",
+  "description": "Madurez de producto e inteligencia: completitud de verticales, mocks/demos expuestos, loops de aprendizaje/predicción, descubrimiento de capacidades.",
+  "goal": "audit product maturity feature completeness mocks demos learning loops intelligence",
+  "domain": "product intelligence maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {}
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "salud de los loops de aprendizaje ByeBut: battery RAG canónica, prediction feedback, canonical_rag, agent_perf loop :8087 — qué tan maduros están los datos de aprendizaje y dónde están ciegos",
+        "k": 10
+      }
+    },
+    {
+      "agent_name": "GroundTruthAgent",
+      "task_type": "valuate",
+      "parameters": { "focus": "repo_valuation business_metrics", "detail": "full" }
+    },
+    {
+      "agent_name": "AutoDiscoveryAgent",
+      "task_type": "discover",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "SIMULATED|\\[DEMO\\]|demo data|mock|fake|placeholder|coming soon|not implemented",
+        "paths": ["landing-next/src/app", "landing-next/src/components"],
+        "file_glob": "*.{ts,tsx}",
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ModulePaywall|hasActiveSubscription|checkAdminAccess|requireAdmin",
+        "paths": ["landing-next/src/app/dashboard", "server/routes", "server/middleware"],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    }
+  ],
+  "acceptance": [
+    "PredictionsAgent + PredictionValidationAgent reportan madurez predictiva",
+    "ContextBroker evalúa salud de los loops de aprendizaje/RAG",
+    "RepoInspector mapea mocks/demos expuestos al usuario final",
+    "RepoInspector mapea cobertura de paywall/admin gates por ruta",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

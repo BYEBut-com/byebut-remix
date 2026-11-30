@@ -1,0 +1,55 @@
+{
+  "name": "maturity-03-tests",
+  "description": "Madurez de testing: suites unitarias/integration/E2E/a11y, warnings y deuda de calidad en server y landing-next.",
+  "goal": "audit testing maturity unit integration e2e accessibility warnings quality",
+  "domain": "testing quality maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "IntegrationTestAgent",
+      "task_type": "integration",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "E2ETestAgent",
+      "task_type": "e2e",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "AccessibilityTestAgent",
+      "task_type": "a11y",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "WarningCleanerAgent",
+      "task_type": "warning_clean",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "\\.only\\(|xit\\(|xdescribe\\(|it\\.skip|describe\\.skip|test\\.skip",
+        "paths": ["server", "landing-next/src", "device-agent", "scripts"],
+        "file_glob": "*.{ts,tsx,js,mjs,py,rs}",
+        "max_results": 60,
+        "regex_mode": true
+      }
+    }
+  ],
+  "acceptance": [
+    "Integration/E2E/a11y reportan estado real de las suites",
+    "WarningCleaner lista warnings accionables de server/",
+    "RepoInspector encuentra tests skipped/.only commiteados",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

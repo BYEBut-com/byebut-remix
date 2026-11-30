@@ -1,0 +1,116 @@
+{
+  "name": "landing-buttons-auth-audit",
+  "description": "Iteración 1 del plan de iteración masiva pedido por el usuario: análisis masivo primero — landing (TODOS los botones/links deben funcionar y cumplir su función, no solo el de precios), login y autenticación, base de datos, frontend, backend y dashboards. Mapea fetch→endpoint por página, detecta botones muertos/enlaces rotos, audita wiring frontend↔backend y auth, y produce plan priorizado de iteración. NO escribe código de producto — los fixes concretos van en missions siguientes con PatchAgent/WorkspaceWriterAgent tras revisar evidencia.",
+  "goal": "audit landing buttons links auth login database frontend backend dashboards dead buttons broken wiring prioritized iteration plan",
+  "domain": "frontend",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": { "section": "summary" }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "frontend_backend_diff",
+      "parameters": {}
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "orphan_detection",
+      "parameters": {}
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "onClick|router\\.push|href=|<Link",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app"],
+        "max_results": 150
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "login|signin|sign-in|register|signup|/auth",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src/app", "landing-next/src/components", "server/routes"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "fetch\\(|axios|apiClient|/api/",
+        "regex_mode": true,
+        "file_glob": "*.tsx",
+        "paths": ["landing-next/src/app/dashboard"],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "AccessibilityTestAgent",
+      "task_type": "a11y",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "landing-next" }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "landing-next/src/app" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "dirs": ["landing-next/src", "landing-next/src/app", "landing-next/src/components"]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Iteración masiva UX: el usuario reporta que en la landing solo funciona el botón de precios y quiere que TODOS los botones/enlaces redirijan y cumplan su función. Con la evidencia de wiring-audit, frontend_backend_diff, repo_inspect de onClick/href, auth/login y fetch de dashboards: listá (1) botones/enlaces muertos o sin handler en landing y landings de verticales, (2) endpoints backend que el frontend llama y no existen o difieren, (3) problemas de login/auth (rutas, guards, callbacks), (4) dashboards que fetchean endpoints rotos. Priorizá por impacto usuario.",
+        "k": 10
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "context": "Plan de iteración masiva post-audit: landing con todos los botones funcionales (hoy solo precios), login/auth verificado end-to-end, DB y dashboards con fetch→endpoint sanos. Input: hallazgos de WiringAuditAgent, RepoInspectorAgent, ContextBrokerAgent, SemanticReviewAgent, ImprovementDiscoveryAgent de esta misión. Generar plan por fases priorizado: F0 fixes de botones muertos (bajo riesgo, alto impacto visible), F1 auth/login end-to-end, F2 dashboards fetch→endpoint, F3 mejoras UX transversales. Cada ítem con archivos concretos, agente asignado (PatchAgent para edits, WorkspaceWriterAgent para archivos nuevos) y criterio de verificación. Sin borrados; dead code a _attic/."
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "WiringAuditAgent produce summary + frontend_backend_diff + orphan_detection con evidencia",
+    "RepoInspector mapea handlers onClick/href de landing y rutas auth/login",
+    "RepoInspector mapea fetch→/api/* por página de dashboard",
+    "ContextBroker devuelve lista priorizada de botones muertos, endpoints rotos y problemas auth",
+    "PlanningAgent entrega plan por fases con archivos concretos y agente asignado",
+    "Ningún step escribe código de producto"
+  ]
+}

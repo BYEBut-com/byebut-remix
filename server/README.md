@@ -1,5 +1,7 @@
 # ByeBut Backend — Plataforma Multi-Segmento (Node.js/Express)
 
+> **Puertos**: los ejemplos de este doc usan los defaults dev (`:3000` frontend / `:3002` backend — `PORT || 3002` en `index.ts`). El runtime pm2 canónico corre `:3100` / `:3102` — estado vigente en `docs/STATE.md` §"Sidecars y puertos".
+
 ## Backend API multi-segmento: Familia | Empresa | Escuela
 
 ---

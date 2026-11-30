@@ -1,0 +1,81 @@
+{
+  "name": "maturity-02-security",
+  "description": "Madurez de seguridad: auth, secrets hardcodeados, superficie de ataque Express/Next, webhook signatures, endpoints internos sin gate.",
+  "goal": "audit security maturity auth secrets endpoints vulnerabilities attack surface",
+  "domain": "security audit maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": { "file_path": "server/middleware/auth.ts" }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": { "file_path": "server/routes/payments.ts" }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security",
+      "parameters": { "file_path": "server/routes/dlocal.ts" }
+    },
+    {
+      "agent_name": "SecurityTestAgent",
+      "task_type": "security_scan",
+      "parameters": { "target_path": "server" }
+    },
+    {
+      "agent_name": "GuardianBriefingAgent",
+      "task_type": "guardian_briefing",
+      "parameters": {}
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "sk-[a-zA-Z0-9]{20}|AIza[a-zA-Z0-9_-]{20}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-|ghp_[a-zA-Z0-9]{20}",
+        "paths": [
+          "server",
+          "landing-next/src",
+          "scripts",
+          "rust-sidecar/src",
+          "rust-autonomous-sidecar/src",
+          "rust-sidecar-core/src"
+        ],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "process\\.env\\.[A-Z_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z_]*\\s*[^\\n]*(console\\.log|logger|tracing)",
+        "paths": ["server", "landing-next/src", "rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "EnvMeshAgent",
+      "task_type": "env_audit",
+      "parameters": {
+        "scope": "local",
+        "focus": "SIDECAR_API_KEY, JWT_SECRET, INTERNAL_QUEUE_TOKEN, DATABASE_URL, NEXT_PUBLIC_",
+        "targets": ["local-root"]
+      }
+    }
+  ],
+  "acceptance": [
+    "SecurityAgent audita auth/payments/dlocal con findings concretos",
+    "SecurityTestAgent escanea server/ y reporta vulns",
+    "RepoInspector detecta secrets hardcodeados y logging de env secrets",
+    "GuardianBriefing resume postura de seguridad",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

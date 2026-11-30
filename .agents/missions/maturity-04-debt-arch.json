@@ -1,0 +1,89 @@
+{
+  "name": "maturity-04-debt-arch",
+  "description": "Madurez de arquitectura y deuda: deuda técnica, código muerto/huérfano, wiring frontend↔backend↔sidecars, rutas Express sin consumidor.",
+  "goal": "audit architecture maturity technical debt dead code orphan routes wiring",
+  "domain": "architecture debt maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "DebtTrackerAgent",
+      "task_type": "debt",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": { "section": "summary" }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "frontend_backend_diff",
+      "parameters": {}
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "orphan_detection",
+      "parameters": {}
+    },
+    {
+      "agent_name": "NexusAgent",
+      "task_type": "route",
+      "parameters": { "target_path": "." }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "code_review",
+      "parameters": {}
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|XXX|HACK|DEPRECATED|@ts-ignore|@ts-expect-error|eslint-disable|any\\b",
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src", "server"],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|XXX|HACK|DEPRECATED|unwrap\\(\\)|expect\\(|panic!|todo!|unimplemented!",
+        "file_glob": "*.rs",
+        "paths": [
+          "rust-sidecar/src",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src",
+          "rust-media-sidecar/src",
+          "rust-game-dev-sidecar/src",
+          "rust-prediction-sidecar/src"
+        ],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    }
+  ],
+  "acceptance": [
+    "DebtTrackerAgent y CodeAnalysisAgent cuantifican deuda por módulo",
+    "WiringAuditAgent reporta rutas huérfanas y diff frontend↔backend",
+    "RepoInspector cuenta TODOs/ts-ignore/unwrap por lenguaje",
+    "SemanticReviewAgent lista dead code con evidencia",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "name": "paywall-conversion-wiring",
+  "description": "Oportunidad #58 del portfolio estratégico (score 58, revenue=5): cerrar el loop de conversión paywall post-Aha → checkout → revenue. Opción recomendada del portfolio: e2e-sandbox-first. Auditoría read-only del camino completo: pricing.ts (SSOT) → usePaywall → checkout Mercado Pago → webhook → licencia/suscripción activada. STOP CONDITION del portfolio: NO tocar límites del plan Free ni copy de paywalls — solo verificar, mapear y proponer fixes. Entregable: mapa del loop con eslabones rotos + tests existentes que lo cubren.",
+  "goal": "verify paywall to checkout to license activation loop end to end mercado pago pricing usePaywall conversion event gaps",
+  "domain": "business",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pricing|PRICE|plan|tier",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src/lib", "landing-next/src/hooks", "landing-next/src/components"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "usePaywall|Paywall|paywall",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "checkout|preapproval|subscription|mercadopago|mercado_pago|license|licencia",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server/routes", "server/services", "landing-next/src/app/api"],
+        "max_results": 100
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "frontend_backend_diff",
+      "parameters": {}
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "server", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "server/routes" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 30,
+        "dirs": [
+          "server/routes",
+          "server/services",
+          "landing-next/src/hooks",
+          "landing-next/src/lib"
+        ]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Loop de conversión paywall→checkout→licencia ByeBut: pricing.ts es SSOT, usePaywall muestra paywalls contextuales, checkout va por Mercado Pago (preapproval/subscription), webhook activa suscripción o licencia (codeCloneArmyLicenseService). Con la evidencia de repo_inspect y wiring diff: (1) mapear el camino completo onboarding→aha→paywall→checkout→webhook→activación señalando cada eslabón con archivo:línea, (2) detectar eslabones rotos o mockeados (webhook sin verificación, licencia que nunca se emite, evento de conversión que no se registra), (3) listar qué tests existentes cubren cada eslabón y qué falta para el acceptance 'test e2e sandbox recorre onboarding→paywall→checkout→licencia activada + evento de conversión con monto y plan'.",
+        "k": 10
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Mapa completo del loop paywall→checkout→activación con evidencia archivo:línea por eslabón",
+    "Eslabones rotos/mockeados identificados con severidad",
+    "Tests existentes mapeados por eslabón + gap para el e2e sandbox del acceptance check",
+    "Ningún step modifica límites Free ni copy de paywalls (stop condition respetada)",
+    "Ningún step escribe código de producto"
+  ]
+}

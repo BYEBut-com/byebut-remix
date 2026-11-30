@@ -1,0 +1,59 @@
+{
+  "name": "maturity-01-docs",
+  "description": "Madurez documental: frescura de docs, drift doc-vs-código (puertos, paths, features), claims stale en AGENTS.md/STATE.md/docs.",
+  "goal": "audit documentation maturity freshness drift stale claims doc-vs-code",
+  "domain": "documentation audit maturity",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": { "repo": "byebut-remix" },
+  "steps": [
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": { "mode": "full" }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "localhost:3000|localhost:3002|127\\.0\\.0\\.1:3000|127\\.0\\.0\\.1:3002|puerto 3000|puerto 3002",
+        "paths": ["docs", "AGENTS.md", "README.md", "docs/STATE.md", "docs/DEPLOYMENT.md"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|XXX|HACK|pendiente|sin implementar|not implemented|deprecated|legacy|_attic|SIMULATED|placeholder",
+        "paths": ["docs", "AGENTS.md", "README.md"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "auditoría de madurez documental ByeBut: qué claims de AGENTS.md, docs/STATE.md y docs/ están contradichos por el código live (puertos 3100/3102 vs 3000/3002, sidecars, features movidas a /admin/internal, rutas dashboard eliminadas) — listar drift concreto con paths",
+        "k": 10
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "Madurez del sistema de documentación ByeBut: cobertura de docs vs superficie real del código, docs huérfanos o contradictorios, documentación de contratos de agentes y APIs — evaluar qué tan navegable es el repo para un agente nuevo"
+      }
+    }
+  ],
+  "acceptance": [
+    "DocFreshnessAgent reporta frescura por doc con evidencia",
+    "RepoInspector lista drift de puertos y claims stale en docs",
+    "ContextBroker devuelve contradicciones doc-vs-código concretas",
+    "Todos los steps read_only — ningún write gated"
+  ]
+}

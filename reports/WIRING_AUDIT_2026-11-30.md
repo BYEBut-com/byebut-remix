@@ -4,13 +4,13 @@
 
 | Métrica                                               | Valor   |
 | ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2880    |
+| Rutas Express relevadas                               | 2898    |
 | Llamadas API desde frontend                           | 107     |
 | **Frontend → backend FALTANTE**                       | **0**   |
-| Rutas Express sin caller frontend                     | 2685    |
-| **Env vars referenciadas sin definir**                | **352** |
-| Env vars solo con default                             | 378     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7749    |
+| Rutas Express sin caller frontend                     | 2701    |
+| **Env vars referenciadas sin definir**                | **284** |
+| Env vars solo con default                             | 152     |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7731    |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -100,7 +100,7 @@ _Ninguno._
 
 ### rust-prediction-sidecar (:8087)
 
-- Rutas Rust: 172 | Proxied paths: 68
+- Rutas Rust: 174 | Proxied paths: 68
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/battery/act`
   - `/api/v1/battery/adaptive-memory`
@@ -120,11 +120,12 @@ _Ninguno._
 
 ### rust-game-dev-sidecar (:8090)
 
-- Rutas Rust: 23 | Proxied paths: 0
+- Rutas Rust: 24 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/assets`
   - `/api/v1/game-dev`
   - `/api/v1/game-dev/casino`
+  - `/api/v1/game-dev/casino/export/{game}`
   - `/api/v1/game-dev/casino/games`
   - `/api/v1/game-dev/casino/games/generate`
   - `/api/v1/game-dev/casino/games/{id}`
@@ -136,7 +137,6 @@ _Ninguno._
   - `/api/v1/game-dev/consistency/palette`
   - `/api/v1/game-dev/design`
   - `/api/v1/game-dev/learning/insights`
-  - `/api/v1/game-dev/learning/metrics`
 
 ### rust-dev-core-gateway (:4040)
 
@@ -149,7 +149,7 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 5496/8053 items no referenciados en main.rs/lib.rs
+### rust-sidecar: 5477/8029 items no referenciados en main.rs/lib.rs
 
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
@@ -157,7 +157,7 @@ _Ninguno._
 
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 711/1185 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 712/1186 items no referenciados en main.rs/lib.rs
 
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
@@ -179,7 +179,7 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (352)
+### Referenciadas SIN definir y SIN default (284)
 
 - `RUST_SIDECAR_UR` — node — server/config/sidecar.ts, server/index.ts, server/routes/agent_learning.ts
 - `RUST_WS_UR` — node — server/config/sidecar.ts, server/services/rustWsProxy.ts
@@ -202,12 +202,12 @@ _Ninguno._
 - `API_UR` — node — server/jobs/queue-processor.ts, server/routes/dashboard/onboarding.ts
 - `ENABLE_MULTI_TENANT` — node — server/middleware/extractTenantId.ts
 - `DISABLE_RATE_LIMITING` — node — server/middleware/rateLimiter.ts
-- `RUST_MEDIA_SIDECAR_UR` — node — server/routes/adaptive_video.ts, server/routes/content-generation.ts, server/routes/neural_media.ts
+- `RUST_MEDIA_SIDECAR_UR` — node — server/routes/adaptive_video.ts, server/routes/content-generation.ts, server/routes/mediaForge.ts
 - `BYEBUT_WORKSPACE_ROO` — node — server/routes/agent.ts
 - `RUST_SIDECAR_POR` — node — server/routes/agent_learning.ts
 - `RUST_SIDECAR_HOS` — node — server/routes/agent_learning.ts
 - `DEEPSEEK_TIMEOUT_M` — node — server/routes/agent_learning.ts
-- `RUST_PREDICTION_SIDECAR_UR` — node — server/routes/analytics.ts, server/routes/avatarCode.ts, server/routes/content-generation.ts
+- `RUST_PREDICTION_SIDECAR_UR` — node — server/routes/analytics.ts, server/routes/avatarCode.ts, server/routes/blockchain_l1.ts
 - `BYEBUT_FACTCHECK_ADMIN_KE` — node — server/routes/analytics.ts, server/routes/factcheckKeys.ts, server/services/factcheckKeyService.ts
 - `ADMIN_EMAILS` — node — server/routes/auth.ts
 - `RUST_AUTONOMOUS_SIDECAR_UR` — node — server/routes/autonomous-rust.ts, server/routes/avatarCode.ts, server/routes/content-generation.ts
@@ -215,6 +215,7 @@ _Ninguno._
 - `NEXT_PUBLIC_LLM_SIDECAR_UR` — node — server/routes/avatarCode.ts
 - `AVATAR_CODE_MODE` — node — server/routes/avatarCode.ts
 - `AVATAR_CODE_LLM` — node — server/routes/avatarCode.ts
+- `SIDECAR_API_KE` — node — server/routes/blockchain_l1.ts, server/routes/marketplace_carbon.ts, scripts/export_casino_package.mjs
 - `RUST_SIDECAR_CORE_UR` — node — server/routes/co2.ts, server/routes/zkp.ts
 - `SENDGRID_API_KEY` — node — server/routes/consent.ts, server/services/notifications.ts
 - `SENDGRID_FROM_EMAI` — node — server/routes/consent.ts, server/services/notifications.ts
@@ -243,7 +244,7 @@ _Ninguno._
 - `DOWNLOAD_LINUX_APPIMAGE_UR` — node — server/routes/downloads.ts
 - `DOWNLOAD_LINUX_DEB_UR` — node — server/routes/downloads.ts
 - `REDIS_UR` — node — server/routes/ecosystem.ts, server/services/redisCheck.ts, server/utils/redis.ts
-- `BYEBUT_PUBLIC_UR` — node — server/routes/factcheckBilling.ts, server/routes/marketplace_carbon.ts, server/scripts/setupTelegramWebhook.ts
+- `BYEBUT_PUBLIC_UR` — node — server/routes/factcheckBilling.ts, server/routes/marketplace_carbon.ts, server/routes/smartTv.ts
 - `FACTCHECK_SELF_SERVE_PAID` — node — server/routes/factcheckKeys.ts
 - `GAME_DEV_SIDECAR_UR` — node — server/routes/game_dev.ts
 - `CLOUDFLARE_ZONE_I` — node — server/routes/geoRouting.ts
@@ -255,32 +256,23 @@ _Ninguno._
 - `BYE_TOKEN_RATE_PER_US` — node — server/routes/layer2Wallet.ts
 - `BYE_TREASURY_ADDRES` — node — server/routes/layer2Wallet.ts
 - `LEADS_CRM_WEBHOOK_URL` — node — server/routes/leads.ts
-- `SIDECAR_API_KE` — node — server/routes/marketplace_carbon.ts, scripts/export_casino_package.mjs, scripts/ground-truth/loop.mjs
 - `COOKIE_DOMAI` — node — server/routes/mfa.ts
 - `USE_DYNAMIC_MERCADOPAGO_TOKEN` — node — server/routes/oauth.ts
 - `MERCADOPAGO_WEBHOOK_SECRE` — node — server/routes/payments.ts, server/services/mercadoPago.ts
 - `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
 
-### Con default (informativo, 378)
+### Con default (informativo, 152)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts
-- `WS_PORT` — server/index.ts, server/scripts/validateConfig.ts
-- `RAILWAY_ENVIRONMENT` — server/index.ts, server/routes/autonomous.ts
-- `API_URL` — server/jobs/queue-processor.ts, rust-autonomous-sidecar/src/subagents/compass_agent.rs
-- `INTERNAL_QUEUE_TOKEN` — server/middleware/internalToken.ts, server/routes/platform-webhooks.ts
-- `BYEBUT_WORKSPACE_ROOT` — server/routes/agent.ts, rust-sidecar/src/agent_interface/agent_commands.rs
-- `RUST_SIDECAR_PORT` — server/routes/agent_learning.ts, rust-sidecar/src/main.rs
 - `RUST_SIDECAR_HOST` — server/routes/agent_learning.ts
 - `DEEPSEEK_TIMEOUT_MS` — server/routes/agent_learning.ts
 - `LLM_SIDECAR_URL` — server/routes/avatarCode.ts
 - `AVATAR_CODE_MODEL` — server/routes/avatarCode.ts
-- `ENABLE_AUDIT` — server/routes/biological_healing.ts, server/services/biologicalAuditLogger.ts
 - `RUST_WS_UPSTREAM_URL` — server/routes/broadcast.test.ts, server/services/rustWsProxy.ts
 - `SENDGRID_FROM_EMAIL` — server/routes/consent.ts, server/services/notifications.ts
-- `OLLAMA_URL` — server/routes/context.ts, server/routes/studio.ts
 - `CONTEXT_LLM_MODEL` — server/routes/context.ts
 - `CONTEXT_LLM_TIMEOUT_MS` — server/routes/context.ts
 - `BYEBUT_AGENT_DOWNLOAD_URL` — server/routes/dashboard/onboarding.ts, server/routes/deviceAgent.ts
@@ -300,7 +292,15 @@ _Ninguno._
 - `DOWNLOAD_LINUX_APPIMAGE_URL` — server/routes/downloads.ts
 - `DOWNLOAD_LINUX_DEB_URL` — server/routes/downloads.ts
 - `BYEBUT_PUBLIC_URL` — server/routes/factcheckBilling.ts, server/routes/marketplace_carbon.ts
-- `GAME_DEV_SIDECAR_URL` — server/routes/game_dev.ts, rust-autonomous-sidecar/src/subagents/casino_game_agent.rs
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
 - `READINESS_SIDECARS` — server/routes/health.ts
+- `BYEBUT_EVENTS_STREAM` — server/routes/health.ts, server/routes/monitoring.ts
+- `R2_PUBLIC_BASE_URL` — server/routes/image-generation.ts, server/services/storageR2.ts
+- `COOKIE_DOMAIN` — server/routes/mfa.ts
+- `X_WEBHOOK_SECRET` — server/routes/platform-webhooks.ts
+- `INSTAGRAM_APP_SECRET` — server/routes/platform-webhooks.ts
+- `BATTERY_URL` — server/routes/studio.ts, server/routes/system.ts
+- `STUDIO_LLM_MODEL` — server/routes/studio.ts, server/services/promptInterpreter.ts
+- `STUDIO_REPAIR_MODEL` — server/routes/studio.ts, server/services/llmRepairLoop.ts
+- `SOLANA_TREASURY_MIN_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts

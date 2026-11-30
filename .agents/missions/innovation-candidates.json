@@ -1,0 +1,91 @@
+{
+  "name": "innovation-candidates",
+  "description": "Loop de innovación #2 — selección de candidatos 'verificables + que nadie más use'. Cruza el catálogo docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md + borrador de patente (FactCheck+CapabilityGate) + primitivos verificados en código (L1 attestation anchoring SHA-256/Ed25519, Proof-of-Uptime checkpoints firmados, capability gate con aprobaciones idempotentes, canonical RAG battery, PredictionBridge, deadline propagation, duo debate) contra el estado real del repo. Objetivo del usuario: innovación en desarrollo de software, aceleración, verificación y liviandad ('menos es más'). Output: ranking de candidatos con (a) qué asset ya existe y está verificado, (b) qué falta para E2E, (c) prior art honesto. NO escribe código.",
+  "goal": "rank innovation candidates verifiable unique prior art assets exist e2e gap acceleration verification lightness less is more",
+  "domain": "architecture",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "A1|A3|A8|B9|C1|C2|C3|Prediction Bond|Self-Play|Math2Corpus|Proof-of-Impact",
+        "regex_mode": true,
+        "paths": ["docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "prediction_modules|bug_bounty|impact_dao|dpg_engine|rdf_engine|eps_engine|cag_engine|qsp_engine|dqg_engine|bnf_engine|self_play_training|canonical_rag|PredictionBridge|PredictionState",
+        "regex_mode": true,
+        "paths": ["rust-sidecar/src", "rust-prediction-sidecar/src", "rust-shared-modules/src"],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "attestation|anchor|ed25519|Ed25519|checkpoint|sign",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": ["rust-sidecar/src/api", "server/services", "rust-prediction-sidecar/src"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "repair_approvals|capability|fingerprint|consume_approval|duo_pass",
+        "regex_mode": true,
+        "paths": ["rust-autonomous-sidecar/src"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "rust-prediction-sidecar" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 30,
+        "dirs": ["rust-prediction-sidecar/src", "rust-sidecar/src/modules", "server/services"]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Selección de innovación ByeBut con criterio del usuario: VERIFICABLE end-to-end + NADIE MÁS LO USA + menos es más (liviandad, aceleración). Assets candidatos de docs/INNOVACIONES_DISRUPTIVAS_50: A1 Prediction Bond (colateral+slashing+backtest), A3 Cross-Domain Prediction Mesh, A8 Self-Calibrating Confidence, A9 Research-to-Learning Flywheel B2B, B9 Math2Corpus RAG-verificable, B8 Fusion Engine Marketplace, C* Proof-of-Impact, más lo del borrador de patente (FactCheck+CapabilityGate). Primitivos ya verificados en repo: attestations SHA-256/Ed25519 ancladas en L1 rust-sidecar, Proof-of-Uptime checkpoints firmados, capability gate repair_policy con aprobaciones idempotentes+fingerprint+duo_pass, canonical RAG battery jsonl, PredictionBridge :8084↔:8087, deadline propagation en chains, duo debate. Con la evidencia de repo_inspect y code_analysis: (1) rankea top-5 candidatos por (madurez del asset × verificabilidad E2E × singularidad vs prior art), (2) para cada uno lista qué existe YA en código con path y qué falta para la demo verificable, (3) incluye 1-2 candidatos de SIMPLIFICACIÓN 'menos es más' (borrar/fusionar para ganar velocidad o claridad), (4) prior art honesto: qué existe parecido afuera.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Ranking top-5 de candidatos innovación con madurez×verificabilidad×singularidad",
+    "Por candidato: assets existentes con path + gaps para E2E demo",
+    "Al menos 1 candidato de simplificación 'menos es más' con evidencia de peso",
+    "Prior art honesto por candidato (qué existe afuera)",
+    "Ningún step escribe código"
+  ]
+}

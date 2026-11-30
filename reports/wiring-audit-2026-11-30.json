@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-30T04:45:01.764Z",
+  "generated_at": "2026-11-30T22:56:08.211Z",
   "summary": {
-    "express_routes": 2880,
+    "express_routes": 2898,
     "next_api_routes": 79,
     "frontend_api_calls": 107,
     "frontend_calls_missing_backend": 0,
-    "express_routes_uncalled_by_frontend": 2685,
-    "env_vars_missing": 352,
-    "env_vars_default_only": 378,
-    "rust_orphan_items_total": 7749
+    "express_routes_uncalled_by_frontend": 2701,
+    "env_vars_missing": 284,
+    "env_vars_default_only": 152,
+    "rust_orphan_items_total": 7731
   },
   "express_routes": [
     {
@@ -1527,6 +1527,16 @@
       "file": "server/routes/smartTv.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/smart-tv/beds/badge",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/smart-tv/beds/badge/:ref",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/smart-tv/org/:orgId/fleet",
       "file": "server/routes/smartTv.ts"
@@ -1584,6 +1594,16 @@
     {
       "method": "GET",
       "path": "/api/smart-tv/:id/stats",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/smart-tv/beds/badge",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/smart-tv/beds/badge/:ref",
       "file": "server/routes/smartTv.ts"
     },
     {
@@ -5470,6 +5490,46 @@
       "method": "DELETE",
       "path": "/api/media/library/assets/:id",
       "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mediaforge",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mediaforge/generate",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mediaforge/usage",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mediaforge/models",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mediaforge/generate",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge/usage",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge/models",
+      "file": "server/routes/mediaForge.ts"
     },
     {
       "method": "POST",
@@ -11373,6 +11433,21 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/predictions/landing/recommendations",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predictions/landing/personalize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/predictions/landing/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/predictions/recommendations",
       "file": "server/routes/predictions-rust.ts"
     },
@@ -11399,21 +11474,6 @@
     {
       "method": "GET",
       "path": "/api/v1/predictions/thresholds",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/predictions/landing/recommendations",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/predictions/landing/personalize",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/predictions/landing/metrics",
       "file": "server/routes/predictions-rust.ts"
     },
     {
@@ -11703,6 +11763,21 @@
     },
     {
       "method": "POST",
+      "path": "/api/predictions/landing/recommendations",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/landing/personalize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/landing/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/predictions/recommendations",
       "file": "server/routes/predictions-rust.ts"
     },
@@ -11729,21 +11804,6 @@
     {
       "method": "GET",
       "path": "/api/predictions/thresholds",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/predictions/landing/recommendations",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/predictions/landing/personalize",
-      "file": "server/routes/predictions-rust.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/predictions/landing/metrics",
       "file": "server/routes/predictions-rust.ts"
     },
     {
@@ -13382,6 +13442,11 @@
       "file": "server/routes/blockchain_l1.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/blockchain-l1/calibration/latest",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
       "method": "ALL",
       "path": "/api/v1/blockchain-l1/*",
       "file": "server/routes/blockchain_l1.ts"
@@ -13394,6 +13459,11 @@
     {
       "method": "GET",
       "path": "/api/blockchain-l1/anchor/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain-l1/calibration/latest",
       "file": "server/routes/blockchain_l1.ts"
     },
     {
@@ -13412,6 +13482,11 @@
       "file": "server/routes/blockchain_l1.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/esg-onchain/calibration/latest",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
       "method": "ALL",
       "path": "/api/v1/esg-onchain/*",
       "file": "server/routes/blockchain_l1.ts"
@@ -13427,13 +13502,28 @@
       "file": "server/routes/blockchain_l1.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/esg-onchain/calibration/latest",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
       "method": "ALL",
       "path": "/api/esg-onchain/*",
       "file": "server/routes/blockchain_l1.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/game-dev/casino/export/:game",
+      "file": "server/routes/game_dev.ts"
+    },
+    {
       "method": "ALL",
       "path": "/api/v1/game-dev/*",
+      "file": "server/routes/game_dev.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/game-dev/casino/export/:game",
       "file": "server/routes/game_dev.ts"
     },
     {
@@ -15725,6 +15815,16 @@
       "file": "server/routes/smartTv.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/smart-tv/beds/badge",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/smart-tv/beds/badge/:ref",
+      "file": "server/routes/smartTv.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/smart-tv/org/:orgId/fleet",
       "file": "server/routes/smartTv.ts"
@@ -15902,16 +16002,6 @@
     {
       "method": "GET",
       "path": "/api/special-modes",
-      "file": "server/routes/specialModes.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/special-modes",
-      "file": "server/routes/specialModes.ts"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/special-modes/:id/activate",
       "file": "server/routes/specialModes.ts"
     }
   ],
@@ -16579,6 +16669,8 @@
       "/api/v1/predictions/blog/recommendations",
       "/api/v1/predictions/blog/trending",
       "/api/v1/predictions/calibration",
+      "/api/v1/predictions/calibration/anchor",
+      "/api/v1/predictions/calibration/latest",
       "/api/v1/predictions/category/{category}",
       "/api/v1/predictions/chronos/analyze",
       "/api/v1/predictions/chronos/conflicts",
@@ -16699,6 +16791,7 @@
       "/api/v1/assets",
       "/api/v1/game-dev",
       "/api/v1/game-dev/casino",
+      "/api/v1/game-dev/casino/export/{game}",
       "/api/v1/game-dev/casino/games",
       "/api/v1/game-dev/casino/games/generate",
       "/api/v1/game-dev/casino/games/{id}",
@@ -17001,7 +17094,7 @@
     },
     "rust-prediction-sidecar": {
       "port": 8087,
-      "rust_routes": 172,
+      "rust_routes": 174,
       "proxied_paths": 68,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -17054,6 +17147,8 @@
         "/api/v1/predictions/blog/recommendations",
         "/api/v1/predictions/blog/trending",
         "/api/v1/predictions/calibration",
+        "/api/v1/predictions/calibration/anchor",
+        "/api/v1/predictions/calibration/latest",
         "/api/v1/predictions/category/{category}",
         "/api/v1/predictions/chronos/analyze",
         "/api/v1/predictions/code_analysis/analyze",
@@ -17102,9 +17197,7 @@
         "/api/v1/state/canonical/delta",
         "/api/v1/state/canonical/snapshot",
         "/api/v1/state/get",
-        "/api/v1/state/set",
-        "/api/v1/state/status",
-        "/api/v1/validation/calibrate/{name}"
+        "/api/v1/state/set"
       ],
       "proxy_files": [
         "server/routes/content-generation.ts",
@@ -17115,13 +17208,14 @@
     },
     "rust-game-dev-sidecar": {
       "port": 8090,
-      "rust_routes": 23,
+      "rust_routes": 24,
       "proxied_paths": 0,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/v1/assets",
         "/api/v1/game-dev",
         "/api/v1/game-dev/casino",
+        "/api/v1/game-dev/casino/export/{game}",
         "/api/v1/game-dev/casino/games",
         "/api/v1/game-dev/casino/games/generate",
         "/api/v1/game-dev/casino/games/{id}",
@@ -17156,7 +17250,7 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 8053,
+      "total_public_items": 8029,
       "wired_in_main_or_lib": 649,
       "orphans": [
         {
@@ -17462,94 +17556,6 @@
         {
           "name": "compute_hash",
           "file": "rust-sidecar/src/agent_interface/security_sentry.rs"
-        },
-        {
-          "name": "SedAnalysisEngine",
-          "file": "rust-sidecar/src/analysis/analysis_sed.rs"
-        },
-        {
-          "name": "with_path",
-          "file": "rust-sidecar/src/analysis/analysis_sed.rs"
-        },
-        {
-          "name": "SedAnalysisReport",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "RustSidecarAnalysis",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "SuperpowerStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "SuperpowerName",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "ComponentStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "ModuleConsolidationStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "MigrationStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "DeprecatedModule",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "TodoItem",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "TodoCategory",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "ExpressBridgeAnalysis",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "BridgeStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "CircuitBreakerState",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "FallbackStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "TimeoutStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "OverallStatus",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "Priority",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "Recommendation",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "EffortLevel",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
-        },
-        {
-          "name": "ImpactLevel",
-          "file": "rust-sidecar/src/analysis/sed_report.rs"
         },
         {
           "name": "ABTestingState",
@@ -17958,9 +17964,97 @@
         {
           "name": "BuildGraphRequest",
           "file": "rust-sidecar/src/api/architect.rs"
+        },
+        {
+          "name": "ImpactRequest",
+          "file": "rust-sidecar/src/api/architect.rs"
+        },
+        {
+          "name": "register",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "login",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "logout",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "LogoutRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "refresh_token",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "RefreshTokenRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "initiate_password_reset",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "confirm_password_reset",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "setup_mfa",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "MfaSetupRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "verify_mfa",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "MfaVerifyRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "sso_authenticate",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "get_current_user",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "validate_password",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "PasswordValidationRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "validate_email",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "EmailValidationRequest",
+          "file": "rust-sidecar/src/api/auth.rs"
+        },
+        {
+          "name": "AnticipationRequest",
+          "file": "rust-sidecar/src/api/autonomous.rs"
+        },
+        {
+          "name": "InvestigationRequest",
+          "file": "rust-sidecar/src/api/autonomous.rs"
+        },
+        {
+          "name": "ExecuteSevenStepRequest",
+          "file": "rust-sidecar/src/api/autonomous.rs"
         }
       ],
-      "orphan_count": 5496
+      "orphan_count": 5477
     },
     "rust-sidecar-core": {
       "total_public_items": 678,
@@ -18770,7 +18864,7 @@
       "orphan_count": 570
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1185,
+      "total_public_items": 1186,
       "wired_in_main_or_lib": 177,
       "orphans": [
         {
@@ -19574,7 +19668,7 @@
           "file": "rust-autonomous-sidecar/src/continuous_improvement.rs"
         }
       ],
-      "orphan_count": 711
+      "orphan_count": 712
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -20711,6 +20805,10 @@
           "file": "rust-game-dev-sidecar/src/api/casino.rs"
         },
         {
+          "name": "export_game",
+          "file": "rust-game-dev-sidecar/src/api/casino.rs"
+        },
+        {
           "name": "StoredPackage",
           "file": "rust-game-dev-sidecar/src/api/casino_store.rs"
         },
@@ -21371,10 +21469,6 @@
           "file": "rust-game-dev-sidecar/src/modules/game_learning_engine.rs"
         },
         {
-          "name": "receive_insights",
-          "file": "rust-game-dev-sidecar/src/modules/game_learning_engine.rs"
-        },
-        {
           "name": "recommended_ops",
           "file": "rust-game-dev-sidecar/src/modules/genre_playbook.rs"
         }
@@ -21840,6 +21934,7 @@
         "files": [
           "server/routes/adaptive_video.ts",
           "server/routes/content-generation.ts",
+          "server/routes/mediaForge.ts",
           "server/routes/neural_media.ts",
           "server/services/mediaGenerate.ts"
         ],
@@ -21875,12 +21970,12 @@
         "files": [
           "server/routes/analytics.ts",
           "server/routes/avatarCode.ts",
+          "server/routes/blockchain_l1.ts",
           "server/routes/content-generation.ts",
           "server/routes/factcheckKeys.ts",
           "server/routes/groundTruth.ts",
           "server/routes/marketplace_carbon.ts",
-          "server/routes/prediction-saas.ts",
-          "server/routes/predictions-rust.ts"
+          "server/routes/prediction-saas.ts"
         ],
         "kinds": ["node"]
       },
@@ -21937,6 +22032,18 @@
         "name": "AVATAR_CODE_LLM",
         "defined_in": null,
         "files": ["server/routes/avatarCode.ts"],
+        "kinds": ["node"]
+      },
+      {
+        "name": "SIDECAR_API_KE",
+        "defined_in": null,
+        "files": [
+          "server/routes/blockchain_l1.ts",
+          "server/routes/marketplace_carbon.ts",
+          "scripts/export_casino_package.mjs",
+          "scripts/ground-truth/loop.mjs",
+          "scripts/mission-bridge.mjs"
+        ],
         "kinds": ["node"]
       },
       {
@@ -22137,6 +22244,7 @@
         "files": [
           "server/routes/factcheckBilling.ts",
           "server/routes/marketplace_carbon.ts",
+          "server/routes/smartTv.ts",
           "server/scripts/setupTelegramWebhook.ts",
           "server/services/factcheckBot/channels/twilioWhatsApp.ts",
           "server/services/factcheckBot/config.ts"
@@ -22215,17 +22323,6 @@
         "name": "LEADS_CRM_WEBHOOK_URL",
         "defined_in": null,
         "files": ["server/routes/leads.ts"],
-        "kinds": ["node"]
-      },
-      {
-        "name": "SIDECAR_API_KE",
-        "defined_in": null,
-        "files": [
-          "server/routes/marketplace_carbon.ts",
-          "scripts/export_casino_package.mjs",
-          "scripts/ground-truth/loop.mjs",
-          "scripts/mission-bridge.mjs"
-        ],
         "kinds": ["node"]
       },
       {
@@ -23192,6 +23289,7 @@
         "files": [
           "landing-next/src/app/api/auth/reset-password/route.ts",
           "landing-next/src/app/api/referrals/route.ts",
+          "landing-next/src/app/beds/badge/badgeData.ts",
           "landing-next/src/lib/metadata.ts"
         ],
         "kinds": ["node"]
@@ -23706,181 +23804,6 @@
         "kinds": ["vite"]
       },
       {
-        "name": "AGENT_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/agent_interface/agent_http_client.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HEADLESS_EXPRESS_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/headless.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HEADLESS_EXPRESS_TOKEN",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/headless.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "INTERNAL_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/heartbeat.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STAGING_BACKEND",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/autonomous/staging.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LLM_API_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "OPENAI_BASE_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BRAVE_SEARCH_ALLOW_EGRESS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs", "rust-sidecar/src/modules/web_search_client.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PKCS11_LIB",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/modules/blockchain/hsm_integration.rs",
-          "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_HSM_PIN",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SOLC_PATH",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SOLC_JS_DIR",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RAG_ENHANCED",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MISTRAL_MODEL_PATH",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MISTRAL_ALLOW_DOWNLOAD",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RIFE_NCNN_VULKAN",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/frame_interpolator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HF_API_TOKEN",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/hf_space_adapter.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "INFERENCEPORT_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SD_CPP_CLI",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/local_sd.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "REALESRGAN_NCNN_VULKAN",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/upscaler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LOCALAPPDATA",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "XDG_DATA_HOME",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HOME",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/modules/plugin_marketplace.rs",
-          "rust-sidecar/src/speech/speech_to_text.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "TOGETHER_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/unified_knowledge_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HF_HOME",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/speech/speech_to_text.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AGENT_WALL_BUDGET_MS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/agent_contracts.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EMBED_URL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/mod.rs",
-          "rust-autonomous-sidecar/src/subagents/predictions.rs",
-          "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
         "name": "BYEBUT_EMBED_OLLAMA_URL",
         "defined_in": null,
         "files": [
@@ -23891,258 +23814,6 @@
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
           "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
         ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LOOP_GOALS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STATS_FILE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SELF_URL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/event_reactor.rs",
-          "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SCHEDULER_MISFIRE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CODEGEN_TIMEOUT_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_FRESHNESS_EXTRA_DOCS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENVMESH_PROVIDERS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EVOLUTION_DIR",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AGENT_AUDIT_PATH",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AGENT_DLQ_PATH",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGY_PORTFOLIO",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "UPTIME_SIGNING_KEY",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CALIBRATION_BUCKETS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CALIBRATION_DRIFT_WINDOW",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CALIBRATION_DRIFT_THRESHOLD",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RESEARCH_API_KEYS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_API_KEYS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_CREDITS_PER_CLAIM_LLM",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_CREDITS_OVERAGE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ORACLE_BINANCE_DELAY_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/oracles/binance.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ORACLE_V2",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_METRICS_STATE_DIR",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/prometheus_metrics.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SELFPLAY_V2",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_REGULATOR",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LLM_SIDECAR_DB",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SEARCH_FOLDS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SEARCH_TRAIN_WINDOW",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SEARCH_RISK_LAMBDA",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MX_BANXICO_TOKEN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CL_APIUSER",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CL_APIPASS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LLM_TIMEOUT",
-        "defined_in": null,
-        "files": [
-          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
-          "rust-game-dev-sidecar/src/modules/llm.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REPO_ROOT",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/repo_context.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGIES_STORE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGY_REQUIRE_WFE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGY_REQUIRE_MEASURED",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GITHUB_TOKEN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_MANIFEST_PATH",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/assets.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_HISTORY_PATH",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/history.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_BATTERY",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/game_learning_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_CACHE",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
         "kinds": ["rust"]
       }
     ],
@@ -24164,73 +23835,6 @@
         "defined_in": null,
         "files": ["server/cron/stakingApyCron.ts"],
         "kinds": ["node"]
-      },
-      {
-        "name": "WS_PORT",
-        "defined_in": null,
-        "files": [
-          "server/index.ts",
-          "server/scripts/validateConfig.ts",
-          "server/services/websocketServer.ts",
-          "rust-sidecar/src/bin/ws-server.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "RAILWAY_ENVIRONMENT",
-        "defined_in": null,
-        "files": [
-          "server/index.ts",
-          "server/routes/autonomous.ts",
-          "server/scripts/secure-config.ts",
-          "server/services/secretManager.ts",
-          "rust-sidecar/src/bin/ws-server.rs",
-          "rust-sidecar/src/main.rs",
-          "rust-sidecar-core/src/api/imperial_intelligence.rs",
-          "rust-sidecar-core/src/main.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "API_URL",
-        "defined_in": null,
-        "files": [
-          "server/jobs/queue-processor.ts",
-          "rust-autonomous-sidecar/src/subagents/compass_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "INTERNAL_QUEUE_TOKEN",
-        "defined_in": null,
-        "files": [
-          "server/middleware/internalToken.ts",
-          "server/routes/platform-webhooks.ts",
-          "rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "BYEBUT_WORKSPACE_ROOT",
-        "defined_in": null,
-        "files": [
-          "server/routes/agent.ts",
-          "rust-sidecar/src/agent_interface/agent_commands.rs",
-          "rust-sidecar/src/api/integrity_audit.rs",
-          "rust-sidecar-core/src/api/imperial_intelligence.rs",
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/ground_truth_agent.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "RUST_SIDECAR_PORT",
-        "defined_in": null,
-        "files": ["server/routes/agent_learning.ts", "rust-sidecar/src/main.rs"],
-        "kinds": ["node", "rust"]
       },
       {
         "name": "RUST_SIDECAR_HOST",
@@ -24257,16 +23861,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "ENABLE_AUDIT",
-        "defined_in": null,
-        "files": [
-          "server/routes/biological_healing.ts",
-          "server/services/biologicalAuditLogger.ts",
-          "rust-sidecar/src/api/biological_healing.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
         "name": "RUST_WS_UPSTREAM_URL",
         "defined_in": null,
         "files": ["server/routes/broadcast.test.ts", "server/services/rustWsProxy.ts"],
@@ -24277,21 +23871,6 @@
         "defined_in": null,
         "files": ["server/routes/consent.ts", "server/services/notifications.ts"],
         "kinds": ["node"]
-      },
-      {
-        "name": "OLLAMA_URL",
-        "defined_in": null,
-        "files": [
-          "server/routes/context.ts",
-          "server/routes/studio.ts",
-          "server/services/llmRepairLoop.ts",
-          "server/services/promptInterpreter.test.ts",
-          "server/services/promptInterpreter.ts",
-          "server/services/surgeonAgent.ts",
-          "scripts/eval_llm_rag.mjs",
-          "rust-sidecar/src/modules/ollama_client.rs"
-        ],
-        "kinds": ["node", "rust"]
       },
       {
         "name": "CONTEXT_LLM_MODEL",
@@ -24407,19 +23986,11 @@
         "files": [
           "server/routes/factcheckBilling.ts",
           "server/routes/marketplace_carbon.ts",
+          "server/routes/smartTv.ts",
           "server/scripts/setupTelegramWebhook.ts",
           "server/services/factcheckBot/config.ts",
           "rust-prediction-sidecar/src/api/factcheck.rs",
           "rust-prediction-sidecar/src/api/factcheck_billing.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "GAME_DEV_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "server/routes/game_dev.ts",
-          "rust-autonomous-sidecar/src/subagents/casino_game_agent.rs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -24478,21 +24049,6 @@
         "defined_in": null,
         "files": ["server/routes/platform-webhooks.ts"],
         "kinds": ["node"]
-      },
-      {
-        "name": "BYEBUT_LLM_URL",
-        "defined_in": null,
-        "files": [
-          "server/routes/speculative.test.ts",
-          "server/services/speculativeExecutor.ts",
-          "rust-sidecar/src/modules/ollama_client.rs",
-          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
-          "rust-sidecar/src/modules/unified_prediction_engine.rs",
-          "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/subagents/context_agent.rs"
-        ],
-        "kinds": ["node", "rust"]
       },
       {
         "name": "BATTERY_URL",
@@ -24724,16 +24280,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "EXPRESS_URL",
-        "defined_in": null,
-        "files": [
-          "server/services/assetSyncService.ts",
-          "rust-sidecar/src/modules/drp_orchestrator.rs",
-          "rust-sidecar-core/src/modules/drp_orchestrator.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
         "name": "RUST_PREDICTION_URL",
         "defined_in": null,
         "files": ["server/services/assetSyncService.ts"],
@@ -24917,16 +24463,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "USERPROFILE",
-        "defined_in": null,
-        "files": [
-          "server/services/runtimeManager.ts",
-          "rust-sidecar/src/autonomous/test_executor.rs",
-          "rust-sidecar/src/speech/speech_to_text.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
         "name": "STAKING_APY_DEFAULT",
         "defined_in": null,
         "files": ["server/services/stakingDistributionService.ts"],
@@ -25022,17 +24558,6 @@
         "defined_in": null,
         "files": ["server/tests/integration.test.ts"],
         "kinds": ["node"]
-      },
-      {
-        "name": "PREDICTION_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "landing-next/src/app/api/blog/recommendations/route.ts",
-          "scripts/agent-observer/distill.mjs",
-          "scripts/agent-observer/verify.mjs",
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": ["node", "rust"]
       },
       {
         "name": "AGENT_VERSION",
@@ -25211,15 +24736,6 @@
         "kinds": ["node"]
       },
       {
-        "name": "AUTONOMOUS_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "scripts/agent-observer/spec_harvest.mjs",
-          "rust-autonomous-sidecar/src/training/curriculum.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
         "name": "SPEC_TRIAGE_TOP",
         "defined_in": null,
         "files": ["scripts/agent-observer/spec_triage.mjs"],
@@ -25254,28 +24770,6 @@
         "defined_in": null,
         "files": ["scripts/canonical_repo_filter.mjs", "scripts/eval_llm_rag.mjs"],
         "kinds": ["node"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_URL",
-        "defined_in": null,
-        "files": [
-          "scripts/collect_mp_outcomes.mjs",
-          "rust-sidecar/src/modules/self_play_training.rs",
-          "rust-autonomous-sidecar/src/subagents/battery_hook.rs",
-          "rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs",
-          "rust-autonomous-sidecar/src/training/curriculum.rs"
-        ],
-        "kinds": ["node", "rust"]
-      },
-      {
-        "name": "ENVMESH_SCHEMA_PATH",
-        "defined_in": null,
-        "files": [
-          "scripts/envmesh/audit-env.mjs",
-          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
-        ],
-        "kinds": ["node", "rust"]
       },
       {
         "name": "GT_PROJECT",
@@ -25316,412 +24810,6 @@
         "defined_in": null,
         "files": ["scripts/utils/migrateLocalStorageToSupabase.ts"],
         "kinds": ["vite"]
-      },
-      {
-        "name": "ENABLE_WEBSOCKET",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_PREDICTIONS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_AUTO_RECOVERY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BIO_SAMPLE_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BIO_FEEDER",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/biological_healing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "NODE_BACKEND_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/heartbeat.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "NOTEBOOK_DB_PATH",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/notebook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SPECULATIVE_STATE_PATH",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/api/quantum_swarm.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_TECH_RADAR_WORKER",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/autonomous/tech_radar.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "WS_HOST",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/bin/ws-server.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DEFAULT_CMD_TIMEOUT_MS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MAX_REFINEMENT_ITERATIONS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LLM_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "OPENAI_MODEL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SWARM_MESH_PEER_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "HOSTNAME",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SWARM_MESH_ROLE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SWARM_MESH_ENDPOINT",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "FEEDBACK_ENABLED",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "CARGO_MANIFEST_DIR",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_AUTOMATION_ENABLED",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BROADCASTER_ENABLED",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ECOSYSTEM_FUSION_ADMIN_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MS_GRAPH_TENANT_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MS_GRAPH_CLIENT_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MS_GRAPH_CLIENT_SECRET",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GOOGLE_WORKSPACE_PROJECT_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GOOGLE_WORKSPACE_PRIVATE_KEY_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GOOGLE_WORKSPACE_PRIVATE_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GOOGLE_WORKSPACE_CLIENT_EMAIL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GOOGLE_WORKSPACE_CLIENT_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGESIC_PDI_BASE_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGESIC_PDI_API_KEY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGESIC_PDI_ORG_ID",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_EXPERIMENTAL_SYSTEMS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_SUBAGENTS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SEARCH_CACHE_DB_PATH",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_DEVTOOLS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MIRROR_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MIRROR_PRECISION_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MIRROR_PRECISION_SAMPLE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MIRROR_DATA_DIR",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/mirror/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PKCS11_SLOT",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_HASH_ALGORITHM",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/crypto_agility.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "INFERENCEPORT_BASE_URL",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENABLE_SELF_PLAY_TRAINING",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SELFPLAY_BATTERY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_WEIGHT_CO2",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_WEIGHT_COMPUTE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_WEIGHT_SOVEREIGNTY",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_CO2_OVERRIDE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_COMPUTE_OVERRIDE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_VAI_SOVEREIGNTY_OVERRIDE",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RUST_BIOLOGICAL_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/services/service_bridge.rs",
-          "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-prediction-sidecar/src/services/service_bridge.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RUST_ENERGY_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/services/service_bridge.rs",
-          "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-prediction-sidecar/src/services/service_bridge.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RUST_BLOCKCHAIN_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/services/service_bridge.rs",
-          "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-prediction-sidecar/src/services/service_bridge.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RUST_KNOWLEDGE_SIDECAR_URL",
-        "defined_in": null,
-        "files": [
-          "rust-sidecar/src/services/service_bridge.rs",
-          "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-prediction-sidecar/src/services/service_bridge.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "CO2_DAILY_BUDGET_KG",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SWARM_REFLECT_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "SWARM_DATA_DIR",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/swarm/persistence.rs", "rust-sidecar/src/swarm/trace_sink.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "WS_MAX_CONNECTIONS",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "WS_MESSAGE_RATE_LIMIT",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "WS_ENABLED",
-        "defined_in": null,
-        "files": ["rust-sidecar/src/websocket/handler.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ZKP_RELAY_TTL",
-        "defined_in": null,
-        "files": ["rust-sidecar-core/src/api/zkp_relay_auth.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ZKP_RELAY",
-        "defined_in": null,
-        "files": ["rust-sidecar-core/src/modules/blind_relay.rs"],
-        "kinds": ["rust"]
       },
       {
         "name": "BYEBUT_DUO",
@@ -25773,150 +24861,6 @@
         "kinds": ["rust"]
       },
       {
-        "name": "LOOP_PORT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LOOP_INTERVAL_MS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LOOP_STATS_EVERY",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "LOOP_TARGET",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "CALIBRATION_MONITOR",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "CALIBRATION_MONITOR_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STATS_AUTORESTORE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STATS_AUTOSAVE_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_WAKE_SMOKE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SCHEDULER_JITTER_PCT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SMOKE_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MAINTENANCE_CONCURRENCY",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MAINTENANCE_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SELF_AUDIT_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DATASET_REFRESH_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_VERIFIER",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BATTERY_VERIFIER_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENVMESH_DRIFT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENVMESH_DRIFT_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENVMESH_DRIFT_MODE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_FRESHNESS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_FRESHNESS_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_FRESHNESS_MODE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DOC_FRESHNESS_APPLY",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
         "name": "GUARDIAN_BRIEFING",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/main.rs"],
@@ -25926,157 +24870,6 @@
         "name": "GUARDIAN_BRIEFING_INTERVAL_SECS",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AGENT_FSM",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "MEDIA_SIDECAR_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "DEV_GATEWAY_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LLM_MODEL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs",
-          "rust-autonomous-sidecar/src/subagents/predictions.rs",
-          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_MODE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_EVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_MIN_UPTIME_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_WAKE_TIMEOUT_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_STANDBY_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_POWER_IDLE_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/power.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REPAIR_APPROVAL_TTL_HOURS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REPAIR_REQUIRE_APPROVAL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_DUO_PASS_TTL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "PREDICTION_TIMEOUT_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/services/prediction_bridge.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "PREDICTOR_TIMEOUT_MS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/services/predictor_service.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGENT_INSTINCT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGENT_INSTINCT_PRIOR",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "AGENT_INSTINCT_PRIOR_REBUILD_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_AGENT_HOOK",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/battery_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CODEGEN_CONTEXT_BYTES",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CODEGEN_MODEL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CODEGEN_LLM",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CODEGEN_FALLBACK_MODEL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_API_URL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/compass_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
-        ],
         "kinds": ["rust"]
       },
       {
@@ -26098,613 +24891,15 @@
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_REVIEW_MODEL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/diff_review_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ENVMESH_STRICT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EVOLUTION",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EVOLUTION_FEED",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EVOLUTION_FEED_MAX",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EVOLUTION_FEED_MIN_SCORE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
         "name": "BYEBUT_FUSION_URL",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs"],
         "kinds": ["rust"]
       },
       {
-        "name": "BYEBUT_GOAL_CONTEXT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REPAIR_ROUNDS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "IMPROVEMENT_STATS_PATH",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LEARNING_AGENT_HOOK",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/learning_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SIDECAR_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/learning_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
         "name": "BYEBUT_MISSION_REPAIR",
         "defined_in": null,
         "files": ["rust-autonomous-sidecar/src/subagents/mission_deducer.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RAG_INJECT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RAG_INJECT_K",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RAG_INJECT_SEMANTIC",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_NERVIO_HOOK",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_NERVIO_GATE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_NERVIO_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "ALERTMANAGER_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_OBSERVABILITY_AUTODISPATCH",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REPAIR_AUTODISPATCH",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PLANNING_MODEL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PLANNING_MODE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FAST_MODEL",
-        "defined_in": null,
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/predictions.rs",
-          "rust-autonomous-sidecar/src/training/curriculum.rs",
-          "rust-autonomous-sidecar/src/training/gap_analysis.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LLM_MAX_CONCURRENT",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_LLM_PROVIDER",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PANEL_MODE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "RAG_SEMANTIC",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GUARDIAN_REPAIR",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GUARDIAN_LEASE_RENEW",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_DISK_THRESHOLD_GB",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGY_GATE",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_UPTIME_SENTRY",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_EXPRESS_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_UPTIME_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AUTONOMOUS_URL",
-        "defined_in": null,
-        "files": ["rust-autonomous-sidecar/src/training/curriculum.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AUTOPILOT_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/autopilot.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CRYPTO_HEALTH_ENABLED",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/crypto_health.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ML_MIN_SAMPLES",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RESEARCH_MODE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RESEARCH_RATE_PER_MIN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_CREDITS_PER_CLAIM",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_CREDITS_RATE_PER_MIN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_RATE_PER_MIN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_API_KEY",
-        "defined_in": null,
-        "files": [
-          "rust-prediction-sidecar/src/api/factcheck.rs",
-          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_CREDITS_LOW_BALANCE",
-        "defined_in": null,
-        "files": [
-          "rust-prediction-sidecar/src/api/factcheck.rs",
-          "rust-prediction-sidecar/src/api/factcheck_store.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CHAIN_URL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MP_ACCESS_TOKEN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BILLING_CURRENCY",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_FACTCHECK_DB",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/factcheck_store.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SYNTHESIS_MODEL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/ollama_inference.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ORACLE_DELAY_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/oracles/binance.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ORACLE_MAX_PENDING",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ORACLE_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_DASHBOARD_STATE_PATH",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_AGENT_PERF_PATH",
-        "defined_in": null,
-        "files": [
-          "rust-prediction-sidecar/src/api/predictions.rs",
-          "rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_PREDICTION_FEEDBACK_PATH",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/predictions.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SELFPLAY_PROBE_TIMEOUT_MS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_SELFPLAY_V2_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ML_RETRAIN_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_ML_RETRAIN_MIN_NEW",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_SENSE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_SENSE_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/main.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_INTERVAL_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_MIN_DOMAIN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_MAX_QUERIES",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_DOMAINS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_ACT",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_ACT_SECS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_BATTERY_ACT_MAX_DOMAINS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CRYPTO_SHA256_RISK",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CRYPTO_ECDSA_EXPOSURE",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CRYPTO_BLAKE3_READINESS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CRYPTO_MARKET_PANIC",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MX_BANXICO_SERIES",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CL_SERIES",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_OLLAMA_MODEL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_OLLAMA_TIMEOUT",
-        "defined_in": null,
-        "files": [
-          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
-          "rust-game-dev-sidecar/src/modules/llm.rs"
-        ],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_MAX_TOKENS",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGIC_FAST_MODEL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/strategic.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_STRATEGY_WFE_MIN",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_RESEARCH_EMAIL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_UNPAYWALL_EMAIL",
-        "defined_in": null,
-        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CASINO_CATALOG_PATH",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/casino.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_CASINO_STATS_PATH",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/api/casino_store.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_FAST_MODEL",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_CACHE_TTL_SECS",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_GAME_DEV_CACHE_MAX",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "BYEBUT_REFERRALS_DIR",
-        "defined_in": null,
-        "files": ["rust-game-dev-sidecar/src/modules/referrals.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_WORKSPACE_ROOT",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_HOST",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_PORT",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_MEMORY_THRESHOLD_GB",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_SENTINEL_INTERVAL",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_INSPECTOR_INTERVAL",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_DEBT_WATCHER",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_RESPONSE_CACHE",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
-        "kinds": ["rust"]
-      },
-      {
-        "name": "GATEWAY_SECURITY_SCANNING",
-        "defined_in": null,
-        "files": ["rust-dev-core-gateway/src/config.rs"],
         "kinds": ["rust"]
       }
     ],
@@ -26785,6 +24980,17 @@
         "kinds": ["node"]
       },
       {
+        "name": "WS_PORT",
+        "defined_in": ".env.example",
+        "files": [
+          "server/index.ts",
+          "server/scripts/validateConfig.ts",
+          "server/services/websocketServer.ts",
+          "rust-sidecar/src/bin/ws-server.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "MERCADOPAGO_ACCESS_TOKEN",
         "defined_in": ".env.example",
         "files": [
@@ -26825,6 +25031,21 @@
         "kinds": ["node"]
       },
       {
+        "name": "RAILWAY_ENVIRONMENT",
+        "defined_in": ".env.example",
+        "files": [
+          "server/index.ts",
+          "server/routes/autonomous.ts",
+          "server/scripts/secure-config.ts",
+          "server/services/secretManager.ts",
+          "rust-sidecar/src/bin/ws-server.rs",
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar-core/src/api/imperial_intelligence.rs",
+          "rust-sidecar-core/src/main.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "REDIS_URL",
         "defined_in": ".env.example",
         "files": [
@@ -26836,6 +25057,16 @@
           "server/services/redisCheck.ts",
           "server/utils/redis.ts",
           "scripts/agent-observer/event_bus.mjs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "API_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/jobs/queue-processor.ts",
+          "rust-autonomous-sidecar/src/subagents/compass_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -26870,29 +25101,60 @@
         "kinds": ["node"]
       },
       {
+        "name": "INTERNAL_QUEUE_TOKEN",
+        "defined_in": ".env.example",
+        "files": [
+          "server/middleware/internalToken.ts",
+          "server/routes/platform-webhooks.ts",
+          "rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "RUST_MEDIA_SIDECAR_URL",
         "defined_in": ".env.example",
         "files": [
           "server/routes/adaptive_video.ts",
           "server/routes/content-generation.ts",
+          "server/routes/mediaForge.test.ts",
+          "server/routes/mediaForge.ts",
           "server/routes/neural_media.test.ts",
           "server/routes/neural_media.ts",
           "server/services/mediaGenerate.ts",
-          "rust-sidecar/src/services/service_bridge.rs",
-          "rust-sidecar-core/src/services/service_bridge.rs",
-          "rust-autonomous-sidecar/src/services/service_bridge.rs"
+          "rust-sidecar/src/services/service_bridge.rs"
         ],
         "kinds": ["node", "rust"]
       },
       {
+        "name": "BYEBUT_WORKSPACE_ROOT",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/agent.ts",
+          "rust-sidecar/src/agent_interface/agent_commands.rs",
+          "rust-sidecar/src/api/integrity_audit.rs",
+          "rust-sidecar-core/src/api/imperial_intelligence.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/ground_truth_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "RUST_SIDECAR_PORT",
+        "defined_in": ".env.example",
+        "files": ["server/routes/agent_learning.ts", "rust-sidecar/src/main.rs"],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "DEEPSEEK_LOCAL_ENABLED",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["server/routes/agent_learning.ts", "rust-sidecar/src/main.rs"],
         "kinds": ["node", "rust"]
       },
       {
         "name": "DEEPSEEK_LOCAL_MODEL_PATH",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "server/routes/agent_learning.ts",
           "rust-sidecar/src/api/agent.rs",
@@ -26906,12 +25168,12 @@
         "files": [
           "server/routes/analytics.ts",
           "server/routes/avatarCode.ts",
+          "server/routes/blockchain_l1.ts",
           "server/routes/content-generation.ts",
           "server/routes/factcheckKeys.ts",
           "server/routes/groundTruth.ts",
           "server/routes/marketplace_carbon.ts",
-          "server/routes/prediction-saas.ts",
-          "server/routes/predictions-rust.ts"
+          "server/routes/prediction-saas.ts"
         ],
         "kinds": ["node", "rust"]
       },
@@ -26947,12 +25209,22 @@
         "files": [
           "server/routes/autonomous-rust.ts",
           "server/routes/avatarCode.ts",
+          "server/routes/blockchain_l1.ts",
           "server/routes/broadcast.ts",
           "server/routes/compass.ts",
           "server/routes/content-generation.ts",
           "server/routes/dashboard/carbon-offset.ts",
-          "server/routes/dashboard/marketplace.ts",
-          "server/routes/drp.ts"
+          "server/routes/dashboard/marketplace.ts"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "ENABLE_AUDIT",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/biological_healing.ts",
+          "server/services/biologicalAuditLogger.ts",
+          "rust-sidecar/src/api/biological_healing.rs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -26969,7 +25241,7 @@
       },
       {
         "name": "DEVICE_JWT_SECRET",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "server/routes/childDevices.heartbeat.test.ts",
           "server/routes/device-heartbeat-preservation.test.ts",
@@ -27012,6 +25284,21 @@
         "kinds": ["node", "rust"]
       },
       {
+        "name": "OLLAMA_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/context.ts",
+          "server/routes/studio.ts",
+          "server/services/llmRepairLoop.ts",
+          "server/services/promptInterpreter.test.ts",
+          "server/services/promptInterpreter.ts",
+          "server/services/surgeonAgent.ts",
+          "scripts/eval_llm_rag.mjs",
+          "rust-sidecar/src/modules/ollama_client.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "BACKEND_URL",
         "defined_in": "landing-next/.env.example",
         "files": [
@@ -27042,6 +25329,15 @@
         "kinds": ["node"]
       },
       {
+        "name": "GAME_DEV_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/game_dev.ts",
+          "rust-autonomous-sidecar/src/subagents/casino_game_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "BYE_TOKEN_RATE_PER_USD",
         "defined_in": ".env.example",
         "files": ["server/routes/layer2Wallet.ts"],
@@ -27070,6 +25366,21 @@
         "defined_in": ".env.example",
         "files": ["server/routes/publish-queue.ts"],
         "kinds": ["node"]
+      },
+      {
+        "name": "BYEBUT_LLM_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/speculative.test.ts",
+          "server/services/speculativeExecutor.ts",
+          "rust-sidecar/src/modules/ollama_client.rs",
+          "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
+          "rust-sidecar/src/modules/unified_prediction_engine.rs",
+          "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
       },
       {
         "name": "SUPABASE_ANON_KEY",
@@ -27118,6 +25429,16 @@
         "files": [
           "server/services/advancedGeneratorIntegration.ts",
           "rust-sidecar/src/modules/telemetry.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "EXPRESS_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/services/assetSyncService.ts",
+          "rust-sidecar/src/modules/drp_orchestrator.rs",
+          "rust-sidecar-core/src/modules/drp_orchestrator.rs"
         ],
         "kinds": ["node", "rust"]
       },
@@ -27202,6 +25523,16 @@
         "kinds": ["node"]
       },
       {
+        "name": "USERPROFILE",
+        "defined_in": ".env.example",
+        "files": [
+          "server/services/runtimeManager.ts",
+          "rust-sidecar/src/autonomous/test_executor.rs",
+          "rust-sidecar/src/speech/speech_to_text.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "BYEBUT_OLLAMA_URL",
         "defined_in": ".env.example",
         "files": [
@@ -27243,9 +25574,21 @@
         "files": [
           "landing-next/src/app/api/auth/reset-password/route.ts",
           "landing-next/src/app/api/referrals/route.ts",
+          "landing-next/src/app/beds/badge/badgeData.ts",
           "landing-next/src/lib/metadata.ts"
         ],
         "kinds": ["node"]
+      },
+      {
+        "name": "PREDICTION_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "landing-next/src/app/api/blog/recommendations/route.ts",
+          "scripts/agent-observer/distill.mjs",
+          "scripts/agent-observer/verify.mjs",
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": ["node", "rust"]
       },
       {
         "name": "NEXT_PUBLIC_CRM_ENABLED",
@@ -27489,6 +25832,37 @@
         "kinds": ["node"]
       },
       {
+        "name": "AUTONOMOUS_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/agent-observer/spec_harvest.mjs",
+          "rust-autonomous-sidecar/src/training/curriculum.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/collect_mp_outcomes.mjs",
+          "rust-sidecar/src/modules/self_play_training.rs",
+          "rust-autonomous-sidecar/src/subagents/battery_hook.rs",
+          "rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs",
+          "rust-autonomous-sidecar/src/training/curriculum.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
+        "name": "ENVMESH_SCHEMA_PATH",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/envmesh/audit-env.mjs",
+          "rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"
+        ],
+        "kinds": ["node", "rust"]
+      },
+      {
         "name": "SUPABASE_PUBLISHABLE_KEY",
         "defined_in": "server/.env.example",
         "files": ["scripts/production-setup/validate-production.ts"],
@@ -27507,14 +25881,122 @@
         "kinds": ["node"]
       },
       {
+        "name": "AGENT_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/agent_interface/agent_http_client.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "DEEPSEEK_LOCAL_MODEL_REPO",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/api/agent.rs", "rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
+        "name": "ENABLE_WEBSOCKET",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/biological_healing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_PREDICTIONS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/biological_healing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_AUTO_RECOVERY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/biological_healing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BIO_SAMPLE_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/biological_healing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BIO_FEEDER",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/biological_healing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HEADLESS_EXPRESS_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/headless.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HEADLESS_EXPRESS_TOKEN",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/headless.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "NODE_BACKEND_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/heartbeat.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "INTERNAL_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/heartbeat.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "NOTEBOOK_DB_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/notebook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SPECULATIVE_STATE_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/api/quantum_swarm.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STAGING_BACKEND",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/autonomous/staging.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_TECH_RADAR_WORKER",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/autonomous/tech_radar.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "WS_HOST",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/bin/ws-server.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DEFAULT_CMD_TIMEOUT_MS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MAX_REFINEMENT_ITERATIONS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LLM_API_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "GROQ_API_KEY",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "rust-sidecar/src/config.rs",
           "rust-sidecar/src/main.rs",
@@ -27523,8 +26005,14 @@
         "kinds": ["rust"]
       },
       {
+        "name": "LLM_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "LOCAL_AI_MODEL",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "rust-sidecar/src/interactive/voice_pipeline.rs",
           "rust-sidecar/src/llm_integration/local_llama.rs"
@@ -27533,7 +26021,7 @@
       },
       {
         "name": "DEEPSEEK_LOCAL_DOWNLOAD",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "rust-sidecar/src/llm_integration/deepseek_provider.rs",
           "rust-sidecar/src/main.rs"
@@ -27542,56 +26030,212 @@
       },
       {
         "name": "LOCAL_AI_URL",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/llm_integration/local_llama.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "LOCAL_AI_DIALECT",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/llm_integration/local_llama.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "LLM_PROVIDER",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "DEEPSEEK_API_KEY",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "DEEPSEEK_API_MODEL",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "DEEPSEEK_API_BASE_URL",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "OPENAI_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "OPENAI_BASE_URL",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "CORS_ALLOWED_ORIGINS",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs", "rust-sidecar-core/src/main.rs"],
         "kinds": ["rust"]
       },
       {
+        "name": "SWARM_MESH_PEER_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HOSTNAME",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SWARM_MESH_ROLE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SWARM_MESH_ENDPOINT",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "TRAINING_ENABLED",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "AUTO_UPDATE_LEXICONS",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "FEEDBACK_ENABLED",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "CARGO_MANIFEST_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_AUTOMATION_ENABLED",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BROADCASTER_ENABLED",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ECOSYSTEM_FUSION_ADMIN_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MS_GRAPH_TENANT_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MS_GRAPH_CLIENT_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MS_GRAPH_CLIENT_SECRET",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GOOGLE_WORKSPACE_PROJECT_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GOOGLE_WORKSPACE_PRIVATE_KEY_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GOOGLE_WORKSPACE_PRIVATE_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GOOGLE_WORKSPACE_CLIENT_EMAIL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GOOGLE_WORKSPACE_CLIENT_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGESIC_PDI_BASE_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGESIC_PDI_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGESIC_PDI_ORG_ID",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_EXPERIMENTAL_SYSTEMS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_SUBAGENTS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SEARCH_CACHE_DB_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BRAVE_SEARCH_ALLOW_EGRESS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs", "rust-sidecar/src/modules/web_search_client.rs"],
         "kinds": ["rust"]
       },
       {
@@ -27605,12 +26249,245 @@
         "kinds": ["rust"]
       },
       {
+        "name": "ENABLE_DEVTOOLS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MIRROR_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MIRROR_PRECISION_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MIRROR_PRECISION_SAMPLE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/mirror/autonomy_task.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MIRROR_DATA_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/mirror/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PKCS11_LIB",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-sidecar/src/modules/blockchain/hsm_integration.rs",
+          "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_HSM_PIN",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PKCS11_SLOT",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SOLC_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SOLC_JS_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/blockchain/solidity_compiler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_ENHANCED",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MISTRAL_MODEL_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MISTRAL_ALLOW_DOWNLOAD",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/cohesion_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_HASH_ALGORITHM",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/crypto_agility.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RIFE_NCNN_VULKAN",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/frame_interpolator.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "HF_TOKEN",
         "defined_in": ".env.example",
         "files": [
           "rust-sidecar/src/modules/media_generation/hf_space_adapter.rs",
           "rust-sidecar/src/modules/unified_knowledge_engine.rs"
         ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HF_API_TOKEN",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/hf_space_adapter.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "INFERENCEPORT_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "INFERENCEPORT_BASE_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/inferenceport_adapter.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SD_CPP_CLI",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/local_sd.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "REALESRGAN_NCNN_VULKAN",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/media_generation/upscaler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOCALAPPDATA",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "XDG_DATA_HOME",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/plugin_marketplace.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HOME",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-sidecar/src/modules/plugin_marketplace.rs",
+          "rust-sidecar/src/speech/speech_to_text.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENABLE_SELF_PLAY_TRAINING",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SELFPLAY_BATTERY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/self_play_training.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "TOGETHER_API_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/unified_knowledge_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_WEIGHT_CO2",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_WEIGHT_COMPUTE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_WEIGHT_SOVEREIGNTY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_CO2_OVERRIDE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_COMPUTE_OVERRIDE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_VAI_SOVEREIGNTY_OVERRIDE",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/modules/value_anchor_index.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RUST_GAME_DEV_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-sidecar/src/services/service_bridge.rs",
+          "rust-autonomous-sidecar/src/services/service_bridge.rs",
+          "rust-autonomous-sidecar/src/subagents/casino_game_agent.rs",
+          "rust-prediction-sidecar/src/services/service_bridge.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "HF_HOME",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/speech/speech_to_text.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "CO2_DAILY_BUDGET_KG",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SWARM_REFLECT_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/swarm/orchestrator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SWARM_DATA_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/swarm/persistence.rs", "rust-sidecar/src/swarm/trace_sink.rs"],
         "kinds": ["rust"]
       },
       {
@@ -27621,13 +26498,13 @@
       },
       {
         "name": "WS_CHANNEL_CAPACITY",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/websocket/axum_server.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "WS_PING_INTERVAL_SECS",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": [
           "rust-sidecar/src/websocket/axum_server.rs",
           "rust-sidecar/src/websocket/handler.rs"
@@ -27636,26 +26513,168 @@
       },
       {
         "name": "WS_PONG_TIMEOUT_SECS",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar/src/websocket/axum_server.rs"],
         "kinds": ["rust"]
       },
       {
+        "name": "WS_MAX_CONNECTIONS",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/websocket/handler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "WS_MESSAGE_RATE_LIMIT",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/websocket/handler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "WS_ENABLED",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar/src/websocket/handler.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ZKP_RELAY_TTL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/api/zkp_relay_auth.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "RUST_SIDECAR_CORE_PORT",
-        "defined_in": "rust-sidecar-core/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar-core/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "WORKERS",
-        "defined_in": "rust-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-sidecar-core/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ZKP_RELAY",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/modules/blind_relay.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RUST_BIOLOGICAL_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RUST_ENERGY_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RUST_BLOCKCHAIN_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RUST_KNOWLEDGE_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "RUST_DEV_CORE_GATEWAY_URL",
         "defined_in": ".env.example",
         "files": ["rust-sidecar-core/src/services/service_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AGENT_WALL_BUDGET_MS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/agent_contracts.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EMBED_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/bin/context_bench.rs",
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOOP_PORT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOOP_INTERVAL_MS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOOP_STATS_EVERY",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOOP_TARGET",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "LOOP_GOALS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/bin/delegation_loop.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "CALIBRATION_MONITOR",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "CALIBRATION_MONITOR_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/calibration_monitor.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STATS_AUTORESTORE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STATS_FILE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STATS_AUTOSAVE_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/event_hub.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "SELF_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/event_reactor.rs",
+          "rust-autonomous-sidecar/src/subagents/observability_agent.rs"
+        ],
         "kinds": ["rust"]
       },
       {
@@ -27681,6 +26700,30 @@
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_POWER_WAKE_SMOKE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SCHEDULER_JITTER_PCT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SCHEDULER_MISFIRE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SMOKE_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "BYEBUT_RAG_EVAL_INTERVAL_SECS",
         "defined_in": ".env.example",
         "files": ["rust-autonomous-sidecar/src/main.rs"],
@@ -27693,43 +26736,1092 @@
         "kinds": ["rust"]
       },
       {
-        "name": "RUST_GAME_DEV_SIDECAR_URL",
+        "name": "BYEBUT_MAINTENANCE_CONCURRENCY",
         "defined_in": ".env.example",
-        "files": ["rust-autonomous-sidecar/src/subagents/casino_game_agent.rs"],
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MAINTENANCE_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SELF_AUDIT_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DATASET_REFRESH_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_VERIFIER",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BATTERY_VERIFIER_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENVMESH_DRIFT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENVMESH_DRIFT_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENVMESH_DRIFT_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_FRESHNESS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_FRESHNESS_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_FRESHNESS_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_FRESHNESS_APPLY",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AGENT_FSM",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "MEDIA_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DEV_GATEWAY_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_MODEL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_EVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_MIN_UPTIME_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_WAKE_TIMEOUT_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_STANDBY_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_POWER_IDLE_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/power.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REPAIR_APPROVAL_TTL_HOURS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REPAIR_REQUIRE_APPROVAL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_DUO_PASS_TTL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/repair_policy.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "PREDICTION_TIMEOUT_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/services/prediction_bridge.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "PREDICTOR_TIMEOUT_MS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/services/predictor_service.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGENT_INSTINCT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGENT_INSTINCT_PRIOR",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "AGENT_INSTINCT_PRIOR_REBUILD_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/agent_instinct.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_AGENT_HOOK",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/battery_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_CONTEXT_BYTES",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_TIMEOUT_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_LLM",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CODEGEN_FALLBACK_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_API_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/compass_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REVIEW_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/diff_review_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "DOC_FRESHNESS_EXTRA_DOCS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENVMESH_PROVIDERS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ENVMESH_STRICT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EVOLUTION",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EVOLUTION_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EVOLUTION_FEED",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EVOLUTION_FEED_MAX",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EVOLUTION_FEED_MIN_SCORE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/evolution/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GOAL_CONTEXT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REPAIR_ROUNDS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/goal_pipeline.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "IMPROVEMENT_STATS_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LEARNING_AGENT_HOOK",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/learning_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/learning_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AGENT_AUDIT_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AGENT_DLQ_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/middleware.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_INJECT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_INJECT_K",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RAG_INJECT_SEMANTIC",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_NERVIO_HOOK",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_NERVIO_GATE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_NERVIO_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/nervio_hook.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "ALERTMANAGER_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_OBSERVABILITY_AUTODISPATCH",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REPAIR_AUTODISPATCH",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/observability_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PLANNING_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PLANNING_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/planning_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FAST_MODEL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-autonomous-sidecar/src/training/curriculum.rs",
+          "rust-autonomous-sidecar/src/training/gap_analysis.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_MAX_CONCURRENT",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_PROVIDER",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PANEL_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "RAG_SEMANTIC",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GUARDIAN_REPAIR",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GUARDIAN_LEASE_RENEW",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_DISK_THRESHOLD_GB",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/service_guardian_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGY_PORTFOLIO",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGY_GATE",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/strategy_gate.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_UPTIME_SENTRY",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "UPTIME_SIGNING_KEY",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_EXPRESS_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_UPTIME_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/subagents/uptime_sentry_agent.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AUTONOMOUS_URL",
+        "defined_in": ".env.example",
+        "files": ["rust-autonomous-sidecar/src/training/curriculum.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_HOST",
-        "defined_in": "docker-compose.yml",
+        "defined_in": ".env.example",
         "files": ["rust-media-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "RUST_MEDIA_SIDECAR_PORT",
-        "defined_in": "docker-compose.yml",
+        "defined_in": ".env.example",
         "files": ["rust-media-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_AUTOPILOT_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/autopilot.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_BUCKETS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_DRIFT_WINDOW",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CALIBRATION_DRIFT_THRESHOLD",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/calibration.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CHAIN_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/api/calibration.rs",
+          "rust-prediction-sidecar/src/api/factcheck.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CRYPTO_HEALTH_ENABLED",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/crypto_health.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ML_MIN_SAMPLES",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RESEARCH_MODE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RESEARCH_API_KEYS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RESEARCH_RATE_PER_MIN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/domain_predictors.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_API_KEYS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_CREDITS_PER_CLAIM_LLM",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_CREDITS_PER_CLAIM",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_CREDITS_OVERAGE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_CREDITS_RATE_PER_MIN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_RATE_PER_MIN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_API_KEY",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck.rs",
+          "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_CREDITS_LOW_BALANCE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/api/factcheck.rs",
+          "rust-prediction-sidecar/src/api/factcheck_store.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MP_ACCESS_TOKEN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BILLING_CURRENCY",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck_billing.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_FACTCHECK_DB",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/factcheck_store.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SYNTHESIS_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/ollama_inference.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ORACLE_BINANCE_DELAY_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/oracles/binance.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ORACLE_DELAY_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/oracles/binance.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ORACLE_MAX_PENDING",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ORACLE_V2",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ORACLE_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/outcome_oracles.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_DASHBOARD_STATE_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_AGENT_PERF_PATH",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/api/predictions.rs",
+          "rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_PREDICTION_FEEDBACK_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/predictions.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_METRICS_STATE_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/prometheus_metrics.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SELFPLAY_PROBE_TIMEOUT_MS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SELFPLAY_V2",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SELFPLAY_V2_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/api/self_play.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "RUST_PREDICTION_SIDECAR_PORT",
-        "defined_in": "server/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-prediction-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
+        "name": "BYEBUT_ML_RETRAIN_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_ML_RETRAIN_MIN_NEW",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_SENSE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_SENSE_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_REGULATOR",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_INTERVAL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_MIN_DOMAIN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_MAX_QUERIES",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_DOMAINS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_regulator.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_SIDECAR_DB",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_BATTERY_ACT_MAX_DOMAINS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/battery_sense.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SEARCH_FOLDS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SEARCH_TRAIN_WINDOW",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_SEARCH_RISK_LAMBDA",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CRYPTO_SHA256_RISK",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CRYPTO_ECDSA_EXPOSURE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CRYPTO_BLAKE3_READINESS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CRYPTO_MARKET_PANIC",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/crypto_health_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MX_BANXICO_TOKEN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CL_APIUSER",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CL_APIPASS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MX_BANXICO_SERIES",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CL_SERIES",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/factcheck.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_OLLAMA_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_LLM_TIMEOUT",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
+          "rust-game-dev-sidecar/src/modules/llm.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_OLLAMA_TIMEOUT",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/interpretation.rs",
+          "rust-game-dev-sidecar/src/modules/llm.rs"
+        ],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_MAX_TOKENS",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/interpretation.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REPO_ROOT",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/repo_context.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGIC_FAST_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/strategic.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGIES_STORE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGY_REQUIRE_WFE",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGY_WFE_MIN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_STRATEGY_REQUIRE_MEASURED",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_RESEARCH_EMAIL",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_UNPAYWALL_EMAIL",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GITHUB_TOKEN",
+        "defined_in": ".env.example",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/web_research.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_MANIFEST_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/api/assets.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CASINO_CATALOG_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/api/casino.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_CASINO_STATS_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/api/casino_store.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_HISTORY_PATH",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/api/history.rs"],
+        "kinds": ["rust"]
+      },
+      {
         "name": "GAME_DEV_SIDECAR_HOST",
-        "defined_in": "rust-game-dev-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-game-dev-sidecar/src/main.rs"],
         "kinds": ["rust"]
       },
       {
         "name": "GAME_DEV_SIDECAR_PORT",
-        "defined_in": "rust-game-dev-sidecar/.env.example",
+        "defined_in": ".env.example",
         "files": ["rust-game-dev-sidecar/src/main.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_BATTERY",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/game_learning_engine.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_FAST_MODEL",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/llm.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_CACHE",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_CACHE_TTL_SECS",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_GAME_DEV_CACHE_MAX",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/llm_cache.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "BYEBUT_REFERRALS_DIR",
+        "defined_in": ".env.example",
+        "files": ["rust-game-dev-sidecar/src/modules/referrals.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_WORKSPACE_ROOT",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_HOST",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_PORT",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_MEMORY_THRESHOLD_GB",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_SENTINEL_INTERVAL",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_INSPECTOR_INTERVAL",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_DEBT_WATCHER",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_RESPONSE_CACHE",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
+        "kinds": ["rust"]
+      },
+      {
+        "name": "GATEWAY_SECURITY_SCANNING",
+        "defined_in": ".env.example",
+        "files": ["rust-dev-core-gateway/src/config.rs"],
         "kinds": ["rust"]
       }
     ],
     "total_refs": 849,
-    "total_defined": 173
+    "total_defined": 484
   }
 }

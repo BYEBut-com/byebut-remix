@@ -1,0 +1,32 @@
+{
+  "name": "llm-rewire-verify",
+  "description": "Verificación del rewiring LLM: ContextBrokerAgent + PlanningAgent deben producir síntesis real vía :8092 (gemini-flash-lite-latest) en vez de degradar a canonical RAG.",
+  "goal": "verify LLM agents revived via 8092 gemini flash lite real synthesis not degraded",
+  "domain": "agents",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "En una frase: ¿qué es el capability gate del swarm ByeBut y por qué importa?",
+        "k": 3
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "verificar que el endpoint de calibración anclado funciona",
+        "domain": "testing"
+      }
+    }
+  ],
+  "acceptance": [
+    "ContextBroker devuelve síntesis específica, no ruido de canonical RAG",
+    "PlanningAgent devuelve plan con pasos concretos, no template genérico"
+  ]
+}

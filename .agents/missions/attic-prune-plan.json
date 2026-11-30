@@ -1,0 +1,88 @@
+{
+  "name": "attic-prune-plan",
+  "description": "Iteración poda: producir un PLAN VERIFICADO de poda a _attic/ para rust-sidecar (monolito ~216K líneas) y rust-autonomous-sidecar. El scan innovation-simplification-scan midió ~7.749 símbolos huérfanos en el stack Rust (5.496 rust-sidecar, 627 prediction, 711 autonomous, 570 core) y 145 archivos >800 líneas. Esta misión NO mueve código: identifica candidatos concretos (archivos/módulos/funciones) con evidencia de cero referencias vivas, clasificados por riesgo de poda (safe_move / needs_review / keep), para que una iteración posterior ejecute el move con PatchAgent + cargo check. Regla del repo: dead code va a _attic/, nunca se borra.",
+  "goal": "attic prune plan dead code orphan symbols zero live references rust-sidecar rust-autonomous-sidecar safe move candidates verified",
+  "domain": "architecture",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "#\\[allow\\(dead_code\\)\\]|#\\[allow\\(unused",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": ["rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 150
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "DEPRECATED|deprecated|@deprecated|no usar|do not use|legacy",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": ["rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 150
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "mod\\s+\\w+|pub mod",
+        "regex_mode": true,
+        "file_glob": "mod.rs",
+        "paths": ["rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "rust-sidecar" }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "rust-autonomous-sidecar" }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "dirs": ["rust-sidecar/src", "rust-autonomous-sidecar/src"]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Plan de poda a _attic/ para el monolito rust-sidecar (~216K líneas) y rust-autonomous-sidecar. Medido: ~7.749 símbolos huérfanos (5.496 rust-sidecar), 145 archivos >800 líneas, markers deprecated+engine concentrados en chat_interface.rs y analysis_sed.rs, 27 archivos ya en subagents/_attic y 24 en rust-sidecar/_attic. Con la evidencia de los inspectores: (1) top 10 candidatos a mover a _attic/ AHORA con justificación de cero referencias vivas, (2) qué archivos NUNCA tocar aunque parezcan muertos (entrypoints, tests, módulos pub de crates consumidos por otros), (3) orden de ejecución seguro: batches chicos + cargo check entre cada uno. Output: plan accionable por archivo, no generalidades.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Lista de candidatos a _attic/ con evidencia archivo:línea de cero referencias vivas",
+    "Clasificación por riesgo: safe_move / needs_review / keep",
+    "Lista explícita de archivos que NO se tocan y por qué",
+    "Plan de ejecución por batches con verificación cargo check entre pasos",
+    "Ningún step escribe código ni mueve archivos"
+  ]
+}

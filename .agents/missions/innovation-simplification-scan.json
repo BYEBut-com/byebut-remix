@@ -1,0 +1,100 @@
+{
+  "name": "innovation-simplification-scan",
+  "description": "Loop de innovación #1: descubrir oportunidades de simplificación y potencia en todo el stack. foco: motores/engines duplicados o especulativos (rust-sidecar monolito ~312K líneas, 'Fusión Divina', UDLP, blockchain L1, 5 loops de aprendizaje), peso muerto (_attic, deprecated, dead_code, rutas huérfanas), capacidades inventariadas pero no cableadas (CAPABILITY_INVENTORY, EXHAUSTIVE_ANALYSIS_UNUSED_CAPABILITIES, INNOVACIONES_DISRUPTIVAS_50), y complejidad arquitectónica. Output: lista rankeada de oportunidades 'más potencia con menos peso' con evidencia archivo:línea. NO escribe código.",
+  "goal": "discover simplification and innovation opportunities reduce engine weight dead code duplicated engines unwired capabilities more power less complexity",
+  "domain": "architecture",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "_attic|DEPRECATED|deprecated|dead_code|allow\\(dead_code\\)",
+        "regex_mode": true,
+        "paths": ["rust-sidecar/src", "rust-autonomous-sidecar/src", "server"],
+        "max_results": 120
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "fusion|Fusión|engine|Engine",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": ["rust-sidecar/src"],
+        "max_results": 100
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "✅|❌|pendiente|P0|P1|implementado|estado",
+        "regex_mode": true,
+        "paths": [
+          "docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md",
+          "docs/INNOVATION_MAP_2026-11-19.md",
+          "docs/CAPABILITY_INVENTORY_2026-11-11.md"
+        ],
+        "max_results": 80
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": { "target_path": "rust-sidecar/src" }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "rust-sidecar" }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "orphan_detection",
+      "parameters": {}
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "dirs": [
+          "rust-sidecar/src",
+          "rust-autonomous-sidecar/src",
+          "rust-sidecar-core/src",
+          "server"
+        ]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Simplificación del motor ByeBut: rust-sidecar es un monolito de ~312K líneas/749 archivos con blockchain L1, UDLP, engines 'Fusión Divina', api/ ~95 routers, autonomous/, swarm/, media BSRE, 5 loops de aprendizaje. Existe _attic/ con código muerto, módulos DEPRECATED aún referenciados (intelligence_engine, wellness_engine, rule_engine, system_bridge), 300 rutas Express sin consumidor, capacidades inventariadas sin cablear. Con la evidencia: (1) top candidatos a simplificación 'más potencia menos peso' — engines duplicados/fusionables, módulos muertos podables a _attic, routers sin tráfico, (2) capacidades ya construidas que solo necesitan wiring para dar features nuevas casi gratis, (3) qué conviene NO tocar (activos core verificados). Priorizá por (impacto en peso/complejidad) vs (riesgo).",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PredictionValidationAgent",
+      "task_type": "validate_predictors",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Mapa de peso: archivos/módulos más grandes y más muertos con evidencia",
+    "Candidatos a fusión/poda de engines con veredicto keep/prune/wire",
+    "Capacidades inventariadas sin cablear que habilitan features baratas",
+    "Lista rankeada de oportunidades de simplificación con riesgo estimado",
+    "Ningún step escribe código ni borra nada"
+  ]
+}

@@ -3,6 +3,7 @@
 > ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
 
 > **Qué es**: snapshot del estado volátil del repo. **Se reescribe entero** cuando cambia el estado — no se acumula historia.
+> **Contraparte**: la doctrina estable (cómo trabajar, contratos, precedencia) vive en `AGENTS.md` — este archivo NO la repite, solo la referencia. Si una regla de trabajo cambia → `AGENTS.md`; si cambia qué existe hoy (puertos, agentes, features, estado de servicios) → este archivo.
 > **Última verificación contra disco**: 2026-11-28.
 > **Regla**: si algo acá contradice el código, gana el código y se corrige este archivo.
 > **Historia**: el inventario detallado pre-2026-11-20 (monolito restaurado, _attic, dashboards huérfanos, git) está en `docs/STATE_ARCHIVE_2026-11.md` — snapshot no verificado, usar solo como contexto.
@@ -784,3 +785,187 @@ Continuación del barrido de placeholders/mocks. Todo verificado contra servicio
 - **agent_contracts score explicado (squad I)**: las fallas NO son de los agentes sino de contratos caller→agente (ver fix P0 arriba) + Ollama caído histórico (ya mitigado con pre-flight) + tests del repo rotos en esa fecha (E2E/Integration honesto). `success_rate` histórico no se recalcula retroactivamente.
 - **Pendiente honesto**: (1) secrets ws-server en Railway prod por verificar en próximo deploy; (2) test user `wssectest...@gmail.com` + cuenta `4f66b752` quedaron en Supabase (basura menor, borrar); (3) `supabase-production-tasks.ts` huérfano + 2 tasks trivialmente-success que infla `cron_execution_logs`; (4) squareness se infla cuando probes caen (decisión documentada "unknown no castiga"); (5) `checkDocRoutes` ternario redundante en checks.ts; (6) challengeProgressService tests son placeholders `expect(true)`; (7) `.env` vs `.env.local` secrets divergentes quedan como drift documentado (sin consumidor).
 - **Verificación corrida 8**: POST :8085/broadcast viejo→422/nuevo→200 y con/sin secret→401/200; WS auth 4 casos en vivo; cargo test axum_server 18/18 + goal_pipeline 14/14; vitest broadcast 16/16 + challengeProgress 22/22 + marketplace/trialAutomation 19/19; tsc server+landing 0 errores; `session:check` final **13/13 pm2, 9/9 sidecars, squareness 48** (subió de 45).
+
+### Corrida 9 — delegación masiva al enjambre: misión `landing-buttons-auth-audit` (2026-11-30)
+
+Pedido del usuario: delegar al swarm para que itere/automatice (análisis masivo → iteración sobre métricas: botones de landing todos funcionales, login/auth, DB, frontend, backend, dashboards) y reportar mejoras. El `event-reactor` ya había capturado el pedido como `spec.candidate` en backlog (autodispatch off) — el swarm "siente" la intención pero no la ejecuta solo.
+
+- **Misión nueva**: `.agents/missions/landing-buttons-auth-audit.json` — 13 steps read-only+plan (WiringAudit×3, RepoInspector×3, A11y, CodeAnalysis, SemanticReview, ImprovementDiscovery, ContextBroker, PlanningAgent, PredictionValidation), `parallel:true`, `deduce:false`. Ejecutada 2 veces vía `POST :8084/api/v1/subagents/mission/{name}` `{background:true}` → task `82487c24` (57s) y `00060925` (7.7s, 2da corrida con fix).
+- **Gotcha confirmado**: `RepoInspectorAgent` con `regex_mode` ausente trata el pattern como literal → 0 matches en 218/1128/50 archivos (falso negativo silencioso). Fix: `"regex_mode": true` en steps con `|`/`\.` — ya documentado en corrida anterior pero vale repetir: SIEMPRE setearlo en missions con patterns regex.
+- **Resultados deterministas (2da corrida, 13/13 OK)**: `frontend_backend_diff` → **0 frontend_missing_endpoints** (todo lo que el frontend llama existe en backend); 2880 rutas Express, **300 sin consumidor frontend** (`express_uncalled_routes`); proxy_report: 33 paths proxeados a :8084, `proxied_but_missing_in_rust:[]` pero ~20+ rutas rust nunca proxeadas (`/api/v1/power/*`, `/api/v1/subagents/*` internos — intencional). RepoInspect: 150 matches onClick/href en 218 tsx (truncado), 80 matches auth/login en 1128 archivos, 106 fetch→/api/* en dashboards. SemanticReview verdicts: 3 keep_test, 9 needs_review, 2 prune_blocked, 1 prune_deprecated, 7 wire_learning, 3 wire_devtools, 2 wire_security. ImprovementDiscovery: 5 propuestas top (env vars undeclared ~200, archivos >800 líneas ×23, dead code wire__/prune__, TODO markers, orphan buckets ×25).
+- **Pasos LLM degradados (conocido)**: `PlanningAgent` devolvió plan genérico de template (confidence 0.385, steps "Gather background…/Articulate objectives…" — sin contenido del repo) y `ContextBrokerAgent` `llm_generation:false` (broker canónico funciona, síntesis LLM no — providers :8092 no cubren estos paths). Es el problema que la misión `agent-blockers-map` ya está mapeando.
+- **Métricas swarm post-sesión**: verdict `yellow` (4 repair-approvals viejas pendientes — las mismas del 2026-11-17), smoke 9/9, 55 agentes con capacidad, 10.939 ejecuciones totales, success_rate global ~90%. Capacidad baja conocida: CodeGenerationAgent 6%, E2ETest/IntegrationTest/WarningCleaner 0% (contratos/infra, ya diagnosticado en corridas 7-8), PatchAgent 40%, WorkspaceWriter 46%, DiffReview 33%. DuoOrchestrator pairs 0% (sin uso). PerformanceTestAgent 0 ejecuciones.
+- **Reportes frescos generados**: `reports/wiring-audit-2026-11-30.{json,md}`, `reports/semantic-review-latest.json`, `reports/improvements-latest.json` (+ timestamped).
+- **Pendiente**: iteración 2 = misión de fixes concretos (PatchAgent/WorkspaceWriterAgent) sobre los hallazgos — botones muertos de landing (los 150 matches hay que cruzarlos contra rutas existentes), 300 rutas Express huérfanas, y rewiring de agentes LLM-bloqueados según `agent-blockers-map`.
+
+### Corrida 9b — análisis de oportunidades + misión paywall-conversion-wiring (2026-11-30)
+
+- **Portfolio strategy** (`GET :8084/api/v1/subagents/strategy`): north star = revenue 30/tracción 25/ANII 25/deuda 20. Top oportunidades: social-connectors 62, capability-evidence-catalog 60, railway-supabase-runtime 59, **paywall-conversion-wiring 58** (elegida para iteración), production-hardening 57, ANII-packaging 45. Métricas north-star: first-real-payment 0 USD, beta-families 0, ANII sin postular, 0 P0 abiertos.
+- **Misiones análisis lanzadas** (background, todas OK): `roadmap-gaps-scan` (4/4), `business-intelligence` (5/5), `state-drift-audit` (4/4). Signal útil: canonical RAG ya contiene research de monetización (FactCheck API B2B con checkout MP funcional; Web Research API tiers sin checkout; resto demo/interno).
+- **Misión `paywall-conversion-wiring`** (`.agents/missions/paywall-conversion-wiring.json`, 9 steps): 8/9 OK, UnitTestAgent falló con hallazgo REAL — `landing-next/src/app/api/checkout/route.test.ts` espera `fetch` sin `signal` pero `route.ts:120` pasa `AbortSignal.timeout(30000)` → test stale. **Gap de cobertura confirmado**: ambos `route.test.ts` (checkout + payments/subscription/status) están EXCLUIDOS del suite vitest (`**/route.test.ts` en exclude de `landing-next/vitest.config.ts:103`) → el loop paywall→checkout→licencia no tiene tests vivos. Es el eslabón faltante del acceptance "e2e sandbox onboarding→paywall→checkout→licencia activada".
+- **Degradación LLM persiste**: PlanningAgent/ContextBroker `llm_generation:false` — los pasos deterministas son los que aportan.
+
+### Corrida 9c — misión innovation-simplification-scan (2026-11-30)
+
+Misión `.agents/missions/innovation-simplification-scan.json` (9 steps, parallel, 6.6s — los agentes sirven reportes cacheados, no re-analizan). Resultados:
+
+- **CodeAnalysisAgent rust-sidecar**: 216.803 líneas, 6.808 funciones, 933 funciones largas, 461 archivos con nesting profundo, maintainability 0.4, debt medium.
+- **Orphan symbols Rust total ~7.749**: rust-sidecar 5.496, prediction 627, autonomous 711, core 570, game-dev 229, gateway 70, media 46.
+- **Peso muerto concentrado**: `_attic|DEPRECATED|dead_code` → code_quality_agent.rs (17), analysis_sed.rs (16), chat_interface.rs (11+40 refs engine — módulo candidato a fusión/split), mentoring_system.rs, auto_evolution.rs.
+- **Archivos >800 líneas: 145** (cohesion_bridge.rs 1.536 top). **133 archivos** con ≥5 funciones públicas sin tests. **158 panic paths** no-test.
+- **SemanticReviewAgent caveat**: devuelve `semantic-review-latest.json` cacheado — mismos verdict_counts para target_path distintos (no re-analiza por path). Tratar sus counts como globales, no por-target.
+- **Oportunidades rankeadas para iteración**: (1) poda rust-sidecar (orphans+attic+deprecated, misión cohesion-remediate ya existe ×3 iteraciones); (2) wire_learning ×7 + wire_devtools ×3 + wire_security ×2 = features casi gratis; (3) fusión chat_interface/analysis_sed; (4) test scaffolding 133 archivos; (5) 300 rutas Express huérfanas; (6) ~200 env vars undeclared.
+
+### Corrida 9d — misión cohesion-remediate iteración 1 (2026-11-30, 29min)
+
+`POST :8084/.../mission/cohesion-remediate` background → task `e711b3d0`, 29.1 min, **8/15 steps OK, 7 fallos** (stop_on_failure:false dejó correr todo). Fallos clasificados:
+
+- **Bug de mission file (mío, ya corregido)**: RepoInspectorAgent pattern con lookahead `(?!v1)` — Rust regex NO soporta lookarounds → invalid regex. Fix: pattern sin lookahead en `.agents/missions/cohesion-remediate.json`.
+- **Contratos de agente (conocidos F15, ya corregidos en el JSON)**: CompilerFixAgent exige `file_path`+`error_message` (step era `target_path` genérico → reemplazado por WarningCleanerAgent sobre rust-sidecar); MigrationValidatorAgent exige `migration_file` (ahora apunta a `20261202000001_device_commands_parental_commands.sql`).
+- **Tests reales que fallan (señal, no infra)**: (a) `rust-autonomous-sidecar`: `deadline::chain_first_step...` + `repair_policy::pending_dedup...` — verificado local: deadline era **flaky** (budget 150ms < overhead por step bajo carga; endurecido a 2000ms en `deadline.rs` test, 9/9 deadline tests OK) y pending_dedup **pasa aislado** (flake bajo suite completa); (b) `landing-next`: 3 test files fallan — `checkout-proxy.test.ts` + `route.test.ts` comparten el bug stale `fetch` sin `signal`/`headers` (route.ts ahora manda `AbortSignal.timeout(30000)` + headers); (c) E2ETestAgent: vitest server ni levanta (error vite en CLI API).
+- **LLM muerto (esperado)**: DiffReviewAgent → Ollama 502; AutoRepairAgent sin output útil.
+- **Steps OK**: WarningCleaner, DocFreshness, IntegrationTest, ImprovementDiscovery, Predictions, PredictionValidation, ServiceGuardian health_sweep, UnitTestAgent parcial.
+- **Hallazgo meta**: los UnitTestAgent del swarm SÍ detectan fallas reales (no son ruido) — el valor está en correrlos, no en que pasen.
+- **Próximo**: `.agents/missions/cohesion-remediate-2.json` ya existe (iteración 2 con PatchAgent fixes reales: family-integrity AuthProvider mock + AssetDiscoveryAgent scan_dirs vs CWD) — pendiente de lanzar; contiene writes de código vía PatchAgent.
+
+### Corrida 9e — misión cohesion-remediate-2 iteración 2 (2026-11-30, 26.6min)
+
+`POST .../mission/cohesion-remediate-2` → task `dd4766fa`, 14 steps, 7/14 OK. Resultados:
+
+- **PatchAgent SÍ escribe código vía duo patch-verify**: step 0 aplicó patch en `landing-next/src/test/family-integrity.test.ts` (`edits_applied:1`, +mock useAuth admin) — verificado: vitest file 5/5 OK. PERO el duo lo rechazó (`final_verdict:reject`) porque los verifiers no pudieron correr (CompilerFixAgent missing error_message + UnitTestAgent timeout) → **el reject NO hace rollback: el write quedó igual**. Agujero del capability gate: PatchAgent escribe antes de verificar y el veredicto duo es solo etiqueta. Step 1 (asset_discovery_agent.rs) falló `proposer_failed`: el `search` del patch no matchea el archivo actual (patch stale — el código cambió desde que se escribió la misión).
+- **Bug ambiental encontrado y fixeado**: `repair_policy::pending_dedup_reuses_same_fingerprint` fallaba SOLO bajo UnitTestAgent del swarm — `ecosystem.config.cjs` setea `BYEBUT_REPAIR_REQUIRE_APPROVAL=off` y cargo test hereda ese env → gate devuelve Allow en vez de Pending. Fix: `std::env::remove_var` en el test (`repair_policy.rs:456`). Verificado: 6/6 repair_policy tests OK con la var seteada en off.
+- **Flaky ya fixeado antes**: `deadline.rs` test budget 150ms→2000ms (corrida 9d).
+- **WarningsCleanerAgent aplicó fixes mecánicos** en ~150 archivos Rust (`_steps`, `.or_default()`, etc.) — parte del diff dirty tree de 166 archivos.
+- **Fallos restantes**: UnitTestAgent landing-next (checkout-proxy/route.test.ts stale `fetch`+`signal` — conocido), rust exit 101→ahora debería ser solo pending_dedup (ya fixeado, pendiente re-run), E2ETestAgent vitest server no levanta (infra), DiffReviewAgent Ollama 502, MigrationValidatorAgent pide `db_type` además de `migration_file`.
+- **Pendiente honesto**: family-integrity.test.ts quedó con `vi.mock` DUPLICADO del mismo módulo (funciona — vitest hoisting — pero es deuda de limpieza); patch de asset_discovery_agent.rs hay que re-escribir contra el código actual.
+
+### Corrida 9f — misión innovation-candidates (2026-11-30)
+
+`.agents/missions/innovation-candidates.json` (8 steps, 9.7s, 8/8 OK). Cruce catálogo 50 innovaciones + patente + primitivos vs código real:
+
+- **Assets verificados en disco**: `domain_predictors.rs` (34 refs), `bug_bounty.rs` (11), `blockchain_l1.rs` (39 — L1 anchor/attestation), `fusion/mod.rs`, `unified_prediction_engine.rs`, `calibration.rs`, `business_oracle.rs`, `autopilot.rs` (prediction-sidecar), `fatigue_predictor.rs`, `timing_predictor.rs`, `landing_dpg_optimizer.rs` (rust-sidecar), capability gate `repair_policy.rs`+`duo_pass`.
+- **No encontrados como archivos separados**: dpg/rdf/eps/cag/qsp/dqg/bnf engines (viven dentro de fusion/mod.rs presumiblemente), self_play_training, impact_dao, prediction_modules/validation.
+- **Hallazgo doc**: `docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md` ya existe — Legislative Prediction Engine con calibración de confianza (>85% tras 100 votos) es candidato A4 ya documentado para patente.
+- **Canonical RAG**: prior art web devolvió ruido (arxiv E2E unrelated); el contexto valioso es interno (UDLP disclosure, capability fabric).
+- **Prediction-sidecar**: 42.115 líneas, 1.218 funciones, debt medium, 51 archivos nesting profundo.
+
+### Corrida 9g — A8 Self-Calibrating Confidence IMPLEMENTADO + deployado (2026-11-30)
+
+Endpoint nuevo en `rust-prediction-sidecar/src/api/calibration.rs` (~107 líneas) + ruta en `predictions.rs`:
+`POST :8087/api/v1/predictions/calibration/anchor` (auth `X-Sidecar-Key`). Genera snapshot de calibración (Brier score, curva, drift, top domains, samples), lo hashea sha256 como ref_id y lo ancla **await** (honesto) en L1 `POST :8080/api/v1/blockchain-l1/anchor` kind=`calibration_report`. Respuesta incluye `ref_id`, `verify_url`, `snapshot` resumido y `anchored` real.
+
+**Verificado E2E en vivo**: `anchored:true`, `ant_cbe0f946…` / segundo anchor `ant_cacc0dc1…`, retrievable por `GET /api/v1/blockchain-l1/anchor/calibration_report/{ref_id}` y verificable por hash. Datos reales del primer anclaje: **11.646 samples, 91 dominios, Brier 0.0935, is_drifting:false**, curva bien calibrada en alta confianza (predicted 0.90 → observed 0.925). Top domains = `agent_perf:*` del propio swarm.
+
+Iteración de diseño: quité `anchored_at` del payload — el ref_id=sha256(payload) ahora **deduplica por contenido** (mismo informe → mismo hash → misma attestación; timestamps distintos rompían el dedup). La L1 ya estampa `created_at`.
+
+Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → build → `pm2 restart`), `cargo test calibration` 6/6 OK, `/health` healthy.
+
+**A8 queda completo**: el sistema publica su error histórico por dominio **anclado on-chain** — nadie más declara su imprecisión verificable en tiempo real.
+
+### Corrida 9h — A8 completo: calibration/latest público + route.test.ts rehabilitados + prior art patente (2026-11-30)
+
+**1. GET público del último calibration_report anclado (A8 cierre)**
+
+- `rust-prediction-sidecar`: `GET /api/v1/predictions/calibration/latest` (`calibration.rs`) — lee puntero `.agents/state/calibration_anchor_latest.json` (persistido por `save_anchor_pointer` tras cada anchor OK) y lo cruza contra L1 en cada llamada → `verified_on_chain:true` + `report` = payload del ledger. Sin anclaje → `anchored:false` honesto; L1 caída → `verified_on_chain:false`. La L1 sigue siendo fuente de verdad; el archivo solo guarda el ref_id.
+- `server/routes/blockchain_l1.ts`: ruta pública `GET /api/v1/blockchain-l1/calibration/latest` → proxea :8087 con `x-sidecar-key` server-side (key nunca expuesta). **Verificado sin auth**: 200 con report completo (brier 0.093, anchor `ant_f5c2543…`, ref `fee5f2d1…`).
+- Deploy: release rebuild + pm2 restart prediction-sidecar y byebut-api (Express no recarga solo).
+
+**2. route.test.ts rehabilitados** — `landing-next/vitest.config.ts` tenía `'**/route.test.ts'` en exclude. **Los 2 tests pasan tal cual estaban** (el "roto" del swarm era stale — route.ts ya no usa el patrón que el test asumía, y `expect.objectContaining` tolera el `signal`). Saqué el exclude → ahora corren en `npm test`. Ojo: el hallazgo del swarm (UnitTestAgent) reportó failure que ya no existe — falso positivo por código viejo en memoria del agente.
+
+**3. Prior art patente ejecutado** — `docs/PATENTE_PROVISIONAL_FACTCHECK_CAPABILITY_GATE.md` §7 actualizado con búsqueda real:
+
+- FactCheck claim 1 amplio → riesgo de anticipated (US8229795B1, WO2019043379A1, US20230401213A1). Sobrevive la combinación fuentes-oficiales-nacionales + API keys + ledger idempotente + webhooks firmados.
+- Capability Gate: espacio caliente (US20260267882A1 approval gate outcome es el más cercano). Diferencial propio: aprobaciones persistidas con fingerprint dedup + TTL + consumo único + re-ejecución exactly-once + destructivas sin bypass.
+- **A8 es candidato a patente separado**: US20240305465A1 (accuracy endorsement por TEE) es lo más cercano, pero nadie publica calibración operativa continua auto-declarada on-chain. Documentado en §7.
+- Pendiente real: search formal USPTO/EPO/WIPO + agente de patentes (~USD 2-5K filing provisional).
+
+### Corrida 9i — capability gate: rollback real de writes no aprobados (2026-11-30)
+
+**Bug cerrado**: el veredicto `reject`/`revise_exhausted`/`timeout` del DuoOrchestrator era solo etiqueta — el proposer mutante (PatchAgent) ya había escrito el workspace dentro de la ronda y nada lo revertía (detectado en cohesion-remediate-2: patch rechazado quedó aplicado).
+
+**Implementación**:
+
+- `patch_agent.rs`: antes del write atómico guarda el contenido original en `.agents/data/patch_backups/<sha256(original)>.bak` — content-addressed (dedup natural, first-write-wins). Result JSON ahora incluye `rollback: {file_path, backup, original_sha256, original_bytes}`.
+- `duo/orchestrator.rs`: `DuoOutcome.rollback_entries` recolecta `result.rollback` de cada ronda (primera entrada por file_path gana = la más cercana al original). Si `!converged` → `apply_duo_rollback` restaura los archivos (misma validación de paths que PatchAgent + backup confinado a `.agents/data/patch_backups/`). Resultado y trace reportan `rolled_back[]` + `rollback_errors[]`.
+- Contrato genérico: cualquier agente mutante puede emitir `result.rollback` y el dúo lo honra. WorkspaceWriterAgent es candidato a adoptarlo.
+
+**Tests**: 3 nuevos en patch_agent (backup escrito, dedup content-addressed, sin backup en match fallido) + 3 en orchestrator (E2E: verifier fail → archivo restaurado a ORIGINAL; paths inseguros rechazados; dedup first-entry-wins). 16/16 verde. `cargo check` OK.
+
+**Deploy**: release rebuild (3m13s) + pm2 restart — healthy, 48 agentes, dataset 114.893.
+
+### Corrida 9j — rollback contract extendido + attic-prune-plan + vi.mock cleanup (2026-11-30)
+
+**A) WorkspaceWriterAgent adopta el contrato rollback** (`document_writer_agent.rs`):
+
+- `DocumentWriteResult.rollback: Option<RollbackInfo>` — `{file_path, backup?, existed}`.
+- Pre-write snapshot: bytes originales → `.agents/data/patch_backups/<sha256>.bak` (mismo content-addressed que PatchAgent); archivo nuevo → `existed:false` (rollback = delete).
+- Orchestrator: `existed:false` → `remove_one` (delete seguro con misma validación de paths); extraje `safe_rollback_target` compartido. PatchAgent sigue igual (`existed` default true).
+- Tests: 2 nuevos en writer (overwrite con backup, create con existed:false) + 1 en orchestrator (delete de archivo creado). 8/8 writer + 11/11 duo verde.
+
+**B) Misión `attic-prune-plan`** (8 steps, 24.7s, 8/8 OK — task 5efb8189, reporte en `reports/attic-task-5efb8189.json`):
+
+- RepoInspector ×3 (dead_code allows, DEPRECATED, mod declarations) + CodeAnalysis ×2 + ImprovementDiscovery + ContextBroker + PredictionValidation.
+- Hallazgo: `#[allow(dead_code)]` concentrado en `agent_interface/chat_interface.rs` (~10 markers) + api/{headless,heartbeat,onboarding}.rs + autonomous_executor.rs.
+- Métricas frescas: rust-sidecar 216.792 líneas / 6.808 fns / 933 largas / 461 archivos nesting profundo / debt medium; autonomous 70.902 líneas / 2.159 fns.
+- **ContextBroker degradado otra vez** (sin LLM → canonical RAG ruido) — el plan de poda rankeado NO se generó; la evidencia cruda quedó para una iteración con LLM o análisis manual.
+
+**C) `family-integrity.test.ts`**: `vi.mock` duplicado exacto eliminado (deuda del patch de cohesion-remediate-2). 5/5 tests verdes.
+
+**Deploy**: release rebuild (3m01s) + pm2 restart — healthy, 48 agentes, dataset 115.895.
+
+### Corrida 9k — rewiring LLM de agentes del swarm (2026-11-30)
+
+**Diagnóstico**: los agentes LLM degradaban porque los modelos configurados no respondían en :8092. Probes en vivo: `openai/gpt-oss-120b` (Groq) devuelve respuesta VACÍA con done_reason stop; `deepseek-chat` 402 sin saldo; `byebut-mistral:latest` requiere provider remoto (local deshabilitado); `gemini-3.6-flash`/`gemini-flash-latest`/`gemini-3.5-flash` timeout/errores. **Único verificado: `gemini-flash-lite-latest`** → 'OK'.
+
+**Fix**: `ecosystem.config.cjs` (env de byebut-autonomous-sidecar) — todos los modelos de agentes repuntados a `gemini-flash-lite-latest`: BYEBUT_LLM_MODEL, BYEBUT_PLANNING_MODEL, BYEBUT_CODEGEN_MODEL (+fallback), BYEBUT_REVIEW_MODEL, BYEBUT_SURGEON_MODEL. pm2 restart --update-env.
+
+**Verificación** (misión `llm-rewire-verify`, task 6796bb08): **PlanningAgent REVIVIDO** — BYEBUT_PLANNING_MODE=llm genera plan real: 5 steps concretos con assigned_agent/duración/costo (16s de generación real vs template antes). **ContextBroker NO estaba roto**: `llm_generation:false` es hardcoded por diseño — es agente de retrieval (canonical RAG + web evidence → assembled_context para handoff), nunca sintetiza con LLM. Diagnóstico previo corregido.
+
+**Estado**: session:check exit 0, 9/9 sidecars, squareness 43 (calentando post-restart).
+
+### Corrida 9l — attic-prune-plan con LLM vivo + primer batch de poda real (2026-11-30)
+
+**Rewiring verificado**: misión attic-prune-plan re-corrida post-rewire → 8/8 OK. ImprovementDiscovery generó top_proposals rankeadas (9): wire__/prune__ semantic-review, ~200 env vars undeclared, 148 panic paths, 125 archivos sin tests, módulos DEPRECATED con consumidores (rule_engine 9, wellness_engine 12, system_bridge 5, chat_interface 4), 103 archivos >800 líneas.
+
+**Primer batch de poda ejecutado**: `rust-sidecar/src/analysis/` (SED self-analysis engine: analysis_sed.rs + sed_report.rs + mod.rs) → `src/_attic/analysis/` vía `git mv` (historial preservado). Justificación: `pub mod analysis` en lib.rs era el único entrypoint; grep en todo src/ + tests/ + bins confirma CERO consumidores de SedAnalysisEngine/SedAnalysisReport fuera del propio subárbol (`api::analysis` es módulo distinto — multipart file analysis, sin imports del engine). `pattern_repository` se evaluó y se descartó: lo usa continuous_learning.rs (vivo).
+
+**Verificación**: `cargo check --lib --bins` → 0 errores (4m28s, solo warnings preexistentes). `_attic/` no está declarado como mod → no compila, archivos preservados para referencia.
+
+**Pendiente**: release rebuild + pm2 restart de byebut-sidecar (:8080) para alinear binario deployado con fuente.
+
+### Corrida 9m — deploy fix + misión innovation-next-options (2026-11-30)
+
+**Fix deploy**: el release build falló al final con `failed to remove byebut-sidecar.exe (Acceso denegado)` — pm2 tenía el exe lockeado. Además el target-dir real es `<repo>/target/release/` (config .cargo raíz), NO `rust-sidecar/target/`. Secuencia correcta: `pm2 stop byebut-sidecar-l1` → `cargo build --release --bin byebut-sidecar` → `pm2 start`. Watcher armado en `reports/watch-rebuild.sh` (log `rebuild-watch2.log`) que levanta :8080 cuando el exe fresco aparece.
+
+**Misión `innovation-next-options`** (5 steps): 4/5 OK. ImprovementDiscovery + SemanticReview + ContextBroker aportaron; PlanningAgent generó plan pero genérico (todos los steps → UnitTestAgent, conf 0.235 — gemini-flash-lite es débil para synthesis creativa); PredictionValidation falló por task_type inválido ('validate' no soportado — contrato del agente).
+
+**Aprendizaje**: para tareas de síntesis creativa.rankeada conviene modelos más capaces; flash-lite alcanza para planes estructurados pero no para juicios de innovación.
+
+### Corrida 9n — env vars audit + batch 2 scoping (2026-11-30)
+
+**Env vars**: `reports/env-audit.py` escanea env::var/process.env/os.environ en 12 dirs de producto (2.639 archivos) → 383 vars usadas, 62 declaradas en .env.example, **353 faltantes**. Appendadas 337 al final de `.env.example` bajo sección AUTO-AUDIT (dedup vs declaradas+comentadas). onboardings ya no se rompen por vars invisibles.
+
+**Batch 2 deprecated scoping** (pendiente ejecución): módulos con marcador DEPRECATED y consumidores vivos — rule_engine(9), wellness_engine(12), system_bridge(5), chat_interface(4), knowledge_synthesizer(3), data_loss_prevention(2). Migrar imports antes de mover a _attic; sed_report/analysis_sed ya podados en batch 1.
+
+### Corrida 9o — iteración innovación swarm: auditoría → ledger → 6 squads → deploy (2026-11-30)
+
+**Fase 1 — Auditoría (4 explore agents + swarm goal :8084)**: 27 hallazgos sintetizados en `.harness/strategy/innovations.jsonl` (primer innovation ledger real — mecánica M1 del auditor Meta-Proceso, ya aplicada). Portfolio pasó de 11 a **15 oportunidades** (`scripts/_promote-innovations-2026-11-30.mjs` — OJO: no es idempotente, re-correr duplica; dedupe manual aplicado).
+
+**Bugs confirmados en vivo pre-fix**: `POST :8080/api/v1/learning/sync/{game-dev,media}` y `:8084/api/v1/autonomous/learning/sync` → 404 (métricas de aprendizaje muriendo); rutas de coordinación montadas dentro de `scope("/api")` en rust-sidecar → doble prefijo `/api/api/v1/*` → 404 en `/services/registry`, `/mesh/status`, `/flags`.
+
+**Fase 2 — 6 squads en paralelo** (scopes disjuntos, sin commits):
+
+- **A** (Rust learning sync): game-dev/media/autonomous repuntados a `POST :8080/api/v1/learning/metrics` (contrato real `latency`); eliminado pierna mesh→:8084; fix service_bridge registries ×3 crates; default prediction-sidecar :8080→:8091.
+- **B** (server TS): mediaLibrary provider `'sovereign'`→:8083 (contrato flat, no `payload.result`); sustainability.ts reescrito — columnas inexistentes + split 70/20/10 fabricado → datos reales `carbon_metrics.avoided_kg`/`carbon_logs.co2_grams`, `DataGapDeclared`, `signature:null`.
+- **C** (landing): `/dashboard/family/community` completa (~940 líneas, grupos/chat/members/invitar, polling 15s, banner adultos, gate admin real).
+- **D** (badge): `POST/GET /api/v1/smart-tv/beds/badge` — attestation kind='beds' con telemetría real `smart_tv_sessions`, `badge_status` measured|mixed|estimated, 422 `NO_BEDS_TELEMETRY`, `accredited:false`; `BadgeIssuer.tsx` + `/verify/beds/[ref]`.
+- **E** (MediaForge): `server/routes/mediaForge.ts` — API keys `bb_*` reales (SHA-256, reusa `services/apiKeys.js`), quota mensual, rate limit 30/min, proxy :8083, 11/11 vitest; docs públicas `/developers/MediaForgeDocs.tsx`. Sin storage_url/CDN (honesto `null`).
+- **F** (Games B2B): `GET /api/v1/game-dev/casino/export/:game` en :8090 → package `byebut-casino-export-v1` (INTEGRATION.md+manifest+math), `server_seed` nunca expuesto; proxy Express con attachment headers.
+
+**Fixes orquestador**: `rust-sidecar` no compilaba (preexistente) — `api/security.rs` importa `modules::data_loss_prevention` que estaba en `_attic` con motivo falso "cero consumidores" → restaurado. Rutas de coordinación movidas antes de `scope("/api")` en `main.rs`.
+
+**Nav wiring (orquestador)**: link "Comunidad"→`/dashboard/family/community` en `navigation-config.ts` + `DashboardShell.tsx`.
+
+**Deploy**: release rebuild de 6 crates (rust-sidecar 16m + 5 sidecars 9m) con secuencia stop→build→start (exe lockeado por pm2 = Access denied, conocido de 9m). pm2 restart ×6. **Verificación live**: 9/9 healthy, `/api/v1/services/registry` `/mesh/status` `/flags` → 200 (antes 404), `/api/v1/mediaforge/` → 200 catálogo, `/generate` sin key → 401, `/beds/badge` sin auth → 401, `/game-dev/casino/export/byebut-dice` → 200 con paquete real. tsc landing 0 errores. :8087 tarda ~60s en boot (restaura 29k records) — session:check puede marcarlo down transitoriamente.
+
+**Pendiente honesto**: pricing MediaForge = decisión usuario; storage/CDN para assets generados; errores TS preexistentes (`mediaGenerate.ts` redeclare SIDECAR_URL, suite server ~33 fails conocidos); ~246 archivos sin commitear en working tree.
