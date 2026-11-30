@@ -85,7 +85,8 @@ async function updateSidecarHealth() {
 }
 
 // Ejecutar health checks cada 30 segundos
-setInterval(updateSidecarHealth, 30000);
+const healthCheckTimer = setInterval(updateSidecarHealth, 30000);
+healthCheckTimer.unref();
 
 const getSubagentClient = () =>
   axios.create({
