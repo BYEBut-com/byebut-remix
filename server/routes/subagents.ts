@@ -14,6 +14,9 @@ const router = express.Router();
 // Controles de agentes = internos (IDE / Control Center). Los GETs quedan
 // autenticados porque el Pulso del sistema los consume read-only; toda
 // mutación (POST/PUT/DELETE) exige rol admin/owner verificado server-side.
+// NOTA: el router entero ya va montado detrás de extractJWT()+authenticateUser()
+// en loader.ts — los GETs no son públicos, requieren sesión; solo las
+// mutaciones agregan el gate admin/owner.
 router.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next();
@@ -113,6 +116,8 @@ async function proxySubagentRequest<T = any>(
     .filter((h) => h.healthy || h.consecutiveFailures < 3) // Permitir 3 fallos consecutivos antes de marcar como unhealthy
     .sort((a, b) => a.consecutiveFailures - b.consecutiveFailures); // Priorizar sidecars con menos fallos
 
+  let lastResponse: { status: number; data: T } | null = null;
+
   for (const sidecar of healthySidecars) {
     try {
       const response = await client.request<T>({
@@ -120,6 +125,7 @@ async function proxySubagentRequest<T = any>(
         url: `${sidecar.url}${path}`,
         data: body,
       });
+      sidecar.consecutiveFailures = 0;
       return {
         status: response.status,
         data: response.data,
@@ -128,14 +134,35 @@ async function proxySubagentRequest<T = any>(
       lastError = error;
       const axiosError = error as AxiosError<T>;
       if (axiosError.response) {
-        return {
-          status: axiosError.response.status,
-          data: axiosError.response.data,
-        };
+        const status = axiosError.response.status;
+        // 4xx = error del request: reintentar en otro sidecar no cambia nada.
+        if (status < 500) {
+          return {
+            status,
+            data: axiosError.response.data,
+          };
+        }
+        // 5xx: el sidecar está degradado — cuenta como fallo de health.
+        sidecar.consecutiveFailures++;
+        lastResponse = { status, data: axiosError.response.data };
+        // Failover solo en GET (idempotente): en POST un 5xx puede significar
+        // que la tarea ya se ejecutó parcialmente — reintentarla en otra
+        // réplica duplicaría el trabajo. Se preserva el status downstream.
+        if (method !== 'get') {
+          return lastResponse;
+        }
+        continue;
       }
-      // Marcar fallo en el sidecar
+      // Error de transporte (sin response): failover en ambos métodos,
+      // mismo criterio que ya existía.
       sidecar.consecutiveFailures++;
     }
+  }
+
+  // Todos los sidecars fallaron: si alguno respondió 5xx, devolver la última
+  // respuesta real en vez de un 502 genérico (preserva status y body).
+  if (lastResponse) {
+    return lastResponse;
   }
 
   throw lastError ?? new Error('Failed to reach any configured subagent sidecar');
@@ -405,6 +432,75 @@ import * as path from 'path';
 
 let supervisorProcess: ChildProcess | null = null;
 let supervisorStartedAt: string | null = null;
+let supervisorShell: string | null = null;
+
+/**
+ * Spawns the PowerShell daemon trying `pwsh` (PS7) first and falling back to
+ * `powershell` (Windows PowerShell 5.1). Responds 500 only if both fail.
+ * The 'spawn' event confirms the binary exists; 'error' before that means
+ * the shell is missing — without a listener it would crash the process.
+ */
+function launchSupervisor(
+  res: express.Response,
+  intervalSeconds: number,
+  scriptPath: string,
+  shell: string,
+  isFallback: boolean
+): void {
+  const proc = spawn(shell, ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)], {
+    detached: false,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let settled = false;
+
+  proc.on('error', (err) => {
+    if (!settled) {
+      settled = true;
+      console.error(`[Supervisor] spawn via ${shell} failed:`, err.message);
+      if (!isFallback) {
+        launchSupervisor(res, intervalSeconds, scriptPath, 'powershell', true);
+      } else {
+        res.status(500).json({
+          success: false,
+          error: `No se pudo iniciar el supervisor: ${err.message}`,
+        });
+      }
+      return;
+    }
+    console.error('[Supervisor] process error:', err.message);
+    supervisorProcess = null;
+    supervisorStartedAt = null;
+    supervisorShell = null;
+  });
+
+  proc.on('spawn', () => {
+    if (settled) return;
+    settled = true;
+    supervisorProcess = proc;
+    supervisorShell = shell;
+    supervisorStartedAt = new Date().toISOString();
+
+    proc.on('exit', (code) => {
+      console.log(`[Supervisor] Process exited with code ${code}`);
+      supervisorProcess = null;
+      supervisorStartedAt = null;
+      supervisorShell = null;
+    });
+    proc.stderr?.on('data', (chunk) => {
+      console.error('[Supervisor:stderr]', String(chunk).trimEnd());
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Continuous agent supervisor started',
+      pid: proc.pid,
+      started_at: supervisorStartedAt,
+      interval_seconds: intervalSeconds,
+      shell,
+    });
+  });
+}
 
 /**
  * POST /api/v1/subagents/supervisor/start
@@ -424,30 +520,7 @@ router.post('/supervisor/start', (req, res) => {
   const intervalSeconds: number = Number(req.body?.interval_seconds ?? 300);
   const scriptPath = path.resolve(process.cwd(), 'scripts/setup/continuous-agent-supervisor.ps1');
 
-  supervisorProcess = spawn(
-    'pwsh',
-    ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)],
-    {
-      detached: false,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }
-  );
-
-  supervisorStartedAt = new Date().toISOString();
-
-  supervisorProcess.on('exit', (code) => {
-    console.log(`[Supervisor] Process exited with code ${code}`);
-    supervisorProcess = null;
-    supervisorStartedAt = null;
-  });
-
-  return res.status(200).json({
-    success: true,
-    message: 'Continuous agent supervisor started',
-    pid: supervisorProcess.pid,
-    started_at: supervisorStartedAt,
-    interval_seconds: intervalSeconds,
-  });
+  launchSupervisor(res, intervalSeconds, scriptPath, 'pwsh', false);
 });
 
 /**
@@ -473,6 +546,7 @@ router.get('/supervisor/status', (_req, res) => {
   res.status(200).json({
     running,
     pid: running ? supervisorProcess!.pid : null,
+    shell: running ? supervisorShell : null,
     started_at: supervisorStartedAt,
     uptime_seconds:
       running && supervisorStartedAt

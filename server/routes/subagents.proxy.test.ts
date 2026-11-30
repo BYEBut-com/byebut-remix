@@ -161,6 +161,35 @@ describe('Subagents proxy contract', () => {
     expect(mocks.request).not.toHaveBeenCalled();
   });
 
+  it('fails over to the next sidecar on 5xx for GET requests', async () => {
+    const health = { status: 'healthy', service: 'rust-autonomous-sidecar' };
+    mocks.request
+      .mockRejectedValueOnce({
+        response: { status: 503, data: { error: 'sidecar degraded' } },
+      })
+      .mockResolvedValueOnce({ status: 200, data: health });
+    const app = await createApp();
+
+    const response = await request(app).get('/api/v1/subagents/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(health);
+    expect(mocks.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns the last downstream 5xx for GET when every sidecar fails', async () => {
+    mocks.request.mockRejectedValue({
+      response: { status: 502, data: { success: false, error_code: 'DOWNSTREAM_502' } },
+    });
+    const app = await createApp();
+
+    const response = await request(app).get('/api/v1/subagents/health');
+
+    expect(response.status).toBe(502);
+    expect(response.body.error_code).toBe('DOWNSTREAM_502');
+    expect(mocks.request.mock.calls.length).toBeGreaterThan(1);
+  });
+
   it('reports sidecar transport failures as 502 instead of an internal server error', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.request.mockRejectedValue(new Error('connection refused'));
