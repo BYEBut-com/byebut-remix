@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import CarbonApiDocs from './CarbonApiDocs';
 
 export const metadata: Metadata = {
-  title: 'Carbon API — Documentación | Reportes de emisiones Scope 1/2/3 por API',
+  title: 'Carbon API + MediaForge API — Documentación | APIs públicas B2B de ByeBut',
   description:
-    'API pública de carbono de ByeBut: reporte de emisiones Scope 1/2/3 con factores trazables, dual reporting location/market con RECs, métricas de organización y gestión de API keys. Para ERPs, consultoras, reguladores y compliance CSRD/ESRS.',
+    'APIs públicas de ByeBut: Carbon API para reportes de emisiones Scope 1/2/3 con factores trazables y dual reporting, y MediaForge API para generación de imágenes y video por API con la misma API key bb_* y quota mensual.',
   keywords: [
     'API de carbono',
     'reporte emisiones Scope 1 2 3',

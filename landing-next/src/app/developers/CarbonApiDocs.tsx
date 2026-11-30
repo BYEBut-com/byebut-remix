@@ -24,6 +24,7 @@ import { GRADIENTS, SPACING } from '@/lib/design-constants';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import MediaForgeDocs from './MediaForgeDocs';
 
 // ============================================================
 // Carbon API — documentación pública B2B
@@ -704,6 +705,11 @@ export default function CarbonApiDocs() {
           </div>
         </div>
       </section>
+
+      {/* MediaForge API — segunda superficie pública documentada en esta página
+          (misma API key bb_*, cuota mensual por clave). Sección completa con su
+          propio quickstart, referencia y tabla de errores. */}
+      <MediaForgeDocs />
 
       <TrustBuilders segment="esg" />
       <SocialProofReal segment="esg" />

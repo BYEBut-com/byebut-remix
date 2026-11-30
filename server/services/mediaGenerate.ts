@@ -2,6 +2,9 @@
  * Media Generate — generación de imágenes real para la biblioteca.
  *
  * Providers (auto):
+ *  - 'sovereign'   → rust-media-sidecar :8083 /api/v1/media/generate-image
+ *                    (SOvereign Render Engine, render procedural local).
+ *                    Si el sidecar falla, cae a la cadena openai/pollinations.
  *  - 'openai'      → OpenAI Images API (gpt-image-1 / dall-e-3) si OPENAI_API_KEY está.
  *  - 'pollinations'→ https://image.pollinations.ai (flux) — gratis, sin key.
  *  - 'auto'        → openai si hay key, si no pollinations.
@@ -12,15 +15,17 @@
  */
 
 import { saveAsset } from './mediaStudio.js';
+import { logger } from './logger.js';
 
 const POLLINATIONS_BASE = 'https://image.pollinations.ai';
 const FETCH_TIMEOUT_MS = 120_000;
+const SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
 
 export interface GenerateImageInput {
   prompt: string;
   width?: number;
   height?: number;
-  provider?: 'auto' | 'openai' | 'pollinations';
+  provider?: 'auto' | 'openai' | 'pollinations' | 'sovereign';
   project_id?: string;
   organization_id?: string;
 }
@@ -96,6 +101,104 @@ async function genPollinations(prompt: string, w: number, h: number): Promise<Pr
   };
 }
 
+/**
+ * Extrae bytes de imagen de las shapes conocidas del media sidecar :8083.
+ *  - Flat (rust-media-sidecar main.rs ImageGenerationResponse):
+ *    { image_base64: "data:image/png;base64,...", image_url, execution_time_ms, ... }
+ *  - Anidada (compat con proxies :8080 / neural_media):
+ *    { result: { base64_data | media_data | image_base64 } }
+ *    donde media_data puede ser array de números (Vec<u8> serializado) o string.
+ */
+function extractSidecarImage(payload: any): {
+  buffer: Buffer;
+  mimeType: string;
+  meta: Record<string, unknown>;
+} | null {
+  const inner = payload?.result && typeof payload.result === 'object' ? payload.result : payload;
+
+  const b64url =
+    (typeof inner?.image_base64 === 'string' && inner.image_base64) ||
+    (typeof inner?.base64_data === 'string' && inner.base64_data) ||
+    (typeof inner?.data_base64 === 'string' && inner.data_base64) ||
+    null;
+
+  let buffer: Buffer | null = null;
+  let mimeType = 'image/png';
+
+  if (b64url) {
+    const b64 = b64url.includes('base64,') ? (b64url.split('base64,')[1] ?? '') : b64url;
+    const m = /data:(image\/[a-zA-Z0-9.+-]+)/.exec(b64url);
+    if (m?.[1]) mimeType = m[1];
+    buffer = Buffer.from(b64, 'base64');
+  } else {
+    const mediaData = inner?.media_data;
+    if (Array.isArray(mediaData) && mediaData.every((n) => typeof n === 'number')) {
+      buffer = Buffer.from(mediaData as number[]);
+    } else if (typeof mediaData === 'string' && mediaData.length > 0) {
+      const b64 = mediaData.includes('base64,') ? (mediaData.split('base64,')[1] ?? '') : mediaData;
+      buffer = Buffer.from(b64, 'base64');
+    }
+  }
+
+  if (!buffer || buffer.length < 500) return null;
+
+  return {
+    buffer,
+    mimeType,
+    meta: {
+      engine: 'rust-media-sidecar/bsre',
+      execution_time_ms: inner?.execution_time_ms ?? payload?.execution_time_ms ?? null,
+      carbon_footprint_g: inner?.carbon_footprint_g ?? payload?.carbon_footprint_g ?? null,
+      carbon_source: inner?.carbon_source ?? payload?.carbon_source ?? null,
+      sidecar_id: inner?.id ?? payload?.id ?? null,
+    },
+  };
+}
+
+/**
+ * Genera imagen vía Neural Media Studio soberano (rust-media-sidecar :8083).
+ * Contrato real (rust-media-sidecar/src/main.rs generate_image):
+ *   POST /api/v1/media/generate-image
+ *   body: { prompt, provider: 'sovereign', size: 'WxH', style? }
+ *   res:  { image_base64: 'data:image/png;base64,...', execution_time_ms,
+ *           carbon_footprint_g, carbon_source, ... }
+ * Honesto: es render procedural (SOvereign Render Engine), NO difusión neuronal.
+ */
+async function genSovereign(prompt: string, w: number, h: number): Promise<ProviderResult> {
+  const sidecarKey = process.env.SIDECAR_API_KEY;
+  let res: Response;
+  try {
+    res = await fetch(`${SIDECAR_URL}/api/v1/media/generate-image`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sidecarKey ? { 'x-sidecar-key': sidecarKey } : {}),
+      },
+      body: JSON.stringify({
+        prompt,
+        provider: 'sovereign',
+        size: `${w}x${h}`,
+      }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+  } catch (e) {
+    throw new Error(`MEDIA_SIDECAR_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`MEDIA_SIDECAR_ERROR_${res.status}: ${detail.slice(0, 300)}`);
+  }
+  const payload = await res.json();
+  const extracted = extractSidecarImage(payload);
+  if (!extracted) throw new Error('PROVIDER_EMPTY_OUTPUT');
+  return {
+    buffer: extracted.buffer,
+    mimeType: extracted.mimeType,
+    provider: 'sovereign-bsre',
+    meta: { ...extracted.meta, requested: { w, h } },
+  };
+}
+
 export async function generateImage(ownerUserId: string, input: GenerateImageInput) {
   const prompt = input.prompt?.trim();
   if (!prompt) throw new Error('INVALID_PROMPT');
@@ -106,20 +209,28 @@ export async function generateImage(ownerUserId: string, input: GenerateImageInp
   const wanted = input.provider ?? 'auto';
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
 
-  const attempts: Array<'openai' | 'pollinations'> =
-    wanted === 'openai'
-      ? ['openai']
-      : wanted === 'pollinations'
-        ? ['pollinations']
-        : hasOpenAI
-          ? ['openai', 'pollinations']
-          : ['pollinations'];
+  type ProviderName = 'sovereign' | 'openai' | 'pollinations';
+  const cloudChain: ProviderName[] = hasOpenAI ? ['openai', 'pollinations'] : ['pollinations'];
+  // 'sovereign' explícito: sidecar primero; si falla, fallback honesto a la
+  // cadena cloud (openai si hay key, si no pollinations) con warning.
+  const attempts: ProviderName[] =
+    wanted === 'sovereign'
+      ? ['sovereign', ...cloudChain]
+      : wanted === 'openai'
+        ? ['openai']
+        : wanted === 'pollinations'
+          ? ['pollinations']
+          : cloudChain;
 
   let lastError: Error | null = null;
-  for (const provider of attempts) {
+  for (const [attemptIndex, provider] of attempts.entries()) {
     try {
       const result =
-        provider === 'openai' ? await genOpenAI(prompt, w, h) : await genPollinations(prompt, w, h);
+        provider === 'sovereign'
+          ? await genSovereign(prompt, w, h)
+          : provider === 'openai'
+            ? await genOpenAI(prompt, w, h)
+            : await genPollinations(prompt, w, h);
       const asset = await saveAsset(ownerUserId, {
         project_id: input.project_id,
         organization_id: input.organization_id,
@@ -135,21 +246,17 @@ export async function generateImage(ownerUserId: string, input: GenerateImageInp
       return {
         asset,
         provider: result.provider,
-        warnings:
-          attempts.length > 1 && result.provider !== attempts[0]
-            ? [`primary provider failed, used ${result.provider}`]
-            : [],
+        warnings: attemptIndex > 0 ? [`primary provider failed, used ${result.provider}`] : [],
       };
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e));
-      // openai sin key → pasar al siguiente provider en auto.
-      if (
-        wanted === 'auto' &&
-        provider === 'openai' &&
-        lastError.message.includes('PROVIDER_NO_KEY')
-      )
-        continue;
-      if (wanted === 'auto') continue; // fallback a pollinations ante cualquier fallo de openai
+      logger.warn(`[mediaGenerate] provider '${provider}' failed`, {
+        wanted,
+        error: lastError.message,
+      });
+      // 'auto' y 'sovereign' tienen cadena de fallback; openai/pollinations
+      // pedidos explícitos propagan el error sin degradar.
+      if (wanted === 'auto' || wanted === 'sovereign') continue;
       throw lastError;
     }
   }
@@ -158,7 +265,6 @@ export async function generateImage(ownerUserId: string, input: GenerateImageInp
 
 // ─── Video (rust-media-sidecar :8083, render procedural BSRE) ────────────────
 
-const SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
 const VIDEO_TIMEOUT_MS = 240_000;
 
 export interface GenerateVideoInput {

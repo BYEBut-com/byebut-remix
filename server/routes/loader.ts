@@ -149,6 +149,7 @@ import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
 import mediaLibraryRoutes from './mediaLibrary.js';
+import mediaForgeRoutes from './mediaForge.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
 import autorouterRoutes from './autorouter.js';
@@ -334,6 +335,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/media/adaptive', adaptiveVideoRoutes);
   // Media Studio library (proyectos + assets persistentes, auth requerida)
   apiV1Router.use('/media/library', extractJWT(), authenticateUser(), mediaLibraryRoutes);
+  // MediaForge API — generación image/video por API key (bb_*) con quota
+  // mensual. Auth propia dentro del router (requireApiKey); NO es la
+  // superficie JWT de /media (neural_media). Rate limit incluido.
+  apiV1Router.use('/mediaforge', mediaForgeRoutes);
   // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
