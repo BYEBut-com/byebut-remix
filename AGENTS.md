@@ -20,6 +20,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | API del fact-checker                                                | `docs/FACTCHECK_API.md`                                                    |
 | BEDS-2026 (eficiencia energética de dispositivos / Smart TV)        | `docs/TV_ENGINE_STRATEGY.md`                                               |
 | ByeBut Studio (generador de apps)                                   | `docs/STUDIO.md`                                                           |
+| Game dev sidecar (casino, assets, plugins Godot/Unity)              | `docs/GAME_DEV_SIDECAR.md`                                                 |
 | Nervio (sistema nervioso multi-agente)                              | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio`             |
 | Portfolio estratégico / selección                                   | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |
 | Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md`                                            |
@@ -111,7 +112,7 @@ Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 
 **Herramientas del IDE**: Autonomous Development Agent, PredictionsPanel (7 motores), ContinuousLearningPanel (5 loops), TechRadarPanel.
 
-**Paneles huérfanos del IDE** (existen completos, NO montados en `IDEDashboard` — solo `.stories.tsx`): `FloatingPanel/` (~40 archivos), `NeuralMediaStudioPanel/` (salvo TimelineTab), `AutonomousAgentPanel`, `SidebarGroup`, `ScientificCalculatorWidget`. OJO (verificado 2026-11-29): el árbol `components/dashboard/dashboard/*` (~50 componentes) **NO es huérfano** — lo montan páginas reales (`family`, `carbon`, `nft`, `enterprise`, admin). Mapa completo en `docs/STATE_ARCHIVE_2026-11.md` §0.3 (snapshot 2026-11-11, re-verificar).
+**Paneles del IDE — estado real** (verificado 2026-11-30, `docs/audits/IDE-panels-classification-2026-11-30.md`): `IDEDashboard.tsx` ya tiene lazy-loading inline (23 `next/dynamic`). Los ex-"huérfanos" (`FloatingPanel/`, `NeuralMediaStudioPanel/` viejo, `AutonomousAgentPanel`, `SidebarGroup`, `ScientificCalculatorWidget`) están **archivados** en `landing-next/src/components/_attic/ide/` (64 archivos). Estado actual: todo `components/ide/` wired salvo `generator/` (4 componentes story-only, decisión pendiente) — `casino/CasinoAvatar.tsx` se archivó el 2026-11-30 por dead code. OJO: el árbol `components/dashboard/dashboard/*` (~50 componentes) **NO es huérfano** — lo montan páginas reales (`family`, `carbon`, `nft`, `enterprise`, admin).
 
 **REGLA DE ORO**: El IDE es para uso INTERNO del sistema. Nunca expongas sus herramientas al usuario final.
 
@@ -158,106 +159,28 @@ Si README dice X y código dice Y, **gana el código**. Anotás el drift.
 ### Directorios de producto (verificados en disco)
 
 ```text
-landing-next/         Next.js ^16.3.0 (App Router), puerto 3000
-  src/app/            Rutas App Router (dashboard/, ide/, y 30+ rutas públicas)
-  src/components/     Componentes React compartidos
-  src/components/ide/ IDE Excellence (Predictive UX + Learning Loops) — 9 hooks
+landing-next/         Next.js (App Router) — landing pública, /dashboard/*, /ide (interno)
+  src/app/            Rutas App Router (dashboard/, ide/, admin/internal/, y rutas públicas)
+  src/components/     Componentes React compartidos (+ components/ide/: IDE Excellence)
   src/lib/            Helpers, clients, utils
 
-server/               Express backend, puerto 3002
-  routes/             140+ route files (ver lista en §0)
+server/               Express backend — index.ts monta routes/ + services/
+  routes/             Route files (ver `server/README.md` para endpoints vigentes)
   routes/subagents.ts Proxy para Rust subagents (/api/v1/subagents/*)
-  services/           rustBridge.ts, y otros servicios
-  index.ts            Entrypoint — monta todos los routers
+  services/           rustBridge.ts (Circuit Breaker) y otros servicios
 
-rust-sidecar/         ✅ RESTAURADO + OPERATIVO 2026-11-11 — monolito completo (~372K líneas) restaurado por `c5314b60`, re-integrado al workspace, `cargo check --lib --bins` OK, **corriendo en :8080** (`byebut-sidecar.exe`, `/health` healthy, blockchain RPC `/api/v1/blockchain/*` chain_id 8884). Contiene blockchain L1 (~49 archivos), UDLP (~1K líneas reales), engines "Fusión Divina", api/ (~95 routers), autonomous/, swarm/, byebut_notebook/, media_generation BSRE, presentation_agent, scientific_calculator, crates/{nervio,swarm-harness}. OJO: `rust-sidecar` bindea :8080 (Blockchain L1); `rust-sidecar-core` default :8091 desde 2026-11-12 (`RUST_SIDECAR_CORE_PORT` override). Detalle en `reports/INTEGRACION_STACK_2026-11-11.md` addendum v4.
-
-rust-sidecar-core/    Rust sidecar core (LIVE — shadow candidate), puerto 8091
-  5 Superpoderes     intelligence_engine, crypto_envelope, co2_tracker, security_sentry, energy_discovery_v2
-  DRP + ESG           drp_orchestrator, esg_reporting_engine
-  Service Bridge      Comunicación inter-servicios
-
-rust-media-sidecar/   Rust media sidecar (ONLINE en pm2, :8083 — Neural Media Studio)
-  Neural Media Studio Generación de imágenes y videos
-  Startup rápido      <1 segundo, sin subagentes
-
-rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE en :8084, verificado 2026-11-11), puerto 8084
-  48 agentes          SubagentOrchestrator (`subagents/mod.rs`, 48 verificados en disco 2026-11-29); TODOS REALES —
-                      panel unificado PanelRagAgent ×5 (Ollama byebut-mistral +
-                      canonical RAG), 6 testing agents (runners reales +
-                      cargo/npm audit), 3 rescatados de _attic (compiler-fix,
-                      migration-validator, warning-cleaner), wrappers
-                      DIANA/SPARK/NEXUS/CHRONOS, TestExecutionAgent (OMNI-TEST),
-                      CodeAnalysis/Predictions/Planning/PredictionValidation.
-                      investigation.rs y 27 archivos muertos en `_attic/`.
-                      Loop predict→execute→learn vía PredictionBridge→:8087.
-                      next_steps en cada resultado + chain multi-agente.
-                      Ver `docs/SUBAGENT_REGISTRY.md`.
-  Orchestration       SubagentOrchestrator con predictor + PredictionBridge (instanciado) + Redis cache opcional + agent_perf loop :8087
-
-rust-prediction-sidecar/ Rust prediction sidecar (OFFLINE), puerto 8087
-  Prediction Engine   Learning por dominio
-  Multi-domain        Por dominio, accuracy, thresholds
-
-rust-game-dev-sidecar/ Rust game dev sidecar (ONLINE :8090, activado 2026-11-13)
-  API real          /api/v1/{unity,unreal,godot}/generate → AssetGenerator → media-sidecar:8083
-                     /api/v1/media/{generate-image,generate-video} (SOvereign Render/BSRE —
-                     contrato real verificado end-to-end 2026-11-13: PNG/JPG real base64,
-                     ~7s, 512x512). OJO: /api/v1/fusion/dpg/generate NO es generador de
-                     imágenes (devuelve Vec<f32> procedural) — no usar para assets.
-                     carbon_footprint_g = ESTIMACIÓN por tiempo CPU (65W×0.4kgCO2e/kWh),
-                     no medición real (eso llega con CAG/ESG).
-                     /api/v1/assets/{generate,{id},formats} → store en memoria
-                     /api/v1/game-dev/{design,translate,consistency} → LLM Ollama
-                       (GameDesigner/CodeTranslator LLM-first con fallback template/pattern-match;
-                       respuesta incluye `source` + `degraded` honestos)
-                     Model routing: design→BYEBUT_GAME_DEV_DESIGN_MODEL (default byebut-mistral),
-                       translate→BYEBUT_GAME_DEV_TRANSLATE_MODEL (default qwen2.5-coder:7b),
-                       `"fast":true` en body→BYEBUT_GAME_DEV_FAST_MODEL (default qwen2.5:1.5b-instruct,
-                       ~7s vs ~6min en CPU). LlmCache en memoria: respuestas ollama:* se sirven
-                       en ~ms con `"cached":true` (TTL 24h, max 500, BYEBUT_GAME_DEV_CACHE=off).
-                     /api/v1/game-dev/learning/{metrics,insights,sync} → GameLearningEngine
-  Learning          record_event → battery canónico self_generated/game_dev_learning.jsonl
-                     (domain gamedev:*, dedup por task_id; BYEBUT_GAME_DEV_BATTERY=off desactiva)
-  SDK               crates/byebut-game-dev-sdk (cdylib FFI C ABI) — sin consumidores aún
-  Plugin Godot      godot-addon/byebut_ai/ (MVP 2026-11-13): panel editor →
-                    POST :8090/api/v1/assets/generate → res://byebut_assets/.
-                    Godot 4.x GDScript puro, sin compilar engine. Instalar
-                    copiando a res://addons/ + activar en Project Settings.
-                    E2E VERIFICADO 2026-11-13 (Godot 4.7.2 headless --editor,
-                    proyecto /tmp/godot_e2e): los 3 tabs corrieron el flujo real —
-                    asset PNG 631KB guardado + reimportado por EditorFileSystem,
-                    GDD 3.2KB vía fast model, traducción OK pero el tier fast
-                    (qwen2.5:1.5b) da GDScript mediocre — para código real usar
-                    fast=false (qwen2.5-coder:7b, ~27s, calidad mucho mejor).
-                    v2 2026-11-13: galería de assets draggeables (type "files" →
-                    crea Sprite2D al drop), style anchor, tab History con restore,
-                    manifest viewer. Tests: 13/13 cargo + gallery headless PASS.
-  Plugin Unity       unity-plugin/ (MVP 2026-11-13): EditorWindow C#
-                    "Window > ByeBut AI" — assets/design/translate contra :8090.
-                    UPM package com.byebut.ai. NO COMPILADO (Unity no instalado) —
-                    schemas JSON verificados contra Rust real; validar en Unity
-                    2021.3+ antes de usar. Video assets → .bin (Unity no importa).
-  Sidecar v2         /api/v1/game-dev/history{,/{id},/{id}/restore} (versionado,
-                    cap 500, JSONL opt via BYEBUT_GAME_DEV_HISTORY_PATH),
-                    /api/v1/assets/manifest + /{id}/manifest (proveniencia:
-                    prompt/provider/params/carbon, JSONL opt via
-                    BYEBUT_GAME_DEV_MANIFEST_PATH),
-                    POST /api/v1/game-dev/consistency/palette (histograma RGB
-                    4x4x4 cosine similarity real via crate `image` — NO heurística).
-                    asset_context: design/translate aceptan `asset_context:
-                    string[]` (assets existentes del proyecto) → se inyecta en el
-                    prompt LLM (anti "código que referencia assets inexistentes").
-                    carbon: media-sidecar reporta carbon_footprint_g + carbon_source
-                    ("cpu_time_estimate_65w_gridavg") desde la fuente; game-dev
-                    propaga y declara origen en metadata/manifest.
-                    OJO bugfix 2026-11-13: las rutas /api/v1/game-dev/* estaban
-                    404 por orden de scopes actix (scope prefijo sin backtracking)
-                    — main.rs las registra ANTES de configure_routes.
-  Análisis nicho     docs/GAME_DEV_NICHE_FRICTION_ANALYSIS_2026-11-13.md —
-                    fricciones reales del mercado (undo ausente, samey, proveniencia,
-                    lock-in) mapeadas a soluciones ByeBut.
-  Proxy Express     server/routes/game_dev.ts → /api/v1/game-dev/* (auth JWT requerida)
+rust-sidecar/         Monolito Blockchain L1 (~34.9K líneas, EXCLUIDO del workspace — build own Cargo.toml).
+                      Estado, puertos y módulos huérfanos: `docs/STATE.md` §"Monolito rust-sidecar/" + §"Sidecars y puertos".
+rust-sidecar-core/    Sidecar core: 5 Superpoderes + DRP + ESG — estado/puerto: `docs/STATE.md` §"Sidecars y puertos"
+rust-shared-modules/  Crate compartido (events, adaptive_memory, hash_chain, single_flight, provenance)
+rust-media-sidecar/   Neural Media Studio — generación imagen/video + postprocess
+rust-autonomous-sidecar/ Orquestador de subagentes + PredictionBridge — agentes y contratos:
+                      `docs/SUBAGENT_REGISTRY.md` + `docs/AGENT_CONTRACTS.md`
+rust-prediction-sidecar/ Prediction Engine — learning por dominio, battery, calibration
+rust-llm-sidecar/     "ByeBut Engine" — inferencia LLM, billing, Fusion (providers remotos; ver `docs/LLM_ROUTING.md`)
+rust-game-dev-sidecar/ Game dev: casino games, asset gen, plugins Godot/Unity — detalle: `docs/GAME_DEV_SIDECAR.md`
+rust-dev-core-gateway/ Gateway dev (:4040) — upstreams: `docs/STATE.md` §"Sidecars y puertos"
+rust-device-agent/    Rust device agent (alternativa al Python agent)
 
 scripts/setup/         Scripts de configuración y arranque
   start-local.mjs    Sanitiza entorno local y lanza el supervisor de servicios
@@ -266,34 +189,36 @@ scripts/setup/         Scripts de configuración y arranque
   dev.mjs             Orquestador multiplataforma: `up [--profile web|sidecars|all] [--only a,b]`, `status`, `down`, `list` (npm run dev:up*)
   local-ports.mjs     Dinámicamente asigna puertos disponibles
 
-device-agent/         Python agent — corre en laptop/TV del menor
-  main.py             Entrypoint (psutil, requests, APScheduler)
+device-agent/         Python agent — corre en laptop/TV del menor (main.py: psutil, requests, APScheduler)
 
-rust-device-agent/    Rust device agent (alternativa al Python agent)
-
-supabase/
-  migrations/         130+ migraciones SQL (baseline 2024-09-03 → 2026-10-10)
-
-_attic/go-backend/     Backend Go ~4.4K líneas (ESG/carbon-credits) — archivado 2026-11-08, única copia, NO en stack principal (ver `docs/STATE_ARCHIVE_2026-11.md` §0.3)
-docs/                 Documentación (incluye docs/archive/ para lo histórico)
-scripts/              Hygiene, seed, smoke tests
+supabase/migrations/  Migraciones SQL — la última aplicada es el schema vigente (§4.1)
+_attic/               Código archivado (Go backend, Flutter, etc.) — NO buildear salvo ticket
+                      explícito; detalle: `docs/STATE_ARCHIVE_2026-11.md` §0.3
+docs/                 Documentación viva (docs/archive/ para lo histórico)
+scripts/              Hygiene, seed, smoke tests, migrations push
+.agents/              Skills, rules, missions, training canonical, data de agentes
 .harness/             Harness de agentes (contracts, decisions, steering, hooks)
+packages/             Paquetes compartidos (ej. pricing — dep file: de landing-next)
 .github/              CI/CD workflows
 ```
 
 ### Entrypoints reales
 
-| Servicio     | Comando                                                         | Puerto |
-| ------------ | --------------------------------------------------------------- | ------ |
-| Next.js      | `cd landing-next && npm run dev`                                | 3000   |
-| Express      | `cd server && npm run dev` o `ts-node server/index.ts`          | 3002   |
-| Rust core    | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`)      | 8091   |
-| Rust media   | `cargo run -p rust-media-sidecar`                               | 8083   |
-| Rust autono  | `cargo run -p rust-autonomous-sidecar`                          | 8084   |
-| Rust predic  | `cargo run -p rust-prediction-sidecar`                          | 8087   |
-| Rust LLM     | `cargo run -p rust-llm-sidecar`                                 | 8092   |
-| Python Agent | `cd device-agent && python main.py`                             | —      |
-| WS Server    | automático con Express (`server/index.ts` → :8082, family chat) | 8082   |
+Puertos de la tabla = defaults de dev. **Puertos pm2 vigentes y estado online/offline de cada servicio → `docs/STATE.md` §"Sidecars y puertos"** (verificar contra disco en el momento).
+
+| Servicio     | Comando                                                         | Puerto dev |
+| ------------ | --------------------------------------------------------------- | ---------- |
+| Next.js      | `cd landing-next && npm run dev`                                | 3000       |
+| Express      | `cd server && npm run dev` o `ts-node server/index.ts`          | 3002       |
+| Rust core    | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`)      | 8091       |
+| Rust media   | `cargo run -p rust-media-sidecar`                               | 8083       |
+| Rust autono  | `cargo run -p rust-autonomous-sidecar`                          | 8084       |
+| Rust predic  | `cargo run -p rust-prediction-sidecar`                          | 8087       |
+| Rust LLM     | `cargo run -p rust-llm-sidecar`                                 | 8092       |
+| Rust game    | `cargo run -p rust-game-dev-sidecar`                            | 8090       |
+| Monolito L1  | `cd rust-sidecar && cargo run --bin byebut-sidecar` (excluido)  | 8080       |
+| WS (Axum)    | bin `ws-server` dentro de `rust-sidecar`                        | 8085       |
+| Python Agent | `cd device-agent && python main.py`                             | —          |
 
 ### ⚠️ Ruido en la raíz (estado actual)
 
@@ -398,14 +323,16 @@ Un enum que el usuario elige, no una arquitectura paralela:
 
 ### 4.4 Stack (Tech core con flexibilidad controlada)
 
-| Runtime          | Tech                                       | Puerto | Notas                                                                                      |
-| ---------------- | ------------------------------------------ | ------ | ------------------------------------------------------------------------------------------ |
-| **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000   | En `landing-next/`. No scaffoldear frontend paralelo.                                      |
-| **Backend**      | Express.js                                 | 3002   | Preferencia sobre NestJS/tRPC (ver excepciones abajo)                                      |
-| **DB**           | Supabase Postgres + `pg` client            | 5432   | Preferencia sobre Drizzle/Prisma (ver excepciones)                                         |
-| **Cache**        | Redis (`ioredis`)                          | 6379   | Opcional; arranca sin Redis                                                                |
-| **Local-First**  | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080   | Binario vivo: `byebut-sidecar` (monolito Blockchain L1); `rust-sidecar-core` corre en 8091 |
-| **Device Agent** | Python 3.8+                                | —      | `psutil`, `requests`, `APScheduler`                                                        |
+| Runtime          | Tech                                       | Puerto dev (default) | Notas                                                                                    |
+| ---------------- | ------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------- |
+| **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000                 | En `landing-next/`. Runtime pm2: :3100. No scaffoldear frontend paralelo.                |
+| **Backend**      | Express.js                                 | 3002                 | `PORT` env o pm2 `:3102`. Preferencia sobre NestJS/tRPC (ver excepciones abajo)          |
+| **DB**           | Supabase Postgres + `pg` client            | 5432                 | Preferencia sobre Drizzle/Prisma (ver excepciones)                                       |
+| **Cache**        | Redis (`ioredis`)                          | 6379                 | Opcional; arranca sin Redis                                                              |
+| **Local-First**  | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080                 | Binario vivo: `byebut-sidecar` (monolito Blockchain L1); `rust-sidecar-core` corre en 8091 |
+| **Device Agent** | Python 3.8+                                | —                    | `psutil`, `requests`, `APScheduler`                                                      |
+
+> Puertos del stack vivo (pm2, URLs en `.env`): ver `docs/STATE.md` §"Sidecars y puertos". Los defaults de dev (3000/3002) siguen existiendo como fallback de `npm run dev`/`next dev` sin pm2 — no asumir que están muertos ni que son los vigentes.
 
 **Excepciones permitidas** (ver Sección 19 para protocolo bleeding edge):
 
@@ -505,7 +432,6 @@ VERTICAL_WEB3_ENABLED
 # Módulos Rust opcionales
 MODULE_RUST_INTELLIGENCE_ENABLED
 MODULE_RUST_ML_ENABLED
-MODULE_RUST_ML_ENABLED
 ENABLE_INTERNAL_IDE
 ```
 
@@ -530,6 +456,35 @@ npm --prefix landing-next run type-check
 ```
 
 Los scripts `analyze`, `benchmark:api` y `lighthouse:ci` no existen en los manifests actuales. No reportes budgets como medidos sin herramienta que los mida.
+
+---
+
+### 4.8 Determinismo vs juicio agéntico
+
+El sistema mezcla dos tipos de decisión. La regla de asignación:
+
+| Tipo de decisión | Ejemplos | Dónde vive |
+| ---------------- | -------- | ---------- |
+| **Determinista** — invariante con respuesta correcta verificable | schema/validación, firma crypto, reglas de negocio, rate limit, quota, auth, billing, PII | Código (Rust/TS) — nunca un LLM como único guardián |
+| **Juicio agéntico** — depende de contexto difuso | routing de intent, generación de código/apps, planning, análisis, depuración | Agente/LLM **con fallback determinista declarado** |
+
+**Tests de asignación** (en orden):
+
+1. ¿Tiene respuesta correcta verificable (mismo input → misma salida exigible)? → determinista.
+2. ¿Cuánto cuesta si sale mal? Auth, billing, PII, crypto, integridad → determinista **sin excepción**, aunque el caso "parezca" interpretable.
+3. ¿El valor está en la adaptabilidad al contexto? → agéntico.
+
+**Patrones obligatorios del híbrido**:
+
+- **Agente propone, código dispone**: un agente puede decidir QUÉ hacer, pero la ejecución pasa por código determinista con parámetros validados (ej: PredictionBridge → dispatch del subagente, no ejecución libre del LLM). La creatividad es agéntica; la garantía es determinista.
+- **Degradación honesta** (doctrina mock-transparency): toda respuesta de agente/LLM que toque datos no medidos declara su cobertura — `covered`, `degraded`, `simulated`, `source`, `methodology` (ver `server/routes/sustainability.ts`, game-dev `source`/`degraded`). **Prohibido** inventar números, porcentajes o estados que el sistema no midió.
+- **Fallback determinista**: todo path agéntico declara qué hace si el LLM/sidecar no responde — template, cache, error explícito. Nunca silencio ni dato fabricado.
+
+**Prohibido**:
+
+- LLM como único control de un invariante (auth, billing, firma, integridad de datos).
+- "Juicio" en hot paths donde una regla fija alcanza — latencia, costo por token y auditabilidad lo pagan.
+- Respuestas agénticas sin provenance cuando el dato es inferido y se presenta como medido.
 
 ---
 
@@ -980,7 +935,7 @@ logger.info('USER_LOGIN', {
 ### Checklists — marca en el archivo, no en el chat
 
 ```markdown
-- [x] 1.2 Puerto backend = 3002 — 2026-10-13 — evidencia: server/index.ts:98
+- [x] 1.2 Puerto backend runtime = 3102 (pm2) — 2026-11-30 — evidencia: ecosystem.config.cjs + docs/STATE.md §"Sidecars y puertos"
 - [ ] 1.5 Typecheck raíz — pendiente
 - [x] ~~2.4 Reescribir checkout~~ — CANCELADO 2026-09-01 — fuera de contract
 ```
