@@ -5,13 +5,16 @@
  * Uso:
  *   node distill.mjs --domain "gamedev:x" --query "pregunta agente" \
  *     --summary "conocimiento autocontenido" [--files a,b] [--verify "cmd"] \
- *     [--confidence 0.9] [--dry-run]
+ *     [--confidence 0.9] [--strict] [--dry-run]
+ *
+ * --strict = gate verify→learn→distill: exige --verify + --files existentes
+ * en disco; rechaza el record si falta evidencia.
  *
  * Elegí archivo+shape por dominio (ver SKILL.md tabla) o forzá con
  * --file/--shape. NUNCA escribe JSON inválido: parsea args y aborta limpio.
  */
 import { appendFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -42,6 +45,29 @@ const files = String(args.files ?? '')
   .map((s) => s.trim())
   .filter(Boolean);
 const verification = String(args.verify ?? '').trim();
+
+// Gate verify→learn→distill (innovation #2): --strict exige evidencia real —
+// --verify descriptivo + --files que EXISTAN en disco. Sin strict, solo avisa.
+if (args.strict) {
+  const missing = [];
+  if (!verification) missing.push('--verify');
+  if (!files.length) missing.push('--files');
+  if (missing.length) {
+    console.error(
+      `--strict rechazado: falta ${missing.join(', ')}. El gate exige verificación y archivos en disco.`
+    );
+    process.exit(1);
+  }
+  const notOnDisk = files.filter((f) => !existsSync(isAbsolute(f) ? f : resolve(ROOT, f)));
+  if (notOnDisk.length) {
+    console.error(`--strict rechazado: archivos inexistentes en disco: ${notOnDisk.join(', ')}`);
+    process.exit(1);
+  }
+} else if (!verification) {
+  console.error(
+    '[warn] sin --verify: el record entra a la battery sin evidencia de verificación. Usá --strict para exigirla.'
+  );
+}
 const type = String(args.type ?? 'knowledge_distill').trim();
 const source = String(args.source ?? 'agent:knowledge-distill').trim();
 const now = new Date().toISOString();

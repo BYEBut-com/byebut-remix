@@ -81,6 +81,9 @@ Override con `--file <nombre.jsonl>` y `--shape sft|qa|session` si hace falta.
 - `--verify` = cómo se comprobó (comando/test/endpoint).
 - `--confidence` 0.5–1.0: 0.9+ solo si está verificado en disco/runtime.
 - `--dry-run` para previsualizar sin escribir.
+- `--strict` = gate verify→learn→distill: exige `--verify` + `--files` que
+  existan en disco; rechaza el record sin evidencia. Usarlo cuando el record
+  alimenta promoción/decisiones (no para notas exploratorias).
 
 ## Paso 3 — Verificar
 
