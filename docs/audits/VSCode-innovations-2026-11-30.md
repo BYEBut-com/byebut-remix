@@ -24,7 +24,7 @@ presentes. Las propuestas no cambian contratos públicos.
 - Evidencia: existe `distill.mjs`, `/api/v1/predictions/distill/score`,
   `BatteryRecorder`, canonical RAG y hook `learningBatterySync`.
 - MVP: wrapper único que exige `{domain, query, summary, files, verification,
-  confidence}` y rechaza records sin verificación disco/runtime.
+confidence}` y rechaza records sin verificación disco/runtime.
 - Full: cola persistida, aprobación humana configurable, promoción
   staging→canonical y métricas de utilidad post-retrieval.
 - Esfuerzo: MVP 2-3 días; full 1-2 semanas.

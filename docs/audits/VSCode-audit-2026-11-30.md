@@ -102,7 +102,7 @@ No se tocaron `_attic/`, secretos, configuraciones globales ni migraciones aplic
   siguen sin integrar la capa de validación y una parte del feedback IDE queda
   best-effort.
 - Propuesta: definir un contrato unificado `{observable, outcome, provenance,
-  verification, confidence}` y hacerlo obligatorio para promot/battery record.
+verification, confidence}` y hacerlo obligatorio para promot/battery record.
 
 ## NO-TOCAR confirmado
 
@@ -110,4 +110,3 @@ No se tocaron `_attic/`, secretos, configuraciones globales ni migraciones aplic
 - migraciones de `supabase/migrations/` ya existentes.
 - `.env*`, secretos y claves.
 - cambios no staged/staged preexistentes del working tree.
-
