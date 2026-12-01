@@ -80,6 +80,25 @@ pub fn providers() -> Vec<RemoteProvider> {
             default_base_url: "https://api.sambanova.ai/v1",
             models: &["GLM-5.3", "gemma-4-31B-it", "gpt-oss-120b", "MiniMax-M3.1-Flash"],
         },
+        // Kaggle Model Proxy (benchmarks): $10/día + $100/mes gratis de
+        // inferencia frontera. Token de desarrollo dura ~2h — refrescar con
+        // `kaggle benchmarks auth` y reiniciar el sidecar (o script cron).
+        // Endpoint OpenAI-compatible en /openapi (descubierto vía SDK).
+        RemoteProvider {
+            id: "kaggle",
+            env_prefix: "MODEL_PROXY",
+            default_base_url: "https://mp-staging.kaggle.net/models/openapi",
+            models: &[
+                "anthropic/claude-sonnet-5@default",
+                "deepseek-ai/deepseek-r1-0528",
+                "google/gemini-3-flash-preview",
+                "google/gemini-3.1-flash-lite-preview",
+                "ibm/granite-4.0-h-small",
+                "openai/gpt-5.4-nano-2026-03-17",
+                "openai/gpt-oss-120b",
+                "qwen/qwen3-next-80b-a3b-instruct",
+            ],
+        },
     ]
 }
 
