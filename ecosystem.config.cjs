@@ -217,10 +217,12 @@ module.exports = {
         BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
         BYEBUT_LLM_SIDECAR_PORT: '8092',
         RUST_LOG: 'info',
-        // Cero llama.cpp global (2026-11-28): nunca spawnear llama-server.
-        // Los modelos locales devuelven error honesto hasta que exista
-        // provider remoto (DeepSeek — misión deepseek-provider-8092).
-        BYEBUT_LLM_DISABLE_LOCAL: '1',
+        // LLM local propio (2026-12-01): llama-server bundled de Ollama +
+        // GGUFs sueltos en ./models (gitignored). byebut-qwen3-4b-Q4_K_M.gguf
+        // llega desde Kaggle (scripts/training/kaggle-kernel). Modelos
+        // remotos Groq/Gemini siguen intactos — son opt-in por nombre.
+        BYEBUT_LLM_DISABLE_LOCAL: '0',
+        BYEBUT_LLM_MODELS_DIR: path.join(ROOT, 'models'),
       },
       ...base,
       ...logs('llm'),
