@@ -81,7 +81,12 @@ node scripts/improvement-loop/expire-approvals.mjs [--dry-run]  # janitor approv
 que `APPROVAL_TTL_HOURS` (default 48h). Una aprobación de hace días no
 debe ejecutarse con contexto viejo (ej. `sleep_service` pedido desde un
 panel manual); el agente puede re-pedirla con contexto fresco y, si el
-gate lo permite, se auto-aprueba. Las decisiones quedan en el log JSONL.
+gate lo permite, se auto-aprueba. Además de la edad, el janitor verifica
+**contexto del target** (capa 2): `params.service` debe existir en pm2 y
+estar online para acciones sleep/restart/sweep (offline para wake/start),
+y `target_path`/`path`/`file`/`dir` deben existir en disco — si el objeto
+de la acción desapareció o cambió de estado, se deniega como
+`stale_context` aunque sea reciente. Las decisiones quedan en el log JSONL.
 
 ## Estado y reportes
 
