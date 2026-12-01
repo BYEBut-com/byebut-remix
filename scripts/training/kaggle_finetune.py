@@ -34,12 +34,15 @@ def to_text(ex):
     return {"text": tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False)}
 
 # %%
-# Modelo base: Qwen2.5-3B-Instruct — chico, corre bien en CPU post-merge
-# (Q4 ~2GB) y el T4 lo entrena en ~1-2h. Alternativa: gemma-3-4b-it.
+# Modelo base: Qwen3-4B-Instruct-2507 — generación nueva, español nativo
+# superior, instruct sin thinking-mode (ideal para SFT). ~2.5GB en Q4,
+# corre usable en CPU para tareas de agentes.
+# Upgrade path: unsloth/Qwen3-8B-bnb-4bit si aceptás ~3-6 tok/s en CPU.
+# Segundo adapter futuro: fine-tune aparte con datos de código del repo.
 from unsloth import FastLanguageModel
 
 model, tokenizer = FastLanguageModel.from_pretrained(
-    model_name="unsloth/Qwen2.5-3B-Instruct-bnb-4bit",
+    model_name="unsloth/Qwen3-4B-Instruct-2507-bnb-4bit",
     max_seq_length=2048,
     dtype=None,
     load_in_4bit=True,
@@ -96,18 +99,18 @@ trainer.train()
 
 # %%
 model.save_pretrained_gguf(
-    "/kaggle/working/byebut-qwen3b-Q4_K_M.gguf",
+    "/kaggle/working/byebut-qwen3-4b-Q4_K_M.gguf",
     tokenizer,
     quantization_method="q4_k_m",
 )
-print("GGUF exportado → /kaggle/working/byebut-qwen3b-Q4_K_M.gguf")
+print("GGUF exportado → /kaggle/working/byebut-qwen3-4b-Q4_K_M.gguf")
 
 # %% [markdown]
 # ## Deploy local (en tu máquina, después de bajar el .gguf)
 #
-# 1. Copiar el .gguf a `models/byebut-qwen3b-Q4_K_M.gguf`
+# 1. Copiar el .gguf a `models/byebut-qwen3-4b-Q4_K_M.gguf`
 # 2. Levantar llama-server (binario ya existe, NO necesita Ollama):
-#    `llama-server.exe -m models/byebut-qwen3b-Q4_K_M.gguf --port 8086 -c 4096`
+#    `llama-server.exe -m models/byebut-qwen3-4b-Q4_K_M.gguf --port 8086 -c 4096`
 # 3. En `ecosystem.config.cjs` del llm-sidecar:
 #    `BYEBUT_LLM_DISABLE_LOCAL: '0'` + apuntar `llama_bin`/`OLLAMA_MODELS`
 #    al modelo propio → provider `byebut-local` en :8092.
