@@ -172,6 +172,9 @@ module.exports = {
         BYEBUT_SURGEON_MODEL: 'gemini-flash-lite-latest',
         // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
         BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
+        // E2ETestAgent → playwright reutiliza la landing viva (:3100) en vez
+        // de spawnear un segundo `next dev` en :3000 (webServer.reuseExistingServer).
+        PLAYWRIGHT_BASE_URL: 'http://localhost:3100',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...base,

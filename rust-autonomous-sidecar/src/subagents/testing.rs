@@ -723,15 +723,37 @@ impl Subagent for E2ETestAgent {
             .unwrap_or(600)  // E2E tests requieren más tiempo
             .clamp(30, MAX_TIMEOUT_SECS);
 
-        match detect_test_command(&dir, None) {
-            Some((prog, mut args)) => {
-                // Agregar flags específicos para E2E
-                if let Some("playwright") = framework {
-                    args.push("--project=chromium".to_string());
-                } else if let Some("cypress") = framework {
-                    args.push("--e2e".to_string());
-                }
-                
+        // Framework real: playwright/cypress tienen runner propio. El path
+        // genérico `npm test` corre la suite unitaria (vitest) y antes se
+        // le agregaban flags ajenos (`--project=chromium` → vitest aborta
+        // con "No projects matched the filter" en createViteServer,
+        // observado 2026-12-01 en landing-next).
+        let e2e_cmd: Option<(String, Vec<String>)> = match framework {
+            Some("playwright") if dir.join("package.json").exists() => {
+                let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
+                    ("cmd".to_string(), vec!["/c".to_string(), "npx".to_string()])
+                } else {
+                    ("npx".to_string(), vec![])
+                };
+                let mut args = prefix;
+                args.extend(["playwright".to_string(), "test".to_string(), "--project=chromium".to_string()]);
+                Some((prog, args))
+            }
+            Some("cypress") if dir.join("package.json").exists() => {
+                let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
+                    ("cmd".to_string(), vec!["/c".to_string(), "npx".to_string()])
+                } else {
+                    ("npx".to_string(), vec![])
+                };
+                let mut args = prefix;
+                args.extend(["cypress".to_string(), "run".to_string()]);
+                Some((prog, args))
+            }
+            _ => detect_test_command(&dir, None),
+        };
+
+        match e2e_cmd {
+            Some((prog, args)) => {
                 let command_display = format!("{} {}", prog, args.join(" "));
                 match run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs)) {
                     Ok(run) => {
