@@ -102,6 +102,7 @@ const resp = await fetch(`${LLM}/v1/chat/completions`, {
       { role: 'user', content: user },
     ],
     temperature: 0.3,
+    max_tokens: parseInt(opt('--max-tokens', '4096'), 10),
   }),
 });
 const ms = Date.now() - t0;
