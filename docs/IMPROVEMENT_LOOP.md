@@ -70,7 +70,18 @@ npm run loop:stop      # pm2 stop
 npm run loop:kill      # STOP file — el driver sale en el próximo tick
 node scripts/improvement-loop/driver.mjs --enqueue mas-items.jsonl
 node scripts/improvement-loop/driver.mjs --dry-run
+node scripts/improvement-loop/expire-approvals.mjs [--dry-run]  # janitor approvals stale
 ```
+
+## Approval janitor
+
+`scripts/improvement-loop/expire-approvals.mjs` corre como item recurrente
+(`m-approval-janitor`, cada 6h): deniega (`decision:"deny"`,
+`decided_by:"approval-janitor"`) toda repair-approval pending más vieja
+que `APPROVAL_TTL_HOURS` (default 48h). Una aprobación de hace días no
+debe ejecutarse con contexto viejo (ej. `sleep_service` pedido desde un
+panel manual); el agente puede re-pedirla con contexto fresco y, si el
+gate lo permite, se auto-aprueba. Las decisiones quedan en el log JSONL.
 
 ## Estado y reportes
 
