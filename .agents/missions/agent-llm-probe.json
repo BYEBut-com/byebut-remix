@@ -1,0 +1,40 @@
+{
+  "name": "agent-llm-probe",
+  "description": "Probe E2E del path LLM del swarm: ejecuta 3 agentes llm_generate con prompts mínimos contra :8092 (providers remotos) y deja registro de éxito/latencia en event bus + agent_performance_predictor. Detecta regresiones del mesh LLM (rate limits, provider caído, envs rotos) mucho antes que una misión real. NO escribe código.",
+  "goal": "llm path health probe agents generate remote providers success latency",
+  "domain": "architecture",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "steps": [
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "health probe: respondé solo 'ok'",
+        "context": "sondeo automático del loop de mejora — no requiere análisis"
+      }
+    },
+    {
+      "agent_name": "CreativityAgent",
+      "task_type": "creativity",
+      "parameters": {
+        "query": "health probe: respondé solo 'ok'",
+        "context": "sondeo automático del loop de mejora — no requiere creatividad"
+      }
+    },
+    {
+      "agent_name": "TechnologyAgent",
+      "task_type": "technology",
+      "parameters": {
+        "query": "health probe: respondé solo 'ok'",
+        "context": "sondeo automático del loop de mejora — no requiere análisis"
+      }
+    }
+  ],
+  "acceptance": [
+    "Los 3 steps devuelven success=true o el fallo queda registrado con causa (rate limit/provider/timeout)",
+    "Las métricas quedan en event bus para agent_performance_predictor"
+  ]
+}

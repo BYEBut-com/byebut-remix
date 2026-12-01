@@ -365,8 +365,8 @@ impl DebtScanner {
                             }
                         }
                     }
-                    "python" => {
-                        if !trimmed.starts_with('#') {
+                    "python"
+                        if !trimmed.starts_with('#') => {
                             if self.py_bare_except_regex.is_match(scan_line) {
                                 items.push(self.create_item(
                                     DebtType::BareExcept,
@@ -392,7 +392,6 @@ impl DebtScanner {
                                 ));
                             }
                         }
-                    }
                     _ => {}
                 }
             }
@@ -540,15 +539,23 @@ fn mask_non_code(content: &str, language: &str) -> String {
         let c = chars[i];
         match state {
             State::Normal => {
-                // Line comment
-                if !line_comment.is_empty()
-                    && c == line_comment.chars().next().unwrap()
-                    && i + 1 < n
-                    && chars[i + 1] == line_comment.chars().nth(1).unwrap()
+                // Line comment — el marcador puede ser de 1 char ('#' en
+                // python) o 2 ('//', '--'). nth(1) sobre marcador de 1 char
+                // devolvía None → unwrap panic (DebtTrackerAgent caía al
+                // escanear device-agent/*.py, 2026-12-01).
+                let lc: Vec<char> = line_comment.chars().collect();
+                if !lc.is_empty()
+                    && c == lc[0]
+                    && (lc.len() == 1
+                        || (i + 1 < n && chars[i + 1] == lc[1]))
                 {
                     out.push(c);
-                    out.push(chars[i + 1]);
-                    i += 2;
+                    if lc.len() > 1 {
+                        out.push(chars[i + 1]);
+                        i += 2;
+                    } else {
+                        i += 1;
+                    }
                     state = State::LineComment;
                     continue;
                 }
@@ -825,6 +832,17 @@ fn real() { let v = s.parse().unwrap(); }
         let code = "def f():\n    \"\"\"\n    TODO: this is doc text, not a marker\n    except: pass\n    \"\"\"\n    pass\n";
         let items = scanner.scan_content("mod.py", code);
         assert!(items.is_empty());
+    }
+
+    #[test]
+    fn python_hash_comment_does_not_panic() {
+        // Regresión 2026-12-01: '#' es marcador de 1 char — nth(1).unwrap()
+        // paniqueaba en device-agent/*.py y tumbaba DebtTrackerAgent.
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = "# comentario\nimport os\n# TODO: fix this\n";
+        let items = scanner.scan_content("agent.py", code);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].debt_type, DebtType::Todo);
     }
 
     #[test]
