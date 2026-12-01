@@ -1,0 +1,15 @@
+{
+  "id": "byebutv1ft/byebut-sft-finetune",
+  "title": "byebut-sft-finetune",
+  "code_file": "byebut_finetune.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": ["byebutv1ft/byebut-sft-v1"],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "category_ids": []
+}

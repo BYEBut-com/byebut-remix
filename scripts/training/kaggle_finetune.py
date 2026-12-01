@@ -10,8 +10,14 @@
 
 # %%
 # Instalar unsloth (incluye trl, peft, datasets, accelerate)
-!pip install -q "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git" --no-deps
-!pip install -q --upgrade huggingface_hub trl peft accelerate datasets bitsandbytes sentencepiece protobuf modelscope
+# Nota: en notebook usar `!pip install ...`; en script-kernel de Kaggle
+# las líneas `!` no son válidas → subprocess.
+import subprocess, sys
+subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+    "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git", "--no-deps"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade",
+    "huggingface_hub", "trl", "peft", "accelerate", "datasets", "bitsandbytes",
+    "sentencepiece", "protobuf", "modelscope"], check=True)
 
 # %%
 import json, random, torch
