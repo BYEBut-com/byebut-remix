@@ -82,6 +82,37 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
         return Some((py.to_string(), args));
     }
     if dir.join("package.json").exists() {
+        // Si el script "test" es vitest directo, invocar `npx vitest` en vez
+        // de `npm test`: el wrapper npm.cmd hace que vitest crashee al crear
+        // el Vite server cuando el padre es el sidecar (CREATE_NO_WINDOW +
+        // stdin null) — startup error ~2s, exit 1, observado 2026-12-01 en
+        // landing-next. `npx vitest run` corre la suite completa OK.
+        // Se preservan los args del script (ej. server: `--root .. --config`).
+        if let Ok(pkg) = std::fs::read_to_string(dir.join("package.json")) {
+            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&pkg) {
+                if let Some(script) = json.pointer("/scripts/test").and_then(|v| v.as_str()) {
+                    let tokens: Vec<&str> = script.split_whitespace().collect();
+                    if tokens.first() == Some(&"vitest") {
+                        let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
+                            ("cmd".to_string(), vec!["/c".to_string(), "npx".to_string()])
+                        } else {
+                            ("npx".to_string(), vec![])
+                        };
+                        let mut args = prefix;
+                        args.push("vitest".to_string());
+                        args.extend(tokens.iter().skip(1).map(|s| s.to_string()));
+                        if tokens.len() == 1 {
+                            // script == "vitest" a secas → run, no watch
+                            args.push("run".to_string());
+                        }
+                        if let Some(f) = test_filter {
+                            args.push(f.to_string());
+                        }
+                        return Some((prog, args));
+                    }
+                }
+            }
+        }
         // npm test -- --watchAll=false (Vitest/Jest); en Windows npm es .cmd
         let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
             ("cmd".to_string(), vec!["/c".to_string(), "npm".to_string()])
@@ -1074,7 +1105,7 @@ impl SecurityTestAgent {
         #[cfg(not(windows))]
         let npm_bin = "npm";
         let output = match hidden_command(npm_bin)
-            .args(&["audit", "--json"])
+            .args(["audit", "--json"])
             .current_dir(&root)
             .output()
         {
