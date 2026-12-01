@@ -154,21 +154,22 @@ module.exports = {
         // pero TODO pega a :8092 → providers remotos (Groq/Gemini free).
         // llama.cpp sigue muerto: :8092 rechaza spawn local
         // (BYEBUT_LLM_DISABLE_LOCAL=1) — imposible que reviva.
-        // Modelos por env (los agentes leen estos overrides):
-        // gpt-oss-120b (Groq) como default: gemini-3.6-flash está saturado
-        // (503 Google) — cuando libere se puede volver por env sin rebuild.
-        BYEBUT_LLM_MODEL: 'openai/gpt-oss-120b',
+        // Modelos por env (los agentes leen estos overrides).
+        // 2026-11-30: gpt-oss-120b (Groq) devuelve respuesta VACÍA (proveedor
+        // saturado), deepseek-chat 402 sin saldo, byebut-mistral local
+        // deshabilitado. Único verificado respondiendo: gemini-flash-lite.
+        BYEBUT_LLM_MODEL: 'gemini-flash-lite-latest',
         BYEBUT_FAST_MODEL: 'gemini-flash-lite-latest',
-        BYEBUT_PLANNING_MODEL: 'openai/gpt-oss-120b',
+        BYEBUT_PLANNING_MODEL: 'gemini-flash-lite-latest',
         // Modo generativo ON: antes default 'fast' (template determinista)
         // porque Ollama local tardaba minutos; con :8092 remoto vuela.
         BYEBUT_PLANNING_MODE: 'llm',
-        BYEBUT_CODEGEN_MODEL: 'openai/gpt-oss-120b',
-        BYEBUT_CODEGEN_FALLBACK_MODEL: 'gemini-3.6-flash',
+        BYEBUT_CODEGEN_MODEL: 'gemini-flash-lite-latest',
+        BYEBUT_CODEGEN_FALLBACK_MODEL: 'gemini-flash-lite-latest',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
-        BYEBUT_REVIEW_MODEL: 'openai/gpt-oss-120b',
-        BYEBUT_SURGEON_MODEL: 'openai/gpt-oss-120b',
+        BYEBUT_REVIEW_MODEL: 'gemini-flash-lite-latest',
+        BYEBUT_SURGEON_MODEL: 'gemini-flash-lite-latest',
         // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
         BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
@@ -273,6 +274,25 @@ module.exports = {
       env: { BYEBUT_SCRIBE_PORT: '8790' },
       ...base,
       ...logs('scribe'),
+    },
+    {
+      // Improvement Loop — Mission Control del swarm: rota frentes
+      // monitor/simplify/e2e_gap/innovate ejecutando missions :8084.
+      // Mutating items van a pending_human (nunca auto-escriben código).
+      // Kill switch: .agents/data/improvement-loop/STOP o LOOP_STOP=1.
+      // Estado: .agents/data/improvement-loop/{log-*,report.md}
+      name: 'byebut-improvement-loop',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/improvement-loop/driver.mjs',
+      interpreter: 'none',
+      env: {
+        LOOP_TICK_MS: '120000',
+        LOOP_ITEM_TIMEOUT_MS: '900000',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('improvement-loop'),
     },
   ],
 };
