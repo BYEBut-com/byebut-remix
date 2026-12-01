@@ -2,6 +2,15 @@
 
 > ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
 
+## Improvement Loop persistente + fix DebtTrackerAgent (2026-12-01)
+
+- **Driver `byebut-improvement-loop`** (pm2, `scripts/improvement-loop/driver.mjs`, docs `docs/IMPROVEMENT_LOOP.md`): proceso Node que rota la cola `.agents/loop/queue.jsonl` (22 items semilla, frentes monitor→simplify→e2e_gap→innovate) ejecutando missions/subagentes contra `:8084` en background+poll. Items mutantes (codegen/patch/write) NUNCA corren solos → `pending_human`. Kill switch `.agents/data/improvement-loop/STOP`. Comandos `npm run loop:{start,stop,once,status,dry}`.
+- **Fix real — DebtTrackerAgent panic**: `rust-shared-modules/src/diana/scanner.rs` `mask_non_code` asumía comentarios de 2 chars; Python `#` (1 char) → `nth(1).unwrap()` panic → restart_budget_exhausted → cohesion-audit fallaba siempre. Fix + test de regresión, rebuild release :8084, verificado EN VIVO (`debt` task completes, no panic).
+- **Tanda simplify (ImprovementDiscoveryAgent scan → proposals)**: `env_var_undeclared` implementado (~150 vars documentadas en `.env.example`, gap en cero); `dead_code_action` RECHAZADO con evidencia (veredictos prune_* eran falsos positivos — chat_interface vivo en main.rs); refs stale a Ollama en docs quedan como findings del state-drift-audit.
+- **Tanda e2e_gap — verificado ya existente**: MediaForge API (`/api/v1/mediaforge`, tests 13/13, docs `/developers`), casino export B2B (`GET /api/v1/game-dev/casino/export/{game}` 200 en 22ms + test), community UI `/dashboard/family/community` commiteada (era WIP sin commit).
+- **Mission nueva `agent-llm-probe`**: mide el path LLM E2E (:8092) por agente — señal fresca para el predictor (los success rates históricos ~0-46% son pre-fix del 30/11).
+- **Pendiente**: 4 repair-approvals `process_control` viejas (2026-11-28) siguen pending — requieren decisión humana; E2ETestAgent falla dentro de cohesion-audit (suite e2e rota conocida, no del sidecar).
+
 > **Qué es**: snapshot del estado volátil del repo. **Se reescribe entero** cuando cambia el estado — no se acumula historia.
 > **Contraparte**: la doctrina estable (cómo trabajar, contratos, precedencia) vive en `AGENTS.md` — este archivo NO la repite, solo la referencia. Si una regla de trabajo cambia → `AGENTS.md`; si cambia qué existe hoy (puertos, agentes, features, estado de servicios) → este archivo.
 > **Última verificación contra disco**: 2026-11-28.
