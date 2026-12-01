@@ -175,7 +175,7 @@ pub async fn live() -> HttpResponse {
 }
 
 pub async fn ready(state: web::Data<AppState>) -> HttpResponse {
-    let ok = state.cfg.llama_bin.exists() || state.cfg.llama_bin == std::path::PathBuf::from("llama-server");
+    let ok = state.cfg.llama_bin.exists() || state.cfg.llama_bin == *"llama-server";
     if ok {
         HttpResponse::Ok().json(json!({"status": "ready"}))
     } else {
@@ -257,7 +257,7 @@ pub struct GenerateReq {
     pub task_type: Option<String>,
 }
 
-fn resolve_model<'a>(state: &'a AppState, name: &str) -> Result<ModelEntry, HttpResponse> {
+fn resolve_model(state: &AppState, name: &str) -> Result<ModelEntry, HttpResponse> {
     let models = models::discover(&state.cfg);
     models::resolve(&models, name)
         .cloned()
@@ -303,7 +303,7 @@ pub async fn generate(
     let start = Instant::now();
     let auth = auth_ctx(&req, &state.cfg);
     if auth.plan == "none" {
-        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
     }
     if let Err(resp) = check_quota(&auth) {
         return Ok(resp);
@@ -545,7 +545,7 @@ pub async fn chat(
     let start = Instant::now();
     let auth = auth_ctx(&req, &state.cfg);
     if auth.plan == "none" {
-        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
     }
     if let Err(resp) = check_quota(&auth) {
         return Ok(resp);
@@ -690,7 +690,7 @@ pub async fn embed(
     let start = Instant::now();
     let auth = auth_ctx(&req, &state.cfg);
     if auth.plan == "none" {
-        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
     }
     if let Err(resp) = check_quota(&auth) {
         return Ok(resp);
@@ -914,7 +914,7 @@ pub async fn openai_chat_completions(
     let start = Instant::now();
     let auth = auth_ctx(&req, &state.cfg);
     if auth.plan == "none" {
-        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
     }
     if let Err(resp) = check_quota(&auth) {
         return Ok(resp);
@@ -927,6 +927,9 @@ pub async fn openai_chat_completions(
         return Ok(HttpResponse::BadRequest().json(json!({
             "error": {"message": format!("model '{}' is an embedding model", model.name), "type": "invalid_request_error"}
         })));
+    }
+    if crate::remote::is_remote(&model.source) {
+        return openai_chat_remote(state, auth, model, &body, start).await;
     }
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
@@ -1020,7 +1023,7 @@ pub async fn openai_embeddings(
     let start = Instant::now();
     let auth = auth_ctx(&req, &state.cfg);
     if auth.plan == "none" {
-        return Err(actix_web::error::ErrorUnauthorized("invalid API key").into());
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
     }
     if let Err(resp) = check_quota(&auth) {
         return Ok(resp);
@@ -1277,7 +1280,7 @@ fn stream_openai_sse(resp: reqwest::Response, model: String) -> HttpResponse {
                     }
                 }
                 Err(e) => {
-                    yield Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    yield Err(std::io::Error::other(e.to_string()));
                     return;
                 }
             }
@@ -1532,6 +1535,94 @@ async fn chat_remote(
     Ok(HttpResponse::Ok().json(out))
 }
 
+/// POST /v1/chat/completions sobre modelo remote:* — los providers ya
+/// hablan OpenAI nativo: passthrough de payload y respuesta (stream =
+/// SSE crudo). Antes de este handler el endpoint caía a pool.ensure y
+/// spawneaba llama-server con gguf_path "remote://..." → 503 tras 300s.
+async fn openai_chat_remote(
+    state: web::Data<AppState>,
+    auth: AuthCtx,
+    model: ModelEntry,
+    body: &OpenAiChatReq,
+    start: Instant,
+) -> Result<HttpResponse, actix_web::Error> {
+    let Some(rcfg) = crate::remote::provider_of(&model.source)
+        .and_then(crate::remote::config_for)
+    else {
+        record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::ServiceUnavailable().json(json!({
+            "error": {"message": format!("remote model '{}' has no API key configured", model.name), "type": "server_error"}
+        })));
+    };
+    let messages: Vec<Value> = body
+        .messages
+        .iter()
+        .map(|m| json!({"role": m.role, "content": m.content}))
+        .collect();
+    let stream = body.stream.unwrap_or(false);
+    let mut payload = crate::remote::openai_payload(
+        &model.name,
+        messages,
+        stream,
+        body.max_tokens
+            .map(|n| n as u64)
+            .or_else(|| dp_u64(&model, "num_predict"))
+            .unwrap_or(512),
+        body.temperature
+            .or_else(|| dp_f64(&model, "temperature"))
+            .unwrap_or(0.7),
+        body.top_p
+            .or_else(|| dp_f64(&model, "top_p"))
+            .unwrap_or(0.9),
+        body.stop.clone().or_else(|| dp_stop(&model).map(|v| json!(v))),
+    );
+    if let Some(tk) = dp_u64(&model, "top_k") {
+        payload["top_k"] = json!(tk);
+    }
+    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
+        Ok(r) => r,
+        Err(e) => {
+            record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+            return Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": e, "type": "server_error"}
+            })));
+        }
+    };
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+        return Ok(HttpResponse::BadGateway().json(json!({
+            "error": {"message": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)]), "type": "server_error"}
+        })));
+    }
+    if stream {
+        record(&auth, &model.name, "openai_chat", 0, 0, start, "stream");
+        let mut byte_stream = resp.bytes_stream();
+        let s = async_stream::stream! {
+            while let Some(chunk) = byte_stream.next().await {
+                match chunk {
+                    Ok(b) => yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from(b)),
+                    Err(e) => {
+                        yield Err(std::io::Error::other(e.to_string()));
+                        return;
+                    }
+                }
+            }
+        };
+        return Ok(actix_web::HttpResponse::Ok()
+            .content_type("text/event-stream")
+            .streaming(s));
+    }
+    let mut v: Value = resp.json().await.unwrap_or(json!({}));
+    if let Some(obj) = v.as_object_mut() {
+        obj.insert("model".to_string(), json!(model.name));
+    }
+    let (pt, ct) = crate::remote::extract_usage(&v);
+    record_task(&auth, &model.name, "openai_chat", pt, ct, start, "ok", body.task_type.as_deref());
+    Ok(HttpResponse::Ok().json(v))
+}
+
 fn stream_sse(
     resp: reqwest::Response,
     parse: StreamParse,
@@ -1583,7 +1674,7 @@ fn stream_sse(
                     }
                 }
                 Err(e) => {
-                    yield Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()));
+                    yield Err(std::io::Error::other(e.to_string()));
                     return;
                 }
             }

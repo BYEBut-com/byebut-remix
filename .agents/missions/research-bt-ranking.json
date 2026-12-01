@@ -1,0 +1,47 @@
+{
+  "name": "research-bt-ranking",
+  "description": "Diseño (NO implementación) de ranking Bradley-Terry para los 48 agentes del swarm. Investiga el método, inspecciona dónde viven las métricas de agentes hoy, y produce un plan de integración concreto para rust-prediction-sidecar. Solo research — no escribe código.",
+  "goal": "bradley terry pairwise ranking agent selection prediction engine design",
+  "domain": "prediction",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_search",
+      "parameters": {
+        "query": "Bradley-Terry model pairwise ranking implementation choix python maximum likelihood agent skill rating",
+        "interpret": true,
+        "depth": "fast"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agent_performance|success_rate|agent_metrics",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "max_results": 30,
+        "paths": ["rust-prediction-sidecar", "rust-shared-modules"]
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Integrar ranking Bradley-Terry en el prediction engine: reemplazar/augmentar success-rate crudo por skill rating por agente×task_type con intervalos de confianza. Inputs: outcomes binarios por task (success/fail) con task_id, agent_name, task_type, timestamp. Diseñar: (1) dónde persistir ratings, (2) cómo calcularlos (MLE iterativo o aproximación), (3) cómo exponerlos al agent selector y al predictor, (4) cold-start para agentes sin historia. Solo diseño — NO implementar.",
+        "domain": "prediction",
+        "context": "evidencia de los steps anteriores: hallazgos web + archivos del repo donde viven las métricas"
+      }
+    }
+  ],
+  "acceptance": [
+    "Hallazgos web sobre Bradley-Terry con fuentes citadas",
+    "Mapa de archivos/líneas donde viven las métricas de agentes hoy",
+    "Plan de integración concreto con archivos a tocar y riesgos",
+    "Ningún step escribe código ni modifica archivos"
+  ]
+}

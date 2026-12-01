@@ -1,0 +1,46 @@
+{
+  "name": "research-free-llm-providers",
+  "description": "Research de providers de inferencia LLM gratuitos o freemium OpenAI-compatible para enriquecer el mesh de :8092 (remote.rs). Cubre OpenRouter free tier, Mistral La Plateforme, Cerebras, GitHub Models, etc. Solo research — no escribe código.",
+  "goal": "free openai-compatible llm inference providers api keys rate limits 2026",
+  "domain": "technology",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_search",
+      "parameters": {
+        "query": "free LLM API providers 2026 OpenRouter free tier Mistral API Cerebras GitHub Models rate limits OpenAI compatible endpoint",
+        "interpret": true,
+        "depth": "deep"
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "providers\\(\\)|RemoteProvider|api_key_env|base_url",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "max_results": 30,
+        "paths": ["rust-llm-sidecar/src"]
+      }
+    },
+    {
+      "agent_name": "TechnologyAgent",
+      "task_type": "technology",
+      "parameters": {
+        "query": "Recomendá qué providers gratuitos agregar al mesh LLM de ByeBut (:8092, remote.rs). Criterios: endpoint OpenAI-compatible, tier gratis real (no trial), rate limits decentes para uso de agentes, modelos útiles (7B+ o frontier). Comparar contra los ya integrados (Groq, Gemini, DeepSeek, SambaNova).",
+        "context": "evidencia de los steps anteriores: hallazgos web + estructura actual de providers en remote.rs"
+      }
+    }
+  ],
+  "acceptance": [
+    "Lista de providers gratuitos verificados con URL, modelos y límites",
+    "Mapa de cómo se declaran providers hoy en remote.rs",
+    "Recomendación rankeada de qué agregar primero",
+    "Ningún step escribe código ni modifica archivos"
+  ]
+}
