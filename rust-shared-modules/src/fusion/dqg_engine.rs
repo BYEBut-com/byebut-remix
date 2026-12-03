@@ -62,6 +62,12 @@ struct QueryTemplate {
     graphql_template: String,
 }
 
+impl Default for DQGEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DQGEngine {
     pub fn new() -> Self {
         Self

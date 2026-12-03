@@ -15,6 +15,12 @@ pub struct FusionEngineService {
     bnf_engine: Arc<BNFEngine>,
 }
 
+impl Default for FusionEngineService {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FusionEngineService {
     pub fn new() -> Self {
         Self {

@@ -380,7 +380,7 @@ impl DedupIndex {
             return added;
         }
         let mut buf = Vec::new();
-        if (&mut f).read_to_end(&mut buf).is_err() {
+        if f.read_to_end(&mut buf).is_err() {
             return added;
         }
         let Some(last_nl) = buf.iter().rposition(|b| *b == b'\n') else {
@@ -1177,9 +1177,9 @@ impl BatteryStats {
         let root = root.as_ref();
         #[cfg(not(test))]
         {
-            return cached_report("stats", root, repo, "", || {
+            cached_report("stats", root, repo, "", || {
                 Self::collect_filtered_scan(root, repo)
-            });
+            })
         }
         #[cfg(test)]
         Self::collect_filtered_scan(root, repo)
@@ -1455,9 +1455,9 @@ pub fn quality_report(root: &Path) -> QualityReport {
 pub fn quality_report_repo(root: &Path, repo: Option<&str>) -> QualityReport {
     #[cfg(not(test))]
     {
-        return cached_report("quality", root, repo, "", || {
+        cached_report("quality", root, repo, "", || {
             quality_report_repo_scan(root, repo)
-        });
+        })
     }
     #[cfg(test)]
     quality_report_repo_scan(root, repo)
@@ -1689,13 +1689,13 @@ pub fn finetune_progress_repo(
 ) -> (usize, usize, f64) {
     #[cfg(not(test))]
     {
-        return cached_report(
+        cached_report(
             "finetune_progress",
             root,
             repo,
             &target.to_string(),
             || finetune_progress_repo_scan(root, target, repo),
-        );
+        )
     }
     #[cfg(test)]
     finetune_progress_repo_scan(root, target, repo)
@@ -1745,7 +1745,7 @@ fn record_query(v: &serde_json::Value) -> Option<String> {
 }
 
 /// Extrae el output esperado. Tolera `expected_output`, `output`, `response`.
-fn record_output<'a>(v: &'a serde_json::Value) -> Option<&'a serde_json::Value> {
+fn record_output(v: &serde_json::Value) -> Option<&serde_json::Value> {
     v.get("expected_output")
         .or_else(|| v.get("output"))
         .or_else(|| v.get("response"))
@@ -1981,9 +1981,9 @@ pub fn legitimacy_report(root: &Path) -> serde_json::Value {
 pub fn legitimacy_report_repo(root: &Path, repo: Option<&str>) -> serde_json::Value {
     #[cfg(not(test))]
     {
-        return cached_report("legitimacy", root, repo, "", || {
+        cached_report("legitimacy", root, repo, "", || {
             legitimacy_report_repo_scan(root, repo)
-        });
+        })
     }
     #[cfg(test)]
     legitimacy_report_repo_scan(root, repo)

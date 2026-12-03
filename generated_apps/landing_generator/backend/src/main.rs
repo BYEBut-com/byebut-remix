@@ -17,7 +17,6 @@ use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 use tower_http::cors::{Any, CorsLayer};
 use tracing::info;
-use tracing_subscriber;
 
 // ============================================================================
 // LANDING GENERATOR MODULE (Simplified from ByeBut)
@@ -102,6 +101,12 @@ pub struct LandingGeneratorV2 {
     seed: u64,
 }
 
+impl Default for LandingGeneratorV2 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl LandingGeneratorV2 {
     pub fn new() -> Self {
         LandingGeneratorV2 {
@@ -144,7 +149,7 @@ impl LandingGeneratorV2 {
 
     pub fn export_html(&self, spec: &LandingSpec) -> String {
         // Generar seed única para efectos procedurales
-        let seed = std::time::SystemTime::now()
+        let _seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
@@ -928,7 +933,7 @@ async fn create_subscription(
 }
 
 async fn handle_webhook(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
     Json(event): Json<WebhookEvent>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     // Simulación de procesamiento de webhook Mercado Pago

@@ -116,6 +116,12 @@ pub enum VulnerabilitySeverity {
     Critical,
 }
 
+impl Default for VulnerabilityScanning {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl VulnerabilityScanning {
     pub fn new() -> Self {
         Self {
@@ -194,6 +200,12 @@ pub struct Dependency {
     pub licenses: Vec<String>,
     pub vulnerabilities: Vec<String>,
     pub last_updated: DateTime<Utc>,
+}
+
+impl Default for DependencyAudit {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl DependencyAudit {
@@ -284,6 +296,12 @@ pub enum SecretType {
     DatabaseConnectionString,
 }
 
+impl Default for SecretDetection {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SecretDetection {
     pub fn new() -> Self {
         Self {
@@ -365,6 +383,12 @@ pub struct MetricSnapshot {
     pub snapshot_id: String,
     pub timestamp: DateTime<Utc>,
     pub metrics: HashMap<String, f64>,
+}
+
+impl Default for SecurityMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SecurityMetrics {
@@ -467,6 +491,12 @@ pub struct ResponseEvent {
     pub event_at: DateTime<Utc>,
 }
 
+impl Default for IncidentResponse {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl IncidentResponse {
     pub fn new() -> Self {
         Self {
@@ -556,6 +586,12 @@ pub struct SentinelSecurity {
     secret_detection: Arc<RwLock<SecretDetection>>,
     security_metrics: Arc<RwLock<SecurityMetrics>>,
     incident_response: Arc<RwLock<IncidentResponse>>,
+}
+
+impl Default for SentinelSecurity {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SentinelSecurity {
@@ -736,7 +772,7 @@ impl SentinelSecurity {
     ) -> Result<byebut_sidecar::modules::legal_compliance_engine::LegalConsultation> {
         self.legal_compliance
             .consult_legal_question(question, topic)
-            .map_err(|e| SentinelSecurityError::ComplianceError(e))
+            .map_err(SentinelSecurityError::ComplianceError)
     }
 
     /// Verificar compliance de contenido contra frameworks legales reales
@@ -748,7 +784,7 @@ impl SentinelSecurity {
     ) -> Result<byebut_sidecar::modules::legal_compliance_engine::ComplianceCheckResult> {
         self.legal_compliance
             .check_compliance(content, content_type, platform)
-            .map_err(|e| SentinelSecurityError::ComplianceError(e))
+            .map_err(SentinelSecurityError::ComplianceError)
     }
 }
 

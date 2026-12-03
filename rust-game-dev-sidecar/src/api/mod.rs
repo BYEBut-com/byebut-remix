@@ -25,6 +25,9 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route("/games/{id}/verify", web::post().to(casino::verify_round))
                 .route("/games/{id}/cert", web::get().to(casino::game_cert))
                 .route("/stats", web::get().to(casino::casino_stats))
+                // Export B2B: paquete descargable del juego (mismo set de
+                // archivos que scripts/export_casino_package.mjs, inline).
+                .route("/export/{game}", web::get().to(casino::export_game))
         )
         // Kinship — red de referidos multi-marca (links cruzados entre
         // identidades ByeBut). `/r/{code}` es redirect público (exento

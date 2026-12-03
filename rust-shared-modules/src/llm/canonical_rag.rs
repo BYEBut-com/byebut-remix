@@ -821,12 +821,12 @@ impl CanonicalDataset {
     ///
     /// Umbral adaptativo (2026-11-11): queries de 3+ términos requieren
     /// >=2 matches — una sola palabra coincidente (p.ej. "query", que
-    /// aparece en gran parte del corpus) no es evidencia suficiente y
-    /// generaba falsos positivos en queries sin relación. Queries de
-    /// 1-2 términos mantienen min=1 por ambigüedad inherente.
-    /// Precomputa `doc_terms` una sola vez por dataset. Idempotente y
-    /// thread-safe: el primer retrieve paga el tokenize de todos los
-    /// ejemplos; los siguientes solo comparan sets.
+    /// > aparece en gran parte del corpus) no es evidencia suficiente y
+    /// > generaba falsos positivos en queries sin relación. Queries de
+    /// > 1-2 términos mantienen min=1 por ambigüedad inherente.
+    /// > Precomputa `doc_terms` una sola vez por dataset. Idempotente y
+    /// > thread-safe: el primer retrieve paga el tokenize de todos los
+    /// > ejemplos; los siguientes solo comparan sets.
     fn ensure_doc_terms(&self) {
         if self
             .doc_terms
@@ -1447,7 +1447,7 @@ impl CanonicalDataset {
                 let emb = emb_result.unwrap_or_else(|| vec![Vec::new(); texts_chunk.len()]);
                 slots.lock().await[idx] = Some(emb);
                 let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                if n % 250 == 0 || n == total_chunks {
+                if n.is_multiple_of(250) || n == total_chunks {
                     tracing::info!("semantic index rebuild: {}/{} chunks", n, total_chunks);
                 }
                 Ok::<(), String>(())
@@ -2160,7 +2160,7 @@ impl CanonicalDataset {
                 .zip(kw_scores.iter())
                 .filter(|(ex, kw)| {
                     **kw >= min_raw
-                        && domain_prefix.map_or(true, |p| ex.domain.starts_with(p))
+                        && domain_prefix.is_none_or(|p| ex.domain.starts_with(p))
                 })
                 .map(|(ex, kw)| (*kw as f32 / kw_denom, ex.clone()))
                 .collect();
@@ -2187,7 +2187,7 @@ impl CanonicalDataset {
             .zip(vectors.iter())
             .zip(kw_scores.iter())
             .filter(|((ex, _), _)| {
-                domain_prefix.map_or(true, |p| ex.domain.starts_with(p))
+                domain_prefix.is_none_or(|p| ex.domain.starts_with(p))
             })
             .map(|((ex, vec), kw)| {
                 let cos = cosine(qv, vec);
@@ -2394,7 +2394,7 @@ async fn embed_texts_parallel(
             let emb = emb_result.unwrap_or_else(|| vec![Vec::new(); texts_chunk.len()]);
             slots.lock().await[idx] = Some(emb);
             let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-            if n % 250 == 0 || n == total_chunks {
+            if n.is_multiple_of(250) || n == total_chunks {
                 tracing::info!("persistent embed: {}/{} chunks", n, total_chunks);
             }
             Ok::<(), String>(())

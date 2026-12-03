@@ -110,6 +110,12 @@ pub struct UserFlowPlugin {
     initialized: bool,
 }
 
+impl Default for UserFlowPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UserFlowPlugin {
     pub fn new() -> Self {
         Self {
@@ -273,6 +279,12 @@ pub struct AiPlugin {
     initialized: bool,
 }
 
+impl Default for AiPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AiPlugin {
     pub fn new() -> Self {
         Self {
@@ -400,6 +412,12 @@ pub enum RecoveryStatus {
     Paused,
     Completed,
     Failed,
+}
+
+impl Default for BiologicalRecoveryPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl BiologicalRecoveryPlugin {
@@ -642,6 +660,12 @@ pub enum TransactionStatus {
     Failed,
 }
 
+impl Default for BlockchainPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BlockchainPlugin {
     pub fn new() -> Self {
         Self {
@@ -776,6 +800,12 @@ pub enum DRPStatus {
     Active,
     Executed,
     Verified,
+}
+
+impl Default for DRPPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl DRPPlugin {

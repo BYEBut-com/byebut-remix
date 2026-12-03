@@ -26,6 +26,12 @@ pub struct ResolutionPlan {
 
 pub struct DependencyResolver;
 
+impl Default for DependencyResolver {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DependencyResolver {
     pub fn new() -> Self {
         Self
@@ -41,7 +47,7 @@ impl DependencyResolver {
 
         for (name, req, eco) in manifest_deps {
             let pinned_version = if req.starts_with('^') || req.starts_with('~') {
-                req.trim_start_matches(|c| c == '^' || c == '~').to_string()
+                req.trim_start_matches(['^', '~']).to_string()
             } else if req == "*" || req == "latest" {
                 "1.0.0".to_string()
             } else {

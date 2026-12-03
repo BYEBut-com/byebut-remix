@@ -257,19 +257,24 @@ impl Default for GameLearningEngine {
     }
 }
 
+/// Slug snake_case del dominio — compartido por el bridge y el battery.
+fn domain_slug(domain: &GameLearningDomain) -> &'static str {
+    match domain {
+        GameLearningDomain::AssetGeneration => "asset_generation",
+        GameLearningDomain::CharacterConsistency => "character_consistency",
+        GameLearningDomain::CodeTranslation => "code_translation",
+        GameLearningDomain::GameDesign => "game_design",
+        GameLearningDomain::RenderOptimization => "render_optimization",
+    }
+}
+
 /// Persiste el evento como ejemplo SFT en el battery canónico.
 /// Dominio: `gamedev:<domain>`; dedup por task_id; confidence = quality/100.
 #[cfg(not(test))]
 fn persist_to_battery(event: &GameLearningEvent) {
     use rust_shared_modules::learning::battery::{BatteryEntry, BatteryRecorder};
 
-    let domain_slug = match event.domain {
-        GameLearningDomain::AssetGeneration => "asset_generation",
-        GameLearningDomain::CharacterConsistency => "character_consistency",
-        GameLearningDomain::CodeTranslation => "code_translation",
-        GameLearningDomain::GameDesign => "game_design",
-        GameLearningDomain::RenderOptimization => "render_optimization",
-    };
+    let domain_slug = domain_slug(&event.domain);
 
     let query = event
         .summary
@@ -314,7 +319,19 @@ fn persist_to_battery(event: &GameLearningEvent) {
 // BRIDGE INTEGRATION
 // ============================================================================
 
-/// Bridge para conectar con Meta-Orchestrator de rust-sidecar
+/// Bridge para conectar con Meta-Orchestrator de rust-sidecar (:8080)
+///
+/// :8080 NO expone `/api/v1/learning/sync/*` ni `/api/v1/learning/insights/*`
+/// (esas rutas nunca existieron — el push original siempre devolvía 404).
+/// El sync cross-sidecar real funciona al revés: el SidecarMesh de :8080
+/// hace POST a `/api/v1/game-dev/learning/sync` (endpoint local de este
+/// sidecar), que dispara `sync_with_sidecar`, y los eventos ya persisten
+/// al battery canónico desde `record_event`. El único ingest de learning
+/// que :8080 acepta es `POST /api/v1/learning/metrics`
+/// (LearningMetricsPayload → AgentLearningEvent → CohesionBridge), así que
+/// el push manda un evento agregado por dominio con ese contrato. No hay
+/// endpoint de insights en :8080 — `receive_insights` se eliminó (era
+/// código muerto: ningún caller).
 pub struct GameLearningBridge {
     engine: Arc<GameLearningEngine>,
     sidecar_url: String,
@@ -331,43 +348,61 @@ impl GameLearningBridge {
         }
     }
 
-    /// Sincronizar métricas con rust-sidecar
+    /// Sincronizar métricas agregadas con rust-sidecar (:8080).
+    ///
+    /// Un POST por dominio a `/api/v1/learning/metrics` — el contrato
+    /// real de ingest de learning del monolito.
     pub async fn sync_with_sidecar(&self) -> Result<(), Box<dyn std::error::Error>> {
         let all_metrics = self.engine.get_all_metrics().await;
-
-        // Enviar a rust-sidecar via Cohesion Bridge
-        rust_shared_modules::power::ensure_url(&self.sidecar_url).await;
-        let client = reqwest::Client::new();
-        let url = format!("{}/api/v1/learning/sync/game-dev", self.sidecar_url);
-
-        let response = client
-            .post(&url)
-            .json(&all_metrics)
-            .send()
-            .await?;
-
-        if response.status().is_success() {
-            info!("Game learning metrics synced with rust-sidecar");
-            Ok(())
-        } else {
-            warn!("Failed to sync game learning metrics: {}", response.status());
-            Err("Sync failed".into())
+        if all_metrics.is_empty() {
+            return Ok(());
         }
-    }
 
-    /// Recibir insights de rust-sidecar
-    pub async fn receive_insights(&self) -> Result<Vec<GameLearningInsight>, Box<dyn std::error::Error>> {
         rust_shared_modules::power::ensure_url(&self.sidecar_url).await;
         let client = reqwest::Client::new();
-        let url = format!("{}/api/v1/learning/insights/game-dev", self.sidecar_url);
+        let url = format!("{}/api/v1/learning/metrics", self.sidecar_url);
 
-        let response = client.get(&url).send().await?;
+        let mut sent = 0usize;
+        let mut failed = 0usize;
+        for (domain, m) in &all_metrics {
+            let slug = domain_slug(domain);
+            let payload = serde_json::json!({
+                "latency": m.avg_execution_time_ms,
+                "confidence": (m.avg_quality_score / 100.0).clamp(0.0, 1.0),
+                "domain": "performance",
+                "modality": "game_dev",
+                "success": m.success_rate >= 0.8,
+                "agent_name": "game-dev-sidecar",
+                "agent_domain": "meta_system",
+                "task_type": slug,
+                "insight": format!(
+                    "game-dev {} aggregate: {} events, {:.1}% success, avg {:.0}ms",
+                    slug, m.total_events, m.success_rate * 100.0, m.avg_execution_time_ms
+                ),
+                "tags": ["game_dev", slug],
+            });
 
-        if response.status().is_success() {
-            let insights: Vec<GameLearningInsight> = response.json().await?;
-            Ok(insights)
+            match client.post(&url).json(&payload).send().await {
+                Ok(resp) if resp.status().is_success() => sent += 1,
+                Ok(resp) => {
+                    failed += 1;
+                    warn!("Failed to sync {} metrics: {}", slug, resp.status());
+                }
+                Err(e) => {
+                    failed += 1;
+                    warn!("Sync {} metrics request failed: {}", slug, e);
+                }
+            }
+        }
+
+        if sent == 0 {
+            Err("Sync failed: no domain metrics accepted".into())
         } else {
-            Ok(Vec::new())
+            if failed > 0 {
+                warn!(failed, "Partial game learning sync");
+            }
+            info!(sent, "Game learning metrics synced with rust-sidecar");
+            Ok(())
         }
     }
 }

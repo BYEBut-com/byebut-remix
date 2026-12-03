@@ -56,9 +56,7 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
             let elements = ind.body.matches(") ").count()
                 + ind.body.matches("(a)").count().saturating_sub(1);
             if ind.body.len() > 200 {
-                checks.push(format!(
-                    "Independent claim recites a detailed limitation set.",
-                ));
+                checks.push("Independent claim recites a detailed limitation set.".to_string());
             } else {
                 warnings.push("Independent claim body is thin — add more limitations.".into());
             }

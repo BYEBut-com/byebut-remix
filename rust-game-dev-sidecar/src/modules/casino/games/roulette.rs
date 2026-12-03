@@ -92,11 +92,10 @@ impl RouletteBet {
                     return Err("dozen must be 1-3".into());
                 }
             }
-            RouletteBet::Column { column } => {
-                if !(1..=3).contains(column) {
+            RouletteBet::Column { column }
+                if !(1..=3).contains(column) => {
                     return Err("column must be 1-3".into());
                 }
-            }
             _ => {}
         }
         Ok(())
@@ -116,7 +115,7 @@ impl RouletteBet {
             RouletteBet::Straight { number } => pocket == *number,
             RouletteBet::Red => REDS.contains(&pocket),
             RouletteBet::Black => pocket != 0 && !REDS.contains(&pocket),
-            RouletteBet::Even => pocket != 0 && pocket % 2 == 0,
+            RouletteBet::Even => pocket != 0 && pocket.is_multiple_of(2),
             RouletteBet::Odd => pocket % 2 == 1,
             RouletteBet::Low => (1..=18).contains(&pocket),
             RouletteBet::High => (19..=36).contains(&pocket),

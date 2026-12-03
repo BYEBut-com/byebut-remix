@@ -20,6 +20,12 @@ pub struct DeadlockResolver {
     agent_priorities: HashMap<String, u32>,
 }
 
+impl Default for DeadlockResolver {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeadlockResolver {
     pub fn new() -> Self {
         Self {

@@ -133,7 +133,7 @@ impl AgentCoordinator {
             let resource = decision_id.split(':').next().unwrap_or("unknown");
             resource_decisions
                 .entry(resource.to_string())
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(decision_id.clone());
         }
 

@@ -116,7 +116,7 @@ impl HistoryStore {
         };
         let filtered: Vec<HistoryEntry> = deque
             .iter()
-            .filter(|e| entry_type.map_or(true, |t| e.entry_type == t))
+            .filter(|e| entry_type.is_none_or(|t| e.entry_type == t))
             .rev()
             .cloned()
             .collect();

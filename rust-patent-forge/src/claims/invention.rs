@@ -105,7 +105,7 @@ pub fn focus_match(file: &str, focus: &str) -> bool {
     if f.is_empty() {
         return true;
     }
-    f.split(|c| c == ',' || c == ';')
+    f.split([',', ';'])
         .map(str::trim)
         .filter(|n| !n.is_empty())
         .any(|needle| file.contains(needle))

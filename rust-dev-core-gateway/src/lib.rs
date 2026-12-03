@@ -31,7 +31,6 @@
 pub mod config;
 pub mod proxy;
 pub mod sentinel;
-pub mod inspector;
 pub mod auditor;
 pub mod debt;
 pub mod cache;

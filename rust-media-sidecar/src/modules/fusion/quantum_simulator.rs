@@ -159,9 +159,7 @@ impl QuantumGates {
                     let i1 = i | target_mask; // Target = 1
 
                     // Swap amplitudes (flip target)
-                    let temp = state.amplitudes[i0];
-                    state.amplitudes[i0] = state.amplitudes[i1];
-                    state.amplitudes[i1] = temp;
+                    state.amplitudes.swap(i0, i1);
                 }
             }
         }

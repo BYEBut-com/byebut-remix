@@ -33,6 +33,12 @@ pub struct GuardianEngine {
     anomaly_detector: BehavioralAnomalyDetector,
 }
 
+impl Default for GuardianEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GuardianEngine {
     pub fn new() -> Self {
         Self {

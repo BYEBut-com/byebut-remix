@@ -24,6 +24,12 @@ pub struct MeshLoadSummary {
 
 pub struct MeshLoadBalancer;
 
+impl Default for MeshLoadBalancer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MeshLoadBalancer {
     pub fn new() -> Self {
         Self

@@ -27,6 +27,12 @@ pub struct QSPEngine {
     cooling_rate: f32,
 }
 
+impl Default for QSPEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl QSPEngine {
     pub fn new() -> Self {
         Self {

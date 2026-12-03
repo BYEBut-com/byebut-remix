@@ -55,7 +55,7 @@ where
                 .or_insert_with(|| Arc::new(OnceCell::new()))
                 .clone()
         };
-        let value = cell.get_or_init(|| f()).await.clone();
+        let value = cell.get_or_init(f).await.clone();
         self.inflight.lock().await.remove(&key);
         value
     }

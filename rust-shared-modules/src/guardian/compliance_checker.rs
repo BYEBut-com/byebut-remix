@@ -33,6 +33,12 @@ pub struct ComplianceReport {
 
 pub struct ComplianceChecker;
 
+impl Default for ComplianceChecker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ComplianceChecker {
     pub fn new() -> Self {
         Self

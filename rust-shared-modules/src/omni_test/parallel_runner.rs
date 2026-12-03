@@ -41,7 +41,7 @@ impl ParallelRunner {
 
         let seq_duration: u64 = test_durations_ms.iter().sum();
         let total_tests = test_durations_ms.len();
-        let total_batches = (total_tests + self.concurrency_limit - 1) / self.concurrency_limit;
+        let total_batches = total_tests.div_ceil(self.concurrency_limit);
 
         // Greedy load-balancing across worker buckets
         let mut workers = vec![0u64; self.concurrency_limit];

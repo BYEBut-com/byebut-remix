@@ -321,7 +321,7 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
             continue;
         }
         let Ok(content) = file.content() else { continue };
-        if n_metrics % 200 == 0 {
+        if n_metrics.is_multiple_of(200) {
             eprintln!("[extractor] ...{} {}", n_metrics, file.rel_path);
         }
         let tm = std::time::Instant::now();

@@ -408,8 +408,7 @@ impl AssetGenerator {
         let raw = strip_data_url(&b64);
         let carbon = resp
             .carbon_footprint_g
-            .zip(resp.carbon_source)
-            .map(|(g, s)| (g, s));
+            .zip(resp.carbon_source);
         Ok((resp.id, raw, width, height, carbon))
     }
 
@@ -450,8 +449,7 @@ impl AssetGenerator {
         let (w, h) = image_dims(request);
         let carbon = resp
             .carbon_footprint_g
-            .zip(resp.carbon_source)
-            .map(|(g, s)| (g, s));
+            .zip(resp.carbon_source);
         Ok((resp.id, raw, w, h, carbon))
     }
 }

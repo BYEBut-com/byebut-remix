@@ -294,7 +294,31 @@ impl Default for MediaLearningEngine {
 // BRIDGE INTEGRATION
 // ============================================================================
 
-/// Bridge para conectar con Meta-Orchestrator de rust-sidecar
+/// Slug snake_case del dominio — usado por el bridge para task_type.
+fn domain_slug(domain: &MediaLearningDomain) -> &'static str {
+    match domain {
+        MediaLearningDomain::ImageGeneration => "image_generation",
+        MediaLearningDomain::VideoGeneration => "video_generation",
+        MediaLearningDomain::AdaptiveVideo => "adaptive_video",
+        MediaLearningDomain::FusionDPG => "fusion_dpg",
+        MediaLearningDomain::FusionRDF => "fusion_rdf",
+        MediaLearningDomain::FusionEPS => "fusion_eps",
+        MediaLearningDomain::FusionCAG => "fusion_cag",
+        MediaLearningDomain::QualityChecking => "quality_checking",
+        MediaLearningDomain::BrandIdentity => "brand_identity",
+    }
+}
+
+/// Bridge para conectar con Meta-Orchestrator de rust-sidecar (:8080)
+///
+/// :8080 NO expone `/api/v1/learning/sync/*` (esa ruta nunca existió —
+/// el push original siempre devolvía 404). El sync cross-sidecar real
+/// funciona al revés: el SidecarMesh de :8080 hace POST a
+/// `/api/v1/media/learning/sync` (endpoint local de este sidecar), que
+/// dispara `sync_with_sidecar`. El único ingest de learning que :8080
+/// acepta es `POST /api/v1/learning/metrics`
+/// (LearningMetricsPayload → AgentLearningEvent → CohesionBridge), así
+/// que el push manda un evento agregado por dominio con ese contrato.
 pub struct MediaLearningBridge {
     engine: Arc<MediaLearningEngine>,
     sidecar_url: String,
@@ -311,26 +335,62 @@ impl MediaLearningBridge {
         }
     }
 
-    /// Sincronizar métricas con rust-sidecar
+    /// Sincronizar métricas agregadas con rust-sidecar (:8080).
+    ///
+    /// Un POST por dominio a `/api/v1/learning/metrics` — el contrato
+    /// real de ingest de learning del monolito.
     pub async fn sync_with_sidecar(&self) -> Result<(), Box<dyn std::error::Error>> {
         let all_metrics = self.engine.get_all_metrics().await;
+        if all_metrics.is_empty() {
+            return Ok(());
+        }
 
         rust_shared_modules::power::ensure_url(&self.sidecar_url).await;
         let client = reqwest::Client::new();
-        let url = format!("{}/api/v1/learning/sync/media", self.sidecar_url);
+        let url = format!("{}/api/v1/learning/metrics", self.sidecar_url);
 
-        let response = client
-            .post(&url)
-            .json(&all_metrics)
-            .send()
-            .await?;
+        let mut sent = 0usize;
+        let mut failed = 0usize;
+        for (domain, m) in &all_metrics {
+            let slug = domain_slug(domain);
+            let payload = serde_json::json!({
+                "latency": m.avg_execution_time_ms,
+                "confidence": (m.avg_quality_score / 100.0).clamp(0.0, 1.0),
+                "domain": "performance",
+                "modality": "media_generation",
+                "success": m.success_rate >= 0.8,
+                "agent_name": "media-sidecar",
+                "agent_domain": "meta_system",
+                "task_type": slug,
+                "insight": format!(
+                    "media {} aggregate: {} events, {:.1}% success, avg {:.0}ms, {:.1}g CO2",
+                    slug, m.total_events, m.success_rate * 100.0,
+                    m.avg_execution_time_ms, m.total_co2_grams
+                ),
+                "tags": ["media", slug],
+            });
 
-        if response.status().is_success() {
-            info!("Media learning metrics synced with rust-sidecar");
-            Ok(())
+            match client.post(&url).json(&payload).send().await {
+                Ok(resp) if resp.status().is_success() => sent += 1,
+                Ok(resp) => {
+                    failed += 1;
+                    warn!("Failed to sync {} metrics: {}", slug, resp.status());
+                }
+                Err(e) => {
+                    failed += 1;
+                    warn!("Sync {} metrics request failed: {}", slug, e);
+                }
+            }
+        }
+
+        if sent == 0 {
+            Err("Sync failed: no domain metrics accepted".into())
         } else {
-            warn!("Failed to sync media learning metrics: {}", response.status());
-            Err("Sync failed".into())
+            if failed > 0 {
+                warn!(failed, "Partial media learning sync");
+            }
+            info!(sent, "Media learning metrics synced with rust-sidecar");
+            Ok(())
         }
     }
 }

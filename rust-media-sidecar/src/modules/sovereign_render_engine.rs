@@ -591,7 +591,7 @@ fn layer_voronoi(scene: &SceneGraph, t: f32, width: u32, height: u32, intensity:
         let cell_brightness = 0.3 + 0.7 * (1.0 - d1 * 4.0).clamp(0.0, 1.0);
 
         // Alternar colores entre primario y secundario por índice de celda
-        let (h, s) = if closest_idx % 2 == 0 {
+        let (h, s) = if closest_idx.is_multiple_of(2) {
             (ph, ps)
         } else {
             (sh, ss)

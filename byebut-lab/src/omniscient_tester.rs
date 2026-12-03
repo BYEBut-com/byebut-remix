@@ -96,6 +96,12 @@ pub struct ModuleCoverage {
     pub last_tested: DateTime<Utc>,
 }
 
+impl Default for CrossVerticalCoverageMatrix {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CrossVerticalCoverageMatrix {
     pub fn new() -> Self {
         Self {
@@ -209,6 +215,12 @@ pub struct GeneratedTest {
     pub code: String,
     pub dependencies: Vec<String>,
     pub generated_at: DateTime<Utc>,
+}
+
+impl Default for MultiDomainTestGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl MultiDomainTestGenerator {
@@ -358,6 +370,12 @@ pub struct MutationResult {
     pub mutated_at: DateTime<Utc>,
 }
 
+impl Default for MultiStackMutationTester {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MultiStackMutationTester {
     pub fn new() -> Self {
         let mut mutation_operators = HashMap::new();
@@ -388,7 +406,7 @@ impl MultiStackMutationTester {
     }
     
     pub fn run_mutation(&mut self, test_id: &str, operator_id: &str) -> Result<MutationResult> {
-        let operator = self.mutation_operators.get(operator_id)
+        let _operator = self.mutation_operators.get(operator_id)
             .ok_or_else(|| OmniscientTesterError::MutationTestingError(format!("Operator {} not found", operator_id)))?;
         
         // In a real implementation, this would:
@@ -479,6 +497,12 @@ pub enum RegressionSeverity {
     Moderate,
     Major,
     Critical,
+}
+
+impl Default for CrossDomainRegressionDetector {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CrossDomainRegressionDetector {
@@ -589,6 +613,12 @@ pub enum OptimizationType {
     Mocking,
     TestSelection,
     Sharding,
+}
+
+impl Default for MultiLanguageTestOptimizer {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl MultiLanguageTestOptimizer {

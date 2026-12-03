@@ -20,10 +20,10 @@ pub fn classify_layer_pub(name: &str, file_path: &str, signature: &str) -> Discl
 }
 
 /// Partition a set of items into (patent_public, trade_secret).
-pub fn partition<'a, T>(
-    items: &'a [T],
+pub fn partition<T>(
+    items: &[T],
     layer_of: impl Fn(&T) -> DisclosureLayer,
-) -> (Vec<&'a T>, Vec<&'a T>) {
+) -> (Vec<&T>, Vec<&T>) {
     let mut public = Vec::new();
     let mut secret = Vec::new();
     for item in items {

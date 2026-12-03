@@ -31,6 +31,12 @@ pub struct ConflictAuditReport {
 
 pub struct ConflictDetector;
 
+impl Default for ConflictDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ConflictDetector {
     pub fn new() -> Self {
         Self
@@ -43,8 +49,8 @@ impl ConflictDetector {
         v1: &str,
         v2: &str,
     ) -> Option<PredictedConflict> {
-        let v1_clean = v1.trim_start_matches(|c| c == '^' || c == '~');
-        let v2_clean = v2.trim_start_matches(|c| c == '^' || c == '~');
+        let v1_clean = v1.trim_start_matches(['^', '~']);
+        let v2_clean = v2.trim_start_matches(['^', '~']);
 
         if v1_clean == v2_clean {
             return None;

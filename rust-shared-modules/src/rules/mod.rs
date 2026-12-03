@@ -139,7 +139,7 @@ pub fn combine(decisions: &[Decision], mode: CombineMode) -> Decision {
         CombineMode::First => decisions
             .first()
             .cloned()
-            .unwrap_or_else(|| Decision {
+            .unwrap_or(Decision {
                 policy: Policy::Allow,
                 matched_rule: None,
             }),
@@ -160,7 +160,7 @@ pub fn combine(decisions: &[Decision], mode: CombineMode) -> Decision {
                         acc
                     }
                 })
-                .unwrap_or_else(|| Decision {
+                .unwrap_or(Decision {
                     policy: Policy::Allow,
                     matched_rule: None,
                 })

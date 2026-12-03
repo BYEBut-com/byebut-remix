@@ -26,6 +26,12 @@ pub struct BuildOptimizationPlan {
 
 pub struct BuildOptimizer;
 
+impl Default for BuildOptimizer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BuildOptimizer {
     pub fn new() -> Self {
         Self

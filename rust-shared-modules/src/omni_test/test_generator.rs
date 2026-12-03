@@ -24,6 +24,12 @@ pub struct GenerationReport {
 
 pub struct TestGenerator;
 
+impl Default for TestGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TestGenerator {
     pub fn new() -> Self {
         Self

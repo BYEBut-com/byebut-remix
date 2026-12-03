@@ -308,7 +308,7 @@ impl WebpackAssetStorage {
                 continue;
             }
 
-            let metadata = fs::metadata(&path)
+            let metadata = fs::metadata(path)
                 .context("Failed to read file metadata")?;
 
             if metadata.len() > MAX_ASSET_SIZE_BYTES {
@@ -320,12 +320,12 @@ impl WebpackAssetStorage {
                 continue;
             }
 
-            let content = fs::read(&path)
+            let content = fs::read(path)
                 .context("Failed to read asset content")?;
             let content_hash = blake3::hash(&content).to_hex().to_string();
 
             let original_path = path
-                .strip_prefix(self.cache_dir.parent().as_deref().unwrap_or(&self.cache_dir))
+                .strip_prefix(self.cache_dir.parent().unwrap_or(&self.cache_dir))
                 .unwrap_or(path)
                 .to_string_lossy()
                 .to_string();

@@ -143,7 +143,7 @@ impl XConnector {
         let mut result = clean;
         
         if let Some(link) = referral_link {
-            if result.len() + link.len() + 1 <= 280 {
+            if result.len() + link.len() < 280 {
                 result.push(' ');
                 result.push_str(link);
             }

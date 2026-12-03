@@ -101,7 +101,7 @@ pub fn compare_service_status(agents_md: &str, services_dir: &str) -> Vec<DriftI
     let declared_services = parse_declared_services(agents_md);
 
     // Check each service on disk
-    for (service_name, _spec) in &declared_services {
+    for service_name in declared_services.keys() {
         let service_path = Path::new(services_dir).join(service_name);
         let entrypoint_exists = service_path.join("src/main.rs").exists() || service_path.join("src/lib.rs").exists();
 
@@ -222,7 +222,7 @@ fn parse_migrations_schema(migration_dir: &str) -> HashMap<String, String> {
     if let Ok(entries) = fs::read_dir(migration_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.extension().map_or(false, |ext| ext == "sql") {
+            if path.extension().is_some_and(|ext| ext == "sql") {
                 if let Ok(content) = fs::read_to_string(&path) {
                     // Simple SQL pattern: column_name type
                     let col_regex = Regex::new(r"(\w+)\s+(VARCHAR|TEXT|UUID|INT|BIGINT|BOOLEAN|TIMESTAMP)").unwrap_or_else(|_| {

@@ -28,6 +28,12 @@ pub struct BehavioralAnomalyDetector {
     failed_auth_limit_per_min: u32,
 }
 
+impl Default for BehavioralAnomalyDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BehavioralAnomalyDetector {
     pub fn new() -> Self {
         Self {

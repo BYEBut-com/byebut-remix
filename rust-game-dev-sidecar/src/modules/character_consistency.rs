@@ -99,7 +99,7 @@ fn size_uniformity_score(frames_data_len: usize, frame_count: u32, width: u32, h
         return 0.0;
     }
     let avg_frame_size = data_size / frame_count as f32;
-    (1.0 - ((avg_frame_size - expected_frame_size).abs() / expected_frame_size).min(1.0)) as f32
+    1.0 - ((avg_frame_size - expected_frame_size).abs() / expected_frame_size).min(1.0)
 }
 
 impl CharacterConsistency {

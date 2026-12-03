@@ -20,6 +20,12 @@ pub struct SecurityRemediationPatch {
 
 pub struct SecurityPatcher;
 
+impl Default for SecurityPatcher {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SecurityPatcher {
     pub fn new() -> Self {
         Self

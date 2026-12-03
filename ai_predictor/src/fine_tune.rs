@@ -80,7 +80,7 @@ fn collect_codebase() -> Vec<(String, String)> {
                     count += collect_recursive(&path, &mut codebase);
                 } 
                 // Si es archivo .rs, agregar
-                else if path.extension().map_or(false, |ext| ext == "rs") {
+                else if path.extension().is_some_and(|ext| ext == "rs") {
                     if let Ok(content) = fs::read_to_string(&path) {
                         let relative_path = path.to_string_lossy().to_string();
                         codebase.push((relative_path, content));
@@ -106,7 +106,7 @@ fn collect_recursive(dir: &std::path::Path, codebase: &mut Vec<(String, String)>
 
             if path.is_dir() {
                 count += collect_recursive(&path, codebase);
-            } else if path.extension().map_or(false, |ext| ext == "rs") {
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
                 if let Ok(content) = fs::read_to_string(&path) {
                     let relative_path = path.to_string_lossy().to_string();
                     codebase.push((relative_path, content));

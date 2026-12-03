@@ -96,7 +96,7 @@ impl ImpactPrioritizer {
 }
 
 fn sanitize_name(path: &str) -> String {
-    path.replace('/', "_").replace('\\', "_").replace('.', "_")
+    path.replace(['/', '\\', '.'], "_")
 }
 
 #[cfg(test)]

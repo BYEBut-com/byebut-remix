@@ -36,6 +36,12 @@ pub struct FlakyDetector {
     history: HashMap<String, Vec<TestRunRecord>>,
 }
 
+impl Default for FlakyDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FlakyDetector {
     pub fn new() -> Self {
         Self {

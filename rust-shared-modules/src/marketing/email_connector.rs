@@ -169,7 +169,7 @@ impl PlatformConnector for EmailConnector {
                         .and_then(|v| v.as_str())
                         .unwrap_or("Update from ByeBut")
                         .to_string(),
-                    html_body: format!("<html><body>{}</body></html>", &content.text),
+                    html_body: format!("<html><body>{}</body></html>", content.text),
                     text_body: content.text.clone(),
                     list_unsubscribe_url: "{{UNSUBSCRIBE_URL}}".to_string(),
                 }

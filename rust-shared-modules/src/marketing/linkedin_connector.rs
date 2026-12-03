@@ -198,7 +198,7 @@ impl PlatformConnector for LinkedInConnector {
     async fn rate_limit_status(&self) -> Result<RateLimitStatus, String> {
         let limiter = self.rate_limiter.read().await;
         Ok(RateLimitStatus {
-            remaining_requests: (1 - limiter.posts_this_hour).max(0),
+            remaining_requests: (1 - limiter.posts_this_hour),
             reset_at: limiter.hour_started_at + chrono::Duration::hours(1),
         })
     }

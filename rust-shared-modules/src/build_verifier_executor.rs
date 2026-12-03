@@ -74,7 +74,7 @@ pub fn run_all(config: &VerifierConfig) -> BuildReport {
         report.results.push(result);
 
         // Check if continue on failure is enabled
-        if !config.continue_on_failure && report.results.last().map_or(false, |r| r.status != CheckStatus::Pass) {
+        if !config.continue_on_failure && report.results.last().is_some_and(|r| r.status != CheckStatus::Pass) {
             break;
         }
     }

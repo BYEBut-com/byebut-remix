@@ -47,6 +47,12 @@ pub struct BNFEngine {
     num_mcmc_iterations: u32,
 }
 
+impl Default for BNFEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BNFEngine {
     pub fn new() -> Self {
         Self {
@@ -96,7 +102,7 @@ impl BNFEngine {
                 for (var, value) in &current_state {
                     posteriors
                         .entry(var.clone())
-                        .or_insert_with(Vec::new)
+                        .or_default()
                         .push(*value);
                 }
             }

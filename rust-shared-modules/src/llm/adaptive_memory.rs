@@ -501,7 +501,7 @@ async fn build_index(base_url: &str, embed_model: &str) -> Result<(), String> {
                         let _ = s.insert_batch(embed_model, dim, &items);
                     }
                 }
-                for (&i, v) in batch_idx.iter().zip(vectors.into_iter()) {
+                for (&i, v) in batch_idx.iter().zip(vectors) {
                     entries[i].vector = v;
                     embedded_now += 1;
                 }

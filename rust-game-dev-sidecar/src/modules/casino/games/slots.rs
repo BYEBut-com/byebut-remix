@@ -1907,7 +1907,7 @@ fn run_hold_win(
     for r in 0..reel_count {
         for w in 0..row_count {
             let s = grid.get(r).and_then(|c| c.get(w)).cloned().unwrap_or_default();
-            if hw.coin_symbols.iter().any(|c| *c == s) {
+            if hw.coin_symbols.contains(&s) {
                 board[r][w] = s;
                 initial_coins += 1;
             }

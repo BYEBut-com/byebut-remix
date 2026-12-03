@@ -360,7 +360,7 @@ impl RemediationEngine {
         let rollback_hash = format!("sha256:{:x}", hasher.finalize());
 
         RemediationPatch {
-            patch_id: format!("patch-{}", &item.id),
+            patch_id: format!("patch-{}", item.id),
             debt_id: item.id.clone(),
             file_path: item.file_path.clone(),
             line_number: item.line_number,

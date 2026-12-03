@@ -88,6 +88,12 @@ pub struct CharacterConsistencyBridge {
     pub model_path: Option<String>,
 }
 
+impl Default for CharacterConsistencyBridge {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CharacterConsistencyBridge {
     pub fn new() -> Self {
         Self {
@@ -122,6 +128,12 @@ impl CharacterConsistencyBridge {
 pub struct CodeGenBridge {
     pub language: String,
     pub patterns_db: Option<String>,
+}
+
+impl Default for CodeGenBridge {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CodeGenBridge {

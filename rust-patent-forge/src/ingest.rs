@@ -75,8 +75,8 @@ pub struct IngestedFile {
 
 impl IngestedFile {
     pub fn content(&self) -> Result<String> {
-        Ok(std::fs::read_to_string(&self.path)
-            .with_context(|| format!("reading {}", self.path.display()))?)
+        std::fs::read_to_string(&self.path)
+            .with_context(|| format!("reading {}", self.path.display()))
     }
 }
 

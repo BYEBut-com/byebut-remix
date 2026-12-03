@@ -1,7 +1,7 @@
 //! Rust Shared Modules - Common functionality shared across ByeBut services
 //!
 //! This library provides shared modules extracted from the rust-sidecar monolith
-//! to enable 42 subagents to work independently without monolithic dependencies.
+//! to enable 48 subagents to work independently without monolithic dependencies.
 //!
 //! Modules:
 //! - common: Basic utilities (storage, validation, scoring)
@@ -46,7 +46,6 @@ pub mod marketplace;
 pub mod post_quantum_lattice;
 
 #[cfg(test)]
-pub mod proptest_utils;
 #[cfg(test)]
 pub mod property_tests_wave2;
 // Orchestrator & Training Loop Modules (NEW 2026-11-07)

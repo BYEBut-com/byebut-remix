@@ -48,6 +48,12 @@ pub struct NexusEngine {
     coordinator: AgentCoordinator,
 }
 
+impl Default for NexusEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl NexusEngine {
     pub fn new() -> Self {
         let mut mesh = AgentMesh::new();

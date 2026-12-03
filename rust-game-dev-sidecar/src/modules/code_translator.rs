@@ -151,9 +151,7 @@ fn language_warnings(source: &str, target: &str) -> Vec<String> {
 fn strip_code_fences(text: &str) -> String {
     let trimmed = text.trim();
     if let Some(stripped) = trimmed.strip_prefix("```") {
-        let without_lang = stripped
-            .splitn(2, '\n')
-            .nth(1)
+        let without_lang = stripped.split_once('\n').map(|x| x.1)
             .unwrap_or(stripped);
         if let Some(end) = without_lang.rfind("```") {
             return without_lang[..end].trim().to_string();

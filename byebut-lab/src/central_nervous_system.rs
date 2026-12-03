@@ -164,6 +164,12 @@ pub enum PathwayEventType {
     Severed,
 }
 
+impl Default for NeuralPathways {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl NeuralPathways {
     pub fn new() -> Self {
         Self {
@@ -258,6 +264,12 @@ pub struct ProtocolExecution {
     pub duration_ms: u64,
 }
 
+impl Default for CoordinationProtocols {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CoordinationProtocols {
     pub fn new() -> Self {
         Self {
@@ -274,7 +286,7 @@ impl CoordinationProtocols {
     }
     
     pub fn execute_protocol(&mut self, protocol_id: &str) -> Result<ProtocolExecution> {
-        let protocol = self.protocols.get(protocol_id)
+        let _protocol = self.protocols.get(protocol_id)
             .ok_or_else(|| CentralNervousSystemError::CoordinationError(format!("Protocol {} not found", protocol_id)))?;
         
         let execution = ProtocolExecution {
@@ -339,6 +351,12 @@ pub enum EmergenceType {
     CapabilityIntegrated,
 }
 
+impl Default for EmergentCapabilities {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl EmergentCapabilities {
     pub fn new() -> Self {
         Self {
@@ -383,6 +401,12 @@ pub struct CentralNervousSystem {
     // CEREBRO: Meta-Orchestrator real del monolito (plugins UserFlow/Extraordinary/Nuclear/BiologicalRecovery)
     meta_orchestrator: Arc<MetaOrchestrator>,
     plugins_registered: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Default for CentralNervousSystem {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CentralNervousSystem {

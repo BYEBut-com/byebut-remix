@@ -115,6 +115,12 @@ pub struct ProfilingSession {
     pub completed_at: Option<DateTime<Utc>>,
 }
 
+impl Default for MultiServiceProfiling {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MultiServiceProfiling {
     pub fn new() -> Self {
         Self {
@@ -212,6 +218,12 @@ pub struct DetectionEvent {
     pub bottleneck_id: String,
     pub detection_method: String,
     pub detected_at: DateTime<Utc>,
+}
+
+impl Default for CrossVerticalBottleneckDetection {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CrossVerticalBottleneckDetection {
@@ -338,6 +350,12 @@ pub struct OptimizationRule {
     pub enabled: bool,
 }
 
+impl Default for AutoOptimization {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AutoOptimization {
     pub fn new() -> Self {
         let mut optimization_rules = HashMap::new();
@@ -457,6 +475,12 @@ pub enum RegressionSeverity {
     Critical,
 }
 
+impl Default for BenchmarkRegression {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BenchmarkRegression {
     pub fn new() -> Self {
         Self {
@@ -567,6 +591,12 @@ pub struct PredictionEvent {
     pub actual_impact: Option<PredictedImpact>,
     pub prediction_accuracy: Option<f64>,
     pub event_at: DateTime<Utc>,
+}
+
+impl Default for PerformancePrediction {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PerformancePrediction {

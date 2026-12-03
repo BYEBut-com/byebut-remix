@@ -48,6 +48,12 @@ pub struct SecurityScanReport {
 
 pub struct SastScanner;
 
+impl Default for SastScanner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SastScanner {
     pub fn new() -> Self {
         Self

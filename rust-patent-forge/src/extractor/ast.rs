@@ -70,7 +70,7 @@ fn name_child<'a>(node: tree_sitter::Node, src: &'a str) -> Option<&'a str> {
 }
 
 /// Signature = first line of the node's text.
-fn signature_of<'a>(node: tree_sitter::Node, src: &'a str) -> String {
+fn signature_of(node: tree_sitter::Node, src: &str) -> String {
     let text = node.utf8_text(src.as_bytes()).unwrap_or("");
     text.lines().next().unwrap_or("").trim().chars().take(200).collect()
 }

@@ -11,6 +11,47 @@ pub const MAX_GENERATION_TOKENS: usize = 4_096;
 const DEFAULT_GENERATION_TOKENS: usize = 512;
 const MAX_GENERATION_RESPONSE_BYTES: usize = 64 * 1_024;
 
+/// Lee una var de entorno; si no existe en el proceso (típico: el
+/// sidecar se levantó ANTES de que la var entrara al `.env` y dotenv
+/// ya no la recarga), busca en los `.env` subiendo desde el cwd —
+/// el más cercano gana, igual que dotenv. Cubre el caso "env stale"
+/// sin exigir restart del proceso.
+fn env_or_dotenv(key: &str) -> Option<String> {
+    if let Ok(v) = std::env::var(key) {
+        if !v.trim().is_empty() {
+            return Some(v);
+        }
+    }
+    let mut dir = std::env::current_dir().ok()?;
+    for _ in 0..8 {
+        if let Ok(content) = std::fs::read_to_string(dir.join(".env")) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if let Some((k, v)) = line.split_once('=') {
+                    if k.trim() == key {
+                        let v = v
+                            .trim()
+                            .trim_matches('"')
+                            .trim_matches('\'')
+                            .trim()
+                            .to_string();
+                        if !v.is_empty() {
+                            return Some(v);
+                        }
+                    }
+                }
+            }
+        }
+        if !dir.pop() {
+            break;
+        }
+    }
+    None
+}
+
 /// Configuración del cliente Ollama
 #[derive(Debug, Clone)]
 pub struct OllamaConfig {
@@ -36,11 +77,9 @@ impl Default for OllamaConfig {
         // (:8092, rust-llm-sidecar). BYEBUT_OLLAMA_URL / OLLAMA_URL quedan
         // como aliases legacy — el protocolo es compatible-Ollama pero el
         // backend ya no es Ollama.
-        let base_url = std::env::var("BYEBUT_LLM_URL")
-            .ok()
-            .filter(|u| !u.trim().is_empty())
-            .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
-            .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        let base_url = env_or_dotenv("BYEBUT_LLM_URL")
+            .or_else(|| env_or_dotenv("BYEBUT_OLLAMA_URL"))
+            .or_else(|| env_or_dotenv("OLLAMA_URL"))
             .map(|u| u.trim().trim_end_matches('/').to_string())
             .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
         Self {
@@ -67,9 +106,8 @@ impl OllamaClient {
     /// sidecar (incidente 2026-11-28: llama-server 10K CPU-segundos,
     /// :8084 health muerto 22min por una generación sin timeout útil).
     fn ollama_disabled() -> bool {
-        let disabled = std::env::var("BYEBUT_LLM_DISABLE")
-            .ok()
-            .or_else(|| std::env::var("BYEBUT_OLLAMA_DISABLE").ok())
+        let disabled = env_or_dotenv("BYEBUT_LLM_DISABLE")
+            .or_else(|| env_or_dotenv("BYEBUT_OLLAMA_DISABLE"))
             .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
             .unwrap_or(false);
         disabled
@@ -506,7 +544,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
     ) -> Result<String, String> {
         use crate::llm::canonical_rag as rag;
         let embed_model = std::env::var("BYEBUT_EMBED_MODEL")
-            .unwrap_or_else(|_| "nomic-embed-text".to_string());
+            .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
 
         // El índice se reconstruye en background tras reload del dataset
         // (spawn_semantic_rebuild en el sidecar). Aquí solo se embebe la

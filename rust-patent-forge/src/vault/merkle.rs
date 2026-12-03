@@ -48,7 +48,7 @@ pub fn merkle_root(leaves: &[(String, [u8; 32])]) -> [u8; 32] {
     };
 
     while level.len() > 1 {
-        let mut next = Vec::with_capacity((level.len() + 1) / 2);
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
         let mut iter = level.chunks_exact(2);
         for pair in &mut iter {
             next.push(node_hash(&pair[0], &pair[1]));

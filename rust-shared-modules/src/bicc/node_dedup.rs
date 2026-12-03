@@ -119,19 +119,19 @@ impl NodeDedupEngine {
             }
 
             // Read package.json
-            let metadata = self.read_package_metadata(&path)?;
+            let metadata = self.read_package_metadata(path)?;
             let package_key = format!("{}@{}", metadata.name, metadata.version);
 
             // Store package if not already indexed
             let package_storage = self.packages_dir.join(&package_key);
             if !package_storage.exists() {
-                self.store_package(&metadata, &path, &package_storage)?;
+                self.store_package(&metadata, path, &package_storage)?;
             }
 
             packages.insert(metadata.name.clone(), metadata.version.clone());
 
             // Extract dependencies
-            if let Some(deps) = self.extract_dependencies(&path)? {
+            if let Some(deps) = self.extract_dependencies(path)? {
                 dependencies.insert(metadata.name, deps);
             }
         }
@@ -269,9 +269,9 @@ impl NodeDedupEngine {
                 .to_string_lossy()
                 .to_string();
 
-            let metadata = fs::metadata(&path)
+            let metadata = fs::metadata(path)
                 .context("Failed to read file metadata")?;
-            let content = fs::read(&path)
+            let content = fs::read(path)
                 .context("Failed to read file content")?;
 
             let content_hash = blake3::hash(&content).to_hex().to_string();
@@ -369,7 +369,7 @@ impl NodeDedupEngine {
             fs::create_dir_all(parent)
                 .context("Failed to create file parent directory")?;
 
-            fs::copy(&source, &target)
+            fs::copy(source, &target)
                 .context("Failed to copy package file")?;
         }
 

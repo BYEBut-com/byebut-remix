@@ -29,6 +29,12 @@ pub struct AgentMesh {
     nodes: HashMap<String, SubagentNode>,
 }
 
+impl Default for AgentMesh {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AgentMesh {
     pub fn new() -> Self {
         Self {

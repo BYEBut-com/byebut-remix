@@ -124,6 +124,12 @@ pub enum BugSeverity {
     Critical,
 }
 
+impl Default for CrossDomainBugPrediction {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CrossDomainBugPrediction {
     pub fn new() -> Self {
         Self {
@@ -206,6 +212,12 @@ pub struct AnalysisEvent {
     pub duration_ms: u64,
     pub success: bool,
     pub analyzed_at: DateTime<Utc>,
+}
+
+impl Default for MultiStackRootCauseAnalysis {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl MultiStackRootCauseAnalysis {
@@ -313,6 +325,12 @@ pub struct SuggestionEvent {
     pub applied_fix: String,
     pub feedback: Option<String>,
     pub event_at: DateTime<Utc>,
+}
+
+impl Default for CrossVerticalFixSuggestion {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CrossVerticalFixSuggestion {
@@ -435,6 +453,12 @@ pub struct ReloadRule {
     pub requires_restart: bool,
 }
 
+impl Default for HotReloadSystem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl HotReloadSystem {
     pub fn new() -> Self {
         let mut reload_rules = HashMap::new();
@@ -541,6 +565,12 @@ pub struct BugPattern {
     pub pattern_regex: String,
     pub occurrence_count: u64,
     pub domains_affected: Vec<String>,
+}
+
+impl Default for BugKnowledgeBase {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl BugKnowledgeBase {
@@ -767,7 +797,7 @@ impl PredictiveDebugger {
     pub fn parse_stack_trace(&self, stack_trace: &str) -> Result<byebut_sidecar::modules::debugger::StackTraceResult> {
         self.debugger
             .parse_stack_trace(stack_trace)
-            .map_err(|e| PredictiveDebuggerError::DebuggerError(e))
+            .map_err(PredictiveDebuggerError::DebuggerError)
     }
     
     /// Analyze root cause of an error
