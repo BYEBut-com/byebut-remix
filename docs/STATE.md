@@ -1389,3 +1389,13 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 **Server hardening**: tech-radar/crypto público = intencional (GETs read-only, proxy inyecta sidecar-key); 4xx `{success:false,error}` ya consistente; errorHandler sanitiza 5xx en prod y AppError 4xx son client-safe por diseño. DirtyGraph/CodeArtifact = sin servicio real → queda como "necesita diseño" (propuesta swarm era stub, rechazada).
 
 **Pendiente honesto**: rebuild+restart de :8087 para deployar los fixes Rust (pm2 corre binario viejo); UnitTest callers sin scope; game self-play en game-dev-sidecar; dominios agent_perf normalización; missions deduce = batería fija, no análisis dirigido.
+
+### Corrida 18b — agent accuracy: evidencia → fixes deployados (2026-12-03)
+
+**agent_perf.jsonl forense** (15696 records + agent_audit.jsonl):
+- **ChronosAgent 3.9% → fix**: self-play probe rotaba `parameters:{}` y Chronos exige inputs → 100% fail. `self_play.rs` ahora manda `auto_workspace:true`. Deployado :8087.
+- **CodeGenerationAgent 24.2%**: fails = violaciones de contrato del caller (params incorrectos, falta capability `local_code_generation`, protección overwrite "archivo ya existe" funcionando) + circuit breaker como consecuencia. ts-check "archivo no encontrado" NO reproducible (verify funciona). No es bug del agente.
+- **DuoOrchestrator 5.5%**: fails ~25-50ms = `resolve()`/`validate_duo_spec()` rechazando specs malformados de callers (missing error_message, etc.). Validación correcta — el tema abierto es si contract-rejects deberían contar como failure en accuracy.
+- **Dominios agent_perf**: `task_type` libre fragmentaba domain_metrics (221 dominios, cauda 1-sample). `feedback_domain()` en subagents/mod.rs: canónico ≤4 palabras/≤40 chars se conserva, texto libre bucketa por agente. Deployado :8084.
+
+**Decisión pendiente**: contract-validation failures (params inválidos) ¿deberían excluirse del accuracy o marcarse como "caller_error" en vez de "agent_failure"? Hoy ensucian la métrica de calidad del agente.
