@@ -444,27 +444,30 @@ fn probes() -> Vec<Probe> {
 
     // Subagentes reales del swarm :8084 — rotación entre agentes
     // livianos/read-only (fast_deterministic, sin costo LLM).
+    // parameters por agente: ChronosAgent exige inputs (manifest_deps/
+    // crates/dag_deps o auto_workspace) — con {} vacío fallaba el 100%
+    // de los probes y envenenaba su agent_perf (3.9% accuracy).
     let swarm_exec = "http://127.0.0.1:8084/api/v1/subagents/execute";
-    let agent_names = [
-        "InsightsAgent",
-        "ChronosAgent",
-        "ObservabilityAgent",
-        "ContextAgent",
-        "DebtTrackerAgent",
-        "DocFreshnessAgent",
+    let agent_probes: [(&str, serde_json::Value); 6] = [
+        ("InsightsAgent", serde_json::json!({})),
+        ("ChronosAgent", serde_json::json!({"auto_workspace": true})),
+        ("ObservabilityAgent", serde_json::json!({})),
+        ("ContextAgent", serde_json::json!({})),
+        ("DebtTrackerAgent", serde_json::json!({})),
+        ("DocFreshnessAgent", serde_json::json!({})),
     ];
     out.push(Probe {
         name: "exec_subagent".to_string(),
         kind: ProbeKind::RotatingApiPost {
-            options: agent_names
+            options: agent_probes
                 .iter()
-                .map(|a| {
+                .map(|(a, params)| {
                     (
                         swarm_exec.to_string(),
                         serde_json::json!({
                             "agent_name": a,
                             "task": format!("selfplay probe cycle — {} status check", a),
-                            "parameters": {}
+                            "parameters": params
                         }),
                     )
                 })
