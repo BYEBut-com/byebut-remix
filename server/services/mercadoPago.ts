@@ -29,6 +29,7 @@ import {
   getCorporateTier,
   getFamilyPlanPrice,
   calculateMaxDevices as calcMaxDevicesCfg,
+  DATA_PRICING,
 } from '../config/pricing.js';
 import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
 import { recordBillingLedgerEntry } from './revenueService.js';
@@ -48,6 +49,7 @@ import {
   revokeFactCheckKeysForPlan,
 } from './factcheckKeyService.js';
 import { deliverCarbonOrder } from './carbonOrderDelivery.js';
+import { activateDataAnalyticsSubscription } from './dataAnalyticsService.js';
 
 // Constants
 const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
@@ -1146,6 +1148,104 @@ export async function createFactCheckSubscription(params: {
       error instanceof Error ? error.message : 'Failed to create factcheck subscription'
     );
   }
+}
+
+/**
+ * Suscripción Motor de Tasación API — preapproval plan mensual USD.
+ * Precio desde DATA_PRICING.apiAccess (SSOT, server/config/pricing).
+ * external_reference formato: `tasub_<orgId>_<rand>` para reconciliación
+ * webhook → activa la fila data_analytics_subscriptions (service_type 'api').
+ */
+export async function createDataApiSubscription(params: {
+  payerEmail: string;
+  externalReference: string;
+  backUrl?: string;
+}): Promise<SubscriptionPlanResponse> {
+  if (!mpAccessToken) {
+    const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
+    console.error(msg);
+    throw new Error(msg);
+  }
+
+  const pricing = DATA_PRICING.apiAccess;
+  const totalAmount = pricing?.monthlyFeeUSD ?? 200;
+  const planReason = `ByeBut Motor de Tasación API — acceso API (USD ${totalAmount}/mes)`;
+
+  if (FORCE_SIMULATION) {
+    console.log('[MercadoPago] Simulation mode - creating fake data api subscription');
+    return {
+      id: `sim-tasub-${Date.now()}`,
+      preapprovalPlanId: `MP-TASUB-SIM-${crypto.randomInt(100000, 1000000)}`,
+      initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-TASUB-${Date.now()}`,
+      status: 'pending',
+      reason: planReason,
+      externalReference: params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  const baseUrl = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+  const backUrl = params.backUrl || `${baseUrl}/tasacion?payment_status=`;
+
+  try {
+    const body = {
+      reason: planReason,
+      external_reference: params.externalReference,
+      payer_email: params.payerEmail,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months' as const,
+        transaction_amount: totalAmount,
+        currency_id: 'USD',
+        billing_day: 1,
+      },
+      back_urls: {
+        success: `${backUrl}success`,
+        failure: `${backUrl}failure`,
+        pending: `${backUrl}pending`,
+      },
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'https://byebut.com'}/api/mercado-pago/webhook`,
+      status: 'active',
+    };
+
+    const result = await preapprovalPlan.create({ body });
+
+    return {
+      id: result.id || `mp-tasub-${Date.now()}`,
+      preapprovalPlanId: result.id || `MP-TASUB-${Date.now()}`,
+      initPoint: result.init_point || '',
+      status: result.status || 'pending',
+      reason: planReason,
+      externalReference: (result as any).external_reference || params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error('[MercadoPago] Error creating data api subscription:', error);
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create data api subscription'
+    );
+  }
+}
+
+/**
+ * Cancela una suscripción recurrente (preapproval) en Mercado Pago.
+ * Usado por la baja self-serve de Tasación API. En simulación es no-op.
+ */
+export async function cancelPreapprovalSubscription(preapprovalId: string): Promise<void> {
+  if (FORCE_SIMULATION) {
+    console.log('[MercadoPago] Simulation mode - cancelling preapproval:', preapprovalId);
+    return;
+  }
+  if (!mpAccessToken) {
+    throw new Error('[MercadoPago] MERCADOPAGO_ACCESS_TOKEN not configured.');
+  }
+  await preapproval.update({
+    id: preapprovalId,
+    body: { status: 'cancelled' },
+  });
+  console.log(`[MercadoPago] Preapproval cancelled: ${preapprovalId}`);
 }
 
 /**
@@ -2612,6 +2712,34 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
         }
       } catch (fcError) {
         console.error('[MercadoPago] FactCheck preapproval provisioning error:', fcError);
+      }
+    }
+
+    // Motor de Tasación API ("tasub_<orgId>_<rand>"): la fila unificada
+    // `subscriptions` queda active/cancelled por el update de arriba; acá
+    // propagamos el estado a data_analytics_subscriptions (service_type
+    // 'api') vía data_subscription_id, que es lo que mide trackTasacionUsage.
+    const tasubRefStr =
+      ((updated ?? data) as { external_reference?: string } | null)?.external_reference ?? null;
+    if (tasubRefStr?.startsWith('tasub_')) {
+      try {
+        const dataSubId = (updated ?? data)?.data_subscription_id as string | undefined;
+        if (newStatus === 'active' && dataSubId) {
+          await activateDataAnalyticsSubscription(dataSubId);
+          console.log(
+            `[MercadoPago] ✅ Tasación API data subscription activated: ${dataSubId}`
+          );
+        } else if (newStatus === 'cancelled' && dataSubId) {
+          await supabaseAdmin
+            .from('data_analytics_subscriptions')
+            .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+            .eq('id', dataSubId);
+          console.log(
+            `[MercadoPago] Tasación API data subscription cancelled: ${dataSubId}`
+          );
+        }
+      } catch (tasubError) {
+        console.error('[MercadoPago] Tasación API activation error:', tasubError);
       }
     }
 

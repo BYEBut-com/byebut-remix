@@ -58,6 +58,32 @@ function createProxyRouter(upstreamPrefix: string) {
     }
   });
 
+  // Public calibration transparency: último calibration_report que el
+  // prediction-sidecar ancló en la L1 ("la IA declara su error", A8).
+  // Read-only; la prueba es el hash on-chain. La key del sidecar queda
+  // server-side — el consumidor público nunca la ve.
+  router.get('/calibration/latest', async (_req: Request, res: Response) => {
+    const sidecarUrl =
+      process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+    const key = process.env.SIDECAR_API_KEY || '';
+    try {
+      const upstream = await fetch(
+        `${sidecarUrl}/api/v1/predictions/calibration/latest`,
+        {
+          headers: key ? { 'x-sidecar-key': key } : {},
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+      const data = await upstream.json().catch(() => ({ error: 'bad_upstream' }));
+      return res.status(upstream.ok ? 200 : upstream.status).json(data);
+    } catch (error: any) {
+      return res.status(502).json({
+        error: 'prediction_sidecar_unavailable',
+        message: error?.message || 'calibration latest upstream unavailable',
+      });
+    }
+  });
+
   router.all('/*', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
     if (!PROXY_METHODS.has(req.method)) {
       return res.status(405).json({ error: 'method_not_allowed' });

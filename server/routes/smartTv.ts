@@ -11,6 +11,8 @@ import { asyncHandler, NotFoundError, BadRequestError } from '../middleware/erro
 import { validateBody, rules } from '../middleware/validation.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { assertOrgAccess } from '../services/carbonOrgReport.js';
+import { anchorOnChainAudited, getAnchor } from '../services/chainAnchor.js';
+import { logger } from '../services/logger.js';
 
 const router = express.Router();
 
@@ -293,6 +295,239 @@ router.get(
       success: true,
       data: stats,
     });
+  })
+);
+
+// ============================================================================
+// BEDS-2026 — Certified Efficiency Badge (ámbito: flota de dispositivos)
+// ============================================================================
+// POST /api/v1/smart-tv/beds/badge   { orgId }  → emite/re-emite el badge de
+//   eficiencia energética de la flota de la org: agrega telemetría real de
+//   smart_tv_sessions, ancla el snapshot en la L1 (kind='beds') y devuelve el
+//   ref público de verificación (/verify/beds/<ref>).
+// GET  /api/v1/smart-tv/beds/badge/:ref → lectura pública del anclaje (mismo
+//   dato que /api/v1/blockchain-l1/anchor/beds/:ref — atajo para el emisor).
+//
+// Contrato de honestidad:
+//  - Sin sesiones BEDS en la org → 422 NO_BEDS_TELEMETRY (nada de badges
+//    fabricados sobre datos inexistentes).
+//  - Si toda la telemetría es 'estimated_spec' el badge sale con
+//    status='estimated'; 'measured' solo si TODAS las sesiones reportaron
+//    watts reales del agente.
+//  - accredited=false siempre: es auto-atestación del piloto BEDS-2026, no
+//    certificación formal.
+// ============================================================================
+
+const BEDS_SITE_URL = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+
+interface BedsSessionRow {
+  smart_tv_id: string | null;
+  co2_grams_avoided: number | null;
+  emission_factor_kg_per_kwh: number | null;
+  methodology: string | null;
+  created_at: string | null;
+}
+
+/**
+ * POST /api/v1/smart-tv/beds/badge
+ * Emite el badge BEDS-2026 para la flota Smart TV/DOOH de una organización.
+ * Requiere auth + membresía de la org (assertOrgAccess). Idempotente en
+ * ref_id (`beds-<orgId>`): cada emisión agrega una attestation nueva con el
+ * snapshot del momento; /verify/beds/<ref> muestra siempre la más reciente.
+ */
+router.post(
+  '/beds/badge',
+  requireAuth,
+  validateBody([rules.string('orgId', true)]),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = req.user as any;
+    const orgId = String(req.body.orgId || '').trim();
+
+    const org = await assertOrgAccess(orgId, user.id);
+    if (!org) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'No tenés acceso a esta organización',
+      });
+      return;
+    }
+
+    const { data: rows, error: sessionsError } = await supabaseAdmin
+      .from('smart_tv_sessions')
+      .select(
+        'smart_tv_id, co2_grams_avoided, emission_factor_kg_per_kwh, methodology, created_at'
+      )
+      .eq('organization_id', orgId)
+      .order('created_at', { ascending: true })
+      .limit(50000);
+
+    if (sessionsError) {
+      logger.error('[BEDS Badge] Error fetching sessions', sessionsError);
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to load fleet telemetry' });
+      return;
+    }
+
+    const sessions = (rows || []) as BedsSessionRow[];
+    if (sessions.length === 0) {
+      res.status(422).json({
+        error: 'NO_BEDS_TELEMETRY',
+        message:
+          'La organización no tiene telemetría BEDS registrada todavía. ' +
+          'El badge se emite solo sobre sesiones reales reportadas por el agente.',
+      });
+      return;
+    }
+
+    let co2gTotal = 0;
+    let kwhTotal = 0;
+    let measuredSessions = 0;
+    let estimatedSessions = 0;
+    const deviceIds = new Set<string>();
+    let firstAt: string | null = null;
+    let lastAt: string | null = null;
+
+    for (const s of sessions) {
+      const co2g = Number(s.co2_grams_avoided || 0);
+      co2gTotal += co2g;
+      const factor = Number(s.emission_factor_kg_per_kwh || 0);
+      if (co2g > 0 && factor > 0) {
+        // kWh evitado = CO2(g)/1000 / factor(kg CO2e/kWh) — derivado del
+        // emission factor persistido por sesión, nunca hardcodeado.
+        kwhTotal += co2g / 1000 / factor;
+      }
+      if (s.methodology === 'measured_agent_reported') measuredSessions++;
+      else estimatedSessions++;
+      if (s.smart_tv_id) deviceIds.add(s.smart_tv_id);
+      if (s.created_at) {
+        if (!firstAt || s.created_at < firstAt) firstAt = s.created_at;
+        if (!lastAt || s.created_at > lastAt) lastAt = s.created_at;
+      }
+    }
+
+    const totalSessions = sessions.length;
+    const badgeStatus =
+      measuredSessions === totalSessions
+        ? 'measured'
+        : measuredSessions > 0
+          ? 'mixed'
+          : 'estimated';
+
+    const refId = `beds-${orgId}`;
+    const verifyPath = `/verify/beds/${refId}`;
+    const attestedAt = new Date().toISOString();
+
+    const snapshot = {
+      standard: 'BEDS-2026',
+      program_status: 'beta',
+      scope: 'device_fleet',
+      organization_id: orgId,
+      ref_id: refId,
+      attested_at: attestedAt,
+      period: {
+        type: 'all_time',
+        sessions_from: firstAt,
+        sessions_to: lastAt,
+      },
+      devices_reporting: deviceIds.size,
+      sessions: totalSessions,
+      kwh_avoided: Number(kwhTotal.toFixed(3)),
+      co2_g_avoided: Number(co2gTotal.toFixed(2)),
+      methodology: {
+        status: badgeStatus,
+        measured_sessions: measuredSessions,
+        estimated_sessions: estimatedSessions,
+        note:
+          badgeStatus === 'estimated'
+            ? 'Estimado por especificación de panel — el agente no reportó watts medidos.'
+            : 'Parcialmente medido: solo las sesiones measured_agent_reported usaron watts reales del agente.',
+      },
+      verification_type: 'fleet_self_attestation',
+      accredited: false,
+      note: 'Auto-atestación criptográfica del piloto BEDS-2026 — no equivale a certificación formal ni a auditoría acreditada.',
+    };
+
+    const anchor = await anchorOnChainAudited(
+      {
+        kind: 'beds',
+        ref_id: refId,
+        userId: user.id,
+        payload: snapshot as unknown as Record<string, unknown>,
+      },
+      req
+    );
+
+    const anchored = !!anchor?.attestation?.hash;
+    logger.info('[BEDS Badge] Badge emitido', {
+      organization_id: orgId,
+      ref_id: refId,
+      badge_status: badgeStatus,
+      sessions: totalSessions,
+      anchored,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        kind: 'beds',
+        ref_id: refId,
+        verify_url: verifyPath,
+        verify_absolute_url: `${BEDS_SITE_URL}${verifyPath}`,
+        badge_status: badgeStatus,
+        methodology: snapshot.methodology,
+        stats: {
+          devices_reporting: deviceIds.size,
+          sessions: totalSessions,
+          kwh_avoided: snapshot.kwh_avoided,
+          co2_g_avoided: snapshot.co2_g_avoided,
+          period: snapshot.period,
+        },
+        attestation: {
+          anchored,
+          anchor_id: anchor?.attestation?.anchor_id ?? null,
+          hash: anchor?.attestation?.hash ?? null,
+          attested_at: attestedAt,
+        },
+        accreditation: {
+          accredited: false,
+          verification_type: 'fleet_self_attestation',
+          program_status: 'beta',
+        },
+      },
+    });
+  })
+);
+
+/**
+ * GET /api/v1/smart-tv/beds/badge/:ref
+ * Lectura pública del anclaje BEDS (kind='beds'). Sin auth: el hash anclado
+ * ES la prueba pública — mismo criterio que /api/v1/blockchain-l1/anchor/*.
+ */
+router.get(
+  '/beds/badge/:ref',
+  asyncHandler(async (req: Request, res: Response) => {
+    const ref = String(req.params.ref || '').trim();
+    if (!ref || ref.length > 256) {
+      res.status(400).json({ error: 'BAD_REQUEST', message: 'ref inválido' });
+      return;
+    }
+
+    const anchor = await getAnchor('beds', ref);
+    if (!anchor) {
+      res.status(502).json({
+        error: 'upstream_unavailable',
+        message: 'No se pudo consultar el anclaje L1',
+      });
+      return;
+    }
+    if (anchor.count === 0) {
+      res.status(404).json({
+        error: 'NOT_FOUND',
+        message: 'No hay atestaciones BEDS para esta referencia',
+      });
+      return;
+    }
+
+    res.status(200).json({ success: true, data: anchor });
   })
 );
 

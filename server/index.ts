@@ -42,7 +42,7 @@ import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
 import { startQueueProcessor } from './jobs/queue-processor.js';
-import { requireAuthDevBypass } from './middleware/auth.js';
+import { requireAuthDevBypass, requireAdmin } from './middleware/auth.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
@@ -271,20 +271,19 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     uptime: process.uptime(),
     sidecar: rustStatus === 'down' ? 'down' : 'up',
     services: {
-      node: { status: 'up', version: process.version },
+      node: { status: 'up' },
       database: { status: database.status, latencyMs: database.latencyMs },
       redis: {
         status: redis.status,
         configured: redis.configured,
         latencyMs: redis.latencyMs,
         message: redis.configured
-          ? 'Redis health checked; caching is optional.'
-          : 'Redis is optional and not configured.',
+          ? 'Caching is optional.'
+          : 'Caching is optional and not configured.',
       },
-      rust: {
+      compute: {
         status: rustStatus,
-        message:
-          'Rust sidecar is optional for the core API. Local-first features may be unavailable.',
+        message: 'Local compute is optional for the core API.',
       },
     },
   });
@@ -392,7 +391,8 @@ app.get('/api/health/redis', async (_req: Request, res: Response) => {
   }
 });
 
-app.get('/api/r2/config', (_req: Request, res: Response) => {
+// Bucket/accountId/endpoint de R2 son configuración interna — admin only.
+app.get('/api/r2/config', requireAdmin, (_req: Request, res: Response) => {
   res.json({
     bucket: r2Config.bucket,
     accountId: r2Config.accountId,
@@ -401,7 +401,9 @@ app.get('/api/r2/config', (_req: Request, res: Response) => {
   });
 });
 
-app.get('/api/metrics', (_req: Request, res: Response) => {
+// Métricas del compute interno + uptime — admin only (el detalle ya
+// existía en /api/metrics/admin con token; este quedaba público).
+app.get('/api/metrics', requireAdmin, (_req: Request, res: Response) => {
   const metrics = rustBridge.getMetrics();
   res.json({
     timestamp: new Date().toISOString(),
@@ -437,7 +439,8 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
 app.use(geoBlockMiddleware);
 
 // Bridge routes – proxy to Rust sidecar
-app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
+// Swarm status con x-tenant-id controlado por el cliente — admin only.
+app.get('/api/bridge/swarm/status', requireAdmin, async (req: Request, res: Response) => {
   const tenantId = (req.headers['x-tenant-id'] as string) || 'default_family';
 
   try {
@@ -470,14 +473,7 @@ app.get('/', (_req: Request, res: Response) => {
     version: '1.0.0',
     api_version: 'v1.0.0',
     status: 'running',
-    endpoints: {
-      docs: '/api/docs',
-      health: '/health',
-      api: '/api',
-      openapi: '/api/openapi.json',
-      version: '/api/version',
-    },
-    environment: process.env.NODE_ENV || 'development',
+    health: '/health',
   });
 });
 
@@ -488,30 +484,28 @@ app.get('/api/version', (_req: Request, res: Response) => {
     api_version: 'v1.0.0',
     status: 'stable',
     released: '2026-10-15',
-    documentation: '/API_VERSIONING.md',
     breaking_changes: [],
     deprecations: [],
   });
 });
 
-// Image analysis endpoint — not implemented yet (wiring fix 2026-11-13).
-// 501 honesto: el agente console muestra el error en vez de un 404 silencioso.
-app.post('/api/v1/analyze/image', (_req: Request, res: Response) => {
-  res.status(501).json({
-    success: false,
-    error: 'image_analysis_not_implemented',
-    note: 'Image/screenshot analysis is not implemented yet',
-  });
-});
+// File & image analysis: /api/v1/analyze/{file,image} vive en
+// routes/analyze.ts (proxy multipart al monolito :8080) — montado por
+// loadRoutes. El stub 501 anterior quedó obsoleto: el sidecar sí
+// implementa ambos endpoints.
 
 // ─── OpenAPI / Swagger documentation ──────────────────────────────────────
-app.get('/api/openapi.json', (_req: Request, res: Response) => {
+// El spec documenta endpoints internos (subagents, approvals, sidecars) —
+// la doc pública de producto vive en /developers. Admin only (la sesión
+// viaja por cookie byebut_session, así que la UI de admins funciona).
+app.get('/api/openapi.json', requireAdmin, (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json');
   res.json(openApiSpec);
 });
 
 app.use(
   '/api/docs',
+  requireAdmin,
   swaggerUi.serve,
   swaggerUi.setup(openApiSpec, {
     customSiteTitle: 'ByeBut API Docs',
@@ -528,6 +522,7 @@ app.use(
 // Versioned API documentation (v1)
 app.use(
   '/api/v1/docs',
+  requireAdmin,
   swaggerUi.serve,
   swaggerUi.setup(openApiSpec, {
     customSiteTitle: 'ByeBut API Docs v1',
@@ -545,6 +540,7 @@ app.use(
 // Serves Swagger UI at the canonical public path with relaxed CSP for UI assets
 app.use(
   SWAGGER_PATH, // '/api-docs'
+  requireAdmin,
   (_req: Request, res: Response, next: NextFunction) => {
     // Swagger UI loads scripts/styles from its own bundle — override Helmet's
     // restrictive CSP only for this path so the UI renders correctly.
@@ -615,15 +611,17 @@ import {
   metricsEndpoint,
 } from './routes/timeline-health.js';
 
-// Public health endpoints (no authentication required)
-app.get('/health/timeline', timelineHealthCheck); // Extended timeline health check
+// /health/timeline expone pool stats, memoria, CPUs y SUPABASE_URL — interno.
+// /metrics (Prometheus) igual: métricas de proceso detalladas. Admin only.
+// Los probes de orquestación (liveness/readiness) quedan públicos y mínimos.
+app.get('/health/timeline', requireAdmin, timelineHealthCheck);
 app.get('/health/liveness', livenessProbe); // Liveness probe for Kubernetes/Railway
 app.get('/health/readiness', readinessProbe); // Readiness probe for load balancers
-app.get('/metrics', metricsEndpoint); // Prometheus metrics endpoint
+app.get('/metrics', requireAdmin, metricsEndpoint);
 
 // Health endpoints with version prefix
 app.get('/api/v1/health', healthCheck);
-app.get('/api/v1/health/timeline', timelineHealthCheck);
+app.get('/api/v1/health/timeline', requireAdmin, timelineHealthCheck);
 
 // 404 handler
 app.use(notFoundHandler);

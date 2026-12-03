@@ -51,5 +51,7 @@ export interface SquareState {
   checks_unknown: number;
   /** Forecast determinista (regresión lineal sobre history.jsonl). */
   forecast?: import('./forecast.js').SquareForecast;
+  /** Cuántas alertas emitió este sweep (diff vs anterior → alerts.jsonl). */
+  alerts_emitted?: number;
   history_points: number;
 }

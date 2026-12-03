@@ -727,7 +727,7 @@ async function deterministicReply(
         .slice(0, 3)
         .map((a) => `${a?.agent ?? '?'} → ${a?.action ?? '?'}${a?.risk ? ` [${a.risk}]` : ''}`)
         .join(' · ');
-      return `Hay ${apprCount} aprobaciones pendientes: ${top}. Se deciden en el Pulso del dashboard o /ide/repairs — yo no puedo aprobar solo, solo avisarte.`;
+      return `Hay ${apprCount} aprobaciones pendientes: ${top}. Se deciden en el Pulso del dashboard o /admin/internal/repairs — yo no puedo aprobar solo, solo avisarte.`;
     }
     const v = sc.verdict as { pending_approvals?: number } | undefined;
     const n = v?.pending_approvals ?? 0;
@@ -1056,11 +1056,11 @@ function composeActionPlan(state: CodeState, briefing: BriefingLite | null): Pla
     steps.push({
       rank: 2,
       executable: false,
-      hint: '/ide/repairs',
+      hint: '/admin/internal/repairs',
       text: `Decidir ${riskAppr.length} aprobaciones de riesgo alto (${riskAppr
         .slice(0, 3)
         .map((a) => a?.agent ?? '?')
-        .join(', ')}) en el Pulso o /ide/repairs — eso sí o sí es decisión humana.`,
+        .join(', ')}) en el Pulso o /admin/internal/repairs — eso sí o sí es decisión humana.`,
     });
   } else if (appr.length > 0) {
     steps.push({

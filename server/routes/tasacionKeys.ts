@@ -26,7 +26,10 @@ import crypto from 'crypto';
 import { requireAuthDevBypass } from '../middleware/auth.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { createApiKey, listApiKeys } from '../services/apiKeys.js';
-import { createDataApiSubscription, cancelPreapprovalSubscription } from '../services/mercadoPago.js';
+import {
+  createDataApiSubscription,
+  cancelPreapprovalSubscription,
+} from '../services/mercadoPago.js';
 import { createDataAnalyticsSubscription } from '../services/dataAnalyticsService.js';
 import { DATA_PRICING } from '../config/pricing.js';
 import { logger } from '../services/logger.js';
@@ -79,10 +82,7 @@ async function adminOrgsForUser(userId: string): Promise<OrgRole[]> {
  * Resuelve la org target: org_id explícito (debe ser admin) o la primera org
  * admin del usuario. Devuelve null + ya respondió el error si no hay acceso.
  */
-async function resolveAdminOrg(
-  req: AuthenticatedRequest,
-  res: Response
-): Promise<OrgRole | null> {
+async function resolveAdminOrg(req: AuthenticatedRequest, res: Response): Promise<OrgRole | null> {
   const userId = req.user?.id;
   if (!userId) {
     res.status(401).json({ error: 'Unauthorized' });
@@ -146,12 +146,7 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
       return;
     }
 
-    const created = await createApiKey(
-      org.id,
-      name,
-      ['read'],
-      limit ?? DEFAULT_MONTHLY_LIMIT
-    );
+    const created = await createApiKey(org.id, name, ['read'], limit ?? DEFAULT_MONTHLY_LIMIT);
     logger.info('[TasacionKeys] key issued', { org_id: org.id, name, user_id: req.user?.id });
 
     res.status(201).json({
@@ -180,8 +175,7 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
       return;
     }
 
-    const requested =
-      typeof req.query?.org_id === 'string' ? req.query.org_id : null;
+    const requested = typeof req.query?.org_id === 'string' ? req.query.org_id : null;
     const orgs = await adminOrgsForUser(userId);
     const targets = requested ? orgs.filter((o) => o.id === requested) : orgs;
 
@@ -338,7 +332,9 @@ router.get('/subscription', async (req: AuthenticatedRequest, res: Response) => 
     }
     const { data, error } = await supabaseAdmin
       .from('data_analytics_subscriptions')
-      .select('id, organization_id, service_type, status, monthly_fee_usd, api_calls_included, api_calls_used, subscription_start, subscription_end, created_at')
+      .select(
+        'id, organization_id, service_type, status, monthly_fee_usd, api_calls_included, api_calls_used, subscription_start, subscription_end, created_at'
+      )
       .in(
         'organization_id',
         orgs.map((o) => o.id)

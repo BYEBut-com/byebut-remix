@@ -51,7 +51,12 @@ describe('Game Dev casino export proxy contract', () => {
     const pkg = {
       format: 'byebut-casino-export-v1',
       package_dir: 'byebut-dice/',
-      files: { 'package.json': '{}', 'manifest.json': '{}', 'math.json': '{}', 'INTEGRATION.md': '# x' },
+      files: {
+        'package.json': '{}',
+        'manifest.json': '{}',
+        'math.json': '{}',
+        'INTEGRATION.md': '# x',
+      },
     };
     mocks.request.mockResolvedValueOnce({ status: 200, data: pkg });
     const app = await createApp();

@@ -23,10 +23,14 @@
 import logger from '../logger.js';
 import { runSweep as runCompassSweep } from './engine.js';
 import { runSweep as runSquareSweep } from '../square/engine.js';
+import { refreshReports } from '../square/producers.js';
 
 let timer: NodeJS.Timeout | null = null;
 let bootTimer: NodeJS.Timeout | null = null;
 let inFlight = false;
+let producerRefreshInFlight = false;
+let lastProducerRefresh = 0;
+let lastHeavyRefresh = 0;
 
 function intervalMinutes(): number {
   const raw = process.env.BYEBUT_COMPASS_SWEEP_INTERVAL_MIN?.trim();
@@ -35,9 +39,72 @@ function intervalMinutes(): number {
   return Number.isFinite(n) && n > 0 ? n : 15;
 }
 
+// ─── Refresh de producers (reportes que alimentan los checks) ──────────
+//
+// El sweep lee reports/*.json ya escritos — sin esto la Escuadra puntúa
+// data vieja. Cada BYEBUT_SQUARE_PRODUCER_REFRESH_MIN (default 60, 0=off)
+// corre los producers baratos (wiring-audit, wiring-contract, mock-audit,
+// EnvMeshAgent, DocFreshnessAgent). El heavy (ground-truth collect) corre
+// como mucho cada BYEBUT_SQUARE_HEAVY_REFRESH_HOURS (default 24, 0=off).
+// Fire-and-forget: los producers tardan minutos y no deben frenar el tick;
+// su efecto se ve en el PRÓXIMO sweep (honesto, no bloquea la cadencia).
+
+function producerRefreshMinutes(): number {
+  const raw = process.env.BYEBUT_SQUARE_PRODUCER_REFRESH_MIN?.trim();
+  if (raw === 'off') return 0;
+  const n = raw ? parseInt(raw, 10) : 60;
+  return Number.isFinite(n) && n >= 0 ? n : 60;
+}
+
+function heavyRefreshHours(): number {
+  const raw = process.env.BYEBUT_SQUARE_HEAVY_REFRESH_HOURS?.trim();
+  if (raw === 'off') return 0;
+  const n = raw ? parseInt(raw, 10) : 24;
+  return Number.isFinite(n) && n >= 0 ? n : 24;
+}
+
+async function maybeRefreshProducers(): Promise<void> {
+  if (producerRefreshInFlight) return;
+  const now = Date.now();
+  const min = producerRefreshMinutes();
+  const hours = heavyRefreshHours();
+  const needLight = min > 0 && now - lastProducerRefresh >= min * 60_000;
+  const needHeavy = hours > 0 && now - lastHeavyRefresh >= hours * 3_600_000;
+  if (!needLight && !needHeavy) return;
+  if (!needHeavy) {
+    // Solo light: actualizar el reloj liviano; el heavy tiene el suyo.
+    lastProducerRefresh = now;
+  } else {
+    lastProducerRefresh = now;
+    lastHeavyRefresh = now;
+  }
+  producerRefreshInFlight = true;
+  try {
+    const results = await refreshReports({ includeHeavy: needHeavy });
+    const failed = results.filter((r) => r.status === 'failed');
+    if (failed.length) {
+      logger.warn('square producer refresh: algunos fallaron', {
+        failed: failed.map((f) => `${f.check_id}:${f.detail.slice(0, 120)}`),
+      });
+    } else {
+      logger.info('square producer refresh ok', {
+        ran: results.length,
+        heavy: needHeavy,
+      });
+    }
+  } catch (e) {
+    logger.warn('square producer refresh failed', { error: String(e) });
+  } finally {
+    producerRefreshInFlight = false;
+  }
+}
+
 async function tick(): Promise<void> {
   if (inFlight) return; // un sweep lento no debe encolar ticks
   inFlight = true;
+  // Producers en background — no await: un refresh puede tardar minutos
+  // y el sweep no debe esperarlo (el próximo tick ya ve los reportes).
+  void maybeRefreshProducers();
   try {
     // Escuadra primero: su state alimenta la signal square_score del
     // Compass vía disco. Si falla, el Compass igual corre con el

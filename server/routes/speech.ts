@@ -19,6 +19,7 @@ import {
 } from '../services/rustBridge.js';
 import { isPiperAvailable, listPiperVoices, synthesizeWithPiper } from '../services/piperTts.js';
 import { listVoicePacks } from '../services/voicePacks.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL || 'http://localhost:8080');
@@ -162,8 +163,10 @@ const handleError = (res: Response, error: unknown, endpoint: string): Response 
 // ROUTES
 // ============================================================================
 
-// POST /api/v1/speech/transcribe
-router.post('/transcribe', async (req: Request, res: Response) => {
+// POST /api/v1/speech/transcribe — compute del sidecar (Whisper): requireAuth.
+// Los consumidores son internos (IDE VoiceRecorder, agent-test); el rate
+// limit general solo no alcanza para cómputo GPU.
+router.post('/transcribe', requireAuth, async (req: Request, res: Response) => {
   try {
     const body = TranscribeSchema.parse(req.body);
 
@@ -184,8 +187,8 @@ router.get('/voices', (_req: Request, res: Response) => {
   });
 });
 
-// POST /api/v1/speech/synthesize
-router.post('/synthesize', async (req: Request, res: Response) => {
+// POST /api/v1/speech/synthesize — TTS local/remoto: mismo criterio que transcribe.
+router.post('/synthesize', requireAuth, async (req: Request, res: Response) => {
   try {
     const body = SynthesizeSchema.parse(req.body);
 

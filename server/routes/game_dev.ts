@@ -27,6 +27,41 @@ const bridge = new RustSidecarBridge(process.env.GAME_DEV_SIDECAR_URL || DEFAULT
 // DevBypass: en NODE_ENV=development no exige JWT (dev@byebut.local mock);
 // en producción cae al auth real. El sidecar sigue exigiendo x-sidecar-key,
 // que RustSidecarBridge inyecta server-side.
+
+// GET /casino/export/:game — export B2B descargable. Ruta dedicada (antes
+// del wildcard) para poder setear Content-Disposition: el wildcard
+// responde JSON inline sin headers de descarga. Upstream:
+//   /api/v1/game-dev/casino/export/{game} → sidecar /api/v1/game-dev/casino/export/{game}
+router.get(
+  '/casino/export/:game',
+  extractJWTDevBypass(),
+  authenticateUserDevBypass(),
+  async (req: Request, res: Response) => {
+    try {
+      const game = String(req.params.game ?? '');
+      const qsIndex = req.originalUrl.indexOf('?');
+      const queryString = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
+      const data = await bridge.proxyRequest<unknown>(
+        'GET',
+        `/api/v1/game-dev/casino/export/${encodeURIComponent(game)}${queryString}`
+      );
+      const filename = `${game.replace(/[^a-zA-Z0-9_-]/g, '-')}-export.json`;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      return res.status(200).json(data);
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (typeof status === 'number' && status >= 400 && status < 600) {
+        return res.status(status).json(error?.response?.data ?? { error: 'upstream_error' });
+      }
+      return res.status(502).json({
+        error: 'upstream_unavailable',
+        message: error?.message || 'Game Dev sidecar unavailable',
+      });
+    }
+  }
+);
+
 router.all(
   '/*',
   extractJWTDevBypass(),

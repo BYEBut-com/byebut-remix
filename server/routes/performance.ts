@@ -6,6 +6,7 @@
  */
 
 import { Router, Request, Response } from 'express';
+import { requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -65,7 +66,8 @@ router.post('/report', async (req: Request, res: Response) => {
  * GET /api/performance/summary
  * Get performance summary for the application
  */
-router.get('/summary', async (req: Request, res: Response) => {
+// /summary expone memoryUsage/cpuUsage/uptime del proceso — interno.
+router.get('/summary', requireAdmin, async (req: Request, res: Response) => {
   try {
     // In production, this would aggregate metrics from a time-series database
     // For now, we'll return backend metrics

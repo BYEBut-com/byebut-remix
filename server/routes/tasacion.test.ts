@@ -45,7 +45,18 @@ const mockedFrom = supabaseFromMock;
 // Chainable mínimo de supabase-js para /usage (select→eq→maybeSingle).
 function supabaseChain(result: { data: unknown }) {
   const chain: any = {};
-  for (const m of ['select', 'eq', 'neq', 'in', 'or', 'not', 'order', 'limit', 'update', 'insert']) {
+  for (const m of [
+    'select',
+    'eq',
+    'neq',
+    'in',
+    'or',
+    'not',
+    'order',
+    'limit',
+    'update',
+    'insert',
+  ]) {
     chain[m] = vi.fn(() => chain);
   }
   chain.maybeSingle = vi.fn(async () => result);
@@ -321,7 +332,12 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
               title: 'Escalar infra',
               impact_score: 80,
               methodology: { formula: 'x*y', formula_reference: 'internal', is_proven: true },
-              confidence_interval: { value: 0.8, interval: [0.7, 0.9], sample_size: 10, method: 'statistical_confidence_interval' },
+              confidence_interval: {
+                value: 0.8,
+                interval: [0.7, 0.9],
+                sample_size: 10,
+                method: 'statistical_confidence_interval',
+              },
             },
           ],
           metadata: {
@@ -345,7 +361,9 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
     expect(p.confidence_interval.value).toBe(0.8);
     expect(res.body.forecast.metadata.sources_used).toBeUndefined();
     expect(res.body.forecast.metadata.confidence_score).toBe(0.8);
-    expect(JSON.stringify(res.body.forecast)).not.toMatch(/statistical_confidence_interval|methodology/);
+    expect(JSON.stringify(res.body.forecast)).not.toMatch(
+      /statistical_confidence_interval|methodology/
+    );
   });
 
   it('GET /domains no expone predictor_name', async () => {
@@ -375,9 +393,9 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
 
   it('GET /domains proxea a domain/metrics del sidecar', async () => {
     sidecarHandler = (_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-        JSON.stringify({ status: 'ok', domains: { Finance: { predictions: 10 } } })
-      );
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ status: 'ok', domains: { Finance: { predictions: 10 } } }));
     };
     const res = await request(app).get('/domains').set('X-API-Key', 'bb_valid');
     expect(res.status).toBe(200);
@@ -387,9 +405,9 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
 
   it('GET /accuracy proxea a learning/metrics del sidecar', async () => {
     sidecarHandler = (_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-        JSON.stringify({ status: 'ok', global: { accuracy: 0.71 }, by_domain: {} })
-      );
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ status: 'ok', global: { accuracy: 0.71 }, by_domain: {} }));
     };
     const res = await request(app).get('/accuracy').set('X-API-Key', 'bb_valid');
     expect(res.status).toBe(200);
@@ -456,9 +474,9 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
   it('POST /session/predict proxea al ensemble con JWT (sin API key)', async () => {
     mockSessionOrgs();
     sidecarHandler = (_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-        JSON.stringify({ status: 'ok', fused: { lcoe_usd_mwh: 58.18 } })
-      );
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ status: 'ok', fused: { lcoe_usd_mwh: 58.18 } }));
     };
     const res = await request(app)
       .post('/session/predict')
@@ -474,9 +492,9 @@ describe('Motor de Tasación API (/api/v1/tasacion)', () => {
   it('GET /session/accuracy proxea a learning/metrics', async () => {
     mockSessionOrgs();
     sidecarHandler = (_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-        JSON.stringify({ status: 'ok', by_domain: { EnergySystems: { accuracy: 0.8 } } })
-      );
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ status: 'ok', by_domain: { EnergySystems: { accuracy: 0.8 } } }));
     };
     const res = await request(app).get('/session/accuracy');
     expect(res.status).toBe(200);

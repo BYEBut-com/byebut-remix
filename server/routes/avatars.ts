@@ -65,16 +65,26 @@ export function avatarSpecHashServer(spec: unknown): string {
 }
 
 function avatarMetadata(spec: z.infer<typeof ForgeSpecSchema>, specHash: string) {
-  const rig = spec.rig as { palette?: Record<string, unknown> };
-  const p = rig.palette ?? {};
+  const rig = spec.rig;
+  const rawPalette = rig.palette;
+  const p =
+    rawPalette && typeof rawPalette === 'object' && !Array.isArray(rawPalette)
+      ? (rawPalette as Record<string, unknown>)
+      : {};
+  const character = typeof rig.character === 'string' ? rig.character : undefined;
+  const variant = typeof rig.appearance_variant === 'number' ? rig.appearance_variant : undefined;
   const hex = (n: unknown) => `#${(typeof n === 'number' ? n : 0).toString(16).padStart(6, '0')}`;
   return {
     name: `${spec.name} · ByeBut Avatar`,
-    description: `Avatar procedural forjado por seed "${spec.seed}".`,
+    description: character
+      ? `Avatar 3D de ByeBut forjado por seed "${spec.seed}" con personaje ${character}.`
+      : `Avatar procedural forjado por seed "${spec.seed}".`,
     image: `byebut://avatar3d/spec/${specHash.slice(0, 16)}`,
     attributes: [
       { trait_type: 'Seed', value: spec.seed },
       { trait_type: 'Name', value: spec.name },
+      ...(character ? [{ trait_type: 'Character', value: character }] : []),
+      ...(variant !== undefined ? [{ trait_type: 'Variant', value: variant }] : []),
       { trait_type: 'Shell', value: hex(p.shell) },
       { trait_type: 'Accent', value: hex(p.accent) },
       { trait_type: 'Primary', value: hex(p.primary) },

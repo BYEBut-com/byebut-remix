@@ -34,7 +34,10 @@ vi.mock('../services/supabaseClient.js', () => ({
 }));
 
 import { createApiKey, listApiKeys } from '../services/apiKeys.js';
-import { createDataApiSubscription, cancelPreapprovalSubscription } from '../services/mercadoPago.js';
+import {
+  createDataApiSubscription,
+  cancelPreapprovalSubscription,
+} from '../services/mercadoPago.js';
 import { createDataAnalyticsSubscription } from '../services/dataAnalyticsService.js';
 
 const mockedCreate = vi.mocked(createApiKey);
@@ -47,7 +50,18 @@ const mockedFrom = supabaseFromMock;
 // Chainable supabase mínimo: select/or/eq/not/in/maybeSingle/update.
 function supabaseChain(result: { data?: unknown; error?: unknown }) {
   const chain: any = {};
-  for (const m of ['select', 'or', 'eq', 'neq', 'not', 'in', 'order', 'limit', 'insert', 'update']) {
+  for (const m of [
+    'select',
+    'or',
+    'eq',
+    'neq',
+    'not',
+    'in',
+    'order',
+    'limit',
+    'insert',
+    'update',
+  ]) {
     chain[m] = vi.fn(() => chain);
   }
   chain.maybeSingle = vi.fn(async () => result);
@@ -163,17 +177,13 @@ describe('Motor de Tasación keys (/api/v1/tasacion-keys)', () => {
   });
 
   it('POST / valida monthly_request_limit', async () => {
-    const res = await request(app)
-      .post('/')
-      .send({ monthly_request_limit: -5 });
+    const res = await request(app).post('/').send({ monthly_request_limit: -5 });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('VALIDATION_ERROR');
   });
 
   it('POST / respeta monthly_request_limit custom', async () => {
-    const res = await request(app)
-      .post('/')
-      .send({ monthly_request_limit: 5000 });
+    const res = await request(app).post('/').send({ monthly_request_limit: 5000 });
     expect(res.status).toBe(201);
     expect(mockedCreate).toHaveBeenCalledWith('org-1', 'tasacion', ['read'], 5000);
   });

@@ -93,10 +93,7 @@ router.get('/dashboard', requireAuthDevBypass, async (req: AuthenticatedRequest,
     const org = await resolveSessionOrg(req, res);
     if (!org) return;
 
-    const { data, error } = await supabaseAdmin
-      .from(TABLE)
-      .select('*')
-      .eq('org_id', org.id);
+    const { data, error } = await supabaseAdmin.from(TABLE).select('*').eq('org_id', org.id);
 
     if (error) throw error;
 
@@ -176,23 +173,23 @@ router.put('/items/:id', requireAuthDevBypass, async (req: AuthenticatedRequest,
 });
 
 // DELETE /api/v1/legal/items/:id — eliminar
-router.delete('/items/:id', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const org = await resolveSessionOrg(req, res);
-    if (!org) return;
+router.delete(
+  '/items/:id',
+  requireAuthDevBypass,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const org = await resolveSessionOrg(req, res);
+      if (!org) return;
 
-    const { id } = req.params;
-    const { error } = await supabaseAdmin
-      .from(TABLE)
-      .delete()
-      .eq('id', id)
-      .eq('org_id', org.id);
+      const { id } = req.params;
+      const { error } = await supabaseAdmin.from(TABLE).delete().eq('id', id).eq('org_id', org.id);
 
-    if (error) throw error;
-    res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
+      if (error) throw error;
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
   }
-});
+);
 
 export default router;

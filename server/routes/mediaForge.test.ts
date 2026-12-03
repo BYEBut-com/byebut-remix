@@ -244,7 +244,7 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
       .set('X-API-Key', 'bb_valid')
       .send({ type: 'image', prompt: 'caido' });
     expect(res.status).toBe(503);
-    expect(res.body.error).toBe('MEDIA_SIDECAR_UNAVAILABLE');
+    expect(res.body.error).toBe('MEDIA_ENGINE_UNAVAILABLE');
   });
 
   it('GET /usage reporta quota de la API key', async () => {

@@ -92,7 +92,7 @@ router.get('/health', async (_req, res) => {
 
     res.json({
       status: 'healthy',
-      rust_sidecar: 'connected',
+      engine: 'connected',
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -101,7 +101,7 @@ router.get('/health', async (_req, res) => {
     });
     res.status(503).json({
       status: 'degraded',
-      rust_sidecar: 'disconnected',
+      engine: 'disconnected',
       timestamp: new Date().toISOString(),
     });
   }

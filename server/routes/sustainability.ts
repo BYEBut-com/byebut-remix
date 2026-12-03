@@ -9,9 +9,117 @@ import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { randomInt, randomUUID } from 'crypto';
+import { randomUUID, createHash } from 'crypto';
 
 export const sustainabilityRouter = Router();
+
+// ─── Scope GHG Protocol — datos reales, nada fabricado ───────────────────────
+//
+// Doctrina mock-transparency (misma que routes/carbon.ts /esrs/e1 y
+// services/carbonOrgReport.ts):
+//  - Scope 2 = energía evitada medida por telemetría de dispositivos
+//    (carbon_metrics.avoided_kg con columna `scope`, y carbon_logs.co2_grams
+//    con scope en metadata->>'scope'; filas sin scope = telemetría de
+//    dispositivo → scope_2 por convención documentada en la migración
+//    20261123000010_carbon_mrv_foundation).
+//  - Scope 1 y Scope 3 NO tienen conectores → se declaran covered:false con
+//    valor null. NUNCA se reparten porcentajes inventados (70/20/10).
+//  - OJO schema live: carbon_logs usa `co2_grams` (gramos) y `user_id`,
+//    NO `co2_saved_kg` (ver routes/carbon-log.ts).
+
+interface ScopeAggregate {
+  /** kg CO2e evitados medidos por scope (scope_1/2/3/otros). */
+  byScopeKg: Record<string, number>;
+  /** Fuentes que respondieron OK (para declarar cobertura real). */
+  sources: string[];
+}
+
+async function aggregateAvoidedByScope(
+  userId: string,
+  startISO?: string,
+  endISO?: string
+): Promise<ScopeAggregate> {
+  const byScopeKg: Record<string, number> = {};
+  const sources: string[] = [];
+  const period =
+    startISO && endISO ? 'AND created_at >= $2 AND created_at <= $3' : '';
+  const params: unknown[] = startISO && endISO ? [userId, startISO, endISO] : [userId];
+
+  // carbon_metrics: telemetría con scope explícito (default 'scope_2').
+  try {
+    const res = await pool.query(
+      `SELECT COALESCE(NULLIF(scope, ''), 'scope_2') AS scope,
+              COALESCE(SUM(avoided_kg), 0) AS kg
+       FROM carbon_metrics
+       WHERE user_id = $1 ${period}
+       GROUP BY 1`,
+      params
+    );
+    for (const row of res.rows) {
+      const kg = parseFloat(row.kg || '0');
+      if (kg !== 0) byScopeKg[row.scope] = (byScopeKg[row.scope] || 0) + kg;
+    }
+    sources.push('carbon_metrics');
+  } catch (e) {
+    logger.warn('[sustainability] carbon_metrics scope query failed', {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+
+  // carbon_logs: eventos de dispositivo; scope vive en metadata->>'scope',
+  // filas sin scope = scope_2 (energía de dispositivo, convención MRV).
+  try {
+    const res = await pool.query(
+      `SELECT COALESCE(NULLIF(metadata->>'scope', ''), 'scope_2') AS scope,
+              COALESCE(SUM(co2_grams), 0) / 1000.0 AS kg
+       FROM carbon_logs
+       WHERE user_id = $1 ${period}
+       GROUP BY 1`,
+      params
+    );
+    for (const row of res.rows) {
+      const kg = parseFloat(row.kg || '0');
+      if (kg !== 0) byScopeKg[row.scope] = (byScopeKg[row.scope] || 0) + kg;
+    }
+    sources.push('carbon_logs');
+  } catch (e) {
+    logger.warn('[sustainability] carbon_logs scope query failed', {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+
+  return { byScopeKg, sources };
+}
+
+const SCOPE_GAP_NOTES: Record<string, string> = {
+  scope_1: 'Sin conectores de combustión móvil/estacionaria — gap declarado, no estimado',
+  scope_3: 'Cadena de valor no instrumentada — gap declarado, no estimado',
+};
+
+function scopeCoveragePayload(byScopeKg: Record<string, number>) {
+  const scope2Kg = byScopeKg['scope_2'] ?? 0;
+  const otherScopes = Object.fromEntries(
+    Object.entries(byScopeKg).filter(([k]) => !['scope_1', 'scope_2', 'scope_3'].includes(k))
+  );
+  return {
+    scope_1: {
+      covered: false,
+      avoided_co2_kg: null,
+      note: SCOPE_GAP_NOTES.scope_1,
+    },
+    scope_2: {
+      covered: true,
+      avoided_co2_kg: scope2Kg,
+      methodology: 'device_energy_telemetry_location_based',
+    },
+    scope_3: {
+      covered: false,
+      avoided_co2_kg: null,
+      note: SCOPE_GAP_NOTES.scope_3,
+    },
+    ...(Object.keys(otherScopes).length > 0 ? { other_scopes_kg: otherScopes } : {}),
+  };
+}
 
 /**
  * POST /api/v1/sustainability/esg-scope
@@ -26,47 +134,51 @@ sustainabilityRouter.post('/esg-scope', async (req: Request, res: Response) => {
 
     const { region = 'global' } = req.body;
 
-    // Calculate CO2 savings from carbon_logs
-    const co2Result = await pool.query(
-      `SELECT COALESCE(SUM(co2_saved_kg), 0) as total_co2
-       FROM carbon_logs
-       WHERE user_id = $1`,
-      [user.id]
-    );
-
-    const total_co2_kg = parseFloat(co2Result.rows[0]?.total_co2 || '0');
-
-    // Calculate scope breakdown
-    const scope_1 = total_co2_kg * 0.7; // 70% direct emissions
-    const scope_2 = total_co2_kg * 0.2; // 20% indirect emissions
-    const scope_3 = total_co2_kg * 0.1; // 10% other indirect
+    // CO2 evitado real por scope (telemetría). Scope 1/3 sin conectores →
+    // covered:false + null, nunca porcentajes inventados.
+    const agg = await aggregateAvoidedByScope(user.id);
+    const totalAvoidedKg = Object.values(agg.byScopeKg).reduce((s, v) => s + v, 0);
+    const scopePayload = scopeCoveragePayload(agg.byScopeKg);
 
     const classification = {
       user_id: user.id,
       region,
-      scope_1_direct_emissions: scope_1,
-      scope_2_indirect_emissions: scope_2,
-      scope_3_other_indirect: scope_3,
-      total_footprint_kg: total_co2_kg,
-      scope_breakdown_percentage: {
-        scope_1: 70.0,
-        scope_2: 20.0,
-        scope_3: 10.0,
+      methodology: 'device_energy_telemetry_location_based',
+      simulated: false,
+      avoided_co2_kg_by_scope: scopePayload,
+      total_avoided_co2_kg: totalAvoidedKg,
+      scope_coverage: {
+        scope_1: 'not_covered',
+        scope_2: 'device_energy_telemetry',
+        scope_3: 'not_covered',
       },
+      data_sources: agg.sources,
       verification_date: new Date().toISOString(),
     };
 
-    // Store classification
+    // Persistir clasificación. Columnas legacy *_emissions/total_footprint_kg
+    // guardan el CO2 EVITADO medido por scope (0 donde no hay cobertura) —
+    // la cobertura real viaja en scope_breakdown_percentage (JSONB).
     await pool.query(
       `INSERT INTO esg_scope_classifications
-       (user_id, region, scope_1_direct_emissions, scope_2_indirect_emissions, scope_3_other_indirect, total_footprint_kg, verification_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       (user_id, region, scope_1_direct_emissions, scope_2_indirect_emissions, scope_3_other_indirect, total_footprint_kg, scope_breakdown_percentage, verification_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (user_id, region, verification_date) DO UPDATE SET
          scope_1_direct_emissions = EXCLUDED.scope_1_direct_emissions,
          scope_2_indirect_emissions = EXCLUDED.scope_2_indirect_emissions,
          scope_3_other_indirect = EXCLUDED.scope_3_other_indirect,
-         total_footprint_kg = EXCLUDED.total_footprint_kg`,
-      [user.id, region, scope_1, scope_2, scope_3, total_co2_kg, new Date()]
+         total_footprint_kg = EXCLUDED.total_footprint_kg,
+         scope_breakdown_percentage = EXCLUDED.scope_breakdown_percentage`,
+      [
+        user.id,
+        region,
+        agg.byScopeKg['scope_1'] ?? 0,
+        agg.byScopeKg['scope_2'] ?? 0,
+        agg.byScopeKg['scope_3'] ?? 0,
+        totalAvoidedKg,
+        JSON.stringify({ methodology: classification.methodology, ...scopePayload }),
+        new Date(),
+      ]
     );
 
     res.json(classification);
@@ -308,28 +420,53 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
     if (!start_date || !end_date) {
       return res.status(400).json({ error: 'Missing start_date or end_date' });
     }
+    const startD = new Date(start_date);
+    const endD = new Date(end_date);
+    if (isNaN(startD.getTime()) || isNaN(endD.getTime()) || startD >= endD) {
+      return res.status(400).json({ error: 'Invalid start_date or end_date' });
+    }
 
-    // Calculate total CO2 for the period
-    const co2Result = await pool.query(
-      `SELECT COALESCE(SUM(co2_saved_kg), 0) as total_co2
-       FROM carbon_logs
-       WHERE user_id = $1 AND created_at >= $2 AND created_at <= $3`,
-      [user.id, start_date, end_date]
+    // CO2 evitado real por scope en el período (telemetría). Scope 1/3 sin
+    // conectores → gap declarado; NUNCA split 70/20/10 inventado.
+    const agg = await aggregateAvoidedByScope(
+      user.id,
+      startD.toISOString(),
+      endD.toISOString()
     );
+    const scopePayload = scopeCoveragePayload(agg.byScopeKg);
+    const scope1Kg = agg.byScopeKg['scope_1'] ?? 0;
+    const scope2Kg = agg.byScopeKg['scope_2'] ?? 0;
+    const scope3Kg = agg.byScopeKg['scope_3'] ?? 0;
+    const totalAvoidedKg = scope1Kg + scope2Kg + scope3Kg +
+      Object.entries(agg.byScopeKg)
+        .filter(([k]) => !['scope_1', 'scope_2', 'scope_3'].includes(k))
+        .reduce((s, [, v]) => s + v, 0);
 
-    const total_co2_kg = parseFloat(co2Result.rows[0]?.total_co2 || '0');
-
-    const scope_1 = total_co2_kg * 0.7;
-    const scope_2 = total_co2_kg * 0.2;
-    const scope_3 = total_co2_kg * 0.1;
-
-    const esg_score = Math.min((total_co2_kg / 10000.0) * 100, 100);
+    // Sin inventario gross (Scope 1/3 no instrumentados) no se puede declarar
+    // cumplimiento → compliance_status honesto 'DataGapDeclared'.
     const compliance_status =
-      esg_score >= 80 ? 'Compliant' : esg_score >= 50 ? 'PartiallyCompliant' : 'NonCompliant';
+      agg.sources.length === 0 ? 'NoData' : 'DataGapDeclared';
 
     const report_id = `report-${Date.now()}`;
-    const report_hash = Buffer.from(report_id).toString('hex');
+    // Hash real del contenido del reporte (sha256), no firma fabricada.
+    const reportHash = createHash('sha256')
+      .update(
+        JSON.stringify({
+          report_id,
+          user_id: user.id,
+          report_type,
+          start_date,
+          end_date,
+          period_type,
+          avoided_by_scope: agg.byScopeKg,
+        })
+      )
+      .digest('hex');
 
+    // Columnas legacy *_emissions/total_footprint_kg guardan el CO2 EVITADO
+    // medido por scope (no hay gross inventariable a nivel usuario).
+    // esg_score no aplica sin cobertura completa → 0 en columna NOT NULL,
+    // null honesto en la respuesta.
     const reportResult = await pool.query(
       `INSERT INTO regulatory_reports
        (report_id, organization_id, report_type, start_date, end_date, period_type, scope_1_emissions, scope_2_emissions, scope_3_emissions, total_footprint_kg, carbon_credits_held, carbon_credits_issued, esg_score, compliance_status, generated_at, report_hash, signature)
@@ -342,20 +479,32 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
         start_date,
         end_date,
         period_type,
-        scope_1,
-        scope_2,
-        scope_3,
-        total_co2_kg,
-        total_co2_kg,
-        total_co2_kg * 0.5,
-        esg_score,
+        scope1Kg,
+        scope2Kg,
+        scope3Kg,
+        totalAvoidedKg,
+        totalAvoidedKg,
+        0,
+        0,
         compliance_status,
-        report_hash,
-        `signed-by-${report_hash}`,
+        reportHash,
+        null,
       ]
     );
 
-    res.json(reportResult.rows[0]);
+    res.json({
+      ...reportResult.rows[0],
+      methodology: 'device_energy_telemetry_location_based',
+      simulated: false,
+      avoided_co2_kg_by_scope: scopePayload,
+      total_avoided_co2_kg: totalAvoidedKg,
+      esg_score: null,
+      esg_score_note:
+        'No calculable: cobertura de scopes incompleta (scope_1/scope_3 sin conectores)',
+      data_sources: agg.sources,
+      signature: null,
+      signature_note: 'Sin firma criptográfica — report_hash es sha256 del contenido',
+    });
   } catch (error) {
     logger.error('Error generating regulatory report:', error);
     res.status(500).json({ error: 'Failed to generate regulatory report' });

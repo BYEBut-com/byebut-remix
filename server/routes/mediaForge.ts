@@ -257,15 +257,15 @@ function handleSidecarError(res: Response, error: unknown): void {
     error instanceof CircuitBreakerOpenError
   ) {
     res.status(503).json({
-      error: 'MEDIA_SIDECAR_UNAVAILABLE',
-      message: 'Media generation sidecar is unavailable. Retry later.',
+      error: 'MEDIA_ENGINE_UNAVAILABLE',
+      message: 'Media generation engine is unavailable. Retry later.',
     });
     return;
   }
 
   if (error instanceof SidecarDegradedError) {
     res.status(502).json({
-      error: 'MEDIA_SIDECAR_DEGRADED',
+      error: 'MEDIA_ENGINE_DEGRADED',
       message,
     });
     return;

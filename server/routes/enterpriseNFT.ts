@@ -11,8 +11,86 @@ import { Router, Request, Response } from 'express';
 import { logger } from '../services/logger.js';
 import { nftMintingService } from '../services/nftMinting.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 export const enterpriseNFTRouter = Router();
+
+// ─── Resolución de org por membresía (mismo patrón que tasacion.ts) ──────────
+// Antes leía req.user.organizationId que authenticateUser nunca puebla →
+// orgId undefined y minting sin scope. Ahora: org_id explícito (body/query)
+// validado contra membresía, o la primera org del usuario.
+
+type SessionOrg = { id: string; name: string | null; role: string };
+
+async function memberOrgsForUser(userId: string): Promise<SessionOrg[]> {
+  const [{ data: owned }, { data: memberships }] = await Promise.all([
+    supabaseAdmin
+      .from('organizations')
+      .select('id, name')
+      .or(`owner_id.eq.${userId},owner_user_id.eq.${userId}`),
+    supabaseAdmin
+      .from('organization_members')
+      .select('org_id, role, organizations(id, name)')
+      .eq('user_id', userId)
+      .not('accepted_at', 'is', null),
+  ]);
+
+  const orgs: SessionOrg[] = (owned ?? []).map((o: any) => ({
+    id: o.id,
+    name: o.name ?? null,
+    role: 'owner',
+  }));
+  const seen = new Set(orgs.map((o) => o.id));
+  for (const m of memberships ?? []) {
+    const org = (m as any).organizations;
+    if (org && !seen.has(org.id)) {
+      seen.add(org.id);
+      orgs.push({ id: org.id, name: org.name ?? null, role: m.role });
+    }
+  }
+  return orgs;
+}
+
+/**
+ * Resuelve la org del request autenticado. `write` exige rol owner/admin
+ * (bulk-mint tiene costo real: crea NFTs on-chain). null + respuesta enviada
+ * si no hay acceso.
+ */
+async function resolveOrg(
+  req: Request,
+  res: Response,
+  opts: { write: boolean }
+): Promise<SessionOrg | null> {
+  const userId = (req as AuthenticatedRequest).user?.id;
+  if (!userId) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return null;
+  }
+
+  const requested =
+    typeof (req.body as any)?.org_id === 'string'
+      ? (req.body as any).org_id
+      : typeof req.query.org_id === 'string'
+        ? req.query.org_id
+        : null;
+
+  const orgs = await memberOrgsForUser(userId);
+  const org = requested ? orgs.find((o) => o.id === requested) : orgs[0];
+
+  if (requested && !org) {
+    res.status(403).json({ error: 'No sos miembro de esa organización' });
+    return null;
+  }
+  if (!org) {
+    res.status(404).json({ error: 'No pertenecés a ninguna organización' });
+    return null;
+  }
+  if (opts.write && org.role !== 'owner' && org.role !== 'admin') {
+    res.status(403).json({ error: 'Se requiere rol owner o admin para mintear' });
+    return null;
+  }
+  return org;
+}
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -34,7 +112,9 @@ interface BulkMintResult {
 // ─── POST /api/v1/enterprise/bulk-mint ────────────────────────────────────────
 
 enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
-  const orgId = (req as any).user?.organizationId;
+  const org = await resolveOrg(req, res, { write: true });
+  if (!org) return;
+  const orgId = org.id;
   const { employees }: { employees: BulkMintEmployee[] } = req.body;
 
   if (!employees || !Array.isArray(employees) || employees.length === 0) {
@@ -137,7 +217,9 @@ enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
 // ─── GET /api/v1/enterprise/team-stats ───────────────────────────────────────
 
 enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
-  const orgId = (req as any).user?.organizationId;
+  const org = await resolveOrg(req, res, { write: false });
+  if (!org) return;
+  const orgId = org.id;
 
   try {
     // Obtener métricas agregadas de los miners del equipo
@@ -182,7 +264,9 @@ enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
 // ─── GET /api/v1/enterprise/team-miners ──────────────────────────────────────
 
 enterpriseNFTRouter.get('/team-miners', async (req: Request, res: Response) => {
-  const orgId = (req as any).user?.organizationId;
+  const org = await resolveOrg(req, res, { write: false });
+  if (!org) return;
+  const orgId = org.id;
 
   try {
     const { data: assignments, error } = await supabaseAdmin

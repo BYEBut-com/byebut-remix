@@ -108,7 +108,7 @@ router.post(
  *   device_type      string  (required) — see DEVICE_TYPES
  *   energy_efficiency         number (optional, 0–1)
  *   carbon_intensity          number (optional, 0–2)
- *   user_id          string  (optional) — from auth token preferred; body fallback
+ *   user_id          string  (optional, ignored) — solo se usa el del token verificado
  */
 router.post(
   '/telemetry',
@@ -130,14 +130,15 @@ router.post(
       device_type,
       energy_efficiency,
       carbon_intensity,
-      user_id: bodyUserId,
       grid_region,
       dedup_key,
     } = req.body;
 
-    // Prefer user_id from verified auth token (set by auth middleware), fallback to body
-    const userId: string | undefined =
-      (req as Request & { user?: { id?: string } }).user?.id ?? bodyUserId;
+    // user_id solo desde el token verificado. El fallback a body era
+    // spoofeable: cualquiera podía escribir carbon_metrics atribuido a un
+    // user_id arbitrario. Telemetría de device-agent sin JWT queda con
+    // user_id null (sigue persistiendo por device_id).
+    const userId: string | undefined = (req as Request & { user?: { id?: string } }).user?.id;
 
     // Convert seconds to hours for the sidecar
     const screen_time_hours = session_duration_seconds / 3600;

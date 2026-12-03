@@ -4,11 +4,12 @@
  * Universo 1: Conversión en Tiempo Real
  */
 
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import { landingIntelligenceService } from '../services/landingIntelligenceService.js';
 import { pool } from '../services/dbPool.js';
 import { z } from 'zod';
 import { ALL_SEGMENTS, isValidSegment, type Segment } from '../config/segments.js';
+import { requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -131,9 +132,13 @@ router.get('/conversion/:sessionId', async (req, res) => {
  *
  * Obtener insights de segmentación
  */
-router.get('/insights/:segment', async (req, res) => {
+// Las métricas agregadas y insights de segmento son analítica interna —
+// admin only. Los endpoints por-sesión (track/segment/conversion/next-action/
+// intervention) y los beacons A/B quedan públicos: los consume el funnel
+// anónimo de la landing.
+router.get('/insights/:segment', requireAdmin, async (req: Request, res: Response) => {
   try {
-    const { segment } = req.params;
+    const { segment } = req.params as { segment: string };
 
     if (!isValidSegment(segment)) {
       return res.status(400).json({
@@ -168,7 +173,7 @@ router.get('/insights/:segment', async (req, res) => {
  * Métricas reales agregadas desde landing_navigation_events.
  * Reemplaza al endpoint Rust /predictions/landing/metrics (503 + auth).
  */
-router.get('/metrics', async (_req, res) => {
+router.get('/metrics', requireAdmin, async (_req, res) => {
   try {
     const metrics = await landingIntelligenceService.getLandingMetrics();
     return res.json({ success: true, metrics });
@@ -335,7 +340,7 @@ router.post('/intervention', async (req, res) => {
  *
  * Resultados agregados por variante (asignaciones + conversiones).
  */
-router.get('/ab/results', async (req, res) => {
+router.get('/ab/results', requireAdmin, async (req, res) => {
   try {
     const testName = req.query.test_name as string | undefined;
     if (!testName) {

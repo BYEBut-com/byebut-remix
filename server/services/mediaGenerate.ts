@@ -182,11 +182,11 @@ async function genSovereign(prompt: string, w: number, h: number): Promise<Provi
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch (e) {
-    throw new Error(`MEDIA_SIDECAR_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`MEDIA_ENGINE_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    throw new Error(`MEDIA_SIDECAR_ERROR_${res.status}: ${detail.slice(0, 300)}`);
+    throw new Error(`MEDIA_ENGINE_ERROR_${res.status}: ${detail.slice(0, 300)}`);
   }
   const payload = await res.json();
   const extracted = extractSidecarImage(payload);
@@ -304,11 +304,11 @@ export async function generateVideo(ownerUserId: string, input: GenerateVideoInp
       signal: AbortSignal.timeout(VIDEO_TIMEOUT_MS),
     });
   } catch (e) {
-    throw new Error(`MEDIA_SIDECAR_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`MEDIA_ENGINE_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    throw new Error(`MEDIA_SIDECAR_ERROR_${res.status}: ${detail.slice(0, 300)}`);
+    throw new Error(`MEDIA_ENGINE_ERROR_${res.status}: ${detail.slice(0, 300)}`);
   }
   const data = (await res.json()) as {
     video_base64?: string;

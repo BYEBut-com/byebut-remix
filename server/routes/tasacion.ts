@@ -126,8 +126,7 @@ async function requireApiKey(req: Request, res: Response, next: NextFunction): P
   if (!apiKey) {
     res.status(401).json({
       error: 'UNAUTHORIZED',
-      message:
-        'API key is required. Use X-Tasacion-Key, X-API-Key or Authorization: Bearer.',
+      message: 'API key is required. Use X-Tasacion-Key, X-API-Key or Authorization: Bearer.',
     });
     return;
   }
@@ -278,33 +277,87 @@ const ForecastSchema = z
 // (domain_type.rs). Lista completa: substring validado server-side; el
 // enum cerrado evita typos silenciosos que caerían a un error upstream.
 const DOMAINS = [
-  'Health', 'Finance', 'Education', 'Relationships', 'WorkCareer', 'Housing',
-  'Transportation', 'Nutrition', 'Entertainment', 'Spirituality',
-  'PoliticsCivics', 'Environment', 'Sustainability', 'Technology', 'Safety',
-  'Legal', 'ArtsCulture', 'Sports', 'Travel', 'Shopping', 'ESGCompliance',
-  'Sociology', 'Psychology', 'Psychoanalysis', 'Neuroscience', 'Philosophy',
-  'Ethics', 'Epistemology', 'Logic', 'Moral', 'Anthropology', 'Economics',
-  'PoliticalScience', 'History', 'Architecture', 'Design', 'Linguistics',
-  'Semantics', 'Geometry', 'CognitiveScience', 'CivilEngineering',
-  'MechanicalEngineering', 'ElectricalEngineering', 'ElectronicEngineering',
-  'ChemicalEngineering', 'MaterialsEngineering', 'AerospaceEngineering',
-  'NavalEngineering', 'BiomedicalEngineering', 'NuclearEngineering',
-  'SoftwareEngineering', 'SystemsEngineering', 'IndustrialEngineering',
-  'EnvironmentalEngineering', 'PetroleumGasEngineering', 'Mathematics',
-  'Physics', 'Chemistry', 'Biology', 'Geography', 'Astronomy',
-  'AncientTechnology', 'CurrentTechnology', 'EnergySystems',
-  'ReverseEngineering', 'VirtualAugmentedReality', 'Robotics',
-  'CrossDisciplinaryInnovation', 'CryptoHealth', 'Monetization',
+  'Health',
+  'Finance',
+  'Education',
+  'Relationships',
+  'WorkCareer',
+  'Housing',
+  'Transportation',
+  'Nutrition',
+  'Entertainment',
+  'Spirituality',
+  'PoliticsCivics',
+  'Environment',
+  'Sustainability',
+  'Technology',
+  'Safety',
+  'Legal',
+  'ArtsCulture',
+  'Sports',
+  'Travel',
+  'Shopping',
+  'ESGCompliance',
+  'Sociology',
+  'Psychology',
+  'Psychoanalysis',
+  'Neuroscience',
+  'Philosophy',
+  'Ethics',
+  'Epistemology',
+  'Logic',
+  'Moral',
+  'Anthropology',
+  'Economics',
+  'PoliticalScience',
+  'History',
+  'Architecture',
+  'Design',
+  'Linguistics',
+  'Semantics',
+  'Geometry',
+  'CognitiveScience',
+  'CivilEngineering',
+  'MechanicalEngineering',
+  'ElectricalEngineering',
+  'ElectronicEngineering',
+  'ChemicalEngineering',
+  'MaterialsEngineering',
+  'AerospaceEngineering',
+  'NavalEngineering',
+  'BiomedicalEngineering',
+  'NuclearEngineering',
+  'SoftwareEngineering',
+  'SystemsEngineering',
+  'IndustrialEngineering',
+  'EnvironmentalEngineering',
+  'PetroleumGasEngineering',
+  'Mathematics',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'Geography',
+  'Astronomy',
+  'AncientTechnology',
+  'CurrentTechnology',
+  'EnergySystems',
+  'ReverseEngineering',
+  'VirtualAugmentedReality',
+  'Robotics',
+  'CrossDisciplinaryInnovation',
+  'CryptoHealth',
+  'Monetization',
 ] as const;
 
 const PredictSchema = z
   .object({
     domain: z.enum(DOMAINS),
     // EnsemblePredictRequest.features: HashMap<String, f64>.
-    features: z.record(z.string().max(64), z.number()).refine(
-      (f) => Object.keys(f).length <= 100,
-      { message: 'features accepts at most 100 entries' }
-    ),
+    features: z
+      .record(z.string().max(64), z.number())
+      .refine((f) => Object.keys(f).length <= 100, {
+        message: 'features accepts at most 100 entries',
+      }),
     // Option<DateTime<Utc>> — ISO 8601; si falta, el sidecar usa Utc::now().
     timestamp: z.string().datetime({ offset: true }).optional(),
     // org_id lo consume resolveSessionOrg antes del parse (ver ForecastSchema).
@@ -595,8 +648,7 @@ const sessionPredictLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) =>
-    (req as AuthenticatedRequest).user?.id || ipKeyGenerator(req as any),
+  keyGenerator: (req) => (req as AuthenticatedRequest).user?.id || ipKeyGenerator(req as any),
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many prediction requests. Please slow down.',

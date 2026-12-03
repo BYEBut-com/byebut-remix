@@ -88,7 +88,7 @@ const GenerateImageSchema = z.object({
   prompt: z.string().min(1).max(2000),
   width: z.number().int().min(256).max(2048).optional(),
   height: z.number().int().min(256).max(2048).optional(),
-  provider: z.enum(['auto', 'openai', 'pollinations']).optional(),
+  provider: z.enum(['auto', 'openai', 'pollinations', 'sovereign']).optional(),
 });
 
 const GenerateVideoSchema = z.object({
@@ -270,6 +270,8 @@ router.post(
 /**
  * POST /generate-image — imagen real → media_asset kind='image'.
  * Provider auto: OpenAI si hay OPENAI_API_KEY, si no Pollinations (flux, gratis).
+ * Provider 'sovereign': render soberano del media sidecar :8083 (BSRE); si el
+ * sidecar falla, fallback honesto a openai/pollinations con warning.
  */
 router.post(
   '/generate-image',
@@ -283,7 +285,7 @@ router.post(
 /**
  * POST /generate-video — video procedural BSRE (media sidecar :8083) →
  * media_asset kind='video'. Requiere el sidecar levantado; si está caído
- * devuelve 503 MEDIA_SIDECAR_UNAVAILABLE.
+ * devuelve 503 MEDIA_ENGINE_UNAVAILABLE.
  */
 router.post(
   '/generate-video',
@@ -293,8 +295,8 @@ router.post(
       const result = await generateVideo(userId(req), body);
       res.status(201).json(result);
     } catch (e) {
-      if (e instanceof Error && e.message.startsWith('MEDIA_SIDECAR')) {
-        res.status(503).json({ error: 'MEDIA_SIDECAR_UNAVAILABLE', message: e.message });
+      if (e instanceof Error && e.message.startsWith('MEDIA_')) {
+        res.status(503).json({ error: 'MEDIA_ENGINE_UNAVAILABLE', message: e.message });
         return;
       }
       throw e;

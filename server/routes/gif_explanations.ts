@@ -17,6 +17,7 @@ import {
   SidecarTimeoutError,
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL || 'http://localhost:8080');
@@ -156,8 +157,9 @@ const handleError = (res: Response, error: unknown, endpoint: string): Response 
 // ROUTES
 // ============================================================================
 
-// POST /api/v1/gif/generate-from-video
-router.post('/generate-from-video', async (req: Request, res: Response) => {
+// POST /api/v1/gif/generate-from-video — sin consumidores conocidos; cómputo
+// de sidecar → requireAuth (mismo criterio que /speech).
+router.post('/generate-from-video', requireAuth, async (req: Request, res: Response) => {
   try {
     const body = GifFromVideoSchema.parse(req.body);
 
@@ -175,7 +177,7 @@ router.post('/generate-from-video', async (req: Request, res: Response) => {
 });
 
 // POST /api/v1/gif/generate-from-frames
-router.post('/generate-from-frames', async (req: Request, res: Response) => {
+router.post('/generate-from-frames', requireAuth, async (req: Request, res: Response) => {
   try {
     const body = GifFromFramesSchema.parse(req.body);
 

@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { runAllChecks, findCheck } from './checks.js';
 import { computeSquareForecast } from './forecast.js';
+import { diffAlerts, recordAlerts } from './alerts.js';
 import type { SquareCheck, SquareState, SquareStatus } from './types.js';
 import { repoRoot } from '../batteryStats.js';
 
@@ -88,6 +89,7 @@ export async function runSweep(): Promise<SquareState> {
 
   sweepInFlight = (async () => {
     const started = Date.now();
+    const prev = loadState();
     const checks = await runAllChecks();
     const { squareness, checksUnknown } = aggregate(checks);
 
@@ -110,6 +112,15 @@ export async function runSweep(): Promise<SquareState> {
       }),
       history_points: 0,
     };
+
+    // Alertas: diff vs sweep anterior → alerts.jsonl (best-effort, nunca
+    // rompe el sweep). Un critical nuevo o una caída de squareness quedan
+    // registrados como evento — el canal de aviso es GET /square/alerts.
+    const emitted = diffAlerts(prev, state);
+    if (emitted.length) {
+      recordAlerts(emitted);
+      state.alerts_emitted = emitted.length;
+    }
 
     persistState(state);
     return state;

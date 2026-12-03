@@ -8,6 +8,30 @@
 
 import request from 'supertest';
 import express from 'express';
+
+// requireAdmin bypasea solo con NODE_ENV=development; en vitest es 'test' y
+// /insights|metrics|ab/results responderían 401 antes de validar el input.
+// Estos tests cubren la lógica del endpoint — el gate admin se testea en su
+// propio middleware. Mock passthrough con user admin.
+vi.mock('../middleware/auth.js', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../middleware/auth.js')>();
+  return {
+    ...mod,
+    requireAdmin: (
+      req: express.Request,
+      _res: express.Response,
+      next: express.NextFunction
+    ) => {
+      (req as express.Request & { user?: unknown }).user = {
+        id: 'test-admin',
+        role: 'admin',
+        app_metadata: { role: 'admin' },
+      };
+      next();
+    },
+  };
+});
+
 import landingIntelligenceRoutes from './landingIntelligence.js';
 import { landingIntelligenceService } from '../services/landingIntelligenceService.js';
 

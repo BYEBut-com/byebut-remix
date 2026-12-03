@@ -8,7 +8,10 @@ import logger from '../services/logger.js';
 import { resolveInternalToken } from '../middleware/internalToken.js';
 
 const INTERNAL_QUEUE_TOKEN = resolveInternalToken();
-const API_URL = process.env.API_URL || 'http://localhost:3002';
+const API_URL =
+  process.env.API_URL ||
+  process.env.BACKEND_URL ||
+  `http://localhost:${process.env.PORT || 3002}`;
 
 export async function processMarketingQueue() {
   if (!INTERNAL_QUEUE_TOKEN) {

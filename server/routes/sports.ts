@@ -118,7 +118,8 @@ router.get('/dashboard', async (req: OrgScopedRequest, res: Response) => {
     const totalItems = count ?? items.length;
     const activeItems = items.filter((item: { status: string }) => item.status === 'activo').length;
     const totalRevenue = items.reduce(
-      (total: number, item: { revenue: number | string | null }) => total + Number(item.revenue ?? 0),
+      (total: number, item: { revenue: number | string | null }) =>
+        total + Number(item.revenue ?? 0),
       0
     );
     const totalEngagement = items.reduce(

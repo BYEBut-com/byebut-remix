@@ -12,6 +12,8 @@
  *   POST /sweep            → fuerza un sweep fresco
  *   GET  /checks/:id       → corre UN check puntual (sin persistir)
  *   GET  /history?limit=N  → serie temporal de sweeps
+ *   GET  /alerts?limit=N&severity=&kind= → eventos de alertas (diff de
+ *                            findings entre sweeps → alerts.jsonl)
  *   POST /refresh          → regenera los reportes stale vía producers
  *                            (admin-only — el service key no tiene scope)
  */
@@ -28,6 +30,7 @@ import {
   runSweep,
 } from '../services/square/engine.js';
 import { refreshReports } from '../services/square/producers.js';
+import { getAlerts, recentCriticalCount } from '../services/square/alerts.js';
 import { findCheck } from '../services/square/checks.js';
 import logger from '../services/logger.js';
 
@@ -133,6 +136,31 @@ router.post('/refresh', async (req: Request, res: Response) => {
   } catch (error) {
     logger.error('square refresh failed', { error });
     res.status(503).json({ error: 'Square refresh failed', detail: String(error) });
+  }
+  return;
+});
+
+router.get('/alerts', (req: Request, res: Response) => {
+  try {
+    const limit = Math.min(parseInt(String(req.query.limit ?? '50'), 10) || 50, 500);
+    const severity = typeof req.query.severity === 'string' ? req.query.severity : undefined;
+    const kind = typeof req.query.kind === 'string' ? req.query.kind : undefined;
+    const alerts = getAlerts({
+      limit,
+      severity: severity === 'warning' || severity === 'critical' ? severity : undefined,
+      kind:
+        kind === 'critical_finding' || kind === 'squareness_drop' || kind === 'status_worsened'
+          ? kind
+          : undefined,
+    });
+    res.json({
+      alerts,
+      count: alerts.length,
+      critical_last_24h: recentCriticalCount(24),
+    });
+  } catch (error) {
+    logger.error('square alerts failed', { error });
+    res.status(500).json({ error: 'Alerts unavailable' });
   }
   return;
 });

@@ -21,6 +21,7 @@ import {
   cleanExpiredCache,
   logDocumentAccess,
 } from '../services/validation.js';
+import { requireAuthDevBypass } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -197,7 +198,11 @@ router.post('/format-document', async (req: Request, res: Response) => {
  * POST /api/validation/encrypt-document
  * Encripta un número de documento
  */
-router.post('/encrypt-document', async (req: Request, res: Response) => {
+// encrypt/decrypt son un oráculo criptográfico (cualquiera puede cifrar/
+// descifrar números de documento con la key del servicio) y clean-cache es
+// una operación de mantenimiento — auth requerida. Los endpoints de
+// validación/format quedan públicos (los usa el checkout sin sesión).
+router.post('/encrypt-document', requireAuthDevBypass, async (req: Request, res: Response) => {
   try {
     const { documentNumber } = req.body;
 
@@ -229,7 +234,7 @@ router.post('/encrypt-document', async (req: Request, res: Response) => {
  * POST /api/validation/decrypt-document
  * Desencripta un número de documento
  */
-router.post('/decrypt-document', async (req: Request, res: Response) => {
+router.post('/decrypt-document', requireAuthDevBypass, async (req: Request, res: Response) => {
   try {
     const { encryptedDocument } = req.body;
 
@@ -261,7 +266,7 @@ router.post('/decrypt-document', async (req: Request, res: Response) => {
  * POST /api/validation/clean-cache
  * Limpia la caché expirada de tipos de documento
  */
-router.post('/clean-cache', async (req: Request, res: Response) => {
+router.post('/clean-cache', requireAuthDevBypass, async (req: Request, res: Response) => {
   try {
     await cleanExpiredCache();
 

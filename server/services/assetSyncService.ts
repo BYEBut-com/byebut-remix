@@ -219,21 +219,72 @@ async function calculateVerticalAgentCompleteness(key: string): Promise<number> 
   return count > 0 ? Math.round(totalSuccessRate / count) : 0;
 }
 
-async function calculateVerticalMonetizationCompleteness(key: string): Promise<number> {
-  // Hardcoded: family tiene billing más completo
-  const monetizationMapping: Record<string, number> = {
-    family: 80, // Tiene checkout MP, pricing, pero no revenue verificado
-    enterprise: 50, // Tiene pricing pero sin checkout wireado
-    casino: 30, // Play-money, no cobro real
-    school: 20, // Pricing definido pero sin checkout
-    healthcare: 10, // Solo pricing placeholder
-    government: 10,
-    retail: 10,
-    office: 10,
-    video_studio: 50, // Tiene pricing tiers
-  };
+// Vertical → export de pricing en el SSOT (packages/pricing/src/constants.ts).
+const VERTICAL_PRICING_EXPORT: Record<string, string> = {
+  family: 'FAMILY_PRICING',
+  enterprise: 'CORPORATE_PRICING',
+  school: 'SCHOOL_PRICING',
+  esg: 'ESG_PRICING',
+  'tv-fleet': 'TV_SCREEN_PRICING',
+  tv_fleet: 'TV_SCREEN_PRICING',
+  video_studio: 'TV_SCREEN_PRICING',
+  consulting: 'CONSULTING_PRICING',
+  data_analytics: 'DATA_PRICING',
+  performance: 'PERFORMANCE_PRICING',
+};
 
-  return monetizationMapping[key] || 0;
+interface MonetizationSignals {
+  at: number;
+  pricingSrc: string;
+  billingSources: string[];
+}
+
+let monetizationSignalsCache: MonetizationSignals | null = null;
+const MONETIZATION_CACHE_MS = 60_000;
+
+async function getMonetizationSignals(): Promise<MonetizationSignals> {
+  const now = Date.now();
+  if (monetizationSignalsCache && now - monetizationSignalsCache.at < MONETIZATION_CACHE_MS) {
+    return monetizationSignalsCache;
+  }
+  const root = process.cwd();
+  const [pricingSrc, ...dirEntries] = await Promise.all([
+    fs.readFile(path.join(root, 'packages', 'pricing', 'src', 'constants.ts'), 'utf-8').catch(() => ''),
+    fs.readdir(path.join(root, 'server', 'routes'), { withFileTypes: true }).catch(() => []),
+    fs.readdir(path.join(root, 'server', 'services'), { withFileTypes: true }).catch(() => []),
+  ]);
+  const moneyFileRe = /payment|subscription|billing|checkout|pricing|monetiz/i;
+  const billingPaths: string[] = [];
+  const dirs = [
+    { dir: path.join(root, 'server', 'routes'), entries: dirEntries[0] },
+    { dir: path.join(root, 'server', 'services'), entries: dirEntries[1] },
+  ];
+  for (const { dir, entries } of dirs) {
+    for (const e of entries) {
+      if (!e.isFile() || !/\.ts$/.test(e.name) || e.name.includes('.test.')) continue;
+      if (moneyFileRe.test(e.name)) billingPaths.push(path.join(dir, e.name));
+    }
+  }
+  const billingSources = await Promise.all(
+    billingPaths.map((f) => fs.readFile(f, 'utf-8').catch(() => ''))
+  );
+  monetizationSignalsCache = { at: now, pricingSrc, billingSources };
+  return monetizationSignalsCache;
+}
+
+async function calculateVerticalMonetizationCompleteness(key: string): Promise<number> {
+  // Medido, no hardcodeado (antes era una tabla fija family:80/enterprise:50…).
+  // Dos señales reales de wiring de monetización:
+  //   A) existe config de pricing de la vertical en packages/pricing (SSOT) → 50%
+  //   B) existe código de billing/checkout en server/ que referencia la vertical → 50%
+  // No mide revenue real (no hay columna vertical en subscriptions); mide wiring.
+  const { pricingSrc, billingSources } = await getMonetizationSignals();
+  let signals = 0;
+  const pricingExport = VERTICAL_PRICING_EXPORT[key];
+  if (pricingExport && pricingSrc.includes(`export const ${pricingExport}`)) signals += 1;
+  const keyRe = new RegExp(`\\b${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+  if (billingSources.some((src) => keyRe.test(src))) signals += 1;
+  return signals * 50;
 }
 
 async function calculateSidecarDevCompleteness(key: string): Promise<number> {

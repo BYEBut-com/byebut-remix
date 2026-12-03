@@ -4,7 +4,7 @@
  * Service for routing tasks to optimal agents using NEXUS with feedback loop
  */
 
-import { RustSidecarBridge } from './rustBridge.js';
+import { requestPredictionSidecar } from './predictionSidecar.js';
 import type {
   TaskRoutingDecision,
   ExecutionFeedback,
@@ -18,23 +18,19 @@ import type {
 } from '../types/swarmIntelligence.js';
 
 export class AutoRouterService {
-  private rustBridge: RustSidecarBridge;
-  private startTime: number;
-
-  constructor() {
-    this.rustBridge = new RustSidecarBridge();
-    this.startTime = Date.now();
-  }
+  private startTime = Date.now();
 
   /**
    * Route a task to the optimal agent
    */
   async routeTask(taskId: string, capability: string): Promise<TaskRoutingDecision | null> {
     try {
-      const result = await this.rustBridge.proxyRequest('POST', '/api/v1/predictions/nexus/route', {
-        task_id: taskId,
-        required_capability: capability,
-      });
+      const result = await requestPredictionSidecar<TaskRoutingDecision>(
+        'post',
+        '/api/v1/predictions/nexus/route',
+        { task_id: taskId, required_capability: capability },
+        5000
+      );
 
       return result as TaskRoutingDecision;
     } catch (error) {
@@ -48,7 +44,12 @@ export class AutoRouterService {
    */
   async getMeshStatus(): Promise<NexusMeshReport | null> {
     try {
-      const result = await this.rustBridge.proxyRequest('GET', '/api/v1/predictions/nexus/mesh');
+      const result = await requestPredictionSidecar<NexusMeshReport>(
+        'get',
+        '/api/v1/predictions/nexus/mesh',
+        undefined,
+        5000
+      );
 
       return result as NexusMeshReport;
     } catch (error) {
@@ -62,9 +63,12 @@ export class AutoRouterService {
    */
   async recordFeedback(feedback: ExecutionFeedback): Promise<boolean> {
     try {
-      // This would call a new endpoint in rust-sidecar
-      // For now, we'll use the prediction sidecar's feedback endpoint
-      await this.rustBridge.proxyRequest('POST', '/api/v1/predictions/feedback', feedback);
+      await requestPredictionSidecar(
+        'post',
+        '/api/v1/predictions/feedback',
+        feedback,
+        5000
+      );
 
       return true;
     } catch (error) {

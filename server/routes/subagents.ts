@@ -8,18 +8,19 @@
 import * as express from 'express';
 import axios, { AxiosError } from 'axios';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Controles de agentes = internos (IDE / Control Center). Los GETs quedan
-// autenticados porque el Pulso del sistema los consume read-only; toda
-// mutación (POST/PUT/DELETE) exige rol admin/owner verificado server-side.
+// Controles de agentes = internos (IDE / Control Center). TODO el surface —
+// GETs incluidos — exige rol admin/owner: los GETs filtran URLs internas de
+// sidecars, PIDs de procesos y paths de scripts. En desarrollo, requireAdmin
+// (auth.ts) bypasea el rol; en producción verifica admin/super_admin/owner.
 // NOTA: el router entero ya va montado detrás de extractJWT()+authenticateUser()
-// en loader.ts — los GETs no son públicos, requieren sesión; solo las
-// mutaciones agregan el gate admin/owner.
+// en loader.ts.
 router.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
-    return next();
+    return requireAdminRole(req, res, next);
   }
   return requireAdmin(req, res, next);
 });
