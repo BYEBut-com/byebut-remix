@@ -100,7 +100,7 @@ async fn call_ollama(
     });
 
     let response = client
-        .post(&format!("{}/api/generate", llm_url))
+        .post(format!("{}/api/generate", llm_url))
         .json(&request_body)
         .timeout(std::time::Duration::from_secs(180))
         .send()

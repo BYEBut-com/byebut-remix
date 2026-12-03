@@ -14,9 +14,11 @@
 //!   la salida se marca `contradictory: true`.
 
 use crate::prediction_modules::domain_type::DomainType;
-use crate::prediction_modules::learning_engine::{EnsembleMember, PredictionExecutionRecord};
+use crate::prediction_modules::learning_engine::{
+    is_core_dim, is_valid_extra_dim, EnsembleMember, PredictionExecutionRecord,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
@@ -69,11 +71,16 @@ pub struct PredictionInterval {
 }
 
 /// Intervalos por dimensión (None donde no hay suficientes residuos).
+/// Las 3 canónicas son campos; las dims extra se inlinean vía flatten.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EnsembleIntervals {
     pub impact: Option<PredictionInterval>,
     pub cost: Option<PredictionInterval>,
     pub time_hours: Option<PredictionInterval>,
+    /// Intervalos de dimensiones extra (lcoe_usd_mwh, etc.) — serializan
+    /// inline junto a las canónicas. Vacío = solo triple.
+    #[serde(flatten, default)]
+    pub extra: BTreeMap<String, PredictionInterval>,
 }
 
 /// Predicción fusionada del ensemble.
@@ -93,21 +100,39 @@ pub struct FusedPrediction {
     #[serde(default)]
     pub intervals: Option<EnsembleIntervals>,
     /// Dimensiones con drift detectado en el dominio ("impact", "cost",
-    /// "time_hours") — el error reciente es >1.5× el histórico.
+    /// "time_hours" y cualquier dim extra con residuos) — el error
+    /// reciente es >1.5× el histórico.
     #[serde(default)]
     pub drifted_dims: Vec<String>,
-    /// method_id → peso normalizado usado en la fusión (debug/inspección).
-    pub weights_used: HashMap<String, f64>,
+    /// Dimensiones extra fusionadas (excluye las 3 canónicas, que van en
+    /// sus campos). Presencia = el ensemble tiene datos para esa dim.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub outcomes: BTreeMap<String, f64>,
+    /// dim → method_id → peso normalizado usado en la fusión de ESA dim
+    /// (debug/inspección). Los pesos Hedge son por (dominio, método, dim)
+    /// desde el refactor de outcomes — dos dims pueden tener pesos
+    /// distintos para el mismo método.
+    pub weights_used: BTreeMap<String, HashMap<String, f64>>,
 }
 
 /// Estado serializable de los pesos (log-scale) para persistencia.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct EnsembleWeightsState {
-    /// key: "{domain:?}:{method_id}" → log-weight (Hedge).
+    /// key: "{domain:?}:{method_id}" → log-weight (Hedge). Prior global
+    /// del método en el dominio — se actualiza con la accuracy promedio
+    /// y sirve de fallback para dims sin historial propio.
     pub log_weights: HashMap<String, f64>,
+    /// key: "{domain:?}:{method_id}:{dim}" → log-weight por dimensión.
+    /// Cada dim aprende por separado: un método puede ser excelente en
+    /// "impact" y malo en "lcoe_usd_mwh" — sus pesos divergen.
+    #[serde(default)]
+    pub dim_log_weights: HashMap<String, f64>,
     /// Cuántas actualizaciones recibió cada clave (para diagnóstico).
     #[serde(default)]
     pub update_counts: HashMap<String, u64>,
+    /// Idem `update_counts` para las claves por dim.
+    #[serde(default)]
+    pub dim_update_counts: HashMap<String, u64>,
 }
 
 // ============================================================================
@@ -131,8 +156,13 @@ pub struct EnsembleForecaster {
     max_divergence: f64,
     /// Umbral de coeficiente de variación por dimensión.
     max_cv: f64,
-    /// Overrides de estrategias `promoted` por dominio (key: `{:?}` de
-    /// DomainType). methods = subset permitido; weights = pesos explícitos
+    /// Overrides de estrategias `promoted`. Dos niveles de key:
+    ///   - `"{domain:?}"`          → aplica a TODAS las dims (legacy/manual).
+    ///   - `"{domain:?}:{dim}"`    → aplica solo a esa dim (estrategias del
+    ///     CombinationSearcher, que son per-dim desde el refactor de
+    ///     outcomes). Una estrategia de "lcoe_usd_mwh" NUNCA filtra la
+    ///     fusión de "impact"/"cost".
+    /// methods = subset permitido; weights = pesos explícitos
     /// (vacío = seguir usando Hedge). Los aplica `fuse`/`predict`.
     strategy_overrides: RwLock<HashMap<String, StrategyOverride>>,
 }
@@ -159,19 +189,33 @@ impl EnsembleForecaster {
         }
     }
 
-    /// Inyecta (o reemplaza) el override de una estrategia `promoted` para
-    /// un dominio. methods vacío = todos los métodos siguen votando;
-    /// weights vacío = se siguen usando los pesos Hedge aprendidos.
+    /// Inyecta (o reemplaza) el override de una estrategia `promoted`.
+    /// `override_key` es `"{domain:?}"` para un override de dominio
+    /// (todas las dims) o `"{domain:?}:{dim}"` para uno específico de dim
+    /// (ver `set_strategy_override_dim`). methods vacío = todos los
+    /// métodos siguen votando; weights vacío = Hedge aprendido.
     pub fn set_strategy_override(
         &self,
-        domain_key: &str,
+        override_key: &str,
         methods: Vec<String>,
         weights: HashMap<String, f64>,
     ) {
         self.strategy_overrides.write().expect("invariant").insert(
-            domain_key.to_string(),
+            override_key.to_string(),
             StrategyOverride { methods, weights },
         );
+    }
+
+    /// Override específico de dimensión: key `"{domain_key}:{dim}"`.
+    /// `domain_key` es el `{:?}` del DomainType (ej. "Technology").
+    pub fn set_strategy_override_dim(
+        &self,
+        domain_key: &str,
+        dim: &str,
+        methods: Vec<String>,
+        weights: HashMap<String, f64>,
+    ) {
+        self.set_strategy_override(&format!("{}:{}", domain_key, dim), methods, weights);
     }
 
     /// Quita el override de un dominio (retire de la estrategia).
@@ -199,6 +243,22 @@ impl EnsembleForecaster {
             .read()
             .expect("invariant")
             .get(&format!("{:?}", d))
+            .cloned()
+    }
+
+    /// Override vigente para una dim concreta: busca la key
+    /// `"{domain:?}:{dim}"`. NO cae al override de dominio — la
+    /// precedencia la decide `fuse` (dim-específico > dominio).
+    fn dim_override_for(
+        &self,
+        domain: Option<DomainType>,
+        dim: &str,
+    ) -> Option<StrategyOverride> {
+        let d = domain?;
+        self.strategy_overrides
+            .read()
+            .expect("invariant")
+            .get(&format!("{:?}:{}", d, dim))
             .cloned()
     }
 
@@ -259,12 +319,14 @@ impl EnsembleForecaster {
             return None;
         }
 
-        // Override de estrategia promovida: restringe el subset de métodos
-        // que votan. Si el filtro dejara el conjunto vacío se cae al
-        // ensemble completo (degradación graceful — una estrategia nunca
-        // debe apagar la predicción entera).
-        let strategy_override = self.strategy_override_for(domain);
-        let filtered: Vec<EnsembleMember> = match &strategy_override {
+        // Override de DOMINIO (legacy/manual): restringe el subset de
+        // métodos que votan en TODAS las dims. Los overrides por dim
+        // (estrategias del CombinationSearcher) se resuelven dentro del
+        // loop por dim y tienen precedencia. Si un filtro dejara el
+        // conjunto vacío se cae al ensemble completo — una estrategia
+        // nunca debe apagar la predicción entera.
+        let domain_override = self.strategy_override_for(domain);
+        let base_members: Vec<EnsembleMember> = match &domain_override {
             Some(o) if !o.methods.is_empty() => {
                 let f: Vec<EnsembleMember> = members
                     .iter()
@@ -279,11 +341,17 @@ impl EnsembleForecaster {
             }
             _ => members.to_vec(),
         };
-        let members = filtered.as_slice();
 
-        if members.len() == 1 {
-            let m = &members[0];
+        if base_members.len() == 1 {
+            let m = &base_members[0];
             let (intervals, drifted) = self.calibration_for(domain, &m.method_id);
+            let mut weights_used = BTreeMap::new();
+            for (dim, _) in m.voted_predictions() {
+                weights_used.insert(
+                    dim.to_string(),
+                    HashMap::from([(m.method_id.clone(), 1.0)]),
+                );
+            }
             return Some(FusedPrediction {
                 predicted_impact: m.predicted_impact,
                 predicted_cost: m.predicted_cost,
@@ -293,46 +361,70 @@ impl EnsembleForecaster {
                 contradictory: false,
                 intervals,
                 drifted_dims: drifted,
-                weights_used: HashMap::from([(m.method_id.clone(), 1.0)]),
+                weights_used,
+                outcomes: extra_outcomes_map(m),
             });
         }
 
-        // Pesos: si la estrategia promovida trae pesos explícitos se
-        // normalizan a suma 1 y reemplazan a Hedge; si no, Hedge aprendió.
-        let weights = match &strategy_override {
-            Some(o) if !o.weights.is_empty() => {
-                let sum: f64 = o.weights.values().sum();
-                if sum > f64::EPSILON {
-                    o.weights
-                        .iter()
-                        .map(|(k, v)| (k.clone(), v / sum))
-                        .collect()
-                } else {
-                    self.normalized_weights(domain, members)
-                }
+        // Universo de dimensiones: las que algún miembro votó — triple
+        // canónico (pred>0, convención legacy) + extras por presencia de
+        // clave en `outcomes`. La fusión corre por dim de forma idéntica
+        // pero con SUS pesos y SU override.
+        let mut dim_set: BTreeSet<&str> = BTreeSet::new();
+        for m in &base_members {
+            for (dim, _) in m.voted_predictions() {
+                dim_set.insert(dim);
             }
-            _ => self.normalized_weights(domain, members),
-        };
+        }
+        let dims: Vec<&str> = dim_set.into_iter().collect();
 
-        // Voting por dimensión: un miembro "vota" en una dimensión sii su
-        // valor predicho > 0. Convención: 0 = "no predije esto" (miembros
-        // parciales como un predictor de solo-tiempo no arrastran las otras
-        // dimensiones hacia cero). Documentado en EnsembleMember.
-        let dims: [(&str, fn(&EnsembleMember) -> f64); 3] = [
-            ("impact", |m| m.predicted_impact),
-            ("cost", |m| m.predicted_cost),
-            ("time_hours", |m| m.predicted_time_hours),
-        ];
-
-        let mut fused_values = [0.0f64; 3];
+        let mut fused_values: HashMap<String, f64> = HashMap::new();
+        let mut weights_by_dim: BTreeMap<String, HashMap<String, f64>> = BTreeMap::new();
         let mut conf_num = 0.0;
         let mut conf_den = 0.0;
-        for (di, (_, get)) in dims.iter().enumerate() {
+        for dim in &dims {
+            // Override específico de la dim (estrategias per-dim del
+            // searcher): filtra métodos y/o fija pesos SOLO para esta dim.
+            let dim_override = self.dim_override_for(domain, dim);
+            let eff_members: Vec<EnsembleMember> = match &dim_override {
+                Some(o) if !o.methods.is_empty() => {
+                    let f: Vec<EnsembleMember> = base_members
+                        .iter()
+                        .filter(|m| o.methods.iter().any(|s| s == &m.method_id))
+                        .cloned()
+                        .collect();
+                    if f.is_empty() {
+                        base_members.clone()
+                    } else {
+                        f
+                    }
+                }
+                _ => base_members.clone(),
+            };
+            if eff_members.is_empty() {
+                continue;
+            }
+
+            // Pesos: explícitos del override de dim > explícitos del
+            // override de dominio > Hedge aprendido POR DIM (con fallback
+            // al prior de dominio para dims sin historial).
+            let explicit = dim_override
+                .as_ref()
+                .and_then(|o| normalize_explicit_weights(&o.weights))
+                .or_else(|| {
+                    domain_override
+                        .as_ref()
+                        .and_then(|o| normalize_explicit_weights(&o.weights))
+                });
+            let weights = match explicit {
+                Some(w) => w,
+                None => self.normalized_weights(domain, &eff_members, dim),
+            };
+
             let mut num = 0.0;
             let mut den = 0.0;
-            for m in members {
-                let v = get(m);
-                if v > 0.0 {
+            for m in &eff_members {
+                if let Some(v) = m.prediction_for(*dim) {
                     let w = weights.get(&m.method_id).copied().unwrap_or(0.0);
                     num += w * v;
                     den += w;
@@ -340,7 +432,10 @@ impl EnsembleForecaster {
                     conf_den += w;
                 }
             }
-            fused_values[di] = if den > f64::EPSILON { num / den } else { 0.0 };
+            if den > f64::EPSILON {
+                fused_values.insert((*dim).to_string(), num / den);
+                weights_by_dim.insert((*dim).to_string(), weights);
+            }
         }
         let confidence_pct = if conf_den > f64::EPSILON {
             conf_num / conf_den * 100.0
@@ -349,17 +444,24 @@ impl EnsembleForecaster {
         };
 
         let (intervals, drifted) = self.calibration_for(domain, "ensemble");
+        let mut extra = BTreeMap::new();
+        for (dim, v) in &fused_values {
+            if is_valid_extra_dim(dim) {
+                extra.insert(dim.clone(), *v);
+            }
+        }
 
         Some(FusedPrediction {
-            predicted_impact: fused_values[0],
-            predicted_cost: fused_values[1],
-            predicted_time_hours: fused_values[2],
+            predicted_impact: fused_values.get("impact").copied().unwrap_or(0.0),
+            predicted_cost: fused_values.get("cost").copied().unwrap_or(0.0),
+            predicted_time_hours: fused_values.get("time_hours").copied().unwrap_or(0.0),
             confidence_pct,
-            member_count: members.len(),
-            contradictory: self.is_contradictory(members),
+            member_count: base_members.len(),
+            contradictory: self.is_contradictory(&base_members),
             intervals,
             drifted_dims: drifted,
-            weights_used: weights,
+            weights_used: weights_by_dim,
+            outcomes: extra,
         })
     }
 
@@ -368,7 +470,8 @@ impl EnsembleForecaster {
     // ------------------------------------------------------------------
 
     /// Intervalos (p50/p80/p95 de |error| histórico) + dims con drift para
-    /// un método concreto en el dominio. Devuelve (intervals, drifted_dims).
+    /// un método concreto en el dominio. Cubre el triple canónico y
+    /// cualquier dim extra con residuos. Devuelve (intervals, drifted_dims).
     fn calibration_for(
         &self,
         domain: Option<DomainType>,
@@ -395,24 +498,47 @@ impl EnsembleForecaster {
             })
         };
 
-        let impact = interval_for("impact");
-        let cost = interval_for("cost");
-        let time = interval_for("time_hours");
-        let intervals = if impact.is_some() || cost.is_some() || time.is_some() {
+        // Dims con residuos para este (dominio, método): prefijo de key.
+        let prefix = format!("{:?}:{}:", d, method);
+        let mut dims: BTreeSet<String> = BTreeSet::new();
+        for key in residuals.keys() {
+            if let Some(dim) = key.strip_prefix(&prefix) {
+                dims.insert(dim.to_string());
+            }
+        }
+
+        let mut impact = None;
+        let mut cost = None;
+        let mut time_hours = None;
+        let mut extra = BTreeMap::new();
+        for dim in &dims {
+            if let Some(iv) = interval_for(dim) {
+                match dim.as_str() {
+                    "impact" => impact = Some(iv),
+                    "cost" => cost = Some(iv),
+                    "time_hours" => time_hours = Some(iv),
+                    _ => {
+                        extra.insert(dim.clone(), iv);
+                    }
+                }
+            }
+        }
+        let intervals = if impact.is_some() || cost.is_some() || time_hours.is_some() || !extra.is_empty() {
             Some(EnsembleIntervals {
                 impact,
                 cost,
-                time_hours: time,
+                time_hours,
+                extra,
             })
         } else {
             None
         };
 
         let mut drifted = Vec::new();
-        for dim in ["impact", "cost", "time_hours"] {
+        for dim in &dims {
             if let Some(dq) = residuals.get(&format!("{:?}:{}:{}", d, method, dim)) {
                 if detect_drift(dq) {
-                    drifted.push(dim.to_string());
+                    drifted.push(dim.clone());
                 }
             }
         }
@@ -445,31 +571,38 @@ impl EnsembleForecaster {
         out
     }
 
-    /// Peso normalizado por método para el dominio: softmax sobre log-weights.
-    /// Métodos sin historial reciben el máximo log-weight del dominio
-    /// (optimismo inicial — si nunca probaron, se les da el beneficio de la duda).
+    /// Peso normalizado por método para UNA dimensión del dominio:
+    /// softmax sobre log-weights. La dim resuelve su log-weight así:
+    /// `dim_log_weights["{d}:{m}:{dim}"]` si existe historial en esa dim;
+    /// si no, cae al prior de dominio `log_weights["{d}:{m}"]` (transfer
+    /// learning — un método probado en el dominio es un prior razonable
+    /// para una dim nueva; se autocorrige cuando llegan outcomes de la
+    /// dim). Sin ninguno de los dos → optimismo inicial (max_log).
     fn normalized_weights(
         &self,
         domain: Option<DomainType>,
         members: &[EnsembleMember],
+        dim: &str,
     ) -> HashMap<String, f64> {
         let state = self.state.read().expect("invariant");
+        let resolved = |m: &EnsembleMember| -> Option<f64> {
+            let d = domain?;
+            let base = self.key(d, &m.method_id);
+            state
+                .dim_log_weights
+                .get(&format!("{}:{}", base, dim))
+                .or_else(|| state.log_weights.get(&base))
+                .copied()
+        };
         let max_log = members
             .iter()
-            .filter_map(|m| {
-                domain
-                    .map(|d| self.key(d, &m.method_id))
-                    .and_then(|k| state.log_weights.get(&k).copied())
-            })
+            .filter_map(resolved)
             .fold(0.0f64, f64::max);
 
         let mut raw: HashMap<String, f64> = HashMap::new();
         let mut sum = 0.0;
         for m in members {
-            let logw = domain
-                .map(|d| self.key(d, &m.method_id))
-                .and_then(|k| state.log_weights.get(&k).copied())
-                .unwrap_or(max_log); // unseen → optimismo
+            let logw = resolved(m).unwrap_or(max_log); // unseen → optimismo
             let w = (logw - max_log).exp();
             raw.insert(m.method_id.clone(), w);
             sum += w;
@@ -492,7 +625,29 @@ impl EnsembleForecaster {
     /// Accuracy por dimensión = 1 - |pred - actual| / |pred| (misma fórmula
     /// que `PredictionLearningEngine::ingest`), clampeada a [0,1] para que un
     /// método consistentemente malo no genere recompensas negativas sin cota.
+    /// Persiste el estado al final (una escritura por record).
     pub fn update_from_record(&self, record: &PredictionExecutionRecord) {
+        self.update_from_record_inner(record, true);
+    }
+
+    /// Variante sin persistencia — para replays masivos (load_persisted
+    /// replaya ~30K records; persistir por record eran ~30K escrituras
+    /// de ensemble_weights.json en cada restart). El caller debe llamar
+    /// `persist_now()` una vez al terminar el lote.
+    pub(crate) fn update_from_record_unpersisted(
+        &self,
+        record: &PredictionExecutionRecord,
+    ) {
+        self.update_from_record_inner(record, false);
+    }
+
+    /// Persiste el estado de pesos actual (fin de un lote de updates
+    /// unpersisted, o flush manual).
+    pub fn persist_now(&self) {
+        self.persist();
+    }
+
+    fn update_from_record_inner(&self, record: &PredictionExecutionRecord, persist: bool) {
         // ── Residuos para intervalos + drift ──────────────────────────
         // Se registran SIEMPRE (incluso sin members): el record-level usa
         // "ensemble" si el record vino del ensemble, si no su method_id.
@@ -504,27 +659,20 @@ impl EnsembleForecaster {
                 .clone()
                 .unwrap_or_else(|| "unknown".to_string())
         };
-        self.push_residual(
-            record.domain,
-            &record_method,
-            "impact",
-            record.predicted_impact,
-            record.actual_impact,
-        );
-        self.push_residual(
-            record.domain,
-            &record_method,
-            "cost",
-            record.predicted_cost,
-            record.actual_cost,
-        );
-        self.push_residual(
-            record.domain,
-            &record_method,
-            "time_hours",
-            record.predicted_time_hours,
-            record.actual_time_hours,
-        );
+        // Residuales record-level para TODAS las dims con outcome:
+        // triple canónico (pred>0 = voto, convención legacy) + extras
+        // por presencia en `outcomes` (admite valores <=0/negativos).
+        for (dim, predicted, actual) in record.iter_outcomes() {
+            let positive_only = is_core_dim(dim);
+            self.push_residual(
+                record.domain,
+                &record_method,
+                dim,
+                predicted,
+                actual,
+                positive_only,
+            );
+        }
 
         if record.ensemble_members.is_empty() {
             return;
@@ -532,57 +680,71 @@ impl EnsembleForecaster {
         for member in &record.ensemble_members {
             let accuracy = self.member_accuracy(member, record);
             let key = self.key(record.domain, &member.method_id);
+            // Accuracies por dim votada (triple + extras) — cada dim
+            // alimenta SU log-weight; el promedio alimenta el prior de
+            // dominio (fallback para dims sin historial).
+            let mut dim_updates: Vec<(String, f64)> = Vec::new();
+            for (dim, p) in member.voted_predictions() {
+                let Some(a) = record.outcome_actual(dim) else {
+                    continue;
+                };
+                if !a.is_finite() {
+                    continue;
+                }
+                dim_updates.push((
+                    dim.to_string(),
+                    dim_accuracy(p, a, is_core_dim(dim)),
+                ));
+            }
             let mut state = self.state.write().expect("invariant");
             *state.log_weights.entry(key.clone()).or_insert(0.0) += self.eta * accuracy;
-            *state.update_counts.entry(key).or_insert(0) += 1;
-            // Renormalizar por dominio: restar el máximo log-weight mantiene
-            // los exponentes acotados sin cambiar los pesos relativos.
+            *state.update_counts.entry(key.clone()).or_insert(0) += 1;
+            for (dim, acc) in dim_updates {
+                let k = format!("{}:{}", key, dim);
+                *state.dim_log_weights.entry(k.clone()).or_insert(0.0) += self.eta * acc;
+                *state.dim_update_counts.entry(k).or_insert(0) += 1;
+            }
+        }
+        // Renormalizar CADA mapa por su propio máximo del dominio UNA vez
+        // por record (no por miembro — el softmax es invariante a shifts
+        // constantes, renormalizar por miembro era O(members×keys) al
+        // pedo). Restar el máximo de log_weights a dim_log_weights
+        // rompería la escala (las dims acumulan menos updates que el prior).
+        {
+            let mut state = self.state.write().expect("invariant");
             let prefix = format!("{:?}:", record.domain);
-            let max_log = state
-                .log_weights
-                .iter()
-                .filter(|(k, _)| k.starts_with(&prefix))
-                .map(|(_, v)| *v)
-                .fold(f64::NEG_INFINITY, f64::max);
-            if max_log.is_finite() {
-                for (k, v) in state.log_weights.iter_mut() {
-                    if k.starts_with(&prefix) {
-                        *v -= max_log;
-                    }
+            renormalize_domain(&mut state.log_weights, &prefix);
+            renormalize_domain(&mut state.dim_log_weights, &prefix);
+        }
+
+        // Residuos por miembro votante (todas las dims que votó y para
+        // las que el record tiene actual).
+        for m in &record.ensemble_members {
+            for (dim, predicted) in m.voted_predictions() {
+                if let Some(actual) = record.outcome_actual(dim) {
+                    // voted_predictions ya aplicó la regla de voto —
+                    // positive_only=false para todas (extras pueden ser <=0).
+                    self.push_residual(
+                        record.domain,
+                        &m.method_id,
+                        dim,
+                        predicted,
+                        actual,
+                        false,
+                    );
                 }
             }
         }
 
-        // Residuos por miembro votante (solo dims que votó, predicted > 0).
-        for m in &record.ensemble_members {
-            self.push_residual(
-                record.domain,
-                &m.method_id,
-                "impact",
-                m.predicted_impact,
-                record.actual_impact,
-            );
-            self.push_residual(
-                record.domain,
-                &m.method_id,
-                "cost",
-                m.predicted_cost,
-                record.actual_cost,
-            );
-            self.push_residual(
-                record.domain,
-                &m.method_id,
-                "time_hours",
-                m.predicted_time_hours,
-                record.actual_time_hours,
-            );
+        if persist {
+            self.persist();
         }
-
-        self.persist();
     }
 
-    /// Agrega un residuo |predicho − real| si el miembro votó en esa dim
-    /// (predicted > 0 — misma convención que la fusión).
+    /// Agrega un residuo |predicho − real|. `positive_only` aplica la
+    /// convención legacy del triple (predicted > 0 = votó); las dims
+    /// extra pasan `false` porque la presencia en `outcomes` ya es el
+    /// voto (el valor puede ser <=0 o negativo).
     fn push_residual(
         &self,
         domain: DomainType,
@@ -590,8 +752,12 @@ impl EnsembleForecaster {
         dim: &str,
         predicted: f64,
         actual: f64,
+        positive_only: bool,
     ) {
-        if predicted <= 0.0 || !actual.is_finite() {
+        if (positive_only && predicted <= 0.0)
+            || !predicted.is_finite()
+            || !actual.is_finite()
+        {
             return;
         }
         let key = format!("{:?}:{}:{}", domain, method, dim);
@@ -604,24 +770,20 @@ impl EnsembleForecaster {
     }
 
     /// Accuracy media de un miembro sobre las dimensiones que SÍ votó
-    /// (predicted > 0). Misma fórmula relativa que el learning engine,
-    /// clampeada a [0,1]. Sin votos → 0.0.
+    /// (triple pred>0 + extras por presencia). Sin votos → 0.0.
+    /// Se usa como prior de dominio; el aprendizaje fino es por dim en
+    /// `dim_log_weights`.
     fn member_accuracy(&self, m: &EnsembleMember, r: &PredictionExecutionRecord) -> f64 {
-        let dim = |p: f64, a: f64| -> Option<f64> {
-            if p > 0.0 {
-                Some((1.0 - (p - a).abs() / p).clamp(0.0, 1.0))
-            } else {
-                None
+        let mut accs: Vec<f64> = Vec::new();
+        for (dim, p) in m.voted_predictions() {
+            let Some(a) = r.outcome_actual(dim) else {
+                continue;
+            };
+            if !a.is_finite() {
+                continue;
             }
-        };
-        let accs: Vec<f64> = [
-            dim(m.predicted_impact, r.actual_impact),
-            dim(m.predicted_cost, r.actual_cost),
-            dim(m.predicted_time_hours, r.actual_time_hours),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+            accs.push(dim_accuracy(p, a, is_core_dim(dim)));
+        }
         if accs.is_empty() {
             0.0
         } else {
@@ -718,22 +880,133 @@ impl EnsembleForecaster {
         out
     }
 
+    /// Pesos softmax resueltos para (dominio, dim): prefiere
+    /// `dim_log_weights`, cae a `log_weights` de dominio para métodos sin
+    /// historial en la dim (mismo transfer-prior que `normalized_weights`,
+    /// pero sin la restricción por members — incluye todo método con
+    /// historial en el dominio). Devuelve {method: peso}.
+    pub fn dim_weights(&self, domain: DomainType, dim: &str) -> HashMap<String, f64> {
+        let state = self.state.read().expect("invariant");
+        let prefix = format!("{:?}:", domain);
+        // Base: log-weights de dominio (prior).
+        let mut resolved: HashMap<String, f64> = HashMap::new();
+        for (k, v) in state
+            .log_weights
+            .iter()
+            .filter(|(k, _)| k.starts_with(&prefix))
+        {
+            resolved.insert(k[prefix.len()..].to_string(), *v);
+        }
+        // Override por dim donde hay historial específico.
+        for (k, v) in state
+            .dim_log_weights
+            .iter()
+            .filter(|(k, _)| k.starts_with(&prefix))
+        {
+            if let Some((method, d)) = k[prefix.len()..].rsplit_once(':') {
+                if d == dim {
+                    resolved.insert(method.to_string(), *v);
+                }
+            }
+        }
+        if resolved.is_empty() {
+            return HashMap::new();
+        }
+        let max_log = resolved.values().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut out = HashMap::new();
+        let mut sum = 0.0;
+        for (m, lw) in &resolved {
+            let w = (lw - max_log).exp();
+            out.insert(m.clone(), w);
+            sum += w;
+        }
+        if sum > f64::EPSILON {
+            for v in out.values_mut() {
+                *v /= sum;
+            }
+        }
+        out
+    }
+
+    /// {"Domain": {"dim": {"method": peso}}} para todas las dims con
+    /// historial propio (dim_log_weights). Lo consume el CombinationSearcher
+    /// como baseline `current_hedge` PER-DIM — comparar un subset contra
+    /// los pesos productivos de SU dimensión, no del promedio del dominio.
+    /// La resolución es la misma que `dim_weights`/`normalized_weights`:
+    /// dim-specific > prior de dominio > (softmax sobre lo resuelto).
+    /// Keys de dominio = `{:?}` de DomainType (sin ':' — el parseo por
+    /// primer ':' es seguro; la dim es el ÚLTIMO segmento).
+    pub fn all_domain_dim_weights(
+        &self,
+    ) -> HashMap<String, HashMap<String, HashMap<String, f64>>> {
+        let state = self.state.read().expect("invariant");
+        // domain → method → logw (prior)
+        let mut domain_priors: HashMap<String, HashMap<String, f64>> = HashMap::new();
+        for (k, v) in &state.log_weights {
+            if let Some((domain, method)) = k.split_once(':') {
+                domain_priors
+                    .entry(domain.to_string())
+                    .or_default()
+                    .insert(method.to_string(), *v);
+            }
+        }
+        // (domain, dim) → method → logw (específico)
+        let mut dim_entries: HashMap<(String, String), HashMap<String, f64>> = HashMap::new();
+        for (k, v) in &state.dim_log_weights {
+            if let Some((domain, rest)) = k.split_once(':') {
+                if let Some((method, dim)) = rest.rsplit_once(':') {
+                    dim_entries
+                        .entry((domain.to_string(), dim.to_string()))
+                        .or_default()
+                        .insert(method.to_string(), *v);
+                }
+            }
+        }
+        let mut out: HashMap<String, HashMap<String, HashMap<String, f64>>> = HashMap::new();
+        for ((domain, dim), dim_map) in dim_entries {
+            // Resolved = prior de dominio sobreescrito por lo específico.
+            let mut resolved = domain_priors.get(&domain).cloned().unwrap_or_default();
+            for (m, lw) in dim_map {
+                resolved.insert(m, lw);
+            }
+            if resolved.is_empty() {
+                continue;
+            }
+            let max_log = resolved.values().copied().fold(f64::NEG_INFINITY, f64::max);
+            let mut sum = 0.0;
+            let mut weights = HashMap::new();
+            for (m, lw) in &resolved {
+                let w = (lw - max_log).exp();
+                weights.insert(m.clone(), w);
+                sum += w;
+            }
+            if sum > f64::EPSILON {
+                for v in weights.values_mut() {
+                    *v /= sum;
+                }
+            }
+            out.entry(domain).or_default().insert(dim, weights);
+        }
+        out
+    }
+
     // ------------------------------------------------------------------
     // DIVERGENCIA (misma semántica que EnsembleValidator)
     // ------------------------------------------------------------------
 
     fn is_contradictory(&self, members: &[EnsembleMember]) -> bool {
-        let dims: [(&str, fn(&EnsembleMember) -> f64); 3] = [
-            ("impact", |m| m.predicted_impact),
-            ("cost", |m| m.predicted_cost),
-            ("time_hours", |m| m.predicted_time_hours),
-        ];
-        dims.iter().any(|(_, get)| {
-            // Solo miembros que votaron en esta dimensión (valor > 0).
+        // Universo de dims votadas por algún miembro.
+        let mut dim_set: BTreeSet<&str> = BTreeSet::new();
+        for m in members {
+            for (dim, _) in m.voted_predictions() {
+                dim_set.insert(dim);
+            }
+        }
+        dim_set.iter().copied().any(|dim| {
+            // Solo miembros que votaron en esta dimensión.
             let values: Vec<f64> = members
                 .iter()
-                .map(|m| get(m))
-                .filter(|v| *v > 0.0)
+                .filter_map(|m| m.prediction_for(dim))
                 .collect();
             if values.len() < 2 {
                 return false;
@@ -831,6 +1104,67 @@ fn split_recent_baseline(dq: &VecDeque<f64>) -> (Vec<f64>, Vec<f64>) {
     (recent, baseline)
 }
 
+/// Accuracy de UNA dimensión: 1 - |predicho − real| / |predicho|,
+/// clampeada a [0,1]. Core dims (impact/cost/time_hours): denominador =
+/// predicted (convención legacy pred>0). Extras: denominador =
+/// |predicted| (admite negativos); pred≈0 puntúa 1.0 solo si actual=0.
+fn dim_accuracy(predicted: f64, actual: f64, core: bool) -> f64 {
+    let denom = if core { predicted } else { predicted.abs() };
+    if denom <= f64::EPSILON {
+        if actual == 0.0 {
+            1.0
+        } else {
+            0.0
+        }
+    } else {
+        (1.0 - (predicted - actual).abs() / denom).clamp(0.0, 1.0)
+    }
+}
+
+/// Normaliza pesos explícitos de un StrategyOverride a suma 1.
+/// Devuelve None si el mapa está vacío o la suma es ~0 (el caller cae
+/// a Hedge en ese caso).
+fn normalize_explicit_weights(weights: &HashMap<String, f64>) -> Option<HashMap<String, f64>> {
+    let sum: f64 = weights.values().sum();
+    if sum <= f64::EPSILON {
+        return None;
+    }
+    Some(
+        weights
+            .iter()
+            .map(|(k, v)| (k.clone(), v / sum))
+            .collect(),
+    )
+}
+
+/// Resta el máximo log-weight del prefijo de dominio a todas las claves
+/// que matchean — mantiene los exponentes acotados sin cambiar los pesos
+/// relativos (softmax es invariante a shifts constantes).
+fn renormalize_domain(map: &mut HashMap<String, f64>, prefix: &str) {
+    let max_log = map
+        .iter()
+        .filter(|(k, _)| k.starts_with(prefix))
+        .map(|(_, v)| *v)
+        .fold(f64::NEG_INFINITY, f64::max);
+    if max_log.is_finite() {
+        for (k, v) in map.iter_mut() {
+            if k.starts_with(prefix) {
+                *v -= max_log;
+            }
+        }
+    }
+}
+
+/// Extrae las predicciones de dims extra válidas de un miembro como mapa
+/// para `FusedPrediction.outcomes` (excluye el triple canónico).
+fn extra_outcomes_map(m: &EnsembleMember) -> BTreeMap<String, f64> {
+    m.outcomes
+        .iter()
+        .filter(|(k, _)| is_valid_extra_dim(k))
+        .map(|(k, v)| (k.clone(), *v))
+        .collect()
+}
+
 /// Drift si la media de |error| de los últimos DRIFT_WINDOW residuos supera
 /// DRIFT_RATIO × la media del baseline histórico (mínimo DRIFT_MIN_BASELINE).
 fn detect_drift(dq: &VecDeque<f64>) -> bool {
@@ -855,6 +1189,7 @@ mod tests {
             predicted_cost: cost,
             predicted_time_hours: time,
             confidence: conf,
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -880,6 +1215,7 @@ mod tests {
             method_id: Some("ensemble".to_string()),
             features: HashMap::new(),
             ensemble_members: members,
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -894,7 +1230,7 @@ mod tests {
         assert!((out.predicted_impact - 0.7).abs() < 1e-9);
         assert_eq!(out.member_count, 2);
         assert!(!out.contradictory);
-        assert!((out.weights_used["a"] - 0.5).abs() < 1e-9);
+        assert!((out.weights_used["impact"]["a"] - 0.5).abs() < 1e-9);
     }
 
     #[test]
@@ -1065,6 +1401,7 @@ mod tests {
             method_id: Some("ensemble".to_string()),
             features: HashMap::new(),
             ensemble_members: vec![],
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -1159,5 +1496,256 @@ mod tests {
         );
         // cost/time no driftaron (error constante 0)
         assert!(!out.drifted_dims.contains(&"cost".to_string()));
+    }
+
+    // ── Outcomes multi-dimensión ──────────────────────────────────────
+
+    fn member_with_outcomes(
+        method: &str,
+        impact: f64,
+        cost: f64,
+        time: f64,
+        conf: f64,
+        extras: &[(&str, f64)],
+    ) -> EnsembleMember {
+        let mut m = member(method, impact, cost, time, conf);
+        m.outcomes = extras
+            .iter()
+            .map(|(k, v)| (k.to_string(), *v))
+            .collect();
+        m
+    }
+
+    #[test]
+    fn fuse_merges_extra_dims() {
+        let f = EnsembleForecaster::new();
+        let members = vec![
+            member_with_outcomes("a", 0.5, 10.0, 5.0, 0.9, &[("lcoe_usd_mwh", 40.0)]),
+            member_with_outcomes("b", 0.7, 12.0, 6.0, 0.8, &[("lcoe_usd_mwh", 60.0)]),
+        ];
+        let out = f.fuse(Some(DomainType::EnergySystems), &members).unwrap();
+        assert!(
+            (out.outcomes["lcoe_usd_mwh"] - 50.0).abs() < 1e-9,
+            "lcoe fusionado = media 50: {:?}",
+            out.outcomes
+        );
+        // Triple intacto.
+        assert!((out.predicted_impact - 0.6).abs() < 1e-9);
+    }
+
+    #[test]
+    fn member_with_only_extra_dims_votes_them() {
+        // Miembro parcial: no vota triple (todo 0) pero sí una dim extra.
+        let f = EnsembleForecaster::new();
+        let members = vec![
+            member("full", 0.5, 10.0, 5.0, 0.9),
+            member_with_outcomes("energy", 0.0, 0.0, 0.0, 0.7, &[("capacity_factor", 0.31)]),
+        ];
+        let out = f.fuse(Some(DomainType::EnergySystems), &members).unwrap();
+        assert_eq!(out.outcomes.get("capacity_factor"), Some(&0.31));
+        // El miembro "energy" no diluye el triple (no votó esas dims).
+        assert!((out.predicted_impact - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn extra_dim_residuals_feed_intervals_and_drift() {
+        let f = EnsembleForecaster::new();
+        for i in 0..25 {
+            let mut record = record_predicted(
+                DomainType::EnergySystems,
+                0.5,
+                10.0,
+                5.0,
+                0.5,
+                10.0,
+                5.0,
+            );
+            // error constante en lcoe: pred 50, actual 55 → |err|=5
+            record.set_outcome("lcoe_usd_mwh", 50.0, 55.0);
+            let _ = i;
+            f.update_from_record(&record);
+        }
+        // ≥2 miembros → fused path → calibration_for(domain, "ensemble"),
+        // que es donde quedaron los residuos record-level.
+        let members = vec![
+            member_with_outcomes("a", 0.5, 10.0, 5.0, 0.9, &[("lcoe_usd_mwh", 50.0)]),
+            member_with_outcomes("b", 0.6, 11.0, 5.5, 0.8, &[("lcoe_usd_mwh", 52.0)]),
+        ];
+        let out = f
+            .fuse(Some(DomainType::EnergySystems), &members)
+            .unwrap();
+        let iv = out.intervals.expect("debería haber intervalos");
+        let lcoe = iv.extra.get("lcoe_usd_mwh").expect("intervalo lcoe");
+        assert!((lcoe.p50 - 5.0).abs() < 1e-6, "p50={}", lcoe.p50);
+    }
+
+    #[test]
+    fn hedge_update_uses_extra_dim_accuracy() {
+        let f = EnsembleForecaster::new();
+        for _ in 0..30 {
+            let mut good = member("good", 0.0, 0.0, 0.0, 0.9);
+            good.outcomes.insert("lcoe_usd_mwh".to_string(), 50.0);
+            let mut bad = member("bad", 0.0, 0.0, 0.0, 0.3);
+            bad.outcomes.insert("lcoe_usd_mwh".to_string(), 500.0);
+            let mut record = record_predicted(
+                DomainType::EnergySystems,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            );
+            record.ensemble_members = vec![good, bad];
+            record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
+            f.update_from_record(&record);
+        }
+        // Pesos por (dominio, método) — no por dim: "good" debe dominar.
+        let weights = f.domain_weights(DomainType::EnergySystems);
+        assert!(
+            weights["good"] > weights["bad"],
+            "good debería ganar por accuracy en lcoe: {:?}",
+            weights
+        );
+    }
+
+    // ── Pesos y overrides por dimensión ───────────────────────────────
+
+    /// "a" es perfecta en el triple pero pésima en lcoe; "b" es mediocre
+    /// en el triple pero perfecta en lcoe. Tras aprender, los pesos por
+    /// dim deben divergir: impact → a, lcoe → b.
+    #[test]
+    fn dim_weights_diverge_between_dimensions() {
+        let f = EnsembleForecaster::new();
+        for _ in 0..30 {
+            let members = vec![
+                member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+                member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+            ];
+            let mut record = record_with_members(
+                DomainType::Technology,
+                0.8,
+                100.0,
+                5.0,
+                members,
+            );
+            record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
+            f.update_from_record(&record);
+        }
+        let members = vec![
+            member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+            member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        let w_impact_a = out.weights_used["impact"]["a"];
+        let w_impact_b = out.weights_used["impact"]["b"];
+        let w_lcoe_a = out.weights_used["lcoe_usd_mwh"]["a"];
+        let w_lcoe_b = out.weights_used["lcoe_usd_mwh"]["b"];
+        assert!(
+            w_impact_a > w_impact_b,
+            "en impact 'a' debe dominar: a={w_impact_a} b={w_impact_b}"
+        );
+        assert!(
+            w_lcoe_b > w_lcoe_a,
+            "en lcoe 'b' debe dominar: a={w_lcoe_a} b={w_lcoe_b}"
+        );
+        // La fusión misma refleja la divergencia: impact≈0.8 (gana a),
+        // lcoe≈50 (gana b).
+        assert!(
+            (out.predicted_impact - 0.8).abs() < 0.15,
+            "impact={}",
+            out.predicted_impact
+        );
+        let lcoe = out.outcomes.get("lcoe_usd_mwh").copied().unwrap_or(0.0);
+        assert!(
+            (lcoe - 50.0).abs() < 15.0,
+            "lcoe={lcoe} debería acercarse al voto de 'b'"
+        );
+    }
+
+    /// Un override de estrategia per-dim filtra/pesa SOLO su dim — las
+    /// demás dims del dominio siguen con el ensemble completo.
+    #[test]
+    fn dim_strategy_override_only_affects_its_dim() {
+        let f = EnsembleForecaster::new();
+        f.set_strategy_override_dim(
+            "Technology",
+            "lcoe_usd_mwh",
+            vec!["b".to_string()],
+            HashMap::new(),
+        );
+        let members = vec![
+            member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+            member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        // lcoe: solo vota "b" → 50.0 exacto.
+        assert_eq!(out.outcomes.get("lcoe_usd_mwh"), Some(&50.0));
+        // impact: ambos votan (sin override) → media 0.5.
+        assert!(
+            (out.predicted_impact - 0.5).abs() < 1e-9,
+            "impact no debe ser filtrado por el override de lcoe: {}",
+            out.predicted_impact
+        );
+    }
+
+    /// El override de DOMINIO (legacy) sigue aplicando a todas las dims.
+    #[test]
+    fn domain_override_still_filters_all_dims() {
+        let f = EnsembleForecaster::new();
+        f.set_strategy_override(
+            "Technology",
+            vec!["a".to_string()],
+            HashMap::new(),
+        );
+        let members = vec![
+            member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+            member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert_eq!(out.predicted_impact, 0.8);
+        assert_eq!(out.outcomes.get("lcoe_usd_mwh"), Some(&500.0));
+        assert_eq!(out.member_count, 1);
+    }
+
+    /// Los dim_log_weights persisten igual que los de dominio.
+    #[test]
+    fn dim_weights_persist_across_instances() {
+        let dir = std::env::temp_dir().join(format!("byebut_ef_dim_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let path = dir.join("weights.json");
+        let _ = std::fs::remove_file(&path);
+        {
+            let f = EnsembleForecaster::with_store(path.clone());
+            for _ in 0..20 {
+                let members = vec![
+                    member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+                    member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+                ];
+                let mut record = record_with_members(
+                    DomainType::Technology,
+                    0.8,
+                    100.0,
+                    5.0,
+                    members,
+                );
+                record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
+                f.update_from_record(&record);
+            }
+        }
+        let f2 = EnsembleForecaster::with_store(path.clone());
+        let members = vec![
+            member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
+            member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
+        ];
+        let out = f2.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert!(
+            out.weights_used["lcoe_usd_mwh"]["b"] > out.weights_used["lcoe_usd_mwh"]["a"],
+            "dim weights debieron persistir: {:?}",
+            out.weights_used
+        );
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
     }
 }

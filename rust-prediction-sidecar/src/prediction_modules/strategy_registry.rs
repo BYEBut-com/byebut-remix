@@ -70,6 +70,11 @@ pub struct StrategyEntry {
     pub strategy_id: String,
     /// Dominio en formato `{:?}` de DomainType ("Technology", ...).
     pub domain: String,
+    /// Dimensión de outcome para la que aplica la estrategia
+    /// ("impact", "lcoe_usd_mwh", ...). None = estrategia legacy
+    /// pre-refactor (aplica a todo el dominio).
+    #[serde(default)]
+    pub dimension: Option<String>,
     pub methods: Vec<String>,
     /// Pesos aprendidos por replay Hedge walk-forward (suma ~1.0).
     #[serde(default)]
@@ -148,6 +153,7 @@ fn now() -> String {
 pub fn upsert_candidate(
     strategy_id: &str,
     domain: &str,
+    dimension: Option<&str>,
     methods: Vec<String>,
     weights: HashMap<String, f64>,
     evidence: serde_json::Value,
@@ -162,6 +168,7 @@ pub fn upsert_candidate(
         .or_insert_with(|| StrategyEntry {
             strategy_id: strategy_id.to_string(),
             domain: domain.to_string(),
+            dimension: dimension.map(|d| d.to_string()),
             methods: methods.clone(),
             weights: weights.clone(),
             state: StrategyState::Candidate,
@@ -178,6 +185,8 @@ pub fn upsert_candidate(
             promoted_at: None,
             retired_reason: None,
         });
+    entry.domain = domain.to_string();
+    entry.dimension = dimension.map(|d| d.to_string());
     entry.methods = methods;
     entry.weights = weights;
     entry.evidence = evidence;
@@ -370,14 +379,37 @@ pub fn promotion_gates(entry: &StrategyEntry) -> Result<(), String> {
 }
 
 /// Estrategias actualmente `promoted` — el forecaster las aplica como
-/// override. Devuelve (domain_key, methods, weights).
+/// override. Devuelve (override_key, methods, weights) donde override_key
+/// es `"{domain}"` para entradas legacy sin dimensión o
+/// `"{domain}:{dimension}"` para las per-dim del searcher — es la key
+/// exacta que `EnsembleForecaster::set_strategy_override` espera.
 pub fn promoted_overrides() -> Vec<(String, Vec<String>, HashMap<String, f64>)> {
     match registry().lock() {
-        Ok(reg) => reg
-            .values()
-            .filter(|e| e.state == StrategyState::Promoted)
-            .map(|e| (e.domain.clone(), e.methods.clone(), e.weights.clone()))
-            .collect(),
+        Ok(reg) => {
+            let mut entries: Vec<&StrategyEntry> = reg
+                .values()
+                .filter(|e| e.state == StrategyState::Promoted)
+                .collect();
+            // promoted_at asc → si dos promovidas comparten override_key
+            // (mismo dominio:dim), la más reciente queda ÚLTIMA y gana el
+            // collect del caller (determinístico, antes dependía del orden
+            // de iteración del HashMap).
+            entries.sort_by(|a, b| {
+                a.promoted_at
+                    .cmp(&b.promoted_at)
+                    .then(a.strategy_id.cmp(&b.strategy_id))
+            });
+            entries
+                .into_iter()
+                .map(|e| {
+                    let key = match &e.dimension {
+                        Some(d) if !d.is_empty() => format!("{}:{}", e.domain, d),
+                        _ => e.domain.clone(),
+                    };
+                    (key, e.methods.clone(), e.weights.clone())
+                })
+                .collect()
+        }
         Err(_) => Vec::new(),
     }
 }
@@ -400,6 +432,7 @@ mod tests {
         upsert_candidate(
             &sid,
             "TestDomain",
+            Some("impact"),
             vec!["m1".into()],
             Default::default(),
             evidence_ok(),
@@ -433,6 +466,7 @@ mod tests {
         upsert_candidate(
             &sid,
             "TestDomain",
+            Some("impact"),
             vec!["m1".into()],
             Default::default(),
             ev,
@@ -448,6 +482,7 @@ mod tests {
         upsert_candidate(
             &sid,
             "TestDomain",
+            Some("impact"),
             vec!["m1".into()],
             Default::default(),
             evidence_ok(),
@@ -458,6 +493,7 @@ mod tests {
         upsert_candidate(
             &sid,
             "TestDomain",
+            Some("impact"),
             vec!["m2".into()],
             Default::default(),
             serde_json::json!({}),

@@ -22,7 +22,9 @@
 //! también se pueden comparar (p.ej. "timing_stats" vs "ml_v1" sueltos).
 
 use crate::prediction_modules::domain_type::DomainType;
-use crate::prediction_modules::learning_engine::PredictionExecutionRecord;
+use crate::prediction_modules::learning_engine::{
+    is_valid_extra_dim, PredictionExecutionRecord,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -69,36 +71,20 @@ const EPS: f64 = 1e-6;
 // TIPOS
 // ============================================================================
 
-/// Predicciones de un método en UNA dimensión (None = no votó, convención
-/// `predicted > 0` del EnsembleForecaster).
-#[derive(Debug, Clone, Copy, Default)]
-struct DimVote {
-    impact: Option<f64>,
-    cost: Option<f64>,
-    time_hours: Option<f64>,
-}
-
-impl DimVote {
-    fn get(&self, dim: usize) -> Option<f64> {
-        match dim {
-            0 => self.impact,
-            1 => self.cost,
-            _ => self.time_hours,
-        }
-    }
-}
-
-/// Una observación walk-forward: un record histórico con sus votos por método
-/// y el outcome real. Es el "estado del tablero" de una partida.
+/// Una observación walk-forward: UN record histórico evaluado en UNA
+/// dimensión de outcome ("impact"/"cost"/"time_hours" o una dim extra como
+/// "lcoe_usd_mwh"). Es el "estado del tablero" de una partida.
 #[derive(Debug, Clone)]
 struct RecordObservation {
     executed_at: DateTime<Utc>,
-    actual: [f64; 3],
-    /// Predicción final emitida por el predictor deployado (para residuo
-    /// empírico del robustness bootstrap). [impact, cost, time_hours].
-    record_pred: [f64; 3],
-    /// (method_id, DimVote) — un método puede aparecer una sola vez por record.
-    votes: Vec<(String, DimVote)>,
+    /// Outcome real en la dimensión buscada.
+    actual: f64,
+    /// Predicción del predictor deployado en esa dimensión (None = no
+    /// votó) — insumo del residual bootstrap del robustness check.
+    record_pred: Option<f64>,
+    /// (method_id, predicción en la dim | None=no votó) — un método
+    /// aparece una sola vez por record.
+    votes: Vec<(String, Option<f64>)>,
 }
 
 /// Estrategia candidata: subset de métodos + pesos aprendidos por replay.
@@ -177,10 +163,15 @@ pub struct RobustnessReport {
     pub seed: u64,
 }
 
-/// Reporte por dominio.
+/// Reporte por dominio × dimensión de outcome.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DomainSearchReport {
     pub domain: String,
+    /// Dimensión de outcome evaluada: "impact"/"cost"/"time_hours" o una
+    /// dim extra ("lcoe_usd_mwh"...). Cada reporte mide UNA dimensión —
+    /// los scores no se promedian entre dims (evita mezclar escalas).
+    #[serde(default = "default_dimension")]
+    pub dimension: String,
     pub status: String, // "ok" | "insufficient_data"
     pub records_total: usize,
     pub records_with_votes: usize,
@@ -200,22 +191,22 @@ pub struct DomainSearchReport {
 // CONSTRUCCIÓN DE OBSERVACIONES
 // ============================================================================
 
-/// Convierte un `PredictionExecutionRecord` en una `RecordObservation`.
-/// - Con `ensemble_members`: cada miembro es un voto (solo dims con pred>0).
+/// Convierte un `PredictionExecutionRecord` en una `RecordObservation`
+/// para la dimensión `dim`. Devuelve None si el record no tiene outcome
+/// en esa dim (un record sin `outcomes[dim]` no participa de su búsqueda).
+/// - Con `ensemble_members`: cada miembro es un voto vía `prediction_for`
+///   (triple: `predicted > 0`; extras: presencia de clave).
 /// - Sin members: el record mismo vota con su `method_id` (o "ensemble").
-fn to_observation(r: &PredictionExecutionRecord) -> RecordObservation {
-    let actual = [r.actual_impact, r.actual_cost, r.actual_time_hours];
-    let mut votes: Vec<(String, DimVote)> = Vec::new();
+fn to_observation(r: &PredictionExecutionRecord, dim: &str) -> Option<RecordObservation> {
+    let actual = r.outcome_actual(dim).filter(|v| v.is_finite())?;
+    let record_pred = record_dim_prediction(r, dim);
+    let mut votes: Vec<(String, Option<f64>)> = Vec::new();
 
     if !r.ensemble_members.is_empty() {
         for m in &r.ensemble_members {
             votes.push((
                 m.method_id.clone(),
-                DimVote {
-                    impact: positive(m.predicted_impact),
-                    cost: positive(m.predicted_cost),
-                    time_hours: positive(m.predicted_time_hours),
-                },
+                m.prediction_for(dim).filter(|v| v.is_finite()),
             ));
         }
     } else {
@@ -223,21 +214,28 @@ fn to_observation(r: &PredictionExecutionRecord) -> RecordObservation {
             .method_id
             .clone()
             .unwrap_or_else(|| "ensemble".to_string());
-        votes.push((
-            method,
-            DimVote {
-                impact: positive(r.predicted_impact),
-                cost: positive(r.predicted_cost),
-                time_hours: positive(r.predicted_time_hours),
-            },
-        ));
+        votes.push((method, record_pred));
     }
 
-    RecordObservation {
+    Some(RecordObservation {
         executed_at: r.executed_at,
         actual,
-        record_pred: [r.predicted_impact, r.predicted_cost, r.predicted_time_hours],
+        record_pred,
         votes,
+    })
+}
+
+/// Predicción del record completo en `dim` con la convención de voto:
+/// el triple canónico exige `predicted > 0` (legacy — 0 = "no predije
+/// esto"); las dims extra votan por presencia de clave en `outcomes`
+/// (el valor puede ser ≤0: retornos %, LCOE negativo no existe pero
+/// variaciones sí).
+fn record_dim_prediction(r: &PredictionExecutionRecord, dim: &str) -> Option<f64> {
+    let p = r.outcome_predicted(dim)?;
+    if matches!(dim, "impact" | "cost" | "time_hours") {
+        positive(p)
+    } else {
+        p.is_finite().then_some(p)
     }
 }
 
@@ -269,27 +267,21 @@ fn score_slice(obs: &[RecordObservation], weights: &HashMap<String, f64>) -> Opt
     let mut covered = 0usize;
 
     for o in obs {
-        let mut obs_errs: Vec<f64> = Vec::new();
-        for dim in 0..3 {
-            // Votos de la estrategia en esta dimensión.
-            let mut num = 0.0;
-            let mut den = 0.0;
-            for (m, vote) in &o.votes {
-                if let (Some(w), Some(p)) = (weights.get(m), vote.get(dim)) {
-                    if *w > 0.0 {
-                        num += w * p;
-                        den += w;
-                    }
+        // Votos de la estrategia en la dimensión de la observación.
+        let mut num = 0.0;
+        let mut den = 0.0;
+        for (m, vote) in &o.votes {
+            if let (Some(w), Some(p)) = (weights.get(m), vote) {
+                if *w > 0.0 {
+                    num += w * p;
+                    den += w;
                 }
             }
-            if den > f64::EPSILON {
-                let fused = num / den;
-                obs_errs.push(cell_error(fused, o.actual[dim]));
-            }
         }
-        if !obs_errs.is_empty() {
+        if den > f64::EPSILON {
+            let fused = num / den;
             covered += 1;
-            errs.extend(obs_errs);
+            errs.push(cell_error(fused, o.actual));
         }
     }
 
@@ -306,22 +298,13 @@ fn score_slice(obs: &[RecordObservation], weights: &HashMap<String, f64>) -> Opt
 // REPLAY HEDGE (aprendizaje de pesos offline — mismo algoritmo que prod)
 // ============================================================================
 
-/// Accuracy de un voto en un record: media de (1 − error_relativo) sobre las
-/// dims que votó, clampeada a [0,1]. Misma filosofía que
-/// `EnsembleForecaster::member_accuracy` pero con denominador simétrico.
-fn vote_accuracy(vote: &DimVote, actual: &[f64; 3]) -> Option<f64> {
-    let mut accs: Vec<f64> = Vec::new();
-    for dim in 0..3 {
-        if let Some(p) = vote.get(dim) {
-            let err = cell_error(p, actual[dim]);
-            accs.push((1.0 - err).clamp(0.0, 1.0));
-        }
-    }
-    if accs.is_empty() {
-        None
-    } else {
-        Some(accs.iter().sum::<f64>() / accs.len() as f64)
-    }
+/// Accuracy de un voto en un record: `1 − error_relativo` clampeado a
+/// [0,1]. Misma filosofía que `EnsembleForecaster::member_accuracy` pero
+/// con denominador simétrico. `None` si el método no votó la dimensión.
+fn vote_accuracy(vote: Option<f64>, actual: f64) -> Option<f64> {
+    let p = vote?;
+    let err = cell_error(p, actual);
+    Some((1.0 - err).clamp(0.0, 1.0))
 }
 
 /// Replay cronológico de Hedge sobre `train_obs` restringido a `methods`.
@@ -339,7 +322,7 @@ fn replay_weights(
             if !methods.contains(m) {
                 continue;
             }
-            if let Some(acc) = vote_accuracy(vote, &o.actual) {
+            if let Some(acc) = vote_accuracy(*vote, o.actual) {
                 *logw.entry(m.clone()).or_insert(0.0) += eta * acc;
             }
         }
@@ -397,11 +380,11 @@ fn split_folds(obs: &[RecordObservation], folds: usize) -> Vec<&[RecordObservati
 /// arrastrar regímenes que ya no aplican — clave cuando llegan oráculos
 /// de dominios/regímenes distintos). Nunca devuelve slice vacío si
 /// `end > 0` (`saturating_sub` garantiza inicio 0 como piso).
-fn train_slice<'a>(
-    obs: &'a [RecordObservation],
+fn train_slice(
+    obs: &[RecordObservation],
     end: usize,
     window: usize,
-) -> &'a [RecordObservation] {
+) -> &[RecordObservation] {
     if window == 0 {
         &obs[..end]
     } else {
@@ -496,7 +479,7 @@ fn aggregate(scores: &[Option<f64>]) -> Option<f64> {
 /// devuelve ERROR, así que "performance" se invierte y la fórmula honesta
 /// es:
 ///
-///     wfe = is_error / oos_error
+/// `wfe = is_error / oos_error`
 ///
 /// - `1.0` → el error out-of-sample iguala al in-sample: cero degradación.
 /// - `→0`  → overfit severo (IS casi perfecto, OOS mucho peor).
@@ -564,36 +547,27 @@ impl Rng {
     }
 }
 
-/// Pools de residuos firmados por dimensión: `record_pred − actual` de cada
-/// observación donde el predictor deployado votó (pred > 0). Son la
-/// distribución empírica del error del sistema — el "ruido del mundo".
-fn residual_pools(obs: &[RecordObservation]) -> [Vec<f64>; 3] {
-    let mut pools: [Vec<f64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-    for o in obs {
-        for dim in 0..3 {
-            if o.record_pred[dim] > 0.0 && o.actual[dim].is_finite() {
-                pools[dim].push(o.record_pred[dim] - o.actual[dim]);
-            }
-        }
-    }
-    pools
+/// Pool de residuos firmados de la dimensión: `record_pred − actual` de
+/// cada observación donde el predictor deployado votó. Es la distribución
+/// empírica del error del sistema — el "ruido del mundo".
+fn residual_pool(obs: &[RecordObservation]) -> Vec<f64> {
+    obs.iter()
+        .filter_map(|o| o.record_pred.map(|p| p - o.actual))
+        .collect()
 }
 
-/// Clona las observaciones perturbando cada `actual[dim]` con un residuo
-/// sampleado de su pool empírico (con reemplazo — bootstrap clásico).
+/// Clona las observaciones perturbando cada `actual` con un residuo
+/// sampleado del pool empírico (con reemplazo — bootstrap clásico).
 fn perturb_outcomes(
     obs: &[RecordObservation],
-    pools: &[Vec<f64>; 3],
+    pool: &[f64],
     rng: &mut Rng,
 ) -> Vec<RecordObservation> {
     obs.iter()
         .map(|o| {
             let mut p = o.clone();
-            for dim in 0..3 {
-                if !pools[dim].is_empty() {
-                    let r = pools[dim][rng.below(pools[dim].len())];
-                    p.actual[dim] += r;
-                }
+            if !pool.is_empty() {
+                p.actual += pool[rng.below(pool.len())];
             }
             p
         })
@@ -616,8 +590,8 @@ fn robustness_check(
     if rounds == 0 || obs_sorted.len() < 2 {
         return None;
     }
-    let pools = residual_pools(obs_sorted);
-    if pools.iter().all(|p| p.is_empty()) {
+    let pool = residual_pool(obs_sorted);
+    if pool.is_empty() {
         return None;
     }
     let baseline_w = uniform_weights(all_methods);
@@ -630,7 +604,7 @@ fn robustness_check(
     let mut n_scored = 0usize;
 
     for _ in 0..rounds {
-        let perturbed = perturb_outcomes(obs_sorted, &pools, &mut rng);
+        let perturbed = perturb_outcomes(obs_sorted, &pool, &mut rng);
         let cand = aggregate(&walkforward_fold_scores(
             &perturbed,
             candidate_methods,
@@ -676,6 +650,7 @@ fn robustness_check(
 /// Evalúa un subset: walk-forward + score global.
 fn eval_subset(
     domain: DomainType,
+    dim: &str,
     obs_sorted: &[RecordObservation],
     subset: &BTreeSet<String>,
     folds: usize,
@@ -739,7 +714,7 @@ fn eval_subset(
     let delta_c = delta_pct(base_current);
 
     let methods: Vec<String> = subset.iter().cloned().collect();
-    let strategy_id = format!("{:?}:{}", domain, methods.join("+"));
+    let strategy_id = format!("{:?}:{}:{}", domain, dim, methods.join("+"));
 
     Some(StrategyCandidate {
         strategy_id,
@@ -861,23 +836,33 @@ impl Default for SearchConfig {
     }
 }
 
+fn default_dimension() -> String {
+    "impact".to_string()
+}
+
 /// Corre la búsqueda de combinaciones sobre los execution records de UN
-/// dominio. `current_weights` = pesos que el EnsembleForecaster tiene hoy
-/// (para el baseline `current_hedge`); vacío → baseline = uniform_all.
+/// dominio para UNA dimensión de outcome (`dim`: "impact"/"cost"/
+/// "time_hours" o una dim extra). Solo participan los records que tienen
+/// outcome real en esa dimensión. `current_weights` = pesos que el
+/// EnsembleForecaster tiene hoy (para el baseline `current_hedge`); vacío
+/// → baseline = uniform_all.
 pub fn search_domain(
     domain: DomainType,
     records: &[PredictionExecutionRecord],
     current_weights: &HashMap<String, f64>,
     cfg: &SearchConfig,
+    dim: &str,
 ) -> DomainSearchReport {
-    // Filtrar + ordenar cronológicamente.
+    // Filtrar + ordenar cronológicamente; solo records con outcome en dim.
     let mut domain_records: Vec<&PredictionExecutionRecord> =
         records.iter().filter(|r| r.domain == domain).collect();
-    domain_records.sort_by(|a, b| a.executed_at.cmp(&b.executed_at));
+    domain_records.sort_by_key(|a| a.executed_at);
 
-    let mut obs: Vec<RecordObservation> =
-        domain_records.iter().map(|r| to_observation(r)).collect();
-    obs.sort_by(|a, b| a.executed_at.cmp(&b.executed_at));
+    let mut obs: Vec<RecordObservation> = domain_records
+        .iter()
+        .filter_map(|r| to_observation(r, dim))
+        .collect();
+    obs.sort_by_key(|a| a.executed_at);
 
     // Universo de métodos y conteos.
     let mut method_set: BTreeSet<String> = BTreeSet::new();
@@ -896,6 +881,7 @@ pub fn search_domain(
 
     let insufficient = |reason: &str| DomainSearchReport {
         domain: format!("{:?}", domain),
+        dimension: dim.to_string(),
         status: "insufficient_data".to_string(),
         records_total: total,
         records_with_votes: with_votes,
@@ -996,6 +982,7 @@ pub fn search_domain(
             best_score = trial_score;
             best_candidate = eval_subset(
                 domain,
+                dim,
                 &obs,
                 &subset,
                 cfg.folds,
@@ -1019,6 +1006,7 @@ pub fn search_domain(
         let subset: BTreeSet<String> = methods_vec.into_iter().collect();
         if let Some(c) = eval_subset(
             domain,
+            dim,
             &obs,
             &subset,
             cfg.folds,
@@ -1073,6 +1061,7 @@ pub fn search_domain(
 
     DomainSearchReport {
         domain: format!("{:?}", domain),
+        dimension: dim.to_string(),
         status: "ok".to_string(),
         records_total: total,
         records_with_votes: with_votes,
@@ -1098,10 +1087,37 @@ pub fn search_domain(
     }
 }
 
-/// Corre la búsqueda sobre TODOS los dominios presentes en el historial.
+/// Dimensiones de outcome presentes en el historial: las 3 canónicas
+/// (todo record las tiene) + cada clave válida de `record.outcomes`.
+/// El orden es estable (BTreeSet) para reportes deterministas.
+pub fn observed_dimensions(records: &[PredictionExecutionRecord]) -> Vec<String> {
+    let mut dims: BTreeSet<String> = ["impact", "cost", "time_hours"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    for r in records {
+        for k in r.outcomes.keys() {
+            if is_valid_extra_dim(k) {
+                dims.insert(k.clone());
+            }
+        }
+    }
+    dims.into_iter().collect()
+}
+
+/// Corre la búsqueda sobre TODOS los dominios × dimensiones de outcome
+/// presentes en el historial (una `DomainSearchReport` por par
+/// dominio×dim — los scores nunca se promedian entre dims).
+///
+/// `dim_weights`: {"Domain": {"dim": {"method": peso}}} — baseline
+/// `current_hedge` per-dim (los pesos Hedge aprendidos son por
+/// dominio+método+dim). Si una dim no tiene historial propio cae al
+/// promedio de dominio (`domain_weights`) — mismo transfer-prior que el
+/// forecaster.
 pub fn search_all(
     records: &[PredictionExecutionRecord],
     domain_weights: &HashMap<String, HashMap<String, f64>>,
+    dim_weights: &HashMap<String, HashMap<String, HashMap<String, f64>>>,
     cfg: &SearchConfig,
 ) -> Vec<DomainSearchReport> {
     // Dominios presentes (DomainType no implementa Ord — dedup por HashSet
@@ -1115,14 +1131,22 @@ pub fn search_all(
             .collect()
     };
     domains.sort_by(|a, b| format!("{:?}", a).cmp(&format!("{:?}", b)));
-    domains
-        .into_iter()
-        .map(|d| {
-            let key = format!("{:?}", d);
-            let current = domain_weights.get(&key).cloned().unwrap_or_default();
-            search_domain(d, records, &current, cfg)
-        })
-        .collect()
+    let dims = observed_dimensions(records);
+    let mut reports = Vec::with_capacity(domains.len() * dims.len());
+    for d in domains {
+        let key = format!("{:?}", d);
+        for dim in &dims {
+            // Baseline per-dim si existe historial; si no, prior de dominio.
+            let current = dim_weights
+                .get(&key)
+                .and_then(|m| m.get(dim))
+                .cloned()
+                .or_else(|| domain_weights.get(&key).cloned())
+                .unwrap_or_default();
+            reports.push(search_domain(d, records, &current, cfg, dim));
+        }
+    }
+    reports
 }
 
 // ============================================================================
@@ -1159,6 +1183,7 @@ pub fn persist_report(reports_dir: &PathBuf, reports: &[DomainSearchReport]) -> 
 mod tests {
     use super::*;
     use crate::prediction_modules::learning_engine::EnsembleMember;
+    use std::collections::BTreeMap;
 
     fn member(method: &str, impact: f64, cost: f64, time: f64) -> EnsembleMember {
         EnsembleMember {
@@ -1167,6 +1192,7 @@ mod tests {
             predicted_cost: cost,
             predicted_time_hours: time,
             confidence: 0.8,
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -1191,6 +1217,7 @@ mod tests {
             method_id: Some("ensemble".to_string()),
             features: HashMap::new(),
             ensemble_members: members,
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -1226,6 +1253,7 @@ mod tests {
             &records,
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         assert_eq!(report.status, "ok");
         assert!(report.candidates.len() >= 1);
@@ -1247,6 +1275,7 @@ mod tests {
             &records,
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         assert_eq!(report.status, "insufficient_data");
         assert!(report.candidates.is_empty());
@@ -1271,6 +1300,7 @@ mod tests {
             &records,
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         assert_eq!(report.status, "insufficient_data");
     }
@@ -1298,6 +1328,7 @@ mod tests {
             &records,
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         // Cada método solo aparece en la mitad de los records → cobertura
         // ~50% por estrategia, pero el subset {m_a, m_b} cubre todo.
@@ -1313,7 +1344,7 @@ mod tests {
             robustness_rounds: 10,
             ..SearchConfig::default()
         };
-        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
+        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
         let top = &report.candidates[0];
         let r = top.robustness.as_ref().expect("robustness report");
         assert_eq!(r.rounds, 10);
@@ -1321,7 +1352,7 @@ mod tests {
         // "good" predice exacto → incluso con ruido bootstrap debería ganar.
         assert!(r.win_rate >= 0.5, "win_rate={}", r.win_rate);
         // Determinismo: misma seed → mismo resultado.
-        let report2 = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
+        let report2 = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
         assert_eq!(
             report2.candidates[0]
                 .robustness
@@ -1340,6 +1371,7 @@ mod tests {
             &synthetic_series(60, DomainType::Technology),
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         let path = persist_report(&dir, &[report]).expect("persist");
         assert!(path.exists());
@@ -1379,6 +1411,7 @@ mod tests {
             &records,
             &HashMap::new(),
             &SearchConfig::default(),
+            "impact",
         );
         let top = &report.candidates[0];
         let is = top.is_score.expect("is_score presente");
@@ -1422,7 +1455,10 @@ mod tests {
                 )
             })
             .collect();
-        let obs: Vec<RecordObservation> = records.iter().map(to_observation).collect();
+        let obs: Vec<RecordObservation> = records
+            .iter()
+            .filter_map(|r| to_observation(r, "impact"))
+            .collect();
         assert_eq!(train_slice(&obs, 8, 0).len(), 8); // window=0 → todo
         assert_eq!(train_slice(&obs, 8, 3).len(), 3); // últimos 3
         assert_eq!(train_slice(&obs, 2, 10).len(), 2); // saturating_sub
@@ -1453,7 +1489,10 @@ mod tests {
                 )
             })
             .collect();
-        let mut obs: Vec<RecordObservation> = records.iter().map(to_observation).collect();
+        let mut obs: Vec<RecordObservation> = records
+            .iter()
+            .filter_map(|r| to_observation(r, "impact"))
+            .collect();
         obs.sort_by(|a, b| a.executed_at.cmp(&b.executed_at));
         let methods: BTreeSet<String> = ["early".to_string(), "late".to_string()]
             .into_iter()
@@ -1480,12 +1519,89 @@ mod tests {
             robustness_rounds: 0,
             ..SearchConfig::default()
         };
-        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg);
+        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
         assert_eq!(report.train_window, 10);
         assert!(report.methodology.contains("rolling window"));
         // Los pesos finales también respetan la ventana (mismo slice de
         // entrenamiento con el que se validó la estrategia).
         assert!(report.candidates[0].weights.values().all(|w| w.is_finite()));
+    }
+
+    // ── Dimensiones extra (outcomes nombrados) ───────────────────────
+
+    /// Record con un outcome extra "lcoe_usd_mwh": "good_lcoe" predice el
+    /// actual exacto, "bad_lcoe" erra — la búsqueda por dim debe aislar
+    /// ese outcome del triple.
+    fn lcoe_record(
+        domain: DomainType,
+        ts: DateTime<Utc>,
+        actual_lcoe: f64,
+    ) -> PredictionExecutionRecord {
+        let mut r = record(domain, ts, [0.5, 100.0, 5.0], vec![]);
+        let mut good = member("good_lcoe", 0.0, 0.0, 0.0);
+        good.outcomes
+            .insert("lcoe_usd_mwh".to_string(), actual_lcoe);
+        let mut bad = member("bad_lcoe", 0.0, 0.0, 0.0);
+        bad.outcomes
+            .insert("lcoe_usd_mwh".to_string(), actual_lcoe * 3.0);
+        r.ensemble_members = vec![good, bad];
+        r.set_outcome("lcoe_usd_mwh", actual_lcoe * 2.0, actual_lcoe);
+        r
+    }
+
+    #[test]
+    fn extra_dim_search_uses_named_outcomes() {
+        let base = Utc::now() - chrono::Duration::hours(2);
+        let records: Vec<_> = (0..60)
+            .map(|i| {
+                lcoe_record(
+                    DomainType::EnergySystems,
+                    base + chrono::Duration::minutes(i),
+                    50.0 + (i % 5) as f64,
+                )
+            })
+            .collect();
+        // Dim extra: el ganador debe ser good_lcoe.
+        let report = search_domain(
+            DomainType::EnergySystems,
+            &records,
+            &HashMap::new(),
+            &SearchConfig {
+                robustness_rounds: 0,
+                ..SearchConfig::default()
+            },
+            "lcoe_usd_mwh",
+        );
+        assert_eq!(report.status, "ok");
+        assert_eq!(report.dimension, "lcoe_usd_mwh");
+        assert_eq!(report.candidates[0].methods, vec!["good_lcoe".to_string()]);
+        assert!(report.candidates[0].walkforward_score < 0.05);
+        // Dim canónica sin votos de members (todos en 0) → fallback
+        // record-level: el record vota con method "ensemble"… pero el
+        // record-level pred para lcoe no aplica al triple; en "impact"
+        // los members no votan (pred=0) → insufficient o score bajo.
+        let report_impact = search_domain(
+            DomainType::EnergySystems,
+            &records,
+            &HashMap::new(),
+            &SearchConfig {
+                robustness_rounds: 0,
+                ..SearchConfig::default()
+            },
+            "impact",
+        );
+        // En "impact" los members no votan (pred=0) → ningún subset es
+        // evaluable → reporte ok pero sin candidatos.
+        assert!(report_impact.candidates.is_empty());
+    }
+
+    #[test]
+    fn observed_dimensions_includes_extras() {
+        let mut records = synthetic_series(5, DomainType::EnergySystems);
+        records[0].set_outcome("lcoe_usd_mwh", 50.0, 48.0);
+        let dims = observed_dimensions(&records);
+        assert!(dims.contains(&"impact".to_string()));
+        assert!(dims.contains(&"lcoe_usd_mwh".to_string()));
     }
 
     // ── Env parsing (helpers puros, sin mutar env — tests en paralelo) ──

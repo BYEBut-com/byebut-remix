@@ -42,6 +42,12 @@ pub struct MessagingState {
     total_published: std::sync::atomic::AtomicU64,
 }
 
+impl Default for MessagingState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MessagingState {
     pub fn new() -> Self {
         Self {
@@ -100,7 +106,7 @@ async fn publish_handler(
 
     {
         let mut queues = state.queues.write().unwrap_or_else(|p| p.into_inner());
-        let queue = queues.entry(topic.clone()).or_insert_with(VecDeque::new);
+        let queue = queues.entry(topic.clone()).or_default();
         queue.push_back(msg.clone());
         if queue.len() > 200 {
             queue.pop_front(); // backpressure: drop oldest
@@ -180,7 +186,7 @@ async fn consume_handler(
 
     let messages: Vec<BusMessage> = {
         let mut queues = state.queues.write().unwrap_or_else(|p| p.into_inner());
-        let queue = queues.entry(topic.clone()).or_insert_with(VecDeque::new);
+        let queue = queues.entry(topic.clone()).or_default();
         let take = limit.min(queue.len());
         queue.drain(..take).collect()
     };

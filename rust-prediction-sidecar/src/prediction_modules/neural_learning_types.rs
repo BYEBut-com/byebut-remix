@@ -197,6 +197,7 @@ impl LearningRequest {
 // ============================================================================
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct LearningContext {
     pub current_file: Option<String>,
     pub current_function: Option<String>,
@@ -209,21 +210,6 @@ pub struct LearningContext {
     pub metrics: HashMap<String, f64>,
 }
 
-impl Default for LearningContext {
-    fn default() -> Self {
-        Self {
-            current_file: None,
-            current_function: None,
-            code_snippet: None,
-            execution_state: None,
-            roadmap_id: None,
-            roadmap_step: None,
-            error_message: None,
-            related_files: Vec::new(),
-            metrics: HashMap::new(),
-        }
-    }
-}
 
 impl LearningContext {
     pub fn from_roadmap(roadmap_id: String, step: String) -> Self {

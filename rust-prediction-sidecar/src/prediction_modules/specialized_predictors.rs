@@ -616,13 +616,13 @@ fn generate_segment_predictions_inner(
 ) -> Vec<OptimizationPrediction> {
     match context.segment {
         BusinessSegment::Families => {
-            let predictions = match tracker {
+            
+            match tracker {
                 Some(t) => {
                     ParentalControlPredictor::with_shared_tracking(t).generate_predictions(context)
                 }
                 None => ParentalControlPredictor::new().generate_predictions(context),
-            };
-            return predictions;
+            }
         }
         BusinessSegment::Schools => {
             vec![OptimizationPrediction {

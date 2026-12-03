@@ -58,7 +58,7 @@ impl Backtester {
     pub fn backtest(&self, mut historical_data: Vec<HistoricalSample>) -> BacktestResult {
         // Ordenar por timestamp cuando esté disponible
         if historical_data.iter().all(|s| s.timestamp.is_some()) {
-            historical_data.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
+            historical_data.sort_by_key(|a| a.timestamp);
         }
 
         let sample_count = historical_data.len();

@@ -313,7 +313,7 @@ impl FatiguePredictor {
         let prediction_id = self.tracking_system.record_prediction(
             "FatiguePredictor".to_string(),
             "threshold_time".to_string(),
-            minutes_until as f64,
+            minutes_until,
             confidence,
         );
 

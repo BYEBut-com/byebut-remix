@@ -81,6 +81,13 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
             // global_stats — votan desde el historial y le dan al
             // CombinationSearcher métodos reales que combinar.
             crate::api::statistical_backends::register_statistical_backends(&forecaster);
+            // Backend de física energética: primer motor multi-dim real —
+            // vota lcoe_usd_mwh/capacity_factor/payback_years/
+            // annual_generation_mwh en DomainType::EnergySystems sin
+            // falsear el triple.
+            forecaster.register_backend(std::sync::Arc::new(
+                crate::api::energy_backend::EnergyBackend,
+            ));
             Arc::new(forecaster)
         })
         .clone()
@@ -88,7 +95,9 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
 
 /// Sincroniza los overrides del forecaster con el StrategyRegistry:
 /// aplica las `promoted` y limpia las que ya no lo están (retire).
-fn sync_strategy_overrides() {
+/// `pub(crate)` — autopilot la reusa tras cada promote/retire (el sync
+/// es idempotente: reconcilia TODAS las keys, no solo un dominio).
+pub(crate) fn sync_strategy_overrides() {
     let promoted: std::collections::HashMap<
         String,
         (Vec<String>, std::collections::HashMap<String, f64>),
@@ -169,7 +178,9 @@ pub(crate) fn timing_shared() -> &'static TimingPredictor {
     timing()
 }
 
-pub(crate) fn learning_engine_shared(
+// `pub` (no pub(crate)): lib y bin son crates separados y el pre-warm del
+// OnceLock en main.rs necesita cruzar el boundary.
+pub fn learning_engine_shared(
 ) -> Arc<crate::prediction_modules::learning_engine::PredictionLearningEngine> {
     learning_engine()
 }
@@ -483,6 +494,7 @@ async fn learning_export_dataset(query: web::Query<ExportDatasetQuery>) -> impl 
                 "confidence_pct": confidence,
                 "was_successful": record.was_successful,
                 "features": record.features,
+                "outcomes": record.outcomes,
                 "ensemble_member": member,
                 "executed_at": record.executed_at,
             })
@@ -542,7 +554,12 @@ pub struct ScalarFeedbackRequest {
     /// Label de dominio libre ("repo:code_quality", "market", ...).
     #[serde(default)]
     pub domain: Option<String>,
+    /// Scalar legacy — requerido salvo que vengan `outcomes`/`dimension`
+    /// (modo dims propias: el triple queda sin voto y estos valores se
+    /// ignoran; default 0.0 para no romper el contrato).
+    #[serde(default)]
     pub predicted_value: f64,
+    #[serde(default)]
     pub actual_value: f64,
     #[serde(default)]
     pub confidence_pct: f64,
@@ -560,6 +577,32 @@ pub struct ScalarFeedbackRequest {
     /// de `features` (el ML backend toma las claves canónicas).
     #[serde(default)]
     pub metadata: Option<serde_json::Value>,
+    /// Si es Some y es un nombre de dim extra válido, el par
+    /// predicted/actual va a `record.outcomes[dim]` y el triple queda
+    /// sin voto (campos en 0) — evita contaminar impact/cost/time con
+    /// un scalar que no es ninguno de los tres.
+    #[serde(default)]
+    pub dimension: Option<String>,
+    /// Outcomes multi-dim en una sola llamada:
+    /// `{"lcoe_usd_mwh": {"predicted": 58.0, "actual": 55.0}, ...}`.
+    /// Si viene no-vacío, el triple queda sin voto y cada par completo
+    /// (predicted+actual) va a `record.outcomes`. Tiene precedencia
+    /// sobre `dimension` (que queda como atajo single-dim).
+    #[serde(default)]
+    pub outcomes: Option<std::collections::BTreeMap<String, OutcomePairLite>>,
+    /// Votos del ensemble que produjo la predicción (eco del campo
+    /// `members` de /ensemble/predict). Con members no-vacío el
+    /// Hedge update aprende pesos POR DIMENSION para cada método —
+    /// sin ellos el record solo deja residuos, no enseña pesos.
+    #[serde(default)]
+    pub members: Vec<crate::prediction_modules::learning_engine::EnsembleMember>,
+}
+
+/// Par predicted/actual liviano para `outcomes` en feedback-scalar.
+#[derive(Debug, Deserialize)]
+pub struct OutcomePairLite {
+    pub predicted: Option<f64>,
+    pub actual: Option<f64>,
 }
 
 /// Mapea un label de dominio libre al DomainType más cercano.
@@ -587,6 +630,14 @@ fn domain_from_label(label: &str) -> crate::prediction_modules::domain_type::Dom
         D::Finance
     } else if l.contains("health") || l.contains("wellness") || l.contains("biolog") {
         D::Health
+    } else if l.contains("energy")
+        || l.contains("solar")
+        || l.contains("lcoe")
+        || l.contains("renewable")
+        || l.contains("wind")
+        || l.contains("photovolta")
+    {
+        D::EnergySystems
     } else if l.contains("predict") || l.contains("timing") || l.contains("fatigue") {
         D::Technology
     } else {
@@ -619,22 +670,77 @@ async fn learning_feedback_scalar(body: web::Json<ScalarFeedbackRequest>) -> imp
         }
     }
 
-    let record = crate::prediction_modules::learning_engine::PredictionExecutionRecord {
+    // Modo outcomes: `outcomes` map (multi-dim) > `dimension` (single-dim
+    // shortcut) > legacy triple replicado.
+    let outcome_pairs: Vec<(String, f64, f64)> = b
+        .outcomes
+        .as_ref()
+        .map(|m| {
+            m.iter()
+                .filter(|(dim, _)| crate::prediction_modules::learning_engine::is_valid_extra_dim(dim))
+                .filter_map(|(dim, p)| {
+                    match (p.predicted, p.actual) {
+                        (Some(pred), Some(act))
+                            if pred.is_finite() && act.is_finite() =>
+                        {
+                            Some((dim.clone(), pred, act))
+                        }
+                        _ => None,
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let use_dim_mode = !outcome_pairs.is_empty()
+        || b.dimension
+            .as_deref()
+            .map(crate::prediction_modules::learning_engine::is_valid_extra_dim)
+            .unwrap_or(false);
+    // Legacy sin dimension/outcomes: el par predicted/actual es UN scalar
+    // de significado desconocido — NO se puede replicar en impact+cost+
+    // time_hours (fabricaba outcomes idénticos en las 3 dims → el bug de
+    // los ~31K records envenenados). Va a outcomes["scalar"]: se preserva
+    // el ground truth bajo una dim honesta y el triple queda sin voto.
+    let (pi, ai, pc, ac, pt, at) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let legacy_scalar = (!use_dim_mode).then_some((b.predicted_value, b.actual_value));
+    // Atribución: con members eco el record ES una predicción de ensemble;
+    // sin ellos, scalar_feedback (o el method_id explícito del caller).
+    let default_method = if b.members.is_empty() {
+        "scalar_feedback"
+    } else {
+        "ensemble"
+    };
+    let mut record = crate::prediction_modules::learning_engine::PredictionExecutionRecord {
         prediction_id,
         domain,
-        predicted_impact: b.predicted_value,
-        actual_impact: b.actual_value,
-        predicted_cost: b.predicted_value,
-        actual_cost: b.actual_value,
-        predicted_time_hours: b.predicted_value,
-        actual_time_hours: b.actual_value,
+        predicted_impact: pi,
+        actual_impact: ai,
+        predicted_cost: pc,
+        actual_cost: ac,
+        predicted_time_hours: pt,
+        actual_time_hours: at,
         confidence_pct: b.confidence_pct,
         was_successful: b.was_successful,
         executed_at: chrono::Utc::now(),
-        method_id: Some(b.method_id.unwrap_or_else(|| "scalar_feedback".to_string())),
+        method_id: Some(b.method_id.unwrap_or_else(|| default_method.to_string())),
         features,
-        ensemble_members: Vec::new(),
+        ensemble_members: b.members,
+        outcomes: std::collections::BTreeMap::new(),
     };
+    for (dim, pred, act) in outcome_pairs {
+        record.set_outcome(&dim, pred, act);
+    }
+    if let Some((pred, act)) = legacy_scalar {
+        record.set_outcome("scalar", pred, act);
+    }
+    if record.outcomes.is_empty() {
+        if let Some(dim) = b.dimension.as_deref() {
+            if crate::prediction_modules::learning_engine::is_valid_extra_dim(dim) {
+                record.set_outcome(dim, b.predicted_value, b.actual_value);
+            }
+        }
+    }
     learning_engine().record_execution(record);
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
@@ -876,6 +982,11 @@ pub struct CombinationSearchRequest {
     /// Si false, no persiste el reporte en .agents/state/models/strategy_reports/.
     #[serde(default = "default_true")]
     pub persist: bool,
+    /// Dimensión de outcome a buscar ("impact"/"cost"/"time_hours" o una
+    /// dim extra como "lcoe_usd_mwh"). Si falta: TODAS las dims presentes
+    /// en el historial — un DomainSearchReport por dominio×dim.
+    #[serde(default)]
+    pub dimension: Option<String>,
 }
 
 /// POST /api/v1/predictions/combination-search — "MCTS-lite" offline:
@@ -906,14 +1017,68 @@ async fn combination_search(body: web::Json<CombinationSearchRequest>) -> impl R
 
     let records = learning_engine().get_execution_history();
     let domain_weights = ensemble().all_domain_weights();
+    let dim_weights = ensemble().all_domain_dim_weights();
+
+    // Dimensión pedida explícita: validar nombre (canónica o extra válida).
+    let dim_filter: Option<String> = match b.dimension.as_deref() {
+        Some(d)
+            if matches!(d, "impact" | "cost" | "time_hours")
+                || crate::prediction_modules::learning_engine::is_valid_extra_dim(d) =>
+        {
+            Some(d.to_string())
+        }
+        Some(d) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "error": format!("dimensión inválida: '{}'", d),
+            }));
+        }
+        None => None,
+    };
 
     let reports = match b.domain {
         Some(d) => {
             let key = format!("{:?}", d);
             let current = domain_weights.get(&key).cloned().unwrap_or_default();
-            vec![cs::search_domain(d, &records, &current, &cfg)]
+            match &dim_filter {
+                Some(dim) => vec![cs::search_domain(d, &records, &current, &cfg, dim)],
+                None => {
+                    // Todas las dims presentes en los records DE ESTE dominio.
+                    let domain_records: Vec<_> = records
+                        .iter()
+                        .filter(|r| r.domain == d)
+                        .cloned()
+                        .collect();
+                    cs::observed_dimensions(&domain_records)
+                        .into_iter()
+                        .map(|dim| cs::search_domain(d, &records, &current, &cfg, &dim))
+                        .collect()
+                }
+            }
         }
-        None => cs::search_all(&records, &domain_weights, &cfg),
+        None => match &dim_filter {
+            Some(dim) => {
+                // Un solo dim across domains: mismos dominios que search_all.
+                let mut domains: Vec<crate::prediction_modules::domain_type::DomainType> = {
+                    let mut seen = std::collections::HashSet::new();
+                    records
+                        .iter()
+                        .map(|r| r.domain)
+                        .filter(|d| seen.insert(*d))
+                        .collect()
+                };
+                domains.sort_by(|a, b| format!("{:?}", a).cmp(&format!("{:?}", b)));
+                domains
+                    .into_iter()
+                    .map(|d| {
+                        let key = format!("{:?}", d);
+                        let current = domain_weights.get(&key).cloned().unwrap_or_default();
+                        cs::search_domain(d, &records, &current, &cfg, dim)
+                    })
+                    .collect()
+            }
+            None => cs::search_all(&records, &domain_weights, &dim_weights, &cfg),
+        },
     };
 
     // Registrar candidatos en el StrategyRegistry (Fase 3): el searcher
@@ -931,10 +1096,12 @@ async fn combination_search(body: web::Json<CombinationSearchRequest>) -> impl R
                 "records_used": cand.records_used,
                 "robustness": cand.robustness,
                 "report_status": report.status,
+                "dimension": report.dimension,
             });
             crate::prediction_modules::strategy_registry::upsert_candidate(
                 &cand.strategy_id,
                 &report.domain,
+                Some(report.dimension.as_str()),
                 cand.methods.clone(),
                 cand.weights.clone(),
                 evidence,
@@ -954,6 +1121,7 @@ async fn combination_search(body: web::Json<CombinationSearchRequest>) -> impl R
         .map(|r| {
             serde_json::json!({
                 "domain": r.domain,
+                "dimension": r.dimension,
                 "status": r.status,
                 "records_total": r.records_total,
                 "methods": r.methods_available.len(),
@@ -1340,13 +1508,39 @@ fn default_true() -> bool {
 ///
 /// 1. Recolecta evidencia real (HackerNews, Wikipedia, arXiv, DuckDuckGo,
 ///    GitHub, Reddit, StackExchange) como DataSources validados.
-/// 2. Si `interpret` (default true), el LLM local interpreta los hallazgos
-///    junto con el conocimiento interno canónico de ByeBut, y luego se
-///    auto-evalúa la coherencia de su interpretación (segunda pasada).
-async fn research_query(
+/// 2. `interpret` (default true) agrega interpretación: determinista en modo
+///    fast; LLM de dos pasadas solo con `mode="llm"` o env equivalente.
+const RESEARCH_QUERY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(90);
+
+async fn research_query(req: HttpRequest, body: web::Json<ResearchQueryRequest>) -> HttpResponse {
+    with_research_timeout(RESEARCH_QUERY_TIMEOUT, research_query_inner(req, body)).await
+}
+
+async fn with_research_timeout<F>(budget: std::time::Duration, work: F) -> HttpResponse
+where
+    F: std::future::Future<Output = HttpResponse>,
+{
+    match tokio::time::timeout(budget, work).await {
+        Ok(response) => response,
+        Err(_) => {
+            tracing::warn!(
+                timeout_secs = budget.as_secs(),
+                "Research query exceeded synchronous request deadline"
+            );
+            HttpResponse::GatewayTimeout().json(serde_json::json!({
+                "status": "error",
+                "error": "research_timeout",
+                "timeout_secs": budget.as_secs(),
+                "message": "Research query exceeded the synchronous request budget; retry with fewer sources or fast mode."
+            }))
+        }
+    }
+}
+
+async fn research_query_inner(
     req: actix_web::HttpRequest,
     body: web::Json<ResearchQueryRequest>,
-) -> impl Responder {
+) -> HttpResponse {
     // Auth de producto (BYEBUT_RESEARCH_API_KEYS): si hay keys configuradas
     // se exige Bearer/x-api-key con plan y límite diario; sin keys = abierto
     // (mismo criterio que el factcheck B2B).
@@ -1381,10 +1575,9 @@ async fn research_query(
     }
     research_record_usage(provided_key.as_deref(), &plan);
 
-    // Fast path por defecto: sin llamadas LLM. La traducción de keywords
-    // (~90s en CPU) y la interpretación de dos pasadas (~14min worst-case)
-    // son opt-in vía mode="llm" o BYEBUT_RESEARCH_MODE=llm. En fast mode
-    // web_research normaliza la query con su heurística keyword_query.
+    // Fast path por defecto: sin llamadas LLM. mode="llm" o
+    // BYEBUT_RESEARCH_MODE=llm es opt-in y queda limitado por el deadline
+    // total del handler; fast mode normaliza con keyword_query heurístico.
     let llm_mode = body
         .mode
         .as_deref()
@@ -1773,11 +1966,10 @@ async fn research_usage(req: HttpRequest) -> impl Responder {
     for ((id, bucket), count) in counters.iter() {
         if bucket == &day && !id.starts_with("__plan__:") {
             // Solo mostrar la key del requester si hay keys configuradas.
-            if plans.is_some() {
-                if provided.as_deref() != Some(id.as_str()) {
+            if plans.is_some()
+                && provided.as_deref() != Some(id.as_str()) {
                     continue;
                 }
-            }
             usage.push(serde_json::json!({
                 "key_prefix": id.chars().take(10).collect::<String>(),
                 "requests_today": count,
@@ -1817,17 +2009,34 @@ fn repo_filter_or_400(raw: Option<&str>) -> Result<Option<String>, actix_web::Er
     resolve_repo_filter(raw).map_err(actix_web::error::ErrorBadRequest)
 }
 
+fn battery_worker_failed(operation: &'static str, error: tokio::task::JoinError) -> HttpResponse {
+    tracing::error!(
+        operation,
+        error = %error,
+        "battery blocking worker failed"
+    );
+    HttpResponse::InternalServerError().json(serde_json::json!({
+        "status": "error",
+        "error": format!("battery {operation} worker failed"),
+    }))
+}
+
 /// GET /api/v1/battery/stats — el medidor de la batería: registros totales,
 /// formato SFT, por dominio/productor/archivo/repo, growth últimas 24h.
 /// `?repo=` filtra los records contados a un solo repo.
 async fn battery_stats(query: web::Query<RepoQuery>) -> impl Responder {
     match repo_filter_or_400(query.repo.as_deref()) {
-        Ok(repo) => HttpResponse::Ok().json(
-            rust_shared_modules::learning::BatteryStats::collect_filtered(
-                &rust_shared_modules::learning::canonical_root(),
-                repo.as_deref(),
-            ),
-        ),
+        Ok(repo) => {
+            let root = rust_shared_modules::learning::canonical_root();
+            match tokio::task::spawn_blocking(move || {
+                rust_shared_modules::learning::BatteryStats::collect_filtered(root, repo.as_deref())
+            })
+            .await
+            {
+                Ok(stats) => HttpResponse::Ok().json(stats),
+                Err(error) => battery_worker_failed("stats", error),
+            }
+        }
         Err(e) => e.error_response(),
     }
 }
@@ -1839,9 +2048,16 @@ async fn battery_stats(query: web::Query<RepoQuery>) -> impl Responder {
 /// `?repo=` limita el reporte a un repo.
 async fn battery_quality(query: web::Query<RepoQuery>) -> impl Responder {
     match repo_filter_or_400(query.repo.as_deref()) {
-        Ok(repo) => HttpResponse::Ok().json(
-            rust_shared_modules::learning::quality_report_repo_default(repo.as_deref()),
-        ),
+        Ok(repo) => {
+            match tokio::task::spawn_blocking(move || {
+                rust_shared_modules::learning::quality_report_repo_default(repo.as_deref())
+            })
+            .await
+            {
+                Ok(report) => HttpResponse::Ok().json(report),
+                Err(error) => battery_worker_failed("quality", error),
+            }
+        }
         Err(e) => e.error_response(),
     }
 }
@@ -1890,14 +2106,13 @@ async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder
                 Ok(line) => {
                     buf.push_str(&line);
                     buf.push('\n');
-                    if buf.len() >= (1 << 16) {
-                        if tx
+                    if buf.len() >= (1 << 16)
+                        && tx
                             .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
                             .is_err()
                         {
                             return false;
                         }
-                    }
                     true
                 }
                 Err(_) => true,
@@ -1933,11 +2148,16 @@ async fn battery_finetune_progress(query: web::Query<BatteryProgressQuery>) -> i
         Err(e) => return e.error_response(),
     };
     let target = query.target.unwrap_or(2000);
-    let (eligible, target, pct) = rust_shared_modules::learning::finetune_progress_repo(
-        &rust_shared_modules::learning::canonical_root(),
-        target,
-        repo.as_deref(),
-    );
+    let root = rust_shared_modules::learning::canonical_root();
+    let worker_repo = repo.clone();
+    let (eligible, target, pct) = match tokio::task::spawn_blocking(move || {
+        rust_shared_modules::learning::finetune_progress_repo(&root, target, worker_repo.as_deref())
+    })
+    .await
+    {
+        Ok(progress) => progress,
+        Err(error) => return battery_worker_failed("finetune progress", error),
+    };
     HttpResponse::Ok().json(serde_json::json!({
         "eligible": eligible,
         "target": target,
@@ -1992,14 +2212,13 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
                 Ok(line) => {
                     buf.push_str(&line);
                     buf.push('\n');
-                    if buf.len() >= (1 << 16) {
-                        if tx
+                    if buf.len() >= (1 << 16)
+                        && tx
                             .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
                             .is_err()
                         {
                             return false;
                         }
-                    }
                     true
                 }
                 Err(_) => true,
@@ -2026,8 +2245,16 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
 /// de rechazo. Solo lectura. `?repo=` limita a un repo.
 async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
     match repo_filter_or_400(query.repo.as_deref()) {
-        Ok(repo) => HttpResponse::Ok()
-            .json(rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref())),
+        Ok(repo) => {
+            match tokio::task::spawn_blocking(move || {
+                rust_shared_modules::learning::legitimacy_report_repo_default(repo.as_deref())
+            })
+            .await
+            {
+                Ok(report) => HttpResponse::Ok().json(report),
+                Err(error) => battery_worker_failed("legitimacy", error),
+            }
+        }
         Err(e) => e.error_response(),
     }
 }
@@ -2152,18 +2379,23 @@ async fn battery_record(body: web::Json<BatteryRecordRequest>) -> impl Responder
         }
     }
 
-    match rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
-        Ok(outcome) => HttpResponse::Ok().json(serde_json::json!({
+    match tokio::task::spawn_blocking(move || {
+        rust_shared_modules::learning::BatteryRecorder::new().record(&entry)
+    })
+    .await
+    {
+        Ok(Ok(outcome)) => HttpResponse::Ok().json(serde_json::json!({
             "status": "ok",
             "task_id": outcome.task_id,
             "file": outcome.file,
             "deduplicated": outcome.deduplicated,
             "file_records": outcome.file_records,
         })),
-        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+        Ok(Err(e)) => HttpResponse::BadRequest().json(serde_json::json!({
             "status": "error",
             "error": e,
         })),
+        Err(error) => battery_worker_failed("record", error),
     }
 }
 
@@ -2224,7 +2456,7 @@ fn validate_canonical_rel(file: &str) -> Result<std::path::PathBuf, &'static str
 fn resolve_canonical_file(
     file: &str,
 ) -> Result<std::path::PathBuf, Result<&'static str, ()>> {
-    let rel = validate_canonical_rel(file).map_err(|e| Ok(e))?;
+    let rel = validate_canonical_rel(file).map_err(Ok)?;
     let root = rust_shared_modules::learning::canonical_root();
     let joined = root.join(&rel);
     // canonicalize exige existencia → distingue 404 de 400.
@@ -2490,3 +2722,38 @@ mod canonical_sync_tests {
     }
 }
 
+#[cfg(test)]
+mod research_timeout_tests {
+    use super::with_research_timeout;
+    use actix_web::{body::to_bytes, http::StatusCode, HttpResponse};
+    use std::time::Duration;
+
+    #[actix_web::test]
+    async fn completed_research_preserves_its_response() {
+        let response = with_research_timeout(
+            Duration::from_secs(1),
+            std::future::ready(HttpResponse::Ok().finish()),
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[actix_web::test]
+    async fn expired_research_budget_returns_explicit_gateway_timeout() {
+        let response = with_research_timeout(
+            Duration::from_secs(1),
+            std::future::pending::<HttpResponse>(),
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
+        let body = to_bytes(response.into_body())
+            .await
+            .expect("timeout response body should be readable");
+        let payload: serde_json::Value =
+            serde_json::from_slice(&body).expect("timeout response should be JSON");
+        assert_eq!(payload["error"], "research_timeout");
+        assert_eq!(payload["timeout_secs"], 1);
+    }
+}

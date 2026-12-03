@@ -29,6 +29,13 @@ mod tests {
 
     #[allow(dead_code)]
     #[derive(Debug, Clone, Default)]
+    struct OutcomeValue {
+        predicted: Option<f64>,
+        actual: Option<f64>,
+    }
+
+    #[allow(dead_code)]
+    #[derive(Debug, Clone, Default)]
     struct FeedbackRecord {
         prediction_id: Option<String>,
         domain: Option<String>,
@@ -38,6 +45,7 @@ mod tests {
         actual_cost: Option<f64>,
         predicted_time_hours: Option<f64>,
         actual_time_hours: Option<f64>,
+        outcomes: Option<std::collections::BTreeMap<String, OutcomeValue>>,
         confidence_pct: Option<f64>,
         was_successful: Option<bool>,
         captured_at: String,
@@ -93,6 +101,27 @@ mod tests {
                 scores.push(if p == 0.0 { 1.0 } else { 0.0 });
             }
             _ => {}
+        }
+
+        if let Some(extras) = &record.outcomes {
+            for (dim, pair) in extras {
+                if !crate::prediction_modules::learning_engine::is_valid_extra_dim(dim) {
+                    continue;
+                }
+                match (pair.predicted, pair.actual) {
+                    (Some(p), Some(a)) => {
+                        if !p.is_finite() || !a.is_finite() {
+                            return None;
+                        }
+                        if a != 0.0 {
+                            scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
+                        } else {
+                            scores.push(if p == 0.0 { 1.0 } else { 0.0 });
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
 
         let confidence_opt = record.confidence_pct;
@@ -222,6 +251,66 @@ mod tests {
         let acc = compute_accuracy(&record).expect("Should return Some");
         // base = 0.5, confidence = 0.5 → 0.5*0.7 + 0.5*0.3 = 0.5
         assert!((acc - 0.5).abs() < 1e-9, "Expected 0.5, got {acc}");
+    }
+
+    #[test]
+    fn accuracy_extra_outcome_dims_count_as_dimensions() {
+        // Solo dims extra (sin triple): lcoe perfecto + payback 50% error.
+        // base = (1.0 + 0.5)/2 = 0.75; confidence default 0.5 →
+        // 0.75*0.7 + 0.5*0.3 = 0.675.
+        let mut outcomes = std::collections::BTreeMap::new();
+        outcomes.insert(
+            "lcoe_usd_mwh".to_string(),
+            OutcomeValue {
+                predicted: Some(50.0),
+                actual: Some(50.0),
+            },
+        );
+        outcomes.insert(
+            "payback_years".to_string(),
+            OutcomeValue {
+                predicted: Some(8.0),
+                actual: Some(16.0),
+            },
+        );
+        // Nombre inválido → ignorado (no aporta score ni rompe).
+        outcomes.insert(
+            "Bad Name!".to_string(),
+            OutcomeValue {
+                predicted: Some(1.0),
+                actual: Some(2.0),
+            },
+        );
+        let record = FeedbackRecord {
+            prediction_id: Some("p-extra".to_string()),
+            outcomes: Some(outcomes),
+            captured_at: Utc::now().to_rfc3339(),
+            ..Default::default()
+        };
+        let acc = compute_accuracy(&record).expect("Should return Some");
+        assert!(
+            (acc - 0.675).abs() < 1e-9,
+            "Expected 0.675, got {acc}"
+        );
+    }
+
+    #[test]
+    fn accuracy_extra_dim_non_finite_returns_none() {
+        let mut outcomes = std::collections::BTreeMap::new();
+        outcomes.insert(
+            "mrr_usd".to_string(),
+            OutcomeValue {
+                predicted: Some(f64::NAN),
+                actual: Some(100.0),
+            },
+        );
+        let record = FeedbackRecord {
+            prediction_id: Some("p-nan".to_string()),
+            outcomes: Some(outcomes),
+            captured_at: Utc::now().to_rfc3339(),
+            ..Default::default()
+        };
+        assert!(compute_accuracy(&record).is_none());
     }
 
     // ------------------------------------------------------------------ //

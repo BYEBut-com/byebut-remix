@@ -19,6 +19,18 @@ struct DomainMetrics {
     last_updated: String,
 }
 
+/// Par predicho/real de una dimensión de outcome nombrada (dims extra
+/// como "lcoe_usd_mwh", "mrr_usd"). Mismo rol que OutcomePair del
+/// learning engine pero con Option — el feedback puede traer solo el
+/// actual o solo el predicho.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct OutcomeValue {
+    #[serde(default)]
+    predicted: Option<f64>,
+    #[serde(default)]
+    actual: Option<f64>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct FeedbackRecord {
     prediction_id: Option<String>,
@@ -29,6 +41,10 @@ struct FeedbackRecord {
     actual_cost: Option<f64>,
     predicted_time_hours: Option<f64>,
     actual_time_hours: Option<f64>,
+    /// Outcomes en dimensiones nombradas (snake_case válidas). Cada par
+    /// aporta un score por dimensión a compute_accuracy.
+    #[serde(default)]
+    outcomes: Option<std::collections::BTreeMap<String, OutcomeValue>>,
     confidence_pct: Option<f64>,
     was_successful: Option<bool>,
     context: Option<Value>,
@@ -77,7 +93,7 @@ impl LearningState {
             let prior = self
                 .domain_metrics
                 .entry(domain.clone())
-                .or_insert_with(DomainMetrics::default);
+                .or_default();
 
             prior.samples += 1;
             prior.avg_accuracy = if prior.samples == 1 {
@@ -173,6 +189,30 @@ fn compute_accuracy(record: &FeedbackRecord) -> Option<f64> {
         _ => {}
     }
 
+    // Dimensiones extra nombradas: mismo score por dimensión que el
+    // triple (denominador |actual|, actual==0 → exacto-solo-si-pred==0).
+    // Valores no finitos → accuracy no computable (misma regla triple).
+    if let Some(extras) = &record.outcomes {
+        for (dim, pair) in extras {
+            if !crate::prediction_modules::learning_engine::is_valid_extra_dim(dim) {
+                continue;
+            }
+            match (pair.predicted, pair.actual) {
+                (Some(p), Some(a)) => {
+                    if !p.is_finite() || !a.is_finite() {
+                        return None;
+                    }
+                    if a != 0.0 {
+                        scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
+                    } else {
+                        scores.push(if p == 0.0 { 1.0 } else { 0.0 });
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     let confidence_opt = record.confidence_pct;
 
     if scores.is_empty() && confidence_opt.is_none() {
@@ -244,6 +284,12 @@ pub struct PredictionState {
     nexus: Arc<RwLock<rust_shared_modules::NexusEngine>>,
     chronos: Arc<rust_shared_modules::ChronosEngine>,
     guardian: Arc<rust_shared_modules::GuardianEngine>,
+}
+
+impl Default for PredictionState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PredictionState {
@@ -1487,7 +1533,7 @@ async fn valuation_analysis_handler(
         format!("Market approach (40%): ${:.2}M from comparables (Palantir $376M, Deloitte $53.5M, Accenture $5.57B)", market_value / 1_000_000.0),
         format!("Income approach (50%): ${:.2}M from DCF (10-year revenue projections)", income_value / 1_000_000.0),
         format!("Total TAM: ${:.2}B (gov digital $394B + gov AI $39.4B)", (gov_digital_market + gov_ai_market) / 1_000_000_000.0),
-        format!("Digital Nations: 10 countries (validated from official list)"),
+        "Digital Nations: 10 countries (validated from official list)".to_string(),
     ];
 
     if has_patent_pending {
@@ -1549,7 +1595,7 @@ async fn valuation_analysis_handler(
         implementation_fee_usd: implementation_fee,
         saas_recurring_usd: standard_tier,
         licensing_fee_usd: licensing_fee,
-        royalty_pct: royalty_pct,
+        royalty_pct,
         confidence_pct,
         rationale,
         pricing_tiers,
@@ -2207,6 +2253,11 @@ struct FeedbackRequest {
     actual_cost: Option<f64>,
     predicted_time_hours: Option<f64>,
     actual_time_hours: Option<f64>,
+    /// Outcomes en dimensiones nombradas: {"lcoe_usd_mwh": {"predicted":
+    /// 50.0, "actual": 55.0}, ...}. Cada par completo aporta un score a
+    /// la accuracy compuesta y queda en el registro/battery.
+    #[serde(default)]
+    outcomes: Option<std::collections::BTreeMap<String, OutcomeValue>>,
     /// Must be in [0, 100] if provided
     confidence_pct: Option<f64>,
     was_successful: Option<bool>,
@@ -2234,7 +2285,7 @@ async fn register_feedback(
         None
     };
 
-    // Reject non-finite numeric values
+    // Reject non-finite numeric values (triple + outcomes extra)
     for (name, val) in &[
         ("predicted_impact", req.predicted_impact),
         ("actual_impact", req.actual_impact),
@@ -2253,6 +2304,20 @@ async fn register_feedback(
             }
         }
     }
+    if let Some(extras) = &req.outcomes {
+        for (dim, pair) in extras {
+            for (field, val) in [("predicted", pair.predicted), ("actual", pair.actual)] {
+                if let Some(v) = val {
+                    if !v.is_finite() {
+                        return HttpResponse::BadRequest().json(serde_json::json!({
+                            "error": "invalid_value",
+                            "message": format!("outcomes.{}.{} must be finite, got {}", dim, field, v),
+                        }));
+                    }
+                }
+            }
+        }
+    }
 
     // confidence_pct range check [0, 100]
     if let Some(c) = req.confidence_pct {
@@ -2265,9 +2330,15 @@ async fn register_feedback(
     }
 
     // Require at least one actual dimension or was_successful to compute anything
+    let has_extra_actual = req
+        .outcomes
+        .as_ref()
+        .map(|m| m.values().any(|o| o.actual.is_some()))
+        .unwrap_or(false);
     let has_observable_data = req.actual_impact.is_some()
         || req.actual_cost.is_some()
         || req.actual_time_hours.is_some()
+        || has_extra_actual
         || req.was_successful.is_some();
     if !has_observable_data && req.confidence_pct.is_none() {
         return HttpResponse::BadRequest().json(serde_json::json!({
@@ -2292,6 +2363,7 @@ async fn register_feedback(
         actual_cost: req.actual_cost,
         predicted_time_hours: req.predicted_time_hours,
         actual_time_hours: req.actual_time_hours,
+        outcomes: req.outcomes.clone(),
         confidence_pct: confidence_normalized,
         was_successful: req.was_successful,
         context: req.context.clone(),
@@ -2348,6 +2420,7 @@ async fn register_feedback(
     if req.actual_impact.is_some()
         || req.actual_cost.is_some()
         || req.actual_time_hours.is_some()
+        || has_extra_actual
         || req.was_successful.is_some()
     {
         let prediction_id = effective_prediction_id.clone().unwrap_or_default();
@@ -2369,6 +2442,7 @@ async fn register_feedback(
                     "cost": req.actual_cost,
                     "time_hours": req.actual_time_hours,
                 },
+                "outcomes": req.outcomes,
                 "was_successful": req.was_successful,
                 "confidence_pct": req.confidence_pct,
                 "feedback_accuracy": accuracy_opt,
@@ -4173,6 +4247,20 @@ fn load_feedback_state_from_battery() -> (
                     actual_cost: num(actual, "cost"),
                     predicted_time_hours: num(predicted, "time_hours"),
                     actual_time_hours: num(actual, "time_hours"),
+                    outcomes: out.get("outcomes").and_then(|o| o.as_object()).map(|obj| {
+                        obj.iter()
+                            .filter_map(|(k, v)| {
+                                let p = v.get("predicted").and_then(|x| x.as_f64());
+                                let a = v.get("actual").and_then(|x| x.as_f64());
+                                (p.is_some() || a.is_some()).then(|| {
+                                    (
+                                        k.clone(),
+                                        OutcomeValue { predicted: p, actual: a },
+                                    )
+                                })
+                            })
+                            .collect()
+                    }),
                     confidence_pct: num(out, "confidence_pct"),
                     was_successful: out
                         .get("was_successful")
@@ -4187,7 +4275,7 @@ fn load_feedback_state_from_battery() -> (
                 // Misma regla que register_feedback: solo cuentan para
                 // domain_metrics los records con accuracy observable.
                 if let Some(accuracy) = num(out, "feedback_accuracy") {
-                    let m = metrics.entry(domain.clone()).or_insert_with(DomainMetrics::default);
+                    let m = metrics.entry(domain.clone()).or_default();
                     m.samples += 1;
                     m.avg_accuracy = if m.samples == 1 {
                         accuracy
@@ -4418,6 +4506,14 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/calibration",
             web::get().to(crate::api::calibration::calibration_handler),
+        )
+        .route(
+            "/api/v1/predictions/calibration/anchor",
+            web::post().to(crate::api::calibration::calibration_anchor_handler),
+        )
+        .route(
+            "/api/v1/predictions/calibration/latest",
+            web::get().to(crate::api::calibration::calibration_latest_handler),
         )
         .route("/api/v1/predictions/{id}", web::get().to(get_prediction))
         .route("/api/v1/predictions/tune", web::post().to(tune_thresholds))

@@ -143,7 +143,7 @@ async fn semantic_rescue(
         })
         .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
     let model =
-        std::env::var("BYEBUT_EMBED_MODEL").unwrap_or_else(|_| "gemini-embedding-001".to_string());
+        std::env::var("BYEBUT_EMBED_MODEL").unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
 
     let mut texts: Vec<String> = Vec::with_capacity(1 + SEMANTIC_MAX_CANDIDATES);
     texts.push(query.to_string());
@@ -1372,7 +1372,7 @@ fn detect_pack(query_lower: &str, explicit_domain: Option<&str>) -> (&'static Do
             .iter()
             .filter(|kw| query_lower.contains(**kw))
             .count();
-        if hits > 0 && best.map_or(true, |(_, b)| hits > b) {
+        if hits > 0 && best.is_none_or(|(_, b)| hits > b) {
             best = Some((pack, hits));
         }
     }

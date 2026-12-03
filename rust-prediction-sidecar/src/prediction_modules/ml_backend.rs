@@ -19,10 +19,12 @@
 
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::{PredictionContext, PredictorBackend};
-use crate::prediction_modules::learning_engine::{EnsembleMember, PredictionExecutionRecord};
+use crate::prediction_modules::learning_engine::{
+    is_core_dim, is_valid_extra_dim, EnsembleMember, PredictionExecutionRecord, CORE_DIMS,
+};
 use chrono::{Datelike, Timelike};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::RwLock;
 
@@ -184,20 +186,59 @@ struct TrainSample {
     target: f64,
 }
 
-/// Construye el dataset por (dominio, target) desde los execution records.
-/// Cada record aporta 3 muestras (una por dimensión) — solo si el valor
-/// predicho era > 0 (misma regla de accuracy del learning engine).
+/// Outcome (predicted, actual) de una dimensión nombrada en un record.
+/// Triple canónico: pred>0 requerido (convención legacy). Dims extra:
+/// presencia en `outcomes` = voto (admite valores <=0/negativos).
+fn outcome_pair(r: &PredictionExecutionRecord, dim: &str) -> Option<(f64, f64)> {
+    if is_core_dim(dim) {
+        let (p, a) = match dim {
+            "impact" => (r.predicted_impact, r.actual_impact),
+            "cost" => (r.predicted_cost, r.actual_cost),
+            "time_hours" => (r.predicted_time_hours, r.actual_time_hours),
+            _ => return None,
+        };
+        if p > 0.0 && a.is_finite() {
+            Some((p, a))
+        } else {
+            None
+        }
+    } else {
+        let pair = r.outcomes.get(dim)?;
+        if pair.predicted.is_finite() && pair.actual.is_finite() {
+            Some((pair.predicted, pair.actual))
+        } else {
+            None
+        }
+    }
+}
+
+/// Todas las dimensiones con datos en el historial: triple canónico +
+/// cualquier dim extra válida presente en `record.outcomes`.
+fn observed_dims(records: &[PredictionExecutionRecord]) -> BTreeSet<String> {
+    let mut dims: BTreeSet<String> = CORE_DIMS.iter().map(|s| s.to_string()).collect();
+    for r in records {
+        for k in r.outcomes.keys() {
+            if is_valid_extra_dim(k) {
+                dims.insert(k.clone());
+            }
+        }
+    }
+    dims
+}
+
+/// Construye el dataset por (dominio, dim) desde los execution records.
+/// Cada record aporta 1 muestra por dimensión votada.
 fn build_samples(
     records: &[PredictionExecutionRecord],
-    target: fn(&PredictionExecutionRecord) -> (f64, f64), // (predicted, actual)
+    dim: &str,
     domain_sample_counts: &HashMap<DomainType, u64>,
 ) -> HashMap<DomainType, Vec<TrainSample>> {
     let mut by_domain: HashMap<DomainType, Vec<TrainSample>> = HashMap::new();
     for r in records {
-        let (pred, actual) = target(r);
-        if pred <= 0.0 || !actual.is_finite() {
+        let Some((pred, actual)) = outcome_pair(r, dim) else {
             continue;
-        }
+        };
+        let _ = pred; // el voto ya se validó; el target es el actual
         let count = domain_sample_counts.get(&r.domain).copied().unwrap_or(0);
         let features = extract_features(r.domain, r.executed_at, count, &r.features);
         by_domain.entry(r.domain).or_default().push(TrainSample {
@@ -219,7 +260,7 @@ fn normalization(samples: &[TrainSample]) -> (Vec<f64>, Vec<f64>) {
     for m in mean.iter_mut() {
         *m /= samples.len().max(1) as f64;
     }
-    let mut var = vec![0.0; FEATURE_DIM];
+    let mut var = [0.0; FEATURE_DIM];
     for s in samples {
         for i in 0..FEATURE_DIM {
             var[i] += (s.features[i] - mean[i]).powi(2);
@@ -343,22 +384,14 @@ fn mae(predictions: &[f64], actuals: &[f64]) -> f64 {
 // ============================================================================
 
 pub struct MlPredictor {
-    /// (domain, target) → modelo ganador.
-    models: RwLock<HashMap<(DomainType, &'static str), TargetModel>>,
+    /// (domain, dim) → modelo ganador. dim = nombre de dimensión
+    /// ("impact"|"cost"|"time_hours" o cualquier outcome extra válida).
+    models: RwLock<HashMap<(DomainType, String), TargetModel>>,
     /// domain → cantidad de samples usados en el último train (para features).
     domain_counts: RwLock<HashMap<DomainType, u64>>,
     store_dir: Option<PathBuf>,
     min_train_samples: usize,
 }
-
-/// Targets predecibles.
-const TARGETS: [(&str, fn(&PredictionExecutionRecord) -> (f64, f64)); 3] = [
-    ("impact", |r| (r.predicted_impact, r.actual_impact)),
-    ("cost", |r| (r.predicted_cost, r.actual_cost)),
-    ("time_hours", |r| {
-        (r.predicted_time_hours, r.actual_time_hours)
-    }),
-];
 
 impl MlPredictor {
     pub fn new() -> Self {
@@ -383,7 +416,9 @@ impl MlPredictor {
     }
 
     /// Entrena (o re-entrena) todos los modelos desde los execution records.
-    /// Devuelve cuántos (dominio, target) quedaron con modelo.
+    /// Un modelo por (dominio, dimensión) — dimensiones = triple canónico
+    /// + toda dim extra presente en `record.outcomes`.
+    /// Devuelve cuántos (dominio, dim) quedaron con modelo.
     pub fn train(&self, records: &[PredictionExecutionRecord]) -> usize {
         // Conteo de samples por dominio (para feature 5 en predict-time).
         let mut counts: HashMap<DomainType, u64> = HashMap::new();
@@ -392,9 +427,10 @@ impl MlPredictor {
         }
         *self.domain_counts.write().expect("invariant") = counts.clone();
 
+        let dims = observed_dims(records);
         let mut trained = 0usize;
-        for (target_name, target_fn) in TARGETS {
-            let samples_by_domain = build_samples(records, target_fn, &counts);
+        for dim in &dims {
+            let samples_by_domain = build_samples(records, dim, &counts);
             for (domain, samples) in samples_by_domain {
                 if samples.len() < self.min_train_samples {
                     continue; // cold-start honesto: sin modelo
@@ -470,7 +506,7 @@ impl MlPredictor {
                     self.models
                         .write()
                         .expect("invariant")
-                        .insert((domain, target_name), model);
+                        .insert((domain, dim.clone()), model);
                     trained += 1;
                 }
             }
@@ -508,7 +544,20 @@ impl MlPredictor {
     // ------------------------------------------------------------------
 
     fn safe_name(domain: DomainType, target: &str) -> String {
-        format!("{:?}_{}.json", domain, target)
+        // Sanitiza defensivo: los nombres de dim ya vienen validados
+        // (snake_case), pero un target persistido corrupto no debe
+        // poder escribir fuera del directorio de modelos.
+        let safe: String = target
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        format!("{:?}_{}.json", domain, safe)
     }
 
     fn persist_all(&self) {
@@ -545,19 +594,17 @@ impl MlPredictor {
             else {
                 continue;
             };
-            let target: &'static str = match target_str.as_str() {
-                "impact" => "impact",
-                "cost" => "cost",
-                "time_hours" => "time_hours",
-                _ => continue,
-            };
+            // Acepta dims canónicas y extras válidas (snake_case).
+            if !is_core_dim(&target_str) && !is_valid_extra_dim(&target_str) {
+                continue;
+            }
             let Ok(model_json) = std::fs::read_to_string(dir.join(&file)) else {
                 continue;
             };
             let Ok(model) = serde_json::from_str::<TargetModel>(&model_json) else {
                 continue;
             };
-            loaded.insert((domain, target), model);
+            loaded.insert((domain, target_str), model);
         }
     }
 }
@@ -573,8 +620,10 @@ impl PredictorBackend for MlPredictor {
         "ml_v1"
     }
 
-    /// Devuelve Some(EnsembleMember) solo si el dominio tiene los 3 modelos
-    /// entrenados. Partial → None (honesto: no opinar a medias).
+    /// Devuelve Some(EnsembleMember) si el dominio tiene AL MENOS un
+    /// modelo entrenado (triple o dims extra). Cada dim con modelo vota
+    /// su predicción: triple en sus campos, extras en `outcomes`.
+    /// Sin modelos → None (cold-start honesto).
     fn predict(&self, ctx: &PredictionContext) -> Option<EnsembleMember> {
         let domain = ctx.domain?;
         let ts = ctx.timestamp.unwrap_or_else(chrono::Utc::now);
@@ -588,19 +637,47 @@ impl PredictorBackend for MlPredictor {
         let features = extract_features(domain, ts, count, &ctx.features);
 
         let models = self.models.read().expect("invariant");
-        let impact = models.get(&(domain, "impact"))?;
-        let cost = models.get(&(domain, "cost"))?;
-        let time = models.get(&(domain, "time_hours"))?;
-        // Confidence proporcional a cantidad de samples (cap 100).
-        let conf = ((impact.train_samples as f64) / (self.min_train_samples as f64 * 5.0) * 100.0)
-            .clamp(30.0, 95.0);
-        Some(EnsembleMember {
+        let mut member = EnsembleMember {
             method_id: "ml_v1".to_string(),
-            predicted_impact: impact.predict(&features).clamp(0.0, 1.0),
-            predicted_cost: cost.predict(&features).max(0.0),
-            predicted_time_hours: time.predict(&features).max(0.0),
-            confidence: conf / 100.0,
-        })
+            predicted_impact: 0.0,
+            predicted_cost: 0.0,
+            predicted_time_hours: 0.0,
+            confidence: 0.0,
+            outcomes: BTreeMap::new(),
+        };
+        let mut max_samples = 0usize;
+        let mut found = false;
+        for ((d, dim), model) in models.iter() {
+            if *d != domain {
+                continue;
+            }
+            found = true;
+            max_samples = max_samples.max(model.train_samples);
+            let v = model.predict(&features);
+            if !v.is_finite() {
+                continue;
+            }
+            match dim.as_str() {
+                "impact" => member.predicted_impact = v.clamp(0.0, 1.0),
+                "cost" => member.predicted_cost = v.max(0.0),
+                "time_hours" => member.predicted_time_hours = v.max(0.0),
+                _ => {
+                    if is_valid_extra_dim(dim) {
+                        member.outcomes.insert(dim.clone(), v);
+                    }
+                }
+            }
+        }
+        if !found {
+            return None;
+        }
+        // Confidence proporcional a la cantidad de samples del mejor
+        // modelo del dominio (cap 100 → /100 a fracción 0..1).
+        member.confidence =
+            ((max_samples as f64) / (self.min_train_samples as f64 * 5.0) * 100.0)
+                .clamp(30.0, 95.0)
+                / 100.0;
+        Some(member)
     }
 }
 
@@ -635,6 +712,7 @@ mod tests {
                     method_id: Some("stats".into()),
                     features: HashMap::new(),
                     ensemble_members: vec![],
+                    outcomes: BTreeMap::new(),
                 }
             })
             .collect()

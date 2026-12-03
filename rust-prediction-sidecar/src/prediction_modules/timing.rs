@@ -202,7 +202,7 @@ impl TimingPredictor {
         let mut total_variance = 0.0;
 
         // Predict each step
-        for (_step_name, stat) in stats.iter() {
+        for stat in stats.values() {
             let predicted_ms = stat.mean_ms;
             let confidence = self.calculate_confidence(stat.count);
 

@@ -219,7 +219,7 @@ impl PredictionTrackingSystem {
         // Purga amortizada: cada CLEANUP_EVERY_N_RECORDS inserts corre la
         // limpieza (edad + pending TTL + cap). Sin esto los registros
         // crecían sin límite y update_metrics era O(N) por actualize.
-        if self.cleanup_counter.fetch_add(1, Ordering::Relaxed) % CLEANUP_EVERY_N_RECORDS == 0 {
+        if self.cleanup_counter.fetch_add(1, Ordering::Relaxed).is_multiple_of(CLEANUP_EVERY_N_RECORDS) {
             self.cleanup_old_records();
         }
 
@@ -495,7 +495,7 @@ impl PredictionTrackingSystem {
             return DriftStatus::None;
         }
 
-        predictor_records.sort_by(|a, b| a.prediction_timestamp.cmp(&b.prediction_timestamp));
+        predictor_records.sort_by_key(|a| a.prediction_timestamp);
 
         let cutoff = Utc::now() - Duration::days(30);
         let (recent, baseline): (Vec<&PredictionRecord>, Vec<&PredictionRecord>) =

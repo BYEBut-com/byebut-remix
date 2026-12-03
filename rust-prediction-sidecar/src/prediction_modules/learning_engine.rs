@@ -8,7 +8,7 @@ use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::EnsembleForecaster;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use tracing::{debug, warn};
@@ -18,6 +18,36 @@ use uuid::Uuid;
 // PREDICTION LEARNING ENGINE
 // ============================================================================
 
+/// Dimensiones canónicas del triple legado. Los nombres de `outcomes`
+/// extra no pueden colisionar con estas (ver `is_core_dim`).
+pub const CORE_DIMS: [&str; 3] = ["impact", "cost", "time_hours"];
+
+/// ¿El nombre es una dimensión canónica del triple?
+pub fn is_core_dim(dim: &str) -> bool {
+    CORE_DIMS.contains(&dim)
+}
+
+/// ¿Nombre de dimensión extra válido? snake_case ascii, no vacío,
+/// no reservado. Se valida al escribir (`set_outcome`) — lecturas
+/// defensivas filtran con la misma regla.
+pub fn is_valid_extra_dim(dim: &str) -> bool {
+    !dim.is_empty()
+        && !is_core_dim(dim)
+        && dim.len() <= 64
+        && dim
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        && !dim.as_bytes()[0].is_ascii_digit()
+}
+
+/// Par predicho/real de una dimensión de outcome nombrada (ej.
+/// `"lcoe_usd_mwh"`, `"payback_years"`, `"capacity_factor"`).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct OutcomePair {
+    pub predicted: f64,
+    pub actual: f64,
+}
+
 /// Métricas de accuracy de predicciones
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PredictionAccuracyMetrics {
@@ -25,6 +55,11 @@ pub struct PredictionAccuracyMetrics {
     pub cost_estimate_accuracy_pct: f64,
     pub time_estimate_accuracy_pct: f64,
     pub impact_estimate_accuracy_pct: f64,
+    /// Accuracy por dimensión nombrada (incluye las 3 canónicas +
+    /// todas las dims extra vistas en records). Escala 0-100 como los
+    /// campos legacy. Vacío en métricas de antes del schema generalizado.
+    #[serde(default)]
+    pub dimension_accuracies: BTreeMap<String, f64>,
     pub confidence_calibration: f64,
     pub total_predictions_made: i64,
     pub total_predictions_executed: i64,
@@ -37,6 +72,7 @@ impl Default for PredictionAccuracyMetrics {
             cost_estimate_accuracy_pct: 0.0,
             time_estimate_accuracy_pct: 0.0,
             impact_estimate_accuracy_pct: 0.0,
+            dimension_accuracies: BTreeMap::new(),
             confidence_calibration: 0.0,
             total_predictions_made: 0,
             total_predictions_executed: 0,
@@ -65,6 +101,49 @@ pub struct EnsembleMember {
     pub predicted_time_hours: f64,
     #[serde(default)]
     pub confidence: f64,
+    /// Predicciones en dimensiones extra (lcoe_usd_mwh, payback_years...).
+    /// PRESENCIA de la clave = el método vota esa dimensión — a diferencia
+    /// del triple, el valor puede ser <=0 o negativo (retornos %).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub outcomes: BTreeMap<String, f64>,
+}
+
+impl EnsembleMember {
+    /// (dim, predicted) de todas las dimensiones que el miembro vota:
+    /// triple canónico con `predicted > 0` (convención legacy) + extras
+    /// por presencia de clave en `outcomes`.
+    pub fn voted_predictions(&self) -> Vec<(&str, f64)> {
+        let mut out: Vec<(&str, f64)> = Vec::with_capacity(3 + self.outcomes.len());
+        if self.predicted_impact > 0.0 {
+            out.push(("impact", self.predicted_impact));
+        }
+        if self.predicted_cost > 0.0 {
+            out.push(("cost", self.predicted_cost));
+        }
+        if self.predicted_time_hours > 0.0 {
+            out.push(("time_hours", self.predicted_time_hours));
+        }
+        for (dim, v) in &self.outcomes {
+            if is_valid_extra_dim(dim) {
+                out.push((dim.as_str(), *v));
+            }
+        }
+        out
+    }
+
+    /// Predicción del miembro en una dimensión concreta (None = no votó).
+    pub fn prediction_for(&self, dim: &str) -> Option<f64> {
+        match dim {
+            "impact" if self.predicted_impact > 0.0 => Some(self.predicted_impact),
+            "cost" if self.predicted_cost > 0.0 => Some(self.predicted_cost),
+            "time_hours" if self.predicted_time_hours > 0.0 => Some(self.predicted_time_hours),
+            _ => self
+                .outcomes
+                .get(dim)
+                .copied()
+                .filter(|_| is_valid_extra_dim(dim)),
+        }
+    }
 }
 
 /// Registro de ejecución de predicción
@@ -93,6 +172,98 @@ pub struct PredictionExecutionRecord {
     /// predicción vino de un solo método).
     #[serde(default)]
     pub ensemble_members: Vec<EnsembleMember>,
+    /// Outcomes en dimensiones nombradas (predicho+real). El triple
+    /// canónico sigue en sus campos legacy; `outcomes` lleva dims extra
+    /// (lcoe_usd_mwh, payback_years, capacity_factor...). Las claves
+    /// inválidas o reservadas se ignoran al leer.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub outcomes: BTreeMap<String, OutcomePair>,
+}
+
+impl PredictionExecutionRecord {
+    /// (dim, predicted, actual) de todas las dimensiones con outcome:
+    /// el triple canónico siempre + extras válidos del mapa.
+    pub fn iter_outcomes(&self) -> impl Iterator<Item = (&str, f64, f64)> + '_ {
+        [
+            ("impact", self.predicted_impact, self.actual_impact),
+            ("cost", self.predicted_cost, self.actual_cost),
+            ("time_hours", self.predicted_time_hours, self.actual_time_hours),
+        ]
+        .into_iter()
+        .chain(
+            self.outcomes
+                .iter()
+                .filter(|(k, _)| is_valid_extra_dim(k))
+                .map(|(k, v)| (k.as_str(), v.predicted, v.actual)),
+        )
+    }
+
+    /// Actual observado en una dimensión (None si el record no la tiene).
+    ///
+    /// Dims core: `predicted <= 0 && actual == 0` es el centinela de "sin
+    /// outcome" que usan los producers (self_play, dim-mode, oráculos).
+    /// Devolver Some(0.0) ahí hacía que los miembros del ensemble puntúen
+    /// sus votos cost/time contra un actual fabricado — el bug que
+    /// inundó unknown_unknowns con desviaciones del 100%.
+    pub fn outcome_actual(&self, dim: &str) -> Option<f64> {
+        match dim {
+            "impact" if self.predicted_impact > 0.0 || self.actual_impact != 0.0 => {
+                Some(self.actual_impact)
+            }
+            "cost" if self.predicted_cost > 0.0 || self.actual_cost != 0.0 => {
+                Some(self.actual_cost)
+            }
+            "time_hours" if self.predicted_time_hours > 0.0 || self.actual_time_hours != 0.0 => {
+                Some(self.actual_time_hours)
+            }
+            "impact" | "cost" | "time_hours" => None,
+            _ => self.outcomes.get(dim).map(|p| p.actual),
+        }
+    }
+
+    /// Valor predicho a nivel record en una dimensión (None si no existe).
+    /// Para dims extra requiere que el nombre sea válido.
+    pub fn outcome_predicted(&self, dim: &str) -> Option<f64> {
+        match dim {
+            "impact" => Some(self.predicted_impact),
+            "cost" => Some(self.predicted_cost),
+            "time_hours" => Some(self.predicted_time_hours),
+            _ => self
+                .outcomes
+                .get(dim)
+                .map(|p| p.predicted)
+                .filter(|_| is_valid_extra_dim(dim)),
+        }
+    }
+
+    /// Registra un outcome extra. No-op si el nombre es inválido o
+    /// reservado (el triple canónico se escribe en sus campos).
+    pub fn set_outcome(&mut self, dim: &str, predicted: f64, actual: f64) {
+        if is_valid_extra_dim(dim) {
+            self.outcomes.insert(
+                dim.to_string(),
+                OutcomePair { predicted, actual },
+            );
+        }
+    }
+}
+
+/// Promedia `dimension_accuracies` entre dominios: cada dim reporta la
+/// media de los dominios que la observaron (no penaliza dominios sin data).
+fn merge_dimension_accuracies<'a>(
+    maps: impl Iterator<Item = &'a BTreeMap<String, f64>>,
+) -> BTreeMap<String, f64> {
+    let mut sums: BTreeMap<String, (f64, u64)> = BTreeMap::new();
+    for m in maps {
+        for (dim, acc) in m {
+            let e = sums.entry(dim.clone()).or_insert((0.0, 0));
+            e.0 += *acc;
+            e.1 += 1;
+        }
+    }
+    sums.into_iter()
+        .map(|(dim, (sum, n))| (dim, sum / n as f64))
+        .collect()
 }
 
 /// Registro de Unknown Unknown
@@ -110,9 +281,30 @@ pub struct UnknownUnknownRecord {
     pub context: String,
 }
 
+/// Índice por dominio para `calculate_dynamic_alpha`: total de records
+/// únicos + los últimos N ids (cronológico real — el HashMap no ordena).
+/// Sin esto, cada `ingest` escaneaba TODO el historial → O(N²) en el
+/// replay de ~30K records del arranque.
+#[derive(Default)]
+struct DomainRecentIndex {
+    total: usize,
+    recent: VecDeque<Uuid>,
+}
+
+/// Cuántos records recientes por dominio necesita el alpha dinámico.
+const ALPHA_RECENT_WINDOW: usize = 25;
+
+/// Ventana de records recientes para `recent_history` — los backends
+/// globales (media/EMA) no necesitan clonar los ~30K records por predict.
+const RECENT_HISTORY_WINDOW: usize = 5000;
+
 /// Learning Engine
 pub struct PredictionLearningEngine {
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionRecord>>>,
+    domain_index: Arc<RwLock<HashMap<DomainType, DomainRecentIndex>>>,
+    /// Ids de los últimos RECENT_HISTORY_WINDOW records (cualquier
+    /// dominio), en orden de ingest — para `recent_history`.
+    recent_ids: Arc<RwLock<VecDeque<Uuid>>>,
     accuracy_metrics: Arc<RwLock<HashMap<DomainType, PredictionAccuracyMetrics>>>,
     unknown_unknowns: Arc<RwLock<Vec<UnknownUnknownRecord>>>,
     /// Path JSONL append-only donde se persisten los execution records.
@@ -137,6 +329,8 @@ impl PredictionLearningEngine {
     pub fn new() -> Self {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
+            domain_index: Arc::new(RwLock::new(HashMap::new())),
+            recent_ids: Arc::new(RwLock::new(VecDeque::new())),
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             store_path: None,
@@ -199,6 +393,11 @@ impl PredictionLearningEngine {
                 self.ingest(record, false);
             }
         }
+        // Un solo flush del estado Hedge reconstruido por el replay
+        // (antes eran ~30K escrituras de ensemble_weights.json).
+        if let Some(forecaster) = &self.ensemble_forecaster {
+            forecaster.persist_now();
+        }
         count
     }
 
@@ -239,11 +438,45 @@ impl PredictionLearningEngine {
     }
 
     fn ingest(&self, record: PredictionExecutionRecord, persist: bool) {
-        {
+        let is_new_id = {
             let mut history = self.execution_history.write().expect(
                 "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
             );
+            let is_new = !history.contains_key(&record.prediction_id);
             history.insert(record.prediction_id, record.clone());
+            is_new
+        };
+        // Índice por dominio (alpha dinámico): O(1) por ingest en vez
+        // del scan O(N) que hacía calculate_dynamic_alpha.
+        {
+            let mut index = self
+                .domain_index
+                .write()
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let entry = index.entry(record.domain).or_default();
+            if is_new_id {
+                entry.total += 1;
+            }
+            if let Some(pos) = entry.recent.iter().position(|id| *id == record.prediction_id) {
+                entry.recent.remove(pos);
+            }
+            entry.recent.push_back(record.prediction_id);
+            while entry.recent.len() > ALPHA_RECENT_WINDOW {
+                entry.recent.pop_front();
+            }
+        }
+        {
+            let mut recent = self
+                .recent_ids
+                .write()
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            if let Some(pos) = recent.iter().position(|id| *id == record.prediction_id) {
+                recent.remove(pos);
+            }
+            recent.push_back(record.prediction_id);
+            while recent.len() > RECENT_HISTORY_WINDOW {
+                recent.pop_front();
+            }
         }
 
         let domain = record.domain;
@@ -254,7 +487,7 @@ impl PredictionLearningEngine {
 
         let metrics = metrics_map
             .entry(domain)
-            .or_insert_with(PredictionAccuracyMetrics::default);
+            .or_default();
         metrics.total_predictions_executed += 1;
 
         let cost_accuracy = if record.predicted_cost > 0.0 {
@@ -285,6 +518,34 @@ impl PredictionLearningEngine {
             * (1.0 - alpha))
             + (impact_accuracy * 100.0 * alpha);
 
+        // Accuracy por dimensión nombrada (todas las dims votadas del
+        // record). Las canónicas usan la MISMA fórmula que los campos
+        // legacy (pred>0, denominador |pred| sin clamp); las extras usan
+        // error relativo simétrico clampeado [0,1] — scale-free y segura
+        // para valores negativos (retornos %).
+        for (dim, predicted, actual) in record.iter_outcomes() {
+            if !actual.is_finite() {
+                continue;
+            }
+            let voted = if is_core_dim(dim) {
+                predicted > 0.0
+            } else {
+                true // presencia en `outcomes` = voto
+            };
+            if !voted {
+                continue;
+            }
+            let acc_pct = if is_core_dim(dim) {
+                (1.0 - (predicted - actual).abs() / predicted) * 100.0
+            } else if predicted == 0.0 {
+                if actual == 0.0 { 100.0 } else { 0.0 }
+            } else {
+                (1.0 - (predicted - actual).abs() / predicted.abs()).clamp(0.0, 1.0) * 100.0
+            };
+            let entry = metrics.dimension_accuracies.entry(dim.to_string()).or_insert(0.0);
+            *entry = (*entry * (1.0 - alpha)) + (acc_pct * alpha);
+        }
+
         let expected_confidence = if record.was_successful { 1.0 } else { 0.0 };
         let confidence_diff = (record.confidence_pct / 100.0) - expected_confidence;
         metrics.confidence_calibration =
@@ -299,8 +560,14 @@ impl PredictionLearningEngine {
 
         // Hedge update del ensemble: los miembros del record compiten por
         // accuracy real — el mejor método gana peso en su dominio.
+        // En replay (persist=false) no re-escribir ensemble_weights.json
+        // por record — el caller hace persist_now() una vez al final.
         if let Some(forecaster) = &self.ensemble_forecaster {
-            forecaster.update_from_record(&record);
+            if persist {
+                forecaster.update_from_record(&record);
+            } else {
+                forecaster.update_from_record_unpersisted(&record);
+            }
         }
 
         if persist {
@@ -343,6 +610,9 @@ impl PredictionLearningEngine {
                         .map(|m| m.impact_estimate_accuracy_pct)
                         .sum::<f64>()
                         / n,
+                    dimension_accuracies: merge_dimension_accuracies(
+                        all_metrics.iter().map(|m| &m.dimension_accuracies),
+                    ),
                     confidence_calibration: all_metrics
                         .iter()
                         .map(|m| m.confidence_calibration)
@@ -400,6 +670,9 @@ impl PredictionLearningEngine {
                     .map(|m| m.impact_estimate_accuracy_pct)
                     .sum::<f64>()
                     / n,
+                dimension_accuracies: merge_dimension_accuracies(
+                    all_metrics.iter().map(|m| &m.dimension_accuracies),
+                ),
                 confidence_calibration: all_metrics
                     .iter()
                     .map(|m| m.confidence_calibration)
@@ -443,67 +716,102 @@ impl PredictionLearningEngine {
             .collect()
     }
 
-    fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {
+    /// Records más recientes de CUALQUIER dominio (últimos
+    /// RECENT_HISTORY_WINDOW, orden cronológico de ingest). Pensado
+    /// para backends que promedian/EMA — estadísticamente equivalente
+    /// al historial completo sin el costo de clonarlo entero.
+    pub fn recent_history(&self) -> Vec<PredictionExecutionRecord> {
+        let ids: Vec<Uuid> = self
+            .recent_ids
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .iter()
+            .cloned()
+            .collect();
         let history = self
             .execution_history
             .read()
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let domain_records: Vec<_> = history.values().filter(|r| r.domain == domain).collect();
+        ids.iter().filter_map(|id| history.get(id).cloned()).collect()
+    }
 
-        if domain_records.len() < 5 {
-            return 0.1;
+    /// Solo los records de un dominio — evita clonar el historial
+    /// completo (~30K records) en cada predict de los backends
+    /// estadísticos per-dominio.
+    pub fn domain_history(&self, domain: DomainType) -> Vec<PredictionExecutionRecord> {
+        self.execution_history
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .values()
+            .filter(|r| r.domain == domain)
+            .cloned()
+            .collect()
+    }
+
+    fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {
+        // Índice O(1): total de records del dominio + ids de los más
+        // recientes (antes: scan de TODO el historial por ingest → O(N²)
+        // en el replay; y `.rev()` sobre HashMap ni siquiera era
+        // cronológico — era una muestra arbitraria).
+        let recent_ids: Vec<Uuid> = {
+            let index = self
+                .domain_index
+                .read()
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            match index.get(&domain) {
+                Some(entry) if entry.total >= 5 => {
+                    entry.recent.iter().rev().take(20).cloned().collect()
+                }
+                _ => return 0.1,
+            }
+        };
+
+        let history = self
+            .execution_history
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+
+        // Errores relativos de TODAS las dimensiones votadas del record
+        // (triple con pred>0 + extras por presencia), no solo las 3
+        // canónicas — la varianza alimenta el alpha de TODA la dimensión.
+        let mut all_errors: Vec<f64> = Vec::new();
+        for id in &recent_ids {
+            let Some(record) = history.get(id) else {
+                continue;
+            };
+            for (dim, predicted, actual) in record.iter_outcomes() {
+                if !actual.is_finite() {
+                    continue;
+                }
+                let denom = if is_core_dim(dim) {
+                    if predicted <= 0.0 {
+                        continue;
+                    }
+                    predicted
+                } else {
+                    predicted.abs()
+                };
+                if denom <= f64::EPSILON {
+                    continue;
+                }
+                all_errors.push((predicted - actual).abs() / denom);
+            }
         }
 
-        let recent_records: Vec<_> = domain_records.iter().rev().take(20).collect();
+        let variance = self.calculate_variance(&all_errors);
 
-        let mut cost_errors: Vec<f64> = Vec::new();
-        let mut time_errors: Vec<f64> = Vec::new();
-        let mut impact_errors: Vec<f64> = Vec::new();
+        
 
-        for record in recent_records {
-            if record.predicted_cost > 0.0 {
-                let error =
-                    (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
-                cost_errors.push(error);
-            }
-            if record.predicted_time_hours > 0.0 {
-                let error = (record.predicted_time_hours - record.actual_time_hours).abs()
-                    / record.predicted_time_hours;
-                time_errors.push(error);
-            }
-            if record.predicted_impact > 0.0 {
-                let error = (record.predicted_impact - record.actual_impact).abs()
-                    / record.predicted_impact;
-                impact_errors.push(error);
-            }
-        }
-
-        let variance = self.calculate_variance(&cost_errors, &time_errors, &impact_errors);
-
-        let alpha = if variance < 0.1 {
+        if variance < 0.1 {
             0.2
         } else if variance < 0.3 {
             0.1
         } else {
             0.05
-        };
-
-        alpha
+        }
     }
 
-    fn calculate_variance(
-        &self,
-        cost_errors: &[f64],
-        time_errors: &[f64],
-        impact_errors: &[f64],
-    ) -> f64 {
-        let all_errors: Vec<f64> = cost_errors
-            .iter()
-            .chain(time_errors.iter())
-            .chain(impact_errors.iter())
-            .cloned()
-            .collect();
-
+    fn calculate_variance(&self, all_errors: &[f64]) -> f64 {
         if all_errors.is_empty() {
             return 0.0;
         }
@@ -518,32 +826,63 @@ impl PredictionLearningEngine {
     fn detect_unknown_unknowns(&self, record: &PredictionExecutionRecord) {
         let threshold = 0.5;
 
-        if record.predicted_cost > 0.0 {
-            let cost_deviation =
-                (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
-            if cost_deviation > threshold {
-                let error_type = if record.actual_cost > record.predicted_cost {
-                    "cost_overflow"
+        // Todas las dimensiones votadas del record (triple con pred>0 +
+        // extras por presencia). Para "cost" el error_type resultante es
+        // idéntico al histórico ("cost_overflow"/"cost_underestimate").
+        for (dim, predicted, actual) in record.iter_outcomes() {
+            if !actual.is_finite() {
+                continue;
+            }
+            // "scalar" es el bucket sin etiqueta del feedback legacy —
+            // mezcla métricas no comparables, así que su desviación no es
+            // accionable y no debe evictar unknowns de dims reales del cap.
+            if dim == "scalar" {
+                continue;
+            }
+            let voted = if is_core_dim(dim) {
+                predicted > 0.0
+            } else {
+                true
+            };
+            if !voted {
+                continue;
+            }
+            let denom = if is_core_dim(dim) { predicted } else { predicted.abs() };
+            if denom <= f64::EPSILON {
+                continue;
+            }
+            let deviation = (predicted - actual).abs() / denom;
+            if deviation <= threshold {
+                continue;
+            }
+
+            let error_type = format!(
+                "{}_{}",
+                dim,
+                if actual > predicted {
+                    "overflow"
                 } else {
-                    "cost_underestimate"
-                };
+                    "underestimate"
+                }
+            );
 
-                let unknown_unknown = UnknownUnknownRecord {
-                    id: Uuid::new_v4(),
-                    prediction_id: record.prediction_id,
-                    domain: record.domain,
-                    error_type: error_type.to_string(),
-                    predicted_value: record.predicted_cost,
-                    actual_value: record.actual_cost,
-                    deviation_pct: cost_deviation * 100.0,
-                    severity: self.calculate_severity(cost_deviation),
-                    detected_at: Utc::now(),
-                    context: format!(
-                        "Cost prediction error: predicted={:.2}, actual={:.2}",
-                        record.predicted_cost, record.actual_cost
-                    ),
-                };
+            let unknown_unknown = UnknownUnknownRecord {
+                id: Uuid::new_v4(),
+                prediction_id: record.prediction_id,
+                domain: record.domain,
+                error_type: error_type.clone(),
+                predicted_value: predicted,
+                actual_value: actual,
+                deviation_pct: deviation * 100.0,
+                severity: self.calculate_severity(deviation),
+                detected_at: Utc::now(),
+                context: format!(
+                    "{} prediction error: predicted={:.2}, actual={:.2}",
+                    dim, predicted, actual
+                ),
+            };
 
+            {
                 let mut unknowns = self.unknown_unknowns.write().expect(
                     "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
                 );
@@ -557,20 +896,19 @@ impl PredictionLearningEngine {
                     unknowns.drain(..excess);
                 }
                 unknowns.push(unknown_unknown);
-                drop(unknowns);
-
-                // debug! (no warn!): esto dispara por CADA execution
-                // record con desviación >50% — el predictor está
-                // descalibrado y son miles por segundo. A nivel warn
-                // inundaba el log (400K+ líneas) y el I/O de logging
-                // bloqueaba workers hasta tumbar /health. Los datos
-                // siguen accesibles vía get_unknown_unknowns() y las
-                // métricas de accuracy.
-                debug!(
-                    "[UnknownUnknown] Detected cost error: domain={:?}, deviation={:.1}%, severity={}",
-                    record.domain, cost_deviation * 100.0, error_type
-                );
             }
+
+            // debug! (no warn!): esto dispara por CADA execution
+            // record con desviación >50% — el predictor está
+            // descalibrado y son miles por segundo. A nivel warn
+            // inundaba el log (400K+ líneas) y el I/O de logging
+            // bloqueaba workers hasta tumbar /health. Los datos
+            // siguen accesibles vía get_unknown_unknowns() y las
+            // métricas de accuracy.
+            debug!(
+                "[UnknownUnknown] Detected {} error: domain={:?}, deviation={:.1}%, severity={}",
+                dim, record.domain, deviation * 100.0, error_type
+            );
         }
     }
 
@@ -625,7 +963,7 @@ impl PredictionFeedbackLoop {
     pub fn has_sufficient_data_for_tuning(&self) -> bool {
         self.learning_engine
             .get_metrics()
-            .total_predictions_executed as i64
+            .total_predictions_executed
             >= self.min_samples_for_tuning
     }
 
@@ -659,7 +997,9 @@ mod tests {
                 predicted_cost: 90.0,
                 predicted_time_hours: 3.5,
                 confidence: 0.6,
+                outcomes: BTreeMap::new(),
             }],
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -718,5 +1058,87 @@ mod tests {
 
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn record_with_named_outcomes_updates_dimension_accuracies() {
+        let engine = PredictionLearningEngine::new();
+        let base = sample_record();
+        // 40 records con ids únicos y outcomes idénticos: el EMA de
+        // dimension_accuracies (mismo alpha dinámico que los campos
+        // legacy) converge al accuracy estático de cada dimensión.
+        // Con <5 records alpha=0.1 y el primer valor sería acc*0.1.
+        for _ in 0..40 {
+            let mut record = base.clone();
+            record.prediction_id = Uuid::new_v4();
+            record.set_outcome("lcoe_usd_mwh", 50.0, 55.0);
+            record.set_outcome("payback_years", 8.0, 8.0);
+            // Nombre reservado → ignorado (el triple es la fuente canónica).
+            record.set_outcome("impact", 9.9, 9.9);
+            // Nombre inválido → ignorado.
+            record.set_outcome("Bad Name!", 1.0, 1.0);
+            engine.record_execution(record);
+        }
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        let dims = &metrics.dimension_accuracies;
+        assert!(dims.contains_key("impact"));
+        assert!(dims.contains_key("cost"));
+        assert!(dims.contains_key("time_hours"));
+        assert!(dims.contains_key("lcoe_usd_mwh"));
+        assert!(dims.contains_key("payback_years"));
+        // lcoe: |50-55|/50 = 10% error → acc ~90%. payback exacto → 100%.
+        assert!((dims["lcoe_usd_mwh"] - 90.0).abs() < 1.0, "lcoe={}", dims["lcoe_usd_mwh"]);
+        assert!((dims["payback_years"] - 100.0).abs() < 1.0);
+        // Triple fields legacy intactos.
+        assert!(metrics.cost_estimate_accuracy_pct > 0.0);
+    }
+
+    #[test]
+    fn legacy_record_without_outcomes_still_works() {
+        let engine = PredictionLearningEngine::new();
+        engine.record_execution(sample_record());
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        // Solo dims canónicas en el mapa.
+        let dims = &metrics.dimension_accuracies;
+        assert_eq!(dims.len(), 3);
+        assert!(dims.contains_key("impact"));
+    }
+
+    #[test]
+    fn member_voted_predictions_covers_triple_and_extras() {
+        let m = EnsembleMember {
+            method_id: "m".to_string(),
+            predicted_impact: 0.5,
+            predicted_cost: 0.0, // no vota cost
+            predicted_time_hours: 3.0,
+            confidence: 0.5,
+            outcomes: BTreeMap::from([
+                ("lcoe_usd_mwh".to_string(), -2.5), // negativo permitido
+                ("impact".to_string(), 9.9),       // reservado → filtrado
+            ]),
+        };
+        let votes = m.voted_predictions();
+        assert!(votes.contains(&("impact", 0.5)));
+        assert!(!votes.iter().any(|(d, _)| *d == "cost"));
+        assert!(votes.contains(&("time_hours", 3.0)));
+        assert!(votes.contains(&("lcoe_usd_mwh", -2.5)));
+        // "impact" en outcomes está reservado → no duplica el voto triple.
+        assert_eq!(votes.iter().filter(|(d, _)| *d == "impact").count(), 1);
+        assert_eq!(m.prediction_for("lcoe_usd_mwh"), Some(-2.5));
+        assert_eq!(m.prediction_for("cost"), None);
+    }
+
+    #[test]
+    fn unknown_unknowns_detected_for_extra_dims() {
+        let engine = PredictionLearningEngine::new();
+        let mut record = sample_record();
+        record.set_outcome("lcoe_usd_mwh", 50.0, 200.0); // 300% desviación
+        engine.record_execution(record);
+        let unknowns = engine.get_unknown_unknowns();
+        assert!(
+            unknowns.iter().any(|u| u.error_type == "lcoe_usd_mwh_overflow"),
+            "debería detectar overflow en dim extra: {:?}",
+            unknowns.iter().map(|u| &u.error_type).collect::<Vec<_>>()
+        );
     }
 }

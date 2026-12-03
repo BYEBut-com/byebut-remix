@@ -21,6 +21,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 dotenvy = { workspace = true }
 async-trait = { workspace = true }
 regex = { workspace = true }
+urlencoding = { workspace = true }
 futures-util = { workspace = true }
 walkdir = { workspace = true }
 syn = { version = "2", features = ["full", "visit"] }

@@ -37,7 +37,6 @@ use uuid::Uuid;
 /// Prediction Engine - Motor general de predicciones
 pub struct PredictionEngine {
     predictions: Arc<RwLock<HashMap<Uuid, OptimizationPrediction>>>,
-    execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionResult>>>,
     batches: Arc<RwLock<HashMap<Uuid, PredictionBatch>>>,
 
     // Integración con conocimiento general y contexto de negocio
@@ -46,6 +45,12 @@ pub struct PredictionEngine {
     feedback_loop: Arc<PredictionFeedbackLoop>,
     tuner: Arc<RwLock<PredictionTuner>>,
     tracking_system: Arc<PredictionTrackingSystem>,
+}
+
+impl Default for PredictionEngine {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PredictionEngine {
@@ -75,7 +80,6 @@ impl PredictionEngine {
     ) -> Self {
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
-            execution_history: Arc::new(RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context,
@@ -324,8 +328,8 @@ Sin texto extra. Solo JSON array."#,
                 url: format!("{}/api/generate", ollama_base()),
                 retrieval_date: Utc::now(),
                 data_points: vec![
-                    format!("model: byebut-mistral:latest"),
-                    format!("dataset: 1,179 examples (Rust code + AGENTS.md)"),
+                    "model: byebut-mistral:latest".to_string(),
+                    "dataset: 1,179 examples (Rust code + AGENTS.md)".to_string(),
                 ],
                 is_validated: true,
             };
@@ -1056,47 +1060,6 @@ Sin texto extra. Solo JSON array."#,
         Ok(preds.values().cloned().collect())
     }
 
-    /// Ejecutar una predicción específica por ID
-    pub fn execute_prediction(
-        &self,
-        prediction_id: Uuid,
-    ) -> Result<PredictionExecutionResult, String> {
-        let preds = self
-            .predictions
-            .read()
-            .map_err(|e| format!("Lock error: {}", e))?;
-
-        let prediction = preds
-            .get(&prediction_id)
-            .ok_or_else(|| format!("Prediction not found: {}", prediction_id))?;
-
-        let execution_result = PredictionExecutionResult {
-            prediction_id,
-            status: ExecutionStatus::Completed,
-            actual_cost_usd: prediction.estimated_cost_usd * 0.9, // Simulado
-            actual_time_hours: prediction.estimated_time_hours * 0.95, // Simulado
-            actual_impact: ImpactEstimate {
-                performance_improvement_pct: Some(prediction.impact_score * 0.85),
-                security_improvement_pct: Some(prediction.impact_score * 0.8),
-                cost_savings_usd_per_month: Some(prediction.estimated_cost_usd / 12.0),
-                time_savings_per_developer_per_week_hours: Some(
-                    prediction.estimated_time_hours / 40.0,
-                ),
-                user_satisfaction_improvement_pct: Some(prediction.impact_score * 0.75),
-            },
-            errors: Vec::new(),
-            timestamp: Utc::now(),
-        };
-
-        let mut history = self
-            .execution_history
-            .write()
-            .map_err(|e| format!("Lock error: {}", e))?;
-        history.insert(prediction_id, execution_result.clone());
-
-        Ok(execution_result)
-    }
-
     /// Obtener predicciones ordenadas por prioridad
     pub fn get_predictions_by_priority(
         &self,
@@ -1331,7 +1294,9 @@ impl PredictionOptimizer {
         _context: &LearningContext,
         current_urgency: f64,
     ) -> ModalityDecision {
-        let decision = match domain {
+        
+
+        match domain {
             LearningDomain::RoadmapBlockchain => {
                 if current_urgency > 0.8 {
                     ModalityDecision {
@@ -1420,9 +1385,7 @@ impl PredictionOptimizer {
                 estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
                 estimated_latency_ms: 1000,
             },
-        };
-
-        decision
+        }
     }
 
     pub async fn integrate_prediction(&self, prediction: OptimizationPrediction) {
@@ -1813,7 +1776,7 @@ mod orchestrator_tests {
 
 /// Base URL del backend LLM — BYEBUT_LLM_URL > BYEBUT_OLLAMA_URL (legacy)
 /// > OLLAMA_URL (legacy) > default. Permite apuntar al rust-llm-sidecar
-/// (:8092) sin tocar código.
+/// > (:8092) sin tocar código.
 fn ollama_base() -> String {
     std::env::var("BYEBUT_LLM_URL")
         .ok()

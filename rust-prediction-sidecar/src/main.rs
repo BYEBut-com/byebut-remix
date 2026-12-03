@@ -299,6 +299,15 @@ async fn main() -> std::io::Result<()> {
     // configurable por BYEBUT_SELFPLAY_V2_INTERVAL_SECS (default 300s).
     rust_prediction_sidecar::api::self_play::spawn_scheduler();
 
+    // Market Data (:8087): observaciones de mercado UY (índices oficiales
+    // datosuruguay + ML UY token-gated + ingest client_push) → tasador con
+    // certificado sha256. Scheduler propio; store en .agents/state/.
+    let market_data_state =
+        rust_prediction_sidecar::api::market_data::MarketDataState::new();
+    rust_prediction_sidecar::api::market_data::spawn_scheduler(
+        market_data_state.clone(),
+    );
+
     // Outcome oracles: dominios sin self-play posible pero con API
     // ground-truth (Finance/Binance hoy). Predict → pending → resolve
     // con precio real → execution records medidos por dominio.
@@ -320,6 +329,15 @@ async fn main() -> std::io::Result<()> {
             info!("[DimensionRegistry] {} predicciones restauradas", loaded);
         }
     }
+
+    // Pre-warm del OnceLock del learning engine en spawn_blocking:
+    // `load_persisted` replaya ~30K records JSONL de forma síncrona dentro de
+    // get_or_init — si queda lazy, el PRIMER request que toque el engine
+    // bloquea un worker async durante segundos. Acá corre en un blocking
+    // thread durante el boot, fuera del hot path.
+    tokio::task::spawn_blocking(|| {
+        let _ = rust_prediction_sidecar::api::domain_predictors::learning_engine_shared();
+    });
 
     // Prediction validation API: tracking + ensemble + backtest.
     // Persiste en PostgreSQL si DATABASE_URL está configurada.
@@ -434,6 +452,7 @@ async fn main() -> std::io::Result<()> {
         let val_state = validation_state.clone();
         let tracker = shared_tracker.clone();
         let pred_state = predictions_state.clone();
+        let md_state = market_data_state.clone();
 
         App::new()
             .wrap(actix_cors::Cors::permissive())
@@ -492,6 +511,9 @@ async fn main() -> std::io::Result<()> {
             .configure(rust_prediction_sidecar::api::configure_crypto_health)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
+            .configure(move |cfg| {
+                rust_prediction_sidecar::api::market_data::configure(cfg, md_state.clone())
+            })
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
@@ -505,10 +527,22 @@ async fn main() -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::liveness_check;
-    use actix_web::{http::StatusCode, test, web, App};
+    use actix_web::{dev::Service, http::StatusCode, test, web, App, HttpServer};
     use rust_prediction_sidecar::{
-        api::predictions::configure_predictions, services::ServiceBridge,
+        api::{
+            configure_domain_predictors,
+            predictions::{
+                configure_predictions, configure_predictions_with_state, PredictionState,
+            },
+        },
+        prediction_modules::validation::PredictionTrackingSystem,
+        services::ServiceBridge,
     };
+    use std::{
+        sync::Arc,
+        time::{Duration, Instant},
+    };
+    use tokio::sync::Notify;
 
     #[actix_web::test]
     async fn health_routes_are_available_with_legacy_health_preserved() {
@@ -525,5 +559,82 @@ mod tests {
                 test::call_service(&app, test::TestRequest::get().uri(path).to_request()).await;
             assert_eq!(response.status(), StatusCode::OK, "{path}");
         }
+    }
+
+    #[actix_web::test]
+    async fn health_stays_responsive_during_battery_quality_scan() {
+        let scan_started = Arc::new(Notify::new());
+        let tracker = Arc::new(PredictionTrackingSystem::new());
+        let prediction_state = Arc::new(PredictionState::new());
+        let server = HttpServer::new({
+            let scan_started = scan_started.clone();
+            let tracker = tracker.clone();
+            let prediction_state = prediction_state.clone();
+            move || {
+                let scan_started = scan_started.clone();
+                let tracker = tracker.clone();
+                let prediction_state = prediction_state.clone();
+                App::new()
+                    .wrap_fn(move |req, srv| {
+                        if req.path() == "/api/v1/battery/quality" {
+                            scan_started.notify_one();
+                        }
+                        srv.call(req)
+                    })
+                    .route("/live", web::get().to(liveness_check))
+                    .configure(move |cfg| {
+                        configure_predictions_with_state(cfg, prediction_state.clone())
+                    })
+                    .configure(move |cfg| configure_domain_predictors(cfg, tracker.clone()))
+                    .app_data(web::Data::new(ServiceBridge::new()))
+            }
+        })
+        .workers(1)
+        .bind(("127.0.0.1", 0))
+        .expect("test server should bind to an available local port");
+        let address = server.addrs()[0];
+        let server = server.run();
+        let server_handle = server.handle();
+        let server_task = actix_web::rt::spawn(server);
+        let client = reqwest::Client::new();
+        let scan_client = client.clone();
+        let scan = tokio::spawn(async move {
+            scan_client
+                .get(format!("http://{address}/api/v1/battery/quality"))
+                .send()
+                .await
+        });
+
+        tokio::time::timeout(Duration::from_secs(5), scan_started.notified())
+            .await
+            .expect("battery quality request should reach the server");
+        assert!(
+            !scan.is_finished(),
+            "battery quality scan should still be running when /health is checked"
+        );
+
+        let health_started = Instant::now();
+        let health_response = tokio::time::timeout(
+            Duration::from_secs(2),
+            client.get(format!("http://{address}/health")).send(),
+        )
+        .await
+        .expect("/health should respond within the session-check timeout")
+        .expect("/health request should succeed");
+        assert_eq!(health_response.status(), reqwest::StatusCode::OK);
+        assert!(health_started.elapsed() < Duration::from_secs(2));
+
+        let scan_response = tokio::time::timeout(Duration::from_secs(120), scan)
+            .await
+            .expect("battery quality scan should finish within two minutes")
+            .expect("battery quality request task should not panic")
+            .expect("battery quality request should succeed");
+        assert_eq!(scan_response.status(), reqwest::StatusCode::OK);
+
+        server_handle.stop(true).await;
+        server_task
+            .await
+            .expect("test server task should not panic")
+            .expect("test server should shut down cleanly");
     }
 }

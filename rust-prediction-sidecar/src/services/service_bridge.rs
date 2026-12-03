@@ -24,30 +24,51 @@ pub struct ServiceConfig {
     pub enabled: bool,
 }
 
+impl Default for ServiceRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ServiceRegistry {
     pub fn new() -> Self {
         let mut services = HashMap::new();
 
         // Inicializar con configuración desde variables de entorno
+        // 8091 es rust-sidecar-core; :8080 es el monolito byebut-sidecar
+        // (blockchain L1) — no confundir.
         services.insert(
             "rust-sidecar-core".to_string(),
             ServiceConfig {
                 name: "rust-sidecar-core".to_string(),
                 url: std::env::var("RUST_SIDECAR_CORE_URL")
-                    .unwrap_or_else(|_| "http://localhost:8080".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8091".to_string()),
+                version: "0.1.0".to_string(),
+                enabled: true,
+            },
+        );
+
+        // Servicios vivos del stack (ecosystem.config.cjs): media:8083,
+        // autonomous:8084, prediction:8087, game-dev:8090.
+        services.insert(
+            "rust-media-sidecar".to_string(),
+            ServiceConfig {
+                name: "rust-media-sidecar".to_string(),
+                url: std::env::var("RUST_MEDIA_SIDECAR_URL")
+                    .unwrap_or_else(|_| "http://127.0.0.1:8083".to_string()),
                 version: "0.1.0".to_string(),
                 enabled: true,
             },
         );
 
         services.insert(
-            "rust-media-sidecar".to_string(),
+            "rust-game-dev-sidecar".to_string(),
             ServiceConfig {
-                name: "rust-media-sidecar".to_string(),
-                url: std::env::var("RUST_MEDIA_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8083".to_string()),
+                name: "rust-game-dev-sidecar".to_string(),
+                url: std::env::var("RUST_GAME_DEV_SIDECAR_URL")
+                    .unwrap_or_else(|_| "http://127.0.0.1:8090".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
             },
         );
 
@@ -56,31 +77,9 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-autonomous-sidecar".to_string(),
                 url: std::env::var("RUST_AUTONOMOUS_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8084".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8084".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
-            "rust-biological-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-biological-sidecar".to_string(),
-                url: std::env::var("RUST_BIOLOGICAL_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8085".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
-            "rust-energy-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-energy-sidecar".to_string(),
-                url: std::env::var("RUST_ENERGY_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8086".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
             },
         );
 
@@ -89,33 +88,15 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-prediction-sidecar".to_string(),
                 url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8087".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string()),
                 version: "0.1.0".to_string(),
                 enabled: true,
             },
         );
 
-        services.insert(
-            "rust-blockchain-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-blockchain-sidecar".to_string(),
-                url: std::env::var("RUST_BLOCKCHAIN_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8088".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
-
-        services.insert(
-            "rust-knowledge-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-knowledge-sidecar".to_string(),
-                url: std::env::var("RUST_KNOWLEDGE_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8089".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false,
-            },
-        );
+        // NOTA: rust-biological-sidecar, rust-energy-sidecar,
+        // rust-blockchain-sidecar y rust-knowledge-sidecar NO existen como
+        // crates — entradas fantasma eliminadas del registry.
 
         Self { services }
     }
@@ -147,34 +128,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn service_registry_has_one_entry_per_service_and_disables_simulated_services() {
+    fn service_registry_has_one_entry_per_live_service() {
         let registry = ServiceRegistry::new();
 
-        assert_eq!(registry.services.len(), 8);
-        assert!(
-            !registry
-                .get_service("rust-media-sidecar")
+        // core:8091 + media:8083 + game-dev:8090 + autonomous:8084 +
+        // prediction:8087 — todos vivos y habilitados.
+        assert_eq!(registry.services.len(), 5);
+        for name in [
+            "rust-sidecar-core",
+            "rust-media-sidecar",
+            "rust-game-dev-sidecar",
+            "rust-autonomous-sidecar",
+            "rust-prediction-sidecar",
+        ] {
+            let svc = registry
+                .get_service(name)
                 .expect(
                     "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
-                )
-                .enabled
-        );
-        assert!(
-            !registry
-                .get_service("rust-autonomous-sidecar")
-                .expect(
-                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
-                )
-                .enabled
-        );
-        assert!(
-            registry
-                .get_service("rust-prediction-sidecar")
-                .expect(
-                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
-                )
-                .enabled
-        );
+                );
+            assert!(svc.enabled, "{} should be enabled", name);
+            assert!(registry.get_service_url(name).is_some());
+        }
+        // Entradas fantasma eliminadas.
+        assert!(registry.get_service("rust-biological-sidecar").is_none());
+        assert!(registry.get_service("rust-energy-sidecar").is_none());
+        assert!(registry.get_service("rust-blockchain-sidecar").is_none());
+        assert!(registry.get_service("rust-knowledge-sidecar").is_none());
+    }
+}
+
+impl Default for ServiceBridge {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -362,7 +362,7 @@ impl BiologicalPredictionEngine {
 
         let estimated_hours = if degradation_rate < 0.0 {
             let hours_to_critical = (current - Self::CRITICAL_THRESHOLD) / degradation_rate.abs();
-            hours_to_critical.max(1.0) as f64
+            hours_to_critical.max(1.0)
         } else {
             24.0
         };

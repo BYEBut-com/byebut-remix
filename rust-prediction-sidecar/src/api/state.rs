@@ -22,6 +22,12 @@ pub struct SharedStateStore {
     updates_count: std::sync::atomic::AtomicU64,
 }
 
+impl Default for SharedStateStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SharedStateStore {
     pub fn new() -> Self {
         Self {

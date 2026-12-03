@@ -271,12 +271,11 @@ fn discover_crates(root: &Path) -> Vec<CrateInfo> {
     for entry in WalkDir::new(root)
         .into_iter()
         .filter_entry(|e| !(e.file_type().is_dir() && skip_dir(&e.file_name().to_string_lossy())))
-        .into_iter()
         .flatten()
     {
         let p = entry.path();
         if !entry.file_type().is_file()
-            || p.file_name().map(|n| n == "Cargo.toml").unwrap_or(false) == false
+            || !p.file_name().map(|n| n == "Cargo.toml").unwrap_or(false)
         {
             continue;
         }
@@ -374,12 +373,11 @@ fn collect_module_decls(root: &Path, crates: &[CrateInfo]) -> Vec<ModuleDecl> {
             .filter_entry(|e| {
                 !(e.file_type().is_dir() && skip_dir(&e.file_name().to_string_lossy()))
             })
-            .into_iter()
             .flatten()
         {
             let path = entry.path();
             if !entry.file_type().is_file()
-                || path.extension().map(|e| e == "rs").unwrap_or(false) == false
+                || !path.extension().map(|e| e == "rs").unwrap_or(false)
             {
                 continue;
             }
@@ -757,7 +755,7 @@ fn extract_paths(
                         // no emite paths de 1 segmento — lo agregamos acá.
                         if item_paths.is_empty()
                             && !item.is_empty()
-                            && item.bytes().all(|b| is_ident_char(b))
+                            && item.bytes().all(is_ident_char)
                         {
                             item_paths.push(vec![item.to_string()]);
                         }
@@ -1671,7 +1669,7 @@ pub fn collect() -> RepoSnapshot {
                     // cierra en la misma línea no entramos en modo lista.
                     if let Some(bracket) = t.find('[') {
                         let inner = &t[bracket + 1..];
-                        for part in inner.split(|c| c == '"' || c == ',' || c == ']') {
+                        for part in inner.split(['"', ',', ']']) {
                             let m = part.trim().trim_end_matches('/');
                             if !m.is_empty() && !m.contains(' ') {
                                 snap.workspace_members.push(m.to_string());
@@ -1739,7 +1737,6 @@ pub fn collect() -> RepoSnapshot {
     for entry in WalkDir::new(&root)
         .into_iter()
         .filter_entry(|e| !(e.file_type().is_dir() && skip_dir(&e.file_name().to_string_lossy())))
-        .into_iter()
         .flatten()
     {
         let path = entry.path();
@@ -1836,10 +1833,10 @@ pub fn collect() -> RepoSnapshot {
                             }
                         }
                         for u in used {
-                            qual_usage.entry(u).or_insert_with(HashSet::new).insert(idx);
+                            qual_usage.entry(u).or_default().insert(idx);
                         }
                         for w in scan.weak {
-                            weak_usage.entry(w).or_insert_with(HashSet::new).insert(idx);
+                            weak_usage.entry(w).or_default().insert(idx);
                         }
                     }
                 }
