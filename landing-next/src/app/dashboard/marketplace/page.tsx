@@ -8,6 +8,7 @@ import {
 } from '@/components/dashboard/widgets/StatusIndicator';
 import { authenticatedFetch } from '@/lib/api';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
+import { TasadorPanel } from '@/components/dashboard/marketplace/TasadorPanel';
 
 interface MarketplaceItem {
   id: string;
@@ -56,7 +57,7 @@ function isCarbonListing(value: unknown): value is CarbonListing {
 export default function MarketplacePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<
-    'all' | 'apps' | 'extensions' | 'themes' | 'plugins' | 'carbon_credits'
+    'all' | 'apps' | 'extensions' | 'themes' | 'plugins' | 'carbon_credits' | 'tasador'
   >('all');
   const [carbonListings, setCarbonListings] = useState<CarbonListing[]>([]);
   const [carbonListingsLoading, setCarbonListingsLoading] = useState(false);
@@ -338,7 +339,17 @@ export default function MarketplacePage() {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-          {(['all', 'apps', 'extensions', 'themes', 'plugins', 'carbon_credits'] as const).map(
+          {(
+            [
+              'all',
+              'apps',
+              'extensions',
+              'themes',
+              'plugins',
+              'carbon_credits',
+              'tasador',
+            ] as const
+          ).map(
             (cat) => (
               <button
                 key={cat}
@@ -351,7 +362,13 @@ export default function MarketplacePage() {
                     : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                {cat === 'carbon_credits' ? '🌱 Carbon credits' : cat === 'all' ? 'Todos' : cat}
+                {cat === 'carbon_credits'
+                  ? '🌱 Carbon credits'
+                  : cat === 'tasador'
+                    ? 'Tasador UY'
+                    : cat === 'all'
+                      ? 'Todos'
+                      : cat}
               </button>
             )
           )}
@@ -359,7 +376,9 @@ export default function MarketplacePage() {
       </div>
 
       {/* ── Marketplace Grid ──────────────────────────────────── */}
-      {categoryFilter === 'carbon_credits' ? (
+      {categoryFilter === 'tasador' ? (
+        <TasadorPanel />
+      ) : categoryFilter === 'carbon_credits' ? (
         <div className="space-y-4">
           <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-700/40">
             <div className="flex items-start gap-3">

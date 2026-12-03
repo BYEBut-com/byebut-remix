@@ -7,6 +7,13 @@
 > **Naming**: público = "Motor de Tasación" / "Tasación" / "Proyección".
 > Interno = prediction/predictor. Nunca exponer el término "predictor" al usuario final.
 >
+> **Caja negra (2026-12-01)**: el cliente recibe el RESULTADO preciso y
+> verificable, nunca el CÓMO. `tasacion.ts` sanitiza toda respuesta upstream
+> con `stripInternalKeys` (denylist: `members`, `method_id`, `methodology`,
+> `weights_used`, `sources_used`, `predictor_name`, `formula*`, `method`,
+> log-weights Hedge) y traduce `status:"no_backends"` → `"no_data"`. Si se
+> agrega un endpoint a la allowlist, DEBE pasar por el mismo sanitizer.
+>
 > **Contexto honesto**: `/dashboard/predictions` fue movido a `/admin/internal/predictions`
 > por auditoría (era herramienta interna en ruta pública). Esto es un producto NUEVO,
 > no una resurrección del panel.
@@ -103,9 +110,29 @@ Metering vía `usage_events` → invoice en billing ledger existente.
 
 - **F1 (esta spec → implementación)**: `server/routes/tasacion.ts` + proxy +
   auth + metering + tests vitest. Sin UI pública todavía (API primero).
-- **F2**: página `/tasacion` + keys self-service.
-- **F3**: paneles en dashboards verticales.
-- **F4**: wedge en ground-truth + pricing page.
+  **IMPLEMENTADO 2026-12-01** — drift spec↔código documentado en el header del
+  route file: `/forecast`→`unified/predict` recibe `{scope,context:BusinessContext}`
+  (NO series temporales — el engine no las tiene); metering real = `api_keys`
+  quota + `api_calls_used` (no existe `usage_events`); auth reusa `api_keys`.
+- **F2**: página `/tasacion` + keys self-service. **IMPLEMENTADO 2026-12-01** —
+  `landing-next/src/app/tasacion/` + `server/routes/tasacionKeys.ts`
+  (`/api/v1/tasacion-keys`, JWT owner/admin, reusa `api_keys`).
+- **F3**: paneles en dashboards verticales. **IMPLEMENTADO 2026-12-01** —
+  `ForecastPanel` en `/dashboard/carbon`, `/dashboard/enterprise`,
+  `/dashboard/tv-fleet` sobre endpoints JWT `/api/v1/tasacion/session/*`
+  (auth por membresía de org, no API key — drift vs spec que asumía key del
+  org en el cliente).
+- **F4**: wedge en ground-truth + pricing page. **IMPLEMENTADO 2026-12-01** —
+  wedge `motor-tasacion-api` en ground-truth.config.json (shape real =
+  valuation wedge, no probe HTTP) + sección API en `/pricing` con precio
+  real del SSOT.
+- **Checkout self-serve (2026-12-01)**: `POST /api/v1/tasacion-keys/checkout`
+  → preapproval plan MP mensual (USD desde DATA_PRICING.apiAccess) +
+  data_analytics_subscriptions pending + fila `subscriptions` unificada con
+  ref `tasub_*`; webhook preapproval activa/ cancela la sub de datos.
+  `GET /tasacion-keys/subscription` + botón en TasacionKeysPanel.
+  Baja self-serve: `POST /tasacion-keys/subscription/cancel` (cancela
+  preapproval MP + filas locales; 502 si MP falla).
 
 ## 9. Riesgos / honestidad
 
