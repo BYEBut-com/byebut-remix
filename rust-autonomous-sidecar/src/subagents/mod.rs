@@ -1883,7 +1883,7 @@ impl SubagentOrchestrator {
                 if let Err(e) = bridge
                     .record_timing_feedback(
                         &prediction_id,
-                        &format!("agent_timing:{}", task_type),
+                        &feedback_domain("agent_timing", &agent_name, &task_type),
                         pred_ms,
                         exec_ms as f64,
                         acc_pct,
@@ -1926,7 +1926,7 @@ impl SubagentOrchestrator {
                     if let Err(e) = bridge
                         .record_feedback(
                             &prediction_id,
-                            &format!("agent_perf:{}", task_type),
+                            &feedback_domain("agent_perf", &agent_name, &task_type),
                             pred.score * 100.0,
                             actual_score * 100.0,
                             success,
@@ -2243,3 +2243,20 @@ pub trait Subagent: Send + Sync {
 // preservados para rescate. Los únicos con capacidad única real fueron
 // rescatados y registrados: compiler_fix_agent, migration_validator_agent,
 // warning_cleaner_agent. Ver docs/SUBAGENT_REGISTRY.md.
+
+/// Dominio canónico para el feedback agent_perf/agent_timing: `task_type`
+/// puede ser texto libre del caller (queries, descripciones) y fragmenta
+/// `domain_metrics` en cientos de dominios de 1 sample (221 dominios
+/// relevados 2026-12-03). Si task_type es corto y canónico se conserva;
+/// si es texto libre se bucketa por agente — la señal por-agente vale
+/// más que el ruido por-query. El task_type crudo sigue viajando en
+/// `context` para drill-down.
+fn feedback_domain(prefix: &str, agent_name: &str, task_type: &str) -> String {
+    let canonical = task_type.split_whitespace().count() <= 4 && task_type.len() <= 40;
+    let key = if canonical {
+        task_type.to_ascii_lowercase()
+    } else {
+        agent_name.to_ascii_lowercase()
+    };
+    format!("{}:{}", prefix, key)
+}
