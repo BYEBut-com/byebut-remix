@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import logger from './logger.js';
 
 export interface AuditReport {
   generated_at: string;
@@ -64,15 +65,38 @@ export async function runWiringAuditCached(force = false): Promise<AuditReport> 
     let err = '';
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (err += d));
-    child.on('error', reject);
+    child.on('error', (e) => {
+      running = null;
+      reject(e);
+    });
     child.on('close', (code) => {
       running = null;
-      if (code !== 0) return reject(new Error(`audit exit ${code}: ${err.slice(0, 500)}`));
+      if (code !== 0) {
+        // Stale-while-revalidate: si la corrida fresca falla pero hay un
+        // reporte cacheado (aunque vencido), servirlo en vez de propagar
+        // el error — un audit de hace >10min sigue siendo útil y evita
+        // que WiringAuditAgent registre failures por timeouts del spawn.
+        if (cache) {
+          logger.warn('wiring-audit rerun failed, serving stale cache', {
+            error: `audit exit ${code}: ${err.slice(0, 200)}`,
+            cache_age_ms: Date.now() - cache.at,
+          });
+          return resolve(cache.report);
+        }
+        return reject(new Error(`audit exit ${code}: ${err.slice(0, 500)}`));
+      }
       try {
         const report = JSON.parse(out) as AuditReport;
         cache = { at: Date.now(), report };
         resolve(report);
       } catch (e) {
+        if (cache) {
+          logger.warn('wiring-audit JSON parse failed, serving stale cache', {
+            error: (e as Error).message,
+            cache_age_ms: Date.now() - cache.at,
+          });
+          return resolve(cache.report);
+        }
         reject(new Error(`audit JSON parse failed: ${(e as Error).message}`));
       }
     });
