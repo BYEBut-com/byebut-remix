@@ -340,38 +340,28 @@ export default function MarketplacePage() {
 
         <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
           {(
-            [
-              'all',
-              'apps',
-              'extensions',
-              'themes',
-              'plugins',
-              'carbon_credits',
-              'tasador',
-            ] as const
-          ).map(
-            (cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
-                  categoryFilter === cat
-                    ? cat === 'carbon_credits'
-                      ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20'
-                      : 'bg-cyan-600 text-white shadow-lg shadow-cyan-500/20'
-                    : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                {cat === 'carbon_credits'
-                  ? '🌱 Carbon credits'
-                  : cat === 'tasador'
-                    ? 'Tasador UY'
-                    : cat === 'all'
-                      ? 'Todos'
-                      : cat}
-              </button>
-            )
-          )}
+            ['all', 'apps', 'extensions', 'themes', 'plugins', 'carbon_credits', 'tasador'] as const
+          ).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
+                categoryFilter === cat
+                  ? cat === 'carbon_credits'
+                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20'
+                    : 'bg-cyan-600 text-white shadow-lg shadow-cyan-500/20'
+                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {cat === 'carbon_credits'
+                ? '🌱 Carbon credits'
+                : cat === 'tasador'
+                  ? 'Tasador UY'
+                  : cat === 'all'
+                    ? 'Todos'
+                    : cat}
+            </button>
+          ))}
         </div>
       </div>
 

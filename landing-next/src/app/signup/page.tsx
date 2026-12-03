@@ -336,12 +336,16 @@ function SignupContent() {
               {/* Nombre Completo (Solo Registro) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label
+                    htmlFor="signup-fullname"
+                    className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  >
                     Nombre Completo
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input
+                      id="signup-fullname"
                       type="text"
                       name="fullName"
                       autoComplete="name"
@@ -358,12 +362,16 @@ function SignupContent() {
 
               {/* Email */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
                   Correo Electrónico
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="signup-email"
                     type="email"
                     name="email"
                     autoComplete="email"
@@ -381,7 +389,12 @@ function SignupContent() {
               {authMode !== 'forgot' && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
+                    <label
+                      htmlFor="signup-password"
+                      className="block text-xs font-semibold text-slate-300"
+                    >
+                      Contraseña
+                    </label>
                     {authMode === 'login' && (
                       <button
                         type="button"
@@ -395,6 +408,7 @@ function SignupContent() {
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input
+                      id="signup-password"
                       type={showPassword ? 'text' : 'password'}
                       name="password"
                       autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
@@ -454,9 +468,9 @@ function SignupContent() {
               {/* Tipo de cuenta (Solo en Registro) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-2">
+                  <span className="block text-xs font-semibold text-slate-300 mb-2">
                     Perfil de uso:
-                  </label>
+                  </span>
                   <div className="grid grid-cols-2 gap-2">
                     {USERTYPE_OPTIONS.map(({ type, icon: Icon, label, desc }) => {
                       const isSelected = selectedUserType === type;
@@ -492,12 +506,16 @@ function SignupContent() {
               {/* País (Solo en Registro) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label
+                    htmlFor="signup-country"
+                    className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  >
                     País / Región
                   </label>
                   <div className="relative">
                     <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <select
+                      id="signup-country"
                       name="country"
                       value={formData.country}
                       onChange={handleChange}

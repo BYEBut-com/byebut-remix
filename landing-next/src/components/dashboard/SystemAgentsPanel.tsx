@@ -130,8 +130,8 @@ export default function SystemAgentsPanel() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-1 space-y-3">
-          <label className="text-xs text-slate-400 block">Agente</label>
-          <select
+          <label className="text-xs text-slate-400 block" htmlFor="fld-agente">Agente</label>
+          <select id="fld-agente"
             value={agentName}
             onChange={(e) => setAgentName(e.target.value)}
             disabled={loadingAgents || agents.length === 0}
@@ -155,8 +155,8 @@ export default function SystemAgentsPanel() {
         </div>
 
         <div className="lg:col-span-2 space-y-3">
-          <label className="text-xs text-slate-400 block">Tarea / prompt</label>
-          <textarea
+          <label className="text-xs text-slate-400 block" htmlFor="fld-tarea-prompt">Tarea / prompt</label>
+          <textarea id="fld-tarea-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             rows={4}

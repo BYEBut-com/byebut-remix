@@ -38,7 +38,11 @@ export default function DataDashboardPage() {
       }
       setMessage(`Solicitud de exportación creada. Identificador: ${payload.exportId}`);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No se pudo solicitar la exportación.');
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'No se pudo solicitar la exportación.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -54,22 +58,32 @@ export default function DataDashboardPage() {
         <h1 className="text-3xl font-bold text-white">Exportación de datos</h1>
         <p className="mt-2 max-w-3xl text-sm text-neutral-400">
           Este backend permite solicitar una exportación de los datos de tu cuenta. No hay una API
-          verificada de pipelines, fuentes externas o sincronización de Data Hub conectada a esta pantalla.
+          verificada de pipelines, fuentes externas o sincronización de Data Hub conectada a esta
+          pantalla.
         </p>
       </header>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
       {message && (
-        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300"
+        >
           {message}
         </div>
       )}
 
-      <form onSubmit={requestExport} className="max-w-2xl space-y-5 rounded-xl border border-neutral-800 bg-neutral-900/60 p-6">
+      <form
+        onSubmit={requestExport}
+        className="max-w-2xl space-y-5 rounded-xl border border-neutral-800 bg-neutral-900/60 p-6"
+      >
         <h2 className="font-semibold text-white">Solicitar una exportación</h2>
         <label className="block space-y-2 text-sm text-neutral-300">
           Formato
@@ -91,7 +105,8 @@ export default function DataDashboardPage() {
           Incluir registros de auditoría
         </label>
         <p className="text-xs text-neutral-500">
-          La solicitud se procesa solo si las verificaciones de cumplimiento del backend están habilitadas.
+          La solicitud se procesa solo si las verificaciones de cumplimiento del backend están
+          habilitadas.
         </p>
         <button
           type="submit"
@@ -104,9 +119,9 @@ export default function DataDashboardPage() {
       </form>
 
       <p className="max-w-3xl text-xs text-neutral-500">
-        El seguimiento y la descarga no se muestran aquí: el endpoint de estado disponible no verifica
-        la propiedad de la solicitud contra la sesión actual. No se consulta un identificador sin esa
-        validación.
+        El seguimiento y la descarga no se muestran aquí: el endpoint de estado disponible no
+        verifica la propiedad de la solicitud contra la sesión actual. No se consulta un
+        identificador sin esa validación.
       </p>
     </main>
   );

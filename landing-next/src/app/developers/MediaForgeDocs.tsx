@@ -20,7 +20,6 @@ import { Badge } from '@/components/ui/badge';
 // ============================================================
 // MediaForge API — documentación pública B2B
 // Base canónica: https://api.byebut.com/api/v1/mediaforge
-// Backend real: server/routes/mediaForge.ts → rust-media-sidecar :8083
 // ============================================================
 const API_BASE = 'https://api.byebut.com/api/v1/mediaforge';
 
@@ -45,7 +44,7 @@ const FEATURES = [
   {
     icon: Gauge,
     title: 'Rate limit doble',
-    text: 'Límite por organización (1000 req/min) más un límite fino por API key en /generate (30 generaciones/min) porque cada render consume CPU real del sidecar.',
+    text: 'Límite por organización (1000 req/min) más un límite fino por API key en /generate (30 generaciones/min) porque cada render consume CPU real del motor de generación.',
   },
   {
     icon: Leaf,
@@ -55,7 +54,7 @@ const FEATURES = [
   {
     icon: Boxes,
     title: 'Catálogo /models honesto',
-    text: 'GET /models lista providers, tamaños y resoluciones que el engine soporta hoy, derivado del contrato real del sidecar — sin endpoints ficticios.',
+    text: 'GET /models lista providers, tamaños y resoluciones que el motor soporta hoy, derivado de su contrato real — sin endpoints ficticios.',
   },
 ];
 
@@ -181,11 +180,11 @@ const ERRORS = [
   {
     status: '502',
     code: 'MEDIA_GENERATION_EMPTY',
-    desc: 'El sidecar respondió sin media_data. Reintentá o ajustá el prompt.',
+    desc: 'El motor de generación respondió sin media_data. Reintentá o ajustá el prompt.',
   },
   {
     status: '503',
-    code: 'MEDIA_SIDECAR_UNAVAILABLE',
+    code: 'MEDIA_ENGINE_UNAVAILABLE',
     desc: 'El motor de generación no responde. Reintentá con backoff exponencial.',
   },
 ];
@@ -248,8 +247,8 @@ export default function MediaForgeDocs() {
               Assets generados donde viven tus datos
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
-              MediaForge es la capa de producto sobre el pipeline real de generación del sidecar de
-              media (puerto 8083). Pensada para backends que necesitan imágenes y clips cortos sin
+              MediaForge es la capa de producto sobre el motor de generación de media de
+              ByeBut. Pensada para backends que necesitan imágenes y clips cortos sin
               salir de su stack.
             </p>
           </div>
@@ -346,7 +345,7 @@ export default function MediaForgeDocs() {
               <div className="mt-6 rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 flex gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-100/90 leading-relaxed">
-                  <strong>Sin storage_url (por ahora):</strong> el sidecar devuelve los bytes inline
+                  <strong>Sin storage_url (por ahora):</strong> el motor devuelve los bytes inline
                   en <code className="font-mono">media_data</code> (data URI base64). No hay URL
                   persistente ni CDN: guardá el asset en tu storage.{' '}
                   <code className="font-mono">image_url</code>/

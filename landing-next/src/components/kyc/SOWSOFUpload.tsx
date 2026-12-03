@@ -97,10 +97,10 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label className="block text-sm font-medium text-slate-700 mb-2" htmlFor="fld-tipo-de-documento">
               Tipo de Documento
             </label>
-            <select
+            <select id="fld-tipo-de-documento"
               value={data.sourceOfFunds?.documentType || 'salary'}
               onChange={(e) =>
                 onUpdate({
@@ -183,10 +183,10 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
             </p>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-medium text-slate-700 mb-2" htmlFor="fld-tipo-de-documento-2">
                 Tipo de Documento
               </label>
-              <select
+              <select id="fld-tipo-de-documento-2"
                 value={data.sourceOfWealth?.documentType || 'tax_returns'}
                 onChange={(e) =>
                   onUpdate({

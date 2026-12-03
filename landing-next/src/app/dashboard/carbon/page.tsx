@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSubscription } from '@/hooks/useSubscription';
 import ModulePaywall from '@/components/dashboard/ModulePaywall';
 import CarbonEnterpriseDashboard from '@/components/dashboard/carbon/CarbonEnterpriseDashboard';
+import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 
 export default function CarbonDashboardPage() {
   const { subscription, isLoading } = useSubscription();
@@ -31,6 +32,10 @@ export default function CarbonDashboardPage() {
         </Link>
       </div>
       <CarbonEnterpriseDashboard />
+      <ForecastPanel
+        domain="EnergySystems"
+        title="Proyección de generación y costos energéticos"
+      />
     </div>
   );
 }

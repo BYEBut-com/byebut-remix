@@ -400,7 +400,7 @@ export default function EnergyDiscoveryDashboard() {
           <AlertCircle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
           <div className="text-gray-300 text-sm">
             The Energy Discovery Engine is experimental. Results are for demonstration purposes.
-            Connect to the Rust Sidecar for live data.
+            Live data requires an authenticated account.
           </div>
         </div>
       </div>

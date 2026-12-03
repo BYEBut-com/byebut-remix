@@ -27,14 +27,21 @@ export interface InputProps {
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, prefix, suffix, ...props }, ref) => {
+  ({ className, label, error, prefix, suffix, id, ...props }, ref) => {
+    const generatedId = React.useId();
+    const inputId = id ?? generatedId;
     return (
       <div className="flex flex-col gap-xs">
-        {label && <label className="text-sm font-medium text-text-primary">{label}</label>}
+        {label && (
+          <label htmlFor={inputId} className="text-sm font-medium text-text-primary">
+            {label}
+          </label>
+        )}
         <div className="flex items-center gap-md p-md bg-surface border border-border-light rounded-lg focus-within:border-primary transition-colors duration-base">
           {prefix && <div className="text-text-secondary">{prefix}</div>}
           <input
             ref={ref}
+            id={inputId}
             className={`flex-1 bg-transparent text-text-primary placeholder-text-disabled outline-none ${className || ''}`}
             {...props}
           />

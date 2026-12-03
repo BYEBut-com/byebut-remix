@@ -545,10 +545,10 @@ export default function FamilyCommunityPage() {
         <div className="text-sm text-amber-200/90">
           <p className="font-semibold text-amber-300">Espacio para adultos</p>
           <p className="mt-0.5">
-            La comunidad es un espacio de intercambio entre padres, madres y tutores mayores de edad.
-            No está diseñada para que participen menores de edad: los perfiles de hijos no acceden a
-            estos grupos. Escribí solo lo que estarías cómodo compartiendo con otros adultos. Podés
-            revisar cómo tratamos tus datos en nuestra{' '}
+            La comunidad es un espacio de intercambio entre padres, madres y tutores mayores de
+            edad. No está diseñada para que participen menores de edad: los perfiles de hijos no
+            acceden a estos grupos. Escribí solo lo que estarías cómodo compartiendo con otros
+            adultos. Podés revisar cómo tratamos tus datos en nuestra{' '}
             <Link href="/privacy" className="underline font-medium hover:text-amber-200">
               política de privacidad
             </Link>
@@ -679,7 +679,9 @@ export default function FamilyCommunityPage() {
             <Card className={DASHBOARD_TOKENS.surfaces.card}>
               <CardContent className="py-16 flex flex-col items-center text-center">
                 <MessageCircle className="h-10 w-10 text-slate-600 mb-3" />
-                <p className="text-slate-300 font-medium">Seleccioná un grupo para ver la conversación</p>
+                <p className="text-slate-300 font-medium">
+                  Seleccioná un grupo para ver la conversación
+                </p>
                 <p className="text-sm text-slate-500 mt-1">
                   Los mensajes se actualizan automáticamente cada 15 segundos.
                 </p>
@@ -736,8 +738,8 @@ export default function FamilyCommunityPage() {
                           <DialogHeader>
                             <DialogTitle>Agregar miembro al grupo</DialogTitle>
                             <DialogDescription>
-                              Ingresá el ID de usuario (UUID) de la persona que querés sumar.
-                              Solo disponible para administradores de la plataforma.
+                              Ingresá el ID de usuario (UUID) de la persona que querés sumar. Solo
+                              disponible para administradores de la plataforma.
                             </DialogDescription>
                           </DialogHeader>
                           <form onSubmit={handleInvite} className="grid gap-4 py-2">
@@ -871,7 +873,10 @@ export default function FamilyCommunityPage() {
                     )}
 
                     {groupDetail.isMember && (
-                      <form onSubmit={handleSendMessage} className="flex gap-2 pt-2 border-t border-slate-800">
+                      <form
+                        onSubmit={handleSendMessage}
+                        className="flex gap-2 pt-2 border-t border-slate-800"
+                      >
                         <Input
                           placeholder="Escribí un mensaje…"
                           value={draft}
@@ -919,9 +924,7 @@ export default function FamilyCommunityPage() {
                             <div className="min-w-0 flex-1">
                               <p className="text-sm text-slate-200 truncate">
                                 {m.display_name || `Miembro ${m.id.slice(0, 8)}`}
-                                {m.id === userId && (
-                                  <span className="text-slate-500"> (vos)</span>
-                                )}
+                                {m.id === userId && <span className="text-slate-500"> (vos)</span>}
                               </p>
                               {m.role && m.role !== 'member' && (
                                 <p className="text-[10px] uppercase text-slate-500">{m.role}</p>

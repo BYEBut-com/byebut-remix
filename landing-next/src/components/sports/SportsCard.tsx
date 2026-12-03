@@ -12,7 +12,14 @@ interface SportsCardProps {
   icon?: React.ReactNode;
 }
 
-export function SportsCard({ title, value, change, isPositive = true, description, icon }: SportsCardProps) {
+export function SportsCard({
+  title,
+  value,
+  change,
+  isPositive = true,
+  description,
+  icon,
+}: SportsCardProps) {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg hover:border-slate-700 transition-all duration-200">
       <div className="flex items-center justify-between">
@@ -27,7 +34,11 @@ export function SportsCard({ title, value, change, isPositive = true, descriptio
               isPositive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
             }`}
           >
-            {isPositive ? <ArrowUpRight className="w-3 h-3 mr-1" /> : <ArrowDownRight className="w-3 h-3 mr-1" />}
+            {isPositive ? (
+              <ArrowUpRight className="w-3 h-3 mr-1" />
+            ) : (
+              <ArrowDownRight className="w-3 h-3 mr-1" />
+            )}
             {change}
           </div>
         )}

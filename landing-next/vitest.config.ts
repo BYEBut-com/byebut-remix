@@ -100,7 +100,6 @@ export default defineConfig({
             'e2e/**',
             '**/*.config.ts',
             'tests/e2e/**',
-            '**/route.test.ts',
           ],
           // Incluir solo los tests de tu código fuente
           include: [

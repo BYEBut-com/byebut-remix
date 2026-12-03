@@ -114,8 +114,8 @@ export default function DocumentUpload({
       {/* Document Type Selector */}
       {isGovernmentId && (
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Tipo de Documento</label>
-          <select
+          <label className="block text-sm font-medium text-slate-700 mb-2" htmlFor="fld-tipo-de-documento">Tipo de Documento</label>
+          <select id="fld-tipo-de-documento"
             value={data.governmentId?.type || 'passport'}
             onChange={(e) =>
               onUpdate({

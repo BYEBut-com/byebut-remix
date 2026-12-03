@@ -3,7 +3,7 @@
 /**
  * CasinoScene3D — escena WebGL real (Three.js) de fondo para ByeBut Games.
  *
- * - Import dinámico de `three`: el bundle solo se descarga en /ide/casino.
+ * - Import dinámico de `three`: el bundle solo se descarga en /games/casino.
  * - Monedas y fichas doradas flotando + campo de partículas + niebla.
  * - Parallax sutil con el mouse; `celebrateKey` dispara lluvia de monedas.
  * - Pausa con pestaña oculta; DPR cap 1.5; cleanup completo (dispose).

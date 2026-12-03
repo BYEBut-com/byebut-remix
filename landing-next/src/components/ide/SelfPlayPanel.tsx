@@ -93,7 +93,15 @@ interface SelfPlayV1Response {
 
 // ─── Small UI atoms ─────────────────────────────────────────────────────────
 
-function Chip({ label, value, tone = 'slate' }: { label: string; value: string; tone?: 'slate' | 'green' | 'amber' | 'red' }) {
+function Chip({
+  label,
+  value,
+  tone = 'slate',
+}: {
+  label: string;
+  value: string;
+  tone?: 'slate' | 'green' | 'amber' | 'red';
+}) {
   const tones: Record<string, string> = {
     slate: 'border-slate-700/60 text-slate-300',
     green: 'border-emerald-500/40 text-emerald-300',
@@ -101,7 +109,9 @@ function Chip({ label, value, tone = 'slate' }: { label: string; value: string; 
     red: 'border-red-500/40 text-red-300',
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-mono ${tones[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-mono ${tones[tone]}`}
+    >
       <span className="text-slate-500">{label}</span>
       <span className="font-semibold">{value}</span>
     </span>
@@ -110,7 +120,9 @@ function Chip({ label, value, tone = 'slate' }: { label: string; value: string; 
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{children}</h3>
+    <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+      {children}
+    </h3>
   );
 }
 
@@ -300,10 +312,13 @@ export function SelfPlayPanel() {
                     </thead>
                     <tbody>
                       {(['agent', 'model', 'game'] as const).flatMap((kind) =>
-                        v2.workforce!
-                          .filter((w) => w.kind === kind)
+                        v2
+                          .workforce!.filter((w) => w.kind === kind)
                           .map((w) => (
-                            <tr key={`${w.kind}/${w.name}`} className="border-t border-slate-800/60">
+                            <tr
+                              key={`${w.kind}/${w.name}`}
+                              className="border-t border-slate-800/60"
+                            >
                               <td className="px-2 py-1 text-slate-500">{w.kind}</td>
                               <td className="px-2 py-1 text-slate-300">{w.name}</td>
                               <td className="px-2 py-1 text-right text-slate-400">
@@ -318,7 +333,7 @@ export function SelfPlayPanel() {
                                 {w.kind === 'model' && w.tokens > 0 ? `${w.tokens}tok` : ''}
                               </td>
                             </tr>
-                          )),
+                          ))
                       )}
                     </tbody>
                   </table>
@@ -363,7 +378,10 @@ export function SelfPlayPanel() {
             />
             {v1Config && (
               <>
-                <Chip label="interval" value={`${Math.round(v1Config.training_interval_ms / 1000)}s`} />
+                <Chip
+                  label="interval"
+                  value={`${Math.round(v1Config.training_interval_ms / 1000)}s`}
+                />
                 <Chip label="tasks/sesión" value={String(v1Config.tasks_per_session)} />
                 <Chip
                   label="enabled"
@@ -378,9 +396,7 @@ export function SelfPlayPanel() {
         )}
       </div>
 
-      {lastRunAt && (
-        <p className="text-[9px] text-slate-600">Último run manual: {lastRunAt}</p>
-      )}
+      {lastRunAt && <p className="text-[9px] text-slate-600">Último run manual: {lastRunAt}</p>}
     </div>
   );
 }

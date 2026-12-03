@@ -22,7 +22,11 @@ const DEFAULT_COLUMNS: Column[] = [
   { key: 'date', label: 'Fecha' },
 ];
 
-export function FintechTable({ items = [], columns = DEFAULT_COLUMNS, loading = false }: FintechTableProps) {
+export function FintechTable({
+  items = [],
+  columns = DEFAULT_COLUMNS,
+  loading = false,
+}: FintechTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">

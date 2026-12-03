@@ -323,11 +323,12 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <label className="text-xs text-zinc-400 mb-1.5 block">
+                    <label htmlFor="passkey-alias" className="text-xs text-zinc-400 mb-1.5 block">
                       Alias del Dispositivo Físico
                     </label>
                     <div className="flex gap-2">
                       <Input
+                        id="passkey-alias"
                         value={passkeyAlias}
                         onChange={(e) => setPasskeyAlias(e.target.value)}
                         placeholder="Ej: MacBook Pro M3 / iPhone Titan"
@@ -483,9 +484,9 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                 <CardContent className="space-y-4">
                   {/* Template Picker */}
                   <div>
-                    <label className="text-xs text-zinc-400 mb-1.5 block">
+                    <span className="text-xs text-zinc-400 mb-1.5 block">
                       Seleccionar Oráculo de Demostración
-                    </label>
+                    </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {ZkTlsEngine.TEMPLATES.map((tmpl) => (
                         <button
@@ -660,10 +661,10 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                   {/* Sliders for Threshold */}
                   <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-zinc-950 border border-zinc-800">
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1">
+                      <label className="text-xs text-zinc-400 block mb-1" htmlFor="fld-umbral-requerido-k">
                         Umbral Requerido (k): <strong className="text-white">{threshold}</strong>
                       </label>
-                      <input
+                      <input id="fld-umbral-requerido-k"
                         type="range"
                         min="2"
                         max={totalShares}
@@ -673,11 +674,11 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1">
+                      <label className="text-xs text-zinc-400 block mb-1" htmlFor="fld-total-de-guardianes-n">
                         Total de Guardianes (n):{' '}
                         <strong className="text-white">{totalShares}</strong>
                       </label>
-                      <input
+                      <input id="fld-total-de-guardianes-n"
                         type="range"
                         min={threshold}
                         max="6"

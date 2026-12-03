@@ -775,8 +775,8 @@ body:has(.public-page) {
   position: fixed;
   left: 0;
   top: 0;
-  width: 240px;
-  height: 290px;
+  width: 210px;
+  height: 250px;
   z-index: 45;
   cursor: grab;
   touch-action: none;
@@ -1003,6 +1003,10 @@ body:has(.public-page) {
 .avatar3d-wrap:hover .avatar3d-toolbar,
 .avatar3d-wrap:focus-within .avatar3d-toolbar {
   opacity: 1;
+}
+
+.avatar3d-wrap.avatar3d-landing .avatar3d-toolbar {
+  top: calc(100% - 56px);
 }
 
 .avatar3d-toolbar button {

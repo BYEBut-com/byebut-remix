@@ -213,8 +213,14 @@ export default function CheckoutContent() {
           <div className="space-y-6">
             {/* Email Input */}
             <div className="bg-white rounded-xl shadow-sm p-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+              <label
+                htmlFor="checkout-email"
+                className="block text-sm font-medium text-gray-700 mb-2"
+              >
+                Email
+              </label>
               <input
+                id="checkout-email"
                 type="email"
                 value={userEmail}
                 onChange={(e) => setUserEmail(e.target.value)}

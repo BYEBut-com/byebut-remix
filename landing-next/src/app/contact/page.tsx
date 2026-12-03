@@ -331,10 +331,14 @@ function ContactContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       Nombre completo *
                     </label>
                     <input
+                      id="contact-name"
                       type="text"
                       required
                       placeholder="Ej. Martín Gómez"
@@ -344,10 +348,14 @@ function ContactContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       Email corporativo *
                     </label>
                     <input
+                      id="contact-email"
                       type="email"
                       required
                       placeholder="nombre@empresa.com"
@@ -360,12 +368,16 @@ function ContactContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-company"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       {segment === 'schools'
                         ? 'Institución / Colegio *'
                         : 'Empresa / Organización *'}
                     </label>
                     <input
+                      id="contact-company"
                       type="text"
                       required
                       placeholder="Ej. Acme Corp o Colegio San Martín"
@@ -375,10 +387,14 @@ function ContactContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-role"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       Cargo / Rol
                     </label>
                     <input
+                      id="contact-role"
                       type="text"
                       placeholder="Ej. Director de RRHH / CTO"
                       value={formData.role}
@@ -390,12 +406,16 @@ function ContactContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-teamsize"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       {segment === 'schools'
                         ? 'Cantidad de alumnos'
                         : 'Tamaño de flota / empleados'}
                     </label>
                     <select
+                      id="contact-teamsize"
                       value={formData.teamSize}
                       onChange={(e) => setFormData({ ...formData, teamSize: e.target.value })}
                       className="w-full bg-[#0D1117] border border-slate-800 focus:border-[#10B981] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none"
@@ -407,10 +427,14 @@ function ContactContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="contact-plan"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
                       Plan preferido
                     </label>
                     <select
+                      id="contact-plan"
                       value={formData.planInterest}
                       onChange={(e) => setFormData({ ...formData, planInterest: e.target.value })}
                       className="w-full bg-[#0D1117] border border-slate-800 focus:border-[#10B981] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none"
@@ -424,10 +448,14 @@ function ContactContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  >
                     Detalles o necesidades específicas
                   </label>
                   <textarea
+                    id="contact-message"
                     rows={3}
                     placeholder="Contanos sobre tu entorno: SSO, directivas de cumplimiento, si requieres On-Premise o Cloud, etc."
                     value={formData.message}
@@ -478,8 +506,8 @@ function ContactContent() {
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Despliegue Flexible:</strong> Cloud gestionada o Sidecar Local-First en
-                    servidores privados (zero egress).
+                    <strong>Despliegue Flexible:</strong> Cloud gestionada o instalación on-premise
+                    en servidores privados (zero egress).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

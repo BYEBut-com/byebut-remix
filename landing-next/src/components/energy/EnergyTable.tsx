@@ -21,7 +21,11 @@ const DEFAULT_COLUMNS: Column[] = [
   { key: 'consumption', label: 'Consumo' },
 ];
 
-export function EnergyTable({ items = [], columns = DEFAULT_COLUMNS, loading = false }: EnergyTableProps) {
+export function EnergyTable({
+  items = [],
+  columns = DEFAULT_COLUMNS,
+  loading = false,
+}: EnergyTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">

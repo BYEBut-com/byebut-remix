@@ -90,13 +90,10 @@ export function BadgeIssuer() {
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">
-      <h3 className="text-base font-semibold text-slate-100">
-        Emití tu badge con telemetría real
-      </h3>
+      <h3 className="text-base font-semibold text-slate-100">Emití tu badge con telemetría real</h3>
       <p className="mt-1 text-xs leading-relaxed text-slate-500">
-        El badge se emite sobre las sesiones BEDS ya registradas por tu flota
-        (agente TV / DOOH). Si no hay telemetría, el endpoint responde 422 — no
-        emitimos badges sobre datos inventados.
+        El badge se emite sobre las sesiones BEDS ya registradas por tu flota (agente TV / DOOH). Si
+        no hay telemetría, el endpoint responde 422 — no emitimos badges sobre datos inventados.
       </p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -188,9 +185,8 @@ export function BadgeIssuer() {
           </div>
 
           <p className="text-[11px] leading-relaxed text-slate-600">
-            Auto-atestación del piloto BEDS-2026 (beta): prueba integridad e
-            inmutabilidad del snapshot anclado en la L1 de ByeBut. No es
-            certificación formal ni auditoría acreditada.
+            Auto-atestación del piloto BEDS-2026 (beta): prueba integridad e inmutabilidad del
+            snapshot anclado en la L1 de ByeBut. No es certificación formal ni auditoría acreditada.
           </p>
         </div>
       )}

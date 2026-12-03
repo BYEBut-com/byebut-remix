@@ -655,11 +655,11 @@ function SettingsTab({
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm text-slate-400 mb-2">
+            <label className="block text-sm text-slate-400 mb-2" htmlFor="fld-minimum-efficiency-threshold">
               Minimum Efficiency Threshold
             </label>
             <div className="flex items-center gap-4">
-              <input
+              <input id="fld-minimum-efficiency-threshold"
                 type="range"
                 min={0.5}
                 max={1.0}
@@ -678,11 +678,11 @@ function SettingsTab({
           </div>
 
           <div>
-            <label className="block text-sm text-slate-400 mb-2">
+            <label className="block text-sm text-slate-400 mb-2" htmlFor="fld-maximum-error-rate-threshold">
               Maximum Error Rate Threshold
             </label>
             <div className="flex items-center gap-4">
-              <input
+              <input id="fld-maximum-error-rate-threshold"
                 type="range"
                 min={0.0}
                 max={0.01}
@@ -701,9 +701,9 @@ function SettingsTab({
           </div>
 
           <div>
-            <label className="block text-sm text-slate-400 mb-2">Homeostasis Target</label>
+            <label className="block text-sm text-slate-400 mb-2" htmlFor="fld-homeostasis-target">Homeostasis Target</label>
             <div className="flex items-center gap-4">
-              <input
+              <input id="fld-homeostasis-target"
                 type="range"
                 min={0.8}
                 max={1.0}

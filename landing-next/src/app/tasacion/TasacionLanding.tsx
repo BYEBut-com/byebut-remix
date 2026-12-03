@@ -322,82 +322,82 @@ function TasacionKeysPanel() {
           const sub = subs.find((s) => s.organization_id === g.organization.id);
           const subActive = sub?.status === 'active';
           return (
-          <div key={g.organization.id} className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold text-white/50 uppercase tracking-wide">
-                {g.organization.name ?? g.organization.id}
-              </p>
-              {sub && (
-                <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
-                    subActive
-                      ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
-                      : 'text-amber-300 bg-amber-500/10 border-amber-500/30'
-                  }`}
-                >
-                  Plan API: {sub.status === 'active' ? 'activo' : sub.status}
-                  {subActive && typeof sub.api_calls_used === 'number'
-                    ? ` · ${sub.api_calls_used.toLocaleString('en-US')} calls usados`
-                    : ''}
-                </span>
-              )}
-            </div>
-            {g.api_keys.length === 0 && (
-              <p className="text-xs text-white/40">Sin keys todavía.</p>
-            )}
-            {g.api_keys.map((k) => (
-              <div
-                key={k.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/30 px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-white/85 truncate">
-                    {k.name}{' '}
-                    <span className="text-white/40">
-                      {k.key.startsWith('***') ? k.key : `${k.key.slice(0, 10)}…`}
-                    </span>
-                  </p>
-                  <p className="text-xs text-white/40">
-                    {k.monthlyRequestLimit ?? '∞'} req/mes · {k.requestsThisMonth} usados
-                    {!k.isActive && ' · revocada'}
-                  </p>
-                </div>
-                {k.isActive && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-red-400 hover:text-red-300 shrink-0"
-                    disabled={busy}
-                    onClick={() => revokeKey(k.id, g.organization.id)}
+            <div key={g.organization.id} className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold text-white/50 uppercase tracking-wide">
+                  {g.organization.name ?? g.organization.id}
+                </p>
+                {sub && (
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                      subActive
+                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
+                        : 'text-amber-300 bg-amber-500/10 border-amber-500/30'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                    Plan API: {sub.status === 'active' ? 'activo' : sub.status}
+                    {subActive && typeof sub.api_calls_used === 'number'
+                      ? ` · ${sub.api_calls_used.toLocaleString('en-US')} calls usados`
+                      : ''}
+                  </span>
                 )}
               </div>
-            ))}
-            {!subActive && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10"
-                disabled={busy}
-                onClick={() => startCheckout(g.organization.id)}
-              >
-                Suscribirse al plan API — USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes
-              </Button>
-            )}
-            {subActive && sub && (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                disabled={busy}
-                onClick={() => cancelSubscription(g.organization.id)}
-              >
-                Cancelar suscripción
-              </Button>
-            )}
-          </div>
+              {g.api_keys.length === 0 && (
+                <p className="text-xs text-white/40">Sin keys todavía.</p>
+              )}
+              {g.api_keys.map((k) => (
+                <div
+                  key={k.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/30 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-white/85 truncate">
+                      {k.name}{' '}
+                      <span className="text-white/40">
+                        {k.key.startsWith('***') ? k.key : `${k.key.slice(0, 10)}…`}
+                      </span>
+                    </p>
+                    <p className="text-xs text-white/40">
+                      {k.monthlyRequestLimit ?? '∞'} req/mes · {k.requestsThisMonth} usados
+                      {!k.isActive && ' · revocada'}
+                    </p>
+                  </div>
+                  {k.isActive && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-400 hover:text-red-300 shrink-0"
+                      disabled={busy}
+                      onClick={() => revokeKey(k.id, g.organization.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {!subActive && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10"
+                  disabled={busy}
+                  onClick={() => startCheckout(g.organization.id)}
+                >
+                  Suscribirse al plan API — USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes
+                </Button>
+              )}
+              {subActive && sub && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                  disabled={busy}
+                  onClick={() => cancelSubscription(g.organization.id)}
+                >
+                  Cancelar suscripción
+                </Button>
+              )}
+            </div>
           );
         })}
         <Button
@@ -520,7 +520,9 @@ export default function TasacionLanding() {
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/60 p-6 overflow-x-auto">
-            <pre className="text-sm text-indigo-300 font-mono whitespace-pre">{PREDICT_EXAMPLE}</pre>
+            <pre className="text-sm text-indigo-300 font-mono whitespace-pre">
+              {PREDICT_EXAMPLE}
+            </pre>
           </div>
           <div className="mt-8 grid sm:grid-cols-3 gap-4 text-center">
             {[
@@ -620,10 +622,7 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
-              <Button
-                size="lg"
-                className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold"
-              >
+              <Button size="lg" className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold">
                 Crear cuenta <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>

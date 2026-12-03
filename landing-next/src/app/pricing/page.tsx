@@ -4,7 +4,8 @@ import { ArrowRight, ShieldCheck, RotateCcw, BadgeDollarSign } from 'lucide-reac
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { PricingExplorer } from '@/components/sections/PricingExplorer';
-import { GRADIENTS, SPACING } from '@/lib/design-constants';
+import { GRADIENTS } from '@/lib/design-constants';
+import { DATA_PRICING } from '@/lib/pricing';
 
 export const metadata: Metadata = {
   title: 'Precios | ByeBut — Planes para familias, escuelas y organizaciones',
@@ -86,23 +87,59 @@ export default function PricingPage() {
 
       {/* Hero */}
       <section
-        className={`bg-gradient-to-br ${GRADIENTS.families?.hero ?? 'from-emerald-600 to-teal-700'} text-white ${SPACING.hero}`}
+        className={`bg-gradient-to-br ${GRADIENTS.families?.hero ?? 'from-emerald-600 to-teal-700'} text-white py-10 sm:py-12 md:py-14`}
       >
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
-            Precios claros. Sin sorpresas.
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.05]">
+            Planes y precios
           </h1>
-          <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            Un solo lugar para ver todos los planes: personas y familias, escuelas y organizaciones.
-            Probá gratis, cancelá cuando quieras.
+          <p className="mt-3 text-base sm:text-lg text-white/85 max-w-3xl mx-auto font-light">
+            Para personas y familias, escuelas, organizaciones y sostenibilidad.
           </p>
         </div>
       </section>
 
       {/* Tablas de precios completas (SSOT @byebut/pricing) */}
-      <section className="relative py-20 sm:py-28 bg-[#050811] text-white">
+      <section className="relative py-8 sm:py-10 bg-[#050811] text-white">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <PricingExplorer segment={null} showAudienceTabs />
+        </div>
+      </section>
+
+      {/* Motor de Tasación API — acceso por API key (B2B) */}
+      <section className="py-12 sm:py-16 bg-[#070A12] border-t border-white/5">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl border border-white/10 bg-[#0D1220]/80 backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center gap-6">
+            <div className="flex-1">
+              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 mb-3">
+                API para desarrolladores
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                Motor de Tasación — proyecciones con accuracy medido
+              </h2>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                API REST para predecir y valuar por dominio: forecasts de contexto de negocio,
+                predict one-shot por dominio y métricas de accuracy reales del motor.
+              </p>
+            </div>
+            <div className="md:text-right shrink-0">
+              <p className="text-3xl font-black text-white">
+                USD {DATA_PRICING.apiAccess.monthlyFeeUSD}
+                <span className="text-sm font-medium text-slate-400">/mes</span>
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {(DATA_PRICING.apiAccess.apiCallsIncluded ?? 0).toLocaleString('en-US')} calls
+                incluidas · USD {DATA_PRICING.apiAccess.overagePerCallUSD} por call extra
+              </p>
+              <Link
+                href="/tasacion"
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold transition-colors"
+              >
+                Ver documentación
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -191,9 +191,9 @@ export function PredictionPanel({ deviceId, enabled }: PredictionPanelProps) {
       {/* Controls */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-slate-400 mb-2 font-medium">
+          <span className="block text-xs text-slate-400 mb-2 font-medium">
             {/* TODO(i18n): externalize */ 'Horizonte (horas)'}
-          </label>
+          </span>
           <div className="flex gap-2 flex-wrap">
             {[6, 12, 24, 48, 72].map((h) => (
               <button
@@ -212,9 +212,9 @@ export function PredictionPanel({ deviceId, enabled }: PredictionPanelProps) {
         </div>
 
         <div>
-          <label className="block text-xs text-slate-400 mb-2 font-medium">
+          <span className="block text-xs text-slate-400 mb-2 font-medium">
             {/* TODO(i18n): externalize */ 'Modelo'}
-          </label>
+          </span>
           <div className="flex gap-2">
             {(['arima', 'linear'] as Model[]).map((m) => (
               <button

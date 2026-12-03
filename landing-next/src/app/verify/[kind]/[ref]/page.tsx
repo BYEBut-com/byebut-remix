@@ -30,6 +30,7 @@ const KIND_LABELS: Record<string, string> = {
   factcheck_report: 'Reporte FactCheck',
   diploma: 'Diploma',
   carbon_nft: 'NFT de Carbono',
+  beds: 'Badge BEDS-2026 · Eficiencia Energética',
 };
 
 export default function VerifyPage() {

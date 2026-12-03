@@ -148,9 +148,9 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
       </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-gray-700 mb-4">
           ¿Cuál es tu prioridad principal?
-        </label>
+        </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             {
@@ -202,10 +202,10 @@ function HospitalStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-del-hospital">
             Nombre del hospital
           </label>
-          <input
+          <input id="fld-nombre-del-hospital"
             type="text"
             value={data.hospital.name}
             onChange={(e) =>
@@ -215,8 +215,8 @@ function HospitalStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de camas</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-camas">Cantidad de camas</label>
+          <input id="fld-cantidad-de-camas"
             type="number"
             value={data.hospital.beds}
             onChange={(e) =>
@@ -226,8 +226,8 @@ function HospitalStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de staff</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-staff">Cantidad de staff</label>
+          <input id="fld-cantidad-de-staff"
             type="number"
             value={data.hospital.staff}
             onChange={(e) =>

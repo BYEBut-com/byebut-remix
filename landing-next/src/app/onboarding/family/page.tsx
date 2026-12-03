@@ -221,9 +221,9 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
       </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-gray-700 mb-4">
           ¿Cuál es tu prioridad principal?
-        </label>
+        </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'screen-time', label: 'Tiempo de pantalla', desc: 'Controlar horas de uso' },
@@ -361,10 +361,10 @@ function RulesStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-curfew-hora-de-apagado">
             Curfew (hora de apagado)
           </label>
-          <input
+          <input id="fld-curfew-hora-de-apagado"
             type="time"
             value={data.rules.curfewTime}
             onChange={(e) =>
@@ -375,10 +375,10 @@ function RulesStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-limite-de-tiempo-de-pantalla-h">
             Límite de tiempo de pantalla (horas/día)
           </label>
-          <input
+          <input id="fld-limite-de-tiempo-de-pantalla-h"
             type="number"
             value={data.rules.screenTimeLimit}
             onChange={(e) =>
@@ -394,10 +394,10 @@ function RulesStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nivel-de-filtrado-de-contenido">
             Nivel de filtrado de contenido
           </label>
-          <select
+          <select id="fld-nivel-de-filtrado-de-contenido"
             value={data.rules.contentFilter}
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })

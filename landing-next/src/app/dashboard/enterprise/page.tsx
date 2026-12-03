@@ -9,6 +9,7 @@ import ESGDashboardPanel from '@/components/dashboard/dashboard/ESGDashboard';
 import DataAnalyticsDashboardPanel from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 import OrganizationSynchronyPanel from '@/components/dashboard/dashboard/OrganizationSynchronyPanel';
 import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
+import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 
 interface Organization {
   id: string;
@@ -151,6 +152,11 @@ export default function EnterpriseDashboard() {
         <div className="space-y-8">
           <EnterpriseDashboardPanel organizationId={organizations[0]?.id} />
           <DataAnalyticsDashboardPanel organizationId={organizations[0]?.id} />
+          <ForecastPanel
+            domain="Economics"
+            title="Proyección económica del negocio"
+            orgId={organizations[0]?.id}
+          />
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <ESGDashboardPanel organizationId={organizations[0]?.id} />
             <OrganizationSynchronyPanel />

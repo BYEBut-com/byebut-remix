@@ -230,9 +230,9 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
       </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-gray-700 mb-4">
           ¿Cuál es tu prioridad principal?
-        </label>
+        </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'focus', label: 'Focus en Clase', desc: 'Mejora resultados académicos' },
@@ -274,10 +274,10 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-de-la-escuela">
             Nombre de la escuela
           </label>
-          <input
+          <input id="fld-nombre-de-la-escuela"
             type="text"
             value={data.institution.name}
             onChange={(e) =>
@@ -289,10 +289,10 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-estudiantes">
             Cantidad de estudiantes
           </label>
-          <input
+          <input id="fld-cantidad-de-estudiantes"
             type="number"
             value={data.institution.students}
             onChange={(e) =>
@@ -307,8 +307,8 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Grados</label>
-          <select
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-grados">Grados</label>
+          <select id="fld-grados"
             value={data.institution.grades}
             onChange={(e) =>
               setData({ ...data, institution: { ...data.institution, grades: e.target.value } })
@@ -350,10 +350,10 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-email-de-administrador">
             Email de administrador
           </label>
-          <input
+          <input id="fld-email-de-administrador"
             type="email"
             value={data.teachers.adminEmail}
             onChange={(e) =>
@@ -365,10 +365,10 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-profesores">
             Cantidad de profesores
           </label>
-          <input
+          <input id="fld-cantidad-de-profesores"
             type="number"
             value={data.teachers.teacherCount}
             onChange={(e) =>
@@ -411,10 +411,10 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-screen-time-durante-clase-hora">
             Screen time durante clase (horas/día)
           </label>
-          <input
+          <input id="fld-screen-time-durante-clase-hora"
             type="number"
             value={data.rules.screenTimeClass}
             onChange={(e) =>
@@ -430,10 +430,10 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-apps-permitidas-durante-breaks">
             Apps permitidas durante breaks
           </label>
-          <select
+          <select id="fld-apps-permitidas-durante-breaks"
             value={data.rules.allowedAppsBreaks}
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, allowedAppsBreaks: e.target.value } })
@@ -447,10 +447,10 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nivel-de-filtrado-de-contenido">
             Nivel de filtrado de contenido
           </label>
-          <select
+          <select id="fld-nivel-de-filtrado-de-contenido"
             value={data.rules.contentFilter}
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })
@@ -540,8 +540,8 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Permisos de Padres</label>
-          <select
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-permisos-de-padres">Permisos de Padres</label>
+          <select id="fld-permisos-de-padres"
             value={data.parentPortal.parentPermissions}
             onChange={(e) =>
               setData({

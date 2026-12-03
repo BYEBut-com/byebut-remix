@@ -37,7 +37,7 @@ export default function ComponentsShowcasePage() {
       </div>
 
       <div className="container mx-auto px-4 py-20">
-        <h1 className="text-5xl font-bold text-center mb-4">Phase 4: Visual Polish Showcase</h1>
+        <h1 className="text-5xl font-bold text-center mb-4">Component Library Showcase</h1>
         <p className="text-center text-gray-600 dark:text-gray-400 mb-16">
           Illustrations, Animations, and Micro-interactions
         </p>
@@ -260,7 +260,7 @@ export default function ComponentsShowcasePage() {
 
         {/* Footer */}
         <ScrollAnimatedSection animation="fade-in" className="text-center py-12">
-          <h2 className="text-2xl font-bold mb-4">🎉 Phase 4 Complete!</h2>
+          <h2 className="text-2xl font-bold mb-4">Showcase complete</h2>
           <p className="text-gray-600 dark:text-gray-400">
             All visual polish components are ready for production use.
           </p>

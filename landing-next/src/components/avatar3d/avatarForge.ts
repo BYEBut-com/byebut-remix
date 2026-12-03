@@ -9,11 +9,7 @@
  * `null`/ausente = avatar ByeBut default (paleta original).
  */
 
-import {
-  AVATAR_RIG_VERSION,
-  type AvatarCharacterId,
-  type AvatarSpec,
-} from './avatarRig';
+import { AVATAR_RIG_VERSION, type AvatarCharacterId, type AvatarSpec } from './avatarRig';
 
 /** Espejo frontend del contrato `config.design` del speech API. */
 export interface ForgeVoiceDesign {
@@ -119,9 +115,7 @@ export function forgeFromSeed(seed: string, character?: AvatarCharacterId): Forg
     name,
     rig: {
       rig_version: AVATAR_RIG_VERSION,
-      ...(character
-        ? { character, appearance_variant: (hashSeed(seed) % 3) as 0 | 1 | 2 }
-        : {}),
+      ...(character ? { character, appearance_variant: (hashSeed(seed) % 3) as 0 | 1 | 2 } : {}),
       palette: {
         shell: hsl(hue, 28, 13),
         shellDark: hsl(hue, 32, 8),

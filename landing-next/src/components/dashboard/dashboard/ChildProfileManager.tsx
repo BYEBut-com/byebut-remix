@@ -566,8 +566,8 @@ function ProfileModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Nombre</label>
-            <input
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-nombre">Nombre</label>
+            <input id="fld-nombre"
               type="text"
               value={formData.display_name}
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
@@ -577,7 +577,7 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Avatar</label>
+            <span className="block text-sm font-medium text-slate-300 mb-2">Avatar</span>
             <div className="flex gap-2 flex-wrap">
               {AVATAR_OPTIONS.map((avatar) => (
                 <button
@@ -597,7 +597,7 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Color del Tema</label>
+            <span className="block text-sm font-medium text-slate-300 mb-2">Color del Tema</span>
             <div className="flex gap-2">
               {THEME_COLORS.map((color) => (
                 <button
@@ -616,8 +616,8 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Grado</label>
-            <input
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-grado">Grado</label>
+            <input id="fld-grado"
               type="text"
               value={formData.grade_level}
               onChange={(e) => setFormData({ ...formData, grade_level: e.target.value })}
@@ -627,10 +627,10 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-fecha-de-nacimiento">
               Fecha de Nacimiento
             </label>
-            <input
+            <input id="fld-fecha-de-nacimiento"
               type="date"
               value={formData.birth_date}
               onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}

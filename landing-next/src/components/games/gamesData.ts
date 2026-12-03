@@ -10,7 +10,7 @@ import type { CasinoThemeId } from '@/components/ide/casino/skins';
  * Los números de RTP son orientativos del spec ("RTP objetivo") y
  * están etiquetados como tales.
  *
- * Click en cualquier tile → /ide/casino (la página casino NO lee
+ * Click en cualquier tile → /games/casino (la página casino NO lee
  * searchParams hoy: selecciona el primer juego del backend). Cuando
  * el host soporte `?game=<id>` se puede pasar el id directo.
  */

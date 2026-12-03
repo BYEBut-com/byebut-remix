@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  TrendingUp, 
-  Users, 
-  DollarSign, 
+import {
+  TrendingUp,
+  Users,
+  DollarSign,
   ArrowUpRight,
   Plus,
   Download,
@@ -13,7 +13,7 @@ import {
   Sparkles,
   BarChart3,
   Layers,
-  Zap
+  Zap,
 } from 'lucide-react';
 import { MarketingCard } from './MarketingCard';
 import { MarketingTable } from './MarketingTable';
@@ -37,7 +37,7 @@ interface MarketingDashboardProps {
 export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
   const [loading, setLoading] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'campaigns' | 'automation'>('overview');
-  
+
   const stats = {
     totalRevenue: initialData?.totalRevenue ?? 48250,
     activeCampaigns: initialData?.activeCampaigns ?? 12,
@@ -99,7 +99,7 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Sincronizar Hub</span>
           </button>
-          <button 
+          <button
             onClick={() => alert('Exportando reporte analítico de marketing...')}
             className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 text-xs font-medium transition-colors border border-slate-700/60"
           >
@@ -151,7 +151,9 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-200">Rendimiento de Canales</h2>
-              <p className="text-xs text-slate-400">Distribución de tráfico e inversión publicitaria actual</p>
+              <p className="text-xs text-slate-400">
+                Distribución de tráfico e inversión publicitaria actual
+              </p>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium border border-emerald-500/20">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -162,10 +164,30 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
           {/* Gráfico visual simulado con barras modernas */}
           <div className="space-y-4 pt-2">
             {[
-              { label: 'Inbound Marketing & Blog', value: 85, amount: '$18,400', color: 'bg-emerald-500' },
-              { label: 'Campañas de Email Automatizadas', value: 68, amount: '$12,150', color: 'bg-blue-500' },
-              { label: 'Paid Search & Social Ads', value: 52, amount: '$9,800', color: 'bg-indigo-500' },
-              { label: 'Referidos & Alianzas Estratégicas', value: 40, amount: '$7,900', color: 'bg-purple-500' },
+              {
+                label: 'Inbound Marketing & Blog',
+                value: 85,
+                amount: '$18,400',
+                color: 'bg-emerald-500',
+              },
+              {
+                label: 'Campañas de Email Automatizadas',
+                value: 68,
+                amount: '$12,150',
+                color: 'bg-blue-500',
+              },
+              {
+                label: 'Paid Search & Social Ads',
+                value: 52,
+                amount: '$9,800',
+                color: 'bg-indigo-500',
+              },
+              {
+                label: 'Referidos & Alianzas Estratégicas',
+                value: 40,
+                amount: '$7,900',
+                color: 'bg-purple-500',
+              },
             ].map((item, idx) => (
               <div key={idx} className="space-y-1.5">
                 <div className="flex justify-between text-xs">
@@ -173,7 +195,7 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
                   <span className="text-slate-400 font-mono">{item.amount}</span>
                 </div>
                 <div className="h-2.5 w-full bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
-                  <div 
+                  <div
                     className={`h-full rounded-full ${item.color} transition-all duration-1000 ease-out`}
                     style={{ width: `${item.value}%` }}
                   />
@@ -203,22 +225,22 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
                 title: 'Optimizar secuencia de bienvenida',
                 category: 'Email Marketing',
                 impact: 'Alto impacto',
-                badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
               },
               {
                 title: 'Ajustar puja en palabras clave enterprise',
                 category: 'Paid Media',
                 impact: 'Medio impacto',
-                badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
               },
               {
                 title: 'Revisar formulario de conversión en Landing B2B',
                 category: 'CRO',
                 impact: 'Urgente',
-                badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
               },
             ].map((rec, index) => (
-              <div 
+              <div
                 key={index}
                 className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2 hover:border-slate-700 transition-all cursor-pointer group"
               >
@@ -235,7 +257,7 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
             ))}
           </div>
 
-          <button 
+          <button
             onClick={() => alert('Generando nueva campaña asistida...')}
             className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-medium shadow-lg shadow-emerald-950/40 transition-all flex items-center justify-center gap-2"
           >
@@ -249,8 +271,12 @@ export function MarketingDashboard({ initialData }: MarketingDashboardProps) {
       <div className="bg-slate-900/40 rounded-2xl p-6 border border-slate-800/80 backdrop-blur-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-200">Listado de Activos de Marketing</h2>
-            <p className="text-xs text-slate-400">Gestión centralizada de campañas, landings y flujos automatizados</p>
+            <h2 className="text-base font-semibold text-slate-200">
+              Listado de Activos de Marketing
+            </h2>
+            <p className="text-xs text-slate-400">
+              Gestión centralizada de campañas, landings y flujos automatizados
+            </p>
           </div>
         </div>
 

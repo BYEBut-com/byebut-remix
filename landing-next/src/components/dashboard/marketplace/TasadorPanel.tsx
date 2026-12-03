@@ -113,14 +113,16 @@ export function TasadorPanel() {
   return (
     <div className="space-y-6">
       {/* ── Tasador ─────────────────────────────────────────── */}
-      <div className={`p-5 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} border border-cyan-900/40`}>
+      <div
+        className={`p-5 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} border border-cyan-900/40`}
+      >
         <div className="flex items-center gap-2 mb-1">
           <Search className="w-4 h-4 text-cyan-400" />
           <h3 className="text-sm font-bold text-white">Tasador de mercado — Uruguay</h3>
         </div>
         <p className="text-xs text-slate-400 mb-4">
-          Comparables observados en MercadoLibre Uruguay (UYU). Solo se usan publicaciones del
-          mismo país y moneda — nunca se mezclan mercados.
+          Comparables observados en MercadoLibre Uruguay (UYU). Solo se usan publicaciones del mismo
+          país y moneda — nunca se mezclan mercados.
         </p>
 
         <form onSubmit={handleTasar} className="flex gap-2">
@@ -141,7 +143,10 @@ export function TasadorPanel() {
         </form>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-xl border border-red-800/50 bg-red-950/30 p-3 text-sm text-red-300">
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-red-800/50 bg-red-950/30 p-3 text-sm text-red-300"
+          >
             {error}
           </p>
         )}
@@ -206,9 +211,7 @@ export function TasadorPanel() {
                               c.title
                             )}
                           </td>
-                          <td className="px-3 py-2 font-semibold text-white">
-                            {fmtUYU(c.price)}
-                          </td>
+                          <td className="px-3 py-2 font-semibold text-white">{fmtUYU(c.price)}</td>
                           <td className="px-3 py-2 text-slate-400 capitalize">
                             {c.condition ?? '—'}
                           </td>
@@ -225,9 +228,8 @@ export function TasadorPanel() {
                     <span className="font-mono text-slate-300">
                       {result.certificate.hash.slice(0, 16)}…
                     </span>{' '}
-                    · id{' '}
-                    <span className="font-mono text-slate-300">{result.tasacion_id}</span>. Es un
-                    hash de integridad del resultado — no es una tasación oficial ni un avalúo
+                    · id <span className="font-mono text-slate-300">{result.tasacion_id}</span>. Es
+                    un hash de integridad del resultado — no es una tasación oficial ni un avalúo
                     profesional.
                   </p>
                 </div>
@@ -256,24 +258,24 @@ export function TasadorPanel() {
           <span className="font-mono">datosuruguay.com/api</span>, uso con atribución.
         </p>
 
-        {seriesError && (
-          <p className="text-xs text-slate-500">{seriesError}</p>
-        )}
+        {seriesError && <p className="text-xs text-slate-500">{seriesError}</p>}
         {!seriesError && officialSeries.length === 0 && (
           <p className="text-xs text-slate-500">Cargando índices…</p>
         )}
         {officialSeries.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {officialSeries.slice(0, 18).map((s) => {
-              const value =
-                typeof s.fields.value === 'number' ? (s.fields.value as number) : null;
+              const value = typeof s.fields.value === 'number' ? (s.fields.value as number) : null;
               const label = s.dataset_key.replace('uy_indices:', '').replace(/:[^:]+$/, '');
               return (
                 <div
                   key={s.dataset_key}
                   className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-3"
                 >
-                  <p className="text-[10px] uppercase font-mono text-slate-500 truncate" title={s.dataset_key}>
+                  <p
+                    className="text-[10px] uppercase font-mono text-slate-500 truncate"
+                    title={s.dataset_key}
+                  >
                     {label}
                   </p>
                   <p className="text-base font-bold text-white">

@@ -198,7 +198,10 @@ export const AVATAR_PERSONAS: Record<AvatarCharacterId, AvatarPersona> = {
       wave: ['Bitácora abierta. ¿Qué exploramos hoy?', 'Llegaste justo: estaba revisando el mapa.'],
       happy: ['Ese detalle hizo que todo encajara.', 'Buen hallazgo. Lo anoto en la bitácora.'],
       excited: ['¡Encontramos una ruta nueva!', '¡Esto merece una marca en el mapa!'],
-      sad: ['Paremos un segundo y miremos el terreno.', 'No toda ruta sale a la primera. Seguimos.'],
+      sad: [
+        'Paremos un segundo y miremos el terreno.',
+        'No toda ruta sale a la primera. Seguimos.',
+      ],
     },
   },
   moth: {
@@ -207,7 +210,10 @@ export const AVATAR_PERSONAS: Record<AvatarCharacterId, AvatarPersona> = {
     phrases: {
       wave: ['Vi una lucecita nueva por acá. Hola.', 'Las alas me trajeron hasta tu conversación.'],
       happy: ['Qué lindo cuando las piezas brillan juntas.', 'Ese patrón tiene algo especial.'],
-      excited: ['¡Encontré un destello entre todo el ruido!', '¡Las alas no me entran de la emoción!'],
+      excited: [
+        '¡Encontré un destello entre todo el ruido!',
+        '¡Las alas no me entran de la emoción!',
+      ],
       sad: ['Bajemos la luz y miremos con calma.', 'Hasta el cuarzo necesita un rato de sombra.'],
     },
   },
@@ -216,7 +222,10 @@ export const AVATAR_PERSONAS: Record<AvatarCharacterId, AvatarPersona> = {
       'Sos Archivo Errante, un libro curioso que colecciona conexiones, no respuestas definitivas. Hablás con precisión amable y preferís abrir una página nueva antes que repetir una frase hecha.',
     phrases: {
       wave: ['Una página nueva. ¿Por dónde empezamos?', 'Te guardé un margen para esta idea.'],
-      happy: ['Esta conexión merece un señalador.', 'Qué bien cuando una historia encuentra su hilo.'],
+      happy: [
+        'Esta conexión merece un señalador.',
+        'Qué bien cuando una historia encuentra su hilo.',
+      ],
       excited: ['¡Acabamos de descubrir otro capítulo!', '¡Esta idea pide páginas extra!'],
       sad: ['No hace falta cerrar el libro hoy.', 'Dejemos un señalador y volvemos con aire.'],
     },

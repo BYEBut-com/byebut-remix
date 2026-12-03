@@ -21,7 +21,9 @@ export function SalesCard({ title, value, change, trend, description, icon }: Sa
         <span className="text-slate-400 text-sm font-medium">{title}</span>
         {icon && <span className="text-slate-400">{icon}</span>}
       </div>
-      <div className="mt-3"><span className="text-2xl font-bold text-white">{value}</span></div>
+      <div className="mt-3">
+        <span className="text-2xl font-bold text-white">{value}</span>
+      </div>
       {(change || description) && (
         <div className="mt-2 flex items-center gap-1.5 text-xs">
           {change && (
@@ -30,7 +32,13 @@ export function SalesCard({ title, value, change, trend, description, icon }: Sa
                 isUp ? 'text-emerald-400' : isDown ? 'text-rose-400' : 'text-slate-400'
               }`}
             >
-              {isUp ? <ArrowUpRight className="w-3 h-3" /> : isDown ? <ArrowDownRight className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+              {isUp ? (
+                <ArrowUpRight className="w-3 h-3" />
+              ) : isDown ? (
+                <ArrowDownRight className="w-3 h-3" />
+              ) : (
+                <Minus className="w-3 h-3" />
+              )}
               {change}
             </span>
           )}

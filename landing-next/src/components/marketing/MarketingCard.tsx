@@ -12,7 +12,14 @@ interface MarketingCardProps {
   icon?: React.ReactNode;
 }
 
-export function MarketingCard({ title, value, change, trend, description, icon }: MarketingCardProps) {
+export function MarketingCard({
+  title,
+  value,
+  change,
+  trend,
+  description,
+  icon,
+}: MarketingCardProps) {
   const isUp = trend === 'up';
   const isDown = trend === 'down';
 

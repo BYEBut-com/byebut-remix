@@ -124,7 +124,11 @@ export function VerticalItemsDashboard({
         );
       } catch (loadError) {
         if (!controller.signal.aborted) {
-          setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las organizaciones.');
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : 'No se pudieron cargar las organizaciones.'
+          );
         }
       } finally {
         if (!controller.signal.aborted) setOrganizationsLoading(false);
@@ -159,7 +163,9 @@ export function VerticalItemsDashboard({
       } catch (loadError) {
         if (!signal?.aborted) {
           setItems([]);
-          setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar los registros.');
+          setError(
+            loadError instanceof Error ? loadError.message : 'No se pudieron cargar los registros.'
+          );
         }
       } finally {
         if (!signal?.aborted) setLoading(false);
@@ -237,7 +243,9 @@ export function VerticalItemsDashboard({
       if (!response.ok) throw new Error(await errorMessage(response));
       await loadItems();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar el registro.');
+      setError(
+        deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar el registro.'
+      );
     }
   };
 
@@ -346,7 +354,10 @@ export function VerticalItemsDashboard({
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -446,7 +457,9 @@ export function VerticalItemsDashboard({
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
-                    {organizationId ? 'Todavía no hay registros para esta organización.' : 'Seleccioná una organización.'}
+                    {organizationId
+                      ? 'Todavía no hay registros para esta organización.'
+                      : 'Seleccioná una organización.'}
                   </td>
                 </tr>
               ) : (

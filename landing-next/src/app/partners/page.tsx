@@ -273,8 +273,11 @@ function BrandingTab() {
       <div className="bg-white rounded-lg shadow p-6">
         <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Nombre de la marca</label>
+            <label htmlFor="partner-brand-name" className="block text-sm font-medium text-gray-700">
+              Nombre de la marca
+            </label>
             <input
+              id="partner-brand-name"
               type="text"
               disabled
               className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
@@ -282,8 +285,11 @@ function BrandingTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">URL del logo</label>
+            <label htmlFor="partner-logo-url" className="block text-sm font-medium text-gray-700">
+              URL del logo
+            </label>
             <input
+              id="partner-logo-url"
               type="url"
               disabled
               className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
@@ -293,16 +299,22 @@ function BrandingTab() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Color primario</label>
+              <label htmlFor="partner-color-primary" className="block text-sm font-medium text-gray-700">
+                Color primario
+              </label>
               <input
+                id="partner-color-primary"
                 type="color"
                 disabled
                 className="mt-1 block w-full h-10 border border-gray-300 rounded-md bg-gray-100"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Color de acento</label>
+              <label htmlFor="partner-color-accent" className="block text-sm font-medium text-gray-700">
+                Color de acento
+              </label>
               <input
+                id="partner-color-accent"
                 type="color"
                 disabled
                 className="mt-1 block w-full h-10 border border-gray-300 rounded-md bg-gray-100"
@@ -311,8 +323,11 @@ function BrandingTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email de soporte</label>
+            <label htmlFor="partner-support-email" className="block text-sm font-medium text-gray-700">
+              Email de soporte
+            </label>
             <input
+              id="partner-support-email"
               type="email"
               disabled
               className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm"
@@ -321,8 +336,11 @@ function BrandingTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">CSS personalizado</label>
+            <label htmlFor="partner-custom-css" className="block text-sm font-medium text-gray-700">
+              CSS personalizado
+            </label>
             <textarea
+              id="partner-custom-css"
               rows={4}
               disabled
               className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 text-gray-500 sm:text-sm font-mono"

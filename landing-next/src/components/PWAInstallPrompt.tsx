@@ -68,10 +68,10 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
   // iOS manual installation guide
   if (isIOS) {
     return (
-      <div className="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 p-4 text-white text-sm z-50">
-        <div className="flex items-start justify-between max-w-md mx-auto">
+      <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-gray-700 bg-gray-900/95 p-3 text-sm text-white shadow-2xl backdrop-blur-xl">
+        <div className="flex items-start justify-between">
           <div className="flex-1">
-            <div className="font-semibold mb-1">Agregar a pantalla de inicio</div>
+            <div className="font-semibold">Agregar a pantalla de inicio</div>
             <div className="text-gray-400 text-xs">
               Tocá el botón de compartir y seleccioná "Agregar a pantalla de inicio"
             </div>
@@ -90,19 +90,19 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
 
   // Android Chrome install prompt
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-blue-600 p-4 text-white z-50">
-      <div className="flex items-center justify-between max-w-md mx-auto">
+    <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-blue-500/50 bg-gray-900/95 p-3 text-white shadow-2xl backdrop-blur-xl">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 flex-1">
           <Download className="w-5 h-5 text-blue-500 flex-shrink-0" />
           <div>
             <div className="font-semibold">Instalar App</div>
-            <div className="text-sm text-gray-400">Instalá ByeBut en tu pantalla de inicio</div>
+            <div className="text-xs text-gray-400">Instalá ByeBut en tu pantalla de inicio</div>
           </div>
         </div>
-        <div className="flex items-center gap-2 ml-4">
+        <div className="flex items-center gap-1">
           <button
             onClick={handleInstall}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded touch-target whitespace-nowrap"
+            className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl touch-target whitespace-nowrap"
           >
             Instalar
           </button>

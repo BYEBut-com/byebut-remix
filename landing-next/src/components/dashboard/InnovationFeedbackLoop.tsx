@@ -143,7 +143,7 @@ export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationF
       {/* Rating (if helpful) */}
       {wasHelpful === true && (
         <div>
-          <label className="text-sm font-medium mb-2 block">Calificación (1-5 estrellas)</label>
+          <span className="text-sm font-medium mb-2 block">Calificación (1-5 estrellas)</span>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -163,8 +163,8 @@ export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationF
       {/* Actual Impact */}
       {wasHelpful === true && (
         <div>
-          <label className="text-sm font-medium mb-2 block">Impacto real observado (0-100)</label>
-          <input
+          <label className="text-sm font-medium mb-2 block" htmlFor="fld-impacto-real-observado-0-100">Impacto real observado (0-100)</label>
+          <input id="fld-impacto-real-observado-0-100"
             type="number"
             min="0"
             max="100"
@@ -179,8 +179,8 @@ export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationF
       {/* Comment */}
       {wasHelpful === false && (
         <div>
-          <label className="text-sm font-medium mb-2 block">¿Qué podría mejorar? (opcional)</label>
-          <textarea
+          <label className="text-sm font-medium mb-2 block" htmlFor="fld-que-podria-mejorar-opcional">¿Qué podría mejorar? (opcional)</label>
+          <textarea id="fld-que-podria-mejorar-opcional"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border bg-background resize-none"

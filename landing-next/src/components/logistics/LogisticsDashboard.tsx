@@ -1,4 +1,3 @@
-
 // LogisticsDashboard.tsx
 import React from 'react';
 
@@ -10,12 +9,8 @@ interface LogisticsDashboardProps {
 export function LogisticsDashboard({ metrics, items }: LogisticsDashboardProps) {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI Cards */}
-      </div>
-      <div className="bg-white rounded-lg shadow p-6">
-        {/* Main content */}
-      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">{/* KPI Cards */}</div>
+      <div className="bg-white rounded-lg shadow p-6">{/* Main content */}</div>
     </div>
   );
 }
@@ -39,7 +34,10 @@ export function LogisticsTable({ items, columns }: any) {
         <thead className="bg-gray-50">
           <tr>
             {columns.map((col: any) => (
-              <th key={col.key} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th
+                key={col.key}
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase"
+              >
                 {col.label}
               </th>
             ))}

@@ -14,7 +14,7 @@
  *    skins, footer play-money/B2B + BtcTicker en la top bar.
  *
  * Los datos son estáticos (la API casino requiere x-sidecar-key).
- * Click en tiles → /ide/casino (sin query param: la página casino
+ * Click en tiles → /games/casino (sin query param: la página casino
  * no lee searchParams todavía).
  */
 
@@ -180,7 +180,7 @@ export function GamesLandingClient() {
           <BtcTicker />
 
           <Link
-            href="/ide/casino"
+            href="/games/casino"
             onMouseEnter={tick}
             className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 shadow-[0_0_20px_rgba(245,197,66,0.3)] transition-transform hover:scale-[1.03] sm:inline-flex"
           >
@@ -216,7 +216,7 @@ export function GamesLandingClient() {
 
           {/* Featured tile grande */}
           <Link
-            href="/ide/casino"
+            href="/games/casino"
             onMouseEnter={tick}
             className="group relative mx-auto flex max-w-4xl flex-col overflow-hidden rounded-3xl border backdrop-blur transition-transform duration-300 hover:-translate-y-1 sm:flex-row"
             style={{

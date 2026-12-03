@@ -1125,10 +1125,10 @@ function AutonomousGenTab({
       </div>
 
       <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
-        <label className="block text-sm font-medium text-slate-300 mb-2">
+        <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-que-seccion-o-funcionalidad-qu">
           ¿Qué sección o funcionalidad quieres generar?
         </label>
-        <textarea
+        <textarea id="fld-que-seccion-o-funcionalidad-qu"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="Ej: Generame la sección de Enterprise completa con dashboard y gráficos"

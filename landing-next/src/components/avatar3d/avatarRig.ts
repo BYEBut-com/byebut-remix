@@ -2264,9 +2264,23 @@ function buildHumanoidRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   body.add(core);
 
   for (const side of [-1, 1] as const) {
-    const leg = mkMesh(T, new T.CapsuleGeometry(0.14, 0.52, 6, 14), mats.shellDark, side * 0.22, 0.29, 0);
+    const leg = mkMesh(
+      T,
+      new T.CapsuleGeometry(0.14, 0.52, 6, 14),
+      mats.shellDark,
+      side * 0.22,
+      0.29,
+      0
+    );
     body.add(leg);
-    const boot = mkMesh(T, new T.SphereGeometry(0.17, 16, 12), mats.accent, side * 0.22, 0.06, 0.12);
+    const boot = mkMesh(
+      T,
+      new T.SphereGeometry(0.17, 16, 12),
+      mats.accent,
+      side * 0.22,
+      0.06,
+      0.12
+    );
     boot.scale.set(1.2, 0.62, 1.45);
     body.add(boot);
   }
@@ -2436,7 +2450,14 @@ function buildMothRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
     const wing = mkMesh(T, wingGeo, mats.shell, 0, 0, 0);
     wing.scale.set(side * (variant === 1 ? 0.88 : 1), variant === 2 ? 1.12 : 1, 1);
     shoulder.add(wing);
-    const spot = mkMesh(T, new T.SphereGeometry(0.14, 16, 12), mats.accent, side * 0.62, 0.54, 0.07);
+    const spot = mkMesh(
+      T,
+      new T.SphereGeometry(0.14, 16, 12),
+      mats.accent,
+      side * 0.62,
+      0.54,
+      0.07
+    );
     spot.scale.set(1, 0.82, 0.28);
     shoulder.add(spot);
     const vein = new T.CatmullRomCurve3([

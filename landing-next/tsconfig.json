@@ -38,6 +38,7 @@
   "exclude": [
     "node_modules",
     "node_modules_old_*",
+    "src/components/_attic/**",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/*.stories.ts",

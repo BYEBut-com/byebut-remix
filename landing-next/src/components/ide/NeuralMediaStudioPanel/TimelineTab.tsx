@@ -351,8 +351,8 @@ export function TimelineTab() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setGenError(
-          data.error === 'MEDIA_SIDECAR_UNAVAILABLE'
-            ? 'Sidecar de video offline (:8083)'
+          data.error === 'MEDIA_ENGINE_UNAVAILABLE'
+            ? 'Motor de video no disponible'
             : data.message || data.error || `GEN_FAILED (${res.status})`
         );
         return;

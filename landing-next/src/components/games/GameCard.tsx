@@ -11,7 +11,7 @@
  *  - baccarat: mini felt verde con filete dorado y card-backs.
  *
  * Datos 100% estáticos (la API casino requiere x-sidecar-key). Click →
- * /ide/casino (la página no lee searchParams todavía).
+ * /games/casino (la página no lee searchParams todavía).
  */
 
 import Link from 'next/link';
@@ -283,7 +283,7 @@ export function GameCard({ game }: { game: ShowcaseGame }) {
       </div>
 
       <Link
-        href="/ide/casino"
+        href="/games/casino"
         aria-label={`Probar ${game.name} en la demo play-money`}
         className="absolute inset-0"
         tabIndex={-1}

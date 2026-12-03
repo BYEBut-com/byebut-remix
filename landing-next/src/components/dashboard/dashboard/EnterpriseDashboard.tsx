@@ -507,10 +507,10 @@ function BrandingTab() {
           <h5 className="font-medium text-white mb-3">Identidad Visual</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-slate-300 mb-1" htmlFor="fld-nombre-de-la-marca">
                 Nombre de la Marca
               </label>
-              <input
+              <input id="fld-nombre-de-la-marca"
                 type="text"
                 value={branding?.brand_name || ''}
                 onChange={(e) => setBranding({ ...branding, brand_name: e.target.value })}
@@ -519,11 +519,11 @@ function BrandingTab() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-slate-300 mb-1" htmlFor="fld-color-primario">
                 Color Primario
               </label>
               <div className="flex items-center gap-2">
-                <input
+                <input id="fld-color-primario"
                   type="color"
                   value={branding?.primary_color || '#000000'}
                   onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })}
@@ -538,8 +538,8 @@ function BrandingTab() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Logo URL</label>
-              <input
+              <label className="block text-sm font-medium text-slate-300 mb-1" htmlFor="fld-logo-url">Logo URL</label>
+              <input id="fld-logo-url"
                 type="url"
                 value={branding?.logo_url || ''}
                 onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })}
@@ -554,8 +554,8 @@ function BrandingTab() {
           <h5 className="font-medium text-white mb-3">Dominio Personalizado</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Dominio</label>
-              <input
+              <label className="block text-sm font-medium text-slate-300 mb-1" htmlFor="fld-dominio">Dominio</label>
+              <input id="fld-dominio"
                 type="text"
                 value={branding?.custom_domain || ''}
                 onChange={(e) => setBranding({ ...branding, custom_domain: e.target.value })}
@@ -574,8 +574,8 @@ function BrandingTab() {
           <h5 className="font-medium text-white mb-3">Email Personalizado</h5>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Email Sender</label>
-              <input
+              <label className="block text-sm font-medium text-slate-300 mb-1" htmlFor="fld-email-sender">Email Sender</label>
+              <input id="fld-email-sender"
                 type="email"
                 value={branding?.email_sender || ''}
                 onChange={(e) => setBranding({ ...branding, email_sender: e.target.value })}

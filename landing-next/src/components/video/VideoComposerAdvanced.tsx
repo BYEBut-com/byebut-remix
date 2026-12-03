@@ -206,9 +206,9 @@ export function VideoComposerAdvanced() {
             </h4>
 
             <div>
-              <label className="text-sm text-gray-700">
+              <span className="text-sm text-gray-700">
                 Brillo: {selectedClip.colorCorrection?.brightness ?? 0}
-              </label>
+              </span>
               <Slider
                 value={[selectedClip.colorCorrection?.brightness ?? 0]}
                 min={-100}
@@ -221,9 +221,9 @@ export function VideoComposerAdvanced() {
             </div>
 
             <div>
-              <label className="text-sm text-gray-700">
+              <span className="text-sm text-gray-700">
                 Contraste: {selectedClip.colorCorrection?.contrast ?? 0}
-              </label>
+              </span>
               <Slider
                 value={[selectedClip.colorCorrection?.contrast ?? 0]}
                 min={-100}
@@ -236,9 +236,9 @@ export function VideoComposerAdvanced() {
             </div>
 
             <div>
-              <label className="text-sm text-gray-700">
+              <span className="text-sm text-gray-700">
                 Saturación: {selectedClip.colorCorrection?.saturation ?? 0}
-              </label>
+              </span>
               <Slider
                 value={[selectedClip.colorCorrection?.saturation ?? 0]}
                 min={-100}
@@ -253,9 +253,9 @@ export function VideoComposerAdvanced() {
 
           {/* Audio Volume */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-800">
+            <span className="text-sm font-medium text-gray-800">
               Volumen de audio: {selectedClip.audioVolume}%
-            </label>
+            </span>
             <Slider
               value={[selectedClip.audioVolume]}
               min={0}
@@ -268,10 +268,10 @@ export function VideoComposerAdvanced() {
           {/* Fade In/Out */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-gray-800">
+              <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-in-s">
                 Fade In (s): {selectedClip.fadeIn}
               </label>
-              <input
+              <input id="fld-fade-in-s"
                 type="number"
                 value={selectedClip.fadeIn}
                 min={0}
@@ -290,10 +290,10 @@ export function VideoComposerAdvanced() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-800">
+              <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-out-s">
                 Fade Out (s): {selectedClip.fadeOut}
               </label>
-              <input
+              <input id="fld-fade-out-s"
                 type="number"
                 value={selectedClip.fadeOut}
                 min={0}

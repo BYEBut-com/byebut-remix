@@ -433,10 +433,10 @@ export default function DisruptiveAppGenerator() {
               </h3>
 
               <div>
-                <label className="block text-xs font-semibold uppercase text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase text-slate-400 mb-2" htmlFor="fld-nombre-de-la-aplicacion">
                   Nombre de la Aplicación
                 </label>
-                <input
+                <input id="fld-nombre-de-la-aplicacion"
                   type="text"
                   placeholder={`Ej: ${selectedIndustry.name} Next-Gen Platform`}
                   value={appName}
@@ -446,10 +446,10 @@ export default function DisruptiveAppGenerator() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase text-slate-400 mb-2" htmlFor="fld-objetivo-disruptivo-o-descripc">
                   Objetivo Disruptivo o Descripción
                 </label>
-                <textarea
+                <textarea id="fld-objetivo-disruptivo-o-descripc"
                   rows={3}
                   placeholder={`Describí el valor que aportará en el sector de ${selectedIndustry.name}...`}
                   value={appDescription}
@@ -460,9 +460,9 @@ export default function DisruptiveAppGenerator() {
 
               {/* Multiverse Branch Selection */}
               <div>
-                <label className="block text-xs font-semibold uppercase text-slate-400 mb-2">
+                <span className="block text-xs font-semibold uppercase text-slate-400 mb-2">
                   Rama de Realidad Cuántica (Multiverse Router)
-                </label>
+                </span>
                 <div className="grid grid-cols-3 gap-3">
                   {[
                     {

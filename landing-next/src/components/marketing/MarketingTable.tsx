@@ -22,7 +22,11 @@ const DEFAULT_COLUMNS: Column[] = [
   { key: 'date', label: 'Fecha' },
 ];
 
-export function MarketingTable({ items = [], columns = DEFAULT_COLUMNS, loading = false }: MarketingTableProps) {
+export function MarketingTable({
+  items = [],
+  columns = DEFAULT_COLUMNS,
+  loading = false,
+}: MarketingTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">

@@ -29,6 +29,7 @@ import {
   Gem,
   ShieldCheck,
   Tv,
+  MessageCircle,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -63,6 +64,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Gem: (p: LucideProps) => <Gem {...p} />,
   ShieldCheck: (p: LucideProps) => <ShieldCheck {...p} />,
   Tv: (p: LucideProps) => <Tv {...p} />,
+  MessageCircle: (p: LucideProps) => <MessageCircle {...p} />,
 };
 
 /**
@@ -88,6 +90,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.marketplace': 'Marketplace',
       'dashboard.children': 'Hijos',
       'dashboard.challenges': 'Desafíos',
+      'dashboard.community': 'Comunidad',
       'dashboard.employees': 'Empleados',
       'dashboard.departments': 'Departamentos',
       'dashboard.students': 'Estudiantes',
@@ -418,6 +421,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
     family: 'Familia',
     children: 'Hijos',
     challenges: 'Desafíos',
+    community: 'Comunidad',
     enterprise: 'Empresa',
     employees: 'Empleados',
     departments: 'Departamentos',

@@ -244,8 +244,8 @@ export default function EnergyDiscoveryLabPanel() {
         {activeTab === 'molecular' && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-300">Material Name</label>
-              <input
+              <label className="text-xs font-medium text-slate-300" htmlFor="fld-material-name">Material Name</label>
+              <input id="fld-material-name"
                 type="text"
                 value={molecularData.name}
                 onChange={(e) => setMolecularData({ ...molecularData, name: e.target.value })}
@@ -254,8 +254,8 @@ export default function EnergyDiscoveryLabPanel() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-300">Chemical Formula</label>
-              <input
+              <label className="text-xs font-medium text-slate-300" htmlFor="fld-chemical-formula">Chemical Formula</label>
+              <input id="fld-chemical-formula"
                 type="text"
                 value={molecularData.formula}
                 onChange={(e) => setMolecularData({ ...molecularData, formula: e.target.value })}
@@ -265,8 +265,8 @@ export default function EnergyDiscoveryLabPanel() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Atoms Count</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-atoms-count">Atoms Count</label>
+                <input id="fld-atoms-count"
                   type="number"
                   value={molecularData.atoms}
                   onChange={(e) =>
@@ -276,8 +276,8 @@ export default function EnergyDiscoveryLabPanel() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Energy Level (eV)</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-energy-level-ev">Energy Level (eV)</label>
+                <input id="fld-energy-level-ev"
                   type="number"
                   step="0.1"
                   value={molecularData.energy_level}
@@ -342,8 +342,8 @@ export default function EnergyDiscoveryLabPanel() {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Temperature (K)</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-temperature-k">Temperature (K)</label>
+                <input id="fld-temperature-k"
                   type="number"
                   value={simulationData.temperature}
                   onChange={(e) =>
@@ -356,8 +356,8 @@ export default function EnergyDiscoveryLabPanel() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Pressure (atm)</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-pressure-atm">Pressure (atm)</label>
+                <input id="fld-pressure-atm"
                   type="number"
                   step="0.1"
                   value={simulationData.pressure}
@@ -373,8 +373,8 @@ export default function EnergyDiscoveryLabPanel() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Iterations</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-iterations">Iterations</label>
+                <input id="fld-iterations"
                   type="number"
                   value={simulationData.iterations}
                   onChange={(e) =>
@@ -387,8 +387,8 @@ export default function EnergyDiscoveryLabPanel() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Materials</label>
-                <input
+                <label className="text-xs font-medium text-slate-300" htmlFor="fld-materials">Materials</label>
+                <input id="fld-materials"
                   type="number"
                   value={simulationData.material_count}
                   onChange={(e) =>
@@ -451,8 +451,8 @@ export default function EnergyDiscoveryLabPanel() {
         {activeTab === 'code' && (
           <div className="space-y-3 h-full flex flex-col">
             <div className="space-y-2 flex-1">
-              <label className="text-xs font-medium text-slate-300">Enter Code</label>
-              <textarea
+              <label className="text-xs font-medium text-slate-300" htmlFor="fld-enter-code">Enter Code</label>
+              <textarea id="fld-enter-code"
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
                 placeholder="Paste your code here to analyze energy patterns..."
@@ -529,8 +529,8 @@ export default function EnergyDiscoveryLabPanel() {
         {activeTab === 'esg' && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-300">Export Format</label>
-              <select
+              <label className="text-xs font-medium text-slate-300" htmlFor="fld-export-format">Export Format</label>
+              <select id="fld-export-format"
                 value={esgFormat}
                 onChange={(e) => setEsgFormat(e.target.value as any)}
                 className="w-full bg-slate-800/50 border border-slate-700/50 rounded px-2 py-1 text-xs text-white"

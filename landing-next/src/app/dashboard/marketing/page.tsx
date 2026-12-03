@@ -121,7 +121,9 @@ export default function MarketingDashboardPage() {
       if (!signal?.aborted) {
         setCampaigns([]);
         setPendingQueueCount(0);
-        setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las campañas.');
+        setError(
+          loadError instanceof Error ? loadError.message : 'No se pudieron cargar las campañas.'
+        );
       }
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -184,7 +186,9 @@ export default function MarketingDashboardPage() {
       if (!response.ok) throw new Error(await errorMessage(response));
       await loadCampaigns();
     } catch (publishError) {
-      setError(publishError instanceof Error ? publishError.message : 'No se pudo encolar la campaña.');
+      setError(
+        publishError instanceof Error ? publishError.message : 'No se pudo encolar la campaña.'
+      );
     } finally {
       setPublishingId(null);
     }
@@ -256,7 +260,10 @@ export default function MarketingDashboardPage() {
       </header>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -275,30 +282,66 @@ export default function MarketingDashboardPage() {
       </section>
 
       {formOpen && (
-        <form onSubmit={createCampaign} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <form
+          onSubmit={createCampaign}
+          className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
+        >
           <h2 className="font-semibold text-white">Crear campaña</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-1 text-sm text-slate-300">
               Título
-              <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+              <input
+                required
+                maxLength={200}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              />
             </label>
             <label className="space-y-1 text-sm text-slate-300">
               Segmento
-              <select value={segment} onChange={(event) => setSegment(event.target.value as Segment)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
-                {segments.map((option) => <option key={option} value={option}>{option}</option>)}
+              <select
+                value={segment}
+                onChange={(event) => setSegment(event.target.value as Segment)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              >
+                {segments.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="space-y-1 text-sm text-slate-300 md:col-span-2">
               Descripción
-              <textarea required maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" rows={3} />
+              <textarea
+                required
+                maxLength={2000}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                rows={3}
+              />
             </label>
             <label className="space-y-1 text-sm text-slate-300">
               Audiencia
-              <input required maxLength={500} value={audience} onChange={(event) => setAudience(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+              <input
+                required
+                maxLength={500}
+                value={audience}
+                onChange={(event) => setAudience(event.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              />
             </label>
             <label className="space-y-1 text-sm text-slate-300">
               Llamada a la acción
-              <input required maxLength={500} value={callToAction} onChange={(event) => setCallToAction(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+              <input
+                required
+                maxLength={500}
+                value={callToAction}
+                onChange={(event) => setCallToAction(event.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              />
             </label>
           </div>
           <fieldset className="space-y-2">
@@ -322,7 +365,11 @@ export default function MarketingDashboardPage() {
               ))}
             </div>
           </fieldset>
-          <button type="submit" disabled={saving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          >
             {saving ? 'Guardando…' : 'Guardar borrador'}
           </button>
         </form>
@@ -331,7 +378,9 @@ export default function MarketingDashboardPage() {
       <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
         <div className="border-b border-slate-800 p-5">
           <h2 className="font-semibold text-white">Campañas</h2>
-          <p className="mt-1 text-xs text-slate-400">Datos del usuario autenticado; no son métricas de proveedores externos.</p>
+          <p className="mt-1 text-xs text-slate-400">
+            Datos del usuario autenticado; no son métricas de proveedores externos.
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -346,28 +395,38 @@ export default function MarketingDashboardPage() {
             </thead>
             <tbody className="divide-y divide-slate-800">
               {loading ? (
-                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-400">Cargando campañas…</td></tr>
-              ) : campaigns.length === 0 ? (
-                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-400">No hay campañas guardadas para esta cuenta.</td></tr>
-              ) : campaigns.map((campaign) => (
-                <tr key={campaign.id} className="text-slate-300">
-                  <td className="px-5 py-4 font-medium text-white">{campaign.brief.title}</td>
-                  <td className="px-5 py-4">{campaign.segment}</td>
-                  <td className="px-5 py-4">{campaign.platforms.join(', ')}</td>
-                  <td className="px-5 py-4 capitalize">{campaign.status}</td>
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => void enqueueCampaign(campaign)}
-                      disabled={campaign.status === 'queued' || publishingId === campaign.id}
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      {publishingId === campaign.id ? 'Encolando…' : 'Encolar'}
-                    </button>
+                <tr>
+                  <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
+                    Cargando campañas…
                   </td>
                 </tr>
-              ))}
+              ) : campaigns.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
+                    No hay campañas guardadas para esta cuenta.
+                  </td>
+                </tr>
+              ) : (
+                campaigns.map((campaign) => (
+                  <tr key={campaign.id} className="text-slate-300">
+                    <td className="px-5 py-4 font-medium text-white">{campaign.brief.title}</td>
+                    <td className="px-5 py-4">{campaign.segment}</td>
+                    <td className="px-5 py-4">{campaign.platforms.join(', ')}</td>
+                    <td className="px-5 py-4 capitalize">{campaign.status}</td>
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void enqueueCampaign(campaign)}
+                        disabled={campaign.status === 'queued' || publishingId === campaign.id}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {publishingId === campaign.id ? 'Encolando…' : 'Encolar'}
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

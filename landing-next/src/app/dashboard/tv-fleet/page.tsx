@@ -17,6 +17,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
+import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useAuthStore } from '@/contexts/auth-store';
 import type { Organization } from '@/lib/api';
@@ -663,6 +664,12 @@ export default function TvFleetPage() {
           </div>
         )}
       </div>
+
+      <ForecastPanel
+        domain="EnergySystems"
+        title="Proyección de consumo energético de la flota"
+        orgId={selectedOrgId || undefined}
+      />
     </div>
   );
 }

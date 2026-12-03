@@ -84,10 +84,7 @@ import { avatarSpecHash, registerAvatarMint } from './avatarMint';
 import { AvatarSkinSelector } from './AvatarSkinSelector';
 import { AvatarVault } from './AvatarVault';
 import { useInteractionMetrics } from '@/hooks/useInteractionMetrics';
-import {
-  getAvatarSkinById,
-  normalizeAvatarSkinId,
-} from './avatarCatalog';
+import { getAvatarSkinById, normalizeAvatarSkinId } from './avatarCatalog';
 
 const STORAGE_KEY = 'byebut:avatar3d:pos';
 const W = 210;

@@ -101,13 +101,20 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-function MegaMenu({ items }: { items: SubMenuItem[] }) {
+function MegaMenu({
+  items,
+  onNavigate,
+}: {
+  items: SubMenuItem[];
+  onNavigate: () => void;
+}) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
       {items.map((item) => (
         <Link
           key={item.href + item.label}
           href={item.href}
+          onClick={onNavigate}
           className="flex items-start justify-between gap-3 p-3 rounded-xl hover:bg-white/[0.06] transition-colors group"
         >
           <div className="min-w-0">
@@ -286,8 +293,9 @@ export function UnfoldingHeader() {
                       type="button"
                       aria-expanded={isOpen}
                       aria-haspopup="true"
+                      aria-controls={`nav-menu-${item.id}`}
                       onClick={() => setActiveMenu(isOpen ? null : item.id)}
-                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                         isOpen
                           ? 'text-emerald-300 bg-emerald-500/10 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
                           : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
@@ -304,9 +312,12 @@ export function UnfoldingHeader() {
 
                     {isOpen && (
                       <div
-                        className={`absolute top-full mt-2 w-[440px] bg-[#0C1220]/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] border border-white/10 p-3 animate-in fade-in slide-in-from-top-1 duration-200 ${align}`}
+                        id={`nav-menu-${item.id}`}
+                        role="region"
+                        aria-label={`Menú ${item.label}`}
+                        className={`absolute top-full z-[60] mt-2 w-[min(440px,calc(100vw-2rem))] bg-[#0C1220]/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] border border-white/10 p-3 animate-in fade-in slide-in-from-top-1 duration-200 ${align}`}
                       >
-                        <MegaMenu items={item.submenu} />
+                        <MegaMenu items={item.submenu} onNavigate={() => setActiveMenu(null)} />
                       </div>
                     )}
                   </div>

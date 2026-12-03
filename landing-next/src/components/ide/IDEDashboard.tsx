@@ -117,9 +117,7 @@ const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.
 });
 
 const SelfPlayPanel = dynamic(() => import('./SelfPlayPanel').then((m) => m.SelfPlayPanel), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Cargando Self-Play…</div>
-  ),
+  loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Self-Play…</div>,
   ssr: false,
 });
 

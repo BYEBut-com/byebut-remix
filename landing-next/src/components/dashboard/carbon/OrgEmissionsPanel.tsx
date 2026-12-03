@@ -929,8 +929,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             <form onSubmit={handleSubmitActivity} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className={labelCls}>Scope</label>
-                  <select
+                  <label className={labelCls} htmlFor="fld-scope">Scope</label>
+                  <select id="fld-scope"
                     className={selectCls}
                     value={formScope}
                     onChange={(e) => handleScopeChange(e.target.value as typeof formScope)}
@@ -941,8 +941,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Categoría / actividad</label>
-                  <select
+                  <label className={labelCls} htmlFor="fld-categoria-actividad">Categoría / actividad</label>
+                  <select id="fld-categoria-actividad"
                     className={selectCls}
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
@@ -957,10 +957,11 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>
+                  <label className={labelCls} htmlFor="activity-valor">
                     Valor {selectedFactor ? `(${selectedFactor.unit})` : ''}
                   </label>
                   <Input
+                    id="activity-valor"
                     type="number"
                     min="0"
                     step="any"
@@ -973,8 +974,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Fecha</label>
+                  <label className={labelCls} htmlFor="activity-fecha">Fecha</label>
                   <Input
+                    id="activity-fecha"
                     type="date"
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
@@ -984,8 +986,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                 </div>
                 {formScope === 'scope_2' && (
                   <div>
-                    <label className={labelCls}>Región de red (opcional)</label>
-                    <select
+                    <label className={labelCls} htmlFor="fld-region-de-red-opcional">Región de red (opcional)</label>
+                    <select id="fld-region-de-red-opcional"
                       className={selectCls}
                       value={formRegion}
                       onChange={(e) => setFormRegion(e.target.value)}
@@ -1001,8 +1003,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </div>
                 )}
                 <div>
-                  <label className={labelCls}>Fuente (opcional)</label>
+                  <label className={labelCls} htmlFor="activity-fuente">Fuente (opcional)</label>
                   <Input
+                    id="activity-fuente"
                     value={formSource}
                     onChange={(e) => setFormSource(e.target.value)}
                     placeholder="Factura, medición, estimación…"
@@ -1010,8 +1013,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className={labelCls}>Notas (opcional)</label>
+                  <label className={labelCls} htmlFor="activity-notas">Notas (opcional)</label>
                   <Input
+                    id="activity-notas"
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                     placeholder="Detalle de la actividad"
@@ -1229,8 +1233,8 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
 
           <form onSubmit={handleSubmitEac} className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
-              <label className={labelCls}>Tipo</label>
-              <select
+              <label className={labelCls} htmlFor="fld-tipo">Tipo</label>
+              <select id="fld-tipo"
                 className={selectCls}
                 value={eacForm.certificate_type}
                 onChange={(e) => setEacForm({ ...eacForm, certificate_type: e.target.value })}
@@ -1242,8 +1246,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               </select>
             </div>
             <div>
-              <label className={labelCls}>Volumen (MWh) *</label>
+              <label className={labelCls} htmlFor="eac-volumen">Volumen (MWh) *</label>
               <Input
+                id="eac-volumen"
                 type="number"
                 min="0"
                 step="any"
@@ -1254,16 +1259,18 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls}>Número de serie</label>
+              <label className={labelCls} htmlFor="eac-serie">Número de serie</label>
               <Input
+                id="eac-serie"
                 value={eacForm.serial_number}
                 onChange={(e) => setEacForm({ ...eacForm, serial_number: e.target.value })}
                 className="bg-slate-900 border-slate-700"
               />
             </div>
             <div>
-              <label className={labelCls}>Año de generación</label>
+              <label className={labelCls} htmlFor="eac-anio">Año de generación</label>
               <Input
+                id="eac-anio"
                 type="number"
                 min="2000"
                 max="2100"
@@ -1273,8 +1280,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls}>Válido desde</label>
+              <label className={labelCls} htmlFor="eac-desde">Válido desde</label>
               <Input
+                id="eac-desde"
                 type="date"
                 value={eacForm.valid_from}
                 onChange={(e) => setEacForm({ ...eacForm, valid_from: e.target.value })}
@@ -1282,8 +1290,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls}>Válido hasta</label>
+              <label className={labelCls} htmlFor="eac-hasta">Válido hasta</label>
               <Input
+                id="eac-hasta"
                 type="date"
                 value={eacForm.valid_to}
                 onChange={(e) => setEacForm({ ...eacForm, valid_to: e.target.value })}
@@ -1291,8 +1300,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls}>Fuente de generación</label>
+              <label className={labelCls} htmlFor="eac-fuente">Fuente de generación</label>
               <Input
+                id="eac-fuente"
                 value={eacForm.generation_source}
                 onChange={(e) => setEacForm({ ...eacForm, generation_source: e.target.value })}
                 placeholder="Eólica, solar…"
@@ -1300,8 +1310,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls}>País</label>
+              <label className={labelCls} htmlFor="eac-pais">País</label>
               <Input
+                id="eac-pais"
                 value={eacForm.country}
                 onChange={(e) => setEacForm({ ...eacForm, country: e.target.value })}
                 className="bg-slate-900 border-slate-700"

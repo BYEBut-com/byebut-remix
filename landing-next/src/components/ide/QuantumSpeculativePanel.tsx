@@ -418,9 +418,9 @@ export default function QuantumSpeculativePanel() {
       {state.activeTab === 'simulation' && (
         <div>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <span className="block text-sm font-medium text-slate-300 mb-2">
               Verticals to Simulate
-            </label>
+            </span>
             <div className="flex flex-wrap gap-2">
               {[
                 'blockchain',
@@ -450,10 +450,10 @@ export default function QuantumSpeculativePanel() {
             </div>
           </div>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-change-description">
               Change Description
             </label>
-            <input
+            <input id="fld-change-description"
               type="text"
               value={changeDescription}
               onChange={(e) => setChangeDescription(e.target.value)}

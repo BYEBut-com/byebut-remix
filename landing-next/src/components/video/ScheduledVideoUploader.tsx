@@ -244,8 +244,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
         {videoFile && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
-              <input
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="fld-title">Title *</label>
+              <input id="fld-title"
                 type="text"
                 value={metadata.title}
                 onChange={(e) => setMetadata({ ...metadata, title: e.target.value })}
@@ -255,8 +255,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="fld-description">Description</label>
+              <textarea id="fld-description"
                 value={metadata.description}
                 onChange={(e) => setMetadata({ ...metadata, description: e.target.value })}
                 placeholder="Enter video description (optional)"
@@ -337,8 +337,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-              <input
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="fld-date">Date</label>
+              <input id="fld-date"
                 type="date"
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
@@ -347,8 +347,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-              <input
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="fld-time">Time</label>
+              <input id="fld-time"
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}

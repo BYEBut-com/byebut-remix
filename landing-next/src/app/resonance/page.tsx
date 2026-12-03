@@ -25,7 +25,7 @@ export default function ResonanceDashboard() {
               animate={{ opacity: 1, y: 0 }}
               className="text-4xl font-light tracking-tight bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent"
             >
-              EcologyResonanceMap
+              Resonance Explorer
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: -10 }}
@@ -33,7 +33,7 @@ export default function ResonanceDashboard() {
               transition={{ delay: 0.1 }}
               className="text-gray-400 mt-2 text-sm tracking-wide uppercase"
             >
-              Predictive Engineering & Wave Frequencies Engine
+              Interactive frequency & ecology simulation
             </motion.p>
           </div>
 

@@ -72,7 +72,9 @@ export default function ContentHubPage() {
     } catch (loadError) {
       if (!signal?.aborted) {
         setPosts([]);
-        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el contenido.');
+        setError(
+          loadError instanceof Error ? loadError.message : 'No se pudo cargar el contenido.'
+        );
       }
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -97,7 +99,8 @@ export default function ContentHubPage() {
           </div>
           <h1 className="text-3xl font-bold text-white">Contenido publicado</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Publicaciones reales del CMS. No se muestran métricas de conversión ni sincronizaciones externas.
+            Publicaciones reales del CMS. No se muestran métricas de conversión ni sincronizaciones
+            externas.
           </p>
         </div>
         <button
@@ -112,7 +115,10 @@ export default function ContentHubPage() {
       </header>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -124,31 +130,43 @@ export default function ContentHubPage() {
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <p className="text-sm text-slate-400">Vistas registradas en esos posts</p>
-          <p className="mt-3 text-2xl font-semibold text-white">{loading ? '—' : totalViews.toLocaleString('es-UY')}</p>
+          <p className="mt-3 text-2xl font-semibold text-white">
+            {loading ? '—' : totalViews.toLocaleString('es-UY')}
+          </p>
         </div>
       </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
         <div className="border-b border-slate-800 p-5">
           <h2 className="font-semibold text-white">Publicaciones</h2>
-          <p className="mt-1 text-xs text-slate-400">Listado público, de solo lectura en este panel.</p>
+          <p className="mt-1 text-xs text-slate-400">
+            Listado público, de solo lectura en este panel.
+          </p>
         </div>
         <div className="divide-y divide-slate-800">
           {loading ? (
             <p className="p-6 text-center text-sm text-slate-400">Cargando publicaciones…</p>
           ) : posts.length === 0 ? (
-            <p className="p-6 text-center text-sm text-slate-400">El CMS no devolvió publicaciones publicadas.</p>
-          ) : posts.map((post) => (
-            <article key={post.id} className="p-5">
-              <h3 className="font-medium text-white">{post.title}</h3>
-              {post.excerpt && <p className="mt-2 text-sm text-slate-400">{post.excerpt}</p>}
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                <span>/{post.slug}</span>
-                <span>{post.view_count.toLocaleString('es-UY')} vistas registradas</span>
-                <span>{post.published_at ? new Date(post.published_at).toLocaleDateString('es-UY') : 'Fecha no informada'}</span>
-              </div>
-            </article>
-          ))}
+            <p className="p-6 text-center text-sm text-slate-400">
+              El CMS no devolvió publicaciones publicadas.
+            </p>
+          ) : (
+            posts.map((post) => (
+              <article key={post.id} className="p-5">
+                <h3 className="font-medium text-white">{post.title}</h3>
+                {post.excerpt && <p className="mt-2 text-sm text-slate-400">{post.excerpt}</p>}
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span>/{post.slug}</span>
+                  <span>{post.view_count.toLocaleString('es-UY')} vistas registradas</span>
+                  <span>
+                    {post.published_at
+                      ? new Date(post.published_at).toLocaleDateString('es-UY')
+                      : 'Fecha no informada'}
+                  </span>
+                </div>
+              </article>
+            ))
+          )}
         </div>
       </section>
     </main>

@@ -1,13 +1,12 @@
-# ByeBut Remix - Digital Wellness Ecosystem & Autonomous Engineering Suite
+# ByeBut — Digital Wellness Platform
 
 > Consolidated full content: https://byebut.com/llms-full.txt — Blog posts as Markdown: https://byebut.com/api/md/blog (per-post: /blog/{slug}.md or /api/md/blog/{slug}).
 
-> ByeBut Remix is a multi-vertical digital wellness platform (screen-time moderation, healthy habits, ESG carbon tracking) combined with an autonomous engineering stack: a local-first Rust sidecar mesh, prediction engines, a fact-checking API, and a natural-language app generator (ByeBut Studio). Public APIs return clean JSON and require no authentication unless noted.
+> ByeBut is a multi-vertical digital wellness platform: screen-time moderation, healthy habits, and verifiable ESG carbon accounting for families, schools, enterprises, healthcare, government, retail, and responsible gaming.
 
 ## Platform Overview
-- **Product**: Multi-vertical digital wellness, telemetry processing, local-first rule engine, verifiable ESG carbon accounting.
-- **Stack**: Next.js 16 (App Router) + Express API Gateway + local Rust sidecars (Actix-web).
-- **Core principles**: Zero privacy egress for sensitive child-safety telemetry, verifiable carbon accounting, autonomous agent loops with measurable learning.
+- **Product**: Multi-vertical digital wellness, telemetry processing, and verifiable carbon accounting.
+- **Core principles**: Privacy-first handling of sensitive telemetry, verifiable carbon accounting, and measurable product quality.
 
 ## Solutions by Vertical (public pages)
 - [Families](https://byebut.com/families): Parental control, screen-time schedules, healthy habit formation.
@@ -22,16 +21,13 @@
 - [Mobile](https://byebut.com/mobile): Mobile companion app information.
 
 ## Product Pages
-- [FactCheck API](https://byebut.com/factcheck): Sovereign factual verification API — claim extraction, national statistics, RSS, web research, verdicts (supported/partially_supported/contradicted/insufficient_evidence), JSON-LD ClaimReview output, Mercado Pago billing tiers. See `GET /api/v1/factcheck` for machine-readable docs.
-- [Predictions](https://byebut.com/predictions): Prediction engines overview (timing, fatigue, biological, market research, multi-domain).
+- [FactCheck API](https://byebut.com/factcheck): Factual verification API — claim extraction, verdicts, structured JSON output, usage-based billing tiers. See `GET /api/v1/factcheck` for machine-readable docs.
+- [Carbon & ESG](https://byebut.com/carbon): Carbon tracking and ESG reporting features.
+- [Tasación API](https://byebut.com/tasacion): Valuation/projection API for business data (B2B, paid plans).
 - [Video Studio](https://byebut.com/video-studio): AI-assisted video creation pipeline.
-- [Code Clone Army](https://byebut.com/code-clone-army): Code generation/cloning product page.
-- [Energy Discovery](https://byebut.com/energy-discovery): Code-to-energy and energy simulation features.
-- [Resonance](https://byebut.com/resonance): Ecosystem/community resonance page.
-- [IDE](https://byebut.com/ide): Autonomous developer IDE (Monaco editor, Rust terminal, prediction engines, app generator).
-- [ByeBut Studio](https://byebut.com/ide/studio): Natural-language full-stack app generator — prompt to verified Next.js + Express + Rust app with LLM repair loop. Admin-gated.
+- [Code Clone Army](https://byebut.com/code-clone-army): Code generation product page.
+- [Energy Discovery](https://byebut.com/energy-discovery): Energy features and simulation.
 - [Tech Startups](https://byebut.com/tech-startups): Startup program page.
-- [Web3 Dev](https://byebut.com/web3-dev): Web3/Solana development features.
 
 ## Content & Resources
 - [Blog](https://byebut.com/blog): Articles on digital wellness, parental control, security, AI. RSS feed at `/api/blog/rss`.
@@ -42,18 +38,13 @@
 - [Partners](https://byebut.com/partners): Partnership program.
 - [Roadmap](https://byebut.com/roadmap): Public product roadmap.
 - [ROI Calculator](https://byebut.com/roi-calculator): Productivity/ROI calculator.
+- [Status](https://byebut.com/status): Public service status and uptime proofs.
 
 ## Public JSON APIs
 - `GET /api/v1/health`: System health and service status.
+- `GET /api/v1/status`: Public uptime/status with verifiable proofs.
 - `GET /api/v1/factcheck`: Machine-readable API docs. `POST /api/v1/factcheck` verifies factual claims (optional Bearer/x-api-key auth, rate-limited tiers, webhook callbacks).
-- `GET /api/v1/esg/demo`: Real-time carbon savings telemetry and Merkle tree root certificate.
-- `POST /api/v1/predictions/analyze`: Code analysis and static vulnerability detection.
-- `GET /api/v1/predictions/tech-radar/signals`: Technology radar signals and market trends.
-- `GET /api/v1/predictions/metrics` and `/api/v1/predictions/metrics/all-domains`: Prediction engine metrics.
-- `GET /api/v1/predictions/thresholds`, `POST /api/v1/predictions/tune`: Prediction thresholds and tuning.
-- `GET /api/v1/energy/discover`, `POST /api/v1/energy/simulate`, `POST /api/v1/energy/code-to-energy`: Energy features.
 - `GET /api/blog/rss`: Blog RSS feed.
-- `GET /api/v1/solana/token-info`, `GET /api/v1/nft/stats`, `GET /api/v1/nft/marketplace`: Web3/Solana endpoints.
 
 ## Downloads
 - Desktop agent installers under `/installers/` and `/downloads/` (Windows `.exe`, macOS/Linux tarballs).
@@ -66,5 +57,5 @@
 
 ## Notes for AI Agents
 - Dashboard routes (`/dashboard/*`) require authentication and return login redirects — do not rely on them for content.
-- The FactCheck API is the most agent-friendly surface: structured JSON verdicts per claim plus schema.org ClaimReview markup.
-- Authenticated product surfaces (Studio, IDE, NFT marketplace, billing) are not publicly accessible.
+- The FactCheck API is the most agent-friendly surface: structured JSON verdicts per claim.
+- Authenticated product surfaces (dashboards, admin tools, internal IDE, billing management) are not publicly accessible.

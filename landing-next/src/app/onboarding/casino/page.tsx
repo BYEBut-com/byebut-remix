@@ -122,9 +122,9 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
       </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-gray-700 mb-4">
           ¿Cuál es tu prioridad principal?
-        </label>
+        </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
@@ -171,8 +171,8 @@ function CasinoStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Nombre del casino</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-del-casino">Nombre del casino</label>
+          <input id="fld-nombre-del-casino"
             type="text"
             value={data.casino.name}
             onChange={(e) => setData({ ...data, casino: { ...data.casino, name: e.target.value } })}
@@ -180,10 +180,10 @@ function CasinoStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-machines">
             Cantidad de machines
           </label>
-          <input
+          <input id="fld-cantidad-de-machines"
             type="number"
             value={data.casino.machines}
             onChange={(e) =>
@@ -193,8 +193,8 @@ function CasinoStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Floor size (sq ft)</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-floor-size-sq-ft">Floor size (sq ft)</label>
+          <input id="fld-floor-size-sq-ft"
             type="number"
             value={data.casino.floorSize}
             onChange={(e) =>
@@ -241,8 +241,8 @@ function EcoDimmingStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Schedule</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-schedule">Schedule</label>
+          <input id="fld-schedule"
             type="text"
             value={data.ecoDimming.schedule}
             onChange={(e) =>
@@ -252,8 +252,8 @@ function EcoDimmingStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Dimming Level (%)</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-dimming-level">Dimming Level (%)</label>
+          <input id="fld-dimming-level"
             type="number"
             value={data.ecoDimming.dimmingLevel}
             onChange={(e) =>

@@ -104,13 +104,15 @@ export default function SportsDashboardPage() {
           throw new Error('La respuesta de organizaciones no tiene un formato válido.');
         }
 
-        const parsedOrganizations = rawOrganizations.map((organization): OrganizationOption | null => {
-          if (!isRecord(organization) || typeof organization.id !== 'string') return null;
-          return {
-            id: organization.id,
-            name: typeof organization.name === 'string' ? organization.name : organization.id,
-          };
-        });
+        const parsedOrganizations = rawOrganizations.map(
+          (organization): OrganizationOption | null => {
+            if (!isRecord(organization) || typeof organization.id !== 'string') return null;
+            return {
+              id: organization.id,
+              name: typeof organization.name === 'string' ? organization.name : organization.id,
+            };
+          }
+        );
         if (parsedOrganizations.some((organization) => organization === null)) {
           throw new Error('La respuesta contiene una organización inválida.');
         }
@@ -128,7 +130,11 @@ export default function SportsDashboardPage() {
         );
       } catch (loadError) {
         if (!controller.signal.aborted) {
-          setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las organizaciones.');
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : 'No se pudieron cargar las organizaciones.'
+          );
         }
       } finally {
         if (!controller.signal.aborted) setOrganizationsLoading(false);
@@ -162,7 +168,11 @@ export default function SportsDashboardPage() {
       setItems(parsedItems.filter((item): item is SportsItem => item !== null));
     } catch (loadError) {
       setItems([]);
-      setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar los datos deportivos.');
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'No se pudieron cargar los datos deportivos.'
+      );
     } finally {
       setLoading(false);
     }
@@ -196,7 +206,9 @@ export default function SportsDashboardPage() {
       setShowCreateForm(false);
       await loadItems();
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'No se pudo crear el registro.');
+      setError(
+        createError instanceof Error ? createError.message : 'No se pudo crear el registro.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -240,7 +252,9 @@ export default function SportsDashboardPage() {
             <span className="text-sm font-medium">Sports Hub</span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white">Gestión deportiva</h1>
-          <p className="mt-1 text-sm text-slate-400">Registros y métricas guardados para tu organización.</p>
+          <p className="mt-1 text-sm text-slate-400">
+            Registros y métricas guardados para tu organización.
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button
@@ -300,7 +314,10 @@ export default function SportsDashboardPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -313,7 +330,8 @@ export default function SportsDashboardPage() {
 
       {organizations.length > 1 && !organizationId && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-          Elegí una organización para ver sus datos. No se selecciona una organización automáticamente.
+          Elegí una organización para ver sus datos. No se selecciona una organización
+          automáticamente.
         </div>
       )}
 
@@ -321,7 +339,11 @@ export default function SportsDashboardPage() {
         {[
           { title: 'Registros', value: items.length.toLocaleString('es-UY'), icon: Trophy },
           { title: 'Activos', value: activeItems.toLocaleString('es-UY'), icon: Activity },
-          { title: 'Participación promedio', value: averageEngagement.toLocaleString('es-UY'), icon: Users },
+          {
+            title: 'Participación promedio',
+            value: averageEngagement.toLocaleString('es-UY'),
+            icon: Users,
+          },
           { title: 'Ingresos registrados', value: formatCurrency(totalRevenue), icon: DollarSign },
         ].map(({ title, value, icon: Icon }) => (
           <div key={title} className="rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -335,7 +357,10 @@ export default function SportsDashboardPage() {
       </section>
 
       {showCreateForm && (
-        <form onSubmit={handleCreate} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-[1fr_1fr_auto]">
+        <form
+          onSubmit={handleCreate}
+          className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-[1fr_1fr_auto]"
+        >
           <label className="space-y-1 text-sm text-slate-300">
             Nombre
             <input
@@ -394,7 +419,9 @@ export default function SportsDashboardPage() {
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
-                    {organizationId ? 'Todavía no hay registros en esta organización.' : 'Seleccioná una organización.'}
+                    {organizationId
+                      ? 'Todavía no hay registros en esta organización.'
+                      : 'Seleccioná una organización.'}
                   </td>
                 </tr>
               ) : (

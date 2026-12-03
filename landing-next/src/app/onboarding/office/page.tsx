@@ -159,9 +159,9 @@ function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
       </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-gray-700 mb-4">
           ¿Cuál es tu prioridad principal?
-        </label>
+        </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'productivity', label: 'Productivity', desc: 'Mejora focus + wellbeing' },
@@ -199,8 +199,8 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Nombre del office</label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-del-office">Nombre del office</label>
+          <input id="fld-nombre-del-office"
             type="text"
             value={data.office.name}
             onChange={(e) => setData({ ...data, office: { ...data.office, name: e.target.value } })}
@@ -208,10 +208,10 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-employees">
             Cantidad de employees
           </label>
-          <input
+          <input id="fld-cantidad-de-employees"
             type="number"
             value={data.office.employees}
             onChange={(e) =>
@@ -221,10 +221,10 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-office-size-sq-ft">
             Office size (sq ft)
           </label>
-          <input
+          <input id="fld-office-size-sq-ft"
             type="number"
             value={data.office.officeSize}
             onChange={(e) =>
@@ -234,8 +234,8 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Hybrid Work Policy</label>
-          <select
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-hybrid-work-policy">Hybrid Work Policy</label>
+          <select id="fld-hybrid-work-policy"
             value={data.office.hybridWorkPolicy}
             onChange={(e) =>
               setData({ ...data, office: { ...data.office, hybridWorkPolicy: e.target.value } })
@@ -275,10 +275,10 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-screen-time-durante-trabajo-ho">
             Screen time durante trabajo (horas/día)
           </label>
-          <input
+          <input id="fld-screen-time-durante-trabajo-ho"
             type="number"
             value={data.staffPolicies.breakScreenTime}
             onChange={(e) =>

@@ -241,18 +241,18 @@ function NewRequestModal({ requestType, onClose, onSubmit }: any) {
         </div>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Razón</label>
-            <textarea
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-razon">Razón</label>
+            <textarea id="fld-razon"
               className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               rows={3}
               placeholder="¿Por qué necesitas este permiso?"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-duracion-minutos">
               Duración (minutos)
             </label>
-            <input
+            <input id="fld-duracion-minutos"
               type="number"
               className="w-full px-3 py-2 border border-white/[0.12] rounded-lg bg-white/[0.04] text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               defaultValue={30}

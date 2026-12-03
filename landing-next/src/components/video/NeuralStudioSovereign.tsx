@@ -382,10 +382,10 @@ export default function NeuralStudioSovereign() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">
+              <label className="text-xs font-medium text-slate-300 block mb-2" htmlFor="fld-prompt-adaptativo">
                 Prompt Adaptativo
               </label>
-              <textarea
+              <textarea id="fld-prompt-adaptativo"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={3}
@@ -394,10 +394,10 @@ export default function NeuralStudioSovereign() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">
+              <label className="text-xs font-medium text-slate-300 block mb-2" htmlFor="fld-puntaje-de-confianza-entrada-m">
                 Puntaje de confianza (entrada manual)
               </label>
-              <input
+              <input id="fld-puntaje-de-confianza-entrada-m"
                 type="range"
                 min="0.4"
                 max="1.0"
@@ -581,10 +581,10 @@ export default function NeuralStudioSovereign() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">
+              <label className="text-xs font-medium text-slate-300 block mb-2" htmlFor="fld-prompt-de-escena">
                 Prompt de Escena
               </label>
-              <textarea
+              <textarea id="fld-prompt-de-escena"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={3}
@@ -594,10 +594,10 @@ export default function NeuralStudioSovereign() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">
+              <label className="text-xs font-medium text-slate-300 block mb-2" htmlFor="fld-estilo-determinado">
                 Estilo Determinado
               </label>
-              <select
+              <select id="fld-estilo-determinado"
                 value={style}
                 onChange={(e) => setStyle(e.target.value)}
                 className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
@@ -612,8 +612,8 @@ export default function NeuralStudioSovereign() {
 
             {activeTab === 'image' && (
               <div>
-                <label className="text-xs font-medium text-slate-300 block mb-2">Resolución</label>
-                <select
+                <label className="text-xs font-medium text-slate-300 block mb-2" htmlFor="fld-resolucion">Resolución</label>
+                <select id="fld-resolucion"
                   value={size}
                   onChange={(e) => setSize(e.target.value)}
                   className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"

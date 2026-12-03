@@ -31,10 +31,7 @@ export default function BedsBadgePage() {
 
       <section className="mx-auto grid max-w-6xl gap-8 px-5 pb-16 md:grid-cols-3">
         {BADGE_VARIANTS.map((variant) => {
-          const html = badgeHtmlSnippet(
-            variant.svg,
-            'https://byebut.com/verify/beds/beds-<orgId>'
-          );
+          const html = badgeHtmlSnippet(variant.svg, 'https://byebut.com/verify/beds/beds-<orgId>');
           return (
             <article
               key={variant.id}
@@ -72,9 +69,8 @@ export default function BedsBadgePage() {
                 {html}
               </pre>
               <p className="mt-2 text-[11px] text-slate-500">
-                El link apunta a{' '}
-                <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> — la URL pública
-                de verificación de tu badge emitido (ver emisor abajo). Reemplazá{' '}
+                El link apunta a <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> —
+                la URL pública de verificación de tu badge emitido (ver emisor abajo). Reemplazá{' '}
                 <code className="text-cyan-300">beds-&lt;orgId&gt;</code> por el{' '}
                 <code className="text-cyan-300">ref_id</code> real que devuelve la emisión.
               </p>
@@ -92,8 +88,8 @@ export default function BedsBadgePage() {
           <h2 className="text-xl font-semibold">Cómo funciona la verificación</h2>
           <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-400">
             <li>
-              <strong className="text-slate-200">Telemetría real.</strong> El agente BEDS
-              (Smart TV / DOOH) reporta sesiones de consumo con su metodología:{' '}
+              <strong className="text-slate-200">Telemetría real.</strong> El agente BEDS (Smart TV
+              / DOOH) reporta sesiones de consumo con su metodología:{' '}
               <code className="text-cyan-300">measured_agent_reported</code> cuando reporta watts
               reales, o <code className="text-cyan-300">estimated_spec</code> cuando estima por
               especificación de panel.

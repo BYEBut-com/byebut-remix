@@ -22,11 +22,23 @@ interface SportsTableProps {
 function statusBadge(status: SportItem['status']) {
   switch (status) {
     case 'activo':
-      return <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Activo</span>;
+      return (
+        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          Activo
+        </span>
+      );
     case 'pausado':
-      return <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">Pausado</span>;
+      return (
+        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          Pausado
+        </span>
+      );
     default:
-      return <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/50">Finalizado</span>;
+      return (
+        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/50">
+          Finalizado
+        </span>
+      );
   }
 }
 
@@ -47,7 +59,9 @@ export function SportsTable({ items = [], onDelete, isLoading = false }: SportsT
         <tbody className="divide-y divide-slate-800/60 text-sm">
           {isLoading ? (
             <tr>
-              <td colSpan={6} className="py-8 text-center text-slate-500">Cargando eventos...</td>
+              <td colSpan={6} className="py-8 text-center text-slate-500">
+                Cargando eventos...
+              </td>
             </tr>
           ) : items.length === 0 ? (
             <tr>
@@ -62,8 +76,12 @@ export function SportsTable({ items = [], onDelete, isLoading = false }: SportsT
                 <td className="py-4 px-4 font-medium text-slate-200">{item.name}</td>
                 <td className="py-4 px-4 text-slate-300">{item.category}</td>
                 <td className="py-4 px-4">{statusBadge(item.status)}</td>
-                <td className="py-4 px-4 text-slate-300">{item.engagement.toLocaleString('es-AR')}</td>
-                <td className="py-4 px-4 text-emerald-400 font-medium">${item.revenue.toLocaleString('es-AR')}</td>
+                <td className="py-4 px-4 text-slate-300">
+                  {item.engagement.toLocaleString('es-AR')}
+                </td>
+                <td className="py-4 px-4 text-emerald-400 font-medium">
+                  ${item.revenue.toLocaleString('es-AR')}
+                </td>
                 <td className="py-4 px-4 text-right">
                   {onDelete && (
                     <button

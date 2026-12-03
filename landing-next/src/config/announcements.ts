@@ -34,7 +34,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'ByeBut Studio ya genera apps completas desde una frase',
     body: 'Contanos qué necesitás y el sistema propone, construye y verifica el resultado.',
     ctaLabel: 'Probar Studio',
-    ctaHref: '/ide/studio',
+    ctaHref: '/studio',
     placement: 'banner',
   },
   {
