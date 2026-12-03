@@ -177,7 +177,7 @@ impl AdaptivePlanner {
         }
     }
 
-    fn generate_alternatives(&self, steps: &[PlanStep]) -> Vec<AlternativePlan> {
+    fn generate_alternatives(&self, _steps: &[PlanStep]) -> Vec<AlternativePlan> {
         vec![
             AlternativePlan {
                 plan_id: "alt-1".to_string(),
@@ -225,7 +225,7 @@ impl AdaptivePlanner {
         let plan_id = plan.plan_id.clone();
         self.plan_history
             .entry(plan_id.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(plan);
 
         self.success_tracking

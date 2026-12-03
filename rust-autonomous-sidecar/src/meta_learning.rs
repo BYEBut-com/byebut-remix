@@ -69,7 +69,7 @@ impl MetaLearner {
         }
     }
 
-    pub fn learn_optimal_hyperparameters(&self, task: &str) -> HashMap<String, f64> {
+    pub fn learn_optimal_hyperparameters(&self, _task: &str) -> HashMap<String, f64> {
         let mut params = HashMap::new();
         params.insert("learning_rate".to_string(), 0.01);
         params.insert("batch_size".to_string(), 32.0);
@@ -79,8 +79,7 @@ impl MetaLearner {
 
     pub fn transfer_knowledge(&mut self, from_task: &str, to_task: &str) -> bool {
         let strategies: Vec<String> = self.strategy_history
-            .get(from_task)
-            .map(|s| s.clone())
+            .get(from_task).cloned()
             .unwrap_or_default();
         
         for strategy_id in strategies {
@@ -88,7 +87,7 @@ impl MetaLearner {
                 if strategy.applicability.iter().any(|a| to_task.contains(a)) {
                     self.strategy_history
                         .entry(to_task.to_string())
-                        .or_insert_with(Vec::new)
+                        .or_default()
                         .push(strategy_id);
                     return true;
                 }

@@ -44,14 +44,12 @@ fn battery_url() -> String {
 /// — el dedup por query no debe colapsar tasks distintas del mismo tipo).
 fn build_query(task: &Task) -> String {
     const QUERY_KEYS: &[&str] = &["prompt", "query", "description", "message", "instruction", "task"];
-    for map in [Some(&task.parameters), task.context.as_ref()] {
-        if let Some(map) = map {
-            for key in QUERY_KEYS {
-                if let Some(v) = map.get(*key).and_then(|v| v.as_str()) {
-                    let q = v.trim();
-                    if q.len() >= 10 {
-                        return q.chars().take(500).collect();
-                    }
+    for map in [Some(&task.parameters), task.context.as_ref()].into_iter().flatten() {
+        for key in QUERY_KEYS {
+            if let Some(v) = map.get(*key).and_then(|v| v.as_str()) {
+                let q = v.trim();
+                if q.len() >= 10 {
+                    return q.chars().take(500).collect();
                 }
             }
         }

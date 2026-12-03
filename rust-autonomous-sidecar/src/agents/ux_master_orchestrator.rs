@@ -280,7 +280,7 @@ impl UXMasterOrchestrator {
                     .unwrap_or_else(|| "Unknown blocker".to_string());
                 
                 let suggested_action = if t.dependencies.iter().any(|dep| {
-                    tasks.get(dep).map_or(false, |dt| dt.status == TaskStatus::Failed)
+                    tasks.get(dep).is_some_and(|dt| dt.status == TaskStatus::Failed)
                 }) {
                     "Resolve failed dependency tasks first".to_string()
                 } else {
@@ -329,7 +329,7 @@ impl UXMasterOrchestrator {
             .filter(|(_, t)| {
                 t.status == TaskStatus::Pending
                     && t.dependencies.iter().all(|dep| {
-                        tasks.get(dep).map_or(false, |dt| dt.status == TaskStatus::Completed)
+                        tasks.get(dep).is_some_and(|dt| dt.status == TaskStatus::Completed)
                     })
             })
             .map(|(id, _)| id.clone())

@@ -184,7 +184,7 @@ pub fn exceeded_result(task: &Task, agent_name: &str, elapsed_ms: u64) -> Subage
     SubagentResult::failure(
         task.task_id.clone(),
         agent_name.to_string(),
-        format!("deadline_exceeded: request deadline exhausted"),
+        "deadline_exceeded: request deadline exhausted".to_string(),
         elapsed_ms,
     )
 }
@@ -355,9 +355,13 @@ mod tests {
             ("SleepyAgent", 60_000), // nunca termina dentro del deadline
             ("TailAgent", 0),
         ]);
-        // 150ms de budget total: base ~0ms, Sleepy aborta a ~150ms,
-        // Tail encuentra el deadline expirado → fast-fail sin ejecutar.
-        let res = orch.execute(&chain_task(150)).await;
+        // 2s de budget total: base ~0ms, Sleepy aborta por wall_budget
+        // al consumirse el restante, Tail encuentra el deadline expirado
+        // → fast-fail sin ejecutar. 150ms original era flaky: el overhead
+        // por step (selección + events + learning) superaba el budget en
+        // máquinas cargadas y Sleepy veía deadline_exceeded en vez de
+        // wall_budget exceeded.
+        let res = orch.execute(&chain_task(2_000)).await;
         assert!(!res.success);
         let steps = res.result["chain_results"].as_array().unwrap();
         assert_eq!(steps.len(), 3);

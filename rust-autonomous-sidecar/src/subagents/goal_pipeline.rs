@@ -43,6 +43,20 @@ pub struct PipelineStepRequest {
     /// con inputs rotos. Opt-in — sin `depends_on` nada cambia.
     #[serde(default)]
     pub depends_on: Option<Vec<usize>>,
+    /// Si es true, el step recibe en `task.context` los resultados de
+    /// TODOS los steps anteriores ya completados: `previous_results`
+    /// (array estructurado), `assembled_context` (bundle textual para
+    /// agentes LLM — PanelRagAgent mode=llm lo consume como prompt base)
+    /// y `previous_result` (último payload, paridad con el handoff de
+    /// `execute_chain`). Es el mecanismo que permite que una misión
+    /// termine en SÍNTESIS (p.ej. InsightsAgent mode=llm) en vez de
+    /// devolver solo contexto crudo del ContextBrokerAgent.
+    ///
+    /// En `execute_steps_parallel` el step ve únicamente los resultados
+    /// de grupos anteriores ya resueltos (los steps de su mismo grupo
+    /// corren concurrentes — no pueden verse entre sí).
+    #[serde(default)]
+    pub context_from_results: bool,
 }
 
 impl PipelineStepRequest {
@@ -470,6 +484,7 @@ pub fn plan_to_pipeline_steps(
                 context: None,
                 required_capability,
                 depends_on: None,
+                context_from_results: false,
             }
         })
         .collect()
@@ -832,6 +847,70 @@ pub(crate) async fn run_step_tracked(
     result
 }
 
+/// Inyecta en `step.context` los resultados de steps ya completados
+/// cuando el step declara `context_from_results: true`.
+///
+/// Tres claves quedan disponibles para el agente:
+/// - `previous_results`: array `[{step, agent_name, success, result}]`
+///   — result serializado, truncado a ~6000 chars por step.
+/// - `assembled_context`: bundle textual truncado (~24k chars) — los
+///   agentes LLM (PanelRagAgent mode=llm) lo consumen como prompt base
+///   vía `external_ctx`.
+/// - `previous_result`: payload `result` del último step completado
+///   (paridad con el handoff `context_from_previous` de execute_chain).
+///
+/// Opt-in por step; sin el flag no se toca nada. Resultados fallidos se
+/// incluyen marcados con `success:false` — la síntesis debe ver la
+/// evidencia completa, no solo los pasos que anduvieron.
+pub(crate) fn inject_results_context(
+    step: &mut PipelineStepRequest,
+    completed: &[(usize, &SubagentResult)],
+) {
+    if completed.is_empty() {
+        return;
+    }
+    const PER_RESULT_CHARS: usize = 6_000;
+    const TOTAL_CHARS: usize = 24_000;
+
+    let ctx = step.context.get_or_insert_with(serde_json::Map::new);
+    let mut prev = Vec::with_capacity(completed.len());
+    let mut bundle = String::new();
+    for (i, r) in completed {
+        let res_str = serde_json::to_string(&r.result).unwrap_or_default();
+        let res_chars = res_str.chars().count();
+        let preview: String = res_str.chars().take(PER_RESULT_CHARS).collect();
+        prev.push(serde_json::json!({
+            "step": i,
+            "agent_name": r.agent_name,
+            "success": r.success,
+            "error": r.error,
+            "result": if res_chars > PER_RESULT_CHARS {
+                serde_json::json!({
+                    "_truncated": true,
+                    "total_chars": res_chars,
+                    "preview": preview,
+                })
+            } else {
+                r.result.clone()
+            },
+        }));
+        if bundle.chars().count() < TOTAL_CHARS {
+            bundle.push_str(&format!(
+                "=== STEP {}: {} (success={}) ===\n",
+                i, r.agent_name, r.success
+            ));
+            let remaining = TOTAL_CHARS.saturating_sub(bundle.chars().count());
+            bundle.extend(res_str.chars().take(remaining));
+            bundle.push_str("\n\n");
+        }
+    }
+    ctx.insert("previous_results".to_string(), serde_json::json!(prev));
+    ctx.insert("assembled_context".to_string(), serde_json::json!(bundle));
+    if let Some((_, last)) = completed.last() {
+        ctx.insert("previous_result".to_string(), last.result.clone());
+    }
+}
+
 /// Resumen agregado de una corrida de pipeline.
 fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
     let total = results.len();
@@ -860,7 +939,7 @@ impl SubagentOrchestrator {
         let total = steps.len();
         let mut fp = step_failure_graph(&steps);
         let mut results = Vec::with_capacity(total);
-        for (index, step) in steps.into_iter().enumerate() {
+        for (index, mut step) in steps.into_iter().enumerate() {
             // Skip honesto: una dep falló → este step no corre con inputs
             // rotos (FailurePropagator ya lo marcó Skipped en cascada).
             if matches!(
@@ -869,6 +948,17 @@ impl SubagentOrchestrator {
             ) {
                 results.push(skipped_step_result(&step, index, base_id, &fp));
                 continue;
+            }
+            // Handoff pipeline→síntesis: el step que declara
+            // `context_from_results` recibe todos los resultados
+            // completados hasta acá (incluye fallos, marcados).
+            if step.context_from_results {
+                let completed: Vec<(usize, &SubagentResult)> = results
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r))
+                    .collect();
+                inject_results_context(&mut step, &completed);
             }
             tracing::info!(
                 "pipeline step {}/{} → agent={:?} type={:?}",
@@ -1159,6 +1249,7 @@ impl SubagentOrchestrator {
                     // depends_on del step original indexa sobre el array
                     // original — en repair_steps los índices no aplican.
                     depends_on: None,
+                    context_from_results: false,
                 });
             }
             // Wiring determinista: los módulos src/*.rs nuevos necesitan
@@ -1192,6 +1283,7 @@ impl SubagentOrchestrator {
                     context: None,
                     required_capability: None,
                     depends_on: None,
+                    context_from_results: false,
                 });
                 wire_count += 1;
             }
@@ -1468,6 +1560,7 @@ mod tests {
             context: None,
             required_capability: None,
             depends_on: None,
+            context_from_results: false,
         };
         let task = step.into_task("workflow", 0, "base");
         assert_eq!(task.task_type, "security audit");
@@ -1560,6 +1653,7 @@ mod tests {
             context: None,
             required_capability: None,
             depends_on,
+            context_from_results: false,
         }
     }
 
@@ -1794,6 +1888,7 @@ mod tests {
             context: None,
             required_capability: None,
             depends_on: None,
+            context_from_results: false,
         }];
         let results = orch.execute_pipeline_steps(steps, "t5", false).await;
         assert!(!results[0].success);

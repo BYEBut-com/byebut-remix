@@ -22,6 +22,12 @@ pub struct ServiceConfig {
     pub enabled: bool,
 }
 
+impl Default for ServiceRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ServiceRegistry {
     pub fn new() -> Self {
         let mut services = HashMap::new();
@@ -40,14 +46,28 @@ impl ServiceRegistry {
             },
         );
 
+        // Servicios vivos del stack (ecosystem.config.cjs): media:8083,
+        // autonomous:8084 (este mismo sidecar), prediction:8087,
+        // game-dev:8090.
         services.insert(
             "rust-media-sidecar".to_string(),
             ServiceConfig {
                 name: "rust-media-sidecar".to_string(),
                 url: std::env::var("RUST_MEDIA_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8083".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8083".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
+            },
+        );
+
+        services.insert(
+            "rust-game-dev-sidecar".to_string(),
+            ServiceConfig {
+                name: "rust-game-dev-sidecar".to_string(),
+                url: std::env::var("RUST_GAME_DEV_SIDECAR_URL")
+                    .unwrap_or_else(|_| "http://127.0.0.1:8090".to_string()),
+                version: "0.1.0".to_string(),
+                enabled: true,
             },
         );
 
@@ -56,9 +76,9 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-autonomous-sidecar".to_string(),
                 url: std::env::var("RUST_AUTONOMOUS_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8084".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8084".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
             },
         );
 
@@ -67,9 +87,9 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-prediction-sidecar".to_string(),
                 url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8087".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
             },
         );
 
@@ -103,6 +123,12 @@ impl ServiceRegistry {
 pub struct ServiceBridge {
     registry: Arc<RwLock<ServiceRegistry>>,
     client: Client,
+}
+
+impl Default for ServiceBridge {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ServiceBridge {

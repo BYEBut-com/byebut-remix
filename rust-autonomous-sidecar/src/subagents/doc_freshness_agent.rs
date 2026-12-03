@@ -132,7 +132,7 @@ fn latest_date_in_text(text: &str) -> Option<chrono::NaiveDate> {
                     parts[2].parse::<u32>(),
                 ) {
                     if let Some(date) = chrono::NaiveDate::from_ymd_opt(y, m, d) {
-                        if best.map_or(true, |b| date > b) {
+                        if best.is_none_or(|b| date > b) {
                             best = Some(date);
                         }
                     }
@@ -302,8 +302,8 @@ fn verify_doc_references(workspace: &Path, text: &str) -> Vec<String> {
     }
     for extra in ["docker-compose.yml", ".env"] {
         if let Ok(extra_text) = std::fs::read_to_string(workspace.join(extra)) {
-            let mut chars = extra_text.char_indices().peekable();
-            while let Some((i, c)) = chars.next() {
+            let chars = extra_text.char_indices().peekable();
+            for (i, c) in chars {
                 if c != ':' {
                     continue;
                 }
@@ -311,7 +311,7 @@ fn verify_doc_references(workspace: &Path, text: &str) -> Vec<String> {
                 let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
                 // Solo puertos de 4 dígitos seguidos de fin/no-dígito.
                 if digits.len() == 4
-                    && rest[4..].chars().next().map_or(true, |c| !c.is_ascii_digit())
+                    && rest[4..].chars().next().is_none_or(|c| !c.is_ascii_digit())
                 {
                     declared_ports.insert(digits);
                 }
@@ -509,10 +509,10 @@ fn audit_learnings_file(
         };
         audit.total_records += 1;
         if let Some(ts) = record_timestamp(&v) {
-            if newest.map_or(true, |n| ts > n) {
+            if newest.is_none_or(|n| ts > n) {
                 newest = Some(ts);
             }
-            if oldest.map_or(true, |o| ts < o) {
+            if oldest.is_none_or(|o| ts < o) {
                 oldest = Some(ts);
             }
             if ts < cutoff && record_confidence(&v) >= 0.7 {

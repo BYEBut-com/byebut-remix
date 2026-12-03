@@ -56,7 +56,7 @@ async fn main() {
     println!("  1.5 SUBMITTED (cleanup root): {}", t1_5.task_id);
     
     // Poll all 3
-    let (r1_3, r1_4, r1_5) = tokio::join!(
+    let (_r1_3, _r1_4, _r1_5) = tokio::join!(
         poll_task(&t1_3.task_id, 300),
         poll_task(&t1_4.task_id, 60),
         poll_task(&t1_5.task_id, 180)
@@ -81,7 +81,7 @@ async fn main() {
     println!("  2.1 SUBMITTED (dedup modules): {}", t2_1.task_id);
     println!("  2.2 SUBMITTED (unify datasets): {}", t2_2.task_id);
     
-    let (r2_1, r2_2) = tokio::join!(
+    let (_r2_1, _r2_2) = tokio::join!(
         poll_task(&t2_1.task_id, 600),
         poll_task(&t2_2.task_id, 600)
     );
@@ -92,7 +92,7 @@ async fn main() {
     let t2_3 = submit_task_2_3().await;
     println!("  2.3 SUBMITTED (generate AGENTS.md): {}", t2_3.task_id);
     
-    let r2_3 = poll_task(&t2_3.task_id, 120).await;
+    let _r2_3 = poll_task(&t2_3.task_id, 120).await;
     println!("  2.3 task polleada (AGENTS.md no verificado)");
     
     // GATE 2 CHECK
@@ -115,7 +115,7 @@ async fn main() {
     println!("  3.2 SUBMITTED (implement real agents): {}", t3_2.task_id);
     
     // Poll both
-    let (r3_1, r3_2) = tokio::join!(
+    let (_r3_1, _r3_2) = tokio::join!(
         poll_task(&t3_1.task_id, 3600),  // 60 min timeout
         poll_task(&t3_2.task_id, 1800)   // 30 min timeout
     );
@@ -126,7 +126,7 @@ async fn main() {
     let t3_3 = submit_task_3_3().await;
     println!("  3.3 SUBMITTED (blockchain + UDLP): {}", t3_3.task_id);
     
-    let r3_3 = poll_task(&t3_3.task_id, 1800).await;
+    let _r3_3 = poll_task(&t3_3.task_id, 1800).await;
     println!("  3.3 task polleada (blockchain/UDLP NO verificados)");
     
     // GATE 3 CHECK
@@ -339,22 +339,15 @@ async fn poll_task(task_id: &str, timeout_seconds: u64) -> serde_json::Value {
             return serde_json::json!({"error": "timeout"});
         }
         
-        match client.get(&url)
+        if let Ok(resp) = client.get(&url)
             .timeout(Duration::from_secs(5))
             .send()
-            .await
-        {
-            Ok(resp) => {
-                match resp.json::<TaskStatus>().await {
-                    Ok(data) => {
-                        if data.status == "completed" || data.status == "failed" {
-                            return data.response.unwrap_or(serde_json::json!({}));
-                        }
-                    }
-                    Err(_) => {}
+            .await {
+            if let Ok(data) = resp.json::<TaskStatus>().await {
+                if data.status == "completed" || data.status == "failed" {
+                    return data.response.unwrap_or(serde_json::json!({}));
                 }
             }
-            Err(_) => {}
         }
         
         sleep(Duration::from_secs(5)).await;

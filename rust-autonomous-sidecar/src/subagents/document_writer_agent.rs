@@ -14,6 +14,7 @@
 //! writer.write_document(task).await?;
 //! ```
 
+use super::workspace_registry::WorkspaceRegistry;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,13 @@ pub struct DocumentWriteTask {
     pub mode: WriteMode,
     /// Descripción de la tarea para logs
     pub description: String,
+    /// Root de escritura a usar (multi-root). `None`/ausente → root primario.
+    /// Se resuelve contra `WorkspaceRegistry` — nunca es un path libre.
+    /// OJO: `workspace` ya es meta-key del orquestador (repo namespacing)
+    /// y se strippea antes del agente — por eso el nombre es
+    /// `target_workspace`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_workspace: Option<String>,
 }
 
 /// Modo de escritura
@@ -60,6 +68,11 @@ pub struct DocumentWriteResult {
     pub bytes_written: usize,
     /// Mensaje de resultado
     pub message: String,
+    /// Presente solo en escrituras exitosas sobre archivos existentes o
+    /// nuevos — el orchestrator del dúo lo usa para revertir si el
+    /// veredicto no es approve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rollback: Option<RollbackInfo>,
 }
 
 /// Estado de escritura
@@ -69,6 +82,24 @@ pub enum WriteStatus {
     FileNotAllowed,
     FileAlreadyExists,
     WriteError(String),
+}
+
+/// Info de rollback para el DuoOrchestrator (mismo contrato que
+/// PatchAgent): si el dúo no converge, `apply_duo_rollback` restaura el
+/// backup o elimina el archivo si `existed` era false.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RollbackInfo {
+    pub file_path: String,
+    /// Blob content-addressed en `.agents/data/patch_backups/` con el
+    /// contenido original. `None` cuando el archivo no existía.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backup: Option<String>,
+    /// false = el archivo no existía antes del write → rollback = delete.
+    pub existed: bool,
+    /// Root no-primario donde vive el archivo (multi-root). Ausente
+    /// = root primario — compat con entries viejas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_workspace: Option<String>,
 }
 
 const MAX_WRITE_BYTES: usize = 10 * 1024 * 1024;
@@ -82,7 +113,9 @@ enum WriteScope {
 /// Subagente especializado para escritura documental con permisos restringidos
 #[derive(Clone)]
 pub struct DocumentWriterAgent {
-    project_root: PathBuf,
+    /// Roots de escritura autorizados (multi-root vía BYEBUT_WORKSPACE_ROOTS).
+    /// `project_root` histórico = `roots.primary()`.
+    roots: WorkspaceRegistry,
     write_scope: WriteScope,
 }
 
@@ -93,18 +126,23 @@ impl DocumentWriterAgent {
     /// * `project_root` - Raíz del proyecto
     /// * `allowed_files` - Lista de archivos autorizados para escritura
     pub fn new(project_root: impl AsRef<Path>, allowed_files: Vec<String>) -> Result<Self, String> {
-        let project_root = project_root
-            .as_ref()
-            .canonicalize()
-            .map_err(|error| format!("No se pudo resolver la raíz del proyecto: {error}"))?;
+        Self::new_registry(WorkspaceRegistry::single(project_root), allowed_files)
+    }
+
+    /// Variante multi-root del constructor con allowlist.
+    pub fn new_registry(
+        roots: WorkspaceRegistry,
+        allowed_files: Vec<String>,
+    ) -> Result<Self, String> {
+        let primary = roots.primary();
         let mut agent = Self {
-            project_root,
+            roots,
             write_scope: WriteScope::AllowList(HashSet::new()),
         };
 
         for file_path in allowed_files {
             let resolved = agent
-                .resolve_path(&file_path)
+                .resolve_path(&file_path, &primary)
                 .map_err(|error| format!("Ruta autorizada inválida {file_path}: {error}"))?;
             if let WriteScope::AllowList(allowed_files) = &mut agent.write_scope {
                 allowed_files.insert(resolved);
@@ -116,23 +154,30 @@ impl DocumentWriterAgent {
 
     /// Crear un escritor limitado al repositorio, con exclusión de archivos sensibles.
     pub fn new_workspace(project_root: impl AsRef<Path>) -> Result<Self, String> {
-        let project_root = project_root
-            .as_ref()
-            .canonicalize()
-            .map_err(|error| format!("No se pudo resolver la raíz del proyecto: {error}"))?;
+        Self::new_workspace_registry(WorkspaceRegistry::single(project_root))
+    }
+
+    /// Variante multi-root del escritor de workspace.
+    pub fn new_workspace_registry(roots: WorkspaceRegistry) -> Result<Self, String> {
+        if !roots.primary().is_dir() {
+            return Err(format!(
+                "No se pudo resolver la raíz del proyecto: {}",
+                roots.primary().display()
+            ));
+        }
 
         Ok(Self {
-            project_root,
+            roots,
             write_scope: WriteScope::Workspace,
         })
     }
 
-    fn resolve_path(&self, file_path: &str) -> io::Result<PathBuf> {
+    fn resolve_path(&self, file_path: &str, root: &Path) -> io::Result<PathBuf> {
         let requested_path = Path::new(file_path);
         let candidate = if requested_path.is_absolute() {
             requested_path.to_path_buf()
         } else {
-            self.project_root.join(requested_path)
+            root.join(requested_path)
         };
 
         let resolved = match fs::symlink_metadata(&candidate) {
@@ -173,7 +218,7 @@ impl DocumentWriterAgent {
             Err(error) => return Err(error),
         };
 
-        if !resolved.starts_with(&self.project_root) || resolved == self.project_root {
+        if !resolved.starts_with(root) || resolved == root {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "La ruta queda fuera de la raíz autorizada",
@@ -183,7 +228,7 @@ impl DocumentWriterAgent {
         Ok(resolved)
     }
 
-    fn is_allowed(&self, path: &Path) -> bool {
+    fn is_allowed(&self, path: &Path, root: &Path) -> bool {
         match &self.write_scope {
             WriteScope::AllowList(allowed_files) => allowed_files.contains(path),
             WriteScope::Workspace => {
@@ -200,7 +245,7 @@ impl DocumentWriterAgent {
                     "crt", "cer", "der", "jks", "keystore", "key", "p12", "pem", "pfx",
                 ];
 
-                let relative_path = match path.strip_prefix(&self.project_root) {
+                let relative_path = match path.strip_prefix(root) {
                     Ok(path) => path,
                     Err(_) => return false,
                 };
@@ -245,8 +290,17 @@ impl DocumentWriterAgent {
             "Iniciando escritura documental"
         );
 
-        let target_path = match self.resolve_path(&task.file_path) {
-            Ok(path) if self.is_allowed(&path) => path,
+        // Multi-root: `task.target_workspace` selecciona el root dentro de la
+        // allowlist del registry (nunca un path arbitrario).
+        let root = match self.roots.resolve(task.target_workspace.as_deref()) {
+            Ok(root) => root,
+            Err(error) => {
+                return Self::write_error(task, io::Error::other(error));
+            }
+        };
+
+        let target_path = match self.resolve_path(&task.file_path, &root) {
+            Ok(path) if self.is_allowed(&path, &root) => path,
             Ok(_) | Err(_) => {
                 warn!(
                     task_id = %task.task_id,
@@ -261,6 +315,7 @@ impl DocumentWriterAgent {
                         "Archivo {} no está en la lista de archivos autorizados",
                         task.file_path
                     ),
+                    rollback: None,
                 };
             }
         };
@@ -270,6 +325,11 @@ impl DocumentWriterAgent {
                 return Self::write_error(task, error);
             }
         }
+
+        // Snapshot pre-write para rollback del dúo (contrato compartido
+        // con PatchAgent): bytes originales si el archivo existe; None
+        // si es nuevo → rollback = delete.
+        let original_bytes = fs::read(&target_path).ok();
 
         let result = match task.mode {
             WriteMode::Create => {
@@ -285,6 +345,7 @@ impl DocumentWriterAgent {
                             status: WriteStatus::FileAlreadyExists,
                             bytes_written: 0,
                             message: format!("Archivo {} ya existe", task.file_path),
+                            rollback: None,
                         };
                     }
                     Err(error) => return Self::write_error(task, error),
@@ -323,6 +384,11 @@ impl DocumentWriterAgent {
                     message: format!(
                         "Archivo {} escrito exitosamente ({} bytes)",
                         task.file_path, bytes_written
+                    ),
+                    rollback: self.rollback_info(
+                        &task.file_path,
+                        original_bytes.as_deref(),
+                        task.target_workspace.as_deref(),
                     ),
                 }
             }
@@ -397,14 +463,62 @@ impl DocumentWriterAgent {
             status: WriteStatus::WriteError(error.to_string()),
             bytes_written: 0,
             message: format!("Error escribiendo {}: {}", task.file_path, error),
+            rollback: None,
         }
     }
 
+    /// Construye la info de rollback post-write exitoso: si el archivo
+    /// existía, persiste sus bytes originales en
+    /// `.agents/data/patch_backups/<sha256>.bak` (content-addressed,
+    /// first-write-wins — mismo convenio que PatchAgent); si no existía,
+    /// `existed:false` → el rollback del dúo elimina el archivo.
+    /// `workspace` no-primario se propaga al RollbackInfo para que el
+    /// rollback del dúo restaure el archivo en el repo correcto.
+    fn rollback_info(
+        &self,
+        file_path: &str,
+        original: Option<&[u8]>,
+        workspace: Option<&str>,
+    ) -> Option<RollbackInfo> {
+        let target_workspace = workspace
+            .filter(|w| *w != super::workspace_registry::PRIMARY_WORKSPACE)
+            .map(str::to_string);
+        let Some(bytes) = original else {
+            return Some(RollbackInfo {
+                file_path: file_path.to_string(),
+                backup: None,
+                existed: false,
+                target_workspace,
+            });
+        };
+        use sha2::{Digest, Sha256};
+        let hash = format!("{:x}", Sha256::digest(bytes));
+        let rel = format!(".agents/data/patch_backups/{hash}.bak");
+        // Backups siempre bajo el root PRIMARIO (auditoría central).
+        let path = self.roots.primary().join(&rel);
+        if !path.exists() {
+            if let Some(parent) = path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            if fs::write(&path, bytes).is_err() {
+                // Sin backup no hay rollback posible — mejor no prometerlo.
+                return None;
+            }
+        }
+        Some(RollbackInfo {
+            file_path: file_path.to_string(),
+            backup: Some(rel),
+            existed: true,
+            target_workspace,
+        })
+    }
+
     pub fn allow_file(&mut self, file_path: String) -> Result<(), String> {
+        let primary = self.roots.primary();
         let resolved = self
-            .resolve_path(&file_path)
+            .resolve_path(&file_path, &primary)
             .map_err(|error| format!("Ruta autorizada inválida {file_path}: {error}"))?;
-        let workspace_allows_path = self.is_allowed(&resolved);
+        let workspace_allows_path = self.is_allowed(&resolved, &primary);
         match &mut self.write_scope {
             WriteScope::AllowList(allowed_files) => {
                 allowed_files.insert(resolved);
@@ -495,7 +609,7 @@ impl Subagent for DocumentWriterAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(Self {
-            project_root: self.project_root.clone(),
+            roots: self.roots.clone(),
             write_scope: self.write_scope.clone(),
         })
     }
@@ -528,6 +642,7 @@ mod tests {
             content: "# Test\n".to_string(),
             mode: WriteMode::Create,
             description: "Test document".to_string(),
+            target_workspace: None,
         };
         let serialized = serde_json::to_string(&task).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(serialized.contains("test-123"));
@@ -547,6 +662,7 @@ mod tests {
                 content: "new".to_string(),
                 mode: WriteMode::Overwrite,
                 description: "Actualizar archivo permitido".to_string(),
+                target_workspace: None,
             })
             .await;
 
@@ -564,6 +680,7 @@ mod tests {
                 content: "must not be written".to_string(),
                 mode: WriteMode::Create,
                 description: "Intento fuera de raíz".to_string(),
+                target_workspace: None,
             })
             .await;
 
@@ -586,11 +703,114 @@ mod tests {
                 content: "replace".to_string(),
                 mode: WriteMode::Create,
                 description: "No sobrescribir".to_string(),
+                target_workspace: None,
             })
             .await;
 
         assert_eq!(result.status, WriteStatus::FileAlreadyExists);
         assert_eq!(fs::read_to_string(&target).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), "keep");
         fs::remove_dir_all(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    }
+
+    #[tokio::test]
+    async fn overwrite_reports_rollback_with_original_backup() {
+        let root = create_test_root();
+        let target = root.join("docs").join("rb.md");
+        fs::write(&target, "original-content").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let agent = DocumentWriterAgent::new_workspace(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+
+        let result = agent
+            .write_document(DocumentWriteTask {
+                task_id: "rb-overwrite".to_string(),
+                file_path: "docs/rb.md".to_string(),
+                content: "new-content".to_string(),
+                mode: WriteMode::Overwrite,
+                description: "test rollback".to_string(),
+                target_workspace: None,
+            })
+            .await;
+
+        assert_eq!(result.status, WriteStatus::Success);
+        let rb = result.rollback.expect("rollback info expected");
+        assert!(rb.existed);
+        let backup = root.join(rb.backup.expect("backup path"));
+        assert_eq!(fs::read_to_string(&backup).expect("Inherent invariant"), "original-content");
+        fs::remove_dir_all(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    }
+
+    #[tokio::test]
+    async fn create_reports_rollback_as_nonexistent() {
+        let root = create_test_root();
+        let agent = DocumentWriterAgent::new_workspace(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+
+        let result = agent
+            .write_document(DocumentWriteTask {
+                task_id: "rb-create".to_string(),
+                file_path: "docs/brand-new.md".to_string(),
+                content: "fresh".to_string(),
+                mode: WriteMode::Create,
+                description: "test rollback create".to_string(),
+                target_workspace: None,
+            })
+            .await;
+
+        assert_eq!(result.status, WriteStatus::Success);
+        let rb = result.rollback.expect("rollback info expected");
+        assert!(!rb.existed, "archivo nuevo → rollback = delete");
+        assert!(rb.backup.is_none());
+        fs::remove_dir_all(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    }
+
+    #[tokio::test]
+    async fn workspace_scope_writes_to_secondary_root() {
+        let primary = create_test_root();
+        let secondary = std::env::temp_dir()
+            .join(format!("doc-writer-ext-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(secondary.join("docs")).expect("Inherent invariant");
+
+        let mut registry = WorkspaceRegistry::single(&primary);
+        assert!(registry.add_root("extra", &secondary));
+        let agent = DocumentWriterAgent::new_workspace_registry(registry)
+            .expect("Inherent invariant");
+
+        let result = agent
+            .write_document(DocumentWriteTask {
+                task_id: "ws-ext".to_string(),
+                file_path: "docs/ext.md".to_string(),
+                content: "cross-root".to_string(),
+                mode: WriteMode::Create,
+                description: "escritura en repo externo".to_string(),
+                target_workspace: Some("extra".to_string()),
+            })
+            .await;
+
+        assert_eq!(result.status, WriteStatus::Success);
+        assert_eq!(
+            fs::read_to_string(secondary.join("docs").join("ext.md")).expect("Inherent invariant"),
+            "cross-root"
+        );
+        // Backup de rollback centralizado en el primario.
+        let rb = result.rollback.expect("rollback info expected");
+        assert_eq!(rb.target_workspace.as_deref(), Some("extra"));
+        fs::remove_dir_all(&primary).expect("Inherent invariant");
+        fs::remove_dir_all(&secondary).expect("Inherent invariant");
+    }
+
+    #[tokio::test]
+    async fn workspace_scope_rejects_unknown_workspace() {
+        let root = create_test_root();
+        let agent = DocumentWriterAgent::new_workspace(&root).expect("Inherent invariant");
+        let result = agent
+            .write_document(DocumentWriteTask {
+                task_id: "ws-bad".to_string(),
+                file_path: "docs/x.md".to_string(),
+                content: "no".to_string(),
+                mode: WriteMode::Create,
+                description: "workspace inválido".to_string(),
+                target_workspace: Some("nope".to_string()),
+            })
+            .await;
+        assert!(matches!(result.status, WriteStatus::WriteError(_)));
+        fs::remove_dir_all(&root).expect("Inherent invariant");
     }
 }

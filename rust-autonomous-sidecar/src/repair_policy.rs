@@ -451,6 +451,12 @@ mod tests {
 
     #[test]
     fn pending_dedup_reuses_same_fingerprint() {
+        // El sidecar corre con BYEBUT_REPAIR_REQUIRE_APPROVAL=off (pm2
+        // ecosystem.config.cjs) y UnitTestAgent hereda ese env al spawnear
+        // cargo test → sin este remove el gate devuelve Allow y el test
+        // falla solo cuando lo corre el swarm. El resto de tests no
+        // dependen de la var (read_only/destructive no la consultan).
+        std::env::remove_var("BYEBUT_REPAIR_REQUIRE_APPROVAL");
         // gate con risk alto crea pending; segundo gate devuelve el mismo id.
         let params = json!({"action":"restart_sidecar","target":"rust-sidecar"});
         // process_control: sin BYEBUT_REPAIR_REQUIRE_APPROVAL=off → pending.

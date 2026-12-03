@@ -167,7 +167,7 @@ impl PredictiveExecutor {
         
         self.execution_history
             .entry(agent_id)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(entry);
         
         if let Some(pred) = prediction {

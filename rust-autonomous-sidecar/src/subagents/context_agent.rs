@@ -106,7 +106,7 @@ pub(crate) async fn assemble_context_scored(
             .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
-            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
+            .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
         query_vec = rust_shared_modules::llm::canonical_rag::ollama_embed(
             &base,
             &model,
@@ -148,7 +148,7 @@ pub(crate) async fn assemble_context_scored(
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.2);
-    let sufficient_evidence = evidence_score.map_or(false, |s| s >= min_score);
+    let sufficient_evidence = evidence_score.is_some_and(|s| s >= min_score);
 
     let examples: Vec<CanonicalExample> = scored
         .iter()

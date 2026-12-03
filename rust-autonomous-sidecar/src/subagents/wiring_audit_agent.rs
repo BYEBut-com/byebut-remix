@@ -68,7 +68,18 @@ impl Subagent for WiringAuditAgent {
             }
         };
 
-        match client.get(&url).send().await {
+        let mut req = client.get(&url);
+        // Auth dual del endpoint (mismo patrón que compass/square):
+        // x-sidecar-key == SIDECAR_API_KEY habilita el path service del
+        // router; sin key el endpoint exige JWT admin y el agente comería 401.
+        if let Some(key) = std::env::var("SIDECAR_API_KEY")
+            .ok()
+            .filter(|k| !k.trim().is_empty())
+        {
+            req = req.header("x-sidecar-key", key);
+        }
+
+        match req.send().await {
             Ok(resp) => {
                 let status = resp.status();
                 match resp.json::<serde_json::Value>().await {

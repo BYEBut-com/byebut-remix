@@ -199,7 +199,7 @@ async fn main() {
             );
             println!("  timings_ms={}", res["timings_ms"]);
             if let Some(ctx) = res["context"].as_str() {
-                println!("  context preview (600 chars):\n{}", &ctx.chars().take(600).collect::<String>());
+                println!("  context preview (600 chars):\n{}", ctx.chars().take(600).collect::<String>());
             }
         }
     }

@@ -16,6 +16,12 @@ pub struct SwarmMetrics {
     pub step_metrics: HashMap<String, StepMetric>,
 }
 
+impl Default for SwarmMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SwarmMetrics {
     pub fn new() -> Self {
         SwarmMetrics {

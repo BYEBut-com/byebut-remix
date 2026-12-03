@@ -171,7 +171,7 @@ impl SelfOrganizer {
             }
         }
         
-        required.iter().nth(0).cloned().unwrap_or(AgentRole::Worker)
+        required.first().cloned().unwrap_or(AgentRole::Worker)
     }
 
     fn establish_communication(&self, assignments: &HashMap<String, AgentRole>) -> Vec<CommunicationLink> {

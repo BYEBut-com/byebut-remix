@@ -24,6 +24,17 @@
 //! documentados) y `deduce_parameters` (params por agente cuando deduce).
 //! `plan_only` devuelve la deducción + steps sin ejecutar — revisión antes
 //! de gastar cómputo.
+//!
+//! Síntesis final (2026-12-02): `"synthesize": true` en la misión agrega
+//! un step final `InsightsAgent` (PanelRagAgent mode=llm) con
+//! `context_from_results: true` — el step recibe TODOS los resultados
+//! previos en `task.context` (`previous_results`, `assembled_context`,
+//! `previous_result`) y devuelve `insights_markdown` con el análisis.
+//! Sin esto la misión solo junta datos: la síntesis quedaba en el caller.
+//! `synthesis_agent`/`synthesis_query` personalizan el paso (default:
+//! InsightsAgent + goal de la misión). El mecanismo
+//! `context_from_results` también es usable en steps explícitos de
+//! cualquier pipeline/misión.
 
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -79,6 +90,22 @@ pub struct MissionFile {
     /// paralelo (join_all). Default false: secuencial determinista.
     #[serde(default)]
     pub parallel: bool,
+    /// Si true, la misión agrega un step FINAL de síntesis: un agente
+    /// LLM que recibe todos los resultados de los steps anteriores
+    /// (vía `context_from_results`) y devuelve análisis/diagnóstico en
+    /// vez de solo datos crudos. Es la diferencia entre "la misión
+    /// junto contexto" y "la misión ANALIZÓ".
+    ///
+    /// `synthesis_agent` default: `InsightsAgent` (PanelRagAgent
+    /// mode=llm → `insights_markdown`). `synthesis_query` default: el
+    /// `goal` de la misión — reformulalo como la pregunta de análisis
+    /// que el agente debe responder con la evidencia recolectada.
+    #[serde(default)]
+    pub synthesize: bool,
+    #[serde(default)]
+    pub synthesis_agent: Option<String>,
+    #[serde(default)]
+    pub synthesis_query: Option<String>,
 }
 
 /// Request del endpoint `POST /api/v1/subagents/mission/{name}`.
@@ -413,6 +440,7 @@ fn deduced_step(
         context: None,
         required_capability,
         depends_on: None,
+        context_from_results: false,
     }
 }
 
@@ -791,8 +819,17 @@ impl SubagentOrchestrator {
             }
             if runnable.len() == 1 {
                 let i = runnable[0];
+                let mut step = steps[i].clone();
+                if step.context_from_results {
+                    let completed: Vec<(usize, &super::SubagentResult)> = ordered
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(j, o)| o.as_ref().map(|r| (j, r)))
+                        .collect();
+                    super::goal_pipeline::inject_results_context(&mut step, &completed);
+                }
                 let result =
-                    run_step_tracked(self, steps[i].clone(), i, base_id, "mission_step").await;
+                    run_step_tracked(self, step, i, base_id, "mission_step").await;
                 if result.success {
                     fp.complete(i as u32);
                 } else {
@@ -803,10 +840,25 @@ impl SubagentOrchestrator {
                 continue;
             }
             // Grupo paralelo: un future por step, mismo &self.
+            // `context_from_results` ve solo resultados de grupos ya
+            // resueltos (ordered) — honesto: los pasos concurrentes del
+            // mismo grupo no pueden verse entre sí.
+            let completed_snapshot: Vec<(usize, super::SubagentResult)> = ordered
+                .iter()
+                .enumerate()
+                .filter_map(|(j, o)| o.as_ref().map(|r| (j, r.clone())))
+                .collect();
             let futures: Vec<_> = runnable
                 .iter()
                 .map(|&i| {
-                    let step = steps[i].clone();
+                    let mut step = steps[i].clone();
+                    if step.context_from_results {
+                        let refs: Vec<(usize, &super::SubagentResult)> = completed_snapshot
+                            .iter()
+                            .map(|(j, r)| (*j, r))
+                            .collect();
+                        super::goal_pipeline::inject_results_context(&mut step, &refs);
+                    }
                     async move {
                         (
                             i,
@@ -841,7 +893,16 @@ impl SubagentOrchestrator {
                 ordered[i] = Some(skipped_step_result(&steps[i], i, base_id, &fp));
                 continue;
             }
-            let result = run_step_tracked(self, steps[i].clone(), i, base_id, "mission_step")
+            let mut step = steps[i].clone();
+            if step.context_from_results {
+                let completed: Vec<(usize, &super::SubagentResult)> = ordered
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(j, o)| o.as_ref().map(|r| (j, r)))
+                    .collect();
+                super::goal_pipeline::inject_results_context(&mut step, &completed);
+            }
+            let result = run_step_tracked(self, step, i, base_id, "mission_step")
                 .await;
             if result.success {
                 fp.complete(i as u32);
@@ -911,7 +972,7 @@ impl SubagentOrchestrator {
             .unwrap_or(mission.deduce)
             || (mission.steps.is_empty() && !mission.goal.trim().is_empty());
 
-        let (steps, deduction) = if use_deduce {
+        let (mut steps, deduction) = if use_deduce {
             if mission.goal.trim().is_empty() {
                 let _ = fsm.fire("fail", &serde_json::Value::Null);
                 return serde_json::json!({
@@ -930,6 +991,43 @@ impl SubagentOrchestrator {
             deduction["steps_declared"] = serde_json::json!(declared);
             (steps, deduction)
         };
+
+        // Síntesis final (opt-in `synthesize: true`): un agente LLM
+        // recibe TODOS los resultados vía `context_from_results` y
+        // produce el análisis de la misión — sin esto la misión
+        // devuelve datos crudos y la síntesis queda en el caller.
+        // NO se declaran depends_on: la síntesis debe correr aunque un
+        // step de evidencia haya fallado (evidencia parcial > nada).
+        if mission.synthesize {
+            let mut params = serde_json::Map::new();
+            params.insert("mode".to_string(), serde_json::json!("llm"));
+            params.insert(
+                "query".to_string(),
+                serde_json::json!(
+                    mission
+                        .synthesis_query
+                        .clone()
+                        .unwrap_or_else(|| mission.goal.clone())
+                ),
+            );
+            params.insert("max_tokens".to_string(), serde_json::json!(2048));
+            steps.push(PipelineStepRequest {
+                task_id: Some(format!("{base_id}-synthesis")),
+                agent_name: Some(
+                    mission
+                        .synthesis_agent
+                        .clone()
+                        .unwrap_or_else(|| "InsightsAgent".to_string()),
+                ),
+                task_type: Some("mission_analysis".to_string()),
+                task: None,
+                parameters: Some(params),
+                context: None,
+                required_capability: None,
+                depends_on: None,
+                context_from_results: true,
+            });
+        }
 
         if steps.is_empty() {
             let _ = fsm.fire("fail", &serde_json::Value::Null);
@@ -1018,17 +1116,14 @@ impl SubagentOrchestrator {
                 let retry_task = retry_step.into_task("workflow", i, &base_id);
                 let mut retry = self.execute(&retry_task).await;
                 let ok = retry.success;
-                repair_report["details"]
-                    .as_array_mut()
-                    .map(|d| {
-                        d.push(serde_json::json!({
+                if let Some(d) = repair_report["details"]
+                    .as_array_mut() { d.push(serde_json::json!({
                             "step": i,
                             "agent": step.agent_name,
                             "reason": reason,
                             "original_error": err.chars().take(160).collect::<String>(),
                             "repaired": ok,
-                        }))
-                    });
+                        })) }
                 if ok {
                     repair_report["succeeded"] =
                         serde_json::json!(repair_report["succeeded"].as_u64().unwrap_or(0) + 1);
@@ -1173,6 +1268,9 @@ mod tests {
             steps: vec![],
             acceptance: vec![],
             parallel: false,
+            synthesize: false,
+            synthesis_agent: None,
+            synthesis_query: None,
         };
         let (steps, deduction) = deduce_steps(&mission, &None, "test-mission");
         assert!(!steps.is_empty(), "deduction should select agents");
@@ -1206,6 +1304,7 @@ mod tests {
             context: None,
             required_capability: None,
             depends_on: None,
+            context_from_results: false,
         }
     }
 
@@ -1242,6 +1341,9 @@ mod tests {
             steps: vec![],
             acceptance: vec![],
             parallel: false,
+            synthesize: false,
+            synthesis_agent: None,
+            synthesis_query: None,
         };
         let (steps, _) = deduce_steps(&mission, &None, "t2");
         let ranks: Vec<u8> = steps

@@ -166,12 +166,12 @@ impl DistributedPredictor {
     fn record_prediction(&mut self, task: &str, prediction: DistributedPrediction) {
         self.agent_predictions
             .entry(task.to_string())
-            .or_insert_with(Vec::new)
+            .or_default()
             .extend(prediction.agent_predictions);
         
         self.consensus_history
             .entry(task.to_string())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(prediction.consensus);
     }
 

@@ -101,7 +101,7 @@ impl CollaborativeLearner {
         
         self.contributions
             .entry(to_agent.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(contribution.clone());
         
         contribution

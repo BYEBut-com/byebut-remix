@@ -1,3 +1,4 @@
+use super::workspace_registry::WorkspaceRegistry;
 use super::{
     DocumentWriteTask, Subagent, SubagentResult, Task, WorkspaceWriterAgent, WriteMode, WriteStatus,
 };
@@ -7,9 +8,19 @@ use crate::modules::ollama_client::{OllamaClient, OllamaConfig, MAX_GENERATION_T
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
-const MAX_INSTRUCTION_BYTES: usize = 2_048;
+/// Tope de instrucción: los specs de traits/contratos reales superan
+/// los 2KB holgados. Default 8KB — el backend LLM es remoto (:8092,
+/// modelos grandes); el límite viejo era para 7B locales en CPU.
+/// Override: BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES.
+fn max_instruction_bytes() -> usize {
+    std::env::var("BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(8 * 1_024)
+}
 // El prompt incluye el contenido actual de los archivos existentes
 // (context injection): un archivo de 64KB entra casi completo.
 const MAX_PROMPT_BYTES: usize = 64 * 1_024;
@@ -49,6 +60,13 @@ pub struct CodeGenerationRequest {
     /// Idioma natural para comentarios y documentación (opcional).
     #[serde(default)]
     pub natural_language: Option<String>,
+    /// Root de escritura a usar (multi-root). `None`/ausente → root primario.
+    /// Se resuelve contra `WorkspaceRegistry` — nunca es un path libre.
+    /// OJO: `workspace` ya es meta-key del orquestador (repo namespacing)
+    /// y se strippea antes del agente — por eso el nombre es
+    /// `target_workspace`.
+    #[serde(default)]
+    pub target_workspace: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,7 +85,9 @@ struct GeneratedCodeResponse {
 #[derive(Clone)]
 pub struct CodeGenerationAgent {
     writer: WorkspaceWriterAgent,
-    project_root: PathBuf,
+    /// Roots de escritura autorizados (multi-root). El context injection
+    /// lee archivos del root que la tarea selecciona con `target_workspace`.
+    roots: WorkspaceRegistry,
     ollama: OllamaClient,
     template_registry: TemplateRegistry,
     training_registry: CodeTrainingRegistry,
@@ -75,16 +95,22 @@ pub struct CodeGenerationAgent {
 
 impl CodeGenerationAgent {
     pub fn new(project_root: impl AsRef<Path>) -> Result<Self, String> {
+        Self::with_registry(WorkspaceRegistry::single(project_root))
+    }
+
+    /// Constructor multi-root: `BYEBUT_WORKSPACE_ROOTS` habilita escribir
+    /// en repos hermanos (productos-sonda) con `workspace` en el request.
+    pub fn with_registry(roots: WorkspaceRegistry) -> Result<Self, String> {
         // Modelo de código: por defecto qwen2.5-coder (instalado localmente);
         // se puede sobreescribir con BYEBUT_CODEGEN_MODEL.
         let model = std::env::var("BYEBUT_CODEGEN_MODEL")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
-        let project_root = project_root.as_ref().to_path_buf();
+        let roots = roots;
         Ok(Self {
-            writer: WorkspaceWriterAgent::new_workspace(&project_root)?,
-            project_root,
+            writer: WorkspaceWriterAgent::new_workspace_registry(roots.clone())?,
+            roots,
             ollama: OllamaClient::new(OllamaConfig {
                 model,
                 timeout: std::env::var("BYEBUT_CODEGEN_TIMEOUT_SECS")
@@ -105,9 +131,13 @@ impl CodeGenerationAgent {
         task_id: &str,
         request: CodeGenerationRequest,
         few_shot: Option<&str>,
+        root: &Path,
     ) -> Result<(serde_json::Value, Vec<(String, String)>), String> {
         validate_request(&request)?;
         let language = detect_language(&request)?;
+        // Multi-root: el context injection lee del root que la tarea
+        // seleccionó con `target_workspace` (resuelto por el caller).
+        let workspace = request.target_workspace.clone();
 
         // Context injection: leer el contenido actual de los archivos que
         // ya existen en disco (modo Overwrite) para que el modelo edite
@@ -119,7 +149,7 @@ impl CodeGenerationAgent {
             if permission.mode != WriteMode::Overwrite {
                 continue;
             }
-            let abs = self.project_root.join(&permission.path);
+            let abs = root.join(&permission.path);
             let Ok(meta) = std::fs::metadata(&abs) else {
                 continue;
             };
@@ -249,6 +279,7 @@ impl CodeGenerationAgent {
                     content: file.content.clone(),
                     mode: permission.mode,
                     description: "Código completo generado localmente con Ollama".to_string(),
+                    target_workspace: workspace.clone(),
                 })
                 .await;
 
@@ -286,6 +317,7 @@ impl CodeGenerationAgent {
         task_id: &str,
         request: &CodeGenerationRequest,
         few_shot: Option<&str>,
+        root: &Path,
     ) -> Result<serde_json::Value, String> {
         let mut all_files = Vec::new();
         let mut context = String::new();
@@ -300,9 +332,23 @@ impl CodeGenerationAgent {
                 );
                 instruction.push_str(&context);
             }
-            // validate_request exige instrucción <= 2048 bytes
-            if instruction.len() > 2_000 {
-                let mut end = 2_000;
+            // validate_request exige instrucción <= max_instruction_bytes.
+            // Si no entra, primero se sacrifica el bloque de contexto
+            // (archivos ya generados); la spec del usuario solo se trunca
+            // como último recurso — antes se cortaba a 2000 fijo y una
+            // spec >2KB perdía su cola silenciosamente.
+            let budget = max_instruction_bytes();
+            if instruction.len() > budget {
+                // Se sacrifica el bloque de contexto (archivos ya
+                // generados); si la spec sola excede el tope, el truncate
+                // de abajo la corta — caso patológico, no silencia.
+                instruction = format!(
+                    "{}\n\nGenerá únicamente el archivo `{}` con el contenido completo de ese archivo.",
+                    request.instruction, allowed.path
+                );
+            }
+            if instruction.len() > budget {
+                let mut end = budget;
                 while !instruction.is_char_boundary(end) {
                     end -= 1;
                 }
@@ -313,9 +359,15 @@ impl CodeGenerationAgent {
                 allowed_files: vec![allowed.clone()],
                 language: request.language.clone(),
                 natural_language: request.natural_language.clone(),
+                target_workspace: request.target_workspace.clone(),
             };
             let (value, contents) = self
-                .generate_and_write(&format!("{task_id}:file{}", index + 1), single, few_shot)
+                .generate_and_write(
+                    &format!("{task_id}:file{}", index + 1),
+                    single,
+                    few_shot,
+                    root,
+                )
                 .await?;
             for (path, content) in contents {
                 context.push_str(&format!(
@@ -361,17 +413,22 @@ impl Subagent for CodeGenerationAgent {
             .map(|s| s.trim())
             .filter(|s| !s.is_empty());
 
+        // Multi-root: resolver el root una vez por tarea — context
+        // injection y escritura deben ver el mismo workspace.
         let result = match result {
-            Ok(request) => {
-                if request.allowed_files.len() > 1 {
-                    self.generate_files_sequentially(&task.task_id, &request, few_shot)
-                        .await
-                } else {
-                    self.generate_and_write(&task.task_id, request, few_shot)
-                        .await
-                        .map(|(value, _)| value)
+            Ok(request) => match self.roots.resolve(request.target_workspace.as_deref()) {
+                Ok(root) => {
+                    if request.allowed_files.len() > 1 {
+                        self.generate_files_sequentially(&task.task_id, &request, few_shot, &root)
+                            .await
+                    } else {
+                        self.generate_and_write(&task.task_id, request, few_shot, &root)
+                            .await
+                            .map(|(value, _)| value)
+                    }
                 }
-            }
+                Err(error) => Err(error),
+            },
             Err(error) => Err(error),
         };
         let elapsed_ms = started.elapsed().as_millis() as u64;
@@ -593,9 +650,11 @@ pub fn parse_generated_files(
 }
 
 fn validate_request(request: &CodeGenerationRequest) -> Result<(), String> {
-    if request.instruction.trim().is_empty() || request.instruction.len() > MAX_INSTRUCTION_BYTES {
+    if request.instruction.trim().is_empty() || request.instruction.len() > max_instruction_bytes()
+    {
         return Err(format!(
-            "La instrucción debe tener entre 1 y {MAX_INSTRUCTION_BYTES} bytes"
+            "La instrucción debe tener entre 1 y {} bytes",
+            max_instruction_bytes()
         ));
     }
     validate_allowed_files(&request.allowed_files)

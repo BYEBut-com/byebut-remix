@@ -24,6 +24,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 const SPEC_BACKLOG_CAP: usize = 200;
 const STRUGGLE_LIST_CAP: usize = 50;
 
+#[derive(Default)]
 struct ReactorState {
     /// candidate_id ya visto (backlog + dispatch son one-shot por id).
     spec_seen: HashSet<String>,
@@ -38,18 +39,6 @@ struct ReactorState {
     struggling: VecDeque<Value>,
 }
 
-impl Default for ReactorState {
-    fn default() -> Self {
-        Self {
-            spec_seen: HashSet::new(),
-            spec_order: VecDeque::new(),
-            spec_backlog: HashMap::new(),
-            struggle_fails: HashMap::new(),
-            struggle_emitted: HashMap::new(),
-            struggling: VecDeque::new(),
-        }
-    }
-}
 
 static STATE: OnceLock<Mutex<ReactorState>> = OnceLock::new();
 
@@ -278,11 +267,11 @@ pub fn init() {
     let events = crate::event_hub::init();
     events.hub.subscribe(
         "spec.candidate",
-        Arc::new(|e| on_spec_candidate(e)),
+        Arc::new(on_spec_candidate),
     );
     events.hub.subscribe(
         "session.turn_verified",
-        Arc::new(|e| on_turn_verified(e)),
+        Arc::new(on_turn_verified),
     );
     tracing::info!("event reactor: suscrito a spec.candidate + session.turn_verified");
 }

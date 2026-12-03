@@ -174,7 +174,7 @@ impl DecisionMaker {
     fn record_decision(&mut self, agent_id: String, decision: AutonomousDecision) {
         self.decision_history
             .entry(agent_id)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(decision);
     }
 

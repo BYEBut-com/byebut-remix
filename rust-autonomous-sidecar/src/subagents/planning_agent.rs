@@ -367,7 +367,7 @@ Goal: {goal}"
             "high",
         ));
 
-        const INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
+        const INTENTS: &[(&[&str], &str, &str, f64, &str)] = &[
             (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "CodeGenerationAgent", 4.0, "high"),
             (&["crear", "generar", "write", "implement", "add ", "nuevo", "archivo", ".rs", ".ts", ".md", ".py", ".json", ".tsx"], "Crear/implementar artefacto", "CodeGenerationAgent", 4.0, "high"),
             (&["test", "testear", "verificar", "qa"], "Verificar con tests", "UnitTestAgent", 2.0, "high"),
@@ -497,7 +497,7 @@ Goal: {goal}"
                 "high",
             ),
         ];
-        const NONCODE_INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
+        const NONCODE_INTENTS: &[(&[&str], &str, &str, f64, &str)] = &[
             (&["markdown", "llms", "sitemap", "documento", "document", "informe", "report", "redactar", "contenido", "content", "blog", "artículo", "articulo", "propuesta", "proposal", "resumen", "summary"], "Redactar/actualizar artefactos de contenido", "DocumentationAgent", 2.0, "high"),
             (&["métrica", "metrica", "metricas", "metrics", "kpi", "instrument", "telemetry", "tracking"], "Implementar instrumentación de métricas", "CodeGenerationAgent", 3.0, "high"),
             (&["seo", "aeo", "posicionamiento", "visibilidad", "agentes ia", "ai agents"], "Optimizar visibilidad para agentes/motores de respuesta", "InsightsAgent", 2.0, "medium"),

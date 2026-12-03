@@ -25,6 +25,20 @@ use walkdir::WalkDir;
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 const DEFAULT_TIMEOUT_SECS: u64 = 300;
 const MAX_TIMEOUT_SECS: u64 = 900;
+
+/// `true` cuando el task corre como verifier de un dúo
+/// (`context.duo_role == "verifier"` — lo inyecta DuoOrchestrator).
+/// En ese rol, "no hay nada que verificar" (sin ecosistema de tests,
+/// sin error de compilación) es INCONCLUSIVE — warning informativo
+/// para el judge — no un Error de infra que parece verifier caído.
+/// Standalone mantiene `failure` (el caller pidió tests y no hay).
+fn is_duo_verifier(task: &Task) -> bool {
+    task.context
+        .as_ref()
+        .and_then(|c| c.get("duo_role"))
+        .and_then(|v| v.as_str())
+        == Some("verifier")
+}
 /// Límite del tail que se adjunta al MENSAJE de fallo (el
 /// `combined_tail` ya viene capeado a MAX_OUTPUT_TAIL_BYTES en el log;
 /// esto lo achica más para que quepa en error/DLQ sin truncar datos).
@@ -383,6 +397,20 @@ impl Subagent for UnitTestAgent {
             detected = build_scoped_command(&dir, eco, test_filter, test_target, cargo_package);
         }
         let Some((prog, args)) = detected else {
+            // Verifier de dúo: "sin ecosistema" → skipped (inconclusive
+            // para el judge), no verifier caído.
+            if is_duo_verifier(task) {
+                return SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    serde_json::json!({
+                        "simulated": false,
+                        "skipped": true,
+                        "reason": format!("No se detectó ecosistema de tests en {}", dir.display()),
+                    }),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
             return SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),

@@ -32,6 +32,12 @@ pub struct ValidationCheck {
 
 pub struct RevenueValidatorAgent;
 
+impl Default for RevenueValidatorAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RevenueValidatorAgent {
     pub fn new() -> Self {
         Self

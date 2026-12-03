@@ -162,7 +162,7 @@ impl AgenticReasoner {
         
         self.reasoning_history
             .entry(agent_id.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(chain);
         
         self.accuracy_tracking

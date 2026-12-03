@@ -294,7 +294,7 @@ pub fn resolve(task: &Task) -> Result<ResolvedDuo, String> {
             "DUO_SPEC: verifier '{proposer}' igual al proposer — el dúo necesita contraparte distinta"
         ));
     }
-    if verifiers.iter().any(|v| *v == proposer) {
+    if verifiers.contains(&proposer) {
         return Err(format!(
             "DUO_SPEC: '{proposer}' no puede ser proposer y verifier de sí mismo"
         ));

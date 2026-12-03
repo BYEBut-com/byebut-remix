@@ -49,6 +49,133 @@ fn stripped_parameters(task: &Task) -> std::collections::HashMap<String, Value> 
         .collect()
 }
 
+/// Primer path de archivo que el task toca: `file_path` (PatchAgent)
+/// o `allowed_files[0].path` (CodeGenerationAgent).
+fn task_file_path(task: &Task) -> Option<String> {
+    if let Some(p) = task.parameters.get("file_path").and_then(|v| v.as_str()) {
+        return Some(p.to_string());
+    }
+    task.parameters
+        .get("allowed_files")
+        .and_then(|v| v.as_array())
+        .and_then(|a| a.first())
+        .and_then(|f| f.get("path"))
+        .and_then(|p| p.as_str())
+        .map(|s| s.to_string())
+}
+
+/// Repo root del workspace (padre de rust-autonomous-sidecar).
+fn repo_root() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .canonicalize()
+        .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+}
+
+/// Crate que contiene `file_path`: sube desde el dir del archivo hasta
+/// encontrar un Cargo.toml (máx 5 niveles). Devuelve
+/// (manifest_abs, dir_rel_al_root) — None si el path no resuelve a un
+/// crate (el verifier queda con params heredados, falla honesto).
+fn crate_for_file(file_path: &str) -> Option<(String, String)> {
+    let root = repo_root();
+    let rel = std::path::Path::new(file_path);
+    if rel.is_absolute() {
+        return None;
+    }
+    let file_dir = root.join(rel);
+    let mut dir = file_dir.parent()?.to_path_buf();
+    // Sin este check, un path inexistente camina hasta el Cargo.toml del
+    // workspace root y "resuelve" el crate equivocado (workspace entero).
+    if !dir.is_dir() {
+        return None;
+    }
+    for _ in 0..5 {
+        let manifest = dir.join("Cargo.toml");
+        if manifest.is_file() {
+            let dir_rel = dir
+                .strip_prefix(&root)
+                .ok()
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_default();
+            // dir_rel "." = el Cargo.toml del workspace root (manifiesto
+            // virtual): scopear ahí significa `cargo check/test` de TODOS
+            // los miembros — el caso pesado que este helper evita.
+            // Archivos sueltos en raíz/docs no son de un crate → None.
+            if dir_rel.is_empty() {
+                return None;
+            }
+            return Some((
+                manifest.to_string_lossy().to_string(),
+                dir_rel,
+            ));
+        }
+        if !dir.pop() || dir == root.parent().unwrap_or(&dir) {
+            break;
+        }
+    }
+    None
+}
+
+/// Params específicos por verifier conocido — los agents de test/
+/// compilación no pueden adivinar el crate correcto desde los params
+/// del proposer (error real observado: UnitTestAgent corría `cargo
+/// test` en el crate equivocado y CompilerFixAgent moría sin
+/// `error_message`).
+fn verifier_param_overrides(
+    verifier: &str,
+    task: &Task,
+) -> std::collections::HashMap<String, Value> {
+    let mut out = std::collections::HashMap::new();
+    let Some(file) = task_file_path(task) else {
+        return out;
+    };
+    let crate_info = crate_for_file(&file);
+    match verifier {
+        "CompilerFixAgent" => {
+            // Solo si el archivo vive en un crate: sin manifest_path el
+            // cargo check caería al workspace entero (timeout 300s).
+            let Some((manifest, _)) = crate_info else {
+                return out;
+            };
+            out.insert("file_path".to_string(), json!(file));
+            out.insert("manifest_path".to_string(), json!(manifest));
+            out.insert("run_cargo_check".to_string(), json!(true));
+        }
+        "UnitTestAgent" | "IntegrationTestAgent" => {
+            // Solo si el task no trajo target_path explícito.
+            if task.parameters.contains_key("target_path") {
+                return out;
+            }
+            // Con crate → su dir. Sin crate (docs/, raíz) → el dir del
+            // archivo: detect_test_command no halla manifiesto ahí y
+            // reporta skipped rápido, en vez de `cargo test` del
+            // workspace entero (timeout 300s observado en vivo).
+            let dir_rel = crate_info
+                .map(|(_, d)| d)
+                .or_else(|| file_parent_rel(&file));
+            if let Some(d) = dir_rel {
+                out.insert("target_path".to_string(), json!(d));
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Directorio padre del archivo relativo al repo root (para target_path
+/// de verifiers cuando el archivo no pertenece a un crate).
+fn file_parent_rel(file_path: &str) -> Option<String> {
+    let rel = std::path::Path::new(file_path);
+    if rel.is_absolute() {
+        return None;
+    }
+    let parent = rel.parent()?;
+    if parent.as_os_str().is_empty() {
+        return None;
+    }
+    Some(parent.to_string_lossy().replace('\\', "/"))
+}
+
 /// Context base del task + campos `duo_*` del rol correspondiente.
 fn build_context(
     task: &Task,
@@ -191,9 +318,21 @@ impl SubagentOrchestrator {
             }
         }
 
-        let outcome = self
+        let mut outcome = self
             .run_duo_rounds(task, &resolved, start, duo_pass.as_deref())
             .await;
+
+        // Rollback de writes no aprobados: si el dúo no converge, los
+        // archivos que el proposer mutó vuelven a su contenido original.
+        // Sin esto el veredicto `reject` era solo una etiqueta — el
+        // workspace quedaba modificado igual (bug detectado 2026-11-30 en
+        // cohesion-remediate-2: patch rechazado por el duo quedó aplicado).
+        if !outcome.converged && !outcome.rollback_entries.is_empty() {
+            let (restored, errors) = apply_duo_rollback(&outcome.rollback_entries);
+            outcome.rolled_back = restored;
+            outcome.rollback_errors = errors;
+        }
+
         let final_verdict = outcome.final_verdict.clone();
         let converged = outcome.converged;
 
@@ -219,6 +358,8 @@ impl SubagentOrchestrator {
             "objections": outcome.objections,
             "warnings": outcome.warnings,
             "abort_reason": outcome.abort_reason,
+            "rolled_back": outcome.rolled_back,
+            "rollback_errors": outcome.rollback_errors,
             "trace_path": trace_rel,
             "wall_time_ms": wall(),
         });
@@ -374,6 +515,37 @@ impl SubagentOrchestrator {
             outcome.proposal = Some(p_res.result.clone());
             outcome.rounds_run = round;
 
+            // Backups de rollback emitidos por el proposer (hoy PatchAgent
+            // y WorkspaceWriterAgent; cualquier agente mutante puede emitir
+            // `result.rollback`). Se conserva la PRIMERA entrada por
+            // file_path — la ronda más temprana tiene el contenido más
+            // cercano al original. `existed:false` = archivo nuevo →
+            // rollback = delete.
+            if let Some(rb) = p_res.result.get("rollback") {
+                if let Some(fp) = rb["file_path"].as_str() {
+                    let existed = rb["existed"].as_bool().unwrap_or(true);
+                    let bk = rb["backup"].as_str().unwrap_or("");
+                    // Multi-root: el workspace viaja en la entry — dos
+                    // repos pueden tener el mismo file_path relativo.
+                    let ws = rb["target_workspace"].as_str().unwrap_or("");
+                    let usable = !existed || !bk.is_empty();
+                    if usable
+                        && !outcome.rollback_entries.iter().any(|e| {
+                            e["file_path"] == json!(fp)
+                                && e["target_workspace"].as_str().unwrap_or("") == ws
+                        })
+                    {
+                        outcome.rollback_entries.push(json!({
+                            "round": round,
+                            "file_path": fp,
+                            "backup": bk,
+                            "existed": existed,
+                            "target_workspace": ws,
+                        }));
+                    }
+                }
+            }
+
             if !p_res.success {
                 outcome.final_verdict = "proposer_failed".to_string();
                 outcome.objections = vec![format!(
@@ -411,10 +583,19 @@ impl SubagentOrchestrator {
                             ("duo_index", json!(i)),
                         ],
                     );
+                    let mut v_params = stripped_parameters(task);
+                    // Params derivados del archivo tocado: CompilerFix
+                    // recibe manifest_path+run_cargo_check (cargo check
+                    // scoped al crate), UnitTest recibe target_path —
+                    // sin esto heredaban los params del proposer y
+                    // morían por campos faltantes o crate equivocado.
+                    for (k, val) in verifier_param_overrides(v, task) {
+                        v_params.insert(k, val);
+                    }
                     let v_task = Task {
                         task_id: format!("{}-r{}-verify-{}", task.task_id, round, i),
                         task_type: task.task_type.clone(),
-                        parameters: stripped_parameters(task),
+                        parameters: v_params,
                         context: v_ctx,
                         required_capability: None,
                         agent_name: Some(v.clone()),
@@ -519,6 +700,8 @@ impl SubagentOrchestrator {
             "objections": outcome.objections,
             "warnings": outcome.warnings,
             "abort_reason": outcome.abort_reason,
+            "rolled_back": outcome.rolled_back,
+            "rollback_errors": outcome.rollback_errors,
             "repo": crate::repo_scope::resolved_repo(task),
             "recorded_at": chrono::Utc::now().to_rfc3339(),
         });
@@ -541,6 +724,7 @@ impl SubagentOrchestrator {
             "converged": outcome.converged,
             "final_verdict": outcome.final_verdict,
             "rounds": outcome.rounds_run,
+            "rolled_back": outcome.rolled_back.len(),
             "repo": crate::repo_scope::resolved_repo(task),
         });
         if let Some(dir) = traces_jsonl_path().parent() {
@@ -604,6 +788,190 @@ fn wall_of(start: Instant) -> u64 {
     start.elapsed().as_millis() as u64
 }
 
+// ============================================================================
+// ROLLBACK DE WRITES NO APROBADOS
+// ============================================================================
+//
+// Los proposers mutantes (hoy PatchAgent) escriben el workspace DENTRO de
+// la ronda, antes del veredicto. Si el dúo no converge, esas mutaciones
+// no tienen aprobación — se revierten acá. Protocolo: el proposer emite
+// `result.rollback = {file_path, backup}` donde `backup` es un blob
+// content-addressed en `.agents/data/patch_backups/` con el contenido
+// original. Cualquier agente mutante puede adoptar el mismo contrato.
+
+/// Workspace root — misma resolución que `subagents/mod.rs` al registrar
+/// los agentes (CARGO_MANIFEST_DIR/.. = raíz del repo). Solo tests: el
+/// rollback multi-root resuelve via `WorkspaceRegistry::shared()`.
+#[cfg(test)]
+fn duo_workspace_root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+}
+
+/// Restaura backups para cada `file_path` (primera entrada gana — las
+/// entradas ya vienen deduplicadas por (workspace, file_path) desde
+/// `run_duo_rounds`, pero se re-deduplica por las dudas). Devuelve
+/// (restaurados, errores).
+///
+/// Multi-root: cada entry puede traer `workspace` (nombre registrado en
+/// `WorkspaceRegistry`). El blob de backup SIEMPRE vive bajo el root
+/// primario (auditoría central); el archivo target se restaura contra el
+/// root que la entry declara. Workspace desconocido → error, nunca se
+/// escribe en el primario por accidente.
+fn apply_duo_rollback(entries: &[Value]) -> (Vec<Value>, Vec<Value>) {
+    let registry = crate::subagents::workspace_registry::WorkspaceRegistry::shared();
+    let backup_root = registry.primary();
+    let mut seen = std::collections::HashSet::new();
+    let mut restored = Vec::new();
+    let mut errors = Vec::new();
+    for e in entries {
+        let fp = e["file_path"].as_str().unwrap_or("");
+        let bk = e["backup"].as_str().unwrap_or("");
+        let existed = e["existed"].as_bool().unwrap_or(true);
+        let ws_name = e["target_workspace"].as_str().unwrap_or("");
+        let ws_opt = if ws_name.is_empty() {
+            None
+        } else {
+            Some(ws_name)
+        };
+        let target_root = match registry.resolve(ws_opt) {
+            Ok(root) => root,
+            Err(err) => {
+                errors.push(json!({
+                    "file_path": fp,
+                    "backup": bk,
+                    "error": format!("rollback workspace inválido: {err}"),
+                }));
+                continue;
+            }
+        };
+        let dedup_key = format!("{ws_name}|{fp}");
+        if fp.is_empty() || (existed && bk.is_empty()) || !seen.insert(dedup_key) {
+            continue;
+        }
+        let result = if existed {
+            restore_one(&backup_root, &target_root, fp, bk)
+        } else {
+            remove_one(&target_root, fp)
+        };
+        match result {
+            Ok(bytes) => restored.push(json!({
+                "file_path": fp,
+                "backup": bk,
+                "target_workspace": ws_name,
+                "bytes": bytes,
+            })),
+            Err(err) => errors.push(json!({
+                "file_path": fp,
+                "backup": bk,
+                "target_workspace": ws_name,
+                "error": err,
+            })),
+        }
+    }
+    (restored, errors)
+}
+
+#[cfg(test)]
+fn apply_duo_rollback_in(ws: &std::path::Path, entries: &[Value]) -> (Vec<Value>, Vec<Value>) {
+    // Tests: un solo root para backup y target (comportamiento histórico).
+    let mut seen = std::collections::HashSet::new();
+    let mut restored = Vec::new();
+    let mut errors = Vec::new();
+    for e in entries {
+        let fp = e["file_path"].as_str().unwrap_or("");
+        let bk = e["backup"].as_str().unwrap_or("");
+        let existed = e["existed"].as_bool().unwrap_or(true);
+        if fp.is_empty() || (existed && bk.is_empty()) || !seen.insert(fp.to_string()) {
+            continue;
+        }
+        let result = if existed {
+            restore_one(ws, ws, fp, bk)
+        } else {
+            remove_one(ws, fp)
+        };
+        match result {
+            Ok(bytes) => restored.push(json!({
+                "file_path": fp,
+                "backup": bk,
+                "bytes": bytes,
+            })),
+            Err(err) => errors.push(json!({
+                "file_path": fp,
+                "backup": bk,
+                "error": err,
+            })),
+        }
+    }
+    (restored, errors)
+}
+
+/// Path del target validado: relativo, solo componentes `Normal` —
+/// misma regla que `PatchAgent::resolve_safe_path`.
+fn safe_rollback_target(
+    ws: &std::path::Path,
+    file_path: &str,
+) -> Result<std::path::PathBuf, String> {
+    use std::path::Component;
+    let req = std::path::Path::new(file_path);
+    if req.is_absolute()
+        || req
+            .components()
+            .any(|c| !matches!(c, Component::Normal(_)))
+    {
+        return Err(format!("file_path inseguro para rollback: {file_path}"));
+    }
+    Ok(ws.join(req))
+}
+
+/// Rollback de archivo NUEVO (`existed:false`): lo elimina. NotFound es
+/// OK — el objetivo del rollback es "que no quede", ya no está.
+fn remove_one(ws: &std::path::Path, file_path: &str) -> Result<u64, String> {
+    let target = safe_rollback_target(ws, file_path)?;
+    match std::fs::remove_file(&target) {
+        Ok(()) => Ok(0),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(0),
+        Err(e) => Err(format!("falló delete de {file_path}: {e}")),
+    }
+}
+
+/// Restaura `file_path` desde el blob `backup_rel`. El backup se lee del
+/// root primario (`backup_ws`); el target se escribe bajo `target_ws`
+/// (multi-root: pueden ser repos distintos). Misma regla de paths que
+/// PatchAgent::resolve_safe_path para el target, y el backup debe vivir
+/// bajo `.agents/data/patch_backups/` (nada de leer/escribir fuera).
+fn restore_one(
+    backup_ws: &std::path::Path,
+    target_ws: &std::path::Path,
+    file_path: &str,
+    backup_rel: &str,
+) -> Result<u64, String> {
+    use std::path::Component;
+    let bk = std::path::Path::new(backup_rel);
+    let bk_comps: Vec<Component> = bk.components().collect();
+    let under_backups = bk_comps.len() >= 4
+        && bk_comps[0] == Component::Normal(std::ffi::OsStr::new(".agents"))
+        && bk_comps[1] == Component::Normal(std::ffi::OsStr::new("data"))
+        && bk_comps[2] == Component::Normal(std::ffi::OsStr::new("patch_backups"));
+    if bk.is_absolute() || !under_backups {
+        return Err(format!("backup fuera de .agents/data/patch_backups: {backup_rel}"));
+    }
+    let bytes = std::fs::read(backup_ws.join(bk))
+        .map_err(|e| format!("backup ilegible {backup_rel}: {e}"))?;
+    let n = bytes.len() as u64;
+    let target = safe_rollback_target(target_ws, file_path)?;
+    if let Some(parent) = target.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = target.with_extension("rollback_tmp");
+    std::fs::write(&tmp, &bytes)
+        .and_then(|_| std::fs::rename(&tmp, &target))
+        .map_err(|e| format!("falló restauración de {file_path}: {e}"))?;
+    Ok(n)
+}
+
 /// Record compacto del proposer dentro de `rounds[]` del trace.
 fn proposer_record(res: &SubagentResult) -> Value {
     json!({
@@ -626,6 +994,14 @@ struct DuoOutcome {
     objections: Vec<String>,
     warnings: Vec<String>,
     abort_reason: Option<String>,
+    /// Entradas `{round, file_path, backup}` recolectadas de
+    /// `result.rollback` de cada ronda del proposer.
+    rollback_entries: Vec<Value>,
+    /// Archivos restaurados al contenido original cuando el dúo no
+    /// converge (`{file_path, backup, bytes}`).
+    rolled_back: Vec<Value>,
+    /// Errores de restauración (el archivo queda mutado — se reporta).
+    rollback_errors: Vec<Value>,
 }
 
 /// Siguientes pasos ejecutables tras un dúo (mismo formato que
@@ -959,5 +1335,187 @@ mod tests {
         std::env::remove_var("BYEBUT_DUO");
         assert!(!res.success);
         assert!(res.error.unwrap().contains("DUO_DISABLED"));
+    }
+
+    #[tokio::test]
+    async fn duo_non_converged_restores_proposer_file() {
+        let _g = DUO_TEST_LOCK.lock().unwrap();
+        // Archivo real dentro del workspace (.agents/data está gitignored).
+        let ws = duo_workspace_root();
+        let rel_file = format!(".agents/data/duo_rollback_{}.txt", uuid::Uuid::new_v4());
+        let target = ws.join(&rel_file);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(&target, "ORIGINAL").unwrap();
+
+        // Backup content-addressed, igual que PatchAgent::backup_original.
+        let hash = {
+            use sha2::{Digest, Sha256};
+            format!("{:x}", Sha256::digest(b"ORIGINAL"))
+        };
+        let bk_rel = format!(".agents/data/patch_backups/{hash}.bak");
+        let bk_path = ws.join(&bk_rel);
+        std::fs::create_dir_all(bk_path.parent().unwrap()).unwrap();
+        std::fs::write(&bk_path, "ORIGINAL").unwrap();
+
+        // El proposer "escribió" — el archivo quedó mutado pre-veredicto.
+        std::fs::write(&target, "MUTATED-BY-PROPOSER").unwrap();
+
+        let (orch, _p, _v) = orch_with_mocks(
+            json!({
+                "file_path": rel_file,
+                "rollback": {"file_path": rel_file, "backup": bk_rel},
+            }),
+            json!({"passed": false, "output": "tests failing"}),
+        );
+        let task = duo_task(json!({
+            "proposer": "MockProposer",
+            "verifiers": ["MockVerifier"],
+            "max_rounds": 1,
+        }));
+        let res = orch.execute_duo(&task).await;
+        assert!(!res.success, "duo no debe converger con verifier en fail");
+        assert_eq!(
+            std::fs::read_to_string(&target).unwrap(),
+            "ORIGINAL",
+            "rollback debe restaurar el contenido pre-duo"
+        );
+        let rolled = res.result["rolled_back"].as_array().cloned().unwrap_or_default();
+        assert_eq!(rolled.len(), 1);
+        assert_eq!(rolled[0]["file_path"], json!(rel_file));
+        let _ = std::fs::remove_file(&target);
+    }
+
+    #[test]
+    fn rollback_rejects_unsafe_paths() {
+        let dir = std::env::temp_dir().join(format!("duo_rb_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join(".agents/data/patch_backups")).unwrap();
+        std::fs::write(dir.join(".agents/data/patch_backups/x.bak"), "data").unwrap();
+        // file_path con traversal → error, no escribe.
+        assert!(restore_one(&dir, &dir, "../escape.txt", ".agents/data/patch_backups/x.bak").is_err());
+        // backup fuera del dir permitido → error.
+        assert!(restore_one(&dir, &dir, "ok.txt", "../secret.bak").is_err());
+        // backup inexistente → error.
+        assert!(restore_one(&dir, &dir, "ok.txt", ".agents/data/patch_backups/nope.bak").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rollback_restores_first_entry_per_file() {
+        let dir = std::env::temp_dir().join(format!("duo_rb2_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::create_dir_all(dir.join(".agents/data/patch_backups")).unwrap();
+        std::fs::write(dir.join(".agents/data/patch_backups/a.bak"), "V1").unwrap();
+        std::fs::write(dir.join(".agents/data/patch_backups/b.bak"), "V2").unwrap();
+        std::fs::write(dir.join("sub/f.txt"), "CURRENT").unwrap();
+        let entries = vec![
+            json!({"round":1,"file_path":"sub/f.txt","backup":".agents/data/patch_backups/a.bak"}),
+            json!({"round":2,"file_path":"sub/f.txt","backup":".agents/data/patch_backups/b.bak"}),
+        ];
+        let (restored, errors) = apply_duo_rollback_in(&dir, &entries);
+        assert!(errors.is_empty());
+        assert_eq!(restored.len(), 1, "dedup por file_path");
+        // La PRIMERA entrada gana: ronda 1 = más cerca del original.
+        assert_eq!(std::fs::read_to_string(dir.join("sub/f.txt")).unwrap(), "V1");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rollback_existed_false_deletes_created_file() {
+        let dir = std::env::temp_dir().join(format!("duo_rb3_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("sub/new.txt"), "CREATED-BY-PROPOSER").unwrap();
+        let entries = vec![json!({
+            "round": 1,
+            "file_path": "sub/new.txt",
+            "backup": "",
+            "existed": false,
+        })];
+        let (restored, errors) = apply_duo_rollback_in(&dir, &entries);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(restored.len(), 1);
+        assert!(!dir.join("sub/new.txt").exists(), "archivo nuevo debe eliminarse");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ─── verifier_param_overrides ────────────────────────────────────
+    // Regresión del bug real: los verifiers del dúo heredaban los params
+    // del proposer → CompilerFixAgent moría sin error_message y
+    // UnitTestAgent corría cargo test en el crate equivocado.
+
+    fn task_with_params(params: &[(&str, Value)]) -> Task {
+        Task {
+            task_id: "t".into(),
+            task_type: "patch".into(),
+            parameters: params.iter().map(|(k, v)| (k.to_string(), v.clone())).collect(),
+            context: None,
+            required_capability: None,
+            agent_name: Some("PatchAgent".into()),
+        }
+    }
+
+    #[test]
+    fn crate_for_file_resolves_prediction_sidecar() {
+        let (manifest, dir_rel) =
+            crate_for_file("rust-prediction-sidecar/src/api/oracles/energy_solar_cf.rs")
+                .expect("debe resolver el crate");
+        assert!(manifest.replace('\\', "/").ends_with("rust-prediction-sidecar/Cargo.toml"));
+        assert_eq!(dir_rel, "rust-prediction-sidecar");
+    }
+
+    #[test]
+    fn crate_for_file_walks_up_to_workspace_member() {
+        // src/ raíz del crate autonomous — sube hasta encontrar Cargo.toml.
+        let (manifest, dir_rel) = crate_for_file("rust-autonomous-sidecar/src/subagents/duo/orchestrator.rs")
+            .expect("debe resolver");
+        assert!(manifest.replace('\\', "/").ends_with("rust-autonomous-sidecar/Cargo.toml"));
+        assert_eq!(dir_rel, "rust-autonomous-sidecar");
+    }
+
+    #[test]
+    fn crate_for_file_rejects_absolute_and_unknown() {
+        assert!(crate_for_file("C:/Windows/file.rs").is_none());
+        assert!(crate_for_file("no/such/crate/file.rs").is_none());
+    }
+
+    #[test]
+    fn verifier_overrides_scoped_per_agent() {
+        let t = task_with_params(&[("file_path", json!("rust-prediction-sidecar/src/x.rs"))]);
+
+        let cf = verifier_param_overrides("CompilerFixAgent", &t);
+        assert_eq!(cf.get("file_path"), Some(&json!("rust-prediction-sidecar/src/x.rs")));
+        assert!(cf.get("manifest_path").unwrap().as_str().unwrap().contains("rust-prediction-sidecar"));
+        assert_eq!(cf.get("run_cargo_check"), Some(&json!(true)));
+
+        let ut = verifier_param_overrides("UnitTestAgent", &t);
+        assert_eq!(ut.get("target_path"), Some(&json!("rust-prediction-sidecar")));
+        assert!(!ut.contains_key("manifest_path"));
+
+        // target_path explícito del task gana sobre el derivado.
+        let t2 = task_with_params(&[
+            ("file_path", json!("rust-prediction-sidecar/src/x.rs")),
+            ("target_path", json!("custom-dir")),
+        ]);
+        let ut2 = verifier_param_overrides("UnitTestAgent", &t2);
+        assert!(!ut2.contains_key("target_path"), "no pisar target_path explícito");
+
+        // Agente desconocido o task sin archivo → sin overrides.
+        assert!(verifier_param_overrides("DiffReviewAgent", &t).is_empty());
+        let t3 = task_with_params(&[]);
+        assert!(verifier_param_overrides("UnitTestAgent", &t3).is_empty());
+    }
+
+    #[test]
+    fn verifier_overrides_docs_file_avoids_workspace_cargo() {
+        // Regresión del timeout real: docs/_probe.md no es de un crate —
+        // CompilerFixAgent NO debe recibir manifest_path del workspace
+        // root (cargo check de todo = 300s), y UnitTestAgent debe caer
+        // al dir del archivo (docs/) donde no hay tests que correr.
+        let t = task_with_params(&[(
+            "allowed_files",
+            json!([{"path": "docs/_probe_codegen_tmp.md", "mode": "Create"}]),
+        )]);
+        assert!(verifier_param_overrides("CompilerFixAgent", &t).is_empty());
+        let ut = verifier_param_overrides("UnitTestAgent", &t);
+        assert_eq!(ut.get("target_path"), Some(&json!("docs")));
     }
 }

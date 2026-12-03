@@ -287,7 +287,7 @@ fn existing_queries() -> HashSet<String> {
         .filter_map(|v| {
             v.pointer("/input/query")
                 .and_then(|q| q.as_str())
-                .map(|s| normalize_question(s))
+                .map(normalize_question)
         })
         .collect()
 }

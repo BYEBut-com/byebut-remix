@@ -64,6 +64,7 @@ pub mod testing;
 pub mod uptime_sentry_agent;
 pub mod warning_cleaner_agent;
 pub mod wiring_audit_agent;
+pub mod workspace_registry;
 
 pub use document_writer_agent::{
     DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WriteMode, WriteStatus,
@@ -887,14 +888,23 @@ impl SubagentOrchestrator {
         agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
         // CHRONOS - orquestación de builds (resolution + conflictos + DAG + BICC)
         agents.insert("ChronosAgent".to_string(), Box::new(chronos_agent::ChronosAgent::new()));
+        // WorkspaceRegistry: roots de escritura autorizados. Default =
+        // un solo root (el monorepo) — idéntico a antes. Con
+        // BYEBUT_WORKSPACE_ROOTS se agregan roots extra (productos-sonda:
+        // AbisaliS, ConsenShield...) seleccionables por `parameters.workspace`.
+        let workspace_registry = workspace_registry::WorkspaceRegistry::from_env();
+        if workspace_registry.len() > 1 {
+            tracing::info!(
+                "workspace_registry: {} roots registrados: {:?}",
+                workspace_registry.len(),
+                workspace_registry.names()
+            );
+        }
         // CodeGenerationAgent: generación local vía Ollama + escritura real acotada
         // (WorkspaceWriterAgent con WriteScope::Workspace + allowlist explícita por tarea).
         // Solo escribe paths relativos no sensibles dentro del workspace root.
-        let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| std::path::PathBuf::from("."));
-        match code_generation_agent::CodeGenerationAgent::new(&workspace_root) {
+        let workspace_root = workspace_registry.primary();
+        match code_generation_agent::CodeGenerationAgent::with_registry(workspace_registry.clone()) {
             Ok(agent) => {
                 agents.insert("CodeGenerationAgent".to_string(), Box::new(agent));
             }
@@ -928,12 +938,14 @@ impl SubagentOrchestrator {
         // Generado por el propio swarm vía CodeGenerationAgent (2026-11-11).
         agents.insert(
             "PatchAgent".to_string(),
-            Box::new(patch_agent::PatchAgent::new(workspace_root.clone())),
+            Box::new(patch_agent::PatchAgent::with_registry(workspace_registry.clone())),
         );
         // DocumentWriterAgent: escritura real de docs acotada al workspace
         // (WriteScope::Workspace excluye archivos sensibles). Reemplaza al
         // DocumentationAgent stub de investigation.rs (JSON hardcodeado).
-        match document_writer_agent::DocumentWriterAgent::new_workspace(&workspace_root) {
+        match document_writer_agent::DocumentWriterAgent::new_workspace_registry(
+            workspace_registry.clone(),
+        ) {
             Ok(agent) => {
                 agents.insert("WorkspaceWriterAgent".to_string(), Box::new(agent));
             }
@@ -2148,8 +2160,8 @@ async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
             .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
-            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
-        rust_shared_modules::llm::canonical_rag::ollama_embed(&base, &model, &[query.clone()])
+            .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
+        rust_shared_modules::llm::canonical_rag::ollama_embed(&base, &model, std::slice::from_ref(&query))
             .await
             .ok()
             .and_then(|mut v| v.pop())

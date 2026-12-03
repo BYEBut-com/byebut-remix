@@ -95,21 +95,47 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
         .build()
         .map_err(|e| format!("HTTP client: {e}"))?;
 
-    let mut req = client
-        .post(format!("{}/api/v1/predictions/research/query", base))
-        .json(&payload);
-    // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
-    if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
-        req = req.header("X-Sidecar-Key", key);
+    // Reintento acotado: :8087 puede estar CPU-saturado o despertando
+    // (power governor) — un 5xx/timeout transitorio no debería matar la
+    // ejecución del agente. Solo reintenta fallos de transporte y 5xx;
+    // 4xx es error del caller y no se reintenta.
+    let max_attempts = task
+        .parameters
+        .get("max_attempts")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(2)
+        .clamp(1, 4) as u32;
+    let mut last_err = String::new();
+    let mut resp_opt = None;
+    for attempt in 0..max_attempts {
+        if attempt > 0 {
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        }
+        let mut attempt_req = client
+            .post(format!("{}/api/v1/predictions/research/query", base))
+            .json(&payload);
+        // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
+        if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+            attempt_req = attempt_req.header("X-Sidecar-Key", key);
+        }
+        match attempt_req.send().await {
+            Ok(r) if r.status().is_success() => {
+                resp_opt = Some(r);
+                break;
+            }
+            Ok(r) => {
+                let status = r.status();
+                last_err = format!("research/query HTTP {status}");
+                if status.is_client_error() {
+                    break;
+                }
+            }
+            Err(e) => {
+                last_err = format!("research/query request failed: {e}");
+            }
+        }
     }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| format!("research/query request failed: {e}"))?;
-
-    if !resp.status().is_success() {
-        return Err(format!("research/query HTTP {}", resp.status()));
-    }
+    let resp = resp_opt.ok_or(last_err)?;
 
     resp.json::<serde_json::Value>()
         .await

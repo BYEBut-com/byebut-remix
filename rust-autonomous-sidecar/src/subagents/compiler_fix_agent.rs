@@ -46,10 +46,21 @@ pub struct RustCompilerError {
 /// Solicitud de fix de compilador
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CompilerFixRequest {
+    #[serde(default)]
     pub file_path: String,
+    /// Vacío permitido: si `run_cargo_check` está on, la salida del
+    /// check se usa como texto de error (modo verifier autosuficiente).
+    #[serde(default)]
     pub error_message: String,
+    #[serde(default)]
     pub workspace_path: String,
+    #[serde(default)]
     pub run_cargo_check: bool,
+    /// Cargo.toml del crate a chequear — scopea `cargo check` a UN
+    /// crate en vez de todo el workspace (dúo verifier: el archivo
+    /// tocado define el crate, no el repo entero).
+    #[serde(default)]
+    pub manifest_path: Option<String>,
 }
 
 /// Resultado de fix de compilador
@@ -143,12 +154,15 @@ impl CompilerFixAgent {
     }
 
     /// Ejecutar cargo check para validar
-    fn run_cargo_check(&self) -> Result<String, String> {
-        let output = hidden_command("cargo")
-            .args(["check", "--message-format=short"])
-            .current_dir(&self.workspace_path)
-            .output()
-            .map_err(|e| format!("Error ejecutando cargo check: {}", e))?;
+    fn run_cargo_check(&self, manifest_path: Option<&str>) -> Result<String, String> {
+        let mut cmd = hidden_command("cargo");
+        cmd.args(["check", "--message-format=short"]);
+        if let Some(mp) = manifest_path {
+            cmd.args(["--manifest-path", mp]);
+        } else {
+            cmd.current_dir(&self.workspace_path);
+        }
+        let output = cmd.output().map_err(|e| format!("Error ejecutando cargo check: {}", e))?;
 
         let stdout = String::from_utf8_lossy(&output.stdout).to_string();
         let stderr = String::from_utf8_lossy(&output.stderr).to_string();
@@ -176,11 +190,10 @@ impl Subagent for CompilerFixAgent {
 
         info!("Analizando error de Rust compiler");
 
-        // Parsear error
-        let error_parsed = self.parse_rust_error(&request.error_message);
-
+        // cargo check primero si se pidió — su salida alimenta el parseo
+        // cuando no hay error_message explícito (modo verifier del dúo).
         let cargo_check_output = if request.run_cargo_check {
-            match self.run_cargo_check() {
+            match self.run_cargo_check(request.manifest_path.as_deref()) {
                 Ok(output) => Some(output),
                 Err(e) => {
                     warn!("cargo check falló: {}", e);
@@ -191,8 +204,58 @@ impl Subagent for CompilerFixAgent {
             None
         };
 
+        // Texto de error: el provisto explícitamente gana; si está
+        // vacío, la salida del cargo check ES la evidencia.
+        let error_text = if request.error_message.trim().is_empty() {
+            cargo_check_output.clone().unwrap_or_default()
+        } else {
+            request.error_message.clone()
+        };
+
+        // Parsear error
+        let error_parsed = self.parse_rust_error(&error_text);
+
+        // Líneas "error[...]"/"error:" de rustc — evidencia de fallo
+        // aunque el parseo estructurado no enganche (formato nuevo,
+        // errores de dependencias, etc.). Cap para no inflar el result.
+        let compile_errors: Vec<String> = error_text
+            .lines()
+            .filter(|l| {
+                let t = l.trim_start();
+                t.starts_with("error[") || t.starts_with("error:") || t.starts_with("error ")
+            })
+            .take(8)
+            .map(|l| l.trim().chars().take(300).collect())
+            .collect();
+
+        // `passed` — señal para el judge del dúo:
+        //   Some(true)  → evidencia positiva de compilación limpia.
+        //   Some(false) → evidencia positiva de errores (objeciones).
+        //   None        → sin evidencia suficiente (inconclusive).
+        let passed: Option<bool> = if cargo_check_output.is_some() {
+            Some(compile_errors.is_empty() && error_parsed.is_none())
+        } else if !request.error_message.trim().is_empty() {
+            // Se proveyó un error concreto: evidencia de error → fail;
+            // si no se encuentra NADA parseable → inconclusive (no se
+            // puede afirmar que compila limpio sin cargo check).
+            if error_parsed.is_some() || !compile_errors.is_empty() {
+                Some(false)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        // success del AGENTE (no del veredicto): true si produjo
+        // determinación o parseo; false solo si no había NADA que
+        // analizar (ni error_message ni cargo check).
+        let agent_success = error_parsed.is_some()
+            || cargo_check_output.is_some()
+            || !request.error_message.trim().is_empty();
+
         let result = CompilerFixResult {
-            success: error_parsed.is_some(),
+            success: agent_success,
             error_parsed: error_parsed.clone(),
             fix_applied: error_parsed.as_ref().and_then(|e| e.suggested_fix.clone()),
             cargo_check_output,
@@ -200,15 +263,41 @@ impl Subagent for CompilerFixAgent {
         };
 
         let elapsed_ms = start.elapsed().as_millis() as u64;
-        let result_json = serde_json::to_value(&result).unwrap_or(serde_json::json!({}));
+        let mut result_json = serde_json::to_value(&result).unwrap_or(serde_json::json!({}));
+        if let Some(p) = passed {
+            result_json["passed"] = serde_json::json!(p);
+        }
+        if !compile_errors.is_empty() {
+            result_json["errors"] = serde_json::json!(compile_errors);
+        }
 
-        if result.success {
+        if agent_success {
             SubagentResult::success(task.task_id.clone(), self.name(), result_json, elapsed_ms)
         } else {
+            // Verifier de dúo: "sin evidencia" (ni error_message ni
+            // cargo check — p.ej. archivo no-code) → skipped
+            // (inconclusive para el judge), no verifier caído.
+            let is_duo_verifier = task
+                .context
+                .as_ref()
+                .and_then(|c| c.get("duo_role"))
+                .and_then(|v| v.as_str())
+                == Some("verifier");
+            if is_duo_verifier {
+                return SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    serde_json::json!({
+                        "skipped": true,
+                        "reason": "Sin evidencia: falta error_message y run_cargo_check está off",
+                    }),
+                    elapsed_ms,
+                );
+            }
             SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                "No se pudo parsear el error de Rust".to_string(),
+                "Sin evidencia: falta error_message y run_cargo_check está off".to_string(),
                 elapsed_ms,
             )
         }
@@ -238,6 +327,7 @@ impl Subagent for CompilerFixAgent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashMap;
 
     #[test]
     fn test_parse_rust_error() {
@@ -247,5 +337,36 @@ mod tests {
 
         assert!(parsed.is_some());
         assert_eq!(parsed.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").error_type, RustErrorType::UseAfterMove);
+    }
+
+    fn task_with_duo_role(role: Option<&str>) -> Task {
+        let context = role.map(|r| {
+            let mut m = HashMap::new();
+            m.insert("duo_role".to_string(), serde_json::json!(r));
+            m
+        });
+        Task {
+            task_id: "t".into(),
+            task_type: "patch".into(),
+            parameters: HashMap::new(),
+            context,
+            required_capability: None,
+            agent_name: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn no_evidence_as_duo_verifier_is_skipped_success() {
+        let agent = CompilerFixAgent::new(".".to_string());
+        let res = agent.execute(&task_with_duo_role(Some("verifier"))).await;
+        assert!(res.success, "verifier sin evidencia → skipped, no failure");
+        assert_eq!(res.result.get("skipped"), Some(&serde_json::json!(true)));
+    }
+
+    #[tokio::test]
+    async fn no_evidence_standalone_is_failure() {
+        let agent = CompilerFixAgent::new(".".to_string());
+        let res = agent.execute(&task_with_duo_role(None)).await;
+        assert!(!res.success, "standalone sin evidencia sigue siendo failure");
     }
 }

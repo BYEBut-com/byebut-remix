@@ -54,6 +54,12 @@ pub struct PredictionBridgeMetrics {
     pub total_latency_ms: AtomicU32,
 }
 
+impl Default for PredictionBridgeMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PredictionBridgeMetrics {
     pub fn new() -> Self {
         Self {

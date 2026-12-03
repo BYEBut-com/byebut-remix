@@ -136,7 +136,7 @@ async fn main() {
 
     // Goals reales opt-in (goal_pipeline escribe código — nunca default).
     let goals_path = std::env::var("LOOP_GOALS").ok();
-    let mut goals: Vec<String> = goals_path
+    let goals: Vec<String> = goals_path
         .as_ref()
         .and_then(|p| std::fs::read_to_string(p).ok())
         .map(|c| {
@@ -276,7 +276,7 @@ async fn main() {
         }
 
         // Stats agregadas periódicas
-        if total.count % stats_every == 0 {
+        if total.count.is_multiple_of(stats_every) {
             println!("\n=== STATS ({} misiones, {:.1}% ok, avg {}ms) ===",
                 total.count,
                 total.ok as f64 / total.count.max(1) as f64 * 100.0,

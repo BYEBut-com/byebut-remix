@@ -31,6 +31,12 @@ pub struct DetectedGap {
 
 pub struct GapAnalyzerAgent;
 
+impl Default for GapAnalyzerAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GapAnalyzerAgent {
     pub fn new() -> Self {
         Self
@@ -102,7 +108,7 @@ impl GapAnalyzerAgent {
     fn find_code_without_tests(&self, code_files: &[String], test_files: &[String]) -> Vec<String> {
         let test_basenames: Vec<String> = test_files
             .iter()
-            .filter_map(|f| f.split('/').last())
+            .filter_map(|f| f.split('/').next_back())
             .filter_map(|f| f.strip_suffix(".test.ts").or_else(|| f.strip_suffix(".test.rs")))
             .map(|s| s.to_string())
             .collect();
@@ -110,7 +116,7 @@ impl GapAnalyzerAgent {
         code_files
             .iter()
             .filter(|f| {
-                let basename = f.split('/').last().unwrap_or_default();
+                let basename = f.split('/').next_back().unwrap_or_default();
                 let stem = basename.strip_suffix(".ts").or_else(|| basename.strip_suffix(".rs")).unwrap_or_default();
                 !test_basenames.contains(&stem.to_string())
             })

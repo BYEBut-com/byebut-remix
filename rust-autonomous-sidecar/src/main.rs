@@ -88,7 +88,7 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
     let worker_threads = std::env::var("TOKIO_WORKER_THREADS")
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or_else(|| num_cpus::get());
+        .unwrap_or_else(num_cpus::get);
 
     let blocking_threads = std::env::var("TOKIO_BLOCKING_THREADS")
         .ok()
@@ -2486,11 +2486,11 @@ async fn rag_pull(body: web::Json<RagPullRequest>) -> HttpResponse {
             .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
             .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
-            .unwrap_or_else(|_| "gemini-embedding-001".to_string());
+            .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
         if let Ok(mut v) = rust_shared_modules::llm::canonical_rag::ollama_embed(
             &base,
             &model,
-            &[req.query.clone()],
+            std::slice::from_ref(&req.query),
         )
         .await
         {
@@ -2884,7 +2884,7 @@ fn spawn_battery_verifier() {
 
             // 4) Security audit (cargo/npm audit) cada 8 ciclos — es pesada
             // y requiere cargo-audit instalado; si no está, falla sin grabar.
-            if cycle % 8 == 0 {
+            if cycle.is_multiple_of(8) {
                 jobs.push(Task {
                     task_id: Uuid::new_v4().to_string(),
                     task_type: "security_test".to_string(),
@@ -4212,7 +4212,7 @@ async fn main() -> std::io::Result<()> {
     let threads = env::var("TOKIO_WORKER_THREADS")
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or_else(|| num_cpus::get()); // Usar todos los cores por defecto
+        .unwrap_or_else(num_cpus::get); // Usar todos los cores por defecto
 
     // Fase 3: Performance - Configurar blocking threads mejor
     let blocking_threads = env::var("TOKIO_BLOCKING_THREADS")

@@ -37,6 +37,12 @@ fn workspace_root() -> PathBuf {
         .unwrap_or_else(|| manifest.to_path_buf())
 }
 
+impl Default for AssetDiscoveryAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AssetDiscoveryAgent {
     pub fn new() -> Self {
         Self

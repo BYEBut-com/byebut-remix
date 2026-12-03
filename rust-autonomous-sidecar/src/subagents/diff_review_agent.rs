@@ -102,6 +102,12 @@ fn param_usize(task: &Task, key: &str, default: usize) -> usize {
         .unwrap_or(default)
 }
 
+impl Default for DiffReviewAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DiffReviewAgent {
     pub fn new() -> Self {
         let model = std::env::var("BYEBUT_REVIEW_MODEL")

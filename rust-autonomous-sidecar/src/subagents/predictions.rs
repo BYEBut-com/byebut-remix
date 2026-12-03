@@ -182,7 +182,7 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
         .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
     let model = std::env::var("BYEBUT_EMBED_MODEL")
-        .unwrap_or_else(|_| "gemini-embedding-001".to_string());
+        .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
     tokio::spawn(async move {
         if !rust_shared_modules::llm::canonical_rag::semantic_rebuild_due(dataset.len()) {
             return;
@@ -272,7 +272,14 @@ pub(crate) fn rag_query(task: &Task, focus: &str) -> String {
     }
     if let Some(ctx) = &task.context {
         for (k, v) in ctx {
-            q.push_str(&format!(" ctx.{}={}", k, v));
+            // Payloads grandes (assembled_context, previous_results,
+            // battery_context) no son términos de retrieval — meterlos
+            // en la query solo trunca el resto del prompt.
+            let s = v.to_string();
+            if s.len() > 400 {
+                continue;
+            }
+            q.push_str(&format!(" ctx.{}={}", k, s));
         }
     }
     // Acotar para no inflar el prompt de retrieval
@@ -412,22 +419,31 @@ async fn execute_rag_agent(
     // Generación LLM: serializada por LLM_SEMAPHORE (:8092 tiene 2
     // runners — más requests concurrentes = queue + timeout de 10min).
     let _llm_permit = acquire_llm_permit().await;
+    // max_tokens por task (default 512; misiones de síntesis piden
+    // informes largos — clamp para no pasar el contexto del provider).
+    let max_tokens = task
+        .parameters
+        .get("max_tokens")
+        .and_then(|v| v.as_u64())
+        .map(|n| n as usize)
+        .unwrap_or(512)
+        .clamp(64, 8192);
     let gen = if let Some(ctx) = &external_ctx {
         let prompt = format!("{}\n\nPregunta: {}", ctx, query);
         client
             .generate_with_system(
                 rust_shared_modules::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
                 &prompt,
-                512,
+                max_tokens,
             )
             .await
     } else if semantic {
         client
-            .generate_with_rag_semantic_for(&dataset, &query, 3, 512, Some(agent_name))
+            .generate_with_rag_semantic_for(&dataset, &query, 3, max_tokens, Some(agent_name))
             .await
     } else {
         client
-            .generate_with_rag_for(&dataset, &query, 3, 512, Some(agent_name))
+            .generate_with_rag_for(&dataset, &query, 3, max_tokens, Some(agent_name))
             .await
     };
 

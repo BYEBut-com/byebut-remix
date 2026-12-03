@@ -45,6 +45,7 @@ const SERVICES: &[(&str, u16, &str, &str)] = &[
     ("rust-autonomous-sidecar", 8084, "RUST_AUTONOMOUS_SIDECAR_PORT", "rust-autonomous-sidecar"),
     ("rust-prediction-sidecar", 8087, "RUST_PREDICTION_SIDECAR_PORT", "rust-prediction-sidecar"),
     ("rust-sidecar-core", 8091, "RUST_SIDECAR_CORE_PORT", "rust-sidecar-core"),
+    ("rust-llm-sidecar", 8092, "BYEBUT_LLM_SIDECAR_PORT", "rust-llm-sidecar"),
     ("rust-media-sidecar", 8083, "RUST_MEDIA_SIDECAR_PORT", "rust-media-sidecar"),
     ("rust-game-dev-sidecar", 8090, "RUST_GAME_DEV_SIDECAR_PORT", "rust-game-dev-sidecar"),
     ("rust-dev-core-gateway", 4040, "GATEWAY_PORT", "rust-dev-core-gateway"),
@@ -755,7 +756,7 @@ fn circuit_check(name: &str) -> Option<Value> {
     let mut state = load_state();
     prune_state(&mut state);
     let (per_service, per_day) = circuit_usage(&state, name);
-    if per_service >= RESTARTS_PER_HOUR as usize || per_day >= RESTARTS_PER_DAY as usize {
+    if per_service >= RESTARTS_PER_HOUR || per_day >= RESTARTS_PER_DAY {
         save_state(&state);
         return Some(json!({
             "result": "circuit_open",
@@ -1098,12 +1099,12 @@ async fn cargo_build(crate_name: &str) -> Result<(), String> {
     // Drenar stdout+stderr (cap ~64KB) para el tail de diagnóstico.
     use tokio::io::AsyncReadExt;
     let mut buf = String::new();
-    if let Some(mut so) = child.stdout.take() {
+    if let Some(so) = child.stdout.take() {
         let mut tmp = Vec::new();
         let _ = so.take(64 * 1024).read_to_end(&mut tmp).await;
         buf.push_str(&String::from_utf8_lossy(&tmp));
     }
-    if let Some(mut se) = child.stderr.take() {
+    if let Some(se) = child.stderr.take() {
         let mut tmp = Vec::new();
         let _ = se.take(64 * 1024).read_to_end(&mut tmp).await;
         buf.push_str(&String::from_utf8_lossy(&tmp));
@@ -1316,12 +1317,12 @@ async fn disk_cleanup(threshold_gb: Option<f64>) -> Value {
 
     use tokio::io::AsyncReadExt;
     let mut buf = String::new();
-    if let Some(mut so) = child.stdout.take() {
+    if let Some(so) = child.stdout.take() {
         let mut tmp = Vec::new();
         let _ = so.take(64 * 1024).read_to_end(&mut tmp).await;
         buf.push_str(&String::from_utf8_lossy(&tmp));
     }
-    if let Some(mut se) = child.stderr.take() {
+    if let Some(se) = child.stderr.take() {
         let mut tmp = Vec::new();
         let _ = se.take(64 * 1024).read_to_end(&mut tmp).await;
         buf.push_str(&String::from_utf8_lossy(&tmp));

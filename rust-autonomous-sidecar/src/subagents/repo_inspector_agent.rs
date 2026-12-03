@@ -14,8 +14,15 @@
 //!                (ej. ".ts", "server/", ".rs")
 //!   max_results  (u64, default 50)
 //!   case_sensitive (bool, default true)
+//!   context_lines (u64, default 0, clamp 30) — ±N líneas alrededor de cada
+//!                match. Devuelve `context` (array "N|texto") por match.
+//!   mode         (string, default "grep") — "read" lee rangos de archivos:
+//!                files (array<string>, requerido), start_line/end_line
+//!                (1-based, default archivo completo), max_chars_per_file
+//!                (default 8000). Devuelve { files: [{path, total_lines,
+//!                returned_lines, truncated, content}] }.
 //!
-//! Devuelve { matches: [{file, line, text}], files_scanned, truncated }.
+//! Devuelve { matches: [{file, line, text, context?}], files_scanned, truncated }.
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
@@ -92,7 +99,7 @@ fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
                 continue;
             }
             let s = p.to_string_lossy().replace('\\', "/");
-            if !file_glob.is_empty() && !glob_matches(&s, &file_glob) {
+            if !file_glob.is_empty() && !glob_matches(&s, file_glob) {
                 continue;
             }
             files.push(p.to_path_buf());
@@ -105,6 +112,16 @@ fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
 impl Subagent for RepoInspectorAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
+
+        // mode="read" no requiere pattern — despachar antes del requisito.
+        let mode = task
+            .parameters
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("grep");
+        if mode == "read" {
+            return self.execute_read(task, start);
+        }
 
         let pattern = match task.parameters.get("pattern").and_then(|v| v.as_str()) {
             Some(p) if !p.is_empty() => p.to_string(),
@@ -145,6 +162,12 @@ impl Subagent for RepoInspectorAgent {
             .and_then(|v| v.as_array())
             .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_else(|| vec![".".to_string()]);
+
+        let context_lines = task
+            .parameters
+            .get("context_lines")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as usize;
 
         // Compilar matcher una sola vez.
         let regex = if regex_mode {
@@ -195,6 +218,14 @@ impl Subagent for RepoInspectorAgent {
                 Ok(c) => c,
                 Err(_) => continue, // binarios/no-utf8
             };
+            let file_str = file.to_string_lossy().replace('\\', "/");
+            // Con contexto hace falta indexar líneas; sin contexto se streamea.
+            let lines: Option<Vec<&str>> = if context_lines > 0 {
+                Some(content.lines().collect())
+            } else {
+                None
+            };
+            let total_lines = lines.as_ref().map(|l| l.len()).unwrap_or(0);
             for (idx, line) in content.lines().enumerate() {
                 let hit = if let Some(re) = &regex {
                     re.is_match(line)
@@ -208,11 +239,28 @@ impl Subagent for RepoInspectorAgent {
                     false
                 };
                 if hit {
-                    matches.push(json!({
-                        "file": file.to_string_lossy().replace('\\', "/"),
+                    let mut m = json!({
+                        "file": file_str,
                         "line": idx + 1,
                         "text": line.trim().chars().take(200).collect::<String>(),
-                    }));
+                    });
+                    if let Some(ls) = &lines {
+                        let ctx = context_lines.min(30);
+                        let lo = idx.saturating_sub(ctx);
+                        let hi = (idx + ctx + 1).min(ls.len());
+                        let window: Vec<String> = (lo..hi)
+                            .map(|i| {
+                                format!(
+                                    "{}|{}",
+                                    i + 1,
+                                    ls[i].trim_end().chars().take(200).collect::<String>()
+                                )
+                            })
+                            .collect();
+                        m["context"] = json!(window);
+                        m["total_lines"] = json!(total_lines);
+                    }
+                    matches.push(m);
                     if matches.len() >= max_results {
                         truncated = true;
                         break 'outer;
@@ -228,6 +276,7 @@ impl Subagent for RepoInspectorAgent {
             "files_scanned": files.len(),
             "match_count": matches.len(),
             "truncated": truncated,
+            "context_lines": context_lines,
             "warnings": warnings,
             "matches": matches,
         });
@@ -250,6 +299,8 @@ impl Subagent for RepoInspectorAgent {
             "code_verification".to_string(),
             "env_var_lookup".to_string(),
             "endpoint_existence_check".to_string(),
+            "file_read".to_string(),
+            "code_context".to_string(),
         ]
     }
 
@@ -259,5 +310,103 @@ impl Subagent for RepoInspectorAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(RepoInspectorAgent)
+    }
+}
+
+impl RepoInspectorAgent {
+    /// mode="read": devuelve rangos de archivos completos para análisis.
+    /// paths relativos al workspace root; start_line/end_line 1-based
+    /// (default: archivo entero), max_chars_per_file default 8000.
+    fn execute_read(&self, task: &Task, start: std::time::Instant) -> SubagentResult {
+        let files: Vec<String> = task
+            .parameters
+            .get("files")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_default();
+        if files.is_empty() {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                "RepoInspectorAgent mode=read requires parameters.files (array)".to_string(),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+        let start_line = task
+            .parameters
+            .get("start_line")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(1)
+            .max(1) as usize;
+        let end_line = task
+            .parameters
+            .get("end_line")
+            .and_then(|v| v.as_u64())
+            .map(|v| v as usize);
+        let max_chars = task
+            .parameters
+            .get("max_chars_per_file")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(8000) as usize;
+
+        let mut out: Vec<serde_json::Value> = Vec::new();
+        let mut warnings: Vec<String> = Vec::new();
+        let root = workspace_root();
+        for rel in &files {
+            // Solo paths relativos dentro del workspace — no leer absoluto ni ..
+            let clean = rel.replace('\\', "/");
+            if clean.starts_with('/') || clean.contains("..") {
+                warnings.push(format!("path rechazado (fuera del workspace): {clean}"));
+                continue;
+            }
+            let path = root.join(&clean);
+            let content = match fs::read_to_string(&path) {
+                Ok(c) => c,
+                Err(e) => {
+                    warnings.push(format!("no se pudo leer {clean}: {e}"));
+                    continue;
+                }
+            };
+            let all: Vec<&str> = content.lines().collect();
+            let total = all.len();
+            let lo = start_line.saturating_sub(1).min(total);
+            let hi = end_line
+                .unwrap_or(total)
+                .min(total)
+                .max(lo);
+            let mut body = String::new();
+            let mut returned = 0usize;
+            let mut char_truncated = false;
+            for i in lo..hi {
+                let numbered = format!("{}|{}\n", i + 1, all[i].trim_end());
+                if body.len() + numbered.len() > max_chars {
+                    char_truncated = true;
+                    break;
+                }
+                body.push_str(&numbered);
+                returned += 1;
+            }
+            out.push(json!({
+                "path": clean,
+                "total_lines": total,
+                "range": [lo + 1, lo + returned],
+                "returned_lines": returned,
+                "truncated": char_truncated || lo + returned < hi,
+                "content": body,
+            }));
+        }
+
+        let result = json!({
+            "inspection": "repo_read",
+            "files_read": out.len(),
+            "warnings": warnings,
+            "files": out,
+        });
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            result,
+            start.elapsed().as_millis() as u64,
+        )
     }
 }

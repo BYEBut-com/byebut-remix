@@ -184,7 +184,7 @@ impl SelfCorrector {
         
         self.correction_history
             .entry(event.event_id.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(event.clone());
         
         self.success_rate

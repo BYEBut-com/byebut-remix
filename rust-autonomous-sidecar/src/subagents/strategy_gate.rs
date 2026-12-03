@@ -225,7 +225,7 @@ impl StrategyGate {
                 Some((current, current_terms)) => {
                     matched.len() > current_terms.len()
                         || (matched.len() == current_terms.len()
-                            && matched.len() > 0
+                            && !matched.is_empty()
                             && self.weighted_score(opportunity)
                                 > self.weighted_score(current))
                 }

@@ -192,7 +192,7 @@ impl AutonomousLearningEngine {
             for event in events {
                 by_task_type
                     .entry(event.task_type.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(event);
             }
 
@@ -300,6 +300,12 @@ pub struct PredictionBridge {
     /// Las predicciones de timing no cambian en segundos: 60s de TTL
     /// elimina la query repetida sin perder frescura real.
     timing_cache: std::sync::Mutex<HashMap<String, (f64, f64, std::time::Instant)>>,
+}
+
+impl Default for PredictionBridge {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PredictionBridge {
