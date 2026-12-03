@@ -48,6 +48,41 @@ const BREAKER_THRESHOLD: u32 = 3;
 const BREAKER_COOLDOWN: Duration = Duration::from_secs(300);
 const UNPAYWALL_MAX_DOIS: usize = 3;
 
+/// Cap de requests HTTP concurrentes del research — antes el JoinSet
+/// de research_detailed disparaba TODOS los providers del plan a la vez
+/// (~19 simultáneos por query), martillando APIs públicas gratuitas.
+fn provider_semaphore() -> &'static tokio::sync::Semaphore {
+    static SEM: OnceLock<tokio::sync::Semaphore> = OnceLock::new();
+    SEM.get_or_init(|| tokio::sync::Semaphore::new(6))
+}
+
+// Correlation id por query de research — task_local propagado por
+// tokio::spawn a las tasks del JoinSet; los helpers HTTP lo inyectan
+// como header `x-correlation-id` para trazabilidad provider↔query.
+tokio::task_local! {
+    static RESEARCH_CORRELATION_ID: String;
+}
+
+/// `Retry-After` (delta-seconds) del header → secs, cap 60.
+fn retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u64> {
+    headers
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .map(|s| s.min(60))
+}
+
+/// Error HTTP enriquecido: status + `retry_after=Ns` cuando el provider
+/// lo declara — antes los 403/429 llegaban como "HTTP 429" a secas y
+/// nadie parseaba la directiva del upstream.
+async fn http_error_with_retry_after(resp: &reqwest::Response) -> String {
+    let status = resp.status();
+    match retry_after_secs(resp.headers()) {
+        Some(secs) => format!("HTTP {} retry_after={}s", status, secs),
+        None => format!("HTTP {}", status),
+    }
+}
+
 // ============================================================================
 // Catálogo de proveedores
 // ============================================================================
@@ -1115,6 +1150,26 @@ impl WebResearchClient {
 
         stats().queries.fetch_add(1, Ordering::Relaxed);
 
+        // X-Correlation-ID de la query: todos los providers de este plan
+        // lo propagan en sus requests salientes (trazabilidad en logs
+        // del provider y debugging de 403/429 por query).
+        let correlation_id = uuid::Uuid::new_v4().to_string();
+        let research_run = RESEARCH_CORRELATION_ID.scope(
+            correlation_id.clone(),
+            self.research_inner(q, filter, deep, plan, plan_ids, cache_key),
+        );
+        return research_run.await;
+    }
+
+    async fn research_inner(
+        &self,
+        q: &str,
+        _filter: Option<&[String]>,
+        deep: bool,
+        plan: Vec<ProviderId>,
+        plan_ids: Vec<String>,
+        cache_key: String,
+    ) -> ResearchResult {
         // Filtrar por circuit breaker.
         let runnable: Vec<(usize, ProviderId)> = plan
             .iter()
@@ -1240,6 +1295,15 @@ impl WebResearchClient {
 
     /// Dispatch de un provider por id.
     async fn run_provider(&self, id: ProviderId, query: &str, per_page: usize) -> ProviderOutcome {
+        // Semaphore: aunque el JoinSet spawnea todos los providers del
+        // plan, como máximo 6 requests HTTP salen a la vez.
+        let _permit = match provider_semaphore().acquire().await {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!("[WebResearch] semaphore closed: {}", e);
+                return ProviderOutcome::Failed;
+            }
+        };
         match id {
             ProviderId::Hackernews => self.hackernews(query, per_page).await,
             ProviderId::Wikipedia => self.wikipedia(query, per_page).await,
@@ -1268,14 +1332,16 @@ impl WebResearchClient {
 
     /// GET JSON: Err en fallo HTTP/parse (alimenta `Failed` + breaker).
     async fn fetch_json<T: serde::de::DeserializeOwned>(&self, url: &str) -> Result<T, String> {
-        let resp = self
-            .http
-            .get(url)
+        let mut req = self.http.get(url);
+        if let Ok(cid) = RESEARCH_CORRELATION_ID.try_with(|c| c.clone()) {
+            req = req.header("x-correlation-id", cid);
+        }
+        let resp = req
             .send()
             .await
             .map_err(|e| format!("request failed: {e}"))?;
         if !resp.status().is_success() {
-            return Err(format!("HTTP {}", resp.status()));
+            return Err(http_error_with_retry_after(&resp).await);
         }
         resp.json::<T>()
             .await
@@ -1284,14 +1350,16 @@ impl WebResearchClient {
 
     /// GET texto plano (RSS/XML): Err en fallo HTTP/lectura.
     async fn fetch_text(&self, url: &str) -> Result<String, String> {
-        let resp = self
-            .http
-            .get(url)
+        let mut req = self.http.get(url);
+        if let Ok(cid) = RESEARCH_CORRELATION_ID.try_with(|c| c.clone()) {
+            req = req.header("x-correlation-id", cid);
+        }
+        let resp = req
             .send()
             .await
             .map_err(|e| format!("request failed: {e}"))?;
         if !resp.status().is_success() {
-            return Err(format!("HTTP {}", resp.status()));
+            return Err(http_error_with_retry_after(&resp).await);
         }
         resp.text()
             .await
