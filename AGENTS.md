@@ -13,6 +13,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Necesitás...                                                        | Andá a                                                                     |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Estado actual del sistema (sidecars, agentes, features, git)        | `docs/STATE.md`                                                            |
+| Registro canónico de pendientes conocidos (consolidado, triageado)   | `docs/PENDIENTES.md`                                                       |
 | Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
 | Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
@@ -75,7 +76,9 @@ Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 **Ruta canónica**: `/ide` — tema oscuro `#0B0F19`, editor Monaco, terminal Rust Shell.
 
 **Sub-rutas verificadas** (`landing-next/src/app/ide/`):
-`/ide`, `/ide/app-generator`, `/ide/auto-discovery`, `/ide/full-stack`, `/ide/technical-debt`, `/ide/component-library`
+`/ide` + previews de build `/ide/preview/[sessionId]` y `/ide/landing-preview/[sessionId]` (URLs generadas por rust-sidecar, no navegar manual).
+
+Las antiguas sub-rutas de herramientas salieron de `/ide` (2026-12-02): casino → `/games/casino`, studio → `/studio` (+`/studio/gallery`), repairs → `/admin/internal/repairs`, y app-generator/auto-discovery/full-stack/technical-debt/component-library/topology-3d → `/admin/internal/*` (mismos paneles, ahora bajo auth de admin interno).
 
 **También** `landing-next/src/app/dashboard/ide/` para el IDE embebido en dashboard.
 
@@ -126,6 +129,7 @@ Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 4. **Verificación**: quien implementa ejecuta el test/typecheck/lint más específico disponible y reporta qué no pudo ejecutar.
 5. **Idioma 100% Español**: preguntas, opciones y resúmenes al usuario en español.
 6. **IDE es interno**: `/ide` no se expone al usuario final.
+7. **Tres lentes obligatorio (KeepHonest)**: todo agente que toque wiring, métricas, docs, configs, endpoints o reportes verifica con los tres lentes — wiring (¿conectado?), freshness (¿valor de fuente declarada y actual?), claims (¿la afirmación es cierta contra disco/endpoint vivo?). Doctrina completa: `.agents/rules/three-lenses-verification.md` · spec: `docs/KEEP_HONEST.md` · ejecución: `npm run keep:honest`.
 
 ---
 
@@ -206,19 +210,19 @@ packages/             Paquetes compartidos (ej. pricing — dep file: de landing
 
 Puertos de la tabla = defaults de dev. **Puertos pm2 vigentes y estado online/offline de cada servicio → `docs/STATE.md` §"Sidecars y puertos"** (verificar contra disco en el momento).
 
-| Servicio     | Comando                                                         | Puerto dev |
-| ------------ | --------------------------------------------------------------- | ---------- |
-| Next.js      | `cd landing-next && npm run dev`                                | 3000       |
-| Express      | `cd server && npm run dev` o `ts-node server/index.ts`          | 3002       |
-| Rust core    | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`)      | 8091       |
-| Rust media   | `cargo run -p rust-media-sidecar`                               | 8083       |
-| Rust autono  | `cargo run -p rust-autonomous-sidecar`                          | 8084       |
-| Rust predic  | `cargo run -p rust-prediction-sidecar`                          | 8087       |
-| Rust LLM     | `cargo run -p rust-llm-sidecar`                                 | 8092       |
-| Rust game    | `cargo run -p rust-game-dev-sidecar`                            | 8090       |
-| Monolito L1  | `cd rust-sidecar && cargo run --bin byebut-sidecar` (excluido)  | 8080       |
-| WS (Axum)    | bin `ws-server` dentro de `rust-sidecar`                        | 8085       |
-| Python Agent | `cd device-agent && python main.py`                             | —          |
+| Servicio     | Comando                                                        | Puerto dev |
+| ------------ | -------------------------------------------------------------- | ---------- |
+| Next.js      | `cd landing-next && npm run dev`                               | 3000       |
+| Express      | `cd server && npm run dev` o `ts-node server/index.ts`         | 3002       |
+| Rust core    | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`)     | 8091       |
+| Rust media   | `cargo run -p rust-media-sidecar`                              | 8083       |
+| Rust autono  | `cargo run -p rust-autonomous-sidecar`                         | 8084       |
+| Rust predic  | `cargo run -p rust-prediction-sidecar`                         | 8087       |
+| Rust LLM     | `cargo run -p rust-llm-sidecar`                                | 8092       |
+| Rust game    | `cargo run -p rust-game-dev-sidecar`                           | 8090       |
+| Monolito L1  | `cd rust-sidecar && cargo run --bin byebut-sidecar` (excluido) | 8080       |
+| WS (Axum)    | bin `ws-server` dentro de `rust-sidecar`                       | 8085       |
+| Python Agent | `cd device-agent && python main.py`                            | —          |
 
 ### ⚠️ Ruido en la raíz (estado actual)
 
@@ -323,14 +327,14 @@ Un enum que el usuario elige, no una arquitectura paralela:
 
 ### 4.4 Stack (Tech core con flexibilidad controlada)
 
-| Runtime          | Tech                                       | Puerto dev (default) | Notas                                                                                    |
-| ---------------- | ------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------- |
-| **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000                 | En `landing-next/`. Runtime pm2: :3100. No scaffoldear frontend paralelo.                |
-| **Backend**      | Express.js                                 | 3002                 | `PORT` env o pm2 `:3102`. Preferencia sobre NestJS/tRPC (ver excepciones abajo)          |
-| **DB**           | Supabase Postgres + `pg` client            | 5432                 | Preferencia sobre Drizzle/Prisma (ver excepciones)                                       |
-| **Cache**        | Redis (`ioredis`)                          | 6379                 | Opcional; arranca sin Redis                                                              |
+| Runtime          | Tech                                       | Puerto dev (default) | Notas                                                                                      |
+| ---------------- | ------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------ |
+| **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000                 | En `landing-next/`. Runtime pm2: :3100. No scaffoldear frontend paralelo.                  |
+| **Backend**      | Express.js                                 | 3002                 | `PORT` env o pm2 `:3102`. Preferencia sobre NestJS/tRPC (ver excepciones abajo)            |
+| **DB**           | Supabase Postgres + `pg` client            | 5432                 | Preferencia sobre Drizzle/Prisma (ver excepciones)                                         |
+| **Cache**        | Redis (`ioredis`)                          | 6379                 | Opcional; arranca sin Redis                                                                |
 | **Local-First**  | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080                 | Binario vivo: `byebut-sidecar` (monolito Blockchain L1); `rust-sidecar-core` corre en 8091 |
-| **Device Agent** | Python 3.8+                                | —                    | `psutil`, `requests`, `APScheduler`                                                      |
+| **Device Agent** | Python 3.8+                                | —                    | `psutil`, `requests`, `APScheduler`                                                        |
 
 > Puertos del stack vivo (pm2, URLs en `.env`): ver `docs/STATE.md` §"Sidecars y puertos". Los defaults de dev (3000/3002) siguen existiendo como fallback de `npm run dev`/`next dev` sin pm2 — no asumir que están muertos ni que son los vigentes.
 
@@ -463,10 +467,10 @@ Los scripts `analyze`, `benchmark:api` y `lighthouse:ci` no existen en los manif
 
 El sistema mezcla dos tipos de decisión. La regla de asignación:
 
-| Tipo de decisión | Ejemplos | Dónde vive |
-| ---------------- | -------- | ---------- |
+| Tipo de decisión                                                 | Ejemplos                                                                                  | Dónde vive                                          |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | **Determinista** — invariante con respuesta correcta verificable | schema/validación, firma crypto, reglas de negocio, rate limit, quota, auth, billing, PII | Código (Rust/TS) — nunca un LLM como único guardián |
-| **Juicio agéntico** — depende de contexto difuso | routing de intent, generación de código/apps, planning, análisis, depuración | Agente/LLM **con fallback determinista declarado** |
+| **Juicio agéntico** — depende de contexto difuso                 | routing de intent, generación de código/apps, planning, análisis, depuración              | Agente/LLM **con fallback determinista declarado**  |
 
 **Tests de asignación** (en orden):
 

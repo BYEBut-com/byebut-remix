@@ -112,10 +112,18 @@ module.exports = {
       env: {
         HOST: '127.0.0.1',
         RUST_LOG: 'info',
-        // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
-        // OJO: vectores nuevos en espacio Gemini (3072d) — los viejos
-        // nomic/768 quedan en semantic_store pero no se mezclan (key por modelo).
-        BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
+        // Embeddings locales vía :8092 → Ollama real (nomic-embed-text, 768d).
+        // 2026-12-01: gemini-embedding-001 agotaba la cuota free-tier de Google
+        // (1000 req/día) → 97% remote_error en llm_requests. nomic vuelve a
+        // funcionar porque BYEBUT_LLM_DISABLE_LOCAL=0 en byebut-llm-sidecar.
+        // OJO: vectores en espacio nomic/768 — los de Gemini (3072d) quedan en
+        // semantic_store pero no se mezclan (key por modelo).
+        BYEBUT_EMBED_MODEL: 'nomic-embed-text:latest',
+        // Autopilot en modo apply: el flag vive en el .env raíz pero este
+        // proceso carga rust-prediction-sidecar/.env (dotenv se detiene en
+        // el .env más cercano) → hay que inyectarlo explícito. La promoción
+        // real sigue gated por evidencia (win_rate ≥0.6 + eligible_for_promotion).
+        BYEBUT_AUTOPILOT_PROMOTE: 'on',
       },
       ...base,
       ...logs('prediction'),
@@ -166,12 +174,19 @@ module.exports = {
         BYEBUT_PLANNING_MODE: 'llm',
         BYEBUT_CODEGEN_MODEL: 'gemini-flash-lite-latest',
         BYEBUT_CODEGEN_FALLBACK_MODEL: 'gemini-flash-lite-latest',
+        // Multi-root (producto-sonda): roots extra de escritura para los
+        // agentes mutantes. `workspace` en task.parameters selecciona el
+        // root por nombre — allowlist de env, nunca paths arbitrarios.
+        // Sin esta línea el swarm solo escribe en este monorepo.
+        BYEBUT_WORKSPACE_ROOTS:
+          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
         BYEBUT_REVIEW_MODEL: 'gemini-flash-lite-latest',
         BYEBUT_SURGEON_MODEL: 'gemini-flash-lite-latest',
-        // Embeddings remotos vía :8092 (nomic local muerto con llama.cpp).
-        BYEBUT_EMBED_MODEL: 'gemini-embedding-001',
+        // Embeddings locales vía :8092 → Ollama real (nomic-embed-text, 768d).
+        // Gemini-embedding free-tier quedaba en quota 1000/día → remote_error.
+        BYEBUT_EMBED_MODEL: 'nomic-embed-text:latest',
         // E2ETestAgent → playwright reutiliza la landing viva (:3100) en vez
         // de spawnear un segundo `next dev` en :3000 (webServer.reuseExistingServer).
         PLAYWRIGHT_BASE_URL: 'http://localhost:3100',

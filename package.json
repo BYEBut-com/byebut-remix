@@ -19,6 +19,7 @@
     "clean:all": "rm -rf dist node_modules .vite coverage playwright-report e2e-test-results",
     "cleanup:workspace": "node scripts/cleanup-workspace.cjs",
     "audit:wiring": "node scripts/wiring-audit/audit-wiring.mjs",
+    "keep:honest": "node scripts/keep-honest/keep-honest.mjs --md",
     "sync:canonical": "node scripts/canonical-sync/pull.mjs",
     "env:audit": "node scripts/envmesh/audit-env.mjs",
     "env:audit:json": "node scripts/envmesh/audit-env.mjs --json",
