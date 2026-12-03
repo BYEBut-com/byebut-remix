@@ -1,17 +1,14 @@
 'use client';
 
 /**
- * Avatar3D — mascota 3D real de ByeBut para la landing principal.
+ * Avatar3D — contenedor interactivo para la colección 3D de personajes de ByeBut.
  *
- * - Avatar 100% procedural con Three.js (cero assets): cabeza con ojos que
- *   miran al cursor, párpados que parpadean, mandíbula articulada con dientes,
- *   cejas, brazos con hombro/codo y hover ring dorado.
+ * - Rig Three.js con siluetas, materiales, ojos y accesorios propios por personaje.
  * - DRAGGABLE: se agarra y se mueve por toda la pantalla (pointer events,
  *   posición persistida en localStorage). Click = emote + frase aleatoria.
  * - Emotes: happy / wave / thinking / excited / sad / surprised + auto-idle.
  * - Burbuja de diálogo con frases es-UY hardcodeadas (fallback instantáneo).
- * - Performance: import dinámico de three, DPR cap 1.5, pausa con pestaña
- *   oculta, dispose completo al desmontar, fallback silencioso sin WebGL.
+ * - Conversación, mint, selección de personaje y movimiento reducido accesibles.
  */
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
@@ -57,7 +54,7 @@ import {
   synthesizeAvatarSpeech,
   type AvatarVoice,
 } from './avatarChat';
-import { forgeRandomSpec, loadForgeSpec, saveForgeSpec } from './avatarForge';
+import { clearForgeSpec, forgeRandomSpec, loadForgeSpec, saveForgeSpec } from './avatarForge';
 import {
   briefingProactiveMessage,
   deriveCodeMood,
@@ -87,11 +84,14 @@ import { avatarSpecHash, registerAvatarMint } from './avatarMint';
 import { AvatarSkinSelector } from './AvatarSkinSelector';
 import { AvatarVault } from './AvatarVault';
 import { useInteractionMetrics } from '@/hooks/useInteractionMetrics';
-import { AVATAR_SKINS, getAvatarSkinById } from './types';
+import {
+  getAvatarSkinById,
+  normalizeAvatarSkinId,
+} from './avatarCatalog';
 
 const STORAGE_KEY = 'byebut:avatar3d:pos';
-const W = 240;
-const H = 290;
+const W = 210;
+const H = 250;
 
 /** Estilo compartido de los items de los dropdowns del avatar. */
 const socialItemStyle: React.CSSProperties = {
@@ -185,7 +185,7 @@ export function Avatar3D({
   const chatAbortRef = useRef<AbortController | null>(null);
   const chatLoadingRef = useRef(false);
   const { recordInteraction } = useInteractionMetrics();
-  const [selectedSkin, setSelectedSkin] = useState(defaultSkinId ?? 'byte');
+  const [selectedSkin, setSelectedSkin] = useState(() => normalizeAvatarSkinId(defaultSkinId));
   const [chatW, setChatW] = useState(300);
   const [chatReplyH, setChatReplyH] = useState(150);
   const [copiedReply, setCopiedReply] = useState(false);
@@ -215,8 +215,7 @@ export function Avatar3D({
   // (localStorage no existe en SSR).
   useEffect(() => {
     const saved = localStorage.getItem('byebut-avatar-skin');
-    // Solo ids válidos — los ids de skins-viejas (colores) ya no existen.
-    if (saved && AVATAR_SKINS.some((s) => s.id === saved)) setSelectedSkin(saved);
+    if (saved) setSelectedSkin(normalizeAvatarSkinId(saved));
     setAutonomyState(loadAvatarAutonomy());
     try {
       const raw = localStorage.getItem('byebut-avatar3d:chatpanel');
@@ -231,6 +230,7 @@ export function Avatar3D({
   }, []);
 
   const skin = getAvatarSkinById(selectedSkin);
+  const forgeSpec = typeof window !== 'undefined' ? loadForgeSpec() : null;
 
   // Espejos para los closures de la escena Three.js (efecto montado una
   // sola vez): la autonomía y el "usuario ocupado" se leen en vivo.
@@ -254,14 +254,14 @@ export function Avatar3D({
     }
   };
 
-  // Spec del rig: personaje de la skin + paleta (skin base, forge pisa).
+  // La skin elegida define el personaje; un forge solo añade su variante y paleta.
   const avatarSpec: AvatarSpec = (() => {
     const hex = (h?: string) => (h ? parseInt(h.slice(1), 16) : undefined);
-    const forge = typeof window !== 'undefined' ? loadForgeSpec() : null;
-    const forgePal = forge?.rig?.palette;
+    const forgePal = forgeSpec?.rig?.palette;
     const skinPal = skin.palette;
     return {
-      character: forge?.rig?.character ?? skin.character,
+      character: skin.character,
+      appearance_variant: forgeSpec?.rig?.appearance_variant,
       palette: {
         primary: hex(skin.primary) ?? hex(skinPal?.primary),
         accent: hex(skin.accent) ?? hex(skinPal?.accent),
@@ -272,7 +272,7 @@ export function Avatar3D({
         detail: hex(skinPal?.detail) ?? forgePal?.detail,
         ...forgePal,
       },
-      rig_version: forge?.rig?.rig_version ?? AVATAR_RIG_VERSION,
+      rig_version: forgeSpec?.rig?.rig_version ?? AVATAR_RIG_VERSION,
     };
   })();
 
@@ -998,7 +998,7 @@ export function Avatar3D({
         rig.head.position.y = rig.anim.headBaseY + cur.headBob;
         rig.body.position.y = cur.bodyY;
         rig.root.rotation.y = cur.rootY;
-        rig.root.scale.setScalar(rig.anim.rootScale * (1 + Math.sin(t * 2.1) * 0.008));
+        rig.root.scale.setScalar(rig.anim.rootScale * 0.94 * (1 + Math.sin(t * 2.1) * 0.008));
         if (rig.tail && rig.anim.tailWag) {
           rig.tail.rotation.z = Math.sin(t * rig.anim.tailWag) * 0.3;
         }
@@ -1411,7 +1411,7 @@ export function Avatar3D({
             className="avatar3d-chatpanel"
             style={{
               position: 'absolute',
-              bottom: 'calc(100% + 6px)',
+              bottom: landing ? 'calc(100% - 16px)' : 'calc(100% + 6px)',
               left: 0,
               width: chatW,
               display: 'flex',
@@ -1698,7 +1698,10 @@ export function Avatar3D({
           </button>
           <AvatarSkinSelector
             selectedSkinId={selectedSkin}
-            onSkinSelect={(skin) => setSelectedSkin(skin.id)}
+            onSkinSelect={(skin) => {
+              clearForgeSpec();
+              setSelectedSkin(skin.id);
+            }}
             onSkinChange={() => recordInteraction('skinChanges')}
           />
           <AvatarVault />
@@ -1731,20 +1734,20 @@ export function Avatar3D({
                   type="button"
                   onClick={() => {
                     setMoreOpen(false);
-                    const spec = forgeRandomSpec();
+                    const spec = forgeRandomSpec(skin.character);
                     saveForgeSpec(spec);
                     bumpAvatarMood(0.4);
                     setForgeTick((t) => t + 1);
                     const b = bubbleRef.current;
                     if (b) {
-                      b.textContent = `Avatar forjado: ${spec.name}`;
+                      b.textContent = `Avatar 3D forjado: ${spec.name}`;
                       b.classList.add('avatar3d-bubble--show');
                       setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
                     }
                   }}
                   style={socialItemStyle}
                 >
-                  <Dices size={11} /> Forjar avatar único
+                  <Dices size={11} /> Forjar variante 3D
                 </button>
                 <button
                   type="button"
@@ -1757,6 +1760,14 @@ export function Avatar3D({
                         b.textContent = 'Forjá un avatar primero (dados).';
                         b.classList.add('avatar3d-bubble--show');
                         setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2400);
+                      }
+                      return;
+                    }
+                    if (spec.rig.character !== skin.character) {
+                      if (b) {
+                        b.textContent = 'Forjá una variante de este personaje antes de sellarlo.';
+                        b.classList.add('avatar3d-bubble--show');
+                        setTimeout(() => b.classList.remove('avatar3d-bubble--show'), 2600);
                       }
                       return;
                     }

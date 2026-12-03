@@ -79,13 +79,19 @@ const hex = (n: number | undefined) => `#${(n ?? 0).toString(16).padStart(6, '0'
 /** Metadata estilo ERC-721 del avatar (image = URI del spec, no render aún). */
 export function avatarMetadata(spec: ForgeSpec, specHash: string) {
   const p = spec.rig.palette ?? {};
+  const character = spec.rig.character;
+  const variant = spec.rig.appearance_variant;
   return {
     name: `${spec.name} · ByeBut Avatar`,
-    description: `Avatar procedural forjado por seed "${spec.seed}". Paleta y voice design deterministas.`,
+    description: character
+      ? `Avatar 3D de ByeBut forjado por seed "${spec.seed}" con personaje ${character}.`
+      : `Avatar procedural forjado por seed "${spec.seed}". Paleta y voice design deterministas.`,
     image: `byebut://avatar3d/spec/${specHash.slice(0, 16)}`,
     attributes: [
       { trait_type: 'Seed', value: spec.seed },
       { trait_type: 'Name', value: spec.name },
+      ...(character ? [{ trait_type: 'Character', value: character }] : []),
+      ...(variant !== undefined ? [{ trait_type: 'Variant', value: variant }] : []),
       { trait_type: 'Shell', value: hex(p.shell) },
       { trait_type: 'Accent', value: hex(p.accent) },
       { trait_type: 'Primary', value: hex(p.primary) },

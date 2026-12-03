@@ -1,16 +1,19 @@
 /**
  * avatarForge — generación procedural de avatares por seed.
  *
- * `forgeFromSeed(seed)` es determinista: mismo seed → misma paleta del rig
- * + mismo nombre + mismo diseño de voz (capa `design` del TTS Piper).
- * Es la base del "avatar forge": cada usuario puede tener un avatar único
- * reproducible, futuro mint/NFT sin cambiar este contrato.
+ * `forgeFromSeed(seed, character)` es determinista: mismo seed y personaje →
+ * misma variante 3D, paleta, nombre y diseño de voz. Sin character conserva
+ * el spec histórico para mantener compatibilidad con mints previos.
  *
  * Persistencia local: localStorage `byebut:avatar3d:forge`.
  * `null`/ausente = avatar ByeBut default (paleta original).
  */
 
-import { AVATAR_RIG_VERSION, type AvatarSpec } from './avatarRig';
+import {
+  AVATAR_RIG_VERSION,
+  type AvatarCharacterId,
+  type AvatarSpec,
+} from './avatarRig';
 
 /** Espejo frontend del contrato `config.design` del speech API. */
 export interface ForgeVoiceDesign {
@@ -105,7 +108,7 @@ export const CASINO_HOST_SPEC: ForgeSpec = {
 };
 
 /** Genera el spec completo de un avatar a partir de un seed arbitrario. */
-export function forgeFromSeed(seed: string): ForgeSpec {
+export function forgeFromSeed(seed: string, character?: AvatarCharacterId): ForgeSpec {
   const rng = mulberry32(hashSeed(seed));
   const hue = rng() * 360;
   const accentHue = (hue + 40 + rng() * 60) % 360;
@@ -116,6 +119,9 @@ export function forgeFromSeed(seed: string): ForgeSpec {
     name,
     rig: {
       rig_version: AVATAR_RIG_VERSION,
+      ...(character
+        ? { character, appearance_variant: (hashSeed(seed) % 3) as 0 | 1 | 2 }
+        : {}),
       palette: {
         shell: hsl(hue, 28, 13),
         shellDark: hsl(hue, 32, 8),
@@ -136,7 +142,7 @@ export function forgeFromSeed(seed: string): ForgeSpec {
 }
 
 /** Seed aleatorio para "Forjar avatar" (crypto cuando está disponible). */
-export function forgeRandomSpec(): ForgeSpec {
+export function forgeRandomSpec(character?: AvatarCharacterId): ForgeSpec {
   let seed = '';
   try {
     const buf = new Uint8Array(8);
@@ -145,7 +151,7 @@ export function forgeRandomSpec(): ForgeSpec {
   } catch {
     seed = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   }
-  return forgeFromSeed(seed);
+  return forgeFromSeed(seed, character);
 }
 
 export function loadForgeSpec(): ForgeSpec | null {

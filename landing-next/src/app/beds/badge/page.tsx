@@ -2,6 +2,7 @@ import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { BADGE_VARIANTS, badgeHtmlSnippet } from './badgeData';
 import { CopyButton } from './CopyButton';
+import { BadgeIssuer } from './BadgeIssuer';
 
 export const metadata = {
   title: 'Badge Powered by BEDS-2026 | ByeBut',
@@ -30,7 +31,10 @@ export default function BedsBadgePage() {
 
       <section className="mx-auto grid max-w-6xl gap-8 px-5 pb-16 md:grid-cols-3">
         {BADGE_VARIANTS.map((variant) => {
-          const html = badgeHtmlSnippet(variant.svg);
+          const html = badgeHtmlSnippet(
+            variant.svg,
+            'https://byebut.com/verify/beds/beds-<orgId>'
+          );
           return (
             <article
               key={variant.id}
@@ -68,12 +72,60 @@ export default function BedsBadgePage() {
                 {html}
               </pre>
               <p className="mt-2 text-[11px] text-slate-500">
-                Reemplazá <code className="text-cyan-300">tudominio.com/verify</code> por la URL de
-                verificación de tu sitio.
+                El link apunta a{' '}
+                <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> — la URL pública
+                de verificación de tu badge emitido (ver emisor abajo). Reemplazá{' '}
+                <code className="text-cyan-300">beds-&lt;orgId&gt;</code> por el{' '}
+                <code className="text-cyan-300">ref_id</code> real que devuelve la emisión.
               </p>
             </article>
           );
         })}
+      </section>
+
+      <section className="mx-auto max-w-4xl px-5 pb-16">
+        <BadgeIssuer />
+      </section>
+
+      <section className="mx-auto max-w-5xl px-5 pb-16">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8">
+          <h2 className="text-xl font-semibold">Cómo funciona la verificación</h2>
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-400">
+            <li>
+              <strong className="text-slate-200">Telemetría real.</strong> El agente BEDS
+              (Smart TV / DOOH) reporta sesiones de consumo con su metodología:{' '}
+              <code className="text-cyan-300">measured_agent_reported</code> cuando reporta watts
+              reales, o <code className="text-cyan-300">estimated_spec</code> cuando estima por
+              especificación de panel.
+            </li>
+            <li>
+              <strong className="text-slate-200">Anclaje en L1.</strong> Al emitir el badge, el
+              snapshot (dispositivos, sesiones, kWh y CO₂ evitados, metodología) se ancla en la
+              blockchain (cadena de bloques) verificable de ByeBut como atestación{' '}
+              <code className="text-cyan-300">kind=beds</code> — inmutable y fechada.
+            </li>
+            <li>
+              <strong className="text-slate-200">Verificación pública.</strong> Cualquiera puede
+              abrir <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> y comprobar el
+              hash SHA-256 del snapshot anclado, sin login ni intermediarios.
+            </li>
+          </ol>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            <strong className="text-amber-300/90">Estado del programa: beta / piloto.</strong> El
+            badge BEDS-2026 es una auto-atestación criptográfica del estándar — prueba integridad e
+            inmutabilidad de los datos reportados, no equivale a certificación formal ni a auditoría
+            acreditada. Si toda tu telemetría es estimada, el badge lo declara honestamente como{' '}
+            <em>estimated</em>. Para reportes ESRS/CSRD y la Carbon API B2B, ver{' '}
+            <a href="/developers" className="text-cyan-300 underline hover:text-cyan-200">
+              /developers
+            </a>{' '}
+            y el{' '}
+            <a href="/beds/onepager" className="text-cyan-300 underline hover:text-cyan-200">
+              one-pager del estándar
+            </a>
+            .
+          </p>
+        </div>
       </section>
 
       <section className="mx-auto max-w-3xl px-5 pb-20 text-center">

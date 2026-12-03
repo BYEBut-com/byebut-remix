@@ -163,12 +163,16 @@ export default function ResetPasswordPage() {
         {status === 'ready' && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label
+                htmlFor="reset-password-new"
+                className="block text-xs font-semibold text-slate-300 mb-1.5"
+              >
                 Nueva contraseña
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="reset-password-new"
                   type="password"
                   name="password"
                   autoComplete="new-password"
@@ -183,12 +187,16 @@ export default function ResetPasswordPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label
+                htmlFor="reset-password-confirm"
+                className="block text-xs font-semibold text-slate-300 mb-1.5"
+              >
                 Confirmar contraseña
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="reset-password-confirm"
                   type="password"
                   name="confirmPassword"
                   autoComplete="new-password"

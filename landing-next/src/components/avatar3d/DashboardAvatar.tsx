@@ -19,35 +19,35 @@ interface VerticalAvatarConfig {
 
 const VERTICAL_AVATARS: Record<string, VerticalAvatarConfig> = {
   family: {
-    skinId: 'serafin',
+    skinId: 'iria',
     hint: 'el dashboard de familias y bienestar digital parental',
   },
   school: {
-    skinId: 'ulula',
+    skinId: 'archivo',
     hint: 'el dashboard escolar y de estudiantes',
   },
   enterprise: {
-    skinId: 'cerebro',
+    skinId: 'brujula',
     hint: 'el dashboard empresarial y de equipos de trabajo',
   },
   healthcare: {
-    skinId: 'medusa',
+    skinId: 'marea',
     hint: 'el dashboard de salud y bienestar clínico',
   },
   government: {
-    skinId: 'nimbo',
+    skinId: 'personal',
     hint: 'el dashboard de gobierno y servicios públicos',
   },
   retail: {
-    skinId: 'zorro',
+    skinId: 'polilla',
     hint: 'el dashboard de retail y comercio',
   },
   esg: {
-    skinId: 'capi',
+    skinId: 'marea',
     hint: 'el dashboard de sostenibilidad y reportes ESG',
   },
   wallet: {
-    skinId: 'tibu',
+    skinId: 'brujula',
     hint: 'el dashboard de wallet y cripto',
   },
 };

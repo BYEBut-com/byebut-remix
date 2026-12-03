@@ -23,7 +23,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { authenticatedFetch } from '@/lib/api';
+import { claimReferral } from '@/lib/referrals';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
@@ -89,6 +89,7 @@ export default function AuthenticationForm() {
   // Referral Capture: reads ?ref= from URL → localStorage → cookie
   const { referralCode, clearReferral } = useReferralCapture();
   const [referralBannerDismissed, setReferralBannerDismissed] = useState(false);
+  const [referralClaimFailed, setReferralClaimFailed] = useState(false);
 
   // Switch to register mode if arriving via referral link
   useEffect(() => {
@@ -109,6 +110,28 @@ export default function AuthenticationForm() {
     clearActionState,
     mfaChallenge,
   } = useAuthStore();
+
+  const applyReferral = async (): Promise<boolean> => {
+    if (!referralCode) return true;
+
+    try {
+      await claimReferral(referralCode);
+      clearReferral();
+      setReferralClaimFailed(false);
+      return true;
+    } catch {
+      setReferralClaimFailed(true);
+      setActionError(
+        'Tu cuenta se creó, pero no se pudo confirmar el referido. Conservamos el código para reintentar.'
+      );
+      return false;
+    }
+  };
+
+  const retryReferralClaim = async () => {
+    clearActionState();
+    if (await applyReferral()) redirectToDashboard();
+  };
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -177,20 +200,8 @@ export default function AuthenticationForm() {
     try {
       await register(data.email, data.password, data.fullName, userType);
 
-      // Reclamar el código de referido ahora que hay sesión — fire-and-forget:
-      // si el código es inválido o ya fue usado, el registro igual continúa.
-      if (referralCode) {
-        // authenticatedFetch adjunta Bearer del session store/supabase —
-        // la cookie byebut_session puede aún no estar sincronizada acá.
-        authenticatedFetch('/api/referrals', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ referralCode, claim: true }),
-        }).catch(() => {
-          /* referido es best-effort */
-        });
-        clearReferral();
-      }
+      // Esperar el claim antes de navegar evita abortar el request al salir de la página.
+      if (!(await applyReferral())) return;
 
       setTimeout(() => {
         window.location.href = nextPath || '/dashboard?newUser=true';
@@ -300,9 +311,9 @@ export default function AuthenticationForm() {
           {/* User Type Selector (Solo en Registro) */}
           {authMode === 'register' && (
             <div className="mb-6">
-              <label className="block text-xs font-semibold text-slate-300 mb-2">
+              <span className="block text-xs font-semibold text-slate-300 mb-2">
                 Perfil de uso:
-              </label>
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
                   const isSelected = userType === type;
@@ -367,6 +378,24 @@ export default function AuthenticationForm() {
               <span>{actionError}</span>
             </div>
           )}
+          {referralClaimFailed && (
+            <div className="mb-4 flex flex-wrap gap-3 text-xs">
+              <button
+                type="button"
+                onClick={retryReferralClaim}
+                className="text-emerald-300 underline underline-offset-2"
+              >
+                Reintentar referido
+              </button>
+              <button
+                type="button"
+                onClick={redirectToDashboard}
+                className="text-slate-300 underline underline-offset-2"
+              >
+                Continuar al dashboard
+              </button>
+            </div>
+          )}
 
           {/* Success Message */}
           {actionSuccess && (
@@ -391,10 +420,16 @@ export default function AuthenticationForm() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+                <label
+                  htmlFor="auth-form-login-email"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
+                  Email
+                </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-login-email"
                     type="email"
                     placeholder="tu@email.com"
                     aria-label="Email"
@@ -413,7 +448,12 @@ export default function AuthenticationForm() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
+                  <label
+                    htmlFor="auth-form-login-password"
+                    className="block text-xs font-semibold text-slate-300"
+                  >
+                    Contraseña
+                  </label>
                   <button
                     type="button"
                     onClick={() => {
@@ -428,6 +468,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-login-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoComplete="current-password"
@@ -483,12 +524,16 @@ export default function AuthenticationForm() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label
+                  htmlFor="auth-form-register-name"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
                   Nombre Completo
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-register-name"
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     autoComplete="name"
@@ -505,10 +550,16 @@ export default function AuthenticationForm() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+                <label
+                  htmlFor="auth-form-register-email"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
+                  Email
+                </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-register-email"
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
@@ -525,12 +576,16 @@ export default function AuthenticationForm() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label
+                  htmlFor="auth-form-register-password"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
                   Contraseña
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-register-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Mínimo 8 caracteres"
                     autoComplete="new-password"
@@ -601,10 +656,16 @@ export default function AuthenticationForm() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+                <label
+                  htmlFor="auth-form-forgot-email"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
+                  Email
+                </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
+                    id="auth-form-forgot-email"
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"

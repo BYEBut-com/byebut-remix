@@ -54,9 +54,20 @@ export const BADGE_VARIANTS: BadgeVariant[] = [
   },
 ];
 
-/** Snippet HTML de ejemplo que envuelve el SVG en un link de verificación. */
-export function badgeHtmlSnippet(svg: string): string {
-  return `<a href="https://tudominio.com/verify" target="_blank" rel="noopener" aria-label="Verificado por BEDS-2026">
+/** URL pública de verificación de un badge BEDS emitido (kind='beds'). */
+export function bedsVerifyUrl(refId: string): string {
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://byebut.com').replace(/\/+$/, '');
+  return `${site}/verify/beds/${encodeURIComponent(refId)}`;
+}
+
+/**
+ * Snippet HTML de ejemplo que envuelve el SVG en un link de verificación.
+ * `verifyUrl` debe ser la URL pública del badge emitido
+ * (POST /api/v1/smart-tv/beds/badge → data.verify_absolute_url, o
+ * bedsVerifyUrl('beds-<orgId>')). Sin ref real el link no verifica nada.
+ */
+export function badgeHtmlSnippet(svg: string, verifyUrl: string): string {
+  return `<a href="${verifyUrl}" target="_blank" rel="noopener" aria-label="Verificado por BEDS-2026 — eficiencia energética">
   ${svg}
 </a>`;
 }

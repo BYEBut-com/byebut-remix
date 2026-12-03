@@ -1,7 +1,7 @@
 /**
  * avatarRig — construcción procedural de los avatares 3D de ByeBut.
  *
- * 15 personajes distintos, todos geometría Three.js generada en código
+ * Personajes distintos, todos geometría Three.js generada en código
  * (cero assets externos), todos con la MISMA interfaz de animación:
  * ojos + pupilas (look-at), párpados, cejas, mandíbula (jaw sync con
  * TTS), hombros/codos (emotes), core del pecho (soul='code'), sombra
@@ -22,6 +22,9 @@
  *   shark  → Tibu, el tiburón (aleta dorsal, cola, dientes, agallas)
  *   drone  → Volt, el drone (visor, rotores, propulsores, flota)
  *   angel  → Serafín, el ángel (halo, alas, túnica, cachetes)
+ *   humanoid → Iria, exploradora de proporciones humanas y rostro expresivo
+ *   moth   → Polilla de Cuarzo, alas facetadas y antenas móviles
+ *   book   → Archivo Errante, libro con rostro y páginas articuladas
  *
  * `spec.character` elige el cuerpo; `spec.palette` lo re-skinnea
  * (avatar forge por seed, verticales, host del casino).
@@ -42,7 +45,7 @@ export type ThreeModule = typeof THREE_TYPE;
  * en `rig.rig_version`, lo que cambia el spec_hash (los mints viejos
  * conservan su hash y su look histórico).
  */
-export const AVATAR_RIG_VERSION = 2;
+export const AVATAR_RIG_VERSION = 3;
 
 export type AvatarCharacterId =
   | 'robot'
@@ -59,7 +62,10 @@ export type AvatarCharacterId =
   | 'medusa'
   | 'shark'
   | 'drone'
-  | 'angel';
+  | 'angel'
+  | 'humanoid'
+  | 'moth'
+  | 'book';
 
 /** Paleta parametrizable del rig — todos los campos son opcionales. */
 export interface AvatarPalette {
@@ -85,6 +91,7 @@ export interface AvatarPalette {
 /** Spec visual del avatar — personaje + paleta (ambos opcionales). */
 export interface AvatarSpec {
   character?: AvatarCharacterId;
+  appearance_variant?: 0 | 1 | 2;
   palette?: AvatarPalette;
   /** Versión del rig que generó/interpretó este spec (ver AVATAR_RIG_VERSION). */
   rig_version?: number;
@@ -140,6 +147,7 @@ export interface AvatarRig {
 // ─── Helpers compartidos ─────────────────────────────────────────────
 
 interface Mats {
+  rigVersion: number;
   shell: THREE_TYPE.MeshStandardMaterial;
   shellDark: THREE_TYPE.MeshStandardMaterial;
   face: THREE_TYPE.MeshStandardMaterial;
@@ -147,7 +155,10 @@ interface Mats {
   primary: THREE_TYPE.MeshStandardMaterial;
   detail: THREE_TYPE.MeshStandardMaterial;
   eyeWhite: THREE_TYPE.MeshStandardMaterial;
+  iris: THREE_TYPE.MeshStandardMaterial;
   pupil: THREE_TYPE.MeshStandardMaterial;
+  eyeHighlight: THREE_TYPE.MeshBasicMaterial;
+  lip: THREE_TYPE.MeshStandardMaterial;
   tooth: THREE_TYPE.MeshStandardMaterial;
   mouth: THREE_TYPE.MeshStandardMaterial;
   shadow: THREE_TYPE.MeshBasicMaterial;
@@ -167,6 +178,7 @@ function makeMats(T: ThreeModule, spec: AvatarSpec | undefined, finish: 'metal' 
   };
   const metal = finish === 'metal';
   return {
+    rigVersion: spec?.rig_version ?? AVATAR_RIG_VERSION,
     shell: new T.MeshStandardMaterial({
       color: col.shell,
       metalness: metal ? 0.55 : 0.05,
@@ -208,12 +220,23 @@ function makeMats(T: ThreeModule, spec: AvatarSpec | undefined, finish: 'metal' 
       emissive: 0x8899aa,
       emissiveIntensity: 0.12,
     }),
-    pupil: new T.MeshStandardMaterial({
-      color: 0x0a0f16,
-      metalness: 0.4,
-      roughness: 0.2,
+    iris: new T.MeshStandardMaterial({
+      color: col.primary,
+      metalness: 0.12,
+      roughness: 0.24,
       emissive: col.primary,
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.16,
+    }),
+    pupil: new T.MeshStandardMaterial({
+      color: 0x080c12,
+      metalness: 0.05,
+      roughness: 0.18,
+    }),
+    eyeHighlight: new T.MeshBasicMaterial({ color: 0xffffff }),
+    lip: new T.MeshStandardMaterial({
+      color: metal ? 0x263344 : 0x744955,
+      metalness: metal ? 0.35 : 0.03,
+      roughness: 0.55,
     }),
     tooth: new T.MeshStandardMaterial({ color: 0xe8edf4, metalness: 0.05, roughness: 0.35 }),
     mouth: new T.MeshStandardMaterial({
@@ -289,6 +312,8 @@ interface FaceOpts {
   eyeScale?: number;
   /** Sin dientes (animales/fantasmas). */
   noTeeth?: boolean;
+  /** Dientes visibles solo cuando el diseño los requiere. */
+  showTeeth?: boolean;
 }
 
 interface FaceParts {
@@ -310,25 +335,58 @@ interface FaceParts {
 function buildFace(T: ThreeModule, mats: Mats, head: THREE_TYPE.Group, o: FaceOpts): FaceParts {
   const lidMat = o.lidMat ?? mats.face;
   const es = o.eyeScale ?? 1;
+  const legacy = mats.rigVersion < 3;
   const eyeGeo = new T.SphereGeometry(o.eyeR, 24, 18);
-  const pupilGeo = new T.SphereGeometry(o.eyeR * 0.47, 16, 12);
+  const pupilGeo = new T.SphereGeometry(o.eyeR * (legacy ? 0.47 : 0.27), 16, 12);
 
   const eyeL = new T.Group();
   eyeL.position.set(-o.spread, o.eyeY, o.eyeZ);
   const eyeLWhite = mkMesh(T, eyeGeo, mats.eyeWhite);
   eyeLWhite.scale.set(1 * es, 1.15 * es, 0.5);
-  const pupilL = mkMesh(T, pupilGeo, mats.pupil, 0, 0, o.eyeR * 0.45);
-  pupilL.scale.set(1 * es, 1.15 * es, 1.6);
-  eyeL.add(eyeLWhite, pupilL);
+  const pupilL = mkMesh(T, pupilGeo, mats.pupil, 0, 0, o.eyeR * (legacy ? 0.45 : 0.67));
+  if (legacy) {
+    pupilL.scale.set(1 * es, 1.15 * es, 1.6);
+    eyeL.add(eyeLWhite, pupilL);
+  } else {
+    const irisGeo = new T.SphereGeometry(o.eyeR * 0.62, 20, 16);
+    const glintGeo = new T.SphereGeometry(o.eyeR * 0.13, 10, 8);
+    const irisL = mkMesh(T, irisGeo, mats.iris, 0, 0, o.eyeR * 0.42);
+    irisL.scale.set(1 * es, 1.15 * es, 0.68);
+    const glintL = mkMesh(
+      T,
+      glintGeo,
+      mats.eyeHighlight,
+      -o.eyeR * 0.2,
+      o.eyeR * 0.22,
+      o.eyeR * 0.78
+    );
+    eyeL.add(eyeLWhite, irisL, pupilL, glintL);
+  }
   head.add(eyeL);
 
   const eyeR = new T.Group();
   eyeR.position.set(o.spread, o.eyeY, o.eyeZ);
   const eyeRWhite = mkMesh(T, eyeGeo, mats.eyeWhite);
   eyeRWhite.scale.set(1 * es, 1.15 * es, 0.5);
-  const pupilR = mkMesh(T, pupilGeo, mats.pupil, 0, 0, o.eyeR * 0.45);
-  pupilR.scale.set(1 * es, 1.15 * es, 1.6);
-  eyeR.add(eyeRWhite, pupilR);
+  const pupilR = mkMesh(T, pupilGeo, mats.pupil, 0, 0, o.eyeR * (legacy ? 0.45 : 0.67));
+  if (legacy) {
+    pupilR.scale.set(1 * es, 1.15 * es, 1.6);
+    eyeR.add(eyeRWhite, pupilR);
+  } else {
+    const irisGeo = new T.SphereGeometry(o.eyeR * 0.62, 20, 16);
+    const glintGeo = new T.SphereGeometry(o.eyeR * 0.13, 10, 8);
+    const irisR = mkMesh(T, irisGeo, mats.iris, 0, 0, o.eyeR * 0.42);
+    irisR.scale.set(1 * es, 1.15 * es, 0.68);
+    const glintR = mkMesh(
+      T,
+      glintGeo,
+      mats.eyeHighlight,
+      -o.eyeR * 0.2,
+      o.eyeR * 0.22,
+      o.eyeR * 0.78
+    );
+    eyeR.add(eyeRWhite, irisR, pupilR, glintR);
+  }
   head.add(eyeR);
 
   const lidGeo = new T.SphereGeometry(o.eyeR * 1.16, 20, 14);
@@ -348,19 +406,37 @@ function buildFace(T: ThreeModule, mats: Mats, head: THREE_TYPE.Group, o: FaceOp
   browR.rotation.z = -0.28;
   head.add(browR);
 
-  // Boca: interior + dientes superiores (si el personaje tiene).
-  const mouthInner = mkMesh(T, new T.CircleGeometry(0.2, 28), mats.mouth, 0, o.mouthY, o.mouthZ);
-  mouthInner.scale.set(1.7, 0.85, 1);
-  head.add(mouthInner);
-  if (!o.noTeeth) {
-    const toothGeo = new T.BoxGeometry(0.11, 0.1, 0.05);
-    for (const tx of [-0.21, -0.07, 0.07, 0.21]) {
-      head.add(mkMesh(T, toothGeo, mats.tooth, tx, o.mouthY + 0.045, o.mouthZ + 0.01));
-    }
-  }
-
   const jaw = new T.Group();
   jaw.position.set(0, o.jawY, o.jawZ);
+  if (legacy) {
+    const mouth = mkMesh(T, new T.CircleGeometry(0.2, 28), mats.mouth, 0, o.mouthY, o.mouthZ);
+    mouth.scale.set(1.7, 0.85, 1);
+    head.add(mouth);
+    if (!o.noTeeth) {
+      const toothGeo = new T.BoxGeometry(0.11, 0.1, 0.05);
+      for (const tx of [-0.21, -0.07, 0.07, 0.21]) {
+        head.add(mkMesh(T, toothGeo, mats.tooth, tx, o.mouthY + 0.045, o.mouthZ + 0.01));
+      }
+    }
+  } else {
+    const mouthInner = mkMesh(T, new T.SphereGeometry(0.12, 20, 14), mats.mouth);
+    mouthInner.scale.set(1.25, 0.18, 0.35);
+    if (o.showTeeth && !o.noTeeth) {
+      const toothGeo = new T.BoxGeometry(0.11, 0.1, 0.05);
+      for (const tx of [-0.21, -0.07, 0.07, 0.21]) {
+        mouthInner.add(mkMesh(T, toothGeo, mats.tooth, tx, 0.045, 0.01));
+      }
+    }
+    const smileWidth = Math.max(0.09, Math.min(0.2, o.spread * 0.7));
+    const smileCurve = new T.CatmullRomCurve3([
+      new T.Vector3(-smileWidth, o.mouthY + 0.025, o.mouthZ + 0.025),
+      new T.Vector3(0, o.mouthY - 0.025, o.mouthZ + 0.035),
+      new T.Vector3(smileWidth, o.mouthY + 0.025, o.mouthZ + 0.025),
+    ]);
+    head.add(new T.Mesh(new T.TubeGeometry(smileCurve, 12, 0.012, 6, false), mats.lip));
+    mouthInner.position.set(0, o.mouthY - o.jawY, o.mouthZ - o.jawZ);
+    jaw.add(mouthInner);
+  }
   head.add(jaw);
   const jawBaseY = jaw.position.y;
   return {
@@ -2171,10 +2247,361 @@ function buildAngelRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   };
 }
 
+/** Iria — exploradora humana estilizada con rasgos y ropa propios. */
+function buildHumanoidRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  const torso = mkMesh(T, new T.CapsuleGeometry(0.43, 0.7, 8, 24), mats.shell, 0, 1.12, 0);
+  torso.scale.set(1.05, 1, 0.82);
+  body.add(torso);
+  body.add(mkMesh(T, new T.CylinderGeometry(0.18, 0.21, 0.32, 20), mats.face, 0, 1.72, 0));
+  body.add(mkMesh(T, new T.TorusGeometry(0.29, 0.055, 10, 32), mats.accent, 0, 1.63, 0.02));
+  const core = mkMesh(T, new T.OctahedronGeometry(0.12), mats.primary, 0, 1.14, 0.39);
+  body.add(core);
+
+  for (const side of [-1, 1] as const) {
+    const leg = mkMesh(T, new T.CapsuleGeometry(0.14, 0.52, 6, 14), mats.shellDark, side * 0.22, 0.29, 0);
+    body.add(leg);
+    const boot = mkMesh(T, new T.SphereGeometry(0.17, 16, 12), mats.accent, side * 0.22, 0.06, 0.12);
+    boot.scale.set(1.2, 0.62, 1.45);
+    body.add(boot);
+  }
+
+  const head = new T.Group();
+  head.position.y = 1.95;
+  body.add(head);
+  const variant = spec?.appearance_variant ?? 0;
+  const skull = mkMesh(T, new T.SphereGeometry(0.59, 40, 28), mats.face, 0, 0.22, 0);
+  skull.scale.set(0.88, 1.06, 0.82);
+  head.add(skull);
+  const hairCap = mkMesh(
+    T,
+    new T.SphereGeometry(0.62, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    mats.shellDark,
+    0,
+    0.34,
+    0
+  );
+  hairCap.scale.set(variant === 1 ? 0.9 : 1, variant === 2 ? 1.04 : 0.92, 0.94);
+  hairCap.rotation.z = variant === 1 ? -0.12 : variant === 2 ? 0.1 : 0;
+  head.add(hairCap);
+  for (const side of [-1, 1] as const) {
+    const lock = mkMesh(
+      T,
+      new T.CapsuleGeometry(0.13, variant === 2 ? 0.58 : 0.48, 6, 12),
+      mats.shellDark,
+      side * (variant === 1 ? 0.45 : 0.48),
+      0.06,
+      0.02
+    );
+    lock.rotation.z = side * (variant === 1 ? -0.28 : -0.12);
+    head.add(lock);
+    const ear = mkMesh(T, new T.SphereGeometry(0.12, 16, 12), mats.face, side * 0.5, 0.08, 0.02);
+    ear.scale.set(0.65, 1.1, 0.5);
+    head.add(ear);
+  }
+
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.23,
+    eyeZ: 0.47,
+    spread: 0.22,
+    eyeR: 0.105,
+    mouthY: -0.22,
+    mouthZ: 0.49,
+    jawY: -0.24,
+    jawZ: 0.42,
+    lidMat: mats.face,
+    eyeScale: 0.96,
+  });
+  const nose = mkMesh(T, new T.ConeGeometry(0.06, 0.15, 8), mats.face, 0, -0.01, 0.55);
+  nose.rotation.x = Math.PI / 2;
+  head.add(nose);
+  const cheekMat = new T.MeshStandardMaterial({
+    color: 0xd88783,
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.8,
+    depthWrite: false,
+  });
+  for (const side of [-1, 1] as const) {
+    const cheek = mkMesh(T, new T.SphereGeometry(0.1, 14, 10), cheekMat, side * 0.3, -0.09, 0.43);
+    cheek.scale.set(1.35, 0.48, 0.22);
+    head.add(cheek);
+  }
+  head.add(mkMesh(T, new T.TorusGeometry(0.57, 0.025, 8, 36), mats.accent, 0, 0.43, 0));
+
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.48, len: 0.9, mat: mats.shell });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.48, len: 0.9, mat: mats.shell });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.95);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 1.95, bodyBaseY: 0.55, rootScale: 0.95 },
+  };
+}
+
+/** Polilla de Cuarzo — cuerpo leve, antenas y alas facetadas que aletean. */
+function buildMothRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  const abdomen = mkMesh(T, new T.SphereGeometry(0.35, 28, 20), mats.shell, 0, 0.92, 0);
+  abdomen.scale.set(0.78, 1.35, 0.82);
+  body.add(abdomen);
+  const thorax = mkMesh(T, new T.SphereGeometry(0.38, 28, 20), mats.shellDark, 0, 1.38, 0.04);
+  thorax.scale.set(1, 1.05, 0.82);
+  body.add(thorax);
+  const core = mkMesh(T, new T.OctahedronGeometry(0.13), mats.primary, 0, 1.13, 0.34);
+  body.add(core);
+
+  const head = new T.Group();
+  head.position.y = 1.7;
+  body.add(head);
+  const skull = mkMesh(T, new T.SphereGeometry(0.48, 36, 24), mats.face, 0, 0.12, 0);
+  skull.scale.set(1.05, 0.94, 0.82);
+  head.add(skull);
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.17,
+    eyeZ: 0.38,
+    spread: 0.2,
+    eyeR: 0.12,
+    mouthY: -0.16,
+    mouthZ: 0.4,
+    jawY: -0.17,
+    jawZ: 0.33,
+    lidMat: mats.face,
+    noTeeth: true,
+    eyeScale: 1.15,
+  });
+
+  for (const side of [-1, 1] as const) {
+    const antennaCurve = new T.CatmullRomCurve3([
+      new T.Vector3(side * 0.12, 0.47, 0),
+      new T.Vector3(side * 0.2, 0.76, 0),
+      new T.Vector3(side * 0.42, 0.92, 0),
+      new T.Vector3(side * 0.5, 0.78, 0),
+    ]);
+    head.add(new T.Mesh(new T.TubeGeometry(antennaCurve, 16, 0.025, 8, false), mats.accent));
+    const tip = mkMesh(T, new T.SphereGeometry(0.075, 14, 10), mats.primary, side * 0.5, 0.78, 0);
+    head.add(tip);
+  }
+
+  const wingShape = new T.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.bezierCurveTo(0.28, 0.52, 0.78, 1.02, 1.02, 0.9);
+  wingShape.bezierCurveTo(1.1, 0.62, 0.72, 0.24, 0.12, -0.1);
+  wingShape.bezierCurveTo(0.1, 0.24, 0.06, 0.32, 0, 0);
+  const wingGeo = new T.ExtrudeGeometry(wingShape, {
+    depth: 0.06,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: 0.025,
+    bevelThickness: 0.025,
+  });
+  const variant = spec?.appearance_variant ?? 0;
+
+  const makeWing = (side: -1 | 1) => {
+    const shoulder = new T.Group();
+    shoulder.position.set(side * (variant === 2 ? 0.24 : 0.18), 1.25, -0.08);
+    shoulder.rotation.z = -side * 0.12;
+    const wing = mkMesh(T, wingGeo, mats.shell, 0, 0, 0);
+    wing.scale.set(side * (variant === 1 ? 0.88 : 1), variant === 2 ? 1.12 : 1, 1);
+    shoulder.add(wing);
+    const spot = mkMesh(T, new T.SphereGeometry(0.14, 16, 12), mats.accent, side * 0.62, 0.54, 0.07);
+    spot.scale.set(1, 0.82, 0.28);
+    shoulder.add(spot);
+    const vein = new T.CatmullRomCurve3([
+      new T.Vector3(side * 0.08, 0.08, 0.09),
+      new T.Vector3(side * 0.35, 0.4, 0.09),
+      new T.Vector3(side * 0.82, 0.8, 0.09),
+    ]);
+    shoulder.add(new T.Mesh(new T.TubeGeometry(vein, 12, 0.012, 6, false), mats.primary));
+    const elbow = new T.Group();
+    elbow.position.set(side * 0.58, 0.36, 0);
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  };
+  const wingL = makeWing(-1);
+  const wingR = makeWing(1);
+  body.add(wingL.shoulder, wingR.shoulder);
+
+  root.scale.setScalar(0.88);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: wingL.shoulder,
+    shoulderR: wingR.shoulder,
+    elbowL: wingL.elbow,
+    elbowR: wingR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 1.7, bodyBaseY: 0.55, rootScale: 0.88 },
+  };
+}
+
+/** Archivo Errante — libro de tapa dura con cara, lomo y páginas móviles. */
+function buildBookRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
+  const mats = makeMats(T, spec, 'soft');
+  const { root, shadow, hoverRing } = buildBase(T, mats);
+  const body = new T.Group();
+  body.position.y = 0.55;
+  root.add(body);
+
+  const coverShape = new T.Shape();
+  coverShape.moveTo(-0.63, -0.78);
+  coverShape.quadraticCurveTo(-0.69, -0.78, -0.69, -0.7);
+  coverShape.lineTo(-0.69, 0.7);
+  coverShape.quadraticCurveTo(-0.68, 0.78, -0.6, 0.78);
+  coverShape.lineTo(0.63, 0.7);
+  coverShape.lineTo(0.63, -0.69);
+  coverShape.quadraticCurveTo(0.62, -0.78, 0.54, -0.78);
+  coverShape.closePath();
+  const cover = mkMesh(
+    T,
+    new T.ExtrudeGeometry(coverShape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: 0.035,
+      bevelThickness: 0.035,
+    }),
+    mats.shell,
+    0,
+    1.1,
+    0
+  );
+  const variant = spec?.appearance_variant ?? 0;
+  cover.rotation.y = variant === 1 ? -0.06 : variant === 2 ? 0.06 : 0;
+  body.add(cover);
+  const pages = mkMesh(
+    T,
+    new T.BoxGeometry(variant === 2 ? 1.06 : 1.12, 1.42, 0.08),
+    mats.face,
+    variant === 1 ? 0.06 : 0.02,
+    1.1,
+    0.18
+  );
+  body.add(pages);
+  const spine = mkMesh(T, new T.CapsuleGeometry(0.1, 1.36, 6, 12), mats.accent, -0.62, 1.1, 0.17);
+  spine.scale.set(0.72, 1, 0.42);
+  body.add(spine);
+  for (const y of [0.58, 0.78, 0.98]) {
+    body.add(mkMesh(T, new T.BoxGeometry(0.16, 0.022, 0.02), mats.accent, 0.48, y, 0.24));
+  }
+  const core = mkMesh(T, new T.OctahedronGeometry(0.1), mats.primary, 0, 0.55, 0.24);
+  body.add(core);
+
+  const head = new T.Group();
+  head.position.set(0, 1.1, 0.24);
+  body.add(head);
+  const face = buildFace(T, mats, head, {
+    eyeY: 0.2,
+    eyeZ: 0.09,
+    spread: 0.2,
+    eyeR: 0.09,
+    mouthY: -0.12,
+    mouthZ: 0.13,
+    jawY: -0.14,
+    jawZ: 0.08,
+    lidMat: mats.face,
+    noTeeth: true,
+    eyeScale: 1.05,
+  });
+  const bookmark = mkMesh(
+    T,
+    new T.BoxGeometry(0.12, variant === 2 ? 0.62 : 0.5, 0.05),
+    mats.primary,
+    variant === 1 ? -0.38 : 0.38,
+    1.86,
+    0.25
+  );
+  bookmark.rotation.z = -0.08;
+  body.add(bookmark);
+
+  const armL = mkArm(T, mats, -1, { shoulderY: 1.48, len: 0.78, mat: mats.face });
+  const armR = mkArm(T, mats, 1, { shoulderY: 1.48, len: 0.78, mat: mats.face });
+  body.add(armL.shoulder, armR.shoulder);
+
+  root.scale.setScalar(0.88);
+  return {
+    root,
+    body,
+    head,
+    jaw: face.jaw,
+    jawBaseY: face.jawBaseY,
+    eyeL: face.eyeL,
+    eyeR: face.eyeR,
+    pupilL: face.pupilL,
+    pupilR: face.pupilR,
+    lidL: face.lidL,
+    lidR: face.lidR,
+    browL: face.browL,
+    browR: face.browR,
+    browBaseY: face.browBaseY,
+    shoulderL: armL.shoulder,
+    shoulderR: armR.shoulder,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    core,
+    shadow,
+    hoverRing,
+    anim: { headBaseY: 1.1, bodyBaseY: 0.55, rootScale: 0.88 },
+  };
+}
+
 // ─── Dispatcher ──────────────────────────────────────────────────────
 
 export function buildAvatarRig(T: ThreeModule, spec?: AvatarSpec): AvatarRig {
   switch (spec?.character ?? 'robot') {
+    case 'humanoid':
+      return buildHumanoidRig(T, spec);
+    case 'moth':
+      return buildMothRig(T, spec);
+    case 'book':
+      return buildBookRig(T, spec);
     case 'fox':
       return buildFoxRig(T, spec);
     case 'dog':

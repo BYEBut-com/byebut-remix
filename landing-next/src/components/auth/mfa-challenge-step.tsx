@@ -132,10 +132,14 @@ export default function MfaChallengeStep({
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+        <label
+          htmlFor="mfa-challenge-code"
+          className="block text-xs font-semibold text-slate-300 mb-1.5"
+        >
           {isRecovery ? 'Código de recuperación' : 'Código de verificación'}
         </label>
         <input
+          id="mfa-challenge-code"
           type="text"
           inputMode={isRecovery ? 'text' : 'numeric'}
           autoComplete="one-time-code"

@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Mail,
@@ -87,7 +86,6 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: AuthModalProps) {
-  const router = useRouter();
   const [authMode, setAuthMode] = useState<AuthMode>(defaultMode);
   const [userType, setUserType] = useState<UserType>('family');
   const [showPassword, setShowPassword] = useState(false);
@@ -145,6 +143,36 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   };
   const strength = getStrength(regPassword);
 
+  /**
+   * Navegación post-auth confiable: la cookie `byebut_session` la persiste
+   * /api/auth/session (same-origin) y AuthContext la sincroniza
+   * fire-and-forget al SIGNED_IN. Si navegáramos con router.push antes de
+   * que termine, el guard de /dashboard (server component) no vería la
+   * sesión y rebotaría a /auth — el usuario "no iría a ningún lado".
+   * Acá esperamos el sync explícitamente y hacemos hard navigation para
+   * que el server lea las cookies frescas (mismo patrón que
+   * authentication-form.tsx).
+   */
+  const goToDashboard = async (path = '/dashboard') => {
+    const session = useAuthStore.getState().session;
+    if (session?.access_token && typeof session.expires_at === 'number') {
+      try {
+        await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            accessToken: session.access_token,
+            expiresAt: session.expires_at,
+          }),
+        });
+      } catch {
+        /* AuthContext reintenta el sync; navegamos igual */
+      }
+    }
+    window.location.href = path;
+  };
+
   const onLoginSubmit = async (data: LoginFormData) => {
     clearActionState();
     try {
@@ -152,7 +180,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
       // MFA: el store cargó mfaChallenge — el modal muestra el paso de código.
       if (result === 'mfa_required') return;
       onClose();
-      router.push('/dashboard');
+      void goToDashboard();
     } catch {}
   };
 
@@ -161,7 +189,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
     try {
       await register(data.email, data.password, data.fullName, userType);
       onClose();
-      router.push('/dashboard?newUser=true');
+      void goToDashboard('/dashboard?newUser=true');
     } catch {}
   };
 
@@ -240,9 +268,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {/* User Type Tabs (Registro) */}
         {authMode === 'register' && (
           <div className="mb-5">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1.5">
+            <span className="block text-[11px] font-semibold text-slate-300 mb-1.5">
               Perfil de uso:
-            </label>
+            </span>
             <div className="grid gap-2 sm:grid-cols-3">
               {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
                 const isSelected = userType === type;
@@ -326,17 +354,23 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           <MfaChallengeStep
             onSuccess={() => {
               onClose();
-              router.push('/dashboard');
+              void goToDashboard();
             }}
           />
         )}
         {authMode === 'login' && !mfaChallenge && (
           <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+              <label
+                htmlFor="auth-modal-login-email"
+                className="block text-xs font-semibold text-slate-300 mb-1"
+              >
+                Email
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-login-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
@@ -354,7 +388,12 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
+                <label
+                  htmlFor="auth-modal-login-password"
+                  className="block text-xs font-semibold text-slate-300"
+                >
+                  Contraseña
+                </label>
                 <button
                   type="button"
                   onClick={() => {
@@ -369,6 +408,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-login-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   autoComplete="current-password"
@@ -409,12 +449,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {authMode === 'register' && (
           <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label
+                htmlFor="auth-modal-register-name"
+                className="block text-xs font-semibold text-slate-300 mb-1"
+              >
                 Nombre Completo
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-register-name"
                   type="text"
                   placeholder="Ej. Juan Pérez"
                   autoComplete="name"
@@ -431,10 +475,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+              <label
+                htmlFor="auth-modal-register-email"
+                className="block text-xs font-semibold text-slate-300 mb-1"
+              >
+                Email
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-register-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
@@ -451,10 +501,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+              <label
+                htmlFor="auth-modal-register-password"
+                className="block text-xs font-semibold text-slate-300 mb-1"
+              >
+                Contraseña
+              </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-register-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Mínimo 8 caracteres"
                   autoComplete="new-password"
@@ -510,10 +566,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {authMode === 'forgot' && (
           <form onSubmit={forgotForm.handleSubmit(onForgotSubmit)} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+              <label
+                htmlFor="auth-modal-forgot-email"
+                className="block text-xs font-semibold text-slate-300 mb-1"
+              >
+                Email
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
+                  id="auth-modal-forgot-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"

@@ -2,7 +2,21 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { AVATAR_SKINS, type AvatarSkin } from './types';
+import {
+  BookOpen,
+  Compass,
+  Orbit,
+  Sparkles,
+  UserRound,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  AVATAR_SKINS,
+  getAvatarSkinById,
+  normalizeAvatarSkinId,
+  type AvatarSkin,
+} from './avatarCatalog';
 
 interface AvatarSkinSelectorProps {
   selectedSkinId?: string;
@@ -12,14 +26,22 @@ interface AvatarSkinSelectorProps {
 
 const PANEL_W = 348;
 const PANEL_MAX_H = 320;
-const CARD_H = 62;
+const CARD_H = 92;
+const SKIN_ICONS: Record<string, LucideIcon> = {
+  brujula: Compass,
+  iria: UserRound,
+  polilla: Sparkles,
+  archivo: BookOpen,
+  marea: Waves,
+  personal: Orbit,
+};
 
 export function AvatarSkinSelector({
   selectedSkinId,
   onSkinSelect,
   onSkinChange,
 }: AvatarSkinSelectorProps) {
-  const [selectedId, setSelectedId] = useState(selectedSkinId || AVATAR_SKINS[0].id);
+  const [selectedId, setSelectedId] = useState(() => normalizeAvatarSkinId(selectedSkinId));
   const [isOpen, setIsOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [portalReady, setPortalReady] = useState(false);
@@ -32,7 +54,8 @@ export function AvatarSkinSelector({
   // y los clicks no llegaban.
   useEffect(() => setPortalReady(true), []);
 
-  const selectedSkin = AVATAR_SKINS.find((skin) => skin.id === selectedId) || AVATAR_SKINS[0];
+  const selectedSkin = getAvatarSkinById(selectedId);
+  const SelectedIcon = SKIN_ICONS[selectedSkin.id] ?? UserRound;
 
   // Posición fixed del panel: se abre hacia donde hay más lugar vertical
   // y se clampea al viewport (el avatar es draggable y puede estar en
@@ -77,10 +100,7 @@ export function AvatarSkinSelector({
 
   useEffect(() => {
     const savedSkin = localStorage.getItem('byebut-avatar-skin');
-    // Solo aceptar ids que existan — skins viejas (colores) ya no aplican.
-    if (savedSkin && AVATAR_SKINS.some((s) => s.id === savedSkin)) {
-      setSelectedId(savedSkin);
-    }
+    if (savedSkin) setSelectedId(normalizeAvatarSkinId(savedSkin));
   }, []);
 
   // Cerrar con click afuera / Escape / resize / scroll (el avatar se
@@ -143,7 +163,7 @@ export function AvatarSkinSelector({
         aria-label="Cambiar personaje del avatar"
         aria-expanded={isOpen}
       >
-        <selectedSkin.glyph size={15} />
+        <SelectedIcon size={15} strokeWidth={2.2} />
       </button>
 
       {isOpen &&
@@ -192,6 +212,7 @@ export function AvatarSkinSelector({
             >
               {AVATAR_SKINS.map((skin) => {
                 const active = selectedId === skin.id;
+                const SkinIcon = SKIN_ICONS[skin.id] ?? UserRound;
                 return (
                   <button
                     key={skin.id}
@@ -218,18 +239,17 @@ export function AvatarSkinSelector({
                   >
                     <div
                       style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: '50%',
-                        background: `linear-gradient(135deg, ${skin.primary}, ${skin.accent})`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#0b1120',
-                        boxShadow: `inset 0 -6px 12px rgba(0,0,0,0.18)`,
+                        width: 48,
+                        height: 48,
+                        display: 'grid',
+                        placeItems: 'center',
+                        borderRadius: 14,
+                        border: `1px solid ${skin.borderColor}55`,
+                        background: `radial-gradient(circle, ${skin.accent}22, transparent 70%)`,
+                        color: skin.accent,
                       }}
                     >
-                      <skin.glyph size={20} />
+                      <SkinIcon size={30} strokeWidth={1.7} />
                     </div>
                     <div
                       style={{
