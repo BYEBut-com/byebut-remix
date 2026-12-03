@@ -1,9 +1,7 @@
 {
   "_comment": "Configuración del Ground Truth Engine. Todo lo específico del proyecto evaluado vive acá: áreas de código, servicios, tablas de billing, wedges de monetización y parámetros de valuación. Para evaluar otro repo: copiar este archivo, adaptarlo y correr `node scripts/ground-truth/collect.mjs --project <id> --root <repo>` (o GROUND_TRUTH_CONFIG + GT_PROJECT + GT_ROOT). project_id default = 'default' (outputs históricos sin sufijo).",
-
   "project_id": "default",
   "root": ".",
-
   "areas": {
     "rust-workspace": [
       "rust-sidecar",
@@ -19,16 +17,32 @@
       "ai_predictor",
       "byebut-lab"
     ],
-    "server-express": ["server"],
-    "frontend-next": ["landing-next"],
-    "packages": ["packages"],
-    "scripts": ["scripts"],
-    "contracts-solidity": ["contracts", "blockchain"],
-    "specs": ["specs"],
-    "generated-apps": ["generated_apps"],
-    "crates-extra": ["crates"]
+    "server-express": [
+      "server"
+    ],
+    "frontend-next": [
+      "landing-next"
+    ],
+    "packages": [
+      "packages"
+    ],
+    "scripts": [
+      "scripts"
+    ],
+    "contracts-solidity": [
+      "contracts",
+      "blockchain"
+    ],
+    "specs": [
+      "specs"
+    ],
+    "generated-apps": [
+      "generated_apps"
+    ],
+    "crates-extra": [
+      "crates"
+    ]
   },
-
   "test_dirs": [
     "server",
     "landing-next",
@@ -41,21 +55,53 @@
     "packages",
     "scripts"
   ],
-
   "services": [
-    { "name": "rust-sidecar", "port": 8080 },
-    { "name": "rust-media-sidecar", "port": 8083 },
-    { "name": "rust-autonomous-sidecar", "port": 8084 },
-    { "name": "ws-server", "port": 8085 },
-    { "name": "rust-prediction-sidecar", "port": 8087 },
-    { "name": "rust-game-dev-sidecar", "port": 8090 },
-    { "name": "rust-sidecar-core", "port": 8091 },
-    { "name": "rust-llm-sidecar", "port": 8092 },
-    { "name": "rust-dev-core-gateway", "port": 4040 },
-    { "name": "express-server", "port": 3102 },
-    { "name": "landing-next", "port": 3100, "health_path": "/" }
+    {
+      "name": "rust-sidecar",
+      "port": 8080
+    },
+    {
+      "name": "rust-media-sidecar",
+      "port": 8083
+    },
+    {
+      "name": "rust-autonomous-sidecar",
+      "port": 8084
+    },
+    {
+      "name": "ws-server",
+      "port": 8085
+    },
+    {
+      "name": "rust-prediction-sidecar",
+      "port": 8087
+    },
+    {
+      "name": "rust-game-dev-sidecar",
+      "port": 8090
+    },
+    {
+      "name": "rust-sidecar-core",
+      "port": 8091
+    },
+    {
+      "name": "rust-llm-sidecar",
+      "port": 8092
+    },
+    {
+      "name": "rust-dev-core-gateway",
+      "port": 4040
+    },
+    {
+      "name": "express-server",
+      "port": 3102
+    },
+    {
+      "name": "landing-next",
+      "port": 3100,
+      "health_path": "/"
+    }
   ],
-
   "supabase_tables": [
     "cca_licenses",
     "cca_purchases",
@@ -66,72 +112,168 @@
     "bye_wallets"
   ],
   "billing_ledger_table": "billing_ledger",
-
   "pricing_source": "packages/pricing/src/constants.ts",
-
   "valuation_params": {
-    "repl_usd_per_line": { "low": 3, "mid": 4.5, "high": 6 },
+    "repl_usd_per_line": {
+      "low": 3,
+      "mid": 4.5,
+      "high": 6
+    },
     "orphan_wired_factor": 0.35,
     "dcf_discount": 0.2,
     "dcf_margin": 0.7,
     "dcf_years": 3
   },
-
   "wedge_rules": [
     {
       "_comment": "Auto-propuestas del orquestador: se agregan como wedges 'candidate' si no solapan ≥50% tokens con un wedge existente. arr_template = escenario claimed-modeled (no forecast).",
       "name": "usage-based-api",
       "status": "candidate",
-      "arr_template": { "monthly_price": 99, "customers": 150, "adoption": [0.15, 0.4, 0.7] },
+      "arr_template": {
+        "monthly_price": 99,
+        "customers": 150,
+        "adoption": [
+          0.15,
+          0.4,
+          0.7
+        ]
+      },
       "note": "auto: API usage-based billing — pricing SSOT + endpoints Express verificados"
     },
     {
       "name": "data-licensing",
       "status": "candidate",
-      "arr_template": { "monthly_price": 2500, "customers": 20, "adoption": [0.1, 0.3, 0.6] },
+      "arr_template": {
+        "monthly_price": 2500,
+        "customers": 20,
+        "adoption": [
+          0.1,
+          0.3,
+          0.6
+        ]
+      },
       "note": "auto: licenciamiento de datos/IP — novelty_delta del patent-forge como evidencia"
     }
   ],
-
   "wedges": [
+    {
+      "name": "motor-tasacion-api",
+      "status": "candidate",
+      "arr_y1": {
+        "low": 0,
+        "mid": 12000,
+        "high": 60000
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 120000,
+        "high": 480000
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 480000,
+        "high": 1800000
+      },
+      "note": "API B2B live: /api/v1/tasacion (4 endpoints allowlist :8087) + landing /tasacion + keys self-service /tasacion-keys + accuracy medido publicado; pipeline verificado E2E, falta GTM"
+    },
     {
       "name": "factcheck-b2b-api",
       "status": "candidate",
-      "arr_y1": { "low": 0, "mid": 12000, "high": 60000 },
-      "arr_y2": { "low": 0, "mid": 120000, "high": 480000 },
-      "arr_y3": { "low": 0, "mid": 480000, "high": 1800000 },
+      "arr_y1": {
+        "low": 0,
+        "mid": 12000,
+        "high": 60000
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 120000,
+        "high": 480000
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 480000,
+        "high": 1800000
+      },
       "note": "pipeline verificado + billing implementado; falta GTM"
     },
     {
       "name": "diana-spark-saas",
       "status": "candidate",
-      "arr_y1": { "low": 0, "mid": 24000, "high": 96000 },
-      "arr_y2": { "low": 0, "mid": 180000, "high": 720000 },
-      "arr_y3": { "low": 0, "mid": 720000, "high": 2880000 },
+      "arr_y1": {
+        "low": 0,
+        "mid": 24000,
+        "high": 96000
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 180000,
+        "high": 720000
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 720000,
+        "high": 2880000
+      },
       "note": "detectar+reparar ya existe; falta wrapper SaaS y auth por repo"
     },
     {
       "name": "family-subscriptions",
       "status": "candidate",
-      "arr_y1": { "low": 0, "mid": 36000, "high": 240000 },
-      "arr_y2": { "low": 0, "mid": 240000, "high": 1200000 },
-      "arr_y3": { "low": 0, "mid": 960000, "high": 4800000 },
+      "arr_y1": {
+        "low": 0,
+        "mid": 36000,
+        "high": 240000
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 240000,
+        "high": 1200000
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 960000,
+        "high": 4800000
+      },
       "note": "pricing SSOT listo; falta conversión real y retención medida"
     },
     {
       "name": "cca-license",
       "status": "live",
-      "arr_y1": { "low": 0, "mid": 4900, "high": 25000 },
-      "arr_y2": { "low": 0, "mid": 49000, "high": 250000 },
-      "arr_y3": { "low": 0, "mid": 150000, "high": 750000 },
+      "arr_y1": {
+        "low": 0,
+        "mid": 4900,
+        "high": 25000
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 49000,
+        "high": 250000
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 150000,
+        "high": 750000
+      },
       "note": "checkout real por MercadoPago; escala limitada por audiencia"
     },
     {
       "name": "bye-token",
       "status": "blocked",
-      "arr_y1": { "low": 0, "mid": 0, "high": 0 },
-      "arr_y2": { "low": 0, "mid": 0, "high": 0 },
-      "arr_y3": { "low": 0, "mid": 0, "high": 0 },
+      "arr_y1": {
+        "low": 0,
+        "mid": 0,
+        "high": 0
+      },
+      "arr_y2": {
+        "low": 0,
+        "mid": 0,
+        "high": 0
+      },
+      "arr_y3": {
+        "low": 0,
+        "mid": 0,
+        "high": 0
+      },
       "note": "launch gate: 4 bloqueos legales sin resolver — valor especulativo, no operativo"
     }
   ]

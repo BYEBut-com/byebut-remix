@@ -141,6 +141,27 @@ function fileAgeMin(path) {
   }
 }
 
+// Alertas de la Escuadra (alerts.jsonl): criticals emitidos en las últimas 24h.
+function recentCriticalAlerts() {
+  const p = join(ROOT, '.agents', 'data', 'square', 'alerts.jsonl');
+  try {
+    const cutoff = Date.now() - 24 * 3_600_000;
+    let n = 0;
+    for (const line of readFileSync(p, 'utf8').split('\n')) {
+      if (!line) continue;
+      try {
+        const a = JSON.parse(line);
+        if (a.severity === 'critical' && Date.parse(a.at) >= cutoff) n++;
+      } catch {
+        /* línea corrupta — skip */
+      }
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
 function checkCompassSquare() {
   const compassPath = join(ROOT, '.agents', 'data', 'compass', 'state-latest.json');
   const squarePath = join(ROOT, '.agents', 'data', 'square', 'state-latest.json');
@@ -169,6 +190,7 @@ function checkCompassSquare() {
                 ? `${square.findings_total.critical ?? 0}crit/${square.findings_total.warning ?? 0}warn/${square.findings_total.info ?? 0}info`
                 : null,
           ageMin: fileAgeMin(squarePath),
+          alerts24h: recentCriticalAlerts(),
         }
       : { missing: true },
   };
@@ -234,7 +256,7 @@ if (JSON_OUT) {
       `compass      ${c.missing ? 'sin state' : `mode=${c.mode ?? '?'} campo_mas_debil=${c.weakestField ?? '?'} (hace ${c.ageMin ?? '?'}min)`}`
     );
     console.log(
-      `escuadra     ${s.missing ? 'sin state' : `squareness=${s.squareness ?? '?'} status=${s.status ?? '?'} findings=${s.findings ?? '?'} (hace ${s.ageMin ?? '?'}min)`}`
+      `escuadra     ${s.missing ? 'sin state' : `squareness=${s.squareness ?? '?'} status=${s.status ?? '?'} findings=${s.findings ?? '?'} alerts24h=${s.alerts24h ?? 0} (hace ${s.ageMin ?? '?'}min)`}`
     );
   }
 

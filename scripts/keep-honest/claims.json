@@ -1,0 +1,73 @@
+{
+  "schema": "keep-honest/claims/v1",
+  "updated": "2026-12-02",
+  "claims": [
+    {
+      "id": "registry-self-check",
+      "claim": "El registry de claims es válido: todo claim tiene id, probe y expect",
+      "lense": "claims",
+      "severity": "critical",
+      "probe": { "type": "cmd", "cmd": "node -e \"const d=require('./scripts/keep-honest/claims.json');const bad=d.claims.filter(c=>!c.id||!c.probe||!c.expect);if(bad.length){console.log('BAD:'+bad.map(x=>x.id).join(','));process.exit(1)}console.log('OK '+d.claims.length+' claims')\"" },
+      "expect": "OK"
+    },
+    {
+      "id": "bridge-automation-metrics",
+      "claim": "Automation metrics responden en :8080/api/v1/automation/metrics (fix double-prefix 2026-12-02)",
+      "lense": "wiring",
+      "severity": "critical",
+      "probe": { "type": "http", "url": "http://127.0.0.1:8080/api/v1/automation/metrics", "expect_status": 200 },
+      "expect": "200"
+    },
+    {
+      "id": "bridge-predictions-metrics",
+      "claim": "Predictions metrics (with_db) responden en :8080/api/v1/predictions/metrics",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": { "type": "http", "url": "http://127.0.0.1:8080/api/v1/predictions/metrics", "expect_status": 200 },
+      "expect": "200"
+    },
+    {
+      "id": "autorouter-target-8087",
+      "claim": "AutoRouter llama nexus/feedback al prediction sidecar :8087, no a :8080 (fix 2026-12-02)",
+      "lense": "claims",
+      "severity": "high",
+      "probe": { "type": "file_contains", "path": "server/services/autorouterService.ts", "pattern": "requestPredictionSidecar" },
+      "expect": "match",
+      "fix": null
+    },
+    {
+      "id": "no-dead-double-prefix",
+      "claim": "No existen mounts scope(\"/api/v1…\") dentro de scope(\"/api\") en rust-sidecar main.rs (generan /api/api/v1 muertos)",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": { "type": "file_not_contains", "path": "rust-sidecar/src/main.rs", "pattern": "web::scope\\(\"/api/v1/(automation|predictions|proof)" },
+      "expect": "absent"
+    },
+    {
+      "id": "env-kill-switches-declared",
+      "claim": "Las 5 kill-switches de feature flags están declaradas en .env.example",
+      "lense": "claims",
+      "severity": "medium",
+      "probe": { "type": "file_contains", "path": ".env.example", "pattern": "STAKING_APY_CRON_ENABLED|BYEBUT_FC_BOT_ENABLED|FACTCHECK_SELF_SERVE_PAID|BYEBUT_COMPASS_SCHEDULER|BYEBUT_COMPASS_SWEEP_INTERVAL_MIN" },
+      "expect": "match"
+    },
+    {
+      "id": "cookie-rustsec-accepted-risk",
+      "claim": "RIESGO ACEPTADO: cookie 0.16.2 vía actix-web 4.20.0 (RUSTSEC-2026-0594). Recheck cuando actix-web actualice cookie a >=0.18",
+      "lense": "claims",
+      "severity": "low",
+      "ttl_days": 14,
+      "probe": { "type": "cmd", "cmd": "cargo tree -i cookie@0.16.2 --prefix none 2>nul | findstr /C:\"actix-web\" >nul && echo PINNED || echo FREE", "cwd": "rust-sidecar" },
+      "expect": "PINNED",
+      "note": "Si devuelve FREE, el riesgo expiró → revisar si actix-web sigue pineando cookie 0.16 y cerrar el aceptado."
+    },
+    {
+      "id": "learning-webhooks-canonical",
+      "claim": "Webhooks del LearningQueue/AlertingEngine viven en /api/v1/learning/webhooks",
+      "lense": "wiring",
+      "severity": "medium",
+      "probe": { "type": "http", "url": "http://127.0.0.1:8080/api/v1/learning/webhooks", "expect_status": 200, "method": "GET" },
+      "expect": "200"
+    }
+  ]
+}

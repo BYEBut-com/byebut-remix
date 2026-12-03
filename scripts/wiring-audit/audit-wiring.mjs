@@ -113,13 +113,11 @@ function parseExpressRoutes() {
   const v1Aliases = [];
   for (const m of loader.matchAll(/app\.use\('(\/api(?:\/v1)?)',\s*apiV1Router\)/g)) v1Aliases.push(m[1]);
 
-  // parse each mounted route file
-  const seen = new Set();
-  for (const { prefix, file } of mounts) {
-    if (seen.has(file + prefix)) continue;
-    seen.add(file + prefix);
-    const src = read(file);
-    if (!src) continue;
+  // parse each mounted route file (incluye sub-routers anidados:
+  // router.use('/sub', subRouter) dentro del archivo — ej. dashboard/index.ts
+  // → /carbon → carbon-stats.ts. Sin recursion esas rutas quedaban invisibles
+  // y sus endpoints se marcaban "missing backend"/"uncalled" siendo FP).
+  const extractRoutes = (src, prefix, file) => {
     // whole-src: los handlers suelen ser multilínea (router.post(\n '/path', ...))
     for (const m of src.matchAll(/\.(get|post|put|delete|patch|all|use)\(\s*(?:\/\/[^\n]*\n\s*)*\[([^\]]+)\]/g)) {
       // array de paths: router.post(['/a', '/b'], ...)
@@ -140,6 +138,37 @@ function parseExpressRoutes() {
       const p = m[1];
       if (p.includes('${')) continue;
       routes.push({ method: m[2].toUpperCase(), path: join(prefix, p), file: rel(file) });
+    }
+  };
+
+  const queue = mounts.map((m) => ({ prefix: m.prefix, file: m.file, depth: 0 }));
+  const seenFiles = new Set();
+  while (queue.length) {
+    const { prefix, file, depth } = queue.shift();
+    if (seenFiles.has(file + '|' + prefix)) continue;
+    seenFiles.add(file + '|' + prefix);
+    const src = read(file);
+    if (!src) continue;
+    extractRoutes(src, prefix, file);
+    if (depth >= 3) continue;
+    // imports relativos del archivo (./x.js → ./x.ts en el mismo dir)
+    const subImports = new Map();
+    for (const m of src.matchAll(/import\s+(\w+)\s+from\s+'(\.[^']+)'/g)) {
+      const base = path.resolve(path.dirname(file), m[2].replace(/\.js$/, '.ts'));
+      // El import puede venir sin extensión o apuntar a un index.ts del dir.
+      const candidates = [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')];
+      const hit = candidates.find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+      if (hit) subImports.set(m[1], hit);
+    }
+    for (const m of src.matchAll(/\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
+      const sub = m[1];
+      if (sub === '/' || sub.includes('${')) continue;
+      const args = m[2];
+      const idMatch = args.match(/(\w+)\s*$/);
+      const subFile = idMatch && subImports.get(idMatch[1]);
+      if (subFile && fs.existsSync(subFile)) {
+        queue.push({ prefix: join(prefix, sub), file: subFile, depth: depth + 1 });
+      }
     }
   }
 
@@ -167,15 +196,58 @@ function parseFrontendCalls() {
     path.join(ROOT, 'src'),
   ];
   const files = dirs.flatMap((d) => walk(d, ['.ts', '.tsx', '.js', '.jsx']));
-  const re = /(?:fetch|axios\.(?:get|post|put|delete|patch)|apiFetch|apiClient\.(?:get|post))\s*\(\s*[`'"]([^`'"]+)[`'"]/g;
+  // Wrappers custom del frontend: authenticatedFetch/authenticatedDownload/
+  // request viven en landing-next/src/lib/api.ts — sin ellos ~250 calls
+  // literales /api/* quedaban invisibles y sus rutas Express se marcaban
+  // "uncalled" siendo falso positivo masivo (+1130 entre 2026-11-18 y 12-01).
+  const re = /(?:fetch|axios\.(?:get|post|put|delete|patch)|apiFetch|apiClient\.(?:get|post)|authenticatedFetch|authenticatedDownload|request)\s*\(\s*[`'"]([^`'"]+)[`'"]/g;
   for (const f of files) {
     const src = read(f);
     for (const m of src.matchAll(re)) {
       let p = m[1];
       if (!p.startsWith('/api') && !p.startsWith('/graphql') && !p.startsWith('/broadcast')) continue;
       if (p.includes('${')) {
-        // keep prefix up to first ${
-        p = p.slice(0, p.indexOf('${'));
+        // Template dinámico: truncar al último '/' antes de ${ — el call
+        // queda como prefijo del namespace (/api/v1/kyc/tier${x}-submit →
+        // /api/v1/kyc/). pathMatches ya trata call más corto que route como
+        // uso de base-URL, así que el segmento '/kyc/' matchea '/kyc/tier1-submit'.
+        const cut = p.indexOf('${');
+        const slash = p.lastIndexOf('/', cut);
+        p = slash > 0 ? p.slice(0, slash + 1) : p.slice(0, cut);
+      }
+      if (!calls.has(p)) calls.set(p, []);
+      calls.get(p).push(rel(f));
+    }
+  }
+  return calls;
+}
+
+// ─── A2b) Callers de infraestructura ─────────────────────────────────────────
+// Rutas /api/* invocadas desde fuera del frontend: server/ (routes que se
+// llaman entre sí, services), scripts/, tests/, e2e/, device-agent/, .agents/
+// y crates Rust (callbacks, healthchecks). Sin este segundo mapa, el conteo
+// "uncalled" se infla con consumidores legítimos no-frontend (F.P. documentado
+// en squareness-checks-deepdive 2026-12-02).
+function parseInfraCalls() {
+  const calls = new Map(); // path -> [files]
+  const exts = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.rs'];
+  const dirs = [
+    'server', 'scripts', 'tests', 'e2e', 'device-agent', '.agents',
+    'rust-sidecar', 'rust-sidecar-core', 'rust-autonomous-sidecar',
+    'rust-media-sidecar', 'rust-prediction-sidecar', 'rust-game-dev-sidecar',
+    'rust-dev-core-gateway', 'rust-llm-sidecar', 'rust-shared-modules',
+  ].map((d) => path.join(ROOT, d));
+  const files = dirs.flatMap((d) => walk(d, exts));
+  // Cualquier string literal '/api/...' en código de infra cuenta como uso.
+  const re = /['"`](\/api\/[^'"`\s]{2,160})['"`]/g;
+  for (const f of files) {
+    const src = read(f);
+    for (const m of src.matchAll(re)) {
+      let p = m[1];
+      if (p.includes('${')) {
+        const cut = p.indexOf('${');
+        const slash = p.lastIndexOf('/', cut);
+        p = slash > 0 ? p.slice(0, slash + 1) : p.slice(0, cut);
       }
       if (!calls.has(p)) calls.set(p, []);
       calls.get(p).push(rel(f));
@@ -191,6 +263,12 @@ function pathMatches(callPath, routePath) {
   const as = a.split('/').filter(Boolean);
   const bs = b.split('/').filter(Boolean);
   const segEq = (x, y) => x.startsWith(':') || y.startsWith(':') || x === y || x === '*' || y === '*';
+  // Wildcard final de route ('/api/v1/game-dev/*' de router.all('/*')) matchea
+  // CUALQUIER profundidad bajo el prefijo — no solo un segmento.
+  if (bs.length > 0 && bs[bs.length - 1] === '*') {
+    const base = bs.slice(0, -1);
+    return as.length >= base.length && base.every((seg, i) => segEq(seg, as[i]));
+  }
   // call path shorter than route → treat as base-URL usage (e.g. fetch('/api/v1/subagents/' + id))
   if (as.length < bs.length) {
     return as.every((seg, i) => segEq(seg, bs[i]));
@@ -553,18 +631,17 @@ function parseEnvVars() {
   ];
   for (const f of jsFiles) {
     const src = read(f);
-    for (const m of src.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)/g)) {
-      add(m[1], f, 'node', true);
-    }
-    for (const m of src.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(?!\s*\|\|)/g)) {
-      add(m[1], f, 'node', false);
+    // Un solo match por ocurrencia: el default es un grupo opcional.
+    // OJO: no separar en dos regex (uno con `|| default` y otro con
+    // `(?!\s*\|\|)`): el lookahead negativo hace backtracking sobre el
+    // nombre greedily capturado y produce fantasma truncados
+    // (`RUST_SIDECAR_URL` → `RUST_SIDECAR_UR`) que inflan env_vars_missing.
+    for (const m of src.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
+      add(m[1], f, 'node', m[2] !== undefined);
     }
     for (const m of src.matchAll(/process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g)) add(m[1], f, 'node', false);
-    for (const m of src.matchAll(/import\.meta\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)/g)) {
-      add(m[1], f, 'vite', true);
-    }
-    for (const m of src.matchAll(/import\.meta\.env\.([A-Z][A-Z0-9_]+)(?!\s*\|\|)/g)) {
-      add(m[1], f, 'vite', false);
+    for (const m of src.matchAll(/import\.meta\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
+      add(m[1], f, 'vite', m[2] !== undefined);
     }
   }
 
@@ -651,6 +728,23 @@ function main() {
   }
   const uncalled = expressRoutes.filter((r) => !calledPrefixes.has(r.path));
 
+  // Mesma medición pero contando TAMBIÉN callers de infraestructura
+  // (scripts, tests, sidecars Rust, device-agent). Es la señal justa para
+  // "ruta realmente muerta"; la de arriba queda como "sin caller frontend".
+  const infraCalls = parseInfraCalls();
+  const calledAnywherePrefixes = new Set(calledPrefixes);
+  for (const [callPath] of infraCalls) {
+    for (const r of expressRoutes) {
+      if (pathMatches(callPath, r.path) || pathMatches(r.path, callPath)) {
+        calledAnywherePrefixes.add(r.path);
+        break;
+      }
+    }
+  }
+  const uncalledAnywhere = expressRoutes.filter(
+    (r) => !calledAnywherePrefixes.has(r.path)
+  );
+
   // B) proxy analysis
   const proxyReport = {};
   for (const sc of SIDECAR_PORTS && Object.keys(SIDECAR_PORTS)) {
@@ -691,6 +785,8 @@ function main() {
       frontend_api_calls: frontendCalls.size,
       frontend_calls_missing_backend: missingEndpoints.length,
       express_routes_uncalled_by_frontend: uncalled.length,
+      express_routes_uncalled_anywhere: uncalledAnywhere.length,
+      infra_api_call_sites: infraCalls.size,
       env_vars_missing: env.missing.length,
       env_vars_default_only: env.with_default_only.length,
       rust_orphan_items_total: Object.values(orphans).reduce((a, b) => a + b.orphan_count, 0),
@@ -698,6 +794,7 @@ function main() {
     express_routes: expressRoutes,
     frontend_missing_endpoints: missingEndpoints,
     express_uncalled_routes: uncalled.slice(0, 300),
+    express_uncalled_routes_anywhere: uncalledAnywhere.slice(0, 300),
     rust_routes_by_sidecar: rustRoutes,
     proxy_report: proxyReport,
     rust_orphans: orphans,
@@ -729,6 +826,7 @@ function renderMarkdown(r) {
   L.push(`| Llamadas API desde frontend | ${s.frontend_api_calls} |`);
   L.push(`| **Frontend → backend FALTANTE** | **${s.frontend_calls_missing_backend}** |`);
   L.push(`| Rutas Express sin caller frontend | ${s.express_routes_uncalled_by_frontend} |`);
+  L.push(`| Rutas Express sin caller en NINGÚN código | ${s.express_routes_uncalled_anywhere} |`);
   L.push(`| **Env vars referenciadas sin definir** | **${s.env_vars_missing}** |`);
   L.push(`| Env vars solo con default | ${s.env_vars_default_only} |`);
   L.push(`| Items Rust públicos huérfanos (no vistos en main/lib) | ${s.rust_orphan_items_total} |`);

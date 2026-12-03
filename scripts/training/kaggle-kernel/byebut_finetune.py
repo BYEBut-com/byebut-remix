@@ -12,7 +12,7 @@
 # Instalar unsloth (incluye trl, peft, datasets, accelerate)
 import subprocess, sys
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
-    "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git", "--no-deps"], check=True)
+    "unsloth[colab-new]", "--no-deps"], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade",
     "huggingface_hub", "trl", "peft", "accelerate", "datasets", "bitsandbytes",
     "sentencepiece", "protobuf", "modelscope"], check=True)

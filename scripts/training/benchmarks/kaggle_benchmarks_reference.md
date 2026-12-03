@@ -20,14 +20,14 @@ def my_task(llm, param1: str, param2: int) -> ReturnType:
 
 ## Return Type Annotations (controls leaderboard rendering)
 
-| Annotation | Meaning |
-|---|---|
-| `None` / omitted | Pass/Fail — graded solely by assertions |
-| `-> bool` | Binary pass/fail |
-| `-> int` / `-> float` | Numerical score |
-| `-> tuple[int, int]` | (passed, total) count |
-| `-> tuple[float, float]` | (value, confidence_interval) |
-| `-> dict` | Structured result dict |
+| Annotation               | Meaning                                 |
+| ------------------------ | --------------------------------------- |
+| `None` / omitted         | Pass/Fail ï¿½ graded solely by assertions |
+| `-> bool`                | Binary pass/fail                        |
+| `-> int` / `-> float`    | Numerical score                         |
+| `-> tuple[int, int]`     | (passed, total) count                   |
+| `-> tuple[float, float]` | (value, confidence_interval)            |
+| `-> dict`                | Structured result dict                  |
 
 ## LLM Interaction
 
