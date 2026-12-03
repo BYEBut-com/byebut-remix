@@ -1,0 +1,42 @@
+{
+  "name": "vertical-forecast-coverage-audit",
+  "description": "Auditoría post-piloto: las 12 verticales VerticalItemsDashboard ya montan ForecastPanel con forecastDomain. Verificar: 1) los domains usados existen en el enum DOMAINS de server/routes/tasacion.ts, 2) dashboards que NO usan VerticalItemsDashboard y podrían beneficiarse, 3) features derivadas (item_count/active_items/total_revenue/avg_revenue) son suficientes o cada vertical necesita features propias de su endpoint /items.",
+  "goal": "audit forecast panel coverage across all ByeBut vertical dashboards: validate domain mapping against the tasacion DOMAINS enum, identify dashboards without prediction surface, and assess whether generic derived features suffice per vertical",
+  "domain": "nextjs typescript prediction verticals integration audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reporte: tabla vertical→domain usado→¿válido según enum?→¿features genéricas alcanzan o necesita features propias?→dashboards sin ForecastPanel que deberían tenerlo. Sé específico con file:line.",
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "forecastDomain|ForecastPanel",
+        "paths": ["landing-next/src/app/dashboard", "landing-next/src/components/dashboard"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "const DOMAINS|'Health'|'Finance'|'EnergySystems'|'Monetization'",
+        "paths": ["server/routes/tasacion.ts"],
+        "max_results": 20,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Se montó ForecastPanel (domain+features genéricas item_count/active_items/total_revenue/avg_revenue) en los 12 dashboards que usan VerticalItemsDashboard, y se agregó org_id opcional a PredictSchema/ForecastSchema de server/routes/tasacion.ts. Auditar: 1) si los domains asignados (Biology, Economics, Legal, IndustrialEngineering, Sociology, Finance, WorkCareer, EnergySystems, Transportation) son los más adecuados del enum de 79 variantes de domain_type.rs, 2) qué otros dashboards (enterprise, carbon, tv-fleet ya lo tienen; family, school, healthcare, government, retail, casino, video-studio, esg, wallet, marketplace, billing, office, referrals, zkp, ide, agro...) no usan VerticalItemsDashboard y si les conviene superficie de predicción, 3) si las features genéricas son suficientes o cada vertical debería enviar features de negocio propias.",
+        "k": 10
+      }
+    }
+  ]
+}

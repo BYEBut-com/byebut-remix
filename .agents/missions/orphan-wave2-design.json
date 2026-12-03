@@ -1,0 +1,55 @@
+{
+  "name": "orphan-wave2-design",
+  "description": "Spec de diseño wire-vs-attic para los huérfanos de rust-sidecar que el triage 2026-12-01 dejó pendientes: webhook_system, task_health_monitor+learning_queue, common/{fsm,dep_graph,plugin_lifecycle,dirty_graph,lifecycle}, swarm_health.rs, canonical snapshot/delta. Solo lectura + síntesis — produce spec lista para implementar.",
+  "goal": "produce wire-vs-attic design specs for remaining rust-sidecar orphan modules",
+  "domain": "rust architecture dead code orphan modules wiring",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, para CADA módulo huérfano pendiente (webhook_system, task_health_monitor, learning_queue, common/fsm, common/dep_graph, common/plugin_lifecycle, common/dirty_graph, common/lifecycle, swarm_health.rs, canonical snapshot/delta :8087): veredicto wire-vs-attic con justificación, y si es wire: spec concreta (qué archivo lo monta, qué producer/consumer le falta, envs, endpoints, esfuerzo S/M/L). Priorizá los que cierran un loop existente (alerting_engine→webhook, learning_queue→task_health_monitor) sobre los que son capacidades nuevas. Marcá los que necesitan decisión humana.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "webhook_system|WebhookEvent|WebhookManager|task_health_monitor|learning_queue|LearningRequest",
+        "paths": ["rust-sidecar/src", "rust-sidecar-core/src", "rust-autonomous-sidecar/src"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "dirty_graph|dep_graph|plugin_lifecycle|fsm|lifecycle|swarm_health",
+        "paths": ["rust-sidecar/src", "rust-shared-modules/src", "rust-autonomous-sidecar/src"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "canonical.*snapshot|snapshot.*delta|canonical_snapshot",
+        "paths": ["rust-prediction-sidecar/src", "rust-autonomous-sidecar/src", "server"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Triage de huérfanos rust-sidecar pendiente de diseño (sesión 2026-12-01): alerting_engine ya está wired en meta_learning_engine; redis_cache_service fue archivado (redundante con cache SQLite de web_search_client). Pendientes: webhook_system (necesita manager singleton + endpoint registro + usuario sistema; match natural WebhookEvent::SecurityAlert desde alerting_engine), task_health_monitor (necesita sistema de tasks que observar — candidato producer learning_queue), learning_queue (necesita producer de LearningRequests), common/{fsm,dep_graph,plugin_lifecycle,dirty_graph,lifecycle} (wiring al execute path, candidato AsyncTaskStore), swarm_health.rs (devuelve datos hardcodeados, nunca se llama), canonical snapshot/delta :8087 (sin consumidor pull-side). Para cada uno: ¿wire con spec concreta o attic? ¿Qué producer/consumer real le falta?",
+        "k": 10
+      }
+    }
+  ]
+}

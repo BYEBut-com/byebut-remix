@@ -1,0 +1,55 @@
+{
+  "name": "vertical-brain-wiring",
+  "description": "Mapear cómo conectar las 13 verticales Tier B (CRUD pasivo) + Data Hub al cerebro: predictor :8087 (patrón /tasacion/session/*), Compass domains[], battery RAG. Solo lectura + síntesis — produce ranking valor/esfuerzo por vertical con propuesta concreta.",
+  "goal": "rank verticals by value-effort to connect them to the prediction brain and propose concrete wiring",
+  "domain": "product verticals prediction engine integration",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, armá el ranking de verticales por valor/esfuerzo para conectarlas al cerebro: para cada una de las 13 Tier B (real-estate, fintech, energy, logistics, sales, service, agro, manufacturing, legal, hospitality, nonprofit, revenue, sports) + Data Hub, decidí si le sirve el patrón tasacion/session (predictor), una señal Compass domain, una battery query, o ninguna (y por qué). Proponé el endpoint/panel concreto por vertical priorizada y qué backend nuevo (si hace falta) versus reuso del existente. Cerrá con las 3 verticales a atacar primero y por qué.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "tasacion/session|session/predict|session/accuracy|session/forecast|feedback-scalar|ForecastPanel",
+        "paths": ["server/routes", "landing-next/src"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "_items|VerticalItemsDashboard|vertical",
+        "paths": ["server/routes", "landing-next/src/app/dashboard", "supabase/migrations"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "domains|vertical|product-verticals",
+        "paths": ["server/services/compass", "server/services/square"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Cómo está conectado el cerebro con el producto hoy: el predictor :8087 expone /api/v1/tasacion/session/{predict,forecast,domains,accuracy} (JWT, org-scoped) que usan carbon/enterprise/tv-fleet via ForecastPanel; AbisaliS consume /ensemble/predict + feedback-scalar via forecastBridge. Las 13 verticales Tier B (real-estate, fintech, energy, logistics, sales, service, agro, manufacturing, legal, hospitality, nonprofit, revenue, sports) son CRUD genérico sobre tablas {vertical}_items sin tocar predictor ni battery. ¿Qué vertical se beneficia más de una señal predictiva y cuál es el camino de menor esfuerzo reutilizando el patrón tasacion/session?",
+        "k": 10
+      }
+    }
+  ]
+}

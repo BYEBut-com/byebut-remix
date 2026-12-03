@@ -1,0 +1,15 @@
+{
+  "name": "landing-verticals-dup",
+  "description": "Auditoría de duplicación en landing-next/: las 13+ páginas dashboard de verticales (agro, carbon, energy, enterprise, fintech, hospitality, legal, logistics, manufacturing, nonprofit, real-estate, revenue, sales, service, tv-fleet) comparten VerticalItemsDashboard pero pueden tener lógica copiada (fetchers, estados, tablas, formatters). Detectar componentes/hooks/utils duplicados entre páginas y dentro de components/dashboard que podrían fusionarse. Candidatos con evidencia file:line.",
+  "goal": "audit landing-next dashboard vertical pages and shared components for duplicated logic that could be fused into shared abstractions; produce ranked candidates with file:line evidence",
+  "domain": "nextjs react typescript frontend deduplication audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá los candidatos a fusión por valor/esfuerzo/riesgo. Para cada uno: qué se fusiona en qué, cuántos archivos/LOC se eliminan, y el orden de ejecución seguro. Sé específico con file:line.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  }
+}

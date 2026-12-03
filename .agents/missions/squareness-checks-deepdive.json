@@ -1,0 +1,42 @@
+{
+  "name": "squareness-checks-deepdive",
+  "description": "Deep dive de los checks degradados de la Escuadra (squareness ~52): identificar cuáles son auto-fixables con cambio de código concreto, cuáles son decisión humana, y cuáles son falsos positivos del instrumento. Output: lista accionable con fix propuesto por check.",
+  "goal": "analyze the degraded squad squareness checks in ByeBut, classify each as auto-fixable vs human-decision vs false-positive, and propose concrete fixes",
+  "domain": "rust audit tooling squareness metrics quality gates",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Para cada check degradado de la Escuadra: estado actual, causa raíz, fix concreto (archivo/línea si es posible), si es auto-fixable o requiere decisión humana. Ordená por impacto en squareness. Identificá también falsos positivos del instrumento de medición.",
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "squareness|squad|escuadra",
+        "paths": ["scripts", ".harness", "docs", "server/services/compass"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "check.*(degraded|fail|warn)|degraded.*check|squareness_score",
+        "paths": ["scripts", ".harness", "server"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "La Escuadra de ByeBut reporta squareness ~52 (crooked) con checks degraded. Investigar: 1) dónde se computa squareness y qué checks lo componen, 2) qué checks están degraded y por qué (basado en el código real de los checks), 3) cuáles son auto-fixables vs decisión humana vs falso positivo del instrumento. Buscar en scripts/setup/session-check.mjs, .harness/, server/services/compass/ y docs/STATE.md.",
+        "k": 10
+      }
+    }
+  ]
+}

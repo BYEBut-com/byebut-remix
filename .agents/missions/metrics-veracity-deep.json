@@ -1,0 +1,13 @@
+{
+  "name": "metrics-veracity-deep",
+  "description": "Auditoría de veracidad de métricas: verificar que squareness/compass score, wiring-audit, agent accuracy, prediction accuracy y health endpoints se calculen desde datos reales medidos y no de constantes, mocks o heurísticas presentadas como medición. Buscar hardcoded scores, Math.random en métricas, valores por defecto que parecen reales, y agregaciones sobre datos vacíos. Evidencia file:line por hallazgo.",
+  "goal": "audit every metric pipeline in the repo for fabricated or placeholder-derived values presented as real measurements; produce a veracity report with file:line evidence",
+  "domain": "metrics observability data-quality audit typescript rust",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Clasificá cada hallazgo: FABRICADO (constante/mock presentado como medición), DEGRADADO (heurística sobre datos parciales), u OK (medición real). Para los FABRICADOS: file:line, qué métrica alimenta, y fix propuesto.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

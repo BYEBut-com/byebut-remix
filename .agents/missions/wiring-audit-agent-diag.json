@@ -1,0 +1,43 @@
+{
+  "name": "wiring-audit-agent-diag",
+  "description": "Diagnóstico de WiringAuditAgent: accuracy baseline 79.6% con n=2256 (el peor agente del swarm por volumen). Identificar qué evalúa, dónde falla y qué contexto le falta.",
+  "goal": "diagnose WiringAuditAgent low accuracy and missing context",
+  "domain": "agent performance wiring audit accuracy diagnosis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "WiringAuditAgent|wiring_audit|wiring-audit",
+        "paths": ["rust-autonomous-sidecar/src", "rust-sidecar/src", "server"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agent_perf|record_agent_perf|baseline_success_rate",
+        "paths": ["rust-autonomous-sidecar/src", "rust-prediction-sidecar/src", "rust-shared-modules/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "WiringAuditAgent tiene baseline_success_rate 0.796 con 2256 tasks (peor del swarm). ¿Qué hace el agente, qué señales de wiring audita, y por qué podría fallar el 20% de las veces? Buscar su implementación, sus task_types y evidencia de fallos en .agents/data o logs.",
+        "k": 8
+      }
+    }
+  ]
+}

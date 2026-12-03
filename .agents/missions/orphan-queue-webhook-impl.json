@@ -1,0 +1,15 @@
+{
+  "name": "orphan-queue-webhook-impl",
+  "description": "Implementación wave-2 (mutante, gated por repair_policy): wirear learning_queue + task_health_monitor + webhook_system en rust-sidecar según spec de orphan-wave2-design. Prioridad: cerrar el loop learning_queue→task_health_monitor→meta_learning_engine y alerting_engine→webhook_system(SecurityAlert).",
+  "goal": "wire learning_queue task_health_monitor and webhook_system into rust-sidecar runtime with producers and consumers",
+  "domain": "rust architecture orphan modules wiring implementation",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Resumí qué se implementó realmente (archivos tocados, wiring logrado), qué quedó pendiente_approval, y verificá con cargo check si el crate compila. Si algún step falló, explicá la causa raíz y el siguiente paso concreto.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  }
+}

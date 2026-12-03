@@ -1,0 +1,52 @@
+{
+  "name": "express-uncalled-routes-audit",
+  "description": "Auditoría del salto +1130 en express_routes_uncalled_by_frontend (baseline wiring-contract 2026-11-18 vs 2026-12-01). Determinar si es deuda real o falso positivo del detector: clasificar rutas nuevas (admin/internal consumidas por dashboard, consumidas por sidecars/tests, realmente muertas).",
+  "goal": "classify the +1130 uncalled Express routes into real debt vs detector false positives",
+  "domain": "architecture wiring contract audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada (matches de RepoInspectorAgent + contexto), clasificá las rutas Express marcadas como 'uncalled' en: deuda real vs falso positivo del detector. Para cada grupo de rutas explicá por qué el detector las marca y si el frontend, sidecars o tests las consumen por otro camino (mounts anidados, proxies, service-key). Cerrá con un veredicto: ¿el baseline del ratchet wiring-contract debe actualizarse o hay que arreglar el detector antes?",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "uncalled_by_frontend|frontend_api_calls|express_routes",
+        "paths": [
+          "scripts/wiring-contract",
+          "server/services/square"
+        ],
+        "max_results": 30,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "app\\.(use|get|post|put|delete|patch)\\(|router\\.(use|get|post)",
+        "paths": [
+          "server/routes"
+        ],
+        "max_results": 60,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "El wiring-contract reporta express_routes_uncalled_by_frontend: 1943→3073 (+1130) entre 2026-11-18 y 2026-12-01. ¿Cómo detecta el script scripts/wiring-contract/ qué cuenta como 'called by frontend'? Las rutas nuevas desde esa fecha incluyen mediaForge, wiringAudit, autonomous, admin/internal — ¿el detector las marca como uncalled aunque las consuman sidecars Rust, tests o el dashboard admin? Clasificar una muestra de las rutas nuevas por categoría (admin/internal, sidecar-consumed, test-only, realmente muertas) y estimar qué fracción del +1130 es falso positivo.",
+        "k": 10
+      }
+    }
+  ]
+}

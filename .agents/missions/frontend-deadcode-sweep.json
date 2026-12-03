@@ -1,0 +1,54 @@
+{
+  "name": "frontend-deadcode-sweep",
+  "description": "Barrido de deuda frontend/backend misc: (1) OAuth endpoints muertos en server/routes/auth.ts (/api/auth/oauth/:provider sin consumidor), (2) byebut_session cookie sin refresh automático (access token ~1h), (3) marketplace-client.ts NFT: shape nfts vs listings, /equip 404, fallback demo permanente, carbon-marketplace split-brain, (4) doble mount /esg-onchain, (5) installer/build_*/main.py divergentes. Para cada uno: ¿realmente muerto/roto? fix propuesto o decisión.",
+  "goal": "audit five misc frontend/backend debt items and propose fixes or archive decisions",
+  "domain": "code debt audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, para cada uno de los ítems de deuda de la misión (OAuth endpoints muertos, byebut_session sin refresh, marketplace-client NFT/equip/fallbacks, doble mount /esg-onchain, installer build_*): veredicto honesto (realmente muerto/roto vs falso positivo) + fix propuesto o decisión de archivo a _attic. Justificá cada veredicto con la evidencia.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "oauth/:provider|oauth.*provider|byebut_session",
+        "paths": [
+          "server/routes/auth.ts",
+          "landing-next/src"
+        ],
+        "max_results": 40,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "marketplace-client|nfts|listings|equip|esg-onchain|esg_onchain",
+        "paths": [
+          "landing-next/src",
+          "server/routes",
+          "server/index.ts"
+        ],
+        "max_results": 50,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Auditoría de 5 items de deuda en ByeBut: 1) OAuth endpoints en server/routes/auth.ts (/api/auth/oauth/:provider) — ¿tienen consumidor real en landing-next o están muertos? Comparar con google-oauth-button.tsx y facebook-oauth-button.tsx. 2) byebut_session cookie — ¿hay refresh token flow o el access token de ~1h expira sin renovación? Buscar middleware de auth y auth-store. 3) landing-next marketplace-client.ts — ¿el shape esperado (nfts vs listings) coincide con lo que devuelve el backend? ¿/equip existe? ¿el fallback demo está hardcodeado permanente? 4) carbon-marketplace vs marketplace — ¿split-brain de dos implementaciones? 5) /esg-onchain montado dos veces en server — ¿frágil? Para cada uno: estado real (muerto/roto/vivo), evidencia archivo:línea, fix propuesto o decisión (archive/consolidar).",
+        "k": 12
+      }
+    }
+  ]
+}

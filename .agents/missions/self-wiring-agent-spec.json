@@ -1,0 +1,13 @@
+{
+  "name": "self-wiring-agent-spec",
+  "description": "Diseño de agente auto-cableador acotado: especificar un agente que detecte wiring faltante de bajo riesgo (métricas sin consumidor, endpoints sin proxy, env vars sin declarar, contratos sin smoke test) y lo cablee directamente SIN aprobación humana, con guardarraíles (solo wiring, nunca lógica de negocio ni endpoints destructivos). Basarse en la infra existente: wiring-audit script, missions, hooks, Duo verify. Output: arquitectura, guardarraíles, loop de ejecución, y primer caso de uso concreto con file:line.",
+  "goal": "design a bounded self-wiring agent that detects and fixes low-risk missing wiring without human approval; produce architecture + guardrails + first concrete use case",
+  "domain": "agent architecture self-healing wiring automation design",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Entregá: (1) arquitectura del agente y dónde viviría, (2) lista blanca explícita de wiring permitido vs prohibido, (3) cómo verifica que el cableo funciona (smoke), (4) primer caso de uso implementable ya con file:line concretos.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

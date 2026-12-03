@@ -1,0 +1,55 @@
+{
+  "name": "duo-calibration",
+  "description": "Calibración del Duo Engine: coproduce es el campo más débil de Compass (~88) y el duo approve-rate es ~44%. Analizar trazas .agents/data/duo + verdict.rs/orchestrator para proponer calibración concreta. Solo lectura + síntesis.",
+  "goal": "diagnose why duo approve-rate is ~44% and propose concrete calibration",
+  "domain": "duo engine calibration agent performance",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, diagnosticá por qué el duo approve-rate es ~44% y coproduce ~88 en Compass: ¿los verifiers son muy estrictos, los veredictos inconclusive dominan, los timeouts de cargo/test matan rondas, o los pares DUO_PAIRS no matchean el tipo de tarea? Proponé calibración concreta: ajustes de DUO_PAIRS, thresholds del verdict, params de verifiers, o cambios en orchestrator — cada uno con archivo/línea y riesgo. Si el problema es estructural (p.ej. verifiers sin evidencia real), decilo honestamente.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "verdict|approve|reject|inconclusive|DUO_PAIRS|max_rounds",
+        "paths": ["rust-autonomous-sidecar/src/subagents/duo", "rust-autonomous-sidecar/src/agent_contracts.rs", "docs/DUO_ENGINE.md"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "approve|reject|inconclusive|converged|verdict",
+        "paths": [".agents/data/duo"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "coproduce|duo|approve_rate|interventions",
+        "paths": ["server/services/compass", "server/services/square", ".agents/data/compass"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Duo Engine approve-rate ~44% y Compass coproduce ~88 (campo más débil). El duo corre proposer↔verifier por rondas con verdict.rs determinista; DUO_PAIRS tiene 7 pares (analysis, codegen, docs, facts, patch, plan, security); kill-switch BYEBUT_DUO; auto-policy BYEBUT_DUO_AUTO=patch-verify,codegen-verify,security-duo. Verifiers tienen tools reales (cargo check, tests, grep). ¿Por qué falla/rechaza/inconclusive la mayoría de las veces? Buscar en .agents/data/duo trazas reales y en compass state el approve_rate por par. ¿Es calibración (thresholds) o problema estructural (verifiers sin evidencia, timeouts, params del proposer filtrados a verifiers — ya fixeado 2026-12-01)?",
+        "k": 10
+      }
+    }
+  ]
+}

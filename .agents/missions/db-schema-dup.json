@@ -1,0 +1,13 @@
+{
+  "name": "db-schema-dup",
+  "description": "Auditoría de duplicación de datos: tablas/columnas supabase que duplican estado que vive en Rust sidecars (o viceversa), JSONB genéricos ({vertical}_items) que podrían ser tablas tipadas, y queries SQL duplicadas entre server/services. Detectar drift schema↔código. Candidatos con evidencia file:line y migración sugerida.",
+  "goal": "audit data-layer duplication between Supabase schema, Express services and Rust sidecar state; find drift and fusion candidates",
+  "domain": "postgresql supabase typescript rust data duplication audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá hallazgos por riesgo de drift. Para cada duplicación: fuentes canónicas, evidencia file:line, y si conviene fusionar o mantener separación.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

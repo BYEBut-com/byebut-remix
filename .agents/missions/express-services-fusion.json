@@ -1,0 +1,15 @@
+{
+  "name": "express-services-fusion",
+  "description": "Auditoría de fusión en server/ (Express+TS): detectar servicios, middlewares, helpers y route-handlers duplicados o solapados que hacen la misma tarea (múltiples proxies al mismo sidecar, auth repetida, validación duplicada, servicios con lógica copiada). Candidatos rankeados por valor/esfuerzo/riesgo con evidencia file:line.",
+  "goal": "audit server/ Express backend for duplicated or overlapping services, middlewares and route handlers that could be fused; produce ranked fusion candidates with file:line evidence",
+  "domain": "typescript express backend deduplication fusion audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá los candidatos a fusión por valor/esfuerzo/riesgo. Para cada uno: qué se fusiona en qué, cuántos archivos/LOC se eliminan, qué tests lo cubren, y el orden de ejecución seguro. Sé específico con file:line.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  }
+}

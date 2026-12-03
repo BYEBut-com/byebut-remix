@@ -1,0 +1,13 @@
+{
+  "name": "api-contract-dup",
+  "description": "Auditoría de contratos API duplicados: detectar endpoints Express (server/routes/) que reimplementan lógica que ya existe en sidecars Rust, y viceversa — mismos recursos expuestos en dos backends con shapes distintos (split-brain). Incluir casos donde el frontend llama al path equivocado. Candidatos con evidencia file:line y cual es la fuente canónica.",
+  "goal": "audit for API contract duplication/split-brain between Express server/routes and Rust sidecars; identify canonical source per resource and wrong-target calls",
+  "domain": "typescript rust api contract duplication audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá los split-brain por severidad (llamadas rotas > shapes divergentes > duplicación benigna). Para cada uno: canonical source, callers equivocados con file:line, y fix recomendado.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

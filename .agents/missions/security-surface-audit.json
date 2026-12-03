@@ -1,0 +1,54 @@
+{
+  "name": "security-surface-audit",
+  "description": "Auditoría de superficie de seguridad: (1) errores 4xx devuelven error.message crudo (errorHandler sanitiza solo 5xx), (2) endpoints públicos en predictions-rust (/tech-radar/signals, /crypto/*) antes de requireAuth, (3) speech/gif/ai consumen cómputo sidecar con solo rate limit, (4) fallbacks localhost:3002/localhost:8087 en client bundle. Clasificar severidad y proponer fixes concretos.",
+  "goal": "audit and classify security exposure findings with concrete fix proposals",
+  "domain": "security audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, clasificá cada hallazgo de seguridad de la misión por severidad (crítico/alto/medio/bajo) según explotabilidad real desde internet. Para cada ítem proponé el fix concreto (archivo, middleware, env var) y estimá el esfuerzo. Priorizá lo que un atacante externo puede tocar hoy.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "errorHandler|error\\.message|status\\(4",
+        "paths": [
+          "server/middleware",
+          "server/index.ts",
+          "server/routes"
+        ],
+        "max_results": 40,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "tech-radar|crypto|requireAuth|require_auth",
+        "paths": [
+          "rust-prediction-sidecar/src",
+          "server/routes"
+        ],
+        "max_results": 40,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Auditoría de seguridad del repo ByeBut: 1) server errorHandler sanitiza mensajes solo en 5xx — los 4xx devuelven error.message crudo ¿qué información interna puede filtrarse (SQL, paths, secretos)? 2) rust-prediction-sidecar expone /tech-radar/signals y /crypto/* ANTES de requireAuth — ¿son datos sensibles o públicos por diseño? 3) endpoints speech/gif/ai consumen cómputo del sidecar con solo rate limit — ¿hay auth? 4) fallbacks localhost:3002/localhost:8087 hardcodeados en client bundle (video-studio, factcheck, api.ts) — ¿riesgo en prod? Para cada hallazgo: severidad (alto/medio/bajo), evidencia (archivo:línea), y fix concreto propuesto. NO implementar — solo auditar y proponer.",
+        "k": 12
+      }
+    }
+  ]
+}

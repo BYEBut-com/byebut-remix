@@ -1,0 +1,45 @@
+{
+  "name": "wiringaudit-failure-deepdive",
+  "description": "Deep dive de WiringAuditAgent: accuracy 79.6% con n=2256 (peor del swarm por volumen). El auth dual ya se fixeó — ahora investigar POR QUÉ falla el 20%: ¿secciones del reporte wiring-audit, formato de respuesta vs contrato del agente, o tareas mal tipadas?",
+  "goal": "identify the root cause of WiringAuditAgent 20% failure rate beyond auth",
+  "domain": "agent performance diagnosis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, identificá la causa raíz del ~20% de fallos de WiringAuditAgent más allá del auth dual (ya fixeado). ¿Falla por parseo del reporte wiring-audit, por timeout del script, por secciones faltantes del output, o por tasks mal tipadas que no son de wiring? Verificá cada hipótesis contra el código y los datos. Cerrá con el fix concreto propuesto y su esfuerzo estimado.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "WiringAuditAgent|wiring_audit_agent",
+        "paths": ["rust-autonomous-sidecar/src/subagents", "server/routes/wiringAudit.ts", "scripts"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agent_perf|record_outcome|success_rate|accuracy",
+        "paths": ["rust-autonomous-sidecar/src", ".agents/data"],
+        "max_results": 30,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "WiringAuditAgent tiene baseline_success_rate 0.796 con 2256 ejecuciones (peor accuracy del swarm con más volumen). Ya se fixeó el auth dual (service-key x-sidecar-key). Investigar: 1) qué hace exactamente el agente (lee server/routes/wiringAudit.ts y rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs), 2) qué formato de respuesta espera su contrato vs qué devuelve el endpoint /api/v1/wiring-audit, 3) buscar evidencia de fallos en .agents/data (agent_perf, outcomes, tasks recientes). Hipótesis a verificar: ¿falla por parseo del reporte, por timeout del script wiring-audit, por secciones faltantes, o por tasks mal tipadas que no son de wiring?",
+        "k": 10
+      }
+    }
+  ]
+}

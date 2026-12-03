@@ -1,0 +1,13 @@
+{
+  "name": "hooks-middleware-fusion",
+  "description": "Auditoría de la cadena de hooks/middlewares: rust-autonomous-sidecar tiene nervio_hook, learning_hook, battery_hook, middleware.rs y goal_pipeline; rust-sidecar tiene api/common/middleware. Detectar interceptores/handlers duplicados o solapados que podrían ser un dispatcher unificado, y middlewares Express repetidos (auth, rate-limit, logging) que podrían ser un solo compose. Candidatos con evidencia file:line.",
+  "goal": "audit hook/middleware chains across rust-autonomous-sidecar, rust-sidecar and Express for duplicated interceptors fusible into unified dispatchers",
+  "domain": "rust typescript middleware hooks deduplication audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá candidatos a fusión por valor/esfuerzo/riesgo con file:line. Indicá qué dispatcher unificado absorbería cada grupo y qué orden de migración es seguro.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

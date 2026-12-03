@@ -1,0 +1,53 @@
+{
+  "name": "orphan-modules-triage",
+  "description": "Triage de los 29 módulos candidatos a huérfanos detectados por /api/v1/predictions/repo/context en rust-sidecar (y rust-dev-core-gateway/rust-prediction-sidecar): para cada uno decidir wire-vs-_attic con evidencia de imports/references.",
+  "goal": "classify orphan module candidates as wire or attic with evidence",
+  "domain": "rust architecture dead code orphan modules wiring",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "autonomous_learning|compilation_watcher|predictive_ci_cd|central_nervous_system|quantum_performance_optimizer|auto_optimizer|quantum_architecture",
+        "paths": ["rust-sidecar/src", "rust-sidecar/Cargo.toml", "rust-sidecar-core/src"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "activation_report_generator|agent_prompt_generator|alerting_engine|autonomous_mode|event_sourcing|hybrid_knowledge_storage|learning_queue|modality_ml_model|model_persistence|redis_cache_service|security_middleware|task_health_monitor|test_generator|webhook_system",
+        "paths": ["rust-sidecar/src", "rust-sidecar/Cargo.toml", "rust-sidecar-core/src", "rust-autonomous-sidecar/src"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "auditor|inspector|backend_parser|frontend_parser|factcheck_billing",
+        "paths": ["rust-dev-core-gateway/src", "rust-prediction-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Para cada módulo candidato a huérfano de rust-sidecar (autonomous::*, byebut_lab::*, code_evolution::*, extraordinary::*, modules::*), rust-dev-core-gateway (auditor, inspector parsers) y rust_prediction_sidecar::api::factcheck_billing: ¿tiene imports/references vivas fuera de su propio archivo? Clasificar wire-vs-attic y listar los que justifican wiring con el path exacto donde se montarían. Contexto: repo_context.rs de rust-prediction-sidecar reporta 29 orphan_candidates — la decisión es archivarlos en _attic o wirearlos.",
+        "k": 10
+      }
+    }
+  ]
+}

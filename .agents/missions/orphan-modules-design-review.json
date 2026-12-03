@@ -1,0 +1,38 @@
+{
+  "name": "orphan-modules-design-review",
+  "description": "Evaluación de diseño para los módulos huérfanos de rust-sidecar: webhook_system, task_health_monitor, learning_queue (necesitan producer/consumer + API surface) y los 8 sin evaluar (hybrid_knowledge_storage, event_sourcing, model_persistence, security_middleware, test_generator, activation_report_generator, agent_prompt_generator, modality_ml_model). Proponer wire vs attic vs diseño para cada uno.",
+  "goal": "produce wire/archive/design verdicts for all remaining orphan rust-sidecar modules",
+  "domain": "architecture orphan modules",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, producí un veredicto wire/_attic/diseño para CADA módulo huérfano de rust-sidecar listado en la misión. Para los que necesitan diseño nuevo (webhook_system, task_health_monitor, learning_queue) describí la superficie mínima: producer, consumer, persistencia y endpoint o evento de salida. Priorizá por valor/esfuerzo.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "webhook_system|task_health_monitor|learning_queue|hybrid_knowledge_storage|event_sourcing|model_persistence|security_middleware|test_generator|activation_report_generator|agent_prompt_generator|modality_ml_model",
+        "paths": [
+          "rust-sidecar/src"
+        ],
+        "max_results": 60,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Evaluar módulos huérfanos de rust-sidecar (declarados en src/modules/ pero sin consumidores): webhook_system (manager singleton + endpoint registro + usuario sistema — match natural WebhookEvent::SecurityAlert desde alerting_engine ya wired), task_health_monitor (necesita sistema de tasks que observar — candidato producer learning_queue), learning_queue (necesita producer de LearningRequests), y sin evaluar: hybrid_knowledge_storage, event_sourcing, model_persistence, security_middleware, test_generator, activation_report_generator, agent_prompt_generator, modality_ml_model. Para CADA UNO: ¿tiene sustancia real o es stub? ¿qué productor/consumidor natural existe en el codebase? ¿wire, archive a _attic, o necesita diseño? Buscar sus APIs públicas (pub fn/struct) y comparar con módulos ya wired (alerting_engine se wireó en meta_learning_engine.rs como referencia del patrón).",
+        "k": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "perf-blockers-analysis",
+  "description": "Análisis de bloqueos de performance: (1) battery/export/sft?format=chatml devuelve 144MB/150s bloqueando worker, (2) load_persisted replay ~22K records síncrono en OnceLock al boot del prediction sidecar, (3) cron jobs dataExports/geoRouting/verification sin scheduler en index.ts. Proponer fixes concretos con estimación de esfuerzo.",
+  "goal": "analyze three performance blockers and propose concrete fixes",
+  "domain": "performance analysis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, analizá los bloqueos de performance de la misión (export SFT 144MB/150s, load_persisted replay ~22K records, crons sin scheduler). Para cada uno: causa raíz confirmada contra el código, fix concreto propuesto y estimación de impacto/esfuerzo. Ordená por palanca real.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export/sft|chatml|format=chatml",
+        "paths": [
+          "rust-prediction-sidecar/src",
+          "server/routes"
+        ],
+        "max_results": 30,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "load_persisted|OnceLock|dataExports|geoRouting|verification|cron|schedule",
+        "paths": [
+          "rust-prediction-sidecar/src",
+          "server"
+        ],
+        "max_results": 50,
+        "regex_mode": true,
+        "context_lines": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Análisis de 3 bloqueos de performance en ByeBut: 1) GET /battery/export/sft?format=chatml en rust-prediction-sidecar devuelve ~144MB en ~150s bloqueando el worker async — ¿cómo se genera el export y qué opción de fix es menos invasiva (streaming, job async con polling, paginación)? 2) load_persisted en el prediction sidecar replaya ~22K-32K records síncrono dentro de OnceLock al boot — ¿duele el arranque y cómo pasar a background-init sin romper consumidores que leen el estado? 3) server/index.ts no tiene scheduler para cron jobs dataExports/geoRouting/verification — ¿existen los handlers y qué scheduler usar (node-cron, setInterval, o externo)? Para cada uno: causa raíz, fix propuesto con archivos a tocar, y estimación de esfuerzo (S/M/L).",
+        "k": 12
+      }
+    }
+  ]
+}

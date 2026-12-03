@@ -1,0 +1,78 @@
+{
+  "name": "energy-backend-dims-and-eia-oracle",
+  "description": "Fase B del puente energía (lado rust-prediction-sidecar): (1) EnergyBackend emite payback_years_discounted (fórmula AbisaliS -ln(1-r·capex/net)/ln(1+r), solo si converge) + energy_price_usd_mwh como baseline de persistencia para el oráculo; (2) nuevo oráculo energy_eia_price (EIA retail-sales, USD/MWh, fail-soft sin BYEBUT_EIA_API_KEY); (3) registro en oracles/mod.rs; (4) cargo test energy.",
+  "goal": "add discounted payback and price persistence dims to energy backend create eia price oracle and register it run cargo energy tests",
+  "domain": "energy",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "faseb-backend-1",
+        "file_path": "rust-prediction-sidecar/src/api/energy_backend.rs",
+        "edits": [
+          {
+            "search": "//! (`lcoe_usd_mwh`, `capacity_factor`, `payback_years`,\n//! `annual_generation_mwh`) calculadas",
+            "replace": "//! (`lcoe_usd_mwh`, `capacity_factor`, `payback_years`,\n//! `payback_years_discounted`, `energy_price_usd_mwh`,\n//! `annual_generation_mwh`) calculadas"
+          },
+          {
+            "search": "        // Generación anual — requiere capacidad instalada + CF.\n        if let (Some(cap_mw), Some(cf)) = (feat(ctx, \"capacity_mw\"), cf) {\n            if cap_mw > 0.0 && cf > 0.0 {\n                outcomes.insert(\n                    \"annual_generation_mwh\".to_string(),\n                    cap_mw * cf * HOURS_PER_YEAR / 1000.0,\n                );\n            }\n        }\n\n        if outcomes.is_empty() {",
+            "replace": "        // Generación anual — requiere capacidad instalada + CF.\n        if let (Some(cap_mw), Some(cf)) = (feat(ctx, \"capacity_mw\"), cf) {\n            if cap_mw > 0.0 && cf > 0.0 {\n                outcomes.insert(\n                    \"annual_generation_mwh\".to_string(),\n                    cap_mw * cf * HOURS_PER_YEAR / 1000.0,\n                );\n            }\n        }\n\n        // Precio de energía — baseline de PERSISTENCIA (naive forecast:\n        // el precio del próximo período = el actual). No es un modelo de\n        // predicción: existe para que el oráculo `energy_eia_price` tenga\n        // un `predicted` contra el cual medir el `actual` y el aprendizaje\n        // por dim `energy_price_usd_mwh` arranque a tener datos. Los\n        // backends estadísticas (global_stats/ml_v1) aprenden después.\n        if let Some(price) = feat(ctx, \"energy_price_usd_mwh\") {\n            if price > 0.0 {\n                outcomes.insert(\"energy_price_usd_mwh\".to_string(), price);\n            }\n        }\n\n        if outcomes.is_empty() {"
+          },
+          {
+            "search": "                    if net_annual > 0.0 {\n                        outcomes.insert(\n                            \"payback_years\".to_string(),\n                            capex / net_annual,\n                        );\n                    }",
+            "replace": "                    if net_annual > 0.0 {\n                        outcomes.insert(\n                            \"payback_years\".to_string(),\n                            capex / net_annual,\n                        );\n                        // Payback descontado — misma fórmula que AbisaliS:\n                        // n = -ln(1 - r·capex/net_annual) / ln(1+r).\n                        // Solo converge si r·capex < net_annual (ratio>0);\n                        // si no, el proyecto no recupera ni sin descontar\n                        // en horizonte razonable → no se emite la dim.\n                        if rate > 0.0 {\n                            let ratio = 1.0 - rate * capex / net_annual;\n                            if ratio > 0.0 {\n                                outcomes.insert(\n                                    \"payback_years_discounted\".to_string(),\n                                    -ratio.ln() / (1.0 + rate).ln(),\n                                );\n                            }\n                        }\n                    }"
+          },
+          {
+            "search": "        assert!(b.predict(&c).is_none());\n    }\n}",
+            "replace": "        assert!(b.predict(&c).is_none());\n    }\n\n    #[test]\n    fn discounted_payback_only_when_converges() {\n        let b = EnergyBackend;\n        // Precio alto → payback corto → el descontado converge y es\n        // SIEMPRE mayor que el simple (el descuento demora el recupero).\n        let m = b\n            .predict(&ctx(&[\n                (\"capex_usd_per_kw\", 1200.0),\n                (\"capacity_factor\", 0.25),\n                (\"discount_rate\", 0.08),\n                (\"project_years\", 25.0),\n                (\"energy_price_usd_mwh\", 200.0),\n            ]))\n            .expect(\"debería predecir\");\n        let simple = m.outcomes[\"payback_years\"];\n        let disc = m.outcomes[\"payback_years_discounted\"];\n        assert!(disc > simple, \"discounted={disc} debe ser > simple={simple}\");\n        assert!(disc > 0.0 && disc < 100.0, \"discounted={disc} fuera de rango\");\n\n        // Precio bajo → net_annual apenas positivo → ratio <= 0 → la dim\n        // NO se emite (honesto: no converge).\n        let m2 = b\n            .predict(&ctx(&[\n                (\"capex_usd_per_kw\", 1200.0),\n                (\"capacity_factor\", 0.25),\n                (\"discount_rate\", 0.08),\n                (\"project_years\", 25.0),\n                (\"energy_price_usd_mwh\", 60.0),\n            ]))\n            .expect(\"debería predecir\");\n        assert!(m2.outcomes.contains_key(\"payback_years\"));\n        assert!(!m2.outcomes.contains_key(\"payback_years_discounted\"));\n    }\n\n    #[test]\n    fn price_persistence_baseline_emits_energy_price_dim() {\n        let b = EnergyBackend;\n        let m = b\n            .predict(&ctx(&[\n                (\"capacity_factor\", 0.25),\n                (\"energy_price_usd_mwh\", 87.5),\n            ]))\n            .expect(\"debería predecir\");\n        // Persistencia: predicted == input actual.\n        assert_eq!(m.outcomes[\"energy_price_usd_mwh\"], 87.5);\n        assert_eq!(m.outcomes[\"capacity_factor\"], 0.25);\n    }\n}"
+          }
+        ],
+        "description": "EnergyBackend: +payback_years_discounted (fórmula descontada AbisaliS) +energy_price_usd_mwh baseline persistencia + tests"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "document_write",
+      "parameters": {
+        "task_id": "faseb-oracle-1",
+        "file_path": "rust-prediction-sidecar/src/api/oracles/energy_eia_price.rs",
+        "content": "//! Oráculo de precio eléctrico retail (EIA) — ground truth para la dim\n//! `energy_price_usd_mwh` en `DomainType::EnergySystems`.\n//!\n//! Fuente: EIA API v2 `electricity/retail-sales` (api.eia.gov — key\n//! gratuita en https://www.eia.gov/opendata/, env `BYEBUT_EIA_API_KEY`).\n//! Sin key → `predict()` devuelve vacío: no-op honesto, nunca inventa.\n//!\n//! UNIDADES (verificadas contra la doc de EIA v2): el campo `price`\n//! viene en **cents/kWh** → USD/MWh = cents × 10\n//! (1 ¢/kWh = 0.01 USD/kWh = 10 USD/MWh). Un error de unidad acá\n//! envenena la dim `energy_price_usd_mwh` del learning engine.\n//!\n//! HONESTIDAD DE MERCADO: es precio RETAIL (incluye distribución y\n//! cargos), NO PPA mayorista — sirve como benchmark de orden de\n//! magnitud y señal de tendencia, no como precio de contrato.\n//!\n//! Semántica de resolve: el scalar `resolve()` devuelve el retorno %\n//! vs `reference_value` (convención de oráculos de precio — viaja a la\n//! dim `impact`); `resolve_outcomes()` devuelve el nivel absoluto en\n//! USD/MWh para la dim propia `energy_price_usd_mwh`.\n\nuse crate::api::oracles::{\n    env_i64, env_string, env_u64, http_get_json, meta_get, pct_return, warn_skip, Oracle,\n    PendingOutcome, PredictionSpec,\n};\nuse crate::prediction_modules::domain_type::DomainType;\nuse std::collections::HashMap;\n\n/// Una instancia por estado en `BYEBUT_EIA_PRICE_STATES`\n/// (default \"CA;TX;FL\" — formato estado;estado;estado).\npub struct EnergyEiaPrice;\n\nfn states() -> Vec<String> {\n    env_string(\"BYEBUT_EIA_PRICE_STATES\", \"CA;TX;FL\")\n        .split(';')\n        .map(|s| s.trim().to_string())\n        .filter(|s| !s.is_empty())\n        .collect()\n}\n\n/// Último precio retail publicado del estado → (USD/MWh, period \"YYYY-MM\").\n/// Fail-soft: Err en red, sin key o sin filas con price>0.\nasync fn latest_price_usd_mwh(state: &str) -> Result<(f64, String), String> {\n    let key = env_string(\"BYEBUT_EIA_API_KEY\", \"\");\n    if key.trim().is_empty() {\n        return Err(\"BYEBUT_EIA_API_KEY no configurada\".to_string());\n    }\n    let url = format!(\n        \"https://api.eia.gov/v2/electricity/retail-sales/data/?api_key={key}\\\n         &frequency=monthly&data[0]=price&facets[stateid]={state}\\\n         &length=2&sort[0][column]=period&sort[0][direction]=desc\"\n    );\n    let json = http_get_json(&url).await?;\n    let rows = json\n        .get(\"response\")\n        .and_then(|r| r.get(\"data\"))\n        .and_then(|d| d.as_array())\n        .ok_or_else(|| \"EIA: response.data ausente\".to_string())?;\n    for row in rows {\n        let cents = row.get(\"price\").and_then(|v| v.as_f64()).unwrap_or(0.0);\n        let period = row\n            .get(\"period\")\n            .and_then(|v| v.as_str())\n            .unwrap_or(\"\")\n            .to_string();\n        if cents > 0.0 {\n            return Ok((cents * 10.0, period));\n        }\n    }\n    Err(format!(\"EIA {state}: sin filas con price>0\"))\n}\n\n#[async_trait::async_trait]\nimpl Oracle for EnergyEiaPrice {\n    fn id(&self) -> &'static str {\n        \"energy_eia_price\"\n    }\n\n    fn domain(&self) -> DomainType {\n        DomainType::EnergySystems\n    }\n\n    fn env_key(&self) -> &'static str {\n        \"ENERGY_EIA_PRICE\"\n    }\n\n    fn delay_secs(&self) -> i64 {\n        // La serie es mensual → resolve a ~30 días.\n        env_i64(\"ENERGY_EIA_PRICE_DELAY_SECS\", 2_592_000)\n    }\n\n    fn min_create_interval_secs(&self) -> Option<u64> {\n        Some(env_u64(\"BYEBUT_EIA_PRICE_MIN_INTERVAL\", 86_400))\n    }\n\n    fn outcome_dims(&self) -> &'static [&'static str] {\n        &[\"energy_price_usd_mwh\"]\n    }\n\n    async fn predict(&self) -> Vec<PredictionSpec> {\n        let mut specs = Vec::new();\n        for state in states() {\n            match latest_price_usd_mwh(&state).await {\n                Ok((price, period)) => {\n                    let mut features = HashMap::new();\n                    // El precio actual ES el feature — el baseline de\n                    // persistencia de EnergyBackend lo devuelve como\n                    // `predicted` de la dim energy_price_usd_mwh.\n                    features.insert(\"energy_price_usd_mwh\".to_string(), price);\n\n                    let mut meta = HashMap::new();\n                    meta.insert(\"state\".to_string(), state.clone());\n                    meta.insert(\"period\".to_string(), period);\n\n                    specs.push(PredictionSpec {\n                        key: format!(\"eia_price_{state}\"),\n                        reference_value: price,\n                        features,\n                        meta,\n                        resolve_at: None,\n                    });\n                }\n                Err(err) => warn_skip(self.id(), &state, &err),\n            }\n        }\n        specs\n    }\n\n    async fn resolve(&self, p: &PendingOutcome) -> Result<f64, String> {\n        let state = meta_get(p, \"state\").ok_or(\"Falta meta state en el pendiente\")?;\n        let (price, _period) = latest_price_usd_mwh(state).await?;\n        pct_return(p.reference_value, price)\n    }\n\n    async fn resolve_outcomes(\n        &self,\n        p: &PendingOutcome,\n    ) -> Result<HashMap<String, f64>, String> {\n        let state = meta_get(p, \"state\").ok_or(\"Falta meta state en el pendiente\")?;\n        let (price, _period) = latest_price_usd_mwh(state).await?;\n        let mut outcomes = HashMap::new();\n        outcomes.insert(\"energy_price_usd_mwh\".to_string(), price);\n        Ok(outcomes)\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn states_parse_default() {\n        // Sin BYEBUT_EIA_PRICE_STATES en el entorno de test → default.\n        assert_eq!(states(), vec![\"CA\".to_string(), \"TX\".to_string(), \"FL\".to_string()]);\n    }\n}\n",
+        "mode": "Create",
+        "description": "Oráculo EIA retail price → dim energy_price_usd_mwh (cents/kWh ×10 = USD/MWh, fail-soft sin API key)"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "faseb-mod-1",
+        "file_path": "rust-prediction-sidecar/src/api/oracles/mod.rs",
+        "edits": [
+          {
+            "search": "pub mod energy_solar_cf;",
+            "replace": "pub mod energy_eia_price;\npub mod energy_solar_cf;"
+          },
+          {
+            "search": "            Box::new(crate::api::oracles::energy_solar_cf::EnergySolarCf),",
+            "replace": "            Box::new(crate::api::oracles::energy_eia_price::EnergyEiaPrice),\n            Box::new(crate::api::oracles::energy_solar_cf::EnergySolarCf),"
+          }
+        ],
+        "description": "Registrar energy_eia_price en mod.rs y en registry()"
+      }
+    },
+    {
+      "agent_name": "TestExecutionAgent",
+      "task_type": "test_execute",
+      "parameters": {
+        "target_path": "rust-prediction-sidecar",
+        "test_filter": "energy",
+        "timeout_secs": 900
+      }
+    }
+  ]
+}

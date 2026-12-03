@@ -1,0 +1,15 @@
+{
+  "name": "unreachable-verify-wave4",
+  "description": "Verificación de poda wave-4: el orphan-analysis reporta ~438 items unreachable y 614 unreachable en rust-sidecar más dead_island en otros crates. Verificar los top candidatos de reports/orphan-analysis-latest.json (top_files_by_bucket.unreachable y dead_island) contra el código real: cuáles son archivos/módulos completos muertos (candidatos a _attic como heatmap.rs) vs items sueltos usados vía rutas/macros. Entregar lista de archivos seguros para podar con evidencia.",
+  "goal": "verify top unreachable/dead_island candidates from orphan-analysis-latest.json against real code and produce a safe-to-prune file list with evidence",
+  "domain": "rust dead code verification prune audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Listá los archivos/módulos 100% seguros para mover a _attic (sin consumidores en todo el workspace), ordenados por LOC. Marcá los que NO son seguros y por qué. Sé específico con file:line.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  }
+}

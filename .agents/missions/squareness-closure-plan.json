@@ -1,0 +1,55 @@
+{
+  "name": "squareness-closure-plan",
+  "description": "Plan ordenado de cierre de la deuda medida por la Escuadra (squareness 52, crooked): checks degraded wiring_contract/envmesh/doc_freshness/agent_contracts/mock_audit. Solo lectura + síntesis — produce el plan con esfuerzo estimado por ítem; la decisión baseline --update queda documentada para el usuario.",
+  "goal": "produce an ordered closure plan for degraded squareness checks with effort estimates",
+  "domain": "repo compliance squareness square checks",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, armá el plan de cierre de squareness ordenado por impacto/esfuerzo: para cada check degraded (wiring_contract ratchet, envmesh +14 env vars, doc_freshness, agent_contracts ~40%, mock_audit warnings) listá los hallazgos concretos con path, el fix propuesto y si es código (swarm/Devin) o decisión humana. Señalá explícitamente qué ítems NO deben auto-fixearse sin aprobación (baseline --update, mocks que son intencionales).",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "squareness|square_status|critical|degraded|checks",
+        "paths": [".agents/data/square", "server/services/square", "docs/SQUARE.md"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "env_vars_missing|dead_file|rust_orphans|uncalled|baseline",
+        "paths": ["scripts", "reports", ".harness", "docs"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "mock|SIMULATED|TODO|FIXME",
+        "paths": ["server", "landing-next/src", "rust-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Estado de la Escuadra/squareness: qué checks están degraded y por qué (wiring-contract ratchet baseline, envmesh env vars faltantes, doc-freshness stale, agent_contracts cobertura, mock-audit findings). Contexto: squareness=52 crooked, 0 critical, 14 warning. El detector wiring ya fue arreglado (frontend_calls_missing_backend 0) pero rust_orphans +447, express_routes_uncalled +1130 y env_vars +14 mantienen el gate FAIL. ¿Qué parte de eso es deuda real accionable vs ruido de medición?",
+        "k": 10
+      }
+    }
+  ]
+}

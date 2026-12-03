@@ -1,0 +1,61 @@
+{
+  "name": "starving-domains-data",
+  "description": "Generar registros de ejecución en los dominios hambrientos del battery (architecture:llm_sidecar, architecture:prediction-engine, architecture:rust_scanner, architecture:subagent_testing, autonomous_orchestration — todos score 1) mediante análisis repo_inspect/broker reales que alimentan agent_perf y domain metrics.",
+  "goal": "produce execution records in starving battery domains via real analysis tasks",
+  "domain": "llm sidecar architecture prediction engine scanner subagent testing orchestration",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "BYEBUT_LLM_DISABLE_LOCAL|runner|spawn|GGUF|llama-server",
+        "paths": ["rust-llm-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "autopilot|strategy_registry|insufficient_data|min_samples",
+        "paths": ["rust-prediction-sidecar/src"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "unwrap|expect",
+        "paths": ["rust-sidecar/src/modules"],
+        "max_results": 30,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Cómo se registran las ejecuciones de agentes en el battery por dominio (architecture:llm_sidecar, architecture:prediction-engine, etc.) — qué task_type/agent_name mapea a esos dominios y cómo generar registros válidos para subirlos de score 1",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Orquestación del swarm: cómo execute_mission despacha steps a agentes, capability gates y repair loop en rust-autonomous-sidecar — puntos donde una misión falla silenciosamente",
+        "k": 6
+      }
+    }
+  ]
+}

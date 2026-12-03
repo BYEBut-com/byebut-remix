@@ -1,0 +1,55 @@
+{
+  "name": "agent-accuracy-websearch-unittest",
+  "description": "Deep dive de accuracy de WebSearchAgent (90.4%) y UnitTestAgent (88.6%) — WiringAuditAgent ya tiene su misión. Solo lectura + síntesis: causa raíz por agente + fix concreto propuesto.",
+  "goal": "identify root causes of WebSearchAgent and UnitTestAgent sub-90% accuracy and propose concrete fixes",
+  "domain": "agent performance diagnosis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, identificá la causa raíz de los fallos de WebSearchAgent (~9.6%) y UnitTestAgent (~11.4%) más allá de causas obvias. Para cada uno: ¿falla por input mal formado, dependencia externa caída (providers research, cargo/pytest), timeout, o contrato de respuesta? Proponé el fix concreto (archivo, cambio, env) con esfuerzo estimado y qué métrica debería mejorar.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "WebSearchAgent|web_search|search_agents",
+        "paths": ["rust-autonomous-sidecar/src/subagents", "rust-autonomous-sidecar/src/agent_contracts.rs"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "UnitTestAgent|unit_test|test_execution|testing::",
+        "paths": ["rust-autonomous-sidecar/src/subagents", "rust-autonomous-sidecar/src/agent_contracts.rs"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "WebSearchAgent|UnitTestAgent|PredictionValidationAgent",
+        "paths": [".agents/data"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "WebSearchAgent tiene baseline_success_rate ~0.904 y UnitTestAgent ~0.886 (métricas del swarm en .agents/data / event bus). Investigar en el código: 1) qué hace cada agente y qué dependencias externas tiene (research service :8087 para web search; cargo/pytest para unit tests), 2) qué condiciones producen failure vs success, 3) evidencia de fallos recientes en datos del swarm. Hipótesis: web search falla por providers 403/429/timeout upstream; unit tests falla por timeout 300s en crates grandes o pytest ausente. Verificar contra el código real.",
+        "k": 10
+      }
+    }
+  ]
+}

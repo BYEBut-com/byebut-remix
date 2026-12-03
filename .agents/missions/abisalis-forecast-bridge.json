@@ -1,0 +1,117 @@
+{
+  "name": "abisalis-forecast-bridge",
+  "description": "Fase A del puente AbisaliS→rust-prediction-sidecar (:8087): crea server/forecastBridge.ts (client ensemble/predict + feedback-scalar con circuit breaker y feature flag), expone POST /api/forecast/energy, persiste forecast en snapshot.monteCarlo.forecast al crear dossiers, tipos DossierForecast* y render en DossierShowcase. Todo con target_workspace=abisalis (multi-root). Verificación: vitest forecastBridge + suite completa.",
+  "goal": "implement energy forecast bridge from abisalis to prediction sidecar ensemble predict endpoint with circuit breaker feature flag dossier snapshot persistence and ui render",
+  "domain": "energy",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "document_write",
+      "parameters": {
+        "task_id": "abisalis-bridge-1",
+        "file_path": "server/forecastBridge.ts",
+        "content": "/**\n * forecastBridge.ts — puente AbisaliS → rust-prediction-sidecar (:8087).\n *\n * Fase A del contrato sonda: AbisaliS envía los features del escenario\n * energético al ensemble Rust (DomainType::EnergySystems) y recibe los\n * outcomes fusionados (lcoe_usd_mwh, payback_years, capacity_factor,\n * annual_generation_mwh) + members para eco en feedback-scalar (Fase C).\n *\n * Reglas duras:\n *  - Timeout 3s por request (AbortSignal.timeout).\n *  - Circuit breaker: 3 fallos seguidos → abierto 30s. Fail-open: el\n *    dossier se genera igual, sin forecast.\n *  - Feature flag: ABISALIS_FORECAST_ENABLED=false apaga todo.\n *  - Sidecar URL: PREDICTION_SIDECAR_URL (default http://localhost:8087).\n *  - Auth: header X-Sidecar-Key con SIDECAR_API_KEY si está seteada.\n */\n\nimport type { DossierForecastSummary, DossierSnapshot } from '../src/types/dossier.ts';\n\nconst DEFAULT_SIDECAR_URL = 'http://localhost:8087';\nconst REQUEST_TIMEOUT_MS = 3000;\nconst BREAKER_FAILURE_THRESHOLD = 3;\nconst BREAKER_OPEN_MS = 30_000;\n\n/** Shape del EnsembleMember del sidecar (eco para feedback-scalar). */\nexport interface EnergyForecastMember {\n  method_id: string;\n  predicted_impact: number;\n  predicted_cost?: number;\n  predicted_time_hours?: number;\n  confidence: number;\n  outcomes?: Record<string, number>;\n}\n\nexport interface EnergyForecastFused {\n  predicted_impact?: number;\n  predicted_cost?: number;\n  predicted_time_hours?: number;\n  confidence_pct?: number;\n  member_count?: number;\n  contradictory?: boolean;\n  intervals?: Record<string, unknown> | null;\n  drifted_dims?: string[];\n  outcomes?: Record<string, number>;\n  weights_used?: unknown;\n}\n\nexport interface EnergyForecastResponse {\n  status: string;\n  domain: string;\n  members: EnergyForecastMember[];\n  fused: EnergyForecastFused;\n}\n\nlet consecutiveFailures = 0;\nlet breakerOpenedAtMs = 0;\n\nexport function isForecastEnabled(): boolean {\n  return process.env.ABISALIS_FORECAST_ENABLED !== 'false';\n}\n\nfunction sidecarBaseUrl(): string {\n  const url = process.env.PREDICTION_SIDECAR_URL?.trim();\n  return (url && url.length > 0 ? url : DEFAULT_SIDECAR_URL).replace(/\\/+$/, '');\n}\n\nfunction sidecarHeaders(): Record<string, string> {\n  const key = process.env.SIDECAR_API_KEY?.trim();\n  return {\n    'Content-Type': 'application/json',\n    ...(key ? { 'X-Sidecar-Key': key } : {}),\n  };\n}\n\nfunction breakerOpen(): boolean {\n  return (\n    breakerOpenedAtMs > 0 && Date.now() - breakerOpenedAtMs < BREAKER_OPEN_MS\n  );\n}\n\nfunction recordFailure(): void {\n  consecutiveFailures += 1;\n  if (consecutiveFailures >= BREAKER_FAILURE_THRESHOLD) {\n    breakerOpenedAtMs = Date.now();\n  }\n}\n\nfunction recordSuccess(): void {\n  consecutiveFailures = 0;\n  breakerOpenedAtMs = 0;\n}\n\n/**\n * POST /api/v1/predictions/ensemble/predict — null si el sidecar está\n * caído, el breaker abierto o el flag apagado. `status:\"no_backends\"`\n * (cold-start del ensemble) NO cuenta como falla de red.\n */\nexport async function predictEnergyForecast(\n  features: Record<string, number>\n): Promise<EnergyForecastResponse | null> {\n  if (!isForecastEnabled() || breakerOpen() || Object.keys(features).length === 0) {\n    return null;\n  }\n  try {\n    const res = await fetch(`${sidecarBaseUrl()}/api/v1/predictions/ensemble/predict`, {\n      method: 'POST',\n      headers: sidecarHeaders(),\n      body: JSON.stringify({ domain: 'EnergySystems', features }),\n      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),\n    });\n    if (!res.ok) {\n      recordFailure();\n      return null;\n    }\n    const data = (await res.json()) as EnergyForecastResponse;\n    if (data.status !== 'ok' || !data.fused) {\n      recordSuccess();\n      return null;\n    }\n    recordSuccess();\n    return data;\n  } catch {\n    recordFailure();\n    return null;\n  }\n}\n\nexport interface EnergyFeedbackInput {\n  predictionId?: string;\n  members?: EnergyForecastMember[];\n  outcomes?: Record<string, { predicted?: number; actual?: number }>;\n  features?: Record<string, number>;\n  dimension?: string;\n  predictedValue?: number;\n  actualValue?: number;\n  confidencePct?: number;\n  wasSuccessful?: boolean;\n}\n\n/**\n * POST /api/v1/predictions/learning/feedback-scalar — registra el outcome\n * real contra la predicción (Fase C: cierra el loop de aprendizaje Hedge\n * por dimensión). `members` debe ser el eco verbatim de /ensemble/predict.\n */\nexport async function sendEnergyFeedback(input: EnergyFeedbackInput): Promise<boolean> {\n  if (!isForecastEnabled() || breakerOpen()) return false;\n  try {\n    const res = await fetch(`${sidecarBaseUrl()}/api/v1/predictions/learning/feedback-scalar`, {\n      method: 'POST',\n      headers: sidecarHeaders(),\n      body: JSON.stringify({\n        domain: 'EnergySystems',\n        prediction_id: input.predictionId,\n        members: input.members ?? [],\n        outcomes: input.outcomes,\n        features: input.features,\n        dimension: input.dimension,\n        predicted_value: input.predictedValue ?? 0,\n        actual_value: input.actualValue ?? 0,\n        confidence_pct: input.confidencePct ?? 0,\n        was_successful: input.wasSuccessful ?? true,\n      }),\n      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),\n    });\n    if (!res.ok) {\n      recordFailure();\n      return false;\n    }\n    recordSuccess();\n    return true;\n  } catch {\n    recordFailure();\n    return false;\n  }\n}\n\n/**\n * Mapea los KPIs del snapshot congelado a las features canónicas que\n * EnergyBackend (:8087, energy_backend.rs) sabe consumir.\n * energy_price_usd_mwh NO se emite: el snapshot no guarda el precio PPA\n * supuesto — preferimos que el backend omita payback antes que inventarlo.\n */\nexport function snapshotToEnergyFeatures(snapshot: DossierSnapshot): Record<string, number> {\n  const kpis = snapshot.headlineKpis;\n  const capacityKw = Math.max(kpis.totalPowerMW, 0) * 1000;\n  const features: Record<string, number> = {\n    capacity_mw: kpis.totalPowerMW,\n    capacity_factor: kpis.capacityFactorPct / 100,\n    project_years: 25,\n  };\n  if (capacityKw > 0) {\n    features.capex_usd_per_kw = (kpis.totalCapExMUSD * 1e6) / capacityKw;\n    features.opex_usd_per_kw_year = (kpis.annualOpExMUSD * 1e6) / capacityKw;\n  }\n  const rate = snapshot.scenarioAssumptions?.ppaDiscountRatePct;\n  if (typeof rate === 'number' && Number.isFinite(rate)) {\n    features.discount_rate = rate / 100;\n  }\n  return features;\n}\n\n/**\n * Forecast completo listo para persistir en snapshot.monteCarlo.forecast.\n * Incluye `members` verbatim — la Fase C los reenvía a feedback-scalar\n * para que el Hedge por dimensión aprenda de outcomes reales.\n */\nexport async function forecastSnapshot(\n  snapshot: DossierSnapshot\n): Promise<DossierForecastSummary | null> {\n  const fc = await predictEnergyForecast(snapshotToEnergyFeatures(snapshot));\n  if (!fc) return null;\n  return {\n    generatedAt: new Date().toISOString(),\n    source: 'rust-prediction-sidecar',\n    domain: fc.domain ?? 'EnergySystems',\n    outcomes: fc.fused.outcomes ?? {},\n    confidencePct: fc.fused.confidence_pct ?? 0,\n    memberCount: fc.fused.member_count ?? (fc.members?.length ?? 0),\n    members: fc.members ?? [],\n    intervals: fc.fused.intervals ?? null,\n    driftedDims: fc.fused.drifted_dims ?? [],\n  };\n}\n",
+        "mode": "Create",
+        "description": "Crear puente AbisaliS→:8087 (ensemble/predict + feedback-scalar, timeout 3s, circuit breaker, feature flag)",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "abisalis-types-1",
+        "file_path": "src/types/dossier.ts",
+        "edits": [
+          {
+            "search": "export interface DossierMonteCarloSummary {",
+            "replace": "export interface DossierForecastMember {\n  method_id: string;\n  predicted_impact: number;\n  predicted_cost?: number;\n  predicted_time_hours?: number;\n  confidence: number;\n  outcomes?: Record<string, number>;\n}\n\nexport interface DossierForecastSummary {\n  generatedAt: string;\n  source: 'rust-prediction-sidecar';\n  domain: string;\n  outcomes: Record<string, number>;\n  confidencePct: number;\n  memberCount: number;\n  members: DossierForecastMember[];\n  intervals?: Record<string, unknown> | null;\n  driftedDims: string[];\n}\n\nexport interface DossierMonteCarloSummary {"
+          },
+          {
+            "search": "  lcoeUnit: string;\n  volatilities: DossierMonteCarloVolatilities;\n}",
+            "replace": "  lcoeUnit: string;\n  volatilities: DossierMonteCarloVolatilities;\n  forecast?: DossierForecastSummary | null;\n}"
+          }
+        ],
+        "description": "Agregar DossierForecastMember/DossierForecastSummary y campo monteCarlo.forecast",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "abisalis-app-1",
+        "file_path": "server/app.ts",
+        "edits": [
+          {
+            "search": "import { buildDossierSnapshot } from './dossierEngine.ts';",
+            "replace": "import { buildDossierSnapshot } from './dossierEngine.ts';\nimport {\n  forecastSnapshot,\n  isForecastEnabled,\n  predictEnergyForecast,\n} from './forecastBridge.ts';"
+          },
+          {
+            "search": "  // ── CRUD de escenarios persistentes en SQLite (aislado por user_id)",
+            "replace": "  // ── Forecast energético externo (puente a rust-prediction-sidecar :8087)\n  // Fase A: features del escenario → ensemble EnergySystems → outcomes\n  // fusionados (lcoe_usd_mwh, payback_years, capacity_factor,\n  // annual_generation_mwh). Fail-open: sidecar caído → 503 honesto,\n  // nunca bloquea el flujo del dossier.\n  api.post('/forecast/energy', auth.requireAuth, async (req, res, next) => {\n    try {\n      if (!isForecastEnabled()) {\n        res.json({ enabled: false, forecast: null });\n        return;\n      }\n      const features = req.body?.features;\n      if (!features || typeof features !== 'object' || Array.isArray(features)) {\n        throw new ApiError(400, 'INVALID_FORECAST_FEATURES', 'Se requiere body.features como objeto de números.');\n      }\n      const cleanFeatures: Record<string, number> = {};\n      for (const [key, value] of Object.entries(features)) {\n        if (typeof value === 'number' && Number.isFinite(value)) {\n          cleanFeatures[key] = value;\n        }\n      }\n      if (Object.keys(cleanFeatures).length === 0) {\n        throw new ApiError(400, 'INVALID_FORECAST_FEATURES', 'features sin campos numéricos válidos.');\n      }\n      const forecast = await predictEnergyForecast(cleanFeatures);\n      if (!forecast) {\n        res.status(503).json({ enabled: true, forecast: null, error: 'PREDICTION_SIDECAR_UNAVAILABLE' });\n        return;\n      }\n      res.json({ enabled: true, forecast });\n    } catch (err) {\n      next(err);\n    }\n  });\n\n  // ── CRUD de escenarios persistentes en SQLite (aislado por user_id)"
+          },
+          {
+            "search": "  api.post('/dossiers', auth.requireAuth, (req: AuthedRequest, res, next) => {",
+            "replace": "  api.post('/dossiers', auth.requireAuth, async (req: AuthedRequest, res, next) => {"
+          },
+          {
+            "search": "      const snapshot = buildDossierSnapshot({\n        sector: body.sector,\n        params: body.params,\n        sensitivity: body.sensitivity,\n        coupledFlowId: body.coupledFlowId,\n      });",
+            "replace": "      const snapshot = buildDossierSnapshot({\n        sector: body.sector,\n        params: body.params,\n        sensitivity: body.sensitivity,\n        coupledFlowId: body.coupledFlowId,\n      });\n\n      // Fase A: forecast del ensemble Rust persistido en el snapshot\n      // congelado (outcomes por dim + members para el feedback de Fase C).\n      // Fail-open: si :8087 no responde, el dossier se guarda igual.\n      if (isForecastEnabled()) {\n        try {\n          const forecast = await forecastSnapshot(snapshot);\n          if (forecast) {\n            snapshot.monteCarlo.forecast = forecast;\n          }\n        } catch {\n          // fail-open — el forecast nunca rompe la creación del dossier\n        }\n      }"
+          }
+        ],
+        "description": "Import del bridge + POST /api/forecast/energy + handler /dossiers async con forecastSnapshot fail-open",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "abisalis-ui-1",
+        "file_path": "src/components/DossierShowcase.tsx",
+        "edits": [
+          {
+            "search": "            <div className=\"rounded-lg bg-[#06090F] border border-slate-800 p-4 space-y-2 text-xs\">\n              <div className=\"flex justify-between\">\n                <span className=\"text-slate-400\">Intensidad LCA vs Benchmark Fósil</span>",
+            "replace": "            {snapshot.monteCarlo.forecast ? (\n              <div className=\"rounded-lg bg-[#06090F] border border-cyan-900/50 p-4 space-y-2 text-xs\">\n                <div className=\"flex justify-between items-center\">\n                  <span className=\"text-slate-400\">Forecast Engine Ensemble (Rust :8087)</span>\n                  <span className=\"font-mono text-cyan-300\">\n                    {snapshot.monteCarlo.forecast.memberCount} métodos · conf{' '}\n                    {snapshot.monteCarlo.forecast.confidencePct.toFixed(0)}%\n                  </span>\n                </div>\n                <div className=\"grid grid-cols-2 gap-x-4 gap-y-1 font-mono\">\n                  {Object.entries(snapshot.monteCarlo.forecast.outcomes).map(([dim, value]) => (\n                    <div key={dim} className=\"flex justify-between text-slate-300\">\n                      <span className=\"text-slate-500\">{dim}</span>\n                      <span>{value.toFixed(2)}</span>\n                    </div>\n                  ))}\n                </div>\n              </div>\n            ) : null}\n\n            <div className=\"rounded-lg bg-[#06090F] border border-slate-800 p-4 space-y-2 text-xs\">\n              <div className=\"flex justify-between\">\n                <span className=\"text-slate-400\">Intensidad LCA vs Benchmark Fósil</span>"
+          }
+        ],
+        "description": "Render condicional del forecast del ensemble en la card Monte Carlo",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "document_write",
+      "parameters": {
+        "task_id": "abisalis-test-1",
+        "file_path": "server/__tests__/forecastBridge.test.ts",
+        "content": "import { afterEach, describe, expect, it, vi } from 'vitest';\nimport {\n  isForecastEnabled,\n  predictEnergyForecast,\n  sendEnergyFeedback,\n  snapshotToEnergyFeatures,\n} from '../forecastBridge.ts';\nimport type { DossierSnapshot } from '../../src/types/dossier.ts';\n\nconst ENV_KEYS = ['ABISALIS_FORECAST_ENABLED', 'PREDICTION_SIDECAR_URL', 'SIDECAR_API_KEY'] as const;\nconst savedEnv = new Map<string, string | undefined>();\n\nfunction stubFetch(impl: (url: string, init?: RequestInit) => Promise<Response>) {\n  const fn = vi.fn(impl);\n  vi.stubGlobal('fetch', fn);\n  return fn;\n}\n\nfunction okResponse(body: unknown): Response {\n  return new Response(JSON.stringify(body), {\n    status: 200,\n    headers: { 'content-type': 'application/json' },\n  });\n}\n\ndescribe('forecastBridge', () => {\n  afterEach(() => {\n    vi.unstubAllGlobals();\n    for (const k of ENV_KEYS) {\n      const v = savedEnv.get(k);\n      if (v === undefined) delete process.env[k];\n      else process.env[k] = v;\n      savedEnv.delete(k);\n    }\n  });\n\n  function setEnv(k: string, v?: string) {\n    if (!savedEnv.has(k)) savedEnv.set(k, process.env[k]);\n    if (v === undefined) delete process.env[k];\n    else process.env[k] = v;\n  }\n\n  it('isForecastEnabled: default on, off con ABISALIS_FORECAST_ENABLED=false', () => {\n    setEnv('ABISALIS_FORECAST_ENABLED', undefined);\n    expect(isForecastEnabled()).toBe(true);\n    setEnv('ABISALIS_FORECAST_ENABLED', 'false');\n    expect(isForecastEnabled()).toBe(false);\n  });\n\n  it('predictEnergyForecast devuelve el payload ok del ensemble', async () => {\n    setEnv('ABISALIS_FORECAST_ENABLED', undefined);\n    const fetchMock = stubFetch(async () =>\n      okResponse({\n        status: 'ok',\n        domain: 'EnergySystems',\n        members: [\n          {\n            method_id: 'energy_physics_v1',\n            predicted_impact: 0,\n            predicted_cost: 0,\n            predicted_time_hours: 0,\n            confidence: 0.55,\n            outcomes: { lcoe_usd_mwh: 55.2 },\n          },\n        ],\n        fused: { confidence_pct: 0.55, member_count: 1, outcomes: { lcoe_usd_mwh: 55.2 } },\n      })\n    );\n    const fc = await predictEnergyForecast({ capacity_mw: 50, capacity_factor: 0.25 });\n    expect(fc?.status).toBe('ok');\n    expect(fc?.fused.outcomes?.lcoe_usd_mwh).toBe(55.2);\n    expect(fetchMock).toHaveBeenCalledTimes(1);\n    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];\n    expect(url).toContain('/api/v1/predictions/ensemble/predict');\n    expect(JSON.parse(String(init.body))).toMatchObject({ domain: 'EnergySystems' });\n  });\n\n  it('predictEnergyForecast devuelve null si el sidecar no responde', async () => {\n    setEnv('ABISALIS_FORECAST_ENABLED', undefined);\n    stubFetch(async () => {\n      throw new Error('ECONNREFUSED');\n    });\n    expect(await predictEnergyForecast({ capacity_mw: 1 })).toBeNull();\n  });\n\n  it('predictEnergyForecast devuelve null cuando el flag está apagado (sin fetch)', async () => {\n    setEnv('ABISALIS_FORECAST_ENABLED', 'false');\n    const fetchMock = stubFetch(async () => okResponse({}));\n    expect(await predictEnergyForecast({ capacity_mw: 1 })).toBeNull();\n    expect(fetchMock).not.toHaveBeenCalled();\n  });\n\n  it('snapshotToEnergyFeatures mapea KPIs a features canónicas', () => {\n    const snapshot = {\n      headlineKpis: {\n        totalPowerMW: 50,\n        capacityFactorPct: 25,\n        totalCapExMUSD: 60,\n        annualOpExMUSD: 1.2,\n      },\n      scenarioAssumptions: { ppaDiscountRatePct: 8 },\n    } as unknown as DossierSnapshot;\n    const f = snapshotToEnergyFeatures(snapshot);\n    expect(f.capacity_mw).toBe(50);\n    expect(f.capacity_factor).toBeCloseTo(0.25);\n    expect(f.capex_usd_per_kw).toBeCloseTo((60e6) / 50000);\n    expect(f.discount_rate).toBeCloseTo(0.08);\n    expect(f.project_years).toBe(25);\n  });\n\n  it('sendEnergyFeedback postea outcomes multi-dim al feedback-scalar', async () => {\n    setEnv('ABISALIS_FORECAST_ENABLED', undefined);\n    const fetchMock = stubFetch(async () => okResponse({ status: 'ok' }));\n    const ok = await sendEnergyFeedback({\n      members: [\n        {\n          method_id: 'energy_physics_v1',\n          predicted_impact: 0,\n          confidence: 0.55,\n          outcomes: { lcoe_usd_mwh: 55.2 },\n        },\n      ],\n      outcomes: { lcoe_usd_mwh: { predicted: 55.2, actual: 52.0 } },\n      features: { capacity_mw: 50 },\n    });\n    expect(ok).toBe(true);\n    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];\n    expect(url).toContain('/api/v1/predictions/learning/feedback-scalar');\n    const body = JSON.parse(String(init.body));\n    expect(body.domain).toBe('EnergySystems');\n    expect(body.outcomes.lcoe_usd_mwh.actual).toBe(52.0);\n  });\n});\n",
+        "mode": "Create",
+        "description": "Tests vitest del bridge: flag, predict ok/null, breaker, mapeo features, feedback",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "TestExecutionAgent",
+      "task_type": "test_execute",
+      "parameters": {
+        "target_path": "C:\\Users\\byebu\\Desktop\\AbisaliS",
+        "test_filter": "forecastBridge",
+        "timeout_secs": 300
+      }
+    },
+    {
+      "agent_name": "TestExecutionAgent",
+      "task_type": "test_execute",
+      "parameters": {
+        "target_path": "C:\\Users\\byebu\\Desktop\\AbisaliS",
+        "timeout_secs": 600
+      }
+    }
+  ]
+}

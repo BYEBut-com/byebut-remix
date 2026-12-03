@@ -1,0 +1,13 @@
+{
+  "name": "swarm-telemetry-gap",
+  "description": "Auditoría de telemetría del swarm: cómo los agentes de rust-autonomous-sidecar (48 subagentes) se comunican, qué heartbeats/métricas emiten, qué sensores faltan para que Compass y Escuadra los evalúen como clase mundial. Detectar agentes sin telemetría, métricas que no llegan al orchestrator, y canales de comunicación ausentes (bus, shared memory, webhooks). Evidencia file:line.",
+  "goal": "audit subagent telemetry and inter-agent communication in rust-autonomous-sidecar; identify missing sensors/channels needed for world-class observability",
+  "domain": "rust multi-agent telemetry observability audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Mapeá: qué emite cada clase de agente, qué consume el orchestrator, qué se pierde en el medio. Listá los sensores/canales faltantes rankeados por valor para Compass y Escuadra.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

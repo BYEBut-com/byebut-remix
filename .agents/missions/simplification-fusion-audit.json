@@ -1,0 +1,15 @@
+{
+  "name": "simplification-fusion-audit",
+  "description": "Auditoría exhaustiva de simplificación por fusión: detectar engines/módulos/servicios duplicados o solapados en rust-sidecar, rust-*-sidecar, server/ (Express) y landing-next/ que hacen la misma tarea y podrían fusionarse en uno solo. Entregar candidatos rankeados por (valor de simplificación / riesgo de migración) con evidencia file:line.",
+  "goal": "audit the ByeBut monorepo for duplicate or overlapping engines, modules, services and routes that could be fused into a single implementation; produce a ranked fusion candidate list with evidence",
+  "domain": "rust typescript nextjs architecture deduplication fusion audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá los candidatos a fusión por valor/esfuerzo/riesgo. Para cada uno: qué se fusiona en qué, cuántos archivos/LOC se eliminan, qué tests lo cubren, y el orden de ejecución seguro. Sé específico con file:line.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  }
+}

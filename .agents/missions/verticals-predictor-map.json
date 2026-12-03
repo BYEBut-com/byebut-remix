@@ -1,0 +1,13 @@
+{
+  "name": "verticals-predictor-map",
+  "description": "Mapa completo de cobertura del predictor: qué verticales de landing-next (dashboard/*) alimentan el motor de predicción (/api/v1/tasacion/session/* → :8087) vía ForecastPanel/forecastDomain, cuáles tienen datos propios que podrían alimentar dominios, y qué consumidores (componentes, endpoints, agentes) leen predicciones. Output: tabla vertical→domain→features→consumidores→estado del wiring con evidencia file:line.",
+  "goal": "map every dashboard vertical's wiring to the prediction engine and its consumers; produce a coverage table with file:line evidence",
+  "domain": "nextjs typescript prediction-engine wiring coverage audit",
+  "deduce": true,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Producí la tabla de cobertura: vertical | forecastDomain | ¿monta ForecastPanel? | features reales | consumidores del output | estado (wired/partial/absent). Rankeá los ausentes por valor de activación.",
+  "step_parameters": { "repo": "byebut-remix" }
+}

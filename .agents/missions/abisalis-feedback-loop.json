@@ -1,0 +1,61 @@
+{
+  "name": "abisalis-feedback-loop",
+  "description": "Fase C del puente energía (lado AbisaliS): POST /api/forecast/energy/feedback proxea outcomes reales {dim:{predicted,actual}} + members eco al feedback-scalar de :8087 → cierra el loop de aprendizaje Hedge por dimensión. Fail-open igual que predict. Test nuevo forecastFeedback.test.ts con fetch stub que solo intercepta /api/v1/predictions/.",
+  "goal": "add forecast energy feedback endpoint to abisaliS proxying outcomes to prediction sidecar feedback-scalar with tests",
+  "domain": "energy",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "task_id": "fasec-app-1",
+        "file_path": "server/app.ts",
+        "edits": [
+          {
+            "search": "  predictEnergyForecast,\n} from './forecastBridge.ts';",
+            "replace": "  predictEnergyForecast,\n  sendEnergyFeedback,\n} from './forecastBridge.ts';"
+          },
+          {
+            "search": "      res.json({ enabled: true, forecast });\n    } catch (err) {\n      next(err);\n    }\n  });\n\n  // ── CRUD de escenarios persistentes en SQLite (aislado por user_id)",
+            "replace": "      res.json({ enabled: true, forecast });\n    } catch (err) {\n      next(err);\n    }\n  });\n\n  // ── Feedback loop (Fase C): AbisaliS reporta outcomes reales al\n  // ensemble Rust → feedback-scalar → el Hedge por dim aprende.\n  // Fail-open igual que predict: sidecar caído → 503 honesto.\n  api.post('/forecast/energy/feedback', auth.requireAuth, async (req, res, next) => {\n    try {\n      if (!isForecastEnabled()) {\n        res.json({ enabled: false, recorded: false });\n        return;\n      }\n      const body = req.body ?? {};\n      const outcomes = body.outcomes;\n      if (!outcomes || typeof outcomes !== 'object' || Array.isArray(outcomes)) {\n        throw new ApiError(400, 'INVALID_FEEDBACK', 'Se requiere body.outcomes como mapa dim → {predicted, actual}.');\n      }\n      const recorded = await sendEnergyFeedback({\n        predictionId: typeof body.predictionId === 'string' ? body.predictionId : undefined,\n        members: Array.isArray(body.members) ? body.members : undefined,\n        outcomes,\n        features: body.features,\n        confidencePct: typeof body.confidencePct === 'number' ? body.confidencePct : undefined,\n        wasSuccessful: body.wasSuccessful !== false,\n      });\n      if (!recorded) {\n        res.status(503).json({ enabled: true, recorded: false, error: 'PREDICTION_SIDECAR_UNAVAILABLE' });\n        return;\n      }\n      res.json({ enabled: true, recorded: true });\n    } catch (err) {\n      next(err);\n    }\n  });\n\n  // ── CRUD de escenarios persistentes en SQLite (aislado por user_id)"
+          }
+        ],
+        "description": "Import sendEnergyFeedback + POST /api/forecast/energy/feedback (auth, validación outcomes, fail-open 503)",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "document_write",
+      "parameters": {
+        "task_id": "fasec-test-1",
+        "file_path": "server/__tests__/forecastFeedback.test.ts",
+        "content": "import http from 'node:http';\nimport type { AddressInfo } from 'node:net';\nimport { afterEach, describe, expect, it, vi } from 'vitest';\nimport { createApp } from '../app.ts';\n\ninterface StartedServer {\n  baseUrl: string;\n  close: () => Promise<void>;\n}\n\nasync function startTestServer(): Promise<StartedServer> {\n  const { app, close: closeDb } = createApp({\n    dbPath: ':memory:',\n    authSecret: 'test-secret-for-vitest-only',\n  });\n  const server = http.createServer(app);\n  await new Promise<void>((resolve) => {\n    server.listen(0, '127.0.0.1', () => resolve());\n  });\n  const addr = server.address() as AddressInfo;\n  return {\n    baseUrl: `http://127.0.0.1:${addr.port}`,\n    close: async () => {\n      await new Promise<void>((resolve, reject) => {\n        server.close((err) => (err ? reject(err) : resolve()));\n      });\n      closeDb();\n    },\n  };\n}\n\nconst realFetch = globalThis.fetch;\n\n/** Stub de fetch que solo intercepta llamadas al sidecar :8087 —\n *  el resto (test server, registro) pasa al fetch real. */\nfunction stubSidecarFetch() {\n  const calls: Array<{ url: string; body: unknown }> = [];\n  vi.stubGlobal(\n    'fetch',\n    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {\n      const url = String(input);\n      if (url.includes('/api/v1/predictions/')) {\n        calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });\n        return new Response(JSON.stringify({ status: 'ok', metrics: {} }), {\n          status: 200,\n          headers: { 'content-type': 'application/json' },\n        });\n      }\n      return realFetch(input, init);\n    })\n  );\n  return calls;\n}\n\ndescribe('Fase C — feedback loop AbisaliS → :8087', () => {\n  afterEach(() => {\n    vi.unstubAllGlobals();\n    delete process.env.ABISALIS_FORECAST_ENABLED;\n  });\n\n  it('POST /api/forecast/energy/feedback proxea outcomes al feedback-scalar', async () => {\n    const sidecarCalls = stubSidecarFetch();\n    const srv = await startTestServer();\n    try {\n      const reg = await fetch(`${srv.baseUrl}/api/auth/register`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ email: 'fb@abisalis.test', password: 'PasswordSegura123' }),\n      });\n      const { token } = (await reg.json()) as { token: string };\n\n      const res = await fetch(`${srv.baseUrl}/api/forecast/energy/feedback`, {\n        method: 'POST',\n        headers: {\n          'Content-Type': 'application/json',\n          Authorization: `Bearer ${token}`,\n        },\n        body: JSON.stringify({\n          predictionId: '11111111-2222-3333-4444-555555555555',\n          members: [\n            {\n              method_id: 'energy_physics_v1',\n              predicted_impact: 0,\n              predicted_cost: 0,\n              predicted_time_hours: 0,\n              confidence: 0.55,\n              outcomes: { lcoe_usd_mwh: 58.2 },\n            },\n          ],\n          outcomes: { lcoe_usd_mwh: { predicted: 58.2, actual: 55.0 } },\n          features: { capacity_mw: 50, capacity_factor: 0.25 },\n          confidencePct: 55,\n        }),\n      });\n      expect(res.status).toBe(200);\n      const body = (await res.json()) as { enabled: boolean; recorded: boolean };\n      expect(body.enabled).toBe(true);\n      expect(body.recorded).toBe(true);\n\n      const feedbackCall = sidecarCalls.find((c) =>\n        c.url.includes('feedback-scalar')\n      );\n      expect(feedbackCall).toBeDefined();\n      const payload = feedbackCall!.body as Record<string, unknown>;\n      expect(payload.domain).toBe('EnergySystems');\n      expect(payload.prediction_id).toBe('11111111-2222-3333-4444-555555555555');\n      expect(\n        (payload.outcomes as Record<string, { actual: number }>).lcoe_usd_mwh.actual\n      ).toBe(55.0);\n      expect((payload.members as unknown[]).length).toBe(1);\n    } finally {\n      await srv.close();\n    }\n  });\n\n  it('rechaza feedback sin outcomes con 400 y sin auth con 401', async () => {\n    stubSidecarFetch();\n    const srv = await startTestServer();\n    try {\n      const noAuth = await fetch(`${srv.baseUrl}/api/forecast/energy/feedback`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ outcomes: {} }),\n      });\n      expect(noAuth.status).toBe(401);\n\n      const reg = await fetch(`${srv.baseUrl}/api/auth/register`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ email: 'fb2@abisalis.test', password: 'PasswordSegura123' }),\n      });\n      const { token } = (await reg.json()) as { token: string };\n\n      const bad = await fetch(`${srv.baseUrl}/api/forecast/energy/feedback`, {\n        method: 'POST',\n        headers: {\n          'Content-Type': 'application/json',\n          Authorization: `Bearer ${token}`,\n        },\n        body: JSON.stringify({ outcomes: 'no-es-un-mapa' }),\n      });\n      expect(bad.status).toBe(400);\n    } finally {\n      await srv.close();\n    }\n  });\n});\n",
+        "mode": "Create",
+        "description": "Test del endpoint feedback: proxeo a feedback-scalar con domain/members/outcomes + 401/400",
+        "target_workspace": "abisalis"
+      }
+    },
+    {
+      "agent_name": "TestExecutionAgent",
+      "task_type": "test_execute",
+      "parameters": {
+        "target_path": "C:\\Users\\byebu\\Desktop\\AbisaliS",
+        "test_filter": "forecast",
+        "timeout_secs": 300
+      }
+    },
+    {
+      "agent_name": "TestExecutionAgent",
+      "task_type": "test_execute",
+      "parameters": {
+        "target_path": "C:\\Users\\byebu\\Desktop\\AbisaliS",
+        "timeout_secs": 900
+      }
+    }
+  ]
+}
