@@ -11,10 +11,7 @@
 
 import express, { Request, Response } from 'express';
 import multer from 'multer';
-import {
-  optionalAuth,
-  requireAdmin as requireAdminFull,
-} from '../middleware/auth.js';
+import { optionalAuth, requireAdmin as requireAdminFull } from '../middleware/auth.js';
 
 const router = express.Router();
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -25,15 +22,10 @@ const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 }, // 25MB — screenshots/pdf pesados
 });
 
-const SIDECAR_URL =
-  process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080';
+const SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080';
 const ANALYZE_TIMEOUT_MS = 60_000;
 
-async function proxyAnalyze(
-  req: Request,
-  res: Response,
-  kind: 'file' | 'image'
-): Promise<void> {
+async function proxyAnalyze(req: Request, res: Response, kind: 'file' | 'image'): Promise<void> {
   const file = (req as Request & { file?: Express.Multer.File }).file;
   if (!file) {
     res.status(400).json({ success: false, error: 'No file uploaded' });
@@ -53,9 +45,7 @@ async function proxyAnalyze(
       body: form,
       signal: AbortSignal.timeout(ANALYZE_TIMEOUT_MS),
       headers: {
-        ...(process.env.SIDECAR_API_KEY
-          ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY }
-          : {}),
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
       },
     });
     const text = await upstream.text();
@@ -69,11 +59,7 @@ async function proxyAnalyze(
   }
 }
 
-router.post('/file', upload.single('file'), (req, res) =>
-  proxyAnalyze(req, res, 'file')
-);
-router.post('/image', upload.single('file'), (req, res) =>
-  proxyAnalyze(req, res, 'image')
-);
+router.post('/file', upload.single('file'), (req, res) => proxyAnalyze(req, res, 'file'));
+router.post('/image', upload.single('file'), (req, res) => proxyAnalyze(req, res, 'image'));
 
 export default router;

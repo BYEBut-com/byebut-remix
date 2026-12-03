@@ -18,9 +18,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "webhook_system|task_health_monitor|learning_queue|hybrid_knowledge_storage|event_sourcing|model_persistence|security_middleware|test_generator|activation_report_generator|agent_prompt_generator|modality_ml_model",
-        "paths": [
-          "rust-sidecar/src"
-        ],
+        "paths": ["rust-sidecar/src"],
         "max_results": 60,
         "regex_mode": true,
         "context_lines": 6

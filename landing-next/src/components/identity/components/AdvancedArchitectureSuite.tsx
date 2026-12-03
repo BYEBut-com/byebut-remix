@@ -661,10 +661,14 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                   {/* Sliders for Threshold */}
                   <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-zinc-950 border border-zinc-800">
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1" htmlFor="fld-umbral-requerido-k">
+                      <label
+                        className="text-xs text-zinc-400 block mb-1"
+                        htmlFor="fld-umbral-requerido-k"
+                      >
                         Umbral Requerido (k): <strong className="text-white">{threshold}</strong>
                       </label>
-                      <input id="fld-umbral-requerido-k"
+                      <input
+                        id="fld-umbral-requerido-k"
                         type="range"
                         min="2"
                         max={totalShares}
@@ -674,11 +678,15 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1" htmlFor="fld-total-de-guardianes-n">
+                      <label
+                        className="text-xs text-zinc-400 block mb-1"
+                        htmlFor="fld-total-de-guardianes-n"
+                      >
                         Total de Guardianes (n):{' '}
                         <strong className="text-white">{totalShares}</strong>
                       </label>
-                      <input id="fld-total-de-guardianes-n"
+                      <input
+                        id="fld-total-de-guardianes-n"
                         type="range"
                         min={threshold}
                         max="6"

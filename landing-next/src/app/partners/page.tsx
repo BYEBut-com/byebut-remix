@@ -299,7 +299,10 @@ function BrandingTab() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="partner-color-primary" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="partner-color-primary"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Color primario
               </label>
               <input
@@ -310,7 +313,10 @@ function BrandingTab() {
               />
             </div>
             <div>
-              <label htmlFor="partner-color-accent" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="partner-color-accent"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Color de acento
               </label>
               <input
@@ -323,7 +329,10 @@ function BrandingTab() {
           </div>
 
           <div>
-            <label htmlFor="partner-support-email" className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="partner-support-email"
+              className="block text-sm font-medium text-gray-700"
+            >
               Email de soporte
             </label>
             <input

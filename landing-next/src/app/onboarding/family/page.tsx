@@ -361,10 +361,14 @@ function RulesStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-curfew-hora-de-apagado">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-curfew-hora-de-apagado"
+          >
             Curfew (hora de apagado)
           </label>
-          <input id="fld-curfew-hora-de-apagado"
+          <input
+            id="fld-curfew-hora-de-apagado"
             type="time"
             value={data.rules.curfewTime}
             onChange={(e) =>
@@ -375,10 +379,14 @@ function RulesStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-limite-de-tiempo-de-pantalla-h">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-limite-de-tiempo-de-pantalla-h"
+          >
             Límite de tiempo de pantalla (horas/día)
           </label>
-          <input id="fld-limite-de-tiempo-de-pantalla-h"
+          <input
+            id="fld-limite-de-tiempo-de-pantalla-h"
             type="number"
             value={data.rules.screenTimeLimit}
             onChange={(e) =>
@@ -394,10 +402,14 @@ function RulesStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nivel-de-filtrado-de-contenido">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-nivel-de-filtrado-de-contenido"
+          >
             Nivel de filtrado de contenido
           </label>
-          <select id="fld-nivel-de-filtrado-de-contenido"
+          <select
+            id="fld-nivel-de-filtrado-de-contenido"
             value={data.rules.contentFilter}
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })

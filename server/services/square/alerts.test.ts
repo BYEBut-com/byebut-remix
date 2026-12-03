@@ -56,9 +56,7 @@ describe('square alerts — diffAlerts', () => {
     const next = state({
       checks: [
         check('wiring_audit', [criticalFinding]), // ya estaba → no re-alerta
-        check('envmesh', [
-          { ...criticalFinding, id: 'env-new', title: 'env nueva crítica' },
-        ]),
+        check('envmesh', [{ ...criticalFinding, id: 'env-new', title: 'env nueva crítica' }]),
       ],
       squareness: 50,
     });

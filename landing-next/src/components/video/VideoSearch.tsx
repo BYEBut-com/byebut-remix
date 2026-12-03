@@ -78,8 +78,11 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
         <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
           {/* Status Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-estado">Estado</label>
-            <select id="fld-estado"
+            <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-estado">
+              Estado
+            </label>
+            <select
+              id="fld-estado"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -96,10 +99,13 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           {/* Date Range Filter */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-desde">Desde</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-desde">
+                Desde
+              </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-                <input id="fld-desde"
+                <input
+                  id="fld-desde"
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
@@ -109,10 +115,13 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-hasta">Hasta</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-hasta">
+                Hasta
+              </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-                <input id="fld-hasta"
+                <input
+                  id="fld-hasta"
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}

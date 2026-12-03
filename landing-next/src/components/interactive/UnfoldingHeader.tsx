@@ -101,13 +101,7 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-function MegaMenu({
-  items,
-  onNavigate,
-}: {
-  items: SubMenuItem[];
-  onNavigate: () => void;
-}) {
+function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () => void }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
       {items.map((item) => (

@@ -310,9 +310,7 @@
         "min_deep_lines": 20
       },
       "evidence_count": 1,
-      "files": [
-        "rust-sidecar/src/modules/code_quality.rs (29 líneas nesting)"
-      ],
+      "files": ["rust-sidecar/src/modules/code_quality.rs (29 líneas nesting)"],
       "files_total": 1,
       "id": "deep_nesting_refactor-1",
       "impact": 65.0,

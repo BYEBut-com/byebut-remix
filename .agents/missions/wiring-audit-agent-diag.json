@@ -26,7 +26,11 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "agent_perf|record_agent_perf|baseline_success_rate",
-        "paths": ["rust-autonomous-sidecar/src", "rust-prediction-sidecar/src", "rust-shared-modules/src"],
+        "paths": [
+          "rust-autonomous-sidecar/src",
+          "rust-prediction-sidecar/src",
+          "rust-shared-modules/src"
+        ],
         "max_results": 40,
         "regex_mode": true
       }

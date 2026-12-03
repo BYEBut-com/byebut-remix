@@ -18,7 +18,11 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "verdict|approve|reject|inconclusive|DUO_PAIRS|max_rounds",
-        "paths": ["rust-autonomous-sidecar/src/subagents/duo", "rust-autonomous-sidecar/src/agent_contracts.rs", "docs/DUO_ENGINE.md"],
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents/duo",
+          "rust-autonomous-sidecar/src/agent_contracts.rs",
+          "docs/DUO_ENGINE.md"
+        ],
         "max_results": 60,
         "regex_mode": true
       }

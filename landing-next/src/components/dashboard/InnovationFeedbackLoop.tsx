@@ -163,8 +163,14 @@ export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationF
       {/* Actual Impact */}
       {wasHelpful === true && (
         <div>
-          <label className="text-sm font-medium mb-2 block" htmlFor="fld-impacto-real-observado-0-100">Impacto real observado (0-100)</label>
-          <input id="fld-impacto-real-observado-0-100"
+          <label
+            className="text-sm font-medium mb-2 block"
+            htmlFor="fld-impacto-real-observado-0-100"
+          >
+            Impacto real observado (0-100)
+          </label>
+          <input
+            id="fld-impacto-real-observado-0-100"
             type="number"
             min="0"
             max="100"
@@ -179,8 +185,14 @@ export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationF
       {/* Comment */}
       {wasHelpful === false && (
         <div>
-          <label className="text-sm font-medium mb-2 block" htmlFor="fld-que-podria-mejorar-opcional">¿Qué podría mejorar? (opcional)</label>
-          <textarea id="fld-que-podria-mejorar-opcional"
+          <label
+            className="text-sm font-medium mb-2 block"
+            htmlFor="fld-que-podria-mejorar-opcional"
+          >
+            ¿Qué podría mejorar? (opcional)
+          </label>
+          <textarea
+            id="fld-que-podria-mejorar-opcional"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border bg-background resize-none"

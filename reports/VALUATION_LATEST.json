@@ -764,9 +764,7 @@
           "origin": "config",
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
@@ -777,9 +775,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -809,9 +805,7 @@
           "origin": "config",
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
@@ -822,9 +816,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -911,9 +903,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -963,9 +953,7 @@
           "status_audit": {
             "declared": "live",
             "suggested": "live",
-            "warnings": [
-              "status_live_sin_ingresos_medidos"
-            ]
+            "warnings": ["status_live_sin_ingresos_medidos"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1011,9 +999,7 @@
           "status_audit": {
             "declared": "blocked",
             "suggested": "blocked",
-            "warnings": [
-              "bloqueado_manual"
-            ]
+            "warnings": ["bloqueado_manual"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1044,9 +1030,7 @@
           "rule_match": null,
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 5,
@@ -1057,9 +1041,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 40310,

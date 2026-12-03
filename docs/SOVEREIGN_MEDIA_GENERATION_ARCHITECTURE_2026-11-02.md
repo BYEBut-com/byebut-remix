@@ -1288,7 +1288,6 @@ async fn test_end_to_end_image_generation() {
 **Estado**: Arquitectura v1.0 - Definición completada
 **Siguiente paso**: Implementar POC 1 (3DGS Viewer Integration)
 
-
 ---
 
 ## Auditoría de frescura — 2026-12-03 (DocFreshnessAgent)

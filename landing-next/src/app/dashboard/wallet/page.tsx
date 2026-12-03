@@ -380,10 +380,14 @@ export default function WalletDashboardPage() {
           </div>
 
           <div>
-            <label className="text-xs text-slate-300 block mb-1.5 font-medium" htmlFor="fld-direccion-destino-64-caractere">
+            <label
+              className="text-xs text-slate-300 block mb-1.5 font-medium"
+              htmlFor="fld-direccion-destino-64-caractere"
+            >
               Dirección destino (64 caracteres hex)
             </label>
-            <input id="fld-direccion-destino-64-caractere"
+            <input
+              id="fld-direccion-destino-64-caractere"
               type="text"
               value={toAddress}
               onChange={(e) => setToAddress(e.target.value)}
@@ -393,8 +397,14 @@ export default function WalletDashboardPage() {
           </div>
 
           <div>
-            <label className="text-xs text-slate-300 block mb-1.5 font-medium" htmlFor="fld-monto-bye">Monto ($BYE)</label>
-            <input id="fld-monto-bye"
+            <label
+              className="text-xs text-slate-300 block mb-1.5 font-medium"
+              htmlFor="fld-monto-bye"
+            >
+              Monto ($BYE)
+            </label>
+            <input
+              id="fld-monto-bye"
               type="number"
               min="0"
               step="any"
@@ -428,8 +438,14 @@ export default function WalletDashboardPage() {
           </p>
 
           <div>
-            <label className="text-xs text-slate-300 block mb-1.5 font-medium" htmlFor="fld-monto-bye-2">Monto ($BYE)</label>
-            <input id="fld-monto-bye-2"
+            <label
+              className="text-xs text-slate-300 block mb-1.5 font-medium"
+              htmlFor="fld-monto-bye-2"
+            >
+              Monto ($BYE)
+            </label>
+            <input
+              id="fld-monto-bye-2"
               type="number"
               min="0"
               step="any"

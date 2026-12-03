@@ -15,12 +15,12 @@ El predictor respondió (confidence 0.335, dominio resolvió "general" — baja 
 
 **Políglota por capas — Rust donde performance/correctness importa, TypeScript donde ecosistema/velocidad de producto importa.**
 
-| Capa | Lenguaje | Razón |
-|---|---|---|
-| Sidecars Rust (:8084, :8087, :8083, :8091…) | Rust | Concurrencia sin GC, binario único, latencia predecible, ya construido |
-| `rust-sidecar` monolito L1 | Rust | Ya existe, no tocar |
-| Productos-sonda (AbisaliS, ConsenShield, IAgentAI) | TypeScript/Next.js | Ecosistema React/auth/payments/SEO; el puente es HTTP al sidecar Rust |
-| `landing-next` (UI ByeBut) | TypeScript | Yew/Leptos/Dioxus existen pero con <10% del ecosistema de Next.js |
+| Capa                                               | Lenguaje           | Razón                                                                  |
+| -------------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| Sidecars Rust (:8084, :8087, :8083, :8091…)        | Rust               | Concurrencia sin GC, binario único, latencia predecible, ya construido |
+| `rust-sidecar` monolito L1                         | Rust               | Ya existe, no tocar                                                    |
+| Productos-sonda (AbisaliS, ConsenShield, IAgentAI) | TypeScript/Next.js | Ecosistema React/auth/payments/SEO; el puente es HTTP al sidecar Rust  |
+| `landing-next` (UI ByeBut)                         | TypeScript         | Yew/Leptos/Dioxus existen pero con <10% del ecosistema de Next.js      |
 
 ## Regla operativa para código nuevo
 

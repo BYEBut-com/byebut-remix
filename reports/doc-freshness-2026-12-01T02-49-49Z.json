@@ -3,9 +3,7 @@
   "docs": [
     {
       "age_days": 1,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-30",
       "doc": "AGENTS.md",
       "effective_date": "2026-11-30",
@@ -70,10 +68,7 @@
     },
     {
       "age_days": 1,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar",
-        "dir_inexistente:byebut-sidecar-l1"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar", "dir_inexistente:byebut-sidecar-l1"],
       "declared_date": "2026-11-30",
       "doc": "docs/AUDITORIA_MADUREZ_2026-11-30.md",
       "effective_date": "2026-11-30",
@@ -217,9 +212,7 @@
     },
     {
       "age_days": 3,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-28",
       "doc": "docs/PROMPT_VSCODE_COPILOT_SUBAGENTS_ORCHESTRATION.md",
       "effective_date": "2026-11-28",
@@ -747,9 +740,7 @@
     },
     {
       "age_days": -30,
-      "broken_refs": [
-        "puerto_no_declarado:8081"
-      ],
+      "broken_refs": ["puerto_no_declarado:8081"],
       "declared_date": "2026-12-31",
       "doc": "docs/AUDITORIA_COMPLETA_2026-11-22.md",
       "effective_date": "2026-12-31",
@@ -788,9 +779,7 @@
     },
     {
       "age_days": 7,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-24",
       "doc": "docs/ROADMAP_PRODUCCION_2026-11-23.md",
       "effective_date": "2026-11-24",
@@ -826,9 +815,7 @@
     },
     {
       "age_days": 9,
-      "broken_refs": [
-        "puerto_no_declarado:8081"
-      ],
+      "broken_refs": ["puerto_no_declarado:8081"],
       "declared_date": "2026-11-22",
       "doc": "docs/COMPARATIVA_SWARM_VS_DEVIN_2026-11-22.md",
       "effective_date": "2026-11-22",
@@ -996,9 +983,7 @@
     },
     {
       "age_days": 11,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-20",
       "doc": "docs/STATE_ARCHIVE_2026-11.md",
       "effective_date": "2026-11-20",
@@ -1094,9 +1079,7 @@
     },
     {
       "age_days": 15,
-      "broken_refs": [
-        "puerto_no_declarado:8082"
-      ],
+      "broken_refs": ["puerto_no_declarado:8082"],
       "declared_date": "2026-11-16",
       "doc": "docs/ROADMAP_END_TO_END_2026-11-10.md",
       "effective_date": "2026-11-16",
@@ -1160,10 +1143,7 @@
     },
     {
       "age_days": 15,
-      "broken_refs": [
-        "puerto_no_declarado:8082",
-        "puerto_no_declarado:8086"
-      ],
+      "broken_refs": ["puerto_no_declarado:8082", "puerto_no_declarado:8086"],
       "declared_date": "2026-11-16",
       "doc": "docs/MATRIZ_CONEXIONES_END2END_2026-11-16.md",
       "effective_date": "2026-11-16",
@@ -1235,9 +1215,7 @@
     },
     {
       "age_days": 0,
-      "broken_refs": [
-        "puerto_no_declarado:8081"
-      ],
+      "broken_refs": ["puerto_no_declarado:8081"],
       "declared_date": "2026-12-01",
       "doc": "docs/CAPABILITY_VALUATION_2026-11-19.md",
       "effective_date": "2026-12-01",
@@ -1369,9 +1347,7 @@
     },
     {
       "age_days": 18,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-13",
       "doc": "docs/PLAN_CONSOLIDACION_REPO_2026-11-13.md",
       "effective_date": "2026-11-13",
@@ -1419,9 +1395,7 @@
     },
     {
       "age_days": 18,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-13",
       "doc": "docs/MAPA_INTERRUPTORES_2026-11-13.md",
       "effective_date": "2026-11-13",
@@ -1469,9 +1443,7 @@
     },
     {
       "age_days": 18,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-13",
       "doc": "docs/PLAN_CODE_MIRROR_2026-11-12.md",
       "effective_date": "2026-11-13",
@@ -1759,9 +1731,7 @@
     },
     {
       "age_days": 20,
-      "broken_refs": [
-        "dir_inexistente:byebut-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:byebut-sidecar"],
       "declared_date": "2026-11-11",
       "doc": "docs/ORPHAN_CODE_RECOVERY_2026-11-11.md",
       "effective_date": "2026-11-11",
@@ -1797,9 +1767,7 @@
     },
     {
       "age_days": 19,
-      "broken_refs": [
-        "puerto_no_declarado:8088"
-      ],
+      "broken_refs": ["puerto_no_declarado:8088"],
       "declared_date": "2026-11-12",
       "doc": "docs/BICC_INTEGRATION_GUIDE_2026-10-28.md",
       "effective_date": "2026-11-12",
@@ -1883,9 +1851,7 @@
     },
     {
       "age_days": 23,
-      "broken_refs": [
-        "dir_inexistente:rust-marketing-sidecar"
-      ],
+      "broken_refs": ["dir_inexistente:rust-marketing-sidecar"],
       "declared_date": "2026-11-08",
       "doc": "docs/PLAN_SISTEMA_MARKETING_AUTONOMO_2026-11-08.md",
       "effective_date": "2026-11-08",
@@ -2425,9 +2391,7 @@
     },
     {
       "age_days": 28,
-      "broken_refs": [
-        "dir_inexistente:rust-sidecar-api"
-      ],
+      "broken_refs": ["dir_inexistente:rust-sidecar-api"],
       "declared_date": "2026-11-03",
       "doc": "docs/IDE.md",
       "effective_date": "2026-11-03",

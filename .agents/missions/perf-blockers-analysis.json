@@ -18,10 +18,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "export/sft|chatml|format=chatml",
-        "paths": [
-          "rust-prediction-sidecar/src",
-          "server/routes"
-        ],
+        "paths": ["rust-prediction-sidecar/src", "server/routes"],
         "max_results": 30,
         "regex_mode": true,
         "context_lines": 6
@@ -32,10 +29,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "load_persisted|OnceLock|dataExports|geoRouting|verification|cron|schedule",
-        "paths": [
-          "rust-prediction-sidecar/src",
-          "server"
-        ],
+        "paths": ["rust-prediction-sidecar/src", "server"],
         "max_results": 50,
         "regex_mode": true,
         "context_lines": 6

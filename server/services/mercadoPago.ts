@@ -2726,17 +2726,13 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
         const dataSubId = (updated ?? data)?.data_subscription_id as string | undefined;
         if (newStatus === 'active' && dataSubId) {
           await activateDataAnalyticsSubscription(dataSubId);
-          console.log(
-            `[MercadoPago] ✅ Tasación API data subscription activated: ${dataSubId}`
-          );
+          console.log(`[MercadoPago] ✅ Tasación API data subscription activated: ${dataSubId}`);
         } else if (newStatus === 'cancelled' && dataSubId) {
           await supabaseAdmin
             .from('data_analytics_subscriptions')
             .update({ status: 'cancelled', updated_at: new Date().toISOString() })
             .eq('id', dataSubId);
-          console.log(
-            `[MercadoPago] Tasación API data subscription cancelled: ${dataSubId}`
-          );
+          console.log(`[MercadoPago] Tasación API data subscription cancelled: ${dataSubId}`);
         }
       } catch (tasubError) {
         console.error('[MercadoPago] Tasación API activation error:', tasubError);

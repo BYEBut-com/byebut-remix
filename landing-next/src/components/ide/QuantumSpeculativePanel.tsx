@@ -450,10 +450,14 @@ export default function QuantumSpeculativePanel() {
             </div>
           </div>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-change-description">
+            <label
+              className="block text-sm font-medium text-slate-300 mb-2"
+              htmlFor="fld-change-description"
+            >
               Change Description
             </label>
-            <input id="fld-change-description"
+            <input
+              id="fld-change-description"
               type="text"
               value={changeDescription}
               onChange={(e) => setChangeDescription(e.target.value)}

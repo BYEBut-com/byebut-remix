@@ -18,11 +18,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "errorHandler|error\\.message|status\\(4",
-        "paths": [
-          "server/middleware",
-          "server/index.ts",
-          "server/routes"
-        ],
+        "paths": ["server/middleware", "server/index.ts", "server/routes"],
         "max_results": 40,
         "regex_mode": true,
         "context_lines": 6
@@ -33,10 +29,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "tech-radar|crypto|requireAuth|require_auth",
-        "paths": [
-          "rust-prediction-sidecar/src",
-          "server/routes"
-        ],
+        "paths": ["rust-prediction-sidecar/src", "server/routes"],
         "max_results": 40,
         "regex_mode": true,
         "context_lines": 6

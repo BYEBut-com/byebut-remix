@@ -1,5 +1,10 @@
 # STATE — Estado actual del sistema
 
+## Lint Supabase security_definer_view — 3 vistas curadas (2026-12-03)
+
+- Migración `20261203000001_views_security_invoker.sql` **aplicada a remoto**: `public.content_categories`, `public.content_tags`, `public.uptime_daily` recreadas `WITH (security_invoker = true)` (mismo patrón que `20261114082945` para `child_devices`). Verificado en catálogo: `reloptions=security_invoker=true` en las 3, y barrido completo — **ninguna vista de `public` queda sin security_invoker**.
+- Consumidores verificados antes de tocar: `content_categories`/`content_tags` solo desde `server/routes/content.ts` con `supabaseAdmin`; `uptime_daily` sin consumidores en código (`server/routes/uptime.ts` computa el rollup en JS sobre `uptime_checks`). service_role bypassa RLS → cero cambio server-side; anon/authenticated ahora ven 0 filas (RLS de tablas base) en vez de todo.
+
 ## Market Data + Tasador UY — MVP vivo (2026-12-02)
 
 Nuevo producto de datos (diseño: `docs/DATA_PRODUCTS_MARKET_DATA_DESIGN_2026-12-02.md`): observaciones de mercado con provenance + tasador de comparables + certificado sha256.
@@ -54,13 +59,13 @@ Sesión de mapa completo del sistema (esquemas ASCII entregados en chat) → roa
 
 **Wave-1 lanzada** (5 missions background, read-only + `synthesize:true`, las 5 success 5/5 steps ~18s c/u, síntesis `insights_markdown` en task results):
 
-| Mission | task_id | Track |
-|---|---|---|
-| `squareness-closure-plan` | `a09b9ff7-d6c3-421e-b5b8-d2d51e08fddd` | R0 |
-| `vertical-brain-wiring` | `7297967a-3a92-42e0-82d4-db94068db5af` | R1 |
-| `agent-accuracy-websearch-unittest` | `bd54ef17-603a-4430-8d83-4fab89eeb819` | R2 |
-| `orphan-wave2-design` | `3283e627-adb6-4708-8833-88cfdb061976` | R3 |
-| `duo-calibration` | `0feae84b-719e-44fa-9d8e-9fabde8ce122` | R1/R2 |
+| Mission                             | task_id                                | Track |
+| ----------------------------------- | -------------------------------------- | ----- |
+| `squareness-closure-plan`           | `a09b9ff7-d6c3-421e-b5b8-d2d51e08fddd` | R0    |
+| `vertical-brain-wiring`             | `7297967a-3a92-42e0-82d4-db94068db5af` | R1    |
+| `agent-accuracy-websearch-unittest` | `bd54ef17-603a-4430-8d83-4fab89eeb819` | R2    |
+| `orphan-wave2-design`               | `3283e627-adb6-4708-8833-88cfdb061976` | R3    |
+| `duo-calibration`                   | `0feae84b-719e-44fa-9d8e-9fabde8ce122` | R1/R2 |
 
 Veredicto preliminar de `squareness-closure-plan`: squareness oscila 37-60; `wiring_contract` y `mock_audit` marcados NO-auto-fix (baseline --update y mocks intencionales requieren decisión humana); envmesh/doc_freshness sí son código. Resultados completos: `GET :8084/api/v1/subagents/tasks/{task_id}` con `x-sidecar-key`.
 
@@ -118,24 +123,28 @@ Auditoría completa de lo que la superficie pública exponía (metodología, nom
 Las 16 rutas de dashboard y sus artefactos de backend existen, pero eso no equivale a verticales completos en producción. La iteración de conexión reemplazó datos ficticios por CRUD real en 12 verticales genéricos, conectó Sports a su API org-scoped, conectó Marketing a campañas/cola por usuario y Content a publicaciones CMS públicas. Data Hub no tiene backend de sincronización/enrichment: `/api/v1/data` es para exportación/borrado de datos personales. El contrato propuesto de fuentes y sync está en `docs/DATA_HUB_SOURCES_SYNC_CONTRACT.md`. No se habilitaron billing.
 
 **Tier 1** (conexión directa con Tasación/tv-fleet):
+
 - `/dashboard/real-estate` + `server/routes/real-estate.ts` + `real_estate_items` — OJO: migración renombrada de `real-estate_items` (guiones) a `real_estate_items` (underscore) para matchear la route
 - `/dashboard/fintech` + `fintech.ts` + `fintech_items` — FintechDashboard/Card/Table dark-style
 - `/dashboard/energy` + `energy.ts` + `energy_items` — EnergyDashboard/Card/Table
 - `/dashboard/logistics` + `logistics.ts` + `logistics_items` — página self-contained + LogisticsDashboard
 
 **Tier 2** (paridad HubSpot + agro):
+
 - `/dashboard/marketing` — consume `server/routes/marketing.ts` EXISTENTE (campaigns/brief/queue/metrics, montado en `/api/v1/marketing`); componentes Marketing{Dashboard,Card,Table,AnnouncementSlot}
 - `/dashboard/sales` + `sales.ts` + `sales_items` — self-contained + Sales{Card,Table}
 - `/dashboard/service` + `service.ts` (reescrita a patrón canónico) + `service_items` — ServiceDashboard
 - `/dashboard/agro` + `agro.ts` + `agro_items` — self-contained + Agro{Card,Table}
 
 **Tier 3** (nichos):
+
 - `/dashboard/manufacturing` + `manufacturing.ts` + `manufacturing_items` — fetchea `/api/v1/manufacturing/items` con fallback
 - `/dashboard/legal` + `legal.ts` + `legal_items` — Legal{Dashboard,Card,Table} (FactCheck integration en UI)
 - `/dashboard/hospitality` + `hospitality.ts` + `hospitality_items` — self-contained
 - `/dashboard/nonprofit` + `nonprofit.ts` + `nonprofit_items` — Nonprofit{Dashboard,Table} (ESG/Carbon en UI)
 
 **Tier 4** (innovación):
+
 - `/dashboard/content` — CMS auto-contenido; backend EXISTENTE `content.ts` en `/api/content` (blog/guides/categories)
 - `/dashboard/data` — self-contained; backend EXISTENTE `dataOperations.ts` en `/api/v1/data`
 - `/dashboard/revenue` + `revenue.ts` + `revenue_items` — Revenue{Dashboard,Table} (MRR/ARR/churn)
@@ -144,6 +153,7 @@ Las 16 rutas de dashboard y sus artefactos de backend existen, pero eso no equiv
 **Notas de patrón**: routes nuevas usan `requireAuthDevBypass` + `memberOrgsForUser` (patrón de `tasacion.ts`/`real-estate.ts`), montadas en `loader.ts`. Todas las migraciones: tabla `{vertical}_items` (org_id, name, data jsonb, status, revenue) + índices + RLS policies. Excepción: `sports_items` tiene columnas específicas (category, engagement, revenue decimal) porque `sports.ts` preexistente las usa. `marketing`/`content`/`data` reusan backends existentes — no se crearon tablas genéricas para ellos.
 
 **Estado de conexión verificado**:
+
 - Las páginas de real-estate, fintech, energy, logistics, sales, service, agro, manufacturing, legal, hospitality, nonprofit y revenue usan `VerticalItemsDashboard`: selector de organización explícito, listado/alta/edición/baja y exportación CSV contra su API Express. Los valores visibles provienen de registros guardados; la UI los presenta como registros genéricos, no como métricas de negocio externas.
 - Sports lista y crea registros persistidos, deriva métricas desde esos registros y exporta CSV. Tests focalizados cubren org spoofing, membresía, org ambigua y aislamiento de updates.
 - Marketing lista/crea campañas por usuario y encola sus plataformas; encolar **no publica** en redes. Content lista publicaciones publicadas del CMS; escritura/admin, analítica y sincronización externa no están conectadas.
@@ -1255,6 +1265,7 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 **Fix WebSearchAgent (rust-autonomous-sidecar)**: `src/subagents/search_agents.rs` `run_research` — retry acotado (default 2, clamp 1-4, `max_attempts` param) para fallos transitorios de :8087 (5xx/timeout); 4xx no reintenta. `cargo check --lib` 0 errores.
 
 **Wave-2 orphan wiring REAL en rust-sidecar** (implementado por Devin, no por swarm — la mission `orphan-queue-webhook-impl` con `deduce:true` solo produjo análisis, los agentes deducidos no escriben):
+
 - `modules/learning_queue.rs`: campo `health_monitor: Option<Arc<TaskHealthMonitor>>` + builder `with_health_monitor`; `start_processing` registra/heartbeat/completa/falla cada batch como task `lq-batch-*` en el monitor. Singleton global `init_global_learning_queue(http_client, monitor)` + `global_learning_queue() -> Option` (patrón `global_bridge`).
 - `modules/meta_learning_engine.rs`: campo `webhook_manager` (std RwLock<Option<Arc<WebhookManager>>>) + `attach_webhook_manager()`; tras cada `Alert` de AlertingEngine despacha `WebhookEvent::SecurityAlert` a webhooks del `user_id` sistema (`Uuid::nil()`) — fail-open spawn.
 - `api/agent_learning.rs`: `POST /api/v1/learning/metrics` ahora además encola un `LearningRequest` en la cola global (productor real del loop; fail-open).
@@ -1295,7 +1306,7 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 
 **AutoRouter deployado**: `pm2 restart byebut-api` (:3102, NO :3002 — PORT env=3102; :3002 refused es normal). `/api/v1/autorouter/status` y `/route` → 401 auth-gated ✓ (endpoints vivos, fix :8080→:8087 deployado).
 
-**cookie RUSTSEC-2026-0594 — cierre**: `cargo update -p cookie@0.16.2 --dry-run` → 0 paquetes (0.16.2 es el último 0.16.x; actix-web 4.20.0 — ya latest — pinnea =0.16). NO fixeable hasta release upstream de actix-web. Riesgo real bajo: el advisory aplica a *private cookies + procesos que forkkean*; actix-web no forkkea workers en este deploy. **Aceptado y documentado** — no reintentar.
+**cookie RUSTSEC-2026-0594 — cierre**: `cargo update -p cookie@0.16.2 --dry-run` → 0 paquetes (0.16.2 es el último 0.16.x; actix-web 4.20.0 — ya latest — pinnea =0.16). NO fixeable hasta release upstream de actix-web. Riesgo real bajo: el advisory aplica a _private cookies + procesos que forkkean_; actix-web no forkkea workers en este deploy. **Aceptado y documentado** — no reintentar.
 
 **Estado mesh**: service-mesh :8080 sano (5/5 nodos healthy). "8 nodos offline" de NexusAgent = agent-mesh interno de :8084 (heartbeats de subagentes), no afecta missions (todas corrieron).
 

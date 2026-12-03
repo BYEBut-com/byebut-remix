@@ -17,13 +17,13 @@ Por lo tanto, Data Hub no debe reutilizar `data_exports`, `data_analytics_subscr
 
 ## Matriz de integraciones de las 16 pantallas
 
-| Verticales | Lo que está conectado | Lo que no representa |
-|---|---|---|
-| Real-estate, fintech, energy, logistics, sales, service, agro, manufacturing, legal, hospitality, nonprofit, revenue | CRUD persistido por organización en las tablas `*_items` | No hay conectores ERP/CRM, data warehouse o APIs sectoriales en ese CRUD |
-| Sports | CRUD y métricas derivadas de registros de `sports_items`, org-scoped | No importa automáticamente calendarios, tickets ni datos de ligas |
-| Marketing | Campañas y cola de publicaciones disponibles en la API existente | Encolar no acredita publicación en redes ni sincronización de analytics de ads |
-| Content | Lectura de publicaciones publicadas del CMS | No es un conector de ingestión/sync ni ofrece escritura admin desde ese panel |
-| Data | Solicitud de exportación de datos personales | No es sincronización, enrichment ni deduplicación de fuentes externas |
+| Verticales                                                                                                           | Lo que está conectado                                                | Lo que no representa                                                           |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Real-estate, fintech, energy, logistics, sales, service, agro, manufacturing, legal, hospitality, nonprofit, revenue | CRUD persistido por organización en las tablas `*_items`             | No hay conectores ERP/CRM, data warehouse o APIs sectoriales en ese CRUD       |
+| Sports                                                                                                               | CRUD y métricas derivadas de registros de `sports_items`, org-scoped | No importa automáticamente calendarios, tickets ni datos de ligas              |
+| Marketing                                                                                                            | Campañas y cola de publicaciones disponibles en la API existente     | Encolar no acredita publicación en redes ni sincronización de analytics de ads |
+| Content                                                                                                              | Lectura de publicaciones publicadas del CMS                          | No es un conector de ingestión/sync ni ofrece escritura admin desde ese panel  |
+| Data                                                                                                                 | Solicitud de exportación de datos personales                         | No es sincronización, enrichment ni deduplicación de fuentes externas          |
 
 El envío de leads a CRM es una integración distinta de las 16 fuentes de datos de cliente y no cambia esta matriz.
 
@@ -69,16 +69,16 @@ El adapter no puede hacer escrituras fuera del `org_id` validado por el backend.
 
 Base: `/api/v1/data-hub/orgs/:orgId`
 
-| Operación | Endpoint | Resultado |
-|---|---|---|
-| Listar fuentes | `GET /sources` | Fuentes de esa org; secretos excluidos |
-| Crear fuente | `POST /sources` | Validar provider/config y devolver metadata sanitizada |
-| Probar conexión | `POST /sources/:sourceId/test` | Resultado de conexión sin exponer credenciales |
-| Pausar/reanudar | `PATCH /sources/:sourceId` | Solo transición permitida del ciclo de vida |
-| Revocar | `DELETE /sources/:sourceId` | Revocar y evitar nuevas ejecuciones |
-| Solicitar sync | `POST /sources/:sourceId/sync` | `202` + `run_id` |
-| Listar ejecuciones | `GET /sources/:sourceId/runs` | Historial paginado y org-scoped |
-| Consultar ejecución | `GET /runs/:runId` | Estado y contadores de una ejecución de esa org |
+| Operación           | Endpoint                       | Resultado                                              |
+| ------------------- | ------------------------------ | ------------------------------------------------------ |
+| Listar fuentes      | `GET /sources`                 | Fuentes de esa org; secretos excluidos                 |
+| Crear fuente        | `POST /sources`                | Validar provider/config y devolver metadata sanitizada |
+| Probar conexión     | `POST /sources/:sourceId/test` | Resultado de conexión sin exponer credenciales         |
+| Pausar/reanudar     | `PATCH /sources/:sourceId`     | Solo transición permitida del ciclo de vida            |
+| Revocar             | `DELETE /sources/:sourceId`    | Revocar y evitar nuevas ejecuciones                    |
+| Solicitar sync      | `POST /sources/:sourceId/sync` | `202` + `run_id`                                       |
+| Listar ejecuciones  | `GET /sources/:sourceId/runs`  | Historial paginado y org-scoped                        |
+| Consultar ejecución | `GET /runs/:runId`             | Estado y contadores de una ejecución de esa org        |
 
 Todas las rutas autentican al usuario y verifican acceso a `orgId` en servidor antes de leer o escribir. El `orgId` enviado por el cliente es un selector, nunca una prueba de autorización. Consultas por `sourceId` o `runId` también deben incluir el scope de organización. La regla debe ser consistente en handler y RLS: membership aceptada, o ownership verificado y representado también en la política; el bypass de RLS de una clave service-role no reemplaza la autorización de la ruta.
 
@@ -96,4 +96,3 @@ Todas las rutas autentican al usuario y verifican acceso a `orgId` en servidor a
 - Ninguna respuesta, log o evento contiene secretos o payload sensible.
 - Un sync fallido informa el fallo; no devuelve estado de éxito ni datos inventados.
 - Aplicación de migraciones solo después de revisar el esquema objetivo y las políticas RLS; cada tabla expuesta habilita RLS y políticas de ownership/org membership.
-

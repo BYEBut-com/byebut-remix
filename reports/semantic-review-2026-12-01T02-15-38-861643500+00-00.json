@@ -31,15 +31,11 @@
       "verdict": "prune_blocked"
     },
     {
-      "files": [
-        "rust-sidecar/src/agent_interface/chat_interface.rs"
-      ],
+      "files": ["rust-sidecar/src/agent_interface/chat_interface.rs"],
       "verdict": "prune_deprecated"
     },
     {
-      "files": [
-        "rust-sidecar/src/heatmap.rs"
-      ],
+      "files": ["rust-sidecar/src/heatmap.rs"],
       "verdict": "verify_wasm"
     },
     {
@@ -51,9 +47,7 @@
       "verdict": "wire_devtools"
     },
     {
-      "files": [
-        "rust-sidecar-core/src/modules/co2_tracker.rs"
-      ],
+      "files": ["rust-sidecar-core/src/modules/co2_tracker.rs"],
       "verdict": "wire_impact"
     },
     {
@@ -69,16 +63,11 @@
       "verdict": "wire_learning"
     },
     {
-      "files": [
-        "byebut-lab/src/sentinel_security.rs",
-        "rust-sidecar/src/autonomous/audit_log.rs"
-      ],
+      "files": ["byebut-lab/src/sentinel_security.rs", "rust-sidecar/src/autonomous/audit_log.rs"],
       "verdict": "wire_security"
     },
     {
-      "files": [
-        "rust-sidecar/src/modules/media_generation/image_generator.rs"
-      ],
+      "files": ["rust-sidecar/src/modules/media_generation/image_generator.rs"],
       "verdict": "wire_studio"
     }
   ],

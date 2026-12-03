@@ -413,14 +413,20 @@ function PolicyBuilderSection({ onPolicySaved }: { onPolicySaved: () => void }) 
 
       {/* Trigger Conditions */}
       <div>
-        <label className="block text-sm font-medium text-white mb-3" htmlFor="fld-trigger-conditions">Trigger Conditions</label>
+        <label
+          className="block text-sm font-medium text-white mb-3"
+          htmlFor="fld-trigger-conditions"
+        >
+          Trigger Conditions
+        </label>
 
         <div className="space-y-3 mb-3">
           {form.triggerRules.map((rule, idx) => (
             <div key={idx} className="flex gap-3 items-end">
               {/* Metric Selector */}
               <div className="flex-1">
-                <select id="fld-trigger-conditions"
+                <select
+                  id="fld-trigger-conditions"
                   value={rule.metric}
                   onChange={(e) => handleTriggerChange(idx, 'metric', e.target.value)}
                   className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm"

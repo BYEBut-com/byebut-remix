@@ -18,7 +18,11 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "WiringAuditAgent|wiring_audit_agent",
-        "paths": ["rust-autonomous-sidecar/src/subagents", "server/routes/wiringAudit.ts", "scripts"],
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents",
+          "server/routes/wiringAudit.ts",
+          "scripts"
+        ],
         "max_results": 40,
         "regex_mode": true
       }

@@ -41,8 +41,7 @@ async function aggregateAvoidedByScope(
 ): Promise<ScopeAggregate> {
   const byScopeKg: Record<string, number> = {};
   const sources: string[] = [];
-  const period =
-    startISO && endISO ? 'AND created_at >= $2 AND created_at <= $3' : '';
+  const period = startISO && endISO ? 'AND created_at >= $2 AND created_at <= $3' : '';
   const params: unknown[] = startISO && endISO ? [userId, startISO, endISO] : [userId];
 
   // carbon_metrics: telemetría con scope explícito (default 'scope_2').
@@ -428,24 +427,22 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
 
     // CO2 evitado real por scope en el período (telemetría). Scope 1/3 sin
     // conectores → gap declarado; NUNCA split 70/20/10 inventado.
-    const agg = await aggregateAvoidedByScope(
-      user.id,
-      startD.toISOString(),
-      endD.toISOString()
-    );
+    const agg = await aggregateAvoidedByScope(user.id, startD.toISOString(), endD.toISOString());
     const scopePayload = scopeCoveragePayload(agg.byScopeKg);
     const scope1Kg = agg.byScopeKg['scope_1'] ?? 0;
     const scope2Kg = agg.byScopeKg['scope_2'] ?? 0;
     const scope3Kg = agg.byScopeKg['scope_3'] ?? 0;
-    const totalAvoidedKg = scope1Kg + scope2Kg + scope3Kg +
+    const totalAvoidedKg =
+      scope1Kg +
+      scope2Kg +
+      scope3Kg +
       Object.entries(agg.byScopeKg)
         .filter(([k]) => !['scope_1', 'scope_2', 'scope_3'].includes(k))
         .reduce((s, [, v]) => s + v, 0);
 
     // Sin inventario gross (Scope 1/3 no instrumentados) no se puede declarar
     // cumplimiento → compliance_status honesto 'DataGapDeclared'.
-    const compliance_status =
-      agg.sources.length === 0 ? 'NoData' : 'DataGapDeclared';
+    const compliance_status = agg.sources.length === 0 ? 'NoData' : 'DataGapDeclared';
 
     const report_id = `report-${Date.now()}`;
     // Hash real del contenido del reporte (sha256), no firma fabricada.

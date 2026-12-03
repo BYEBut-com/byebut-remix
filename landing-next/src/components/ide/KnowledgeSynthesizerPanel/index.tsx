@@ -520,10 +520,14 @@ function QueryTab({
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-3">
-        <label className="block text-xs font-medium text-slate-300" htmlFor="fld-query-para-hybrid-rag-synthesi">
+        <label
+          className="block text-xs font-medium text-slate-300"
+          htmlFor="fld-query-para-hybrid-rag-synthesi"
+        >
           Query para Hybrid RAG Synthesis:
         </label>
-        <textarea id="fld-query-para-hybrid-rag-synthesi"
+        <textarea
+          id="fld-query-para-hybrid-rag-synthesi"
           value={queryInput}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Escriba su consulta científica, nuclear o de seguridad..."
@@ -668,8 +672,11 @@ function IaeaTab({
       {/* Category selector & Actions */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-300 font-medium" htmlFor="fld-categoria-nuclear">Categoría Nuclear:</label>
-          <select id="fld-categoria-nuclear"
+          <label className="text-xs text-slate-300 font-medium" htmlFor="fld-categoria-nuclear">
+            Categoría Nuclear:
+          </label>
+          <select
+            id="fld-categoria-nuclear"
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}
             className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500 font-medium"
@@ -840,10 +847,14 @@ function LocalTab({
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-3">
-        <label className="block text-xs font-medium text-slate-300" htmlFor="fld-busqueda-semantica-en-local-kn">
+        <label
+          className="block text-xs font-medium text-slate-300"
+          htmlFor="fld-busqueda-semantica-en-local-kn"
+        >
           Búsqueda Semántica en Local Knowledge Base (SQLite + Embeddings):
         </label>
-        <textarea id="fld-busqueda-semantica-en-local-kn"
+        <textarea
+          id="fld-busqueda-semantica-en-local-kn"
           value={queryInput}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Buscar patrones y conocimiento local..."

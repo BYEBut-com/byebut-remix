@@ -18,10 +18,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "oauth/:provider|oauth.*provider|byebut_session",
-        "paths": [
-          "server/routes/auth.ts",
-          "landing-next/src"
-        ],
+        "paths": ["server/routes/auth.ts", "landing-next/src"],
         "max_results": 40,
         "regex_mode": true,
         "context_lines": 6
@@ -32,11 +29,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "marketplace-client|nfts|listings|equip|esg-onchain|esg_onchain",
-        "paths": [
-          "landing-next/src",
-          "server/routes",
-          "server/index.ts"
-        ],
+        "paths": ["landing-next/src", "server/routes", "server/index.ts"],
         "max_results": 50,
         "regex_mode": true,
         "context_lines": 6

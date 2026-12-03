@@ -96,7 +96,12 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* App Name */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="generator-app-name">App Name *</label>
+          <label
+            className="block text-sm font-semibold text-gray-700 mb-2"
+            htmlFor="generator-app-name"
+          >
+            App Name *
+          </label>
           <input
             id="generator-app-name"
             name="generator-app-name"
@@ -111,8 +116,14 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="fld-description">Description *</label>
-          <textarea id="fld-description"
+          <label
+            className="block text-sm font-semibold text-gray-700 mb-2"
+            htmlFor="fld-description"
+          >
+            Description *
+          </label>
+          <textarea
+            id="fld-description"
             placeholder="Describe your app's purpose and goals"
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -125,8 +136,11 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
         {/* Region */}
         {template === 'co2' && (
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="fld-region">Region</label>
-            <select id="fld-region"
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="fld-region">
+              Region
+            </label>
+            <select
+              id="fld-region"
               value={formData.region}
               onChange={(e) => setFormData({ ...formData, region: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
@@ -168,9 +182,15 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
         {/* Colors */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="fld-primary-color">Primary Color</label>
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="fld-primary-color"
+            >
+              Primary Color
+            </label>
             <div className="flex items-center space-x-2">
-              <input id="fld-primary-color"
+              <input
+                id="fld-primary-color"
                 type="color"
                 value={formData.customization.primary_color}
                 onChange={(e) =>
@@ -190,11 +210,15 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="fld-secondary-color">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="fld-secondary-color"
+            >
               Secondary Color
             </label>
             <div className="flex items-center space-x-2">
-              <input id="fld-secondary-color"
+              <input
+                id="fld-secondary-color"
                 type="color"
                 value={formData.customization.secondary_color}
                 onChange={(e) =>

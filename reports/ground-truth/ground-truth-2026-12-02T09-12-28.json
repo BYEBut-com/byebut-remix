@@ -20,164 +20,77 @@
         "files": 1310,
         "lines": 531777,
         "top_exts": [
-          [
-            ".rs",
-            526932
-          ],
-          [
-            ".sh",
-            1906
-          ],
-          [
-            ".ps1",
-            1105
-          ],
-          [
-            ".html",
-            761
-          ],
-          [
-            ".ts",
-            714
-          ]
+          [".rs", 526932],
+          [".sh", 1906],
+          [".ps1", 1105],
+          [".html", 761],
+          [".ts", 714]
         ]
       },
       "server-express": {
         "files": 614,
         "lines": 192673,
         "top_exts": [
-          [
-            ".ts",
-            191541
-          ],
-          [
-            ".js",
-            1016
-          ],
-          [
-            ".mjs",
-            116
-          ]
+          [".ts", 191541],
+          [".js", 1016],
+          [".mjs", 116]
         ]
       },
       "frontend-next": {
         "files": 1173,
         "lines": 211662,
         "top_exts": [
-          [
-            ".tsx",
-            153980
-          ],
-          [
-            ".ts",
-            50668
-          ],
-          [
-            ".css",
-            3707
-          ],
-          [
-            ".html",
-            1144
-          ],
-          [
-            ".mjs",
-            900
-          ]
+          [".tsx", 153980],
+          [".ts", 50668],
+          [".css", 3707],
+          [".html", 1144],
+          [".mjs", 900]
         ]
       },
       "packages": {
         "files": 5,
         "lines": 1111,
         "top_exts": [
-          [
-            ".ts",
-            1098
-          ],
-          [
-            ".mjs",
-            13
-          ]
+          [".ts", 1098],
+          [".mjs", 13]
         ]
       },
       "scripts": {
         "files": 296,
         "lines": 53138,
         "top_exts": [
-          [
-            ".mjs",
-            16014
-          ],
-          [
-            ".ts",
-            11647
-          ],
-          [
-            ".ps1",
-            8709
-          ],
-          [
-            ".sh",
-            5827
-          ],
-          [
-            ".py",
-            4707
-          ]
+          [".mjs", 16014],
+          [".ts", 11647],
+          [".ps1", 8709],
+          [".sh", 5827],
+          [".py", 4707]
         ]
       },
       "contracts-solidity": {
         "files": 8,
         "lines": 1555,
         "top_exts": [
-          [
-            ".sol",
-            1096
-          ],
-          [
-            ".cjs",
-            459
-          ]
+          [".sol", 1096],
+          [".cjs", 459]
         ]
       },
       "specs": {
         "files": 53,
         "lines": 19348,
         "top_exts": [
-          [
-            ".ts",
-            18458
-          ],
-          [
-            ".js",
-            890
-          ]
+          [".ts", 18458],
+          [".js", 890]
         ]
       },
       "generated-apps": {
         "files": 17,
         "lines": 3936,
         "top_exts": [
-          [
-            ".rs",
-            3419
-          ],
-          [
-            ".tsx",
-            327
-          ],
-          [
-            ".ts",
-            90
-          ],
-          [
-            ".sh",
-            58
-          ],
-          [
-            ".css",
-            33
-          ]
+          [".rs", 3419],
+          [".tsx", 327],
+          [".ts", 90],
+          [".sh", 58],
+          [".css", 33]
         ]
       },
       "crates-extra": {
@@ -1120,9 +1033,7 @@
           "origin": "config",
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 3,
@@ -1133,9 +1044,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1165,9 +1074,7 @@
           "origin": "config",
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 3,
@@ -1178,9 +1085,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1267,9 +1172,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1319,9 +1222,7 @@
           "status_audit": {
             "declared": "live",
             "suggested": "live",
-            "warnings": [
-              "status_live_sin_ingresos_medidos"
-            ]
+            "warnings": ["status_live_sin_ingresos_medidos"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1367,9 +1268,7 @@
           "status_audit": {
             "declared": "blocked",
             "suggested": "blocked",
-            "warnings": [
-              "bloqueado_manual"
-            ]
+            "warnings": ["bloqueado_manual"]
           },
           "dcf_usd": {
             "low": 0,
@@ -1400,9 +1299,7 @@
           "rule_match": null,
           "evidence": {
             "pricing_matches": 1,
-            "pricing_match_names": [
-              "apiaccess"
-            ],
+            "pricing_match_names": ["apiaccess"],
             "billing_tables": [],
             "billing_rows_total": 0,
             "market_sources": 3,
@@ -1413,9 +1310,7 @@
           "status_audit": {
             "declared": "candidate",
             "suggested": "live",
-            "warnings": [
-              "evidencia_sugiere_live"
-            ]
+            "warnings": ["evidencia_sugiere_live"]
           },
           "dcf_usd": {
             "low": 40310,
@@ -1577,39 +1472,27 @@
     "status_warnings": [
       {
         "name": "motor-tasacion-api",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       {
         "name": "factcheck-b2b-api",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       {
         "name": "family-subscriptions",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       {
         "name": "cca-license",
-        "warnings": [
-          "status_live_sin_ingresos_medidos"
-        ]
+        "warnings": ["status_live_sin_ingresos_medidos"]
       },
       {
         "name": "bye-token",
-        "warnings": [
-          "bloqueado_manual"
-        ]
+        "warnings": ["bloqueado_manual"]
       },
       {
         "name": "usage-based-api",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       }
     ]
   },
@@ -1622,9 +1505,7 @@
       "status_audit": {
         "declared": "candidate",
         "suggested": "live",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       "evidence": {
         "pricing_matches": 1,
@@ -1643,9 +1524,7 @@
       "status_audit": {
         "declared": "candidate",
         "suggested": "live",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       "evidence": {
         "pricing_matches": 1,
@@ -1683,9 +1562,7 @@
       "status_audit": {
         "declared": "candidate",
         "suggested": "live",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       "evidence": {
         "pricing_matches": 0,
@@ -1709,9 +1586,7 @@
       "status_audit": {
         "declared": "live",
         "suggested": "live",
-        "warnings": [
-          "status_live_sin_ingresos_medidos"
-        ]
+        "warnings": ["status_live_sin_ingresos_medidos"]
       },
       "evidence": {
         "pricing_matches": 0,
@@ -1739,9 +1614,7 @@
       "status_audit": {
         "declared": "blocked",
         "suggested": "blocked",
-        "warnings": [
-          "bloqueado_manual"
-        ]
+        "warnings": ["bloqueado_manual"]
       },
       "evidence": {
         "pricing_matches": 0,
@@ -1765,9 +1638,7 @@
       "status_audit": {
         "declared": "candidate",
         "suggested": "live",
-        "warnings": [
-          "evidencia_sugiere_live"
-        ]
+        "warnings": ["evidencia_sugiere_live"]
       },
       "evidence": {
         "pricing_matches": 1,

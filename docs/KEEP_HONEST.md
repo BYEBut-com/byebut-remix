@@ -5,11 +5,11 @@
 
 ## Los tres lentes (un solo registry, un solo runner)
 
-| Lente | Pregunta | Probe típico |
-|---|---|---|
-| **Wiring** | ¿Está conectado? | HTTP 200 en ruta canónica, file_contains del mount/proxy |
-| **Freshness** | ¿El valor es actual? | `last_verified_at` vs `ttl_days`, re-fetch desde `source` declarado |
-| **Claims** | ¿La afirmación es cierta? | docs/reportes/configs contra disco y endpoints vivos |
+| Lente         | Pregunta                  | Probe típico                                                        |
+| ------------- | ------------------------- | ------------------------------------------------------------------- |
+| **Wiring**    | ¿Está conectado?          | HTTP 200 en ruta canónica, file_contains del mount/proxy            |
+| **Freshness** | ¿El valor es actual?      | `last_verified_at` vs `ttl_days`, re-fetch desde `source` declarado |
+| **Claims**    | ¿La afirmación es cierta? | docs/reportes/configs contra disco y endpoints vivos                |
 
 ## Arquitectura
 

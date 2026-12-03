@@ -11,17 +11,17 @@
 
 HubSpot no vende "un CRM" — vende una **plataforma de clientes unificada** que abarca todo el ciclo de vida:
 
-| Hub | Función | Equivalente ByeBut |
-|-----|---------|-------------------|
-| **CRM** | Base de datos de contactos, empresas, deals, tickets | ✅ Existen orgs/users/supabase pero NO como producto vendible |
-| **Marketing Hub** | Email, landing pages, forms, workflows, SEO, ads | ❌ No existe (solo blog estático) |
-| **Sales Hub** | Pipelines, sequences, meetings, quotes | ❌ No existe |
-| **Service Hub** | Tickets, knowledge base, feedback | ❌ No existe |
-| **Content Hub** | CMS, blogs, landing pages, A/B testing | ⚠️ Parcial (Next.js landing, sin CMS multi-tenant) |
-| **Data Hub** | Data sync, enrichment | ❌ No existe |
-| **Revenue Hub** | CPQ, billing, payments | ✅ Billing existe (Mercado Pago), pero no como producto separado |
-| **Agent Hub** | Agentes IA (Breeze) | ✅ EXISTE y es superior (swarm de 45 subagentes + Duo Engine) |
-| **Operations Hub** | Workflows, custom objects | ⚠️ Parcial (automation, pero no como producto) |
+| Hub                | Función                                              | Equivalente ByeBut                                               |
+| ------------------ | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| **CRM**            | Base de datos de contactos, empresas, deals, tickets | ✅ Existen orgs/users/supabase pero NO como producto vendible    |
+| **Marketing Hub**  | Email, landing pages, forms, workflows, SEO, ads     | ❌ No existe (solo blog estático)                                |
+| **Sales Hub**      | Pipelines, sequences, meetings, quotes               | ❌ No existe                                                     |
+| **Service Hub**    | Tickets, knowledge base, feedback                    | ❌ No existe                                                     |
+| **Content Hub**    | CMS, blogs, landing pages, A/B testing               | ⚠️ Parcial (Next.js landing, sin CMS multi-tenant)               |
+| **Data Hub**       | Data sync, enrichment                                | ❌ No existe                                                     |
+| **Revenue Hub**    | CPQ, billing, payments                               | ✅ Billing existe (Mercado Pago), pero no como producto separado |
+| **Agent Hub**      | Agentes IA (Breeze)                                  | ✅ EXISTE y es superior (swarm de 45 subagentes + Duo Engine)    |
+| **Operations Hub** | Workflows, custom objects                            | ⚠️ Parcial (automation, pero no como producto)                   |
 
 **Lección clave**: HubSpot vende el LOCK-IN del CRM. Todo gira alrededor del Smart CRM como fuente única de verdad. ByeBut tiene componentes dispersos sin un "hub central" que los unifique.
 
@@ -31,12 +31,12 @@ HubSpot no vende "un CRM" — vende una **plataforma de clientes unificada** que
 
 #### Estructura de tiers
 
-| Tier | Precio | Usuarios | Contactos | Features clave | Onboarding |
-|------|--------|----------|-----------|----------------|------------|
-| **Free** | $0 | 2 licencias | 1.000 | Marca visible, workflows simples, SEO básico | — |
-| **Starter** | $7-20/seat | Ilimitado | Ilimitado | Sin marca, campos obligatorios, permisos, 500 créditos IA/mes | — |
-| **Professional** | $50-100/seat | Ilimitado | Ilimitado | IA completa, informes custom, hasta 300 workflows, Smart Content, A/B testing | **$1.500** |
-| **Enterprise** | $75-150/seat | Ilimitado | Ilimitado | Objetos custom, SSO, hasta 1.000 workflows, multisitio | **$3.500** |
+| Tier             | Precio       | Usuarios    | Contactos | Features clave                                                                | Onboarding |
+| ---------------- | ------------ | ----------- | --------- | ----------------------------------------------------------------------------- | ---------- |
+| **Free**         | $0           | 2 licencias | 1.000     | Marca visible, workflows simples, SEO básico                                  | —          |
+| **Starter**      | $7-20/seat   | Ilimitado   | Ilimitado | Sin marca, campos obligatorios, permisos, 500 créditos IA/mes                 | —          |
+| **Professional** | $50-100/seat | Ilimitado   | Ilimitado | IA completa, informes custom, hasta 300 workflows, Smart Content, A/B testing | **$1.500** |
+| **Enterprise**   | $75-150/seat | Ilimitado   | Ilimitado | Objetos custom, SSO, hasta 1.000 workflows, multisitio                        | **$3.500** |
 
 #### Patrones de pricing que usan
 
@@ -67,12 +67,12 @@ Un **Content Management System** (Sistema de Gestión de Contenidos) permite cre
 
 #### Pricing Content Hub
 
-| Tier | Precio | Páginas web | Landing pages | Blogs | Dominios | Features |
-|------|--------|-------------|---------------|-------|----------|----------|
-| **Free** | $0 | 30 (con marca) | 30 (con marca) | 1 (100 artículos) | 1 | SEO básico, hosting SSL+CDN |
-| **Starter** | $15-20/seat | 30 (sin marca) | 30 | 1 (10k artículos) | 1 + 1 subdominio | Plantillas propias, 500 créditos IA |
-| **Professional** | $450-500/mes (3 seats) | 10.000 | 10.000 | 100 | 1 raíz + subdominios ilimitados | Smart Content, A/B testing, SEO avanzado, workflows |
-| **Enterprise** | $1.500/mes (5 seats) | 10.000 | 10.000 | 100 | 10 raíces | Multisitio, aprobaciones, personalización CMS completa |
+| Tier             | Precio                 | Páginas web    | Landing pages  | Blogs             | Dominios                        | Features                                               |
+| ---------------- | ---------------------- | -------------- | -------------- | ----------------- | ------------------------------- | ------------------------------------------------------ |
+| **Free**         | $0                     | 30 (con marca) | 30 (con marca) | 1 (100 artículos) | 1                               | SEO básico, hosting SSL+CDN                            |
+| **Starter**      | $15-20/seat            | 30 (sin marca) | 30             | 1 (10k artículos) | 1 + 1 subdominio                | Plantillas propias, 500 créditos IA                    |
+| **Professional** | $450-500/mes (3 seats) | 10.000         | 10.000         | 100               | 1 raíz + subdominios ilimitados | Smart Content, A/B testing, SEO avanzado, workflows    |
+| **Enterprise**   | $1.500/mes (5 seats)   | 10.000         | 10.000         | 100               | 10 raíces                       | Multisitio, aprobaciones, personalización CMS completa |
 
 #### Developer Experience
 
@@ -91,6 +91,7 @@ Un **Content Management System** (Sistema de Gestión de Contenidos) permite cre
 #### 1. Captación: Free Tools como imán
 
 Ofrecen herramientas gratuitas que resuelven un problema específico:
+
 - **CRM gratis**: captura emails, gestiona contactos
 - **Website Grader**: audit SEO gratis
 - **Marketing Grader**: audit marketing gratis
@@ -128,28 +129,28 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 2.1 Verticales (Dashboards) — Equivalente a "Hubs"
 
-| Vertical | Ruta | Estado | Equivalente HubSpot |
-|----------|------|--------|---------------------|
-| **General** | `/dashboard` | ✅ | CRM base (contactos, orgs) |
-| **Family** | `/dashboard/family` | ✅ | No existe en HubSpot (B2C) |
-| **School** | `/dashboard/school` | ✅ | No existe (edtech específico) |
-| **Enterprise** | `/dashboard/enterprise` | ✅ | Sales/Service Hub parcial |
-| **Healthcare** | `/dashboard/healthcare` | ✅ | No existe (HIPAA vertical) |
-| **Government** | `/dashboard/government` | ✅ | No existe (gobierno) |
-| **Retail** | `/dashboard/retail` | ✅ | Commerce Hub parcial |
-| **Casino** | `/dashboard/casino` | ✅ | No existe (gaming responsable) |
-| **ESG** | `/dashboard/esg` | ✅ | No existe (sostenibilidad) |
-| **ESG Certificates** | `/dashboard/esg-certificates` | ✅ | No existe (certificación) |
-| **Wallet** | `/dashboard/wallet` | ✅ | No existe (cripto) |
-| **Carbon** | `/dashboard/carbon` | ✅ | No existe (CO2 tracking) |
-| **NFT** | `/dashboard/nft` | ✅ | No existe (marketplace) |
-| **Marketplace** | `/dashboard/marketplace` | ✅ | Commerce Hub parcial |
-| **Billing** | `/dashboard/billing` | ✅ | Revenue Hub parcial |
-| **Office** | `/dashboard/office` | ✅ | Operations Hub parcial |
-| **Referrals** | `/dashboard/referrals` | ✅ | No existe (growth) |
-| **TV Fleet** | `/dashboard/tv-fleet` | ✅ | No existe (IoT/energía) |
-| **ZKP** | `/dashboard/zkp` | ✅ | No existe (zero-knowledge) |
-| **Video Studio** | `/dashboard/video-studio` | ✅ | Content Hub parcial (video gen) |
+| Vertical             | Ruta                          | Estado | Equivalente HubSpot             |
+| -------------------- | ----------------------------- | ------ | ------------------------------- |
+| **General**          | `/dashboard`                  | ✅     | CRM base (contactos, orgs)      |
+| **Family**           | `/dashboard/family`           | ✅     | No existe en HubSpot (B2C)      |
+| **School**           | `/dashboard/school`           | ✅     | No existe (edtech específico)   |
+| **Enterprise**       | `/dashboard/enterprise`       | ✅     | Sales/Service Hub parcial       |
+| **Healthcare**       | `/dashboard/healthcare`       | ✅     | No existe (HIPAA vertical)      |
+| **Government**       | `/dashboard/government`       | ✅     | No existe (gobierno)            |
+| **Retail**           | `/dashboard/retail`           | ✅     | Commerce Hub parcial            |
+| **Casino**           | `/dashboard/casino`           | ✅     | No existe (gaming responsable)  |
+| **ESG**              | `/dashboard/esg`              | ✅     | No existe (sostenibilidad)      |
+| **ESG Certificates** | `/dashboard/esg-certificates` | ✅     | No existe (certificación)       |
+| **Wallet**           | `/dashboard/wallet`           | ✅     | No existe (cripto)              |
+| **Carbon**           | `/dashboard/carbon`           | ✅     | No existe (CO2 tracking)        |
+| **NFT**              | `/dashboard/nft`              | ✅     | No existe (marketplace)         |
+| **Marketplace**      | `/dashboard/marketplace`      | ✅     | Commerce Hub parcial            |
+| **Billing**          | `/dashboard/billing`          | ✅     | Revenue Hub parcial             |
+| **Office**           | `/dashboard/office`           | ✅     | Operations Hub parcial          |
+| **Referrals**        | `/dashboard/referrals`        | ✅     | No existe (growth)              |
+| **TV Fleet**         | `/dashboard/tv-fleet`         | ✅     | No existe (IoT/energía)         |
+| **ZKP**              | `/dashboard/zkp`              | ✅     | No existe (zero-knowledge)      |
+| **Video Studio**     | `/dashboard/video-studio`     | ✅     | Content Hub parcial (video gen) |
 
 **Diferenciador masivo**: ByeBut tiene **18 verticales** vs HubSpot que se enfoca en 1 (businesses genéricas). Cada vertical es un mercado específico con necesidades únicas.
 
@@ -157,14 +158,14 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 2.2 APIs Públicas B2B — Productos vendibles independientes
 
-| API | Ruta | Estado | Pricing | Diferenciador |
-|-----|------|--------|---------|---------------|
-| **Motor de Tasación** | `/api/v1/tasacion` | ✅ Live (F1-F4) | Free 1K/mes, $200/mes 10K calls, Enterprise custom | Accuracy medido publicado (incluye negativos), 79 dominios, ensemble learning |
-| **FactCheck** | `/api/v1/factcheck` | ✅ Live | Free 10/día, Pro $49/mes 1K/día, Business $299/mes 10K/día, Credits pay-per-use | 110 países, fuentes oficiales sin Google, ClaimReview JSON-LD, wallet prepago |
-| **Research** | `/api/v1/predictions/research` | ✅ Live | Free 30/día, Pro 500/día, Enterprise ilimitado | 19 proveedores en paralelo, corroboración cruzada, sin API keys obligatorias |
-| **Neural Media Studio** | `/api/v1/media` | ✅ Live | No pricing aún | Generación imagen/video, postprocess, carbon tracking |
-| **Game Dev** | `/api/v1/game-dev` | ✅ Live | No pricing aún | Casino games, asset gen, plugins Godot/Unity, learning engine |
-| **ByeBut Studio** | `/api/v1/studio` | ✅ MVP interno | No pricing aún | Generador de apps full-stack por lenguaje natural |
+| API                     | Ruta                           | Estado          | Pricing                                                                         | Diferenciador                                                                 |
+| ----------------------- | ------------------------------ | --------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Motor de Tasación**   | `/api/v1/tasacion`             | ✅ Live (F1-F4) | Free 1K/mes, $200/mes 10K calls, Enterprise custom                              | Accuracy medido publicado (incluye negativos), 79 dominios, ensemble learning |
+| **FactCheck**           | `/api/v1/factcheck`            | ✅ Live         | Free 10/día, Pro $49/mes 1K/día, Business $299/mes 10K/día, Credits pay-per-use | 110 países, fuentes oficiales sin Google, ClaimReview JSON-LD, wallet prepago |
+| **Research**            | `/api/v1/predictions/research` | ✅ Live         | Free 30/día, Pro 500/día, Enterprise ilimitado                                  | 19 proveedores en paralelo, corroboración cruzada, sin API keys obligatorias  |
+| **Neural Media Studio** | `/api/v1/media`                | ✅ Live         | No pricing aún                                                                  | Generación imagen/video, postprocess, carbon tracking                         |
+| **Game Dev**            | `/api/v1/game-dev`             | ✅ Live         | No pricing aún                                                                  | Casino games, asset gen, plugins Godot/Unity, learning engine                 |
+| **ByeBut Studio**       | `/api/v1/studio`               | ✅ MVP interno  | No pricing aún                                                                  | Generador de apps full-stack por lenguaje natural                             |
 
 **Diferenciador**: ByeBut tiene **6 APIs públicas** con capacidades únicas vs HubSpot que no tiene APIs de este tipo (solo CRM API + CMS headless).
 
@@ -172,16 +173,16 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 2.3 Sidecars Rust — Infraestructura de agentes
 
-| Sidecar | Puerto | Función | Estado |
-|---------|--------|---------|--------|
-| **rust-sidecar-core** | :8091 | 5 Superpoderes (NLP, Crypto, Rule Engine, CO2, Security) + DRP + ESG | ✅ |
-| **rust-media-sidecar** | :8083 | Neural Media Studio (imagen/video gen + postprocess) | ✅ |
-| **rust-autonomous-sidecar** | :8084 | Orquestador de 45 subagentes + Duo Engine + PredictionBridge | ✅ |
-| **rust-prediction-sidecar** | :8087 | Prediction Engine + Learning + Research + FactCheck + Oráculos | ✅ |
-| **rust-llm-sidecar** | :8092 | LLM engine (Groq, Gemini, cache semántico) | ✅ |
-| **rust-game-dev-sidecar** | :8090 | Casino games, asset gen, plugins Godot/Unity | ✅ |
-| **rust-device-agent** | — | Device agent (Python/Rust) | ✅ |
-| **rust-dev-core-gateway** | :4040 | Gateway dev | ✅ |
+| Sidecar                     | Puerto | Función                                                              | Estado |
+| --------------------------- | ------ | -------------------------------------------------------------------- | ------ |
+| **rust-sidecar-core**       | :8091  | 5 Superpoderes (NLP, Crypto, Rule Engine, CO2, Security) + DRP + ESG | ✅     |
+| **rust-media-sidecar**      | :8083  | Neural Media Studio (imagen/video gen + postprocess)                 | ✅     |
+| **rust-autonomous-sidecar** | :8084  | Orquestador de 45 subagentes + Duo Engine + PredictionBridge         | ✅     |
+| **rust-prediction-sidecar** | :8087  | Prediction Engine + Learning + Research + FactCheck + Oráculos       | ✅     |
+| **rust-llm-sidecar**        | :8092  | LLM engine (Groq, Gemini, cache semántico)                           | ✅     |
+| **rust-game-dev-sidecar**   | :8090  | Casino games, asset gen, plugins Godot/Unity                         | ✅     |
+| **rust-device-agent**       | —      | Device agent (Python/Rust)                                           | ✅     |
+| **rust-dev-core-gateway**   | :4040  | Gateway dev                                                          | ✅     |
 
 **Diferenciador**: ByeBut tiene **8 sidecars especializados** con learning loops, oráculos con ground truth, y un swarm de 45 agentes. HubSpot tiene "Breeze" (agentes IA) pero sin la profundidad de ByeBut.
 
@@ -189,13 +190,13 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 2.4 Servicios de Billing y Pagos
 
-| Servicio | Estado | Notas |
-|----------|--------|-------|
-| **Mercado Pago** | ✅ | Preapproval subscriptions, checkout, webhook |
-| **Billing dashboard** | ✅ | `/dashboard/billing` |
-| **API keys con quota** | ✅ | `api_keys` table, monthly_request_limit |
-| **Usage tracking** | ✅ | `trackAPIUsage`, `api_calls_used` |
-| **Wallet** | ✅ | `/dashboard/wallet` (cripto) |
+| Servicio               | Estado | Notas                                        |
+| ---------------------- | ------ | -------------------------------------------- |
+| **Mercado Pago**       | ✅     | Preapproval subscriptions, checkout, webhook |
+| **Billing dashboard**  | ✅     | `/dashboard/billing`                         |
+| **API keys con quota** | ✅     | `api_keys` table, monthly_request_limit      |
+| **Usage tracking**     | ✅     | `trackAPIUsage`, `api_calls_used`            |
+| **Wallet**             | ✅     | `/dashboard/wallet` (cripto)                 |
 
 **Gap vs HubSpot**: ByeBut tiene billing pero **no tiene Revenue Hub** (CPQ, invoicing, payments orchestration). Es funcional pero no empaquetado como producto.
 
@@ -203,16 +204,16 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 2.5 Contenido y Marketing
 
-| Activo | Estado | Notas |
-|--------|--------|-------|
-| **Blog** | ✅ | `/blog`, `/blog/[slug]` |
-| **FAQ** | ✅ | `/faq`, `/faq/families` |
-| **About** | ✅ | `/about` |
-| **Contact** | ✅ | `/contact` |
-| **Brand** | ✅ | `/brand` |
-| **Communications** | ✅ | `/communications` |
-| **Community** | ✅ | `/community` |
-| **Developers** | ✅ | `/developers` (doc pública) |
+| Activo             | Estado | Notas                       |
+| ------------------ | ------ | --------------------------- |
+| **Blog**           | ✅     | `/blog`, `/blog/[slug]`     |
+| **FAQ**            | ✅     | `/faq`, `/faq/families`     |
+| **About**          | ✅     | `/about`                    |
+| **Contact**        | ✅     | `/contact`                  |
+| **Brand**          | ✅     | `/brand`                    |
+| **Communications** | ✅     | `/communications`           |
+| **Community**      | ✅     | `/community`                |
+| **Developers**     | ✅     | `/developers` (doc pública) |
 
 **Gap vs HubSpot**: ByeBut tiene blog estático pero **no tiene CMS multi-tenant** (Content Hub). No puede vender "gestión de contenido" como HubSpot.
 
@@ -222,37 +223,37 @@ Ofrecen herramientas gratuitas que resuelven un problema específico:
 
 ### 3.1 Donde ByeBut es SUPERIOR a HubSpot
 
-| Área | ByeBut | HubSpot | Ventaja |
-|------|--------|---------|---------|
-| **Verticalización** | 18 verticales (familias, escuelas, healthcare, gobierno, casino, ESG) | 1 vertical (businesses genéricas) | ByeBut puede atacar nichos que HubSpot ignora |
-| **Predicción con accuracy medido** | Tasación: 79 dominios, accuracy publicado (incluso negativos), ensemble learning | No existe | Diferenciador único — nadie más publica accuracy honesto |
-| **Fact-checking multi-país** | FactCheck: 110 países, fuentes oficiales sin Google, ClaimReview JSON-LD | No existe | Crítico para medios, compliance, desinformación |
-| **Research multi-fuente** | Research: 19 proveedores en paralelo, corroboración cruzada | No existe | Alternativa a Perplexity/Google sin dependencia de APIs pagas |
-| **Generación de media** | Neural Media Studio: imagen/video + postprocess + carbon tracking | Content Hub solo texto/imagen básica | ByeBut tiene video gen + postprocess + sustainability |
-| **Game dev** | Game Dev Sidecar: casino games, assets, plugins Godot/Unity, learning | No existe | ByeBut puede vender a game studios |
-| **Generación de apps** | ByeBut Studio: full-stack por lenguaje natural | No existe | ByeBut puede vender a no-code/low-code |
-| **Swarm de agentes** | 45 subagentes + Duo Engine + learning loops + oráculos con ground truth | Breeze (agentes IA básicos) | ByeBut tiene mayor profundidad y autonomía |
-| **Blockchain/L1** | Crypto Envelope, wallet, NFT, ZKP, ESG certificates | No existe | ByeBut puede vender a web3/ESG |
-| **Carbon/ESG tracking** | CO2 Tracker, ESG dashboards, certificates | No existe | ByeBut puede vender a sustainability |
-| **TV Fleet/BEDS** | Energía Smart TV, device agent | No existe | ByeBut puede vender a manufacturers/energy |
+| Área                               | ByeBut                                                                           | HubSpot                              | Ventaja                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| **Verticalización**                | 18 verticales (familias, escuelas, healthcare, gobierno, casino, ESG)            | 1 vertical (businesses genéricas)    | ByeBut puede atacar nichos que HubSpot ignora                 |
+| **Predicción con accuracy medido** | Tasación: 79 dominios, accuracy publicado (incluso negativos), ensemble learning | No existe                            | Diferenciador único — nadie más publica accuracy honesto      |
+| **Fact-checking multi-país**       | FactCheck: 110 países, fuentes oficiales sin Google, ClaimReview JSON-LD         | No existe                            | Crítico para medios, compliance, desinformación               |
+| **Research multi-fuente**          | Research: 19 proveedores en paralelo, corroboración cruzada                      | No existe                            | Alternativa a Perplexity/Google sin dependencia de APIs pagas |
+| **Generación de media**            | Neural Media Studio: imagen/video + postprocess + carbon tracking                | Content Hub solo texto/imagen básica | ByeBut tiene video gen + postprocess + sustainability         |
+| **Game dev**                       | Game Dev Sidecar: casino games, assets, plugins Godot/Unity, learning            | No existe                            | ByeBut puede vender a game studios                            |
+| **Generación de apps**             | ByeBut Studio: full-stack por lenguaje natural                                   | No existe                            | ByeBut puede vender a no-code/low-code                        |
+| **Swarm de agentes**               | 45 subagentes + Duo Engine + learning loops + oráculos con ground truth          | Breeze (agentes IA básicos)          | ByeBut tiene mayor profundidad y autonomía                    |
+| **Blockchain/L1**                  | Crypto Envelope, wallet, NFT, ZKP, ESG certificates                              | No existe                            | ByeBut puede vender a web3/ESG                                |
+| **Carbon/ESG tracking**            | CO2 Tracker, ESG dashboards, certificates                                        | No existe                            | ByeBut puede vender a sustainability                          |
+| **TV Fleet/BEDS**                  | Energía Smart TV, device agent                                                   | No existe                            | ByeBut puede vender a manufacturers/energy                    |
 
 ---
 
 ### 3.2 Donde HubSpot es SUPERIOR a ByeBut
 
-| Área | HubSpot | ByeBut | Gap |
-|------|---------|--------|-----|
-| **CRM unificado** | Smart CRM como fuente única de verdad | Org/User/Supabase disperso | ByeBut necesita un "hub central" de datos de clientes |
-| **Marketing Hub** | Email, workflows, landing pages, forms, SEO, ads | Solo blog estático | ByeBut no tiene marketing automation |
-| **Sales Hub** | Pipelines, sequences, meetings, quotes | No existe | ByeBut no tiene CRM de ventas |
-| **Service Hub** | Tickets, knowledge base, feedback | No existe | ByeBut no tiene customer service |
-| **Content Hub** | CMS multi-tenant, A/B testing, Smart Content | Next.js landing estático | ByeBut no tiene CMS vendible |
-| **Data Hub** | Data sync, enrichment, data quality | No existe | ByeBut no tiene data management |
-| **Revenue Hub** | CPQ, invoicing, payments orchestration | Billing básico (Mercado Pago) | ByeBut tiene billing pero no CPQ/invoicing |
-| **Developer Experience** | CLI, boilerplate, marketplace, docs completas | Docs parciales, sin CLI | ByeBut necesita mejor DX |
-| **Onboarding** | Guiado, templates, time-to-value < 5 min | No existe formal | ByeBut necesita onboarding |
-| **Marketplace** | 1.500+ integraciones | No existe | ByeBut no tiene ecosystem |
-| **Brand recognition** | Enterprise, Fortune 500 | Startup/desconocido | ByeBut necesita marketing |
+| Área                     | HubSpot                                          | ByeBut                        | Gap                                                   |
+| ------------------------ | ------------------------------------------------ | ----------------------------- | ----------------------------------------------------- |
+| **CRM unificado**        | Smart CRM como fuente única de verdad            | Org/User/Supabase disperso    | ByeBut necesita un "hub central" de datos de clientes |
+| **Marketing Hub**        | Email, workflows, landing pages, forms, SEO, ads | Solo blog estático            | ByeBut no tiene marketing automation                  |
+| **Sales Hub**            | Pipelines, sequences, meetings, quotes           | No existe                     | ByeBut no tiene CRM de ventas                         |
+| **Service Hub**          | Tickets, knowledge base, feedback                | No existe                     | ByeBut no tiene customer service                      |
+| **Content Hub**          | CMS multi-tenant, A/B testing, Smart Content     | Next.js landing estático      | ByeBut no tiene CMS vendible                          |
+| **Data Hub**             | Data sync, enrichment, data quality              | No existe                     | ByeBut no tiene data management                       |
+| **Revenue Hub**          | CPQ, invoicing, payments orchestration           | Billing básico (Mercado Pago) | ByeBut tiene billing pero no CPQ/invoicing            |
+| **Developer Experience** | CLI, boilerplate, marketplace, docs completas    | Docs parciales, sin CLI       | ByeBut necesita mejor DX                              |
+| **Onboarding**           | Guiado, templates, time-to-value < 5 min         | No existe formal              | ByeBut necesita onboarding                            |
+| **Marketplace**          | 1.500+ integraciones                             | No existe                     | ByeBut no tiene ecosystem                             |
+| **Brand recognition**    | Enterprise, Fortune 500                          | Startup/desconocido           | ByeBut necesita marketing                             |
 
 ---
 
@@ -275,18 +276,21 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Qué es**: Base de datos unificada de clientes/organizaciones/contactos.
 
 **Componentes existentes**:
+
 - Supabase (orgs, users, organizations, organization_members)
 - API keys con quota
 - Subscriptions (Mercado Pago)
 - Wallet (cripto)
 
 **Qué falta**:
+
 - Vista unificada de "cliente" (contacto + org + suscripciones + uso)
 - Data enrichment (integraciones con Clearbit, etc.)
 - Data quality tools (dedup, validación)
 - Custom objects (modelar procesos únicos por vertical)
 
 **Pricing propuesto**:
+
 - Free: 1.000 contactos, 2 usuarios, marca visible
 - Starter: $15/seat/mes, sin marca, campos custom
 - Pro: $75/seat/mes, data enrichment, workflows
@@ -299,6 +303,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Qué es**: Swarm de agentes IA que automatizan tareas, predicen, verifican y aprenden.
 
 **Componentes existentes**:
+
 - 45 subagentes (rust-autonomous-sidecar)
 - Duo Engine (proposer↔verifier)
 - PredictionBridge (predictions con accuracy medido)
@@ -306,12 +311,14 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 - Oráculos con ground truth (energy_solar_cf, finance/binance)
 
 **Qué falta**:
+
 - UI para configurar agentes (hoy es admin/internal)
 - Marketplace de agentes (agentes pre-hechos por vertical)
 - Agent analytics (accuracy, usage, cost)
 - Agent marketplace (vender agentes a terceros)
 
 **Pricing propuesto**:
+
 - Free: 10 agent executions/día, agentes básicos
 - Starter: $49/mes, 1.000 executions/mes, agentes pre-hechos
 - Pro: $199/mes, 10.000 executions/mes, agentes custom, Duo Engine
@@ -326,17 +333,20 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Qué es**: APIs de inteligencia artificial soberana (predicción, fact-checking, research).
 
 **Componentes existentes**:
+
 - **Motor de Tasación**: 79 dominios, accuracy medido, ensemble learning
 - **FactCheck**: 110 países, fuentes oficiales, ClaimReview JSON-LD
 - **Research**: 19 proveedores en paralelo, corroboración cruzada
 
 **Qué falta**:
+
 - Unificar en una sola API con credits compartidos
 - Más dominios de predicción (hoy 79, expandir a 200+)
 - Más fuentes de fact-checking (hoy 110 países, expandir global)
 - Research API con más proveedores (hoy 19, agregar más)
 
 **Pricing propuesto**:
+
 - Free: 1.000 requests/mes (compartido entre las 3 APIs)
 - Starter: $49/mes, 10.000 requests/mes
 - Pro: $199/mes, 100.000 requests/mes, priority queue
@@ -351,6 +361,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Qué es**: Generación de contenido, media, apps y commerce.
 
 **Componentes existentes**:
+
 - Neural Media Studio (imagen/video gen)
 - Video Studio (dashboard)
 - ByeBut Studio (generador de apps full-stack)
@@ -359,12 +370,14 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 - Wallet (cripto)
 
 **Qué falta**:
+
 - CMS multi-tenant (hoy solo landing estático)
 - A/B testing (hoy no existe)
 - Smart Content (personalización por segmento)
 - Commerce Hub (carrito, checkout, inventory)
 
 **Pricing propuesto**:
+
 - Free: 10 generaciones/mes, marca visible
 - Starter: $29/mes, 100 generaciones/mes, sin marca
 - Pro: $99/mes, 1.000 generaciones/mes, A/B testing, Smart Content
@@ -379,14 +392,17 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Qué es**: Dashboards y herramientas específicas por industria.
 
 **Componentes existentes**:
+
 - Family, School, Enterprise, Healthcare, Government, Retail, Casino, ESG, Carbon, TV Fleet, ZKP
 
 **Qué falta**:
+
 - Empaquetar cada vertical como producto vendible independiente
 - Templates y onboarding por vertical
 - Integraciones específicas por industria
 
 **Pricing propuesto** (por vertical):
+
 - Free: dashboard básico, 1 usuario
 - Starter: $29/mes/vertical, 5 usuarios, features core
 - Pro: $99/mes/vertical, 20 usuarios, features avanzadas
@@ -403,6 +419,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Objetivo**: Validar demanda de APIs de inteligencia artificial soberana.
 
 **Acciones**:
+
 1. Unificar Tasación + FactCheck + Research en una sola landing (`/intelligence`)
 2. Implementar credits compartidos (1 credit = 1 request, cualquier API)
 3. Pricing: Free 1K/mes, Starter $49, Pro $199, Enterprise $999
@@ -420,6 +437,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Objetivo**: Monetizar el swarm de agentes.
 
 **Acciones**:
+
 1. UI pública para configurar agentes (hoy es admin/internal)
 2. Marketplace de agentes pre-hechos (por vertical: healthcare, finance, etc.)
 3. Agent analytics (accuracy, usage, cost, ROI)
@@ -437,6 +455,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Objetivo**: Atacar nichos específicos con dashboards dedicados.
 
 **Acciones**:
+
 1. Empezar con verticales de mayor tracción:
    - **Healthcare** (HIPAA, telemedicine, patient engagement)
    - **ESG/Carbon** (sustainability reporting, carbon credits)
@@ -456,6 +475,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Objetivo**: Monetizar generación de contenido/media/apps.
 
 **Acciones**:
+
 1. CMS multi-tenant (headless, API-first)
 2. A/B testing y Smart Content
 3. Integraciones con Intelligence Hub (generar contenido basado en research)
@@ -470,18 +490,18 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 ### 4.4 Diferenciadores Competitivos Clave
 
-| Diferenciador | HubSpot | ByeBut | Ventaja |
-|---------------|---------|--------|---------|
-| **Accuracy medido publicado** | No existe | Tasación publica accuracy (incluso negativos) | Transparencia radical — confianza |
-| **Fact-checking multi-país** | No existe | FactCheck: 110 países, fuentes oficiales | Crítico para compliance/desinformación |
-| **Research multi-fuente** | No existe | Research: 19 proveedores, corroboración | Alternativa a Perplexity sin APIs pagas |
-| **Agentes con ground truth** | Breeze (básico) | Oráculos con APIs reales (energy, finance) | Agentes que aprenden de datos reales |
-| **Multi-vertical nativo** | Horizontal | 18 verticales con dashboards dedicados | Nichos que HubSpot ignora |
-| **Generación de media** | Texto/imagen básica | Imagen/video + postprocess + carbon tracking | Más completo |
-| **Game dev** | No existe | Casino games, assets, plugins Godot/Unity | Nuevo mercado |
-| **Generación de apps** | No existe | Full-stack por lenguaje natural | No-code/low-code superior |
-| **Blockchain/ESG** | No existe | Wallet, NFT, ZKP, ESG certificates | Web3 + sustainability |
-| **Local-first** | Cloud-only | Local-first + cloud (sidecars Rust) | Privacidad, soberanía, compliance |
+| Diferenciador                 | HubSpot             | ByeBut                                        | Ventaja                                 |
+| ----------------------------- | ------------------- | --------------------------------------------- | --------------------------------------- |
+| **Accuracy medido publicado** | No existe           | Tasación publica accuracy (incluso negativos) | Transparencia radical — confianza       |
+| **Fact-checking multi-país**  | No existe           | FactCheck: 110 países, fuentes oficiales      | Crítico para compliance/desinformación  |
+| **Research multi-fuente**     | No existe           | Research: 19 proveedores, corroboración       | Alternativa a Perplexity sin APIs pagas |
+| **Agentes con ground truth**  | Breeze (básico)     | Oráculos con APIs reales (energy, finance)    | Agentes que aprenden de datos reales    |
+| **Multi-vertical nativo**     | Horizontal          | 18 verticales con dashboards dedicados        | Nichos que HubSpot ignora               |
+| **Generación de media**       | Texto/imagen básica | Imagen/video + postprocess + carbon tracking  | Más completo                            |
+| **Game dev**                  | No existe           | Casino games, assets, plugins Godot/Unity     | Nuevo mercado                           |
+| **Generación de apps**        | No existe           | Full-stack por lenguaje natural               | No-code/low-code superior               |
+| **Blockchain/ESG**            | No existe           | Wallet, NFT, ZKP, ESG certificates            | Web3 + sustainability                   |
+| **Local-first**               | Cloud-only          | Local-first + cloud (sidecars Rust)           | Privacidad, soberanía, compliance       |
 
 ---
 
@@ -502,11 +522,11 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 #### Customer Hub (CRM base)
 
-| Tier | Precio | Usuarios | Contactos | Features |
-|------|--------|----------|-----------|----------|
-| **Free** | $0 | 2 | 1.000 | Marca visible, campos básicos |
-| **Starter** | $15/seat/mes | Ilimitado | Ilimitado | Sin marca, campos custom, permisos |
-| **Pro** | $75/seat/mes | Ilimitado | Ilimitado | Data enrichment, workflows, reports |
+| Tier           | Precio        | Usuarios  | Contactos | Features                                    |
+| -------------- | ------------- | --------- | --------- | ------------------------------------------- |
+| **Free**       | $0            | 2         | 1.000     | Marca visible, campos básicos               |
+| **Starter**    | $15/seat/mes  | Ilimitado | Ilimitado | Sin marca, campos custom, permisos          |
+| **Pro**        | $75/seat/mes  | Ilimitado | Ilimitado | Data enrichment, workflows, reports         |
 | **Enterprise** | $150/seat/mes | Ilimitado | Ilimitado | SSO, custom objects, SLA, dedicated support |
 
 **vs HubSpot**: Mismo precio, pero ByeBut incluye Intelligence Hub credits (1.000 requests/mes gratis).
@@ -515,12 +535,12 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 #### Agent Hub
 
-| Tier | Precio | Executions/mes | Agentes | Features |
-|------|--------|----------------|---------|----------|
-| **Free** | $0 | 300 (10/día) | 5 básicos | Accuracy medido, logs |
-| **Starter** | $49/mes | 1.000 | 20 pre-hechos | Duo Engine, analytics |
-| **Pro** | $199/mes | 10.000 | 45 todos | Custom agents, priority queue |
-| **Enterprise** | $499/mes | Ilimitado | Custom + dedicated | SLA, on-premise option |
+| Tier           | Precio   | Executions/mes | Agentes            | Features                      |
+| -------------- | -------- | -------------- | ------------------ | ----------------------------- |
+| **Free**       | $0       | 300 (10/día)   | 5 básicos          | Accuracy medido, logs         |
+| **Starter**    | $49/mes  | 1.000          | 20 pre-hechos      | Duo Engine, analytics         |
+| **Pro**        | $199/mes | 10.000         | 45 todos           | Custom agents, priority queue |
+| **Enterprise** | $499/mes | Ilimitado      | Custom + dedicated | SLA, on-premise option        |
 
 **vs HubSpot Agent Hub**: HubSpot cobra por seat + créditos. ByeBut cobra por executions (más justo — pagás por uso real).
 
@@ -528,12 +548,12 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 #### Intelligence Hub
 
-| Tier | Precio | Requests/mes | APIs | Features |
-|------|--------|--------------|------|----------|
-| **Free** | $0 | 1.000 | Todas | Accuracy medido, rate limit 60/min |
-| **Starter** | $49/mes | 10.000 | Todas | Priority queue, no cold start |
-| **Pro** | $199/mes | 100.000 | Todas | Dedicated instances, SLA |
-| **Enterprise** | $999/mes | Ilimitado | Custom endpoints | On-premise, custom models |
+| Tier           | Precio   | Requests/mes | APIs             | Features                           |
+| -------------- | -------- | ------------ | ---------------- | ---------------------------------- |
+| **Free**       | $0       | 1.000        | Todas            | Accuracy medido, rate limit 60/min |
+| **Starter**    | $49/mes  | 10.000       | Todas            | Priority queue, no cold start      |
+| **Pro**        | $199/mes | 100.000      | Todas            | Dedicated instances, SLA           |
+| **Enterprise** | $999/mes | Ilimitado    | Custom endpoints | On-premise, custom models          |
 
 **vs HubSpot**: HubSpot NO tiene esto. Es un mercado nuevo.
 
@@ -541,12 +561,12 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 #### Creation Hub
 
-| Tier | Precio | Generations/mes | Features |
-|------|--------|-----------------|----------|
-| **Free** | $0 | 10 | Marca visible, calidad estándar |
-| **Starter** | $29/mes | 100 | Sin marca, calidad alta, postprocess |
-| **Pro** | $99/mes | 1.000 | A/B testing, Smart Content, video gen |
-| **Enterprise** | $299/mes | Ilimitado | Multisitio, custom branding, API access |
+| Tier           | Precio   | Generations/mes | Features                                |
+| -------------- | -------- | --------------- | --------------------------------------- |
+| **Free**       | $0       | 10              | Marca visible, calidad estándar         |
+| **Starter**    | $29/mes  | 100             | Sin marca, calidad alta, postprocess    |
+| **Pro**        | $99/mes  | 1.000           | A/B testing, Smart Content, video gen   |
+| **Enterprise** | $299/mes | Ilimitado       | Multisitio, custom branding, API access |
 
 **vs HubSpot Content Hub**: HubSpot cobra $450-1.500/mes por Pro/Enterprise. ByeBut puede ser más barato y ofrecer video gen + apps.
 
@@ -554,12 +574,12 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 #### Vertical Hub (por vertical)
 
-| Tier | Precio/vertical | Usuarios | Features |
-|------|-----------------|----------|----------|
-| **Free** | $0 | 1 | Dashboard básico, datos de ejemplo |
-| **Starter** | $29/mes | 5 | Features core, reportes |
-| **Pro** | $99/mes | 20 | Features avanzadas, integraciones |
-| **Enterprise** | $299/mes | Ilimitado | Custom integrations, SLA, onboarding |
+| Tier           | Precio/vertical | Usuarios  | Features                             |
+| -------------- | --------------- | --------- | ------------------------------------ |
+| **Free**       | $0              | 1         | Dashboard básico, datos de ejemplo   |
+| **Starter**    | $29/mes         | 5         | Features core, reportes              |
+| **Pro**        | $99/mes         | 20        | Features avanzadas, integraciones    |
+| **Enterprise** | $299/mes        | Ilimitado | Custom integrations, SLA, onboarding |
 
 **vs HubSpot**: HubSpot no tiene verticales dedicados. ByeBut puede atacar nichos.
 
@@ -677,15 +697,15 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 ### Leading Indicators
 
-| Métrica | Target Q1 | Target Q2 | Target Q3 | Target Q4 |
-|---------|-----------|-----------|-----------|-----------|
-| **Free users** | 500 | 2.000 | 5.000 | 10.000 |
-| **Paying customers** | 10 | 50 | 150 | 500 |
-| **MRR** | $5K | $25K | $75K | $100K |
-| **API requests/mes** | 100K | 1M | 10M | 50M |
-| **Agent executions/mes** | 10K | 100K | 1M | 5M |
-| **Generations/mes** | 1K | 10K | 100K | 500K |
-| **Vertical customers** | 0 | 5 | 20 | 50 |
+| Métrica                  | Target Q1 | Target Q2 | Target Q3 | Target Q4 |
+| ------------------------ | --------- | --------- | --------- | --------- |
+| **Free users**           | 500       | 2.000     | 5.000     | 10.000    |
+| **Paying customers**     | 10        | 50        | 150       | 500       |
+| **MRR**                  | $5K       | $25K      | $75K      | $100K     |
+| **API requests/mes**     | 100K      | 1M        | 10M       | 50M       |
+| **Agent executions/mes** | 10K       | 100K      | 1M        | 5M        |
+| **Generations/mes**      | 1K        | 10K       | 100K      | 500K      |
+| **Vertical customers**   | 0         | 5         | 20        | 50        |
 
 ### Retention Metrics
 
@@ -699,14 +719,14 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 
 ## 8. Riesgos y Mitigaciones
 
-| Riesgo | Probabilidad | Impacto | Mitigación |
-|--------|--------------|---------|------------|
-| **Mercado no valida demanda de APIs soberanas** | Media | Alto | Empezar con Intelligence Hub (Q1), validar con 100 users antes de escalar |
-| **Agentes no son lo suficientemente buenos** | Media | Alto | Accuracy medido publicado + ground truth oráculos = diferenciador real |
-| **Verticales no tienen traction** | Alta | Medio | Empezar con Healthcare/ESG (mayor demanda), validar antes de escalar |
-| **Competencia de HubSpot (copian features)** | Baja | Alto | ByeBut tiene 18 verticales + APIs soberanas que HubSpot no puede copiar rápido |
-| **Costos de infraestructura (sidecars, LLM)** | Media | Medio | Local-first + providers gratuitos (Groq, Gemini) = costos bajos |
-| **Onboarding complejo** | Media | Medio | Self-service + docs + templates = time-to-value < 5 min |
+| Riesgo                                          | Probabilidad | Impacto | Mitigación                                                                     |
+| ----------------------------------------------- | ------------ | ------- | ------------------------------------------------------------------------------ |
+| **Mercado no valida demanda de APIs soberanas** | Media        | Alto    | Empezar con Intelligence Hub (Q1), validar con 100 users antes de escalar      |
+| **Agentes no son lo suficientemente buenos**    | Media        | Alto    | Accuracy medido publicado + ground truth oráculos = diferenciador real         |
+| **Verticales no tienen traction**               | Alta         | Medio   | Empezar con Healthcare/ESG (mayor demanda), validar antes de escalar           |
+| **Competencia de HubSpot (copian features)**    | Baja         | Alto    | ByeBut tiene 18 verticales + APIs soberanas que HubSpot no puede copiar rápido |
+| **Costos de infraestructura (sidecars, LLM)**   | Media        | Medio   | Local-first + providers gratuitos (Groq, Gemini) = costos bajos                |
+| **Onboarding complejo**                         | Media        | Medio   | Self-service + docs + templates = time-to-value < 5 min                        |
 
 ---
 
@@ -736,6 +756,7 @@ Inspirado en HubSpot pero con diferenciadores únicos:
 **Posicionamiento**: "El HubSpot del Sur Global — plataforma agéntica multi-vertical con IA soberana, accuracy medido y pricing justo."
 
 **Estrategia**:
+
 1. **Q1**: Launch Intelligence Hub (validar demanda de APIs soberanas)
 2. **Q2**: Launch Agent Hub (monetizar swarm de agentes)
 3. **Q3**: Launch 2 Vertical Hubs (Healthcare + ESG, validar nichos)

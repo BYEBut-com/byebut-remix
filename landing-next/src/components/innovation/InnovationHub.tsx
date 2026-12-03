@@ -158,8 +158,11 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
           <div className="flex flex-wrap gap-4">
             {/* Sector Filter */}
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-gray-700" htmlFor="fld-sector">Sector:</label>
-              <select id="fld-sector"
+              <label className="text-sm font-medium text-gray-700" htmlFor="fld-sector">
+                Sector:
+              </label>
+              <select
+                id="fld-sector"
                 value={selectedSector}
                 onChange={(e) => setSelectedSector(e.target.value as Sector | 'all')}
                 className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
@@ -175,8 +178,11 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
 
             {/* Status Filter */}
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-gray-700" htmlFor="fld-estado">Estado:</label>
-              <select id="fld-estado"
+              <label className="text-sm font-medium text-gray-700" htmlFor="fld-estado">
+                Estado:
+              </label>
+              <select
+                id="fld-estado"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value as any)}
                 className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"

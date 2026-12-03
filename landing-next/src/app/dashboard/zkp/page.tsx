@@ -110,8 +110,14 @@ export default function ZkpDashboardPage() {
 
           <form onSubmit={handleGenerate} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1" htmlFor="fld-tenant-id">Tenant ID</label>
-              <input id="fld-tenant-id"
+              <label
+                className="block text-xs font-medium text-slate-400 mb-1"
+                htmlFor="fld-tenant-id"
+              >
+                Tenant ID
+              </label>
+              <input
+                id="fld-tenant-id"
                 type="text"
                 value={tenantId}
                 onChange={(e) => setTenantId(e.target.value)}

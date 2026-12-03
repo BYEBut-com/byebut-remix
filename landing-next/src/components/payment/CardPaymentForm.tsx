@@ -199,8 +199,14 @@ export function CardPaymentForm({
 
         {/* Email Input (not in CardForm, needed for Mercado Pago) */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-slate-700 mb-2" htmlFor="fld-email-del-pagador">Email del pagador</label>
-          <input id="fld-email-del-pagador"
+          <label
+            className="block text-sm font-medium text-slate-700 mb-2"
+            htmlFor="fld-email-del-pagador"
+          >
+            Email del pagador
+          </label>
+          <input
+            id="fld-email-del-pagador"
             type="email"
             value={payerEmail}
             autoComplete="email"

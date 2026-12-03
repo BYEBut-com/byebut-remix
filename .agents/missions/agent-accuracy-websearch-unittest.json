@@ -18,7 +18,10 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "WebSearchAgent|web_search|search_agents",
-        "paths": ["rust-autonomous-sidecar/src/subagents", "rust-autonomous-sidecar/src/agent_contracts.rs"],
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents",
+          "rust-autonomous-sidecar/src/agent_contracts.rs"
+        ],
         "max_results": 40,
         "regex_mode": true
       }
@@ -28,7 +31,10 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "UnitTestAgent|unit_test|test_execution|testing::",
-        "paths": ["rust-autonomous-sidecar/src/subagents", "rust-autonomous-sidecar/src/agent_contracts.rs"],
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents",
+          "rust-autonomous-sidecar/src/agent_contracts.rs"
+        ],
         "max_results": 40,
         "regex_mode": true
       }

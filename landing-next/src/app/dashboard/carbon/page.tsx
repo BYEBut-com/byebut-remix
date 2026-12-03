@@ -32,10 +32,7 @@ export default function CarbonDashboardPage() {
         </Link>
       </div>
       <CarbonEnterpriseDashboard />
-      <ForecastPanel
-        domain="EnergySystems"
-        title="Proyección de generación y costos energéticos"
-      />
+      <ForecastPanel domain="EnergySystems" title="Proyección de generación y costos energéticos" />
     </div>
   );
 }

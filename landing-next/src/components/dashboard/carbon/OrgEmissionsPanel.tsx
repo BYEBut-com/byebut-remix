@@ -929,8 +929,11 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
             <form onSubmit={handleSubmitActivity} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className={labelCls} htmlFor="fld-scope">Scope</label>
-                  <select id="fld-scope"
+                  <label className={labelCls} htmlFor="fld-scope">
+                    Scope
+                  </label>
+                  <select
+                    id="fld-scope"
                     className={selectCls}
                     value={formScope}
                     onChange={(e) => handleScopeChange(e.target.value as typeof formScope)}
@@ -941,8 +944,11 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="fld-categoria-actividad">Categoría / actividad</label>
-                  <select id="fld-categoria-actividad"
+                  <label className={labelCls} htmlFor="fld-categoria-actividad">
+                    Categoría / actividad
+                  </label>
+                  <select
+                    id="fld-categoria-actividad"
                     className={selectCls}
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
@@ -974,7 +980,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="activity-fecha">Fecha</label>
+                  <label className={labelCls} htmlFor="activity-fecha">
+                    Fecha
+                  </label>
                   <Input
                     id="activity-fecha"
                     type="date"
@@ -986,8 +994,11 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                 </div>
                 {formScope === 'scope_2' && (
                   <div>
-                    <label className={labelCls} htmlFor="fld-region-de-red-opcional">Región de red (opcional)</label>
-                    <select id="fld-region-de-red-opcional"
+                    <label className={labelCls} htmlFor="fld-region-de-red-opcional">
+                      Región de red (opcional)
+                    </label>
+                    <select
+                      id="fld-region-de-red-opcional"
                       className={selectCls}
                       value={formRegion}
                       onChange={(e) => setFormRegion(e.target.value)}
@@ -1003,7 +1014,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   </div>
                 )}
                 <div>
-                  <label className={labelCls} htmlFor="activity-fuente">Fuente (opcional)</label>
+                  <label className={labelCls} htmlFor="activity-fuente">
+                    Fuente (opcional)
+                  </label>
                   <Input
                     id="activity-fuente"
                     value={formSource}
@@ -1013,7 +1026,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className={labelCls} htmlFor="activity-notas">Notas (opcional)</label>
+                  <label className={labelCls} htmlFor="activity-notas">
+                    Notas (opcional)
+                  </label>
                   <Input
                     id="activity-notas"
                     value={formNotes}
@@ -1233,8 +1248,11 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
 
           <form onSubmit={handleSubmitEac} className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
-              <label className={labelCls} htmlFor="fld-tipo">Tipo</label>
-              <select id="fld-tipo"
+              <label className={labelCls} htmlFor="fld-tipo">
+                Tipo
+              </label>
+              <select
+                id="fld-tipo"
                 className={selectCls}
                 value={eacForm.certificate_type}
                 onChange={(e) => setEacForm({ ...eacForm, certificate_type: e.target.value })}
@@ -1246,7 +1264,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               </select>
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-volumen">Volumen (MWh) *</label>
+              <label className={labelCls} htmlFor="eac-volumen">
+                Volumen (MWh) *
+              </label>
               <Input
                 id="eac-volumen"
                 type="number"
@@ -1259,7 +1279,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-serie">Número de serie</label>
+              <label className={labelCls} htmlFor="eac-serie">
+                Número de serie
+              </label>
               <Input
                 id="eac-serie"
                 value={eacForm.serial_number}
@@ -1268,7 +1290,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-anio">Año de generación</label>
+              <label className={labelCls} htmlFor="eac-anio">
+                Año de generación
+              </label>
               <Input
                 id="eac-anio"
                 type="number"
@@ -1280,7 +1304,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-desde">Válido desde</label>
+              <label className={labelCls} htmlFor="eac-desde">
+                Válido desde
+              </label>
               <Input
                 id="eac-desde"
                 type="date"
@@ -1290,7 +1316,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-hasta">Válido hasta</label>
+              <label className={labelCls} htmlFor="eac-hasta">
+                Válido hasta
+              </label>
               <Input
                 id="eac-hasta"
                 type="date"
@@ -1300,7 +1328,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-fuente">Fuente de generación</label>
+              <label className={labelCls} htmlFor="eac-fuente">
+                Fuente de generación
+              </label>
               <Input
                 id="eac-fuente"
                 value={eacForm.generation_source}
@@ -1310,7 +1340,9 @@ export default function OrgEmissionsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="eac-pais">País</label>
+              <label className={labelCls} htmlFor="eac-pais">
+                País
+              </label>
               <Input
                 id="eac-pais"
                 value={eacForm.country}

@@ -202,10 +202,14 @@ function HospitalStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-del-hospital">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-nombre-del-hospital"
+          >
             Nombre del hospital
           </label>
-          <input id="fld-nombre-del-hospital"
+          <input
+            id="fld-nombre-del-hospital"
             type="text"
             value={data.hospital.name}
             onChange={(e) =>
@@ -215,8 +219,14 @@ function HospitalStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-camas">Cantidad de camas</label>
-          <input id="fld-cantidad-de-camas"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-cantidad-de-camas"
+          >
+            Cantidad de camas
+          </label>
+          <input
+            id="fld-cantidad-de-camas"
             type="number"
             value={data.hospital.beds}
             onChange={(e) =>
@@ -226,8 +236,14 @@ function HospitalStep({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-staff">Cantidad de staff</label>
-          <input id="fld-cantidad-de-staff"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-cantidad-de-staff"
+          >
+            Cantidad de staff
+          </label>
+          <input
+            id="fld-cantidad-de-staff"
             type="number"
             value={data.hospital.staff}
             onChange={(e) =>

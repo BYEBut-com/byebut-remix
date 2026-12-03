@@ -63,12 +63,7 @@ export class AutoRouterService {
    */
   async recordFeedback(feedback: ExecutionFeedback): Promise<boolean> {
     try {
-      await requestPredictionSidecar(
-        'post',
-        '/api/v1/predictions/feedback',
-        feedback,
-        5000
-      );
+      await requestPredictionSidecar('post', '/api/v1/predictions/feedback', feedback, 5000);
 
       return true;
     } catch (error) {

@@ -204,10 +204,14 @@ function OrganizationStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-del-departamento">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-nombre-del-departamento"
+          >
             Nombre del departamento
           </label>
-          <input id="fld-nombre-del-departamento"
+          <input
+            id="fld-nombre-del-departamento"
             type="text"
             value={data.organization.name}
             onChange={(e) =>
@@ -218,8 +222,14 @@ function OrganizationStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-jurisdiccion">Jurisdicción</label>
-          <select id="fld-jurisdiccion"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-jurisdiccion"
+          >
+            Jurisdicción
+          </label>
+          <select
+            id="fld-jurisdiccion"
             value={data.organization.jurisdiction}
             onChange={(e) =>
               setData({
@@ -236,10 +246,14 @@ function OrganizationStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-beneficiarios">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-cantidad-de-beneficiarios"
+          >
             Cantidad de beneficiarios
           </label>
-          <input id="fld-cantidad-de-beneficiarios"
+          <input
+            id="fld-cantidad-de-beneficiarios"
             type="number"
             value={data.organization.beneficiaries}
             onChange={(e) =>
@@ -312,8 +326,14 @@ function PublicDashboardStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-transparency-level">Transparency Level</label>
-          <select id="fld-transparency-level"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-transparency-level"
+          >
+            Transparency Level
+          </label>
+          <select
+            id="fld-transparency-level"
             value={data.publicDashboard.transparencyLevel}
             onChange={(e) =>
               setData({

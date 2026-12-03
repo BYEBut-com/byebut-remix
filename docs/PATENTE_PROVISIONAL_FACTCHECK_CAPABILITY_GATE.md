@@ -168,13 +168,14 @@ gates para agentes:
 ### Candidato nuevo no cubierto por este borrador: A8 Self-Calibrating Confidence
 
 Implementado 2026-11-30 (`POST :8087/api/v1/predictions/calibration/anchor`
-+ `GET .../calibration/latest` público). Prior art cercano:
 
-- **US11483154B2** — certificación blockchain de AI factsheets.
-- **US20240305465A1** — accuracy validation de modelos con artefacto
+- `GET .../calibration/latest` público). Prior art cercano:
+
+* **US11483154B2** — certificación blockchain de AI factsheets.
+* **US20240305465A1** — accuracy validation de modelos con artefacto
   firmado por tercero confiable (TEE) — el más cercano.
-- **US11736300** — provenance de inferencias en distributed ledger.
-- **Diferencial propio**: el sistema publica **su propia calibración
+* **US11736300** — provenance de inferencias en distributed ledger.
+* **Diferencial propio**: el sistema publica **su propia calibración
   operativa continua** (Brier score, curva, drift, error por dominio)
   auto-anclada on-chain con dedup por contenido y endpoint público de
   "último informe verificado". No es endorsement de un tercero ni eval

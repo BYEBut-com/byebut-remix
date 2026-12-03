@@ -539,8 +539,11 @@ export function MotionBrush({
                 </div>
                 <div className="space-y-2 text-[11px] text-slate-400">
                   <div className="flex gap-2">
-                    <label className="w-12 shrink-0 pt-1" htmlFor="fld-dir">Dir.</label>
-                    <select id="fld-dir"
+                    <label className="w-12 shrink-0 pt-1" htmlFor="fld-dir">
+                      Dir.
+                    </label>
+                    <select
+                      id="fld-dir"
                       value={selectedRegion.direction}
                       onChange={(e) =>
                         updateSelectedRegion({ direction: e.target.value as MotionDirection })
@@ -555,8 +558,11 @@ export function MotionBrush({
                     </select>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="w-12 shrink-0" htmlFor="fld-int">Int.</label>
-                    <input id="fld-int"
+                    <label className="w-12 shrink-0" htmlFor="fld-int">
+                      Int.
+                    </label>
+                    <input
+                      id="fld-int"
                       type="range"
                       min={0.05}
                       max={1}

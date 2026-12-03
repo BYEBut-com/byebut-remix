@@ -354,9 +354,7 @@ router.post(
 
     const { data: rows, error: sessionsError } = await supabaseAdmin
       .from('smart_tv_sessions')
-      .select(
-        'smart_tv_id, co2_grams_avoided, emission_factor_kg_per_kwh, methodology, created_at'
-      )
+      .select('smart_tv_id, co2_grams_avoided, emission_factor_kg_per_kwh, methodology, created_at')
       .eq('organization_id', orgId)
       .order('created_at', { ascending: true })
       .limit(50000);

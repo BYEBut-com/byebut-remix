@@ -271,7 +271,8 @@ export function VideoComposerAdvanced() {
               <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-in-s">
                 Fade In (s): {selectedClip.fadeIn}
               </label>
-              <input id="fld-fade-in-s"
+              <input
+                id="fld-fade-in-s"
                 type="number"
                 value={selectedClip.fadeIn}
                 min={0}
@@ -293,7 +294,8 @@ export function VideoComposerAdvanced() {
               <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-out-s">
                 Fade Out (s): {selectedClip.fadeOut}
               </label>
-              <input id="fld-fade-out-s"
+              <input
+                id="fld-fade-out-s"
                 type="number"
                 value={selectedClip.fadeOut}
                 min={0}

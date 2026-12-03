@@ -238,10 +238,14 @@ function CompanyStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-de-la-empresa">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-nombre-de-la-empresa"
+          >
             Nombre de la empresa
           </label>
-          <input id="fld-nombre-de-la-empresa"
+          <input
+            id="fld-nombre-de-la-empresa"
             type="text"
             value={data.company.name}
             onChange={(e) =>
@@ -253,10 +257,14 @@ function CompanyStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-employees">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-cantidad-de-employees"
+          >
             Cantidad de employees
           </label>
-          <input id="fld-cantidad-de-employees"
+          <input
+            id="fld-cantidad-de-employees"
             type="number"
             value={data.company.employees}
             onChange={(e) =>
@@ -271,8 +279,11 @@ function CompanyStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-segmento">Segmento</label>
-          <select id="fld-segmento"
+          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-segmento">
+            Segmento
+          </label>
+          <select
+            id="fld-segmento"
             value={data.company.segment}
             onChange={(e) =>
               setData({ ...data, company: { ...data.company, segment: e.target.value } })
@@ -288,8 +299,14 @@ function CompanyStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-email-de-billing">Email de billing</label>
-          <input id="fld-email-de-billing"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-email-de-billing"
+          >
+            Email de billing
+          </label>
+          <input
+            id="fld-email-de-billing"
             type="email"
             value={data.company.billingEmail}
             onChange={(e) =>
@@ -423,10 +440,14 @@ function PoliciesStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-screen-time-durante-trabajo-ho">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-screen-time-durante-trabajo-ho"
+          >
             Screen time durante trabajo (horas/día)
           </label>
-          <input id="fld-screen-time-durante-trabajo-ho"
+          <input
+            id="fld-screen-time-durante-trabajo-ho"
             type="number"
             value={data.policies.screenTimeWork}
             onChange={(e) =>
@@ -468,8 +489,14 @@ function PoliciesStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-apps-permitidas">Apps permitidas</label>
-          <select id="fld-apps-permitidas"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-apps-permitidas"
+          >
+            Apps permitidas
+          </label>
+          <select
+            id="fld-apps-permitidas"
             value={data.policies.allowedApps}
             onChange={(e) =>
               setData({ ...data, policies: { ...data.policies, allowedApps: e.target.value } })

@@ -17,11 +17,7 @@ vi.mock('../middleware/auth.js', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../middleware/auth.js')>();
   return {
     ...mod,
-    requireAdmin: (
-      req: express.Request,
-      _res: express.Response,
-      next: express.NextFunction
-    ) => {
+    requireAdmin: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
       (req as express.Request & { user?: unknown }).user = {
         id: 'test-admin',
         role: 'admin',

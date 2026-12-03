@@ -13,7 +13,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Necesitás...                                                        | Andá a                                                                     |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Estado actual del sistema (sidecars, agentes, features, git)        | `docs/STATE.md`                                                            |
-| Registro canónico de pendientes conocidos (consolidado, triageado)   | `docs/PENDIENTES.md`                                                       |
+| Registro canónico de pendientes conocidos (consolidado, triageado)  | `docs/PENDIENTES.md`                                                       |
 | Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
 | Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |

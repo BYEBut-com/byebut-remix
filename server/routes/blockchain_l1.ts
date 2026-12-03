@@ -63,17 +63,13 @@ function createProxyRouter(upstreamPrefix: string) {
   // Read-only; la prueba es el hash on-chain. La key del sidecar queda
   // server-side — el consumidor público nunca la ve.
   router.get('/calibration/latest', async (_req: Request, res: Response) => {
-    const sidecarUrl =
-      process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+    const sidecarUrl = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
     const key = process.env.SIDECAR_API_KEY || '';
     try {
-      const upstream = await fetch(
-        `${sidecarUrl}/api/v1/predictions/calibration/latest`,
-        {
-          headers: key ? { 'x-sidecar-key': key } : {},
-          signal: AbortSignal.timeout(10000),
-        }
-      );
+      const upstream = await fetch(`${sidecarUrl}/api/v1/predictions/calibration/latest`, {
+        headers: key ? { 'x-sidecar-key': key } : {},
+        signal: AbortSignal.timeout(10000),
+      });
       const data = await upstream.json().catch(() => ({ error: 'bad_upstream' }));
       return res.status(upstream.ok ? 200 : upstream.status).json(data);
     } catch (error: any) {

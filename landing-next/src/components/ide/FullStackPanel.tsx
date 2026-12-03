@@ -143,7 +143,12 @@ export default function FullStackPanel() {
         <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2" htmlFor="fullstack-goal">Goal</label>
+              <label
+                className="block text-sm font-semibold text-gray-300 mb-2"
+                htmlFor="fullstack-goal"
+              >
+                Goal
+              </label>
               <input
                 id="fullstack-goal"
                 name="fullstack-goal"
@@ -156,7 +161,12 @@ export default function FullStackPanel() {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2" htmlFor="fullstack-app-name">App Name</label>
+              <label
+                className="block text-sm font-semibold text-gray-300 mb-2"
+                htmlFor="fullstack-app-name"
+              >
+                App Name
+              </label>
               <input
                 id="fullstack-app-name"
                 name="fullstack-app-name"
@@ -169,8 +179,14 @@ export default function FullStackPanel() {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2" htmlFor="fld-template">Template</label>
-              <select id="fld-template"
+              <label
+                className="block text-sm font-semibold text-gray-300 mb-2"
+                htmlFor="fld-template"
+              >
+                Template
+              </label>
+              <select
+                id="fld-template"
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:outline-none focus:border-indigo-500"
@@ -185,7 +201,12 @@ export default function FullStackPanel() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2" htmlFor="fullstack-description">Description</label>
+              <label
+                className="block text-sm font-semibold text-gray-300 mb-2"
+                htmlFor="fullstack-description"
+              >
+                Description
+              </label>
               <input
                 id="fullstack-description"
                 name="fullstack-description"

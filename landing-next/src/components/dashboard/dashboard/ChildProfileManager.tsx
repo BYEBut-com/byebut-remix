@@ -566,8 +566,11 @@ function ProfileModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-nombre">Nombre</label>
-            <input id="fld-nombre"
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-nombre">
+              Nombre
+            </label>
+            <input
+              id="fld-nombre"
               type="text"
               value={formData.display_name}
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
@@ -616,8 +619,11 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-grado">Grado</label>
-            <input id="fld-grado"
+            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-grado">
+              Grado
+            </label>
+            <input
+              id="fld-grado"
               type="text"
               value={formData.grade_level}
               onChange={(e) => setFormData({ ...formData, grade_level: e.target.value })}
@@ -627,10 +633,14 @@ function ProfileModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="fld-fecha-de-nacimiento">
+            <label
+              className="block text-sm font-medium text-slate-300 mb-2"
+              htmlFor="fld-fecha-de-nacimiento"
+            >
               Fecha de Nacimiento
             </label>
-            <input id="fld-fecha-de-nacimiento"
+            <input
+              id="fld-fecha-de-nacimiento"
               type="date"
               value={formData.birth_date}
               onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}

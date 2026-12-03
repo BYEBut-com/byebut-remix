@@ -199,10 +199,14 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-nombre-de-la-tienda">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-nombre-de-la-tienda"
+          >
             Nombre de la tienda
           </label>
-          <input id="fld-nombre-de-la-tienda"
+          <input
+            id="fld-nombre-de-la-tienda"
             type="text"
             value={data.store.name}
             onChange={(e) => setData({ ...data, store: { ...data.store, name: e.target.value } })}
@@ -210,8 +214,14 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-cantidad-de-staff">Cantidad de staff</label>
-          <input id="fld-cantidad-de-staff"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-cantidad-de-staff"
+          >
+            Cantidad de staff
+          </label>
+          <input
+            id="fld-cantidad-de-staff"
             type="number"
             value={data.store.staff}
             onChange={(e) =>
@@ -221,8 +231,14 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-store-size-sq-ft">Store size (sq ft)</label>
-          <input id="fld-store-size-sq-ft"
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-store-size-sq-ft"
+          >
+            Store size (sq ft)
+          </label>
+          <input
+            id="fld-store-size-sq-ft"
             type="number"
             value={data.store.storeSize}
             onChange={(e) =>
@@ -259,10 +275,14 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: RetailStepProps) {
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-screen-time-durante-trabajo-ho">
+          <label
+            className="block text-sm font-medium text-gray-700 mb-2"
+            htmlFor="fld-screen-time-durante-trabajo-ho"
+          >
             Screen time durante trabajo (horas/día)
           </label>
-          <input id="fld-screen-time-durante-trabajo-ho"
+          <input
+            id="fld-screen-time-durante-trabajo-ho"
             type="number"
             value={data.staffPolicies.breakScreenTime}
             onChange={(e) =>

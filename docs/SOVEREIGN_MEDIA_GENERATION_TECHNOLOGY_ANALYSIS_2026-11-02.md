@@ -595,7 +595,6 @@ Este roadmap permite a ByeBut:
 **Estado**: Documento v1.0 - Análisis completado
 **Siguiente paso**: Implementar POC 1 (3DGS Viewer Integration)
 
-
 ---
 
 ## Auditoría de frescura — 2026-12-03 (DocFreshnessAgent)

@@ -249,7 +249,9 @@ async function getMonetizationSignals(): Promise<MonetizationSignals> {
   }
   const root = process.cwd();
   const [pricingSrc, ...dirEntries] = await Promise.all([
-    fs.readFile(path.join(root, 'packages', 'pricing', 'src', 'constants.ts'), 'utf-8').catch(() => ''),
+    fs
+      .readFile(path.join(root, 'packages', 'pricing', 'src', 'constants.ts'), 'utf-8')
+      .catch(() => ''),
     fs.readdir(path.join(root, 'server', 'routes'), { withFileTypes: true }).catch(() => []),
     fs.readdir(path.join(root, 'server', 'services'), { withFileTypes: true }).catch(() => []),
   ]);

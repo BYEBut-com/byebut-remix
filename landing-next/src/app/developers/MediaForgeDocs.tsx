@@ -247,9 +247,8 @@ export default function MediaForgeDocs() {
               Assets generados donde viven tus datos
             </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
-              MediaForge es la capa de producto sobre el motor de generación de media de
-              ByeBut. Pensada para backends que necesitan imágenes y clips cortos sin
-              salir de su stack.
+              MediaForge es la capa de producto sobre el motor de generación de media de ByeBut.
+              Pensada para backends que necesitan imágenes y clips cortos sin salir de su stack.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

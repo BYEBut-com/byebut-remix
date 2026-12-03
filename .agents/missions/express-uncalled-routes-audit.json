@@ -18,10 +18,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "uncalled_by_frontend|frontend_api_calls|express_routes",
-        "paths": [
-          "scripts/wiring-contract",
-          "server/services/square"
-        ],
+        "paths": ["scripts/wiring-contract", "server/services/square"],
         "max_results": 30,
         "regex_mode": true,
         "context_lines": 6
@@ -32,9 +29,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "app\\.(use|get|post|put|delete|patch)\\(|router\\.(use|get|post)",
-        "paths": [
-          "server/routes"
-        ],
+        "paths": ["server/routes"],
         "max_results": 60,
         "regex_mode": true,
         "context_lines": 6

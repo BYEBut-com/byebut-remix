@@ -426,7 +426,10 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
               <ShieldAlert className="w-5 h-5" />
               Aprobaciones pendientes ({approvals.length})
             </h2>
-            <a href="/admin/internal/repairs" className="text-xs text-sky-400 hover:text-sky-300 underline">
+            <a
+              href="/admin/internal/repairs"
+              className="text-xs text-sky-400 hover:text-sky-300 underline"
+            >
               Ver cola completa →
             </a>
           </div>

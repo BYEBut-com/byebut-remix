@@ -353,11 +353,9 @@ const PredictSchema = z
   .object({
     domain: z.enum(DOMAINS),
     // EnsemblePredictRequest.features: HashMap<String, f64>.
-    features: z
-      .record(z.string().max(64), z.number())
-      .refine((f) => Object.keys(f).length <= 100, {
-        message: 'features accepts at most 100 entries',
-      }),
+    features: z.record(z.string().max(64), z.number()).refine((f) => Object.keys(f).length <= 100, {
+      message: 'features accepts at most 100 entries',
+    }),
     // Option<DateTime<Utc>> — ISO 8601; si falta, el sidecar usa Utc::now().
     timestamp: z.string().datetime({ offset: true }).optional(),
     // org_id lo consume resolveSessionOrg antes del parse (ver ForecastSchema).

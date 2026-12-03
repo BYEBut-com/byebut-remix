@@ -26,7 +26,12 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "activation_report_generator|agent_prompt_generator|alerting_engine|autonomous_mode|event_sourcing|hybrid_knowledge_storage|learning_queue|modality_ml_model|model_persistence|redis_cache_service|security_middleware|task_health_monitor|test_generator|webhook_system",
-        "paths": ["rust-sidecar/src", "rust-sidecar/Cargo.toml", "rust-sidecar-core/src", "rust-autonomous-sidecar/src"],
+        "paths": [
+          "rust-sidecar/src",
+          "rust-sidecar/Cargo.toml",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src"
+        ],
         "max_results": 60,
         "regex_mode": true
       }
