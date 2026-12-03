@@ -253,6 +253,42 @@ pub fn env_string(key: &str, default: &str) -> String {
 // HTTP HELPERS (fail-soft)
 // ============================================================================
 
+/// Cliente reqwest compartido — antes se construía uno por request
+/// (TCP/TLS handshake nuevo en cada llamada a providers externos).
+fn oracle_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(Duration::from_millis(10_000))
+            .user_agent("byebut-prediction-sidecar/0.1 (outcome-oracles)")
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    })
+}
+
+/// Cap de concurrencia hacia providers externos — los oráculos corren en
+/// paralelo dentro del ciclo y martilleaban APIs gratuitas (NASA 30/h,
+/// Stooq sin rate-limit documentado, DatosUruguay 300/h).
+fn oracle_semaphore() -> &'static tokio::sync::Semaphore {
+    static SEM: OnceLock<tokio::sync::Semaphore> = OnceLock::new();
+    SEM.get_or_init(|| tokio::sync::Semaphore::new(5))
+}
+
+/// `Retry-After` header (delta-seconds) → duración, cap 60s. HTTP-date no
+/// se parsea: los providers del grid usan delta-seconds o nada.
+pub fn retry_after_delay(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
+    headers
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .map(|secs| Duration::from_secs(secs).min(Duration::from_secs(60)))
+}
+
+/// Status retryable del grid: 429 (rate-limit) y 5xx transitorios.
+fn is_retryable_status(status: reqwest::StatusCode) -> bool {
+    status.as_u16() == 429 || status.is_server_error()
+}
+
 /// GET → JSON. Err en timeout, status no-2xx o body no-JSON.
 pub async fn http_get_json(url: &str) -> Result<serde_json::Value, String> {
     let text = http_get_text(url).await?;
@@ -260,19 +296,43 @@ pub async fn http_get_json(url: &str) -> Result<serde_json::Value, String> {
 }
 
 /// GET → texto. Err en timeout o status no-2xx.
+///
+/// Resiliencia: semaphore(5) + hasta 2 reintentos en 429/5xx honrando
+/// `Retry-After` (cap 5s por espera — fail-soft: si el provider pide más,
+/// el error lo reporta y el caller skipea el ciclo).
 pub async fn http_get_text(url: &str) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_millis(10_000))
-        .user_agent("byebut-prediction-sidecar/0.1 (outcome-oracles)")
-        .build()
-        .map_err(|e| e.to_string())?;
-    let resp = client.get(url).send().await.map_err(|e| e.to_string())?;
-    let status = resp.status();
-    let text = resp.text().await.map_err(|e| e.to_string())?;
-    if !status.is_success() {
-        return Err(format!("http {} — body: {:.200}", status, text));
+    let mut last_err = String::new();
+    for attempt in 0..3u32 {
+        let _permit = oracle_semaphore()
+            .acquire()
+            .await
+            .map_err(|e| format!("oracle semaphore: {}", e))?;
+        let resp = match oracle_client().get(url).send().await {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = format!("net: {}", e);
+                if attempt < 2 {
+                    tokio::time::sleep(Duration::from_millis(400 * 2u64.pow(attempt))).await;
+                    continue;
+                }
+                return Err(last_err);
+            }
+        };
+        let status = resp.status();
+        if is_retryable_status(status) && attempt < 2 {
+            let delay = retry_after_delay(resp.headers())
+                .unwrap_or_else(|| Duration::from_millis(400 * 2u64.pow(attempt)))
+                .min(Duration::from_secs(5));
+            tokio::time::sleep(delay).await;
+            continue;
+        }
+        let text = resp.text().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            return Err(format!("http {} — body: {:.200}", status, text));
+        }
+        return Ok(text);
     }
-    Ok(text)
+    Err(last_err)
 }
 
 // ============================================================================
@@ -307,7 +367,11 @@ pub async fn nasa_get(path_and_query: &str) -> Result<serde_json::Value, String>
         .timeout(Duration::from_millis(15_000))
         .user_agent("byebut-prediction-sidecar/0.1 (outcome-oracles)")
         .build()
-        .map_err(|e| e.to_string())?;
+        .unwrap_or_else(|_| oracle_client().clone());
+    let _permit = oracle_semaphore()
+        .acquire()
+        .await
+        .map_err(|e| format!("oracle semaphore: {}", e))?;
     let resp = match client.get(&url).send().await {
         Ok(r) => r,
         Err(e) => return Err(format!("nasa net: {}", e)),
@@ -315,8 +379,13 @@ pub async fn nasa_get(path_and_query: &str) -> Result<serde_json::Value, String>
     let status = resp.status();
     if status.as_u16() == 429 || status.as_u16() == 403 {
         // DEMO_KEY: 30/h compartida — cooldown para no martillear.
+        // Si el provider manda Retry-After se respeta (cap 1h); si no,
+        // fallback al cooldown fijo de 1h.
+        let cooldown = retry_after_delay(resp.headers())
+            .unwrap_or_else(|| Duration::from_secs(3600))
+            .min(Duration::from_secs(3600));
         if let Ok(mut g) = NASA_COOLDOWN_UNTIL.lock() {
-            *g = Some(Instant::now() + Duration::from_secs(3600));
+            *g = Some(Instant::now() + cooldown);
         }
         return Err(format!("nasa rate-limited http {}", status));
     }

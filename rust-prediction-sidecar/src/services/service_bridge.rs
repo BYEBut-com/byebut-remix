@@ -8,7 +8,8 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::RwLock;
+use std::time::Duration;
+use tokio::sync::{RwLock, Semaphore};
 
 /// Service Registry - Registro de todos los microservicios disponibles
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,7 +122,17 @@ impl ServiceRegistry {
 pub struct ServiceBridge {
     registry: Arc<RwLock<ServiceRegistry>>,
     client: Client,
+    /// Cap de concurrencia saliente — evita ráfagas simultáneas contra
+    /// los sidecars internos cuando varias predictions corren en paralelo.
+    semaphore: Arc<Semaphore>,
 }
+
+/// Reintentos para fallos transitorios (connect/timeout y 429/5xx).
+const MAX_ATTEMPTS: u32 = 3;
+/// Backoff base exponencial entre reintentos.
+const RETRY_BASE_MS: u64 = 250;
+/// Techo de espera por `Retry-After`/backoff — no frenar callers más de 5s.
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(5);
 
 #[cfg(test)]
 mod tests {
@@ -168,7 +179,18 @@ impl ServiceBridge {
         Self {
             registry: Arc::new(RwLock::new(ServiceRegistry::new())),
             client: Client::default(),
+            semaphore: Arc::new(Semaphore::new(50)),
         }
+    }
+
+    /// `Retry-After` del response en segundos (delta-seconds; HTTP-date
+    /// no se parsea — los providers internos usan delta). Cap a MAX_RETRY_DELAY.
+    fn retry_after_delay(resp: &reqwest::Response) -> Option<Duration> {
+        resp.headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .map(|secs| Duration::from_secs(secs).min(MAX_RETRY_DELAY))
     }
 
     /// Llamar a un endpoint de otro servicio
@@ -188,38 +210,89 @@ impl ServiceBridge {
         // governor :8084), ensure lo despierta antes del request.
         rust_shared_modules::power::ensure_url(&service_url).await;
 
-        let response = if let Some(payload) = payload {
-            self.client
-                .post(&url)
-                .json(payload)
-                .send()
-                .await
-                .map_err(|e| ServiceBridgeError::RequestFailed(e.to_string()))?
-        } else {
-            self.client
-                .get(&url)
-                .send()
-                .await
-                .map_err(|e| ServiceBridgeError::RequestFailed(e.to_string()))?
-        };
+        // X-Correlation-ID por llamada: permite correlacionar logs entre
+        // prediction-sidecar → sidecar destino → sus upstreams.
+        let correlation_id = uuid::Uuid::new_v4().to_string();
 
-        let status = response.status();
-        let body = response
-            .bytes()
-            .await
-            .map_err(|e| ServiceBridgeError::RequestFailed(e.to_string()))?;
+        let mut last_err: Option<ServiceBridgeError> = None;
+        for attempt in 0..MAX_ATTEMPTS {
+            // Semaphore: acota requests salientes simultáneos.
+            let _permit = self
+                .semaphore
+                .acquire()
+                .await
+                .map_err(|e| ServiceBridgeError::RequestFailed(e.to_string()))?;
 
-        if !status.is_success() {
-            return Err(ServiceBridgeError::ServiceError(
-                status.as_u16(),
-                String::from_utf8_lossy(&body).to_string(),
-            ));
+            let request = if let Some(payload) = payload {
+                self.client
+                    .post(&url)
+                    .header("x-correlation-id", &correlation_id)
+                    .json(payload)
+            } else {
+                self.client
+                    .get(&url)
+                    .header("x-correlation-id", &correlation_id)
+            };
+
+            let response = match request.send().await {
+                Ok(resp) => resp,
+                Err(e) => {
+                    last_err = Some(ServiceBridgeError::RequestFailed(format!(
+                        "{e} [correlation_id={correlation_id}]"
+                    )));
+                    if attempt + 1 < MAX_ATTEMPTS {
+                        tokio::time::sleep(Duration::from_millis(
+                            RETRY_BASE_MS * 2u64.pow(attempt),
+                        ))
+                        .await;
+                        continue;
+                    }
+                    break;
+                }
+            };
+
+            let status = response.status();
+            // Reintentable: rate-limit y errores transitorios del upstream.
+            // Retry-After tiene prioridad sobre el backoff exponencial.
+            let retryable = status.as_u16() == 429
+                || status.is_server_error();
+            if retryable && attempt + 1 < MAX_ATTEMPTS {
+                let delay = Self::retry_after_delay(&response).unwrap_or_else(|| {
+                    Duration::from_millis(RETRY_BASE_MS * 2u64.pow(attempt))
+                });
+                tokio::time::sleep(delay).await;
+                continue;
+            }
+
+            let body = response
+                .bytes()
+                .await
+                .map_err(|e| ServiceBridgeError::RequestFailed(e.to_string()))?;
+
+            if !status.is_success() {
+                return Err(ServiceBridgeError::ServiceError(
+                    status.as_u16(),
+                    format!(
+                        "{} [correlation_id={correlation_id}]",
+                        String::from_utf8_lossy(&body)
+                    ),
+                ));
+            }
+
+            let result: R = serde_json::from_slice(&body).map_err(|e| {
+                ServiceBridgeError::ParseError(format!(
+                    "{e} [correlation_id={correlation_id}]"
+                ))
+            })?;
+
+            return Ok(result);
         }
 
-        let result: R = serde_json::from_slice(&body)
-            .map_err(|e| ServiceBridgeError::ParseError(e.to_string()))?;
-
-        Ok(result)
+        Err(last_err.unwrap_or_else(|| {
+            ServiceBridgeError::RequestFailed(format!(
+                "all {MAX_ATTEMPTS} attempts failed [correlation_id={correlation_id}]"
+            ))
+        }))
     }
 
     /// Obtener el health check de un servicio
