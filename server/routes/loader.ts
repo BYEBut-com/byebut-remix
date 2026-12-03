@@ -5,7 +5,7 @@ import {
   userRateLimiter,
   webhookRateLimiter,
 } from '../middleware/rateLimiter.js';
-import { extractJWT, authenticateUser, optionalAuth } from '../middleware/auth.js';
+import { extractJWT, authenticateUser, optionalAuth, requireAdmin } from '../middleware/auth.js';
 
 import authRoutes from './auth.js';
 import signupRoutes from './signup.js';
@@ -77,6 +77,19 @@ import familyAgreementsRoutes from './familyAgreements.js';
 import verticalStatusRoutes from './verticalStatus.js';
 import officeMetricsRoutes from './officeMetrics.js';
 import verticalSpecificsRoutes from './verticalSpecifics.js';
+import realEstateRoutes from './real-estate.js';
+import fintechRoutes from './fintech.js';
+import energyRoutes from './energy.js';
+import logisticsRoutes from './logistics.js';
+import salesRoutes from './sales.js';
+import serviceRoutes from './service.js';
+import agroRoutes from './agro.js';
+import manufacturingRoutes from './manufacturing.js';
+import legalRoutes from './legal.js';
+import hospitalityRoutes from './hospitality.js';
+import nonprofitRoutes from './nonprofit.js';
+import sportsRoutes from './sports.js';
+import revenueRoutes from './revenue.js';
 import storageRoutes from './storage.js';
 import qualityMetricsRoutes from './qualityMetrics.js';
 import deviceEnrollmentRoutes from './deviceEnrollment.js';
@@ -150,11 +163,14 @@ import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
 import mediaLibraryRoutes from './mediaLibrary.js';
 import mediaForgeRoutes from './mediaForge.js';
+import tasacionRoutes from './tasacion.js';
+import tasacionKeysRoutes from './tasacionKeys.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
 import autorouterRoutes from './autorouter.js';
 import zkpRoutes from './zkp.js';
 import marketplaceCarbonRoutes from './marketplace_carbon.js';
+import marketDataRoutes from './market-data.js';
 import mfaRoutes from './mfa.js';
 import adaptiveVideoRoutes from './adaptive_video.js';
 // Multi-Model Billing Routes
@@ -173,6 +189,7 @@ import blockchainRoutes from './blockchain.js';
 import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
 import { gameDevRoutes } from './game_dev.js';
 import speechRoutes from './speech.js';
+import analyzeRoutes from './analyze.js';
 import avatarCodeRoutes from './avatarCode.js';
 import avatarMintRoutes from './avatars.js';
 import gifRoutes from './gif_explanations.js';
@@ -307,7 +324,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
   apiV1Router.use('/ab-testing', abTestingRoutes);
   apiV1Router.use('/admin/ab-testing', adminAbTestingRoutes);
-  apiV1Router.use('/analysis', analysisSedRoutes);
+  // SED methodology report — internal audit surface (static fallback embeds
+  // module paths, TODOs and circuit-breaker state). Admin only.
+  apiV1Router.use('/analysis', requireAdmin, analysisSedRoutes);
   // Metrics API (race conditions, request metrics)
   apiV1Router.use('/metrics', metricsRoutes);
   // Landing Intelligence (Universo 1: Conversión en Tiempo Real)
@@ -339,8 +358,19 @@ export function loadRoutes(app: Express) {
   // mensual. Auth propia dentro del router (requireApiKey); NO es la
   // superficie JWT de /media (neural_media). Rate limit incluido.
   apiV1Router.use('/mediaforge', mediaForgeRoutes);
-  // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
-  apiV1Router.use('/ai', aiOrchestratorRoutes);
+  // Motor de Tasación — API B2B de proyecciones sobre :8087. Auth propia
+  // (API key en el router, como mediaforge); NO es la superficie JWT de
+  // /predictions (que es interna/admin). Naming público: nunca "predictor".
+  apiV1Router.use('/tasacion', tasacionRoutes);
+  // Motor de Tasación — keys self-service (JWT; emite/revona api_keys bb_*).
+  // La auth va dentro del router (requireAuthDevBypass, igual que carbonOrg).
+  apiV1Router.use('/tasacion-keys', tasacionKeysRoutes);
+  // Market Data — observaciones de mercado UY + tasador de comparables
+  // (proxy a :8087 /api/v1/market-data/*). Auth JWT dentro del router.
+  apiV1Router.use('/market-data', marketDataRoutes);
+  // AI Orchestrator Core — approval queue + coordinator: internal control
+  // surface (approve/:id ejecuta acciones semi-autónomas). Admin only.
+  apiV1Router.use('/ai', requireAdmin, aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
   apiV1Router.use('/subagents', extractJWT(), authenticateUser(), subagentsRoutes);
   // Training Feedback Loops API (Phase 1-2: Continuous LLM Training for Agents, 2026-11-06)
@@ -372,7 +402,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
   apiV1Router.use('/vc', verifiableCredentialsRoutes);
   apiV1Router.use('/nft', nftMarketplaceRoutes);
-  apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);
+  apiV1Router.use('/enterprise/nft', extractJWT(), authenticateUser(), enterpriseNFTRouter);
   apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);
 
   // Marketplace browse (unified platform dashboard — spec task 3.9)
@@ -436,7 +466,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/white-label', whiteLabelRoutes);
   apiV1Router.use('/public/v1', publicApiRoutes);
   apiV1Router.use('/validation', validationRoutes);
-  apiV1Router.use('/verification', verificationRoutes);
+  // Rate limit: /status/:email expone estado de verificación por email
+  // (enumeración) y /generate envía códigos — frenar fuerza bruta.
+  apiV1Router.use('/verification', userRateLimiter, verificationRoutes);
   apiV1Router.use('/data', dataOperationsRoutes);
   apiV1Router.use('/dpa', dpaManagementRoutes);
   apiV1Router.use('/content', contentRoutes);
@@ -461,6 +493,20 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/retail', verticalSpecificsRoutes);
   apiV1Router.use('/government', verticalSpecificsRoutes);
   apiV1Router.use('/healthcare', verticalSpecificsRoutes);
+  // Nuevos verticales (2026-12-01) — dashboards B2B por industria
+  apiV1Router.use('/real-estate', realEstateRoutes);
+  apiV1Router.use('/fintech', fintechRoutes);
+  apiV1Router.use('/energy', energyRoutes);
+  apiV1Router.use('/logistics', logisticsRoutes);
+  apiV1Router.use('/sales', salesRoutes);
+  apiV1Router.use('/service', serviceRoutes);
+  apiV1Router.use('/agro', agroRoutes);
+  apiV1Router.use('/manufacturing', manufacturingRoutes);
+  apiV1Router.use('/legal', legalRoutes);
+  apiV1Router.use('/hospitality', hospitalityRoutes);
+  apiV1Router.use('/nonprofit', nonprofitRoutes);
+  apiV1Router.use('/sports', sportsRoutes);
+  apiV1Router.use('/revenue', revenueRoutes);
   apiV1Router.use('/storage', storageRoutes);
   apiV1Router.use('/metaverse', metaverseRoutes);
   // MULTI-MOUNT /api/v1/webhooks (orden = precedencia, NO reordenar):
@@ -499,6 +545,11 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/audit', auditRoutes);
   // Detector de wiriado real (2026-11-13): auditoría estática de todas las
   // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.
+  // Wiring audit — dump estático de arquitectura interna (rutas sidecar,
+  // env vars, huérfanos). Admin only.
+  // Auth dual dentro del router (wiringAuditAuth): service key x-sidecar-key
+  // para WiringAuditAgent del swarm + JWT admin para humanos. Si requireAdmin
+  // viviera en el mount, el service key moriría con 401 antes del router.
   apiV1Router.use('/wiring-audit', wiringAuditRoutes);
   apiV1Router.use('/learning', learningRoutes);
 
@@ -517,20 +568,25 @@ export function loadRoutes(app: Express) {
   // (Unity/Unreal/Godot asset gen, design, code translation, learning)
   apiV1Router.use('/game-dev', gameDevRoutes);
 
-  // Voice Orchestrator Gateway (Voice UI + Decision Gate + SSE Events)
-  apiV1Router.use('/voice', voiceRoutes);
+  // Voice Orchestrator — /command ejecuta agentes autónomos y /confirm
+  // aprueba acciones. Superficie de control interna: admin only.
+  apiV1Router.use('/voice', requireAdmin, voiceRoutes);
   // Speech-to-Text (Whisper local, zero-egress)
   apiV1Router.use('/speech', speechRoutes);
-  // Avatar 3D "code soul": estado del repo + chat narrado por LLM sidecar.
-  // Herramienta interna (IDE/dashboard system); sin auth como /speech.
-  apiV1Router.use('/avatar', avatarCodeRoutes);
+  // File & image analysis — proxy multipart al monolito :8080
+  // (api/analysis.rs). Consumido por la consola del agente del IDE.
+  apiV1Router.use('/analyze', analyzeRoutes);
+  // Avatar 3D "code soul": estado del repo (git branch/dirty/commits,
+  // URLs de sidecars, agentes) + chat por LLM sidecar. Interno: admin only.
+  apiV1Router.use('/avatar', requireAdmin, avatarCodeRoutes);
   // Avatar forge mint: registro + anclaje L1 (auth dentro del router).
   apiV1Router.use('/avatars', avatarMintRoutes);
   // GIF Generator (GIF explicativos)
   apiV1Router.use('/gif', gifRoutes);
 
-  // Monetization routes
-  apiV1Router.use('/bicc', biccMonetizationRoutes);
+  // Monetization routes — /bicc expone usage/billing por tenant y
+  // /provision escribe. Infra interna de monetización: admin only.
+  apiV1Router.use('/bicc', requireAdmin, biccMonetizationRoutes);
   apiV1Router.use('/predictions-saas', predictionSaasRoutes);
   apiV1Router.use('/tokens', tokensRoutes);
   apiV1Router.use('/layer2', layer2WalletRoutes);
