@@ -1,0 +1,89 @@
+{
+  "name": "predictor-agent-accuracy-analisis",
+  "description": "Diagnóstico de accuracy de agentes del swarm (WiringAuditAgent 79.6% n=2256, UnitTestAgent 88.6%, WebSearchAgent 90.4%), dominios hambrientos del predictor (architecture:*, autonomous_orchestration score 1 <30 samples) y diseño del game self-play Fase 2. Pendiente de docs/PENDIENTES.md.",
+  "goal": "identificar causa raíz de los fallos de accuracy y proponer fixes concretos ordenados por impacto",
+  "domain": "agent accuracy prediction quality",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Consolidá el diagnóstico: para cada agente con accuracy <90% listá las causas probables ordenadas, el fix concreto propuesto (archivo:función) y el dominio hambriento con mayor leverage. Incluí el diseño mínimo viable del game self-play en rust-game-dev-sidecar.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "causa raíz (o top-3 causas) por agente con evidencia",
+    "fixes propuestos son accionables y acotados",
+    "dominios hambrientos tienen plan de alimentación"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "accuracy|win_rate|score|verdict|feedback",
+        "paths": ["rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs", "rust-autonomous-sidecar/src/subagents/testing.rs", "rust-autonomous-sidecar/src/subagents/search_agents.rs", "rust-autonomous-sidecar/src/subagents/predictions.rs", "rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "WiringAuditAgent|UnitTestAgent|WebSearchAgent",
+        "paths": ["rust-autonomous-sidecar/src", "server", "landing-next/src", "reports", ".agents/missions"],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 2
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "DomainType|domain.*score|starving|autonomous_orchestration|architecture:",
+        "paths": ["rust-prediction-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "self_play|selfplay|policy|mcts|bandit",
+        "paths": ["rust-game-dev-sidecar/src", "rust-prediction-sidecar/src/api/self_play.rs"],
+        "max_results": 60,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "WiringAuditAgent tiene accuracy 79.6% (n=2256) — ya se arregló auth dual y el detector de wiring, pero falla el 20%. UnitTestAgent 88.6% y WebSearchAgent 90.4%. ¿Dónde se computa la accuracy de cada agente y qué tipo de respuestas puntúan bajo? ¿Hay verdicts/reportes guardados que muestren el patrón de fallo? Contexto: la misión wiringaudit-failure-deepdive ya produjo insights en .agents/data o reports/mission-synthesis/.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Dominios del predictor con score 1 y <30 samples: architecture:llm_sidecar, architecture:prediction-engine, architecture:rust_scanner, architecture:subagent_testing, autonomous_orchestration. ¿Qué tasks reales del swarm podrían alimentar esos dominios (qué task_type/dominio declara cada agente al ejecutar)? ¿Y el game self-play Fase 2 en rust-game-dev-sidecar: qué existe hoy (juegos provably-fair, endpoint /casino/games/{id}/play) y qué falta para miles de partidas vs política aprendida?",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "planning",
+      "parameters": {
+        "goal": "Plan de fixes priorizado para subir accuracy de WiringAuditAgent/UnitTestAgent/WebSearchAgent por encima de 90%: cambios acotados en prompts/formato de respuesta/contratos, verificación con los tests existentes. Después: plan para alimentar dominios hambrientos con tasks reales del swarm y diseño mínimo del game self-play (spec, no implementación completa).",
+        "context_from_results": true
+      },
+      "context_from_results": true
+    }
+  ]
+}

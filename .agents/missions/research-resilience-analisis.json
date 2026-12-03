@@ -1,0 +1,66 @@
+{
+  "name": "research-resilience-analisis",
+  "description": "Análisis del research service post-rollback: parseo de Retry-After por provider, correlación por request, control de ráfagas concurrentes (JoinSet dispara ~19 requests simultáneos por query), y flujo async del modo llm. Archivo principal: rust-prediction-sidecar/src/services/web_research.rs (verificar path real). Pendiente de docs/PENDIENTES.md §Research service.",
+  "goal": "diseñar e implementar resiliencia real de providers: retry-after, correlación, semaphore de concurrencia",
+  "domain": "research service provider resilience",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Consolidá el diseño de resiliencia: por provider documentá rate limit/Retry-After si se conoce, el mecanismo de correlación propuesto, el semaphore de concurrencia y el plan de implementación por archivos. Señalá qué quedó fuera de scope.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "cada provider tiene tratamiento de rate-limit documentado o 'desconocido'",
+    "hay diseño de correlación request-id propagado a logs",
+    "hay límite de concurrencia propuesto para el fan-out de providers"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pub (async fn|fn|struct|enum)|JoinSet|timeout|retry|Retry|provider|Provider",
+        "paths": ["rust-prediction-sidecar/src/services/web_research.rs", "rust-prediction-sidecar/src/services", "rust-prediction-sidecar/src/api/research.rs"],
+        "max_results": 120,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "Retry-After|retry_after|429|403|rate.?limit|RateLimit|http_status|ProviderHealth|ProviderOutcome",
+        "paths": ["rust-prediction-sidecar/src", "docs/RESEARCH_API.md"],
+        "max_results": 100,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "websearch",
+      "parameters": {
+        "query": "HTTP Retry-After header semantics and which academic APIs (arXiv, Semantic Scholar, Crossref, OpenAlex, GitHub API, OpenWeather, etc.) document rate limits and Retry-After support"
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "rust-prediction-sidecar web_research.rs: el plan de providers dispara todos los requests en paralelo via JoinSet (~19 simultáneos por query) y nadie parsea Retry-After ni propaga request-id. ¿Cómo implementar: (1) correlación request-id en logs/matrix, (2) semaphore/límite de concurrencia por provider, (3) parseo de Retry-After para backoff, (4) flujo async del modo llm sin bloquear el deadline de 90s? Devolver diseño por archivo:función.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "planning",
+      "parameters": {
+        "goal": "Plan de implementación por pasos pequeños y testeables para la resiliencia del research service: parseo Retry-After, request-id, semaphore de concurrencia. Excluir el flujo async llm si es muy invasivo (documentarlo como follow-up). Cada paso con verificación cargo test.",
+        "context_from_results": true
+      },
+      "context_from_results": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "agent-accuracy-failure-evidence",
+  "description": "Extraer evidencia real de por qué WiringAuditAgent (79.6%), UnitTestAgent (88.6%) y WebSearchAgent (90.4%) fallan: dónde se computa accuracy, verdicts persistidos, y patrones de fallo. Solo lectura — la implementación va después con datos concretos.",
+  "goal": "listar los fallos concretos de accuracy por agente con ejemplos de respuestas que puntúan mal",
+  "domain": "agent accuracy diagnosis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Consolidá: para cada agente, los 3 fallos más frecuentes con ejemplo concreto de input→output que puntúa mal, y el fix mínimo sugerido. Si no hay evidencia persistida, decirlo honestamente y proponer dónde instrumentar.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "accuracy computation location identified per agent",
+    "concrete failure examples or honest 'no persisted evidence'"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "accuracy|win_rate|score_prediction|record_feedback|verdict",
+        "paths": ["rust-autonomous-sidecar/src"],
+        "max_results": 100,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agent_metrics|metrics.*jsonl|feedback.*jsonl|accuracy",
+        "paths": [".agents/data", "rust-autonomous-sidecar/src", "server"],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "¿Dónde se calcula y persiste la accuracy de WiringAuditAgent, UnitTestAgent y WebSearchAgent? ¿Qué respuestas suyas puntúan como fallo (formato, secciones del reporte, contrato de salida)? Buscar en agent_metrics, battery jsonl, verdicts y los tests/evals existentes.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predictions",
+      "parameters": {
+        "domain": "agent_accuracy",
+        "query": "accuracy trend WiringAuditAgent UnitTestAgent WebSearchAgent last 7 days"
+      }
+    }
+  ]
+}

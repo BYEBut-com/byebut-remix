@@ -6,6 +6,18 @@
 - **Bug `.git/info/exclude` corregido**: el patrón `api/` (pensado para outputs del swarm en raíz) matcheaba `src/api/` en TODOS los crates y `app/api/` en landing-next → ~40 archivos fuente reales eran invisibles para git (market_data.rs, self_play.rs, oracles/*, rutas smart-tv/mfa/dlocal, etc.). Anclados a `/api/`, `/frontend/`, etc. Los archivos ya trackeados no se afectaban; solo los nuevos quedaban ocultos. **Decisión**: los dumps `uu*.json`, `m*.json`, `desktop.ini` quedaron fuera del índice y en info/exclude.
 - **15 commits nuevos** desglosando ~780 archivos acumulados: ide route moves, 16 verticales, market-data+tasador, self-play panel, prediction-sidecar (api modules + oracles), autonomous-sidecar (workspace registry + synthesize), sidecars monolito/core, crates secundarios, server, landing sellado+api routes, agents/missions+battery, docs, scripts, reports, configs, style prettier.
 
+## Migración billing_ledger RLS aplicada + fix is_admin search_path (2026-12-03)
+
+- `20261130000001_billing_ledger_rls_modernize.sql` **por fin aplicada a remoto** (era la única pendiente; el `db push` normal la rechazaba por timestamp menor al último remoto → se usó `supabase db push --include-all`). Verificado: `is_admin()` ahora es SECURITY INVOKER leyendo `app_metadata.role IN (admin,super_admin,owner)` — la rama admin de las policies deja de ser código muerto (beneficia a TODAS las policies que la llaman: billing_ledger, revenue_events, etc.). Policies de billing_ledger recreadas: insert solo service_role, select service_role OR is_admin.
+- Follow-up `20261203000003_is_admin_search_path.sql`: `CREATE OR REPLACE FUNCTION` resetea `proconfig` si no se especifica SET → is_admin quedó sin search_path (re-flagueaba lint 0011). Fix: `ALTER FUNCTION is_admin() SET search_path = public`. **Regla aprendida: todo CREATE OR REPLACE FUNCTION debe incluir `SET search_path` o re-aplicar el ALTER después.**
+- Estado final lint: is_admin ya no es SECURITY DEFINER (WARNs 0028/0029 resueltos por diseño) ni tiene search_path mutable.
+
+## Lint Supabase WARNs — search_path + EXECUTE grants (2026-12-03)
+
+- Migración `20261203000002_function_search_path_and_execute_grants.sql` **aplicada a remoto**: `ALTER FUNCTION ... SET search_path = public` en las 6 flagueadas por lint 0011 (`wallet_ledger_totals`, `wallet_transfer_atomic`, `wallet_stake_atomic`, `wallet_pay_subscription_atomic`, `landing_content_touch_updated_at`, `handle_updated_at`) + `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` en 8 SECURITY DEFINER internas (`check_database_health`, `cleanup_expired_data_exports`, `cleanup_expired_unlock_tokens`, `cleanup_old_data`, `generate_verification_code`, `verify_code`, `pg_advisory_unlock_helper`, `pg_try_advisory_lock_helper`). Verificado en `pg_proc`: acl quedó `postgres + service_role` solamente.
+- Auditoría previa: las 8 solo se llaman server-side con service_role (`verificationCodeService` usa `SUPABASE_SERVICE_ROLE_KEY`, no anon). **`is_admin()` NO se tocó**: vive dentro de policies RLS `TO public` (revocar EXECUTE rompería el policy evaluation); su versión viva sigue siendo la vieja (`jwt->>'role'='admin'`, claim muerto) — la migración pendiente `20261130000001_billing_ledger_rls_modernize.sql` la moderniza.
+- **No fixeado (fuera de alcance SQL)**: `auth_leaked_password_protection` es config del dashboard Auth (HaveIBeenPwned) — activarlo manualmente. `rls_policy_always_true` en `ground_truth_snapshots` es el patrón `service_role_all_*` deliberado del repo.
+
 ## Lint Supabase security_definer_view — 3 vistas curadas (2026-12-03)
 
 - Migración `20261203000001_views_security_invoker.sql` **aplicada a remoto**: `public.content_categories`, `public.content_tags`, `public.uptime_daily` recreadas `WITH (security_invoker = true)` (mismo patrón que `20261114082945` para `child_devices`). Verificado en catálogo: `reloptions=security_invoker=true` en las 3, y barrido completo — **ninguna vista de `public` queda sin security_invoker**.
@@ -1361,3 +1373,19 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 **Conexión ledger↔claims**: ledger = mejoras de código (deuda/wiring/simplificación); claims.json = afirmaciones de verdad (métricas/docs/configs/riesgos). Todo finding afirmativo se promueve a claim con probe → deja de ser opinión y pasa a hecho verificable.
 
 **Estado del grid de conexión**: AGENTS.md (doctrina) → three-lenses rule (protocolo) → claims.json (verdad) + improvement-ledger.json (mejoras) → keep-honest.mjs (verificación) → missions :8084 (trabajadores) → STATE.md (memoria). Ciclo completo sin intervención humana para wiring/freshness/claims acotados.
+
+### Corrida 18 — Swarm Wave A/B: wiring huérfanos + resiliencia + accuracy (2026-12-03)
+
+**Sidecars**: 9/9 healthy (:8084 y :8091 resucitados — :8091 necesitó rebuild release, el binario no existía en disco).
+
+**Commits**: ~780 archivos pendientes desglosados en 16 commits previos + esta sesión: `5eae3823` attic 8 módulos huérfanos rust-sidecar (3365 líneas), `47d50d30` service_bridge+oráculos resiliencia, `a79a3ad9` wiring-audit stale-cache, `f54fe86b` web_research providers (semaphore 6, X-Correlation-ID, Retry-After parseado).
+
+**Wiring huérfanos — VEREDICTO**: 8 módulos sin consumidor → `_attic/`. `security_middleware` duplicaba actix-governor; `activation_report_generator` disabled por type errors; `common/*` de rust-shared-modules quedan como superficie de librería (no son huérfanos de binario). `webhook_system`/`task_health_monitor`/`learning_queue` siguen pendientes de diseño (necesitan producer).
+
+**Agent accuracy — EVIDENCIA REAL** (`rust-prediction-sidecar/data/agent_perf.jsonl`, 15696 records): WiringAudit 81.2% (fails = Express caído + spawn >120s → stale-cache fix deployado), UnitTest 89.1% (timeouts 600s wall-budget, callers sin scope), WebSearch 90.8% (timeouts providers), **NUEVO: ChronosAgent 3.9%, DuoOrchestrator 5.5%, CodeGenerationAgent 24.2%** — registrados en improvement-ledger. `agent_perf:*` domains keyed por texto libre → 221 dominios con cauda de 1 sample (problema estructural, no falta de datos).
+
+**Research resilience**: SEMÁFORO+correlación+Retry-After deployados en `web_research.rs` (providers), `service_bridge.rs` (interno), `oracles/mod.rs` (oráculos externos + NASA cooldown respeta Retry-After).
+
+**Server hardening**: tech-radar/crypto público = intencional (GETs read-only, proxy inyecta sidecar-key); 4xx `{success:false,error}` ya consistente; errorHandler sanitiza 5xx en prod y AppError 4xx son client-safe por diseño. DirtyGraph/CodeArtifact = sin servicio real → queda como "necesita diseño" (propuesta swarm era stub, rechazada).
+
+**Pendiente honesto**: rebuild+restart de :8087 para deployar los fixes Rust (pm2 corre binario viejo); UnitTest callers sin scope; game self-play en game-dev-sidecar; dominios agent_perf normalización; missions deduce = batería fija, no análisis dirigido.

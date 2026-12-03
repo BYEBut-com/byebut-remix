@@ -1,0 +1,78 @@
+{
+  "name": "server-hardening-analisis",
+  "description": "Análisis Express server: revisar si /tech-radar/signals y /crypto/* deben ser públicos, sanitizar error.message crudo en 4xx, wiring de DirtyGraph consumer y CodeArtifact apply-consumer. Pendiente de docs/PENDIENTES.md §De STATE.md.",
+  "goal": "decidir y planear los fixes de auth/sanitización/wiring del server Express",
+  "domain": "express server security wiring",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Consolidá: para cada ítem (tech-radar/crypto público, error.message 4xx, DirtyGraph consumer, CodeArtifact apply-consumer) la decisión recomendada y el patch concreto propuesto con archivo:función.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "cada endpoint público tiene decisión justificada",
+    "hay propuesta concreta de sanitización 4xx",
+    "DirtyGraph/CodeArtifact tienen veredicto wire/skip con razón"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "tech-radar|tech_radar|crypto|requireAuth|requireAdmin",
+        "paths": ["server/routes/predictions-rust.ts", "server/routes", "server/index.ts", "server/routes/loader.ts"],
+        "max_results": 100,
+        "regex_mode": true,
+        "context_lines": 4
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "errorHandler|error\\.message|err\\.message|statusCode|status\\(4",
+        "paths": ["server"],
+        "max_results": 100,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "DirtyGraph|dirty_graph|CodeArtifact|code_artifact|apply.consumer|consumer",
+        "paths": ["server", "rust-shared-modules/src", "rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "max_results": 100,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "SecurityAgent",
+      "task_type": "security_audit",
+      "parameters": {
+        "file_path": "server/routes/predictions-rust.ts",
+        "focus": "endpoints públicos sin auth que podrían exponer datos internos o cómputo sidecar"
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Express server: (1) /api/v1/predictions/tech-radar/signals y /crypto/* están antes de requireAuth en predictions-rust.ts — ¿la landing los consume sin sesión? ¿Deben pasar detrás de auth? (2) errorHandler devuelve error.message crudo en 4xx — proponer sanitización que no rompa clientes. (3) DirtyGraph (rust-shared-modules) y CodeArtifact apply-consumer sin wiring — ¿quién debería consumirlos? Devolver decisión + patch por ítem.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "planning",
+      "parameters": {
+        "goal": "Plan de implementación ordenado: auth en endpoints que lo ameriten, sanitización de errores 4xx sin romper el contrato, y wiring mínimo de DirtyGraph/CodeArtifact si hay consumidor natural. Cada cambio con test o verificación curl.",
+        "context_from_results": true
+      },
+      "context_from_results": true
+    }
+  ]
+}
