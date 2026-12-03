@@ -1,0 +1,21 @@
+{
+  "patterns": {
+    "dead_code_action": {
+      "failed": 0,
+      "implemented": 0,
+      "rejected": 2
+    },
+    "env_var_undeclared": {
+      "failed": 0,
+      "implemented": 2,
+      "rejected": 0
+    },
+    "unwrap_in_production": {
+      "failed": 0,
+      "implemented": 1,
+      "rejected": 0
+    }
+  },
+  "schema": "improvement-pattern-stats/v1",
+  "updated_at": "2026-12-01T04:55:46.504478100+00:00"
+}
