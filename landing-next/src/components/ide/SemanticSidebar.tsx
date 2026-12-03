@@ -424,6 +424,7 @@ export type SidebarMode =
   | 'evolution-ledger'
   | 'energy-lab'
   | 'chat-build'
+  | 'self-play'
   | 'workflows'
   | 'metrics'
   | 'voice-commands'
@@ -498,6 +499,7 @@ const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
   {
     items: [
       { panel: 'predictions', label: 'Predicciones', icon: <Brain size={17} /> },
+      { panel: 'self-play', label: 'Self-Play', icon: <Activity size={17} /> },
       { panel: 'auto-discovery', label: 'Auto Discovery', icon: <Sparkles size={17} /> },
       { panel: 'evolution-ledger', label: 'Evolución', icon: <Dna size={17} /> },
       { panel: 'technical-debt', label: 'Deuda Técnica', icon: <Zap size={17} /> },

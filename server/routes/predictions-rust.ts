@@ -9,6 +9,7 @@ import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import logger from '../services/logger.js';
 import { requireAuth } from '../middleware/auth.js';
+import { RUST_SIDECAR_URL_CLEAN } from '../config/sidecar.js';
 
 const router = Router();
 
@@ -91,7 +92,89 @@ router.get('/crypto/health', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/crypto/health', req, res);
 });
 
+// ============ LANDING PAGE (público — visitantes anónimos) ============
+// Estas rutas van ANTES de requireAuth: la landing llama sin sesión
+// (anonFetch). El sidecar :8087 sigue protegido por x-sidecar-key,
+// que solo Express posee — no se expone al browser.
+
+/**
+ * POST /api/v1/predictions/landing/recommendations
+ * Get landing page recommendations
+ */
+router.post('/landing/recommendations', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/recommendations', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/landing/personalize
+ * Personalize landing content based on user behavior
+ */
+router.post('/landing/personalize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/personalize', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/landing/metrics
+ * Get landing page metrics
+ */
+router.get('/landing/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/metrics', req, res);
+});
+
 router.use(requireAuth);
+
+// ============ SELF-PLAY (AlphaGo-style training loops) ============
+//
+// Expone los DOS motores de self-play para la UI del IDE:
+//   - v2 (:8087) — probes medidos reales + pipeline de predicción.
+//   - v1 (:8080) — self_play_training del monolito (TimingPredictor).
+// Ambas rutas son internas → quedan detrás de requireAuth.
+
+/**
+ * GET /api/v1/predictions/selfplay/status
+ * Estado del motor v2 (:8087): probes configurados, último ciclo, samples.
+ */
+router.get('/selfplay/status', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/selfplay/status', req, res);
+});
+
+/**
+ * POST /api/v1/predictions/selfplay/run
+ * Dispara un ciclo manual del motor v2.
+ */
+router.post('/selfplay/run', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/selfplay/run', req, res, 'POST', 30000);
+});
+
+/**
+ * GET /api/v1/predictions/selfplay/v1
+ * Stats + config del motor v1 (:8080 /agent/self-play/*). Upstream
+ * distinto al :8087 — proxy dedicado con la misma x-sidecar-key.
+ */
+router.get('/selfplay/v1', async (req: Request, res: Response) => {
+  try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (process.env.SIDECAR_API_KEY) headers['x-sidecar-key'] = process.env.SIDECAR_API_KEY;
+    const [stats, config] = await Promise.all([
+      axios.get(`${RUST_SIDECAR_URL_CLEAN}/api/agent/self-play/stats`, {
+        headers,
+        timeout: 8000,
+      }),
+      axios.get(`${RUST_SIDECAR_URL_CLEAN}/api/agent/self-play/config`, {
+        headers,
+        timeout: 8000,
+      }),
+    ]);
+    res.status(200).json({ stats: stats.data, config: config.data });
+  } catch (error: any) {
+    if (error.response) {
+      res.status(error.response.status).json(error.response.data);
+    } else {
+      logger.error('Failed to proxy self-play v1 stats', { error: error.message });
+      res.status(502).json({ error: 'Self-play v1 sidecar unavailable' });
+    }
+  }
+});
 
 // ============ INNOVATION HUB ============
 
@@ -141,32 +224,6 @@ router.post('/tune', async (req: Request, res: Response) => {
  */
 router.get('/thresholds', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/thresholds', req, res);
-});
-
-// ============ LANDING PAGE ============
-
-/**
- * POST /api/v1/predictions/landing/recommendations
- * Get landing page recommendations
- */
-router.post('/landing/recommendations', async (req: Request, res: Response) => {
-  await proxyToSidecar('/api/v1/predictions/landing/recommendations', req, res, 'POST');
-});
-
-/**
- * POST /api/v1/predictions/landing/personalize
- * Personalize landing content based on user behavior
- */
-router.post('/landing/personalize', async (req: Request, res: Response) => {
-  await proxyToSidecar('/api/v1/predictions/landing/personalize', req, res, 'POST');
-});
-
-/**
- * GET /api/v1/predictions/landing/metrics
- * Get landing page metrics
- */
-router.get('/landing/metrics', async (req: Request, res: Response) => {
-  await proxyToSidecar('/api/v1/predictions/landing/metrics', req, res);
 });
 
 // ============ INNOVATION ENGINES ============
@@ -430,9 +487,10 @@ router.post('/synthesize', async (req: Request, res: Response) => {
 // POST /api/v1/predictions/research/query — investigación web multi-fuente.
 // Body: {query, interpret?, learn?, mode?, repo?, sources?, depth?}
 // Auth de producto: BYEBUT_RESEARCH_API_KEYS en el sidecar (Bearer/x-api-key).
-// Timeout amplio: depth=deep puede consultar ~19 proveedores en paralelo.
+// El sidecar limita el request síncrono a 90s; 5s extra permiten devolver
+// su 504 explícito sin que Axios corte la conexión primero.
 router.post('/research/query', async (req: Request, res: Response) => {
-  await proxyToSidecar('/api/v1/predictions/research/query', req, res, 'POST', 45000);
+  await proxyToSidecar('/api/v1/predictions/research/query', req, res, 'POST', 95000);
 });
 
 // GET /api/v1/predictions/research/sources — catálogo de proveedores + stats.

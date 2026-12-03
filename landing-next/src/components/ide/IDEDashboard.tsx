@@ -116,6 +116,13 @@ const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.
   ssr: false,
 });
 
+const SelfPlayPanel = dynamic(() => import('./SelfPlayPanel').then((m) => m.SelfPlayPanel), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Self-Play…</div>
+  ),
+  ssr: false,
+});
+
 const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
   loading: () => (
     <div className="p-4 text-xs font-mono text-slate-400">Activando Quantum Swarm Copilot...</div>
@@ -232,6 +239,7 @@ const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   'knowledge-synthesizer': 'Síntesis de Conocimiento',
   'energy-lab': 'Laboratorio Energético',
   'chat-build': 'Chat & Agente Autónomo',
+  'self-play': 'Self-Play AlphaGo',
   workflows: 'Workflows Autónomos',
   metrics: 'Métricas de Rendimiento',
   'voice-commands': 'Comandos de Voz',
@@ -3664,6 +3672,12 @@ export function IDEDashboard() {
         return (
           <Suspense fallback={<PanelLoadingFallback name="Chat Build" />}>
             <ChatBuildPanel />
+          </Suspense>
+        );
+      case 'self-play':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Self-Play" />}>
+            <SelfPlayPanel />
           </Suspense>
         );
       case 'workflows':
