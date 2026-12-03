@@ -23,5 +23,6 @@ Evidence levels:
 - `inferred`: reasoned conclusion derived from observations.
 - `proposed`: untested idea.
 - `validated`: reproducible check or experiment supports the claim.
+- `evidence`: optional dated status notes; `sources` remain the traceable evidence references used to support claims.
 
-Run `npm run validate:strategy` before submitting changes. CI validates structure and evidence references; it does not decide what to build or verify external services. `--report` prints the weighted ranking and overdue reviews — use it in the weekly strategy review; an overdue `next_review_at` means re-score, promote, or park/retire the opportunity.
+Run `npm run validate:strategy` before submitting changes. Current workflows do not invoke this validator, and it does not verify external services. `--report` prints the weighted ranking and overdue reviews — use it in the weekly strategy review; an overdue `next_review_at` means re-score, promote, or park/retire the opportunity.

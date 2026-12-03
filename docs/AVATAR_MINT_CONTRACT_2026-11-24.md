@@ -5,7 +5,7 @@ Fecha: 2026-11-24 · Estado: **v1 implementado (registro)**, firma on-chain pend
 ## Activo
 
 El activo minteable es el **ForgeSpec** (`landing-next/src/components/avatar3d/avatarForge.ts`):
-`{ seed, name, rig: { rig_version, palette }, voiceDesign }`. Determinista: mismo seed → mismo spec → mismo avatar + misma voz.
+`{ seed, name, rig: { rig_version, character?, appearance_variant?, palette }, voiceDesign }`. Determinista: mismo seed y personaje → mismo spec, variante 3D, paleta y voz. Los campos nuevos solo aparecen en specs forjados para un personaje; los mints históricos conservan su hash y metadata.
 
 **Versionado del rig**: `rig.rig_version` = `AVATAR_RIG_VERSION` (`avatarRig.ts`). Entra al hash canónico — todo cambio de geometría/anatomía que altere el look de un personaje exige bump de la constante y los specs nuevos salen con hash distinto, mientras los mints viejos conservan hash y look histórico.
 
@@ -22,13 +22,13 @@ El activo minteable es el **ForgeSpec** (`landing-next/src/components/avatar3d/a
 ```json
 {
   "name": "<spec.name> · ByeBut Avatar",
-  "description": "Avatar procedural forjado por seed ...",
+  "description": "Avatar 3D forjado por seed ...",
   "image": "byebut://avatar3d/spec/<hash16>",
-  "attributes": [Seed, Name, Shell, Accent, Primary, Glow, VoiceDesign]
+  "attributes": [Seed, Name, Character?, Variant?, Shell, Accent, Primary, Glow, VoiceDesign]
 }
 ```
 
-`image` es una URI lógica del spec (no hay renderer off-chain todavía); cuando exista el render PNG del avatar, `image` pasa a la URL del asset sin cambiar el resto del contrato.
+`image` es una URI lógica del spec (no hay renderer off-chain todavía); no debe presentarse como una imagen ya renderizada. `Character` y `Variant` solo aparecen en mints nuevos que fijan el rig 3D; specs y mints históricos conservan su hash y metadata.
 
 ## Persistencia
 

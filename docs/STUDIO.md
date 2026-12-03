@@ -46,7 +46,7 @@ prompt NL
 
 ## UI
 
-`landing-next/src/app/ide/studio/page.tsx` → `components/ide/StudioPanel.tsx`.
+`landing-next/src/app/studio/page.tsx` → `components/ide/StudioPanel.tsx`.
 Usa `authenticatedFetch` → Express directo (misma convención que el resto del IDE).
 
 ## Notas honestas

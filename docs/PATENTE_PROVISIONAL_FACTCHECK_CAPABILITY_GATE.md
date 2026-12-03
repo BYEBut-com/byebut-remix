@@ -119,13 +119,74 @@ FactCheck es uno de los productos monetizables que el enjambre verifica
    (tests con exit code, auditorías) alimentan un dataset de aprendizaje
    con confianza diferenciada de resultados no verificados.
 
-## 7. Prior art — pendiente de búsqueda formal
+## 7. Prior art — búsqueda inicial ejecutada (2026-11-30)
 
-Búsquedas sugeridas antes de presentar: "automated fact-checking API
-ClaimReview", "multi-agent code editing approval gate", "LLM agent
-capability-based security", patentes Google/Facts/Fastly/Full Fact,
-Decentralized Identifier + ClaimReview combos. **No presentar sin este
-search formal.**
+Búsqueda web preliminar (NO es el search formal de oficina — sigue
+pendiente antes de presentar). Hallazgos que cambian el riesgo:
+
+### FactCheck (reivindicaciones 1-2)
+
+- **US8229795B1** — fact checking automático comparando contra fuentes,
+  con rating de confiabilidad de fuentes. Amplio.
+- **WO2019043379A1** — verification score combinado auto+manual.
+- **US20230401213A1** — fact checking iterativo contra knowledge graph.
+- **US8682913B1** — corroboración de facts desde múltiples fuentes.
+- Google FactCheck Tools API (ClaimReview Read/Write + Search) — producto,
+  no patente, pero es prior art de facto para ClaimReview.
+- **Lectura honesta**: la reivindicación 1 tal como está redactada
+  (verificar contra fuentes + veredicto + ClaimReview) tiene alto riesgo
+  de anticipated. El diferencial que sobrevive es la **combinación**:
+  fuentes estadísticas oficiales nacionales por jurisdicción como
+  primitiva del pipeline + API B2B con cuotas + ledger de créditos
+  append-only idempotente + webhooks firmados. Conviene reescribir los
+  claims independientes hacia esa combinación, no hacia "fact-checking".
+
+### Capability Gate (reivindicaciones 3-5)
+
+El espacio está **caliente** — varios filings 2025-2026 cubren approval
+gates para agentes:
+
+- **US20260267882A1** — runtime access control para tool invocations de
+  LLM agents; incluye "approval gate outcome" en el decision pipeline.
+  El más cercano a nuestro gate.
+- **US20260067335A1** — clasificación safe/risky + step-up auth +
+  approval panel + audit log inmutable (browser agent).
+- **US12671588B1** — autorización delegada identity-bound, risk scoring,
+  human-approval path, receipt lineage offline-verifiable.
+- **US20260359488** — policy-governed agentic action control, approval
+  routing de mutaciones como propuestas estructuradas.
+- **US20260244749** — approval-bound execution con hash pre-ejecución +
+  provenance tamper-evident chained.
+- **Lectura honesta**: "clasificar riesgo + pedir aprobación humana" ya
+  está reclamado por otros. Lo que sigue siendo distintivo en el nuestro:
+  aprobaciones **persistidas con fingerprint de deduplicación + TTL +
+  consumo único** que **re-ejecutan la tarea exactamente una vez**,
+  destructivas sin bypass en ningún modo, y la integración con el
+  event-bus/learning battery (`verified:*`). Hay que apuntar los claims
+  a esos mecanismos específicos, no al concepto general de gate.
+
+### Candidato nuevo no cubierto por este borrador: A8 Self-Calibrating Confidence
+
+Implementado 2026-11-30 (`POST :8087/api/v1/predictions/calibration/anchor`
++ `GET .../calibration/latest` público). Prior art cercano:
+
+- **US11483154B2** — certificación blockchain de AI factsheets.
+- **US20240305465A1** — accuracy validation de modelos con artefacto
+  firmado por tercero confiable (TEE) — el más cercano.
+- **US11736300** — provenance de inferencias en distributed ledger.
+- **Diferencial propio**: el sistema publica **su propia calibración
+  operativa continua** (Brier score, curva, drift, error por dominio)
+  auto-anclada on-chain con dedup por contenido y endpoint público de
+  "último informe verificado". No es endorsement de un tercero ni eval
+  one-shot: es **declaración pública continua de imprecision** — nadie
+  found prior art que haga exactamente eso. Candidato a familia de
+  patentes separada o continuación de esta.
+
+### Pendiente real antes de presentar
+
+Search formal en USPTO/EPO/WIPO por clase (G06F 16/30, G06N 20/00,
+G06F 21/62) + opinión de agente de patentes. Costo estimado del filing
+provisional US: ~USD 2-5K con profesional. **No presentar sin eso.**
 
 ## 8. Notas de implementación (evidencia en repo)
 

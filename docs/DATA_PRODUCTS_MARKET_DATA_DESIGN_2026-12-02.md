@@ -20,17 +20,17 @@ Cada capa ya tiene precedente en el repo. Lo nuevo es el **producto**, no la inf
 
 ## 2. Mapa de lo existente (reuso, no reinventar)
 
-| Pieza del diseño | Ya existe en | Estado |
-|---|---|---|
-| Multi-source research (19 providers, circuit breaker, caché) | `rust-prediction-sidecar` `web_research.rs` → `/api/v1/predictions/research/*` | Producción |
-| Predicción con ensemble + calibración + self-play medido | prediction-sidecar :8087 (`ensemble/predict`, `learning/feedback-scalar`) | Producción |
-| Patrón oráculo externo versionado | `oracles/energy_eia_price.rs` (EIA API, env-gated, no-op honesto) | Producción — template exacto para oráculos de mercado |
-| Scraping/browser | `rust-sidecar` `scrapping_engine.rs`, `web_browser.rs`, `iaea_knowledge_scraper.rs` | Existe, infra de docs — no marketplace |
-| Contrato fuente→sync_run→idempotencia→provenance | `docs/DATA_HUB_SOURCES_SYNC_CONTRACT.md` | Diseñado, NO implementado |
-| Vertical marketplace (UI + listings) | `landing-next/src/app/dashboard/marketplace/` | Apps/carbon credits — otro dominio |
-| Certificados / ZKP / hash-chain | dashboards `esg-certificates`, `zkp`; `rust-shared-modules` hash_chain/provenance | Producción parcial |
-| Billing / API keys por tiers | research service "billing-ready" tiers; `server/routes/billing` | Parcial |
-| Observabilidad de pipelines (estilo Monte Carlo) | `assetSyncService`, UptimeSentryAgent, ServiceGuardian, PowerGovernor | Orientado a sidecars propios, no a datos de cliente |
+| Pieza del diseño                                             | Ya existe en                                                                        | Estado                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Multi-source research (19 providers, circuit breaker, caché) | `rust-prediction-sidecar` `web_research.rs` → `/api/v1/predictions/research/*`      | Producción                                            |
+| Predicción con ensemble + calibración + self-play medido     | prediction-sidecar :8087 (`ensemble/predict`, `learning/feedback-scalar`)           | Producción                                            |
+| Patrón oráculo externo versionado                            | `oracles/energy_eia_price.rs` (EIA API, env-gated, no-op honesto)                   | Producción — template exacto para oráculos de mercado |
+| Scraping/browser                                             | `rust-sidecar` `scrapping_engine.rs`, `web_browser.rs`, `iaea_knowledge_scraper.rs` | Existe, infra de docs — no marketplace                |
+| Contrato fuente→sync_run→idempotencia→provenance             | `docs/DATA_HUB_SOURCES_SYNC_CONTRACT.md`                                            | Diseñado, NO implementado                             |
+| Vertical marketplace (UI + listings)                         | `landing-next/src/app/dashboard/marketplace/`                                       | Apps/carbon credits — otro dominio                    |
+| Certificados / ZKP / hash-chain                              | dashboards `esg-certificates`, `zkp`; `rust-shared-modules` hash_chain/provenance   | Producción parcial                                    |
+| Billing / API keys por tiers                                 | research service "billing-ready" tiers; `server/routes/billing`                     | Parcial                                               |
+| Observabilidad de pipelines (estilo Monte Carlo)             | `assetSyncService`, UptimeSentryAgent, ServiceGuardian, PowerGovernor               | Orientado a sidecars propios, no a datos de cliente   |
 
 ## 3. Arquitectura propuesta
 
@@ -40,11 +40,11 @@ Regla dura (decisión del usuario 2026-12-02): **las observaciones de un país n
 
 Esto habilita el roadmap comercial por geografía:
 
-| Mercado | Producto | Estado |
-|---|---|---|
-| UY/AR/CL (LatAm) | Tasador local + índice de precios por categoría | MVP — foco |
-| US | Series de precios/demanda para empresas (retail, pricing intel) | Después — vendible a empresas US |
-| Global/B2B | Alibaba/AliExpress/Shopify + medición de publicidad | Después — requiere partnerships/APIs |
+| Mercado          | Producto                                                        | Estado                               |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------ |
+| UY/AR/CL (LatAm) | Tasador local + índice de precios por categoría                 | MVP — foco                           |
+| US               | Series de precios/demanda para empresas (retail, pricing intel) | Después — vendible a empresas US     |
+| Global/B2B       | Alibaba/AliExpress/Shopify + medición de publicidad             | Después — requiere partnerships/APIs |
 
 "Tabla pública" = fuentes oficiales gratuitas (ANDA/MEF desperfectos, guía de valores automotores, INE, tarifas públicas). Sirven como índice de reposición/oficial, NO como precio de reventa — label explícito siempre.
 
@@ -88,29 +88,32 @@ Extender el patrón `oracles/` del prediction-sidecar. Cada fuente = un oráculo
 
 Monte Carlo observa **datos que la empresa ya tiene** (warehouses, pipelines, BI, agentes IA). No produce datos de mercado ni precios. Competidores y su fortaleza:
 
-| Competidor | Fuerte en | Débil / gap nuestro |
-|---|---|---|
-| Monte Carlo | Observability + agent trust, lineage campo a campo, Bayes AI | No genera datos propios; enterprise-only, caro |
-| Anomalo | ML unsupervised sobre valores | Sin catálogo de mercado ni producto de datos |
-| Elementary / Soda | dbt-native, open source | Tooling interno, no data product |
-| Atlan | Catálogo + governance unificado | No predice ni vende señales |
-| Validio / Bigeye | Calidad multi-fuente | Enterprise data teams |
-| **Nadie en este nicho** | **Series de precios/demanda de mercado LatAm + global en tiempo casi real, con predicción y certificado** | — |
+| Competidor              | Fuerte en                                                                                                 | Débil / gap nuestro                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Monte Carlo             | Observability + agent trust, lineage campo a campo, Bayes AI                                              | No genera datos propios; enterprise-only, caro |
+| Anomalo                 | ML unsupervised sobre valores                                                                             | Sin catálogo de mercado ni producto de datos   |
+| Elementary / Soda       | dbt-native, open source                                                                                   | Tooling interno, no data product               |
+| Atlan                   | Catálogo + governance unificado                                                                           | No predice ni vende señales                    |
+| Validio / Bigeye        | Calidad multi-fuente                                                                                      | Enterprise data teams                          |
+| **Nadie en este nicho** | **Series de precios/demanda de mercado LatAm + global en tiempo casi real, con predicción y certificado** | —                                              |
 
 Nuestra ventaja: el prediction sidecar + research multi-fuente + verticales LatAm (UY/AR/CL) donde los global players no operan localmente.
 
 ## 5. MVP propuesto (cierre del 25% restante)
 
 **Slice 1 — Oráculo MercadoLibre UY** (1 fuente, 1 país, valor inmediato):
+
 - `oracles/mercadolibre_uY.rs`: ML items search por categorías top (inmuebles, vehículos, electrónica, hogar). `country=UY`, `currency=UYU` fijos — sin mezcla.
 - Store mínimo `market_observations` en el Rust sidecar (decisión: sidecar, no Supabase).
 - Endpoint `POST /api/v1/market-data/tasacion` → devuelve rango + fuentes citadas. Reusa el flujo del research service.
 
 **Slice 2 — Tasador público**:
+
 - UI mínima en `/dashboard/marketplace` (nueva pestaña "Tasador") o página pública `/tasador`.
 - Input: título + descripción + condición + ubicación → output: precio sugerido, rango, comparables (links), confidence.
 
 **Slice 3 — Certificado de tasación**:
+
 - Emitir hash firmado del resultado (provenance bundle) — reusa `rust-shared-modules` hash_chain.
 - Endpoint `GET /api/v1/market-data/certificate/:id` verificable públicamente.
 

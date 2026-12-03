@@ -1,0 +1,138 @@
+# PENDIENTES — Registro canónico de pendientes conocidos
+
+> Fuente única de verdad para "qué falta". Antes los pendientes vivían dispersos
+> en `docs/STATE.md` (entradas fechadas), `TODO`s del código, findings de
+> Compass/Escuadra y reportes de sesión — se rediscoveraban en cada iteración.
+>
+> **Regla**: cuando un pendiente se resuelve, se tilda con fecha+commit/evidencia
+> y se archiva al final de la sección (no se borra — queda trazabilidad).
+> Lo volátil de estado NO va acá (eso es `docs/STATE.md`).
+
+## Cómo se alimenta
+
+- Al cerrar una sesión: los "Pendiente" detectados se consolidan acá.
+- Compass/Escuadra findings críticos → se promueven a esta lista.
+- `TODO`/`FIXME` en código → solo si son deuda real accionable (no ruido).
+
+## Buckets
+
+- 🔧 **codigo** — lo puedo resolver yo (código, config, tests, docs).
+- 🧭 **decision** — necesita decisión del usuario (producto, pricing, scope).
+- 👤 **humano** — necesita cuentas/credenciales/acciones externas.
+- ⏳ **externo** — depende de terceros o ventanas de tiempo (cuotas, deploys).
+
+---
+
+## 🔧 Código — accionables por agente
+
+### Del predictor / feedback (sesión 2026-12-01)
+
+- [x] `unified_engine.rs::execute_prediction` — **RESUELTO 2026-12-01**: era dead code (0 callers) que simulaba `actual` (`*0.9`/`*0.95`). Eliminados método + campo `execution_history` del engine. `cargo check` limpio, 250/250 tests, release rebuild deployado.
+- [ ] Dominios hambrientos de datos para autopilot: `architecture:llm_sidecar`, `architecture:prediction-engine`, `architecture:rust_scanner`, `architecture:subagent_testing`, `autonomous_orchestration` (score 1, <30 samples). Se alimenta solo con ejecuciones reales — verificar acumulación post-fix de feedback.
+- [ ] WiringAuditAgent accuracy 79.6% (n=2256, peor con volumen): auth dual ya fixeada (2026-12-01); falta investigar POR QUÉ falla el 20% — probablemente secciones del reporte o formato de respuesta vs contrato.
+- [ ] UnitTestAgent 88.6% y WebSearchAgent 90.4% accuracy — mismos candidatos de mejora (contexto RAG ya inyectado, falta apuntar).
+- [ ] `gemini-embedding-001` remoto roto hasta reset de cuota Google (~diario) — nomic-embed-text cubre path Ollama; revisar `rust-llm-sidecar/src/llm/remote.rs:65` cuando resetee si se quiere re-habilitar remoto.
+
+### Research service — resiliencia de providers (post-rollback 2026-12-02)
+
+Contexto: se revirtió el feature `http_status`/logging estructurado de `web_research.rs` (ProviderHealth.http_status, ProviderOutcome::Failed{http_status}, parse_http_status, failure_kind en logs, test nuevo, nota en RESEARCH_API.md y record en research_learnings.jsonl). Motivo: observabilidad parcial sin atacar la causa — los 403/429 upstream siguen sin Retry-After ni correlación. **OJO**: el binario :8087 en pm2 sigue corriendo la build con el feature hasta el próximo rebuild/restart.
+
+- [ ] Revisar docs de cada provider del catálogo (`web_research.rs`): límites de rate, auth relevante y si documentan `Retry-After` — hoy nadie lo parsea.
+- [ ] Agregar correlación por request (request-id propagado a logs/matrix) y control de ráfagas concurrentes (hoy JoinSet dispara todos los providers del plan a la vez — ~19 requests simultáneos por query).
+- [ ] Flujo asíncrono LLM de `/research/query` (`mode:"llm"` encadena traducción+generaciones síncronas dentro del deadline de 90s) — iteración separada.
+- [ ] Coordinación de builds Cargo entre sidecars (locks/conteniendo `cargo build` concurrentes) — iteración separada.
+
+### Huérfanos rust-sidecar (triage 2026-12-01)
+
+- [x] `alerting_engine` → wired en `meta_learning_engine.rs` (deployado :8080).
+- [x] `redis_cache_service` → **RESUELTO 2026-12-01**: archivado en `_attic/rust-sidecar-redis_cache_service.rs` + mod decl removido (era redundante: web_search_client ya cachea en SQLite). `cargo check` rust-sidecar limpio.
+- [ ] `webhook_system` → necesita diseño: manager singleton + endpoint registro + usuario sistema. Match natural: `WebhookEvent::SecurityAlert` desde alerting_engine.
+- [ ] `task_health_monitor` → necesita sistema de tasks que observar (candidato producer: `learning_queue`).
+- [ ] `learning_queue` → necesita producer de `LearningRequest`s.
+- [ ] Resto sin evaluar: `hybrid_knowledge_storage`, `event_sourcing`, `model_persistence`, `security_middleware`, `test_generator`, `activation_report_generator`, `agent_prompt_generator`, `modality_ml_model`.
+
+### De STATE.md (consolidado 2026-12-01, deduplicado)
+
+- [x] ~~`battery/export/sft?format=chatml` 144MB/150s~~ — **YA ESTABA RESUELTO**: el handler ya streamea vía mpsc+`streaming()` (`domain_predictors.rs:2174-2212`, desde 2026-11-28). Residual: el scan JSONL CPU-bound tarda ~150s — mitigable con `limit`/paginación o migrar a SQLite FTS5 (ya existe backend). Prioridad baja.
+- [x] ~~`load_persisted` replay ~22K records síncrono en OnceLock~~ — **RESUELTO 2026-12-02**: `main.rs` ahora hace `spawn_blocking` de `learning_engine_shared()` durante el boot — el replay de ~30K records ya no bloquea el primer request async. `learning_engine_shared` pasó a `pub` (lib/bin son crates separados). `cargo check` limpio.
+- [x] ~~`speech`/`gif`/`ai` consumen cómputo sidecar con solo rate limit~~ — **RESUELTO 2026-12-02**: `requireAuth` en POST `/speech/transcribe`, `/speech/synthesize`, `/gif/generate-from-video`, `/gif/generate-from-frames` (consumidores verificados: solo internos — IDE VoiceRecorder, agent-test; `/speech/voices` GET catálogo queda público). `/ai` ya tenía `requireAdmin`, `/ai-ml` ya tenía `requireAuth`. tsc limpio.
+- [ ] `predictions-rust`: `/tech-radar/signals` y `/crypto/*` públicos antes de requireAuth — revisar si deben serlo.
+- [ ] Errores 4xx devuelven `error.message` crudo (errorHandler sanitiza solo 5xx).
+- [ ] Fallbacks `localhost:3002`/`localhost:8087` en client bundle (`video-studio`, `factcheck`, `api.ts`) — dev-only.
+- [ ] Rewrites Next→sidecars bypasean Express (dependen de `SIDECAR_API_KEY`/`auth_required` del sidecar).
+- [x] ~~`speech`/`gif`/`ai` consumen cómputo sidecar con solo rate limit~~ — **RESUELTO 2026-12-02**: `requireAuth` en POST `/speech/transcribe`, `/speech/synthesize`, `/gif/generate-from-video`, `/gif/generate-from-frames` (consumidores verificados: solo internos — IDE VoiceRecorder, agent-test; `/speech/voices` GET catálogo queda público). `/ai` ya tenía `requireAdmin`, `/ai-ml` ya tenía `requireAuth`. tsc limpio.
+- [ ] Specs e2e fallando contra landing viva (payments/pricing — screenshots en test-results/).
+- [x] `family-integrity.test.ts` `vi.mock` duplicado — **RESUELTO (ya estaba)**: verificado 2026-12-01, un solo `vi.mock`, vitest 5/5.
+- [ ] `media_data` bytes → `storage_url` real en image-generation.
+- [x] ~~Cron jobs `dataExports`/`geoRouting`/`verification` sin scheduler~~ — **RESUELTO (ya estaba)**: `startVerificationCleanupCron`/`startDataExportsCleanupCron`/`startGeoRoutingCron` wired en `server/index.ts:807-830`.
+- [x] ~~Doble mount `/esg-onchain` frágil~~ — **VERIFICADO intencional**: mount específico (proxy rust-sidecar) primero + wildcard fallback después; orden documentado en `loader.ts:555-560`.
+- [x] ~~`installer/build_*/main.py` divergentes~~ — **RESUELTO (stale)**: no existe `installer/` en el repo.
+- [x] ~~`e2e.yml` frontend step pendiente~~ — **RESUELTO (ya estaba)**: `.github/workflows/e2e.yml` instala landing-next deps + playwright webServer.
+- [x] ~~OAuth endpoints muertos `/api/auth/oauth/:provider`~~ — **RESUELTO (ya estaba)**: eliminados; comentario en `auth.ts:599-602` documenta que frontend usa Supabase PKCE.
+- [x] ~~`byebut_session` cookie sin refresh~~ — **RESUELTO 2026-12-02**: `api-auth.ts` ahora prueba tokens candidatos en orden (Bearer → byebut_session → sb-*-auth-token auto-refrescado) y usa el primero válido — sesión Supabase viva ya no cae en 401 cuando el access token de la cookie httpOnly expiró.
+- [x] ~~`wiring-contract/baseline.json` NO actualizado~~ — **MEDICIÓN ARREGLADA 2026-12-02**: el detector `audit-wiring.mjs` tenía 3 bugs de falso positivo — no contaba `authenticatedFetch`/`request` (~250 calls invisibles), no parseaba sub-routers anidados (`dashboard/index.ts`→`/carbon`,`/config`), y `pathMatches` no entendía wildcard `router.all('/*')` multi-segmento. Post-fix: `frontend_calls_missing_backend` 4→**0**, uncalled 3073→**1634** (-309 vs baseline — la deuda real BAJÓ). Gate aún FAIL por `rust_orphans` +447 (ruidoso), `env_vars` +14, `dead_files` +8. Decisión `--update` ahora es defendible pero queda del usuario.
+- [ ] DirtyGraph consumer y CodeArtifact apply-consumer sin wiring.
+- [ ] `common/retry.rs` RetryBudget sin wiring a error paths.
+- [ ] `common/{fsm,dep_graph,plugin_lifecycle}.rs` wiring pendiente (no hay deps declaradas entre agentes).
+- [ ] `common/dirty_graph.rs` wiring pendiente (necesita ≥2 niveles de derivación cacheada).
+- [ ] `common/lifecycle.rs` agent task lifecycle en execute path (candidato: AsyncTaskStore).
+- [ ] `canonical snapshot/delta` (:8087) sin consumidor pull-side.
+- [ ] Pre-warm predictivo de sidecars por patrones de uso (toca `power.rs`).
+- [ ] OAuth endpoints muertos en `server/routes/auth.ts` (`/api/auth/oauth/:provider` sin consumidor).
+- [ ] `byebut_session` cookie sin refresh automático (access token ~1h).
+- [ ] `marketplace-client.ts` NFT: shape `nfts`vs`listings`, `/equip` 404, fallback demo permanente; carbon-marketplace split-brain.
+- [ ] Trial auto-charge sin implementar (no hay cardToken persistido — evaluar si vale).
+- [ ] Recovery flow NO probado E2E con email real.
+- [ ] `/dashboard/casino` sigue 503 honesto (sin instrumentación de floor).
+- [ ] Claim de referrals desde `authentication-form` sin Bearer (cookie, fire-and-forget).
+- [ ] `POST /mission/{name}` sin body → content-length:0 (bug reportado, no reproducido).
+- [ ] Batch 2 deprecated scoping: rule_engine(9), wellness_engine(12), system_bridge(5), chat_interface(4), knowledge_synthesizer(3), data_*(?) con consumidores vivos.
+- [ ] Pricing MediaForge = pendiente decisión pero el fallback/implementación técnica puede avanzarse.
+- [ ] Storage/CDN para assets generados.
+- [x] Errores TS `mediaGenerate.ts` redeclare SIDECAR_URL — **RESUELTO (ya estaba)**: `tsc --noEmit` server limpio 2026-12-01.
+- [x] ~~Suite server: 7 fails~~ — **RESUELTO 2026-12-01**: suite completa `npm test` → **1720 pass / 0 fail** (26 skipped). Fixes: `landingIntelligence.test.ts` (mock `requireAdmin` passthrough — el gate admin se testea aparte), `mercadoPago.preapprovalMatch.test.ts` (`FORCE_SIMULATION_MODE=true` agregado a `server/.env.test` — el setup carga ese archivo, no el root `.env.test`). `tasacion`/`childDevices.heartbeat`/`oauth-complete-mfa` ya no fallan (flaky o renombrados — el archivo oauth-complete-mfa no existe en disco/git y la suite da 0 fails).
+- [ ] Migración `20261130000001_billing_ledger_rls_modernize.sql` NO aplicada (requiere revisión + push).
+- [ ] `auth.role()` deprecado persiste en ~15 migraciones/tablas.
+- [ ] Pendiente Fase 2 IDE: pestaña Código (Monaco + `/api/ide/file`), SSE live, pipeline builder.
+- [ ] `BYEBUT_AGENT_*` envs para manifest de update del instalador.
+- [ ] Warnings Cargo game-dev (`frames_data` sin usar, dead-code).
+- [ ] `predictions` dashboard útil con ≥5 sweeps de historia (autopilot data accumulation).
+- [ ] `act` mode y métricas de uso por dominio del Compass (roadmap).
+- [ ] Search formal USPTO/EPO/WIPO → mover a 👤/🧭 (ver abajo).
+
+## 🧭 Decisión del usuario
+
+- [ ] Pricing MediaForge (modelo de cobro) — **brief entregado 2026-12-01** (opciones + recomendación en chat; esperar decisión).
+- [x] ~~4 repair-approvals `process_control` viejas pending~~ — **RESUELTO 2026-12-01**: cola en 0 pending. Quedan 6 zombie `status:'approved'` del 2026-11-27 (5 PatchAgent `duo` abortados por DUO_NOT_CONVERGED en cadena + 1 PowerGovernor `sleep_service` — agente no registrado). Decidir: marcarlos `denied`/`expired` o reintentar.
+- [ ] `agent_state.json.backup` con `private_key_hex`+`device_token` reales — decidir borrado.
+- [ ] Wallet/nft/zkp/tv-fleet fuera de la sidebar (¿decisión de producto?).
+- [ ] Dos "NFT marketplaces" coexisten (`/dashboard/...` vs otro) — consolidar o documentar.
+- [ ] Pulso visible para no-admins (decisión de producto).
+- [ ] Trial auto-charge: ¿vale implementarlo? (depende de cardToken persistido).
+- [ ] `baseline.json` ratchet: **datos listos 2026-12-01** — baseline 2026-11-18 vs hoy: `rust_dead_items_real` bajó 767→638 (-129 ✓) pero `rust_orphans_total` +447, `express_routes_uncalled` +1130, `env_vars_missing` +14, `dead_file_candidates` +8 → gate FAIL. Recomendación: auditar si el +1130 es real o falso positivo del detector antes de `--update` (muchas rutas nuevas son admin/internal o consumidas por sidecars, no por frontend).
+- [ ] Rewrites Next→sidecars: ¿endurecer auth en sidecars o enrutar todo por Express?
+
+## 👤 Humano / cuentas externas
+
+- [ ] Cuentas Twilio + Telegram + webhook URLs + `BYEBUT_FC_BOT_API_KEY` (factcheck bot F5 — código listo, 30/30 tests).
+- [ ] Credenciales R2 nuevas en Cloudflare (las guardadas dan 401/403 — vencidas).
+- [ ] `MFA_CHALLENGE_SECRET` en Railway remoto (verificar sync — puede estar hecho, confirmar).
+- [ ] SUPUESTO MP preapproval — **script listo 2026-12-01**: `.local-runtime/mp-preapproval-inspect.mjs` (`search`/`inspect`/`inspect-last`). OJO: `.env` tiene token `APP_USR-` (producción), no `TEST-` sandbox — para la prueba limpia hacer checkout con usuario de prueba MP o usar credenciales sandbox.
+- [ ] Test user `wssectest...@gmail.com` + cuenta `4f66b752` en Supabase — basura menor a borrar.
+- [ ] Migración `billing_ledger_rls` + revisión `auth.role()` deprecado (aplicar a prod).
+
+## ⏳ Externo / ventanas de tiempo
+
+- [ ] `gemini-embedding-001` cuota Google reset (~diario) — verificar recuperación o quitar del remote.
+- [ ] Integración git Vercel↔GitHub ROTA (cuenta pasó de user `ByeBut` a org `BYEBut-com`) — reconectar repo en Vercel settings; mientras tanto deploys manuales por CLI.
+- [ ] Patente provisional USPTO/EPO/WIPO (~USD 2-5K filing) + prior art search — decisión + pago.
+- [ ] Fine-tune QLoRA requiere GPU — pipeline de datos listo, el training es externo.
+- [ ] Recovery flow E2E con email real (depende de SMTP/cuenta de prueba).
+- [ ] Suite e2e completa contra landing viva (corre ~8min, specs payments/pricing fallan — señal honesta).
+
+---
+
+## Resueltos recientemente (trazabilidad)
+
+- 2026-12-01 — Embeddings gemini→nomic, feedback loop triple-actual, autopilot promote, alerting_engine wired, WiringAuditAgent auth dual, JSONL cleanup.
+- 2026-12-01 — Sellado superficie pública (auth admin en mounts, llms.txt, Swagger admin).

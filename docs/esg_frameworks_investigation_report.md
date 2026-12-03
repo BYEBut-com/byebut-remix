@@ -1463,3 +1463,17 @@ El ecosistema de reporte ESG se encuentra en un momento de convergencia crítica
 **Prepared by**: ESG Reporting Engine + Unified Knowledge Engine (ByeBut)  
 **Date**: 2026-11-02  
 **Version**: 1.0
+
+
+---
+
+## Auditoría de frescura — 2026-12-03 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-02
+> - Último commit del archivo: 2026-11-06
+> - Commits del repo en la ventana de auditoría: 403
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-03T21-32-02Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

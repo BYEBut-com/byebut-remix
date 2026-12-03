@@ -10,29 +10,29 @@
 
 ### 1.1 Verticales de HubSpot (los que faltan)
 
-| # | Vertical | Equivalente HubSpot | Features Core | Integraciones Clave |
-|---|----------|---------------------|---------------|---------------------|
-| 1 | **Marketing Hub** | Marketing Hub | Email marketing, ads, forms, landing pages, workflows, SEO, lead scoring | Mailchimp, Google Ads, Meta Ads, HubSpot Forms |
-| 2 | **Sales Hub** | Sales Hub | CRM de ventas, pipelines, sequences, quotes, meetings, forecasting | Salesforce, Pipedrive, Gmail, Outlook, Zoom |
-| 3 | **Service Hub** | Service Hub | Tickets, knowledge base, feedback, chat, SLA, CSAT | Zendesk, Intercom, Freshdesk, Slack |
-| 4 | **Content Hub** | Content Hub | CMS multi-tenant, blogs, landing pages, A/B testing, Smart Content | WordPress, Ghost, Webflow, Contentful |
-| 5 | **Data Hub** | Data Hub | Data sync, enrichment, data quality, deduplication, custom objects | Clearbit, ZoomInfo, Segment, Census |
-| 6 | **Revenue Hub** | Revenue Hub | CPQ, invoicing, payments orchestration, subscriptions, usage-based billing | Stripe, Chargebee, Zuora, Recurly |
+| #   | Vertical          | Equivalente HubSpot | Features Core                                                              | Integraciones Clave                            |
+| --- | ----------------- | ------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | **Marketing Hub** | Marketing Hub       | Email marketing, ads, forms, landing pages, workflows, SEO, lead scoring   | Mailchimp, Google Ads, Meta Ads, HubSpot Forms |
+| 2   | **Sales Hub**     | Sales Hub           | CRM de ventas, pipelines, sequences, quotes, meetings, forecasting         | Salesforce, Pipedrive, Gmail, Outlook, Zoom    |
+| 3   | **Service Hub**   | Service Hub         | Tickets, knowledge base, feedback, chat, SLA, CSAT                         | Zendesk, Intercom, Freshdesk, Slack            |
+| 4   | **Content Hub**   | Content Hub         | CMS multi-tenant, blogs, landing pages, A/B testing, Smart Content         | WordPress, Ghost, Webflow, Contentful          |
+| 5   | **Data Hub**      | Data Hub            | Data sync, enrichment, data quality, deduplication, custom objects         | Clearbit, ZoomInfo, Segment, Census            |
+| 6   | **Revenue Hub**   | Revenue Hub         | CPQ, invoicing, payments orchestration, subscriptions, usage-based billing | Stripe, Chargebee, Zuora, Recurly              |
 
 ### 1.2 Verticales Únicos (que HubSpot no tiene)
 
-| # | Vertical | Nicho | Features Core | Integraciones Clave | Conexión ByeBut |
-|---|----------|-------|---------------|---------------------|-----------------|
-| 7 | **Logistics Hub** | Transporte/Logística | Flotas, rutas, última milla, tracking, warehouse | SAP, Oracle, Samsara, Geotab | tv-fleet (device-agent) |
-| 8 | **Manufacturing Hub** | Manufactura | Plantas, producción, calidad, mantenimiento, OEE | SAP, Siemens, Rockwell, IoT sensors | rust-sidecar-core (CO2) |
-| 9 | **Agro Hub** | Agricultura | Campo, cosechas, clima, trazabilidad, mercado | John Deere, Climate FieldView, satellite imagery | Tasación (EnergySystems) |
-| 10 | **Energy Hub** | Energía | Plantas, grids, renovables, eficiencia, BEDS | SCADA, smart meters, weather APIs | tv-fleet + BEDS strategy |
-| 11 | **Fintech Hub** | Banca/Fintech | Scoring crediticio, lending, payments, compliance | KYC providers, credit bureaus, payment gateways | Tasación (Finance domain) |
-| 12 | **Legal Hub** | Legal | Casos, contratos, compliance, e-discovery | DocuSign, Westlaw, Clio, court APIs | FactCheck (legal claims) |
-| 13 | **Real Estate Hub** | Inmobiliaria | Propiedades, tasación, CRM inmobiliario, marketing | MLS, Zillow, Rightmove, property APIs | Tasación (RealEstate domain) |
-| 14 | **Hospitality Hub** | Turismo/Hotelería | Reservas, guest experience, revenue management, reviews | Booking.com, Expedia, Airbnb, PMS systems | Casino (responsible gaming) |
-| 15 | **Nonprofit Hub** | ONG/Nonprofit | Donaciones, voluntariado, impacto, grants, transparency | Donorbox, Every.org, Salesforce Nonprofit | ESG + Carbon tracking |
-| 16 | **Sports Hub** | Deportes | Clubes, ligas, fan engagement, tickets, merchandising | Ticketmaster, FIFA, league APIs, fan CRMs | Casino (fan engagement) |
+| #   | Vertical              | Nicho                | Features Core                                           | Integraciones Clave                              | Conexión ByeBut              |
+| --- | --------------------- | -------------------- | ------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
+| 7   | **Logistics Hub**     | Transporte/Logística | Flotas, rutas, última milla, tracking, warehouse        | SAP, Oracle, Samsara, Geotab                     | tv-fleet (device-agent)      |
+| 8   | **Manufacturing Hub** | Manufactura          | Plantas, producción, calidad, mantenimiento, OEE        | SAP, Siemens, Rockwell, IoT sensors              | rust-sidecar-core (CO2)      |
+| 9   | **Agro Hub**          | Agricultura          | Campo, cosechas, clima, trazabilidad, mercado           | John Deere, Climate FieldView, satellite imagery | Tasación (EnergySystems)     |
+| 10  | **Energy Hub**        | Energía              | Plantas, grids, renovables, eficiencia, BEDS            | SCADA, smart meters, weather APIs                | tv-fleet + BEDS strategy     |
+| 11  | **Fintech Hub**       | Banca/Fintech        | Scoring crediticio, lending, payments, compliance       | KYC providers, credit bureaus, payment gateways  | Tasación (Finance domain)    |
+| 12  | **Legal Hub**         | Legal                | Casos, contratos, compliance, e-discovery               | DocuSign, Westlaw, Clio, court APIs              | FactCheck (legal claims)     |
+| 13  | **Real Estate Hub**   | Inmobiliaria         | Propiedades, tasación, CRM inmobiliario, marketing      | MLS, Zillow, Rightmove, property APIs            | Tasación (RealEstate domain) |
+| 14  | **Hospitality Hub**   | Turismo/Hotelería    | Reservas, guest experience, revenue management, reviews | Booking.com, Expedia, Airbnb, PMS systems        | Casino (responsible gaming)  |
+| 15  | **Nonprofit Hub**     | ONG/Nonprofit        | Donaciones, voluntariado, impacto, grants, transparency | Donorbox, Every.org, Salesforce Nonprofit        | ESG + Carbon tracking        |
+| 16  | **Sports Hub**        | Deportes             | Clubes, ligas, fan engagement, tickets, merchandising   | Ticketmaster, FIFA, league APIs, fan CRMs        | Casino (fan engagement)      |
 
 ---
 
@@ -57,6 +57,7 @@ supabase/migrations/{vertical}_*.sql  # Tablas específicas
 ```
 
 **Mínimo viable por vertical**:
+
 - 1 página principal con KPIs
 - 3-5 sub-páginas de features
 - 3-5 componentes reutilizables
@@ -72,16 +73,19 @@ supabase/migrations/{vertical}_*.sql  # Tablas específicas
 ### 3.1 Fases de Delegación
 
 **Fase 1: Especificación (esta sesión)**
+
 - Crear este documento con los 16 verticales
 - Definir features, integraciones, conexiones
 
 **Fase 2: Generación de Código (próxima sesión)**
+
 - Delegar cada vertical al swarm usando `POST /api/v1/subagents/execute`
 - Usar `CodeGenerationAgent` para generar páginas/componentes
 - Usar `PlanningAgent` para descomponer en tasks
 - Usar `PatchAgent` para aplicar cambios
 
 **Fase 3: Verificación y Auto-Reparación**
+
 - Usar `UnitTestAgent`, `E2ETestAgent`, `CompilerFixAgent` para verificar
 - Si falla, consultar a Gemini/Grok vía `WebSearchAgent` o LLM directo
 - Auto-reparar y reintentar
@@ -114,6 +118,7 @@ GET http://127.0.0.1:8084/api/v1/subagents/tasks/{task_id}
 ### 3.3 Auto-Reparación con Gemini/Grok
 
 Si un agente falla:
+
 1. Capturar el error
 2. Consultar a Gemini/Grok vía `WebSearchAgent` o LLM sidecar (:8092)
 3. Generar fix sugerido
@@ -121,6 +126,7 @@ Si un agente falla:
 5. Reintentar
 
 **Agentes de apoyo**:
+
 - `WebSearchAgent` — búsqueda web para contexto
 - `CompilerFixAgent` — arregla errores de compilación
 - `PatchAgent` — aplica parches de código
@@ -196,6 +202,7 @@ Cuando un agente falla al generar un vertical:
 5. **Escalar**: Si falla 3 veces, marcar como `blocked` y notificar
 
 **Prompt de auto-reparación**:
+
 ```
 El agente {agent_name} falló al ejecutar la tarea {task_type}.
 Error: {error}

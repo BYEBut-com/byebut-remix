@@ -141,6 +141,7 @@ y solo muestra la propia.
 ## Resiliencia
 
 - Timeout 12s por request HTTP (+4s wrapper por provider).
+- Deadline total síncrono de 90s para `/research/query`, incluido `mode:"llm"`; si vence, responde HTTP 504 con `error:"research_timeout"`. El proxy Express espera hasta 95s para propagar esa respuesta.
 - **Circuit breaker**: 3 fallos consecutivos por provider → skip 5min
   (`skipped_breaker` en la matriz).
 - **Caché**: TTL 10min por (query normalizada, plan, depth), máx 256

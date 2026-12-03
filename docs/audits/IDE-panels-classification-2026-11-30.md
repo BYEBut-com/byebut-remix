@@ -19,38 +19,38 @@ La afirmación histórica de AGENTS.md ("`FloatingPanel/`, `NeuralMediaStudioPan
 
 `IDEDashboard` se monta desde `app/ide/page.tsx` y `app/dashboard/ide/page.tsx`. Los paneles se importan con `dynamic()` (code-splitting) salvo los livianos.
 
-| Componente | Estado | Evidencia |
-|---|---|---|
-| `PredictionsPanel.tsx` | wired | `IDEDashboard.tsx:40` (dynamic), render `:3570` |
-| `DRPStatusPanel.tsx` / `DRPSmokeTestPanel.tsx` | wired | `IDEDashboard.tsx:46,49`, render `:5031-5032` |
-| `AppGeneratorPanel.tsx` | wired | `IDEDashboard.tsx:55`, render `:3576` |
-| `AutoDiscoveryPanel.tsx` | wired | `IDEDashboard.tsx:73`, render `:3588`; también `app/ide/auto-discovery/page.tsx:4` |
-| `EvolutionLedgerPanel.tsx` | wired | `IDEDashboard.tsx:79`, render `:3594` |
-| `TechnicalDebtPanel.tsx` | wired | `IDEDashboard.tsx:85`, render `:3600`; también `app/ide/technical-debt/page.tsx:4` |
-| `FullStackPanel.tsx` | wired | `IDEDashboard.tsx:91`, render `:3612`; también `app/ide/full-stack/page.tsx:4` |
-| `LocalRustPanel.tsx` | wired | `IDEDashboard.tsx:95`, render `:3606` |
-| `ContinuousLearningPanel.tsx` | wired | `IDEDashboard.tsx:99`, render `:3618` |
-| `TechRadarPanel.tsx` | wired | `IDEDashboard.tsx:105`, render `:3624` |
-| `SettingsPanel.tsx` | wired | `IDEDashboard.tsx:109`, render `:5636` |
-| `MultiversePanel.tsx` | wired | `IDEDashboard.tsx:112`, render `:3636` |
-| `QuantumSwarmPanel/` | wired | `IDEDashboard.tsx:119` (dynamic `./QuantumSwarmPanel`), render `:3642` |
-| `QuantumSpeculativePanel.tsx` | wired | `IDEDashboard.tsx:126`, render `:3648` |
-| `BiologicalHealingPanel/` | wired | `IDEDashboard.tsx:135-136` (dynamic `./BiologicalHealingPanel`), render `:3630` |
-| `KnowledgeSynthesizerPanel/` | wired | `IDEDashboard.tsx:147-148`, render `:3654` |
-| `EnergyDiscoveryLabPanel/` | wired | `IDEDashboard.tsx:157`, render `:3660` |
-| `ElectroGravitationalTopology3D.tsx` | wired | `IDEDashboard.tsx:164`, render `:3582`; también `app/ide/topology-3d/page.tsx:7` |
-| `WorkflowExecution.tsx` | wired | `IDEDashboard.tsx:172` (dynamic) |
-| `MetricsDashboard.tsx` | wired | `IDEDashboard.tsx:181-182` (dynamic) |
-| `VoiceCommandRegistry.tsx` | wired | `IDEDashboard.tsx:188` (dynamic) |
-| `ChatBuildPanel` | wired | `IDEDashboard.tsx:61` → `../agent/ChatBuildPanel` (fuera de `ide/`) |
-| `DisruptiveAppGenerator.tsx` | wired | `app/ide/app-generator/page.tsx:4`, `app/dashboard/ide/app-generator/page.tsx:4` |
-| `StudioPanel.tsx` | wired | `app/ide/studio/page.tsx:8` |
-| `RepairApprovalsPanel.tsx` | wired | `app/ide/repairs/page.tsx:4` |
-| `SemanticSidebar.tsx` | wired | import estático `IDEDashboard.tsx:209`, render `:3900`; tipo `SidebarMode` usado por `VoiceCommandRegistry.tsx:12` |
-| `IDEDesignSystem.tsx`, `IDEPredictorBar.tsx`, `IDEResizeHandle.tsx` | wired | imports estáticos `IDEDashboard.tsx` (~`:176-178`) |
-| `sidebarWidth.ts`, `editorTabs.ts`, `editorPreferences.ts`, `ideSearch.ts`, `terminalSessions.ts`, `types.ts` | wired | imports desde `IDEDashboard.tsx` / `SettingsPanel.tsx` / paneles hijos |
-| `localRust.ts`, `predictionLearning.ts`, `workflowAnalytics.ts`, `learningBatterySync.ts` | wired | importados por `LocalRustPanel`, `ContinuousLearningPanel`, `MetricsDashboard`/`VoiceCommandRegistry`/`WorkflowExecution`, y los 4 hooks `use*` respectivamente |
-| Hooks `useCodeAnalysisAgent`, `useMetaLearningEngine`, `useUserStyleLearning`, `usePatternDetection`, `useFeedbackLoop`, `InlineHints`, `SmartHoverDecorations`, `TerminalCommandPrediction`, `RelevanceBasedPanelOrdering` | wired | importados por `IDEDashboard.tsx` (imports `:32-38`) y/o `useCodeAnalysisAgent.ts` |
+| Componente                                                                                                                                                                                                                  | Estado | Evidencia                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PredictionsPanel.tsx`                                                                                                                                                                                                      | wired  | `IDEDashboard.tsx:40` (dynamic), render `:3570`                                                                                                                 |
+| `DRPStatusPanel.tsx` / `DRPSmokeTestPanel.tsx`                                                                                                                                                                              | wired  | `IDEDashboard.tsx:46,49`, render `:5031-5032`                                                                                                                   |
+| `AppGeneratorPanel.tsx`                                                                                                                                                                                                     | wired  | `IDEDashboard.tsx:55`, render `:3576`                                                                                                                           |
+| `AutoDiscoveryPanel.tsx`                                                                                                                                                                                                    | wired  | `IDEDashboard.tsx:73`, render `:3588`; también `app/ide/auto-discovery/page.tsx:4`                                                                              |
+| `EvolutionLedgerPanel.tsx`                                                                                                                                                                                                  | wired  | `IDEDashboard.tsx:79`, render `:3594`                                                                                                                           |
+| `TechnicalDebtPanel.tsx`                                                                                                                                                                                                    | wired  | `IDEDashboard.tsx:85`, render `:3600`; también `app/ide/technical-debt/page.tsx:4`                                                                              |
+| `FullStackPanel.tsx`                                                                                                                                                                                                        | wired  | `IDEDashboard.tsx:91`, render `:3612`; también `app/ide/full-stack/page.tsx:4`                                                                                  |
+| `LocalRustPanel.tsx`                                                                                                                                                                                                        | wired  | `IDEDashboard.tsx:95`, render `:3606`                                                                                                                           |
+| `ContinuousLearningPanel.tsx`                                                                                                                                                                                               | wired  | `IDEDashboard.tsx:99`, render `:3618`                                                                                                                           |
+| `TechRadarPanel.tsx`                                                                                                                                                                                                        | wired  | `IDEDashboard.tsx:105`, render `:3624`                                                                                                                          |
+| `SettingsPanel.tsx`                                                                                                                                                                                                         | wired  | `IDEDashboard.tsx:109`, render `:5636`                                                                                                                          |
+| `MultiversePanel.tsx`                                                                                                                                                                                                       | wired  | `IDEDashboard.tsx:112`, render `:3636`                                                                                                                          |
+| `QuantumSwarmPanel/`                                                                                                                                                                                                        | wired  | `IDEDashboard.tsx:119` (dynamic `./QuantumSwarmPanel`), render `:3642`                                                                                          |
+| `QuantumSpeculativePanel.tsx`                                                                                                                                                                                               | wired  | `IDEDashboard.tsx:126`, render `:3648`                                                                                                                          |
+| `BiologicalHealingPanel/`                                                                                                                                                                                                   | wired  | `IDEDashboard.tsx:135-136` (dynamic `./BiologicalHealingPanel`), render `:3630`                                                                                 |
+| `KnowledgeSynthesizerPanel/`                                                                                                                                                                                                | wired  | `IDEDashboard.tsx:147-148`, render `:3654`                                                                                                                      |
+| `EnergyDiscoveryLabPanel/`                                                                                                                                                                                                  | wired  | `IDEDashboard.tsx:157`, render `:3660`                                                                                                                          |
+| `ElectroGravitationalTopology3D.tsx`                                                                                                                                                                                        | wired  | `IDEDashboard.tsx:164`, render `:3582`; también `app/ide/topology-3d/page.tsx:7`                                                                                |
+| `WorkflowExecution.tsx`                                                                                                                                                                                                     | wired  | `IDEDashboard.tsx:172` (dynamic)                                                                                                                                |
+| `MetricsDashboard.tsx`                                                                                                                                                                                                      | wired  | `IDEDashboard.tsx:181-182` (dynamic)                                                                                                                            |
+| `VoiceCommandRegistry.tsx`                                                                                                                                                                                                  | wired  | `IDEDashboard.tsx:188` (dynamic)                                                                                                                                |
+| `ChatBuildPanel`                                                                                                                                                                                                            | wired  | `IDEDashboard.tsx:61` → `../agent/ChatBuildPanel` (fuera de `ide/`)                                                                                             |
+| `DisruptiveAppGenerator.tsx`                                                                                                                                                                                                | wired  | `app/ide/app-generator/page.tsx:4`, `app/dashboard/ide/app-generator/page.tsx:4`                                                                                |
+| `StudioPanel.tsx`                                                                                                                                                                                                           | wired  | `app/ide/studio/page.tsx:8`                                                                                                                                     |
+| `RepairApprovalsPanel.tsx`                                                                                                                                                                                                  | wired  | `app/ide/repairs/page.tsx:4`                                                                                                                                    |
+| `SemanticSidebar.tsx`                                                                                                                                                                                                       | wired  | import estático `IDEDashboard.tsx:209`, render `:3900`; tipo `SidebarMode` usado por `VoiceCommandRegistry.tsx:12`                                              |
+| `IDEDesignSystem.tsx`, `IDEPredictorBar.tsx`, `IDEResizeHandle.tsx`                                                                                                                                                         | wired  | imports estáticos `IDEDashboard.tsx` (~`:176-178`)                                                                                                              |
+| `sidebarWidth.ts`, `editorTabs.ts`, `editorPreferences.ts`, `ideSearch.ts`, `terminalSessions.ts`, `types.ts`                                                                                                               | wired  | imports desde `IDEDashboard.tsx` / `SettingsPanel.tsx` / paneles hijos                                                                                          |
+| `localRust.ts`, `predictionLearning.ts`, `workflowAnalytics.ts`, `learningBatterySync.ts`                                                                                                                                   | wired  | importados por `LocalRustPanel`, `ContinuousLearningPanel`, `MetricsDashboard`/`VoiceCommandRegistry`/`WorkflowExecution`, y los 4 hooks `use*` respectivamente |
+| Hooks `useCodeAnalysisAgent`, `useMetaLearningEngine`, `useUserStyleLearning`, `usePatternDetection`, `useFeedbackLoop`, `InlineHints`, `SmartHoverDecorations`, `TerminalCommandPrediction`, `RelevanceBasedPanelOrdering` | wired  | importados por `IDEDashboard.tsx` (imports `:32-38`) y/o `useCodeAnalysisAgent.ts`                                                                              |
 
 ### `components/ide/BiologicalHealingPanel/` (15 archivos) — WIRED
 
@@ -70,12 +70,12 @@ La afirmación histórica de AGENTS.md ("`FloatingPanel/`, `NeuralMediaStudioPan
 
 ### `components/ide/NeuralMediaStudioPanel/` (5 archivos) — WIRED (vía ruta alternativa)
 
-| Archivo | Estado | Evidencia |
-|---|---|---|
-| `TimelineTab.tsx` | wired | `components/video/NeuralStudioSovereign.tsx:24` — `lazy(() => import('@/components/ide/NeuralMediaStudioPanel/TimelineTab'))`; `NeuralStudioSovereign` montado en `app/dashboard/video-studio/page.tsx:16` |
-| `TimelineMultiTrack.tsx` | wired | importado por `TimelineTab.tsx:19` |
-| `MotionBrush.tsx` | wired | importado por `TimelineTab.tsx:20` |
-| `timeline-types.ts` | wired | importado por `TimelineTab.tsx:23`, `MotionBrush.tsx:41`, `TimelineMultiTrack.tsx:41` |
+| Archivo                  | Estado | Evidencia                                                                                                                                                                                                  |
+| ------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TimelineTab.tsx`        | wired  | `components/video/NeuralStudioSovereign.tsx:24` — `lazy(() => import('@/components/ide/NeuralMediaStudioPanel/TimelineTab'))`; `NeuralStudioSovereign` montado en `app/dashboard/video-studio/page.tsx:16` |
+| `TimelineMultiTrack.tsx` | wired  | importado por `TimelineTab.tsx:19`                                                                                                                                                                         |
+| `MotionBrush.tsx`        | wired  | importado por `TimelineTab.tsx:20`                                                                                                                                                                         |
+| `timeline-types.ts`      | wired  | importado por `TimelineTab.tsx:23`, `MotionBrush.tsx:41`, `TimelineMultiTrack.tsx:41`                                                                                                                      |
 
 El resto del antiguo panel (BatchTab, ImageGenerator, VideoGenerator, GifGenerator, MediaGallery, TemplatesTab) **ya está en `_attic/ide/NeuralMediaStudioPanel/`** (12 archivos) — decisión previa de archivar, no regenerar acá.
 
@@ -83,10 +83,10 @@ El resto del antiguo panel (BatchTab, ImageGenerator, VideoGenerator, GifGenerat
 
 `CasinoPanel` montado por `app/ide/casino/page.tsx:1`. Grafo de imports desde `CasinoPanel.tsx:19-33` alcanza: `ParticleBurst`, `CasinoScene3D`, `BrandMark`, `BtcTicker`, `CrashGame`, `DiceGame`, `BaccaratTable`, `RouletteTable`, `SlotsMachine`, `MinesGame`, `PlinkoGame`, `skins.ts`, `CasinoHost` (→`CasinoHost3D`), `GameEmblem`, `gameFeel.ts`. `RouletteTable` alcanza `RouletteWheel` y `RouletteWheel3D`; `SlotsMachine` alcanza `reelEngine.ts`; `symbols.tsx` es importado por `CasinoPanel`/`GameEmblem`/`SlotsMachine`.
 
-| Archivo | Estado | Evidencia |
-|---|---|---|
-| `CasinoAvatar.tsx` | **dead** | `grep "CasinoAvatar"` en todo `src/` (excl. `_attic`): solo la propia definición (`CasinoAvatar.tsx:31`). Sin imports, sin stories, sin tests. Candidato a borrar o archivar. |
-| Resto (21 archivos) | wired | cadena de imports descrita arriba |
+| Archivo             | Estado   | Evidencia                                                                                                                                                                     |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CasinoAvatar.tsx`  | **dead** | `grep "CasinoAvatar"` en todo `src/` (excl. `_attic`): solo la propia definición (`CasinoAvatar.tsx:31`). Sin imports, sin stories, sin tests. Candidato a borrar o archivar. |
+| Resto (21 archivos) | wired    | cadena de imports descrita arriba                                                                                                                                             |
 
 Nota: el dir `casino/` **no tiene `.stories.tsx`** — los componentes se documentan solo por uso real.
 
@@ -102,29 +102,29 @@ Contiene `FloatingPanel/` (~40 archivos), `AutonomousAgentPanel(.stories).tsx`, 
 
 ## Rutas `app/ide/` auditadas
 
-| Ruta | Qué monta | Estado |
-|---|---|---|
-| `app/ide/page.tsx` | `IDEDashboard` | wired |
-| `app/dashboard/ide/page.tsx` | `IDEDashboard` | wired |
-| `app/ide/app-generator/page.tsx` | `DisruptiveAppGenerator` | wired |
-| `app/ide/auto-discovery/page.tsx` | `AutoDiscoveryPanel` | wired |
-| `app/ide/casino/page.tsx` | `casino/CasinoPanel` | wired |
-| `app/ide/full-stack/page.tsx` | `FullStackPanel` | wired |
-| `app/ide/repairs/page.tsx` | `RepairApprovalsPanel` | wired |
-| `app/ide/studio/page.tsx` | `StudioPanel` | wired |
-| `app/ide/technical-debt/page.tsx` | `TechnicalDebtPanel` | wired |
-| `app/ide/topology-3d/page.tsx` | `ElectroGravitationalTopology3D` | wired |
+| Ruta                                           | Qué monta                           | Estado                         |
+| ---------------------------------------------- | ----------------------------------- | ------------------------------ |
+| `app/ide/page.tsx`                             | `IDEDashboard`                      | wired                          |
+| `app/dashboard/ide/page.tsx`                   | `IDEDashboard`                      | wired                          |
+| `app/ide/app-generator/page.tsx`               | `DisruptiveAppGenerator`            | wired                          |
+| `app/ide/auto-discovery/page.tsx`              | `AutoDiscoveryPanel`                | wired                          |
+| `app/ide/casino/page.tsx`                      | `casino/CasinoPanel`                | wired                          |
+| `app/ide/full-stack/page.tsx`                  | `FullStackPanel`                    | wired                          |
+| `app/ide/repairs/page.tsx`                     | `RepairApprovalsPanel`              | wired                          |
+| `app/ide/studio/page.tsx`                      | `StudioPanel`                       | wired                          |
+| `app/ide/technical-debt/page.tsx`              | `TechnicalDebtPanel`                | wired                          |
+| `app/ide/topology-3d/page.tsx`                 | `ElectroGravitationalTopology3D`    | wired                          |
 | `app/ide/landing-preview/[sessionId]/page.tsx` | página standalone (spec de landing) | wired (dinámica por sessionId) |
-| `app/ide/preview/[sessionId]/page.tsx` | iframe de preview con metadata | wired |
+| `app/ide/preview/[sessionId]/page.tsx`         | iframe de preview con metadata      | wired                          |
 
 ## Resumen de clasificación
 
-| Categoría | Cantidad | Detalle |
-|---|---|---|
-| wired | ~45 componentes/paneles + helpers/hooks | todo `components/ide/` salvo excepciones abajo |
-| story-only | 4 componentes en `generator/` | solo `.stories.tsx` los importan |
-| dead | 1 archivo | `casino/CasinoAvatar.tsx` |
-| ya archivado | 64 archivos | `components/_attic/ide/` |
+| Categoría    | Cantidad                                | Detalle                                        |
+| ------------ | --------------------------------------- | ---------------------------------------------- |
+| wired        | ~45 componentes/paneles + helpers/hooks | todo `components/ide/` salvo excepciones abajo |
+| story-only   | 4 componentes en `generator/`           | solo `.stories.tsx` los importan               |
+| dead         | 1 archivo                               | `casino/CasinoAvatar.tsx`                      |
+| ya archivado | 64 archivos                             | `components/_attic/ide/`                       |
 
 ## Recomendaciones
 
