@@ -31,7 +31,8 @@ export type NavIconName =
   | 'Wallet'
   | 'Gem'
   | 'ShieldCheck'
-  | 'Tv';
+  | 'Tv'
+  | 'MessageCircle';
 
 export interface NavItem {
   href: string;
@@ -129,6 +130,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/family/challenges',
     label: 'dashboard.challenges',
     icon: 'Trophy',
+    accountTypes: ['family'],
+    roles: ['owner', 'admin', 'parent'],
+  },
+  {
+    href: '/dashboard/family/community',
+    label: 'dashboard.community',
+    icon: 'MessageCircle',
     accountTypes: ['family'],
     roles: ['owner', 'admin', 'parent'],
   },

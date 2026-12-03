@@ -25,6 +25,7 @@ const LINKS = [
   { href: '/admin/internal/subagent-executor', label: 'Subagentes' },
   { href: '/admin/internal/swarm-intelligence', label: 'Swarm' },
   { href: '/admin/internal/ui-optimization', label: 'UI Optimization' },
+  { href: '/admin/internal/repairs', label: 'Repairs' },
   { href: '/ide', label: 'IDE' },
 ];
 

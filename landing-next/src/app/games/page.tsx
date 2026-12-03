@@ -30,7 +30,7 @@ export const dynamic = 'force-static';
 /**
  * /games — landing PÚBLICA (sin auth) de ByeBut Games.
  * Vitrina B2B: datos estáticos de marketing + CTA a demo play-money
- * (/ide/casino) o contacto comercial. No consume la API casino
+ * (/games/casino) o contacto comercial. No consume la API casino
  * (requiere x-sidecar-key, no llamable desde browser público).
  */
 export default function GamesPage() {

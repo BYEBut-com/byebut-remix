@@ -15,7 +15,7 @@ import { Play, Settings, AlertCircle, CheckCircle2, RotateCw } from 'lucide-reac
 /**
  * Component Library - Demostración de todos los componentes atómicos y moléculas
  *
- * Ruta: /ide/component-library
+ * Ruta: /admin/internal/component-library
  */
 export default function ComponentLibraryPage() {
   const { theme, toggleTheme } = useTheme();

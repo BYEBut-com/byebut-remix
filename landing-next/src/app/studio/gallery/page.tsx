@@ -61,7 +61,7 @@ export default function StudioGalleryPage() {
         {!loading && !error && apps.length === 0 && (
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400">
             Todavía no hay apps publicadas.{' '}
-            <a href="/ide/studio" className="text-emerald-400 hover:underline">
+            <a href="/studio" className="text-emerald-400 hover:underline">
               Generá la primera
             </a>
             .
