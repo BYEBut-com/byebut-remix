@@ -19,7 +19,6 @@ pub mod ab_testing_engine;
 pub mod bicc; // BICC (ByeBut Intelligent Compression Cache) - Patent Pending 2026-10-28
               // Meta-Orchestrator - Fusión de orchestrator, extraordinary_orchestrator, ai_orchestrator, nuclear_orchestrator, biological/recovery_orchestrator
 #[deprecated(note = "Usar meta_orchestrator::AiPlugin en su lugar")]
-pub mod agent_prompt_generator; // Generador de prompts maestros parametrizados para agentes externos (2026-11-06)
 pub mod ai_orchestrator;
 pub mod auth;
 #[deprecated(note = "Usar meta_orchestrator::BiologicalRecoveryPlugin en su lugar")]
@@ -98,12 +97,10 @@ pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
 pub mod training_orchestrator; // Training Orchestrator - Orquestador central de entrenamiento LLM de agentes (FASE 1-2, 2026-11-06)
 
 // ========== KNOWLEDGE & PERSISTENCE ==========
-pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
 pub mod learning_queue; // Sistema de cola para procesamiento batch eficiente
 pub mod learning_sqlite_storage; // Almacenamiento SQLite para learning insights
 pub mod local_scraper; // Scraping local-first de docs y código
 pub mod media_generation; // VideoCreator - Image & Video generation for marketing // ✅ RE-ENABLED (2026-10-14) - Compilation errors fixed
-pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
 pub mod plugin_marketplace;
@@ -113,7 +110,6 @@ pub mod cohesive_ecosystem;
 pub mod prompt_loader;
 pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 pub mod scientific_calculator;
-pub mod security_middleware;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
 pub mod sentiment_analyzer;
 pub mod sustainable_materials;
@@ -155,7 +151,6 @@ pub mod web_browser;
 pub mod websocket_broadcaster;
 
 // Documentation Automation Modules
-pub mod activation_report_generator; // Fusionado: PredictionEngine + Subagents + DocumentationGenerator
 pub mod documentation_generator;
 pub mod file_organizer;
 pub mod state_tracker;
@@ -166,7 +161,6 @@ pub mod code_quality;
 pub mod docker_generator;
 pub mod logging_generator;
 pub mod security_scanner;
-pub mod test_generator;
 
 // ========== AUTOMATION SYSTEM (2026-10-06) ==========
 pub mod automation_config; // Centralized automation configuration
@@ -207,7 +201,6 @@ pub mod timing_predictor; // Statistical execution duration forecasting // Goal 
 pub mod adaptive_batching;
 pub mod alerting_engine; // Real-time anomaly notifications
 pub mod anomaly_detector;
-pub mod model_persistence; // Checkpoint & recovery for ML models // Dynamic batch sizing based on throughput
 
 // ========== NUCLEAR IAEA INTEGRATION MODULES (2026-09-28) ==========
 pub mod iaea_data_client; // Cliente de datos IAEA
@@ -247,7 +240,6 @@ pub mod ab_testing; // A/B testing coordination (distinct from ab_testing_engine
 pub mod autonomous_mode; // 100% local autonomous operation, zero egress
 // curfew_engine eliminado 2026-11-18 (DEPRECATED, cero imports —
 // CurfewEngine vivo vive en wellness_engine; ver AGENTS.md addendum)
-pub mod event_sourcing; // Immutable event log / audit trail
                         // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
 pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
                       // physics_simulation + smart_cache eliminados 2026-11-13 (sin consumidores; BICC canónico en shared-modules)
