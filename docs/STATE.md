@@ -1,5 +1,11 @@
 # STATE — Estado actual del sistema
 
+## Catch-up de commits + sidecars + fix .git/info/exclude (2026-12-03)
+
+- **Sidecars 9/9 healthy**: `rust-autonomous-sidecar` :8084 y `rust-sidecar-core` :8091 estaban colgados (pm2 online pero sin responder — mismo patrón que el incidente :8084 del 2026-12-02). Restart de pm2 levantó :8084; para :8091 el binario `target/release/rust-sidecar-core.exe` **no existía** (proceso zombie de un build limpio) → `cargo build --release -p rust-sidecar-core` (3m12s) + restart. `session:check` exit 0.
+- **Bug `.git/info/exclude` corregido**: el patrón `api/` (pensado para outputs del swarm en raíz) matcheaba `src/api/` en TODOS los crates y `app/api/` en landing-next → ~40 archivos fuente reales eran invisibles para git (market_data.rs, self_play.rs, oracles/*, rutas smart-tv/mfa/dlocal, etc.). Anclados a `/api/`, `/frontend/`, etc. Los archivos ya trackeados no se afectaban; solo los nuevos quedaban ocultos. **Decisión**: los dumps `uu*.json`, `m*.json`, `desktop.ini` quedaron fuera del índice y en info/exclude.
+- **15 commits nuevos** desglosando ~780 archivos acumulados: ide route moves, 16 verticales, market-data+tasador, self-play panel, prediction-sidecar (api modules + oracles), autonomous-sidecar (workspace registry + synthesize), sidecars monolito/core, crates secundarios, server, landing sellado+api routes, agents/missions+battery, docs, scripts, reports, configs, style prettier.
+
 ## Lint Supabase security_definer_view — 3 vistas curadas (2026-12-03)
 
 - Migración `20261203000001_views_security_invoker.sql` **aplicada a remoto**: `public.content_categories`, `public.content_tags`, `public.uptime_daily` recreadas `WITH (security_invoker = true)` (mismo patrón que `20261114082945` para `child_devices`). Verificado en catálogo: `reloptions=security_invoker=true` en las 3, y barrido completo — **ninguna vista de `public` queda sin security_invoker**.
