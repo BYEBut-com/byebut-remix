@@ -393,19 +393,24 @@ impl PredictionBridge {
         success: bool,
         execution_time_ms: u64,
         task_id: Option<&str>,
+        failure_kind: Option<&str>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(3))
             .build()?;
         let url = format!("{}/api/v1/predictions/agent-performance/record", self.prediction_url);
 
-        let mut req = client.post(&url).json(&serde_json::json!({
+        let mut body = serde_json::json!({
             "agent_name": agent_name,
             "task_type": task_type,
             "success": success,
             "execution_time_ms": execution_time_ms,
             "task_id": task_id.unwrap_or(""),
-        }));
+        });
+        if let Some(kind) = failure_kind {
+            body["failure_kind"] = serde_json::json!(kind);
+        }
+        let mut req = client.post(&url).json(&body);
         if let Some(key) = Self::api_key() {
             req = req.header("X-Sidecar-Key", key);
         }

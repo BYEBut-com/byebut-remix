@@ -1827,6 +1827,13 @@ impl SubagentOrchestrator {
             let task_id_fb = task.task_id.clone();
             let success_fb = result.success;
             let exec_ms_fb = result.execution_time_ms;
+            let failure_kind_fb = if result.success {
+                None
+            } else if is_caller_error(result.error.as_deref()) {
+                Some("caller_error".to_string())
+            } else {
+                None
+            };
             let timing_prediction_fb = timing_prediction;
             let agent_perf_prediction_fb = agent_perf_prediction.take();
             tokio::spawn(async move {
@@ -1835,6 +1842,7 @@ impl SubagentOrchestrator {
                 let task_id = task_id_fb;
                 let success = success_fb;
                 let exec_ms = exec_ms_fb;
+                let failure_kind = failure_kind_fb;
                 let timing_prediction = timing_prediction_fb;
                 let agent_perf_prediction = agent_perf_prediction_fb;
                 let bridge = bridge;
@@ -1847,6 +1855,7 @@ impl SubagentOrchestrator {
                     success,
                     exec_ms,
                     Some(&task_id),
+                    failure_kind.as_deref(),
                 )
                 .await
             {
@@ -2259,4 +2268,31 @@ fn feedback_domain(prefix: &str, agent_name: &str, task_type: &str) -> String {
         agent_name.to_ascii_lowercase()
     };
     format!("{}:{}", prefix, key)
+}
+
+/// Clasifica si un fallo fue violación de contrato del CALLER (params
+/// inválidos/faltantes, capability no solicitada, overwrite protection,
+/// spec duo malformada, gate de aprobación) en vez de falla real del
+/// agente. Patrones relevados en agent_audit.jsonl (2026-12-03):
+/// CodeGenerationAgent 24% y DuoOrchestrator 5.5% de "accuracy" eran
+/// casi todo esto — ensuciaba la métrica de calidad del agente.
+fn is_caller_error(err: Option<&str>) -> bool {
+    let Some(e) = err else { return false };
+    let e = e.to_lowercase();
+    const PATTERNS: &[&str] = &[
+        "parámetros inválidos",
+        "parametros invalidos",
+        "missing field",
+        "unknown field",
+        "invalid type",
+        "debe solicitar explícitamente la capacidad",
+        "la tarea debe",
+        "la instrucción debe",
+        "la instruccion debe",
+        "ya existe",
+        "sin inputs",
+        "pending_approval",
+        "capability gate denied",
+    ];
+    PATTERNS.iter().any(|p| e.contains(p))
 }

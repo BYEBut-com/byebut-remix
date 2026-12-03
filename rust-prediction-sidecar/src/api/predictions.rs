@@ -262,6 +262,10 @@ pub struct AgentPerfBucket {
     pub samples: u64,
     pub successes: u64,
     pub total_ms: u64,
+    /// Fallos por violación de contrato del CALLER (params inválidos,
+    /// capability faltante, overwrite protection) — no miden calidad
+    /// del agente. Se reportan aparte y se excluyen del success-rate.
+    pub caller_errors: u64,
 }
 
 /// Estado global del Prediction Engine
@@ -4009,6 +4013,10 @@ pub struct AgentPerfRecord {
     /// medir impacto de la inyección de conocimiento (battery_sense).
     #[serde(default)]
     pub task_id: Option<String>,
+    /// "caller_error" cuando el fallo fue validación de contrato del
+    /// caller (params inválidos, capability, overwrite), no del agente.
+    #[serde(default)]
+    pub failure_kind: Option<String>,
 }
 
 /// Path del JSONL de métricas de agentes (una línea por ejecución real).
@@ -4072,6 +4080,9 @@ fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
         if v["success"].as_bool().unwrap_or(false) {
             b.successes += 1;
         }
+        if v["failure_kind"].as_str() == Some("caller_error") {
+            b.caller_errors += 1;
+        }
         b.total_ms += v["execution_time_ms"].as_u64().unwrap_or(0);
     }
     map
@@ -4083,13 +4094,16 @@ fn append_agent_perf(req: &AgentPerfRecord) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let line = serde_json::json!({
+    let mut line = serde_json::json!({
         "agent_name": req.agent_name,
         "task_type": req.task_type,
         "success": req.success,
         "execution_time_ms": req.execution_time_ms,
         "task_id": req.task_id.clone().unwrap_or_default(),
     });
+    if let Some(kind) = &req.failure_kind {
+        line["failure_kind"] = serde_json::json!(kind);
+    }
     if let Ok(s) = serde_json::to_string(&line) {
         use std::io::Write;
         if let Ok(mut f) = std::fs::OpenOptions::new()
@@ -4332,16 +4346,18 @@ async fn agent_performance_predict(
 ) -> impl Responder {
     let agent_lower = req.agent_name.to_ascii_lowercase();
     let map = state.agent_perf.read().unwrap_or_else(|e| e.into_inner());
+    // (samples, successes, total_ms, caller_errors)
     let bucket = if req.task_type.trim().is_empty() {
         // task_type vacío = agregado del agente sobre todos sus task_types
         // (usado por el autonomy scorecard, que no conoce las task_types).
         let prefix = format!("{agent_lower}|");
-        let mut agg = (0u64, 0u64, 0u64);
+        let mut agg = (0u64, 0u64, 0u64, 0u64);
         for (k, b) in map.iter() {
             if k.starts_with(&prefix) {
                 agg.0 += b.samples;
                 agg.1 += b.successes;
                 agg.2 += b.total_ms;
+                agg.3 += b.caller_errors;
             }
         }
         if agg.0 > 0 {
@@ -4351,11 +4367,15 @@ async fn agent_performance_predict(
         }
     } else {
         map.get(&agent_perf_key(&req.agent_name, &req.task_type))
-            .map(|b| (b.samples, b.successes, b.total_ms))
+            .map(|b| (b.samples, b.successes, b.total_ms, b.caller_errors))
     };
 
-    let (predicted, confidence, source, samples, posterior) = match bucket {
-        Some((samples, successes, total_ms)) if samples > 0 => {
+    let (predicted, confidence, source, samples, caller_errors, posterior) = match bucket {
+        Some((samples, successes, total_ms, caller_errors)) if samples > 0 => {
+            // caller_error = violación de contrato del caller, no falla
+            // del agente: se excluye del success-rate (effective =
+            // samples - caller_errors) pero se reporta aparte.
+            let effective = samples.saturating_sub(caller_errors).max(1);
             // Posterior Beta-Bernoulli (prior Beta(1,1) = uniforme) sobre
             // la tasa de éxito: mean() es el success-rate con shrinkage
             // hacia 0.5 cuando hay pocos samples (menos varianza que la
@@ -4363,34 +4383,37 @@ async fn agent_performance_predict(
             // Primitiva: rust_shared_modules::common::posteriors.
             let mut post = rust_shared_modules::common::BetaBernoulli::new(1.0, 1.0);
             post.alpha += successes as f64;
-            post.beta += (samples - successes) as f64;
+            post.beta += effective.saturating_sub(successes) as f64;
             let success_rate = post.mean();
             let avg_ms = total_ms as f64 / samples as f64;
             // speed_score: 1.0 si avg ≤ 1s, decae lineal hasta 0 a los 30s.
             let speed_score = (1.0 - (avg_ms / 30_000.0)).clamp(0.0, 1.0);
             let score = (0.75 * success_rate + 0.25 * speed_score).clamp(0.0, 1.0);
-            // Confianza crece con samples: 5 samples ≈ 0.5, 20+ ≈ 0.8+.
-            let conf = (samples as f64 / (samples as f64 + 5.0)).min(0.9);
+            // Confianza crece con samples efectivos: 5 ≈ 0.5, 20+ ≈ 0.8+.
+            let conf = (effective as f64 / (effective as f64 + 5.0)).min(0.9);
             (
                 score,
                 conf,
                 "agent_metrics",
                 samples,
+                caller_errors,
                 serde_json::json!({
                     "mean": success_rate,
                     "var": post.var(),
                     "alpha": post.alpha,
                     "beta": post.beta,
+                    "effective_samples": effective,
                 }),
             )
         }
-        _ => (0.5, 0.1, "prior_uninformed", 0u64, serde_json::Value::Null),
+        _ => (0.5, 0.1, "prior_uninformed", 0u64, 0u64, serde_json::Value::Null),
     };
 
     HttpResponse::Ok().json(serde_json::json!({
         "predicted_performance": predicted,
         "confidence": confidence,
         "samples": samples,
+        "caller_errors": caller_errors,
         "source": source,
         "success_posterior": posterior,
         "agent_name": req.agent_name,
@@ -4410,6 +4433,9 @@ async fn agent_performance_record(
     bucket.samples += 1;
     if req.success {
         bucket.successes += 1;
+    }
+    if req.failure_kind.as_deref() == Some("caller_error") {
+        bucket.caller_errors += 1;
     }
     bucket.total_ms += req.execution_time_ms;
     append_agent_perf(&req);
