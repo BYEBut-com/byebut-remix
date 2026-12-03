@@ -549,7 +549,7 @@ impl IntelligenceEngine {
         let detected_risks = self.detect_risks(text);
         let highest_severity = detected_risks
             .iter()
-            .map(|r| r.severity.clone())
+            .map(|r| r.severity)
             .max()
             .unwrap_or(Severity::Safe);
 

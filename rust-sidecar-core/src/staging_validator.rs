@@ -3,9 +3,9 @@
 //! Coordina validación en staging antes de producción.
 
 use std::collections::HashMap;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StagingValidationReport {
@@ -73,6 +73,12 @@ pub enum BlockerSeverity {
 /// Orquestador de validación de staging
 pub struct StagingValidator {
     report: StagingValidationReport,
+}
+
+impl Default for StagingValidator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl StagingValidator {
@@ -482,7 +488,7 @@ impl StagingValidator {
         }
 
         let passed = self.report.summary.passed as f64;
-        let failed = self.report.summary.failed as f64;
+        let _failed = self.report.summary.failed as f64;
         let warnings = self.report.summary.warnings as f64;
 
         // Scoring: passes=1.0, warnings=0.7, failures=0.0

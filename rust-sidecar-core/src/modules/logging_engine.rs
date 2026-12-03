@@ -266,7 +266,7 @@ pub fn get_logging_engine() -> &'static LoggingEngine {
 #[macro_export]
 macro_rules! log_transaction {
     ($transaction_id:expr, $from:expr, $to:expr, $amount:expr, $status:expr) => {
-        let log = crate::modules::logging_engine::TransactionLog {
+        let log = $crate::modules::logging_engine::TransactionLog {
             timestamp: chrono::Utc::now(),
             transaction_id: $transaction_id.to_string(),
             from_address: $from.to_string(),
@@ -274,7 +274,7 @@ macro_rules! log_transaction {
             amount: $amount,
             status: $status.to_string(),
         };
-        crate::modules::logging_engine::get_logging_engine().log_transaction(log);
+        $crate::modules::logging_engine::get_logging_engine().log_transaction(log);
     };
 }
 
@@ -282,14 +282,14 @@ macro_rules! log_transaction {
 #[macro_export]
 macro_rules! log_kyc_attempt {
     ($user_id:expr, $attempt_type:expr, $status:expr, $error:expr) => {
-        let log = crate::modules::logging_engine::KycAttemptLog {
+        let log = $crate::modules::logging_engine::KycAttemptLog {
             timestamp: chrono::Utc::now(),
             user_id: $user_id.to_string(),
             attempt_type: $attempt_type.to_string(),
             status: $status.to_string(),
             error_message: $error.map(|e| e.to_string()),
         };
-        crate::modules::logging_engine::get_logging_engine().log_kyc_attempt(log);
+        $crate::modules::logging_engine::get_logging_engine().log_kyc_attempt(log);
     };
 }
 
@@ -297,7 +297,7 @@ macro_rules! log_kyc_attempt {
 #[macro_export]
 macro_rules! log_error {
     ($error:expr, $context:expr) => {
-        crate::modules::logging_engine::get_logging_engine().log_error($error, $context);
+        $crate::modules::logging_engine::get_logging_engine().log_error($error, $context);
     };
 }
 
@@ -305,14 +305,14 @@ macro_rules! log_error {
 #[macro_export]
 macro_rules! log_audit {
     ($actor:expr, $action:expr, $resource:expr, $outcome:expr) => {
-        let log = crate::modules::logging_engine::AuditLog {
+        let log = $crate::modules::logging_engine::AuditLog {
             timestamp: chrono::Utc::now(),
             actor: $actor.to_string(),
             action: $action.to_string(),
             resource: $resource.to_string(),
             outcome: $outcome.to_string(),
         };
-        crate::modules::logging_engine::get_logging_engine().log_audit(log);
+        $crate::modules::logging_engine::get_logging_engine().log_audit(log);
     };
 }
 

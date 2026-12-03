@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 use super::prediction_validation_layer::{
-    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator, ValidationStatus,
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain, PredictionValidator, ValidationStatus,
 };
 
 // ── Smoothing constants ──────────────────────────────────────────────
@@ -195,7 +195,7 @@ impl FatiguePredictor {
             return None;
         }
 
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
 
         // Create data sources
         let data_sources = vec![DataSource {

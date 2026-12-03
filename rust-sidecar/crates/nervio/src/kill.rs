@@ -233,8 +233,7 @@ fn json_string(s: &str, key: &str) -> Option<String> {
     if rest.starts_with("null") {
         return None;
     }
-    if rest.starts_with('"') {
-        let inner = &rest[1..];
+    if let Some(inner) = rest.strip_prefix('"') {
         let end = inner.find('"')?;
         return Some(inner[..end].to_string());
     }

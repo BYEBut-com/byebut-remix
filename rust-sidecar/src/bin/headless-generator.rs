@@ -18,7 +18,6 @@ use clap::{Parser, Subcommand};
 use serde_json::json;
 use std::path::PathBuf;
 use tracing::{error, info, Level};
-use tracing_subscriber;
 
 #[derive(Parser, Debug)]
 #[command(name = "headless-generator")]

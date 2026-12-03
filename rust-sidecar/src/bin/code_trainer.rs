@@ -59,7 +59,7 @@ impl CodeTrainer {
         if let Ok(entries) = fs::read_dir(&self.config.codebase_path) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.extension().map_or(false, |ext| ext == "rs") {
+                if path.extension().is_some_and(|ext| ext == "rs") {
                     if let Ok(content) = fs::read_to_string(&path) {
                         let file_name = path
                             .file_name()

@@ -189,7 +189,7 @@ fn main() {
         // Export as JSON
         let json = serde_json::to_string_pretty(&spec).expect("spec serialization failed");
         println!("\n📄 JSON Export (first 500 chars):");
-        println!("{}", &json.chars().take(500).collect::<String>());
+        println!("{}", json.chars().take(500).collect::<String>());
         println!("...\n");
 
         println!("{}", "═".repeat(60));

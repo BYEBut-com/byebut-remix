@@ -11,7 +11,7 @@ use byebut_sidecar::modules::byebut_rag_enhanced::{ByeButRagConfig, ByeButRagEnh
 use byebut_sidecar::modules::candle_mistral::CandleMistralConfig;
 use byebut_sidecar::modules::cohesion_bridge::CohesionBridge;
 use byebut_sidecar::modules::meta_learning_engine::CrossAgentLearning;
-use byebut_sidecar::modules::meta_learning_engine::{ExecutionPatterns, LearningEngine};
+use byebut_sidecar::modules::meta_learning_engine::LearningEngine;
 use byebut_sidecar::modules::multi_agent_capture::MultiAgentCapture;
 use byebut_sidecar::modules::unified_knowledge_engine::UniversalKnowledgeGraph;
 
@@ -26,7 +26,7 @@ async fn main() -> anyhow::Result<()> {
     let knowledge_graph = Arc::new(UniversalKnowledgeGraph::new());
     let cross_learning = Arc::new(CrossAgentLearning::new(knowledge_graph.clone()));
 
-    let cohesion_bridge = Arc::new(CohesionBridge::new(
+    let _cohesion_bridge = Arc::new(CohesionBridge::new(
         capture.clone(),
         knowledge_graph.clone(),
         cross_learning.clone(),

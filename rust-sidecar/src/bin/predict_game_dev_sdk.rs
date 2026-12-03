@@ -7,9 +7,7 @@ use byebut_sidecar::modules::market_research_engine::{MarketResearchEngine, Mark
 use byebut_sidecar::modules::unified_prediction_engine::{
     OptimizationPrediction, PredictionEngine,
 };
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct GameDevAnalysis {
@@ -195,8 +193,7 @@ fn main() {
     }
 
     println!("💡 RECOMMENDED ROADMAP (by Implementation Order):");
-    let roadmap = vec![
-        (
+    let roadmap = [(
             "Unity Plugin (Basic)",
             4,
             "Unity FFI bindings + Sovereign Render",
@@ -215,8 +212,7 @@ fn main() {
             "Unity ↔ Unreal ↔ Godot translator",
         ),
         ("AI Game Designer", 12, "Mechanics + balance generation"),
-        ("Performance Profiler", 6, "Predictive bottleneck detection"),
-    ];
+        ("Performance Profiler", 6, "Predictive bottleneck detection")];
 
     for (i, (feature, weeks, description)) in roadmap.iter().enumerate() {
         println!("{}. {} ({} weeks) - {}", i + 1, feature, weeks, description);

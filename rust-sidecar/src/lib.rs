@@ -13,7 +13,8 @@
 //! - Policy validator (compliance enforcement)
 
 pub mod agent_interface;
-pub mod analysis;
+// analysis/ (SED self-analysis engine) movido a src/_attic/analysis/ 2026-11-30:
+// cero consumidores fuera del propio subárbol (verificado por grep en todo src/).
 pub mod api;
 pub mod autonomous;
 // autonomous_legacy eliminado 2026-11-13 (legacy del stash; la versión viva es src/autonomous/)

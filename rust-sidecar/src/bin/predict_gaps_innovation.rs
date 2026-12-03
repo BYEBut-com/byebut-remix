@@ -28,16 +28,14 @@ fn main() {
     println!("=========================================================\n");
 
     // Generar predicciones para cada gap
-    let gaps = vec![
-        "TTS Real - Text-to-Speech local vs API externa",
+    let gaps = ["TTS Real - Text-to-Speech local vs API externa",
         "Voice Interface - Pipeline TTS+STT para conversaciones",
         "Marketplace de Plugins - Sistema de plugins compartibles",
         "Speech-to-Speech - Pipeline audio-audio",
         "Image-to-Video - Integración con video generator",
         "9 Aspect Ratios - Extender sovereign_render_engine",
         "Video Extension - Capacidad de extender videos",
-        "Conversational Editing - Chat-based editing con Ollama",
-    ];
+        "Conversational Editing - Chat-based editing con Ollama"];
 
     println!("📊 Analizando {} gaps pendientes...\n", gaps.len());
 

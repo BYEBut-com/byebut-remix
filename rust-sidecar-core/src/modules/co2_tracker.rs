@@ -924,7 +924,7 @@ Valid Credits: {}
     fn check_goal_milestones(&self, user_id: &str, co2_saved: f64) {
         let mut goals = self.carbon_goals.lock().expect("co2_tracker Mutex poisoned");
 
-        for (_goal_id, goal) in goals.iter_mut() {
+        for goal in goals.values_mut() {
             if goal.status == GoalStatus::Active {
                 goal.current_progress_kg += co2_saved;
 

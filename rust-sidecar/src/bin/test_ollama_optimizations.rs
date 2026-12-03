@@ -46,7 +46,7 @@ async fn main() {
         })
         .await
     {
-        Ok(response) => {
+        Ok(_response) => {
             println!("\n✅ Streaming completado");
         }
         Err(e) => println!("❌ Error: {}", e),

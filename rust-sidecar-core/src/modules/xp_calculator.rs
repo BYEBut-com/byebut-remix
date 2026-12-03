@@ -301,7 +301,7 @@ impl XpCalculator {
 
             // Check for impossible XP gain rates
             let mut sorted_history: Vec<_> = history.clone();
-            sorted_history.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
+            sorted_history.sort_by_key(|a| a.timestamp);
 
             for window in sorted_history.windows(2) {
                 let seconds_diff = (window[1].timestamp - window[0].timestamp).num_seconds();

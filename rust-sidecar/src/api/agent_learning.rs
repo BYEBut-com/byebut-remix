@@ -173,7 +173,7 @@ pub async fn receive_learning_metrics(
 ) -> impl Responder {
     use crate::modules::cohesion_bridge::global_bridge;
     use crate::modules::neural_learning_types::{
-        AgentLearningDomain, AgentLearningEvent, LearningDomain,
+        AgentLearningDomain, AgentLearningEvent, LearningDomain, LearningRequest,
     };
 
     tracing::info!(
@@ -194,14 +194,15 @@ pub async fn receive_learning_metrics(
         .unwrap_or(LearningDomain::Performance);
 
     let task_type = metrics.task_type.as_deref().unwrap_or("unknown");
+    let question = format!(
+        "{} execution {} — {}ms, confidence {:.2}, success={}",
+        metrics.modality, task_type, metrics.latency, metrics.confidence, metrics.success
+    );
     let mut event = AgentLearningEvent::new(
         agent_name.clone(),
         agent_domain,
         learning_domain,
-        format!(
-            "{} execution {} — {}ms, confidence {:.2}, success={}",
-            metrics.modality, task_type, metrics.latency, metrics.confidence, metrics.success
-        ),
+        question.clone(),
     );
     event.confidence = metrics.confidence.clamp(0.0, 1.0);
     if let Some(insight) = &metrics.insight {
@@ -223,6 +224,30 @@ pub async fn receive_learning_metrics(
     let bridge = global_bridge();
     bridge.submit_learning_event(event).await;
 
+    // Wave-2 wiring: encolar un LearningRequest para el batch shipping de
+    // LearningQueue (productor real del loop learning_queue → agent learn).
+    // Fail-open: si la cola no está inicializada o falla, la métrica ya
+    // quedó registrada en el bridge — nunca rompemos el endpoint por la cola.
+    if let Some(queue) = crate::modules::learning_queue::global_learning_queue() {
+        let mut request = LearningRequest::new(learning_domain, question);
+        request.metadata.insert("agent_name".to_string(), agent_name);
+        request
+            .metadata
+            .insert("agent_domain".to_string(), format!("{:?}", agent_domain));
+        request
+            .metadata
+            .insert("modality".to_string(), metrics.modality.clone());
+        request
+            .metadata
+            .insert("task_type".to_string(), task_type.to_string());
+        request
+            .metadata
+            .insert("success".to_string(), metrics.success.to_string());
+        if let Err(e) = queue.enqueue(request).await {
+            tracing::warn!("[AgentLearning API] LearningQueue enqueue failed: {}", e);
+        }
+    }
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "recorded": true,
@@ -231,10 +256,155 @@ pub async fn receive_learning_metrics(
     }))
 }
 
+// ─── Webhook registration (wave-2: cierra el loop WebhookManager) ────────────
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterWebhookRequest {
+    pub url: String,
+    /// Eventos suscriptos (nombres del enum WebhookEvent, ej "SecurityAlert").
+    #[serde(default)]
+    pub events: Vec<String>,
+    /// User scope de los webhooks; default = sistema (Uuid::nil()), que es
+    /// el scope que usa el dispatch de SecurityAlert desde LearningEngine.
+    #[serde(default)]
+    pub user_id: Option<String>,
+    #[serde(default)]
+    pub secret: Option<String>,
+}
+
+/// POST /api/v1/learning/webhooks — registrar webhook.
+pub async fn register_learning_webhook(
+    manager: web::Data<Arc<crate::modules::webhook_system::WebhookManager>>,
+    req: web::Json<RegisterWebhookRequest>,
+) -> impl Responder {
+    use crate::modules::webhook_system::{WebhookConfig, WebhookEvent};
+
+    let user_id = req
+        .user_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::nil);
+
+    // WebhookEvent usa serde snake_case ("security_alert"); aceptar también
+    // PascalCase ("SecurityAlert") normalizando a snake_case.
+    fn to_snake_case(s: &str) -> String {
+        let mut out = String::with_capacity(s.len() + 4);
+        for (i, c) in s.chars().enumerate() {
+            if c.is_uppercase() && i > 0 {
+                out.push('_');
+            }
+            out.push(c.to_ascii_lowercase());
+        }
+        out
+    }
+
+    let mut events = Vec::new();
+    for name in &req.events {
+        let snake = to_snake_case(name);
+        match serde_json::from_value::<WebhookEvent>(serde_json::Value::String(snake)) {
+            Ok(event) => events.push(event),
+            Err(_) => {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "success": false,
+                    "error": format!("Unknown webhook event: {}", name)
+                }));
+            }
+        }
+    }
+    if events.is_empty() {
+        events.push(WebhookEvent::SecurityAlert);
+    }
+
+    let config = WebhookConfig {
+        id: uuid::Uuid::new_v4(),
+        user_id,
+        url: req.url.clone(),
+        events,
+        secret: req.secret.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
+        active: true,
+        created_at: Utc::now(),
+        last_triggered: None,
+        failure_count: 0,
+    };
+
+    match manager.register_webhook(config) {
+        Ok(id) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "webhook_id": id,
+            "user_id": user_id,
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": e.to_string(),
+        })),
+    }
+}
+
+/// GET /api/v1/learning/webhooks?user_id= — listar webhooks de un scope.
+pub async fn list_learning_webhooks(
+    manager: web::Data<Arc<crate::modules::webhook_system::WebhookManager>>,
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> impl Responder {
+    let user_id = query
+        .get("user_id")
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::nil);
+    match manager.get_user_webhooks(user_id) {
+        Ok(webhooks) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "webhooks": webhooks.iter().map(|w| serde_json::json!({
+                "id": w.id,
+                "url": w.url,
+                "events": w.events,
+                "active": w.active,
+                "failure_count": w.failure_count,
+                "created_at": w.created_at,
+            })).collect::<Vec<_>>(),
+        })),
+        // WebhookNotFound = scope sin webhooks registrados → lista vacía, no error.
+        Err(crate::modules::webhook_system::WebhookError::WebhookNotFound(_)) => {
+            HttpResponse::Ok().json(serde_json::json!({
+                "success": true,
+                "webhooks": Vec::<serde_json::Value>::new(),
+            }))
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "success": false,
+            "error": e.to_string(),
+        })),
+    }
+}
+
+/// DELETE /api/v1/learning/webhooks/:id — desregistrar webhook.
+pub async fn delete_learning_webhook(
+    manager: web::Data<Arc<crate::modules::webhook_system::WebhookManager>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let id = match uuid::Uuid::parse_str(&path) {
+        Ok(id) => id,
+        Err(_) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "success": false,
+                "error": "Invalid webhook id"
+            }));
+        }
+    };
+    match manager.unregister_webhook(id) {
+        Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "success": true })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": e.to_string(),
+        })),
+    }
+}
+
 pub fn agent_learning_routes() -> actix_web::Scope {
     web::scope("/agent/learning")
         .route("/suggestions", web::post().to(submit_suggestion))
         .route("/status", web::get().to(get_learning_status))
         .route("/log-decision", web::post().to(log_decision))
         .route("/metrics", web::post().to(receive_learning_metrics))
+        .route("/webhooks", web::post().to(register_learning_webhook))
+        .route("/webhooks", web::get().to(list_learning_webhooks))
+        .route("/webhooks/{id}", web::delete().to(delete_learning_webhook))
 }

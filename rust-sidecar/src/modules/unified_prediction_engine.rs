@@ -66,7 +66,7 @@ use super::market_research_engine::{CompetitionLevel, DemandLevel, MarketOpportu
 use super::neural_learning_types::{LearningContext, LearningDomain, Modality};
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 use super::prediction_validation_layer::{
-    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator, ValidationStatus,
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain, PredictionValidator, ValidationStatus,
 };
 
 // ============================================================================
@@ -569,7 +569,7 @@ impl PredictionEngine {
             .map_err(|e| format!("Knowledge query failed: {}", e))?;
 
         let mut predictions = Vec::new();
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
 
         for item in knowledge_items {
             // Create data source for knowledge base
@@ -733,7 +733,7 @@ Sin texto extra. Solo JSON array."#,
 
         // Convertir a OptimizationPrediction
         let mut predictions = Vec::new();
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
 
         for pred in predictions_json {
             // Create data source for Ollama prediction
@@ -937,7 +937,7 @@ Sin texto extra. Solo JSON array."#,
         let category = self.map_optimization_category(&opportunity.category);
 
         // Create validation data
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
         let data_source = DataSource {
             name: "Code Analysis (Imperial Intelligence Engine)".to_string(),
             url: format!("file://{}", opportunity.file_path),
@@ -1161,7 +1161,7 @@ Sin texto extra. Solo JSON array."#,
         ];
 
         // Create validation data
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
         let data_source = DataSource {
             name: "Market Research Engine".to_string(),
             url: "internal://market_research".to_string(),
@@ -1571,7 +1571,7 @@ impl ParentalControlPredictor {
     }
 
     pub fn generate_predictions(&self, _context: &BusinessContext) -> Vec<OptimizationPrediction> {
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
 
         // Prediction 1: AI content filtering
         let data_source1 = DataSource {
@@ -1841,7 +1841,7 @@ impl COPPACompliancePredictor {
     }
 
     pub fn generate_predictions(&self, _context: &BusinessContext) -> Vec<OptimizationPrediction> {
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
 
         let data_source = DataSource {
             name: "COPPA Regulation (FTC)".to_string(),

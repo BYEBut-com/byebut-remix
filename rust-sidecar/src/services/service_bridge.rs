@@ -41,36 +41,27 @@ impl ServiceRegistry {
             },
         );
 
+        // Servicios vivos del stack (ecosystem.config.cjs): core:8091,
+        // media:8083, autonomous:8084, prediction:8087, game-dev:8090.
         services.insert(
             "rust-media-sidecar".to_string(),
             ServiceConfig {
                 name: "rust-media-sidecar".to_string(),
                 url: std::env::var("RUST_MEDIA_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8083".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8083".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false,
+                enabled: true,
             },
         );
 
         services.insert(
-            "rust-biological-sidecar".to_string(),
+            "rust-game-dev-sidecar".to_string(),
             ServiceConfig {
-                name: "rust-biological-sidecar".to_string(),
-                url: std::env::var("RUST_BIOLOGICAL_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8085".to_string()),
+                name: "rust-game-dev-sidecar".to_string(),
+                url: std::env::var("RUST_GAME_DEV_SIDECAR_URL")
+                    .unwrap_or_else(|_| "http://127.0.0.1:8090".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
-            },
-        );
-
-        services.insert(
-            "rust-energy-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-energy-sidecar".to_string(),
-                url: std::env::var("RUST_ENERGY_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8086".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
+                enabled: true,
             },
         );
 
@@ -79,9 +70,9 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-autonomous-sidecar".to_string(),
                 url: std::env::var("RUST_AUTONOMOUS_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8084".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8084".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
+                enabled: true,
             },
         );
 
@@ -90,33 +81,16 @@ impl ServiceRegistry {
             ServiceConfig {
                 name: "rust-prediction-sidecar".to_string(),
                 url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8087".to_string()),
+                    .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string()),
                 version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
+                enabled: true,
             },
         );
 
-        services.insert(
-            "rust-blockchain-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-blockchain-sidecar".to_string(),
-                url: std::env::var("RUST_BLOCKCHAIN_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8088".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
-            },
-        );
-
-        services.insert(
-            "rust-knowledge-sidecar".to_string(),
-            ServiceConfig {
-                name: "rust-knowledge-sidecar".to_string(),
-                url: std::env::var("RUST_KNOWLEDGE_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8089".to_string()),
-                version: "0.1.0".to_string(),
-                enabled: false, // No implementado aún
-            },
-        );
+        // NOTA: rust-biological-sidecar, rust-energy-sidecar,
+        // rust-blockchain-sidecar y rust-knowledge-sidecar NO existen como
+        // crates — entradas fantasma eliminadas del registry (los puertos
+        // 8085/8086/8088/8089 hoy los ocupan otros servicios o están libres).
 
         Self { services }
     }
@@ -285,9 +259,26 @@ mod tests {
     fn test_get_enabled_services() {
         let registry = ServiceRegistry::new();
         let enabled = registry.get_enabled_services();
-        // Only the live monolith is enabled until split services are functional.
-        assert_eq!(enabled.len(), 1);
-        assert_eq!(enabled[0].name, "rust-sidecar-core");
-        assert!(!registry.get_service("rust-media-sidecar").unwrap().enabled);
+        // Servicios vivos del stack: core:8091 + media:8083 +
+        // autonomous:8084 + prediction:8087 + game-dev:8090.
+        assert_eq!(enabled.len(), 5);
+        for name in [
+            "rust-sidecar-core",
+            "rust-media-sidecar",
+            "rust-autonomous-sidecar",
+            "rust-prediction-sidecar",
+            "rust-game-dev-sidecar",
+        ] {
+            let svc = registry
+                .get_service(name)
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            assert!(svc.enabled, "{} should be enabled", name);
+            assert!(registry.get_service_url(name).is_some());
+        }
+        // Entradas fantasma eliminadas.
+        assert!(registry.get_service("rust-biological-sidecar").is_none());
+        assert!(registry.get_service("rust-energy-sidecar").is_none());
+        assert!(registry.get_service("rust-blockchain-sidecar").is_none());
+        assert!(registry.get_service("rust-knowledge-sidecar").is_none());
     }
 }

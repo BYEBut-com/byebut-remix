@@ -85,6 +85,10 @@ pub struct LearningStats {
 pub struct LearningEngine {
     timing_predictor: Arc<TimingPredictor>,
     anomaly_detector: Arc<AnomalyDetector>,
+    alerting_engine: Arc<crate::modules::alerting_engine::AlertingEngine>,
+    webhook_manager: std::sync::RwLock<
+        Option<Arc<crate::modules::webhook_system::WebhookManager>>,
+    >,
     feedback_history: Arc<tokio::sync::Mutex<Vec<LearningFeedback>>>,
     stats: Arc<tokio::sync::Mutex<LearningStats>>,
     max_feedback_history: usize,
@@ -98,6 +102,26 @@ impl LearningEngine {
         LearningEngine {
             timing_predictor,
             anomaly_detector,
+            // AlertingEngine queda wired: cada anomalía detectada pasa por
+            // process_anomaly (dedup por execution_id + severity threshold).
+            // Sin webhook/slack configurado los alerts se registran en
+            // alert_history y se loguean — listo para exponer por API.
+            alerting_engine: Arc::new(
+                crate::modules::alerting_engine::AlertingEngine::new(
+                    crate::modules::alerting_engine::AlertConfig {
+                        webhook_url: std::env::var("BYEBUT_ALERT_WEBHOOK_URL").ok(),
+                        slack_channel: std::env::var("BYEBUT_ALERT_SLACK_CHANNEL").ok(),
+                        pagerduty_key: std::env::var("BYEBUT_ALERT_PAGERDUTY_KEY").ok(),
+                        min_severity_to_alert: std::env::var("BYEBUT_ALERT_MIN_SEVERITY")
+                            .unwrap_or_else(|_| "medium".to_string()),
+                        dedup_window_seconds: std::env::var("BYEBUT_ALERT_DEDUP_SECS")
+                            .ok()
+                            .and_then(|v| v.parse().ok())
+                            .unwrap_or(300),
+                    },
+                ),
+            ),
+            webhook_manager: std::sync::RwLock::new(None),
             feedback_history: Arc::new(tokio::sync::Mutex::new(Vec::new())),
             stats: Arc::new(tokio::sync::Mutex::new(LearningStats {
                 total_feedback_collected: 0,
@@ -107,6 +131,17 @@ impl LearningEngine {
                 last_update: 0,
             })),
             max_feedback_history: 10000,
+        }
+    }
+
+    /// Adjuntar el WebhookManager global (wave-2): las Alert emitidas por
+    /// AlertingEngine se despachan como WebhookEvent::SecurityAlert.
+    pub fn attach_webhook_manager(
+        &self,
+        manager: Arc<crate::modules::webhook_system::WebhookManager>,
+    ) {
+        if let Ok(mut guard) = self.webhook_manager.write() {
+            *guard = Some(manager);
         }
     }
 
@@ -168,6 +203,43 @@ impl LearningEngine {
                 step_timings,
             )
             .await;
+
+        // AlertingEngine (wired 2026-12-01): las anomalías reales disparan
+        // el pipeline de alertas — dedup, severity threshold y registro en
+        // alert_history. Solo anomalies (is_anomaly) generan Alert.
+        if anomaly.is_anomaly {
+            if let Some(alert) = self.alerting_engine.process_anomaly(anomaly.clone()).await {
+                info!(
+                    "[LearningEngine] Alert emitted: id={}, severity={}, exec={}",
+                    alert.id, alert.severity, alert.execution_id
+                );
+
+                // Wave-2 wiring: reenviar el Alert como WebhookEvent::SecurityAlert
+                // a los webhooks suscriptos bajo el user_id de sistema (Uuid::nil()).
+                // Fail-open: un webhook caído nunca rompe el feedback loop.
+                let webhook_manager = self
+                    .webhook_manager
+                    .read()
+                    .ok()
+                    .and_then(|guard| guard.clone());
+                if let Some(manager) = webhook_manager {
+                    let payload = serde_json::to_value(&alert)
+                        .unwrap_or_else(|_| serde_json::json!({ "alert_id": alert.id }));
+                    tokio::spawn(async move {
+                        if let Err(e) = manager
+                            .trigger_event(
+                                crate::modules::webhook_system::WebhookEvent::SecurityAlert,
+                                uuid::Uuid::nil(),
+                                payload,
+                            )
+                            .await
+                        {
+                            warn!("[LearningEngine] Webhook dispatch failed: {:?}", e);
+                        }
+                    });
+                }
+            }
+        }
 
         let feedback = LearningFeedback {
             execution_id: execution_metrics.execution_id.clone(),

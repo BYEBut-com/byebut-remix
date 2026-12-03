@@ -3,7 +3,6 @@
 //! Consulta al predictor sobre prioridad, effort y dependencias
 //! de los componentes faltantes para el estado autónomo.
 
-use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 struct Component {

@@ -867,7 +867,7 @@ async fn main() -> std::io::Result<()> {
     // TODO [2026-10-11][devin]: Initialize feedback system when autonomous development modules are stable
     // Runtime gate: FEEDBACK_ENABLED=false lo desactiva (default: activo si el feature está).
     #[cfg(feature = "feedback-system")]
-    let feedback_system = Arc::new(FeedbackSystem::new(
+    let _feedback_system = Arc::new(FeedbackSystem::new(
         FeedbackConfig {
             feedback_enabled: env::var("FEEDBACK_ENABLED")
                 .map(|v| v != "false" && v != "0")
@@ -1148,10 +1148,10 @@ async fn main() -> std::io::Result<()> {
     let landing_generator = LandingGenerator::new();
 
     // Initialize Landing Composition Engine for HTML/CSS/JS rendering
-    let landing_composition_engine = LandingCompositionEngine::with_default_config();
+    let _landing_composition_engine = LandingCompositionEngine::with_default_config();
 
     // Initialize Landing Copy Generator for LLM-powered copywriting
-    let landing_copy_generator = Arc::new(LandingCopyGenerator::default());
+    let _landing_copy_generator = Arc::new(LandingCopyGenerator::default());
 
     // Initialize Landing DPG Optimizer for Phase 2 - T4 (DPG + BSRE integration)
     let landing_dpg_optimizer = Arc::new(LandingDpgOptimizer::default());
@@ -1715,6 +1715,27 @@ async fn main() -> std::io::Result<()> {
         ),
     );
     tracing::info!("Learning Engine initialized for feedback loop");
+
+    // ─── Wave-2 orphan wiring: LearningQueue + TaskHealthMonitor + WebhookManager ───
+    // learning_queue: batch shipping de LearningRequests al endpoint /agent/learn
+    //   (productor: POST /api/v1/learning/metrics encola; consumidor: BatchProcessor).
+    // task_health_monitor: heartbeat/timeout/estado de cada batch en curso.
+    // webhook_manager: AlertingEngine → WebhookEvent::SecurityAlert a webhooks
+    //   suscriptos bajo el user_id de sistema (Uuid::nil()).
+    let task_health_monitor = Arc::new(
+        byebut_sidecar::modules::task_health_monitor::TaskHealthMonitor::new(30, 300),
+    );
+    task_health_monitor.start_monitoring().await;
+    let learning_queue = byebut_sidecar::modules::learning_queue::init_global_learning_queue(
+        Arc::new(
+            byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient::default_client(),
+        ),
+        Some(task_health_monitor.clone()),
+    )
+    .await;
+    let webhook_manager = Arc::new(byebut_sidecar::modules::webhook_system::WebhookManager::new());
+    learning_engine.attach_webhook_manager(webhook_manager.clone());
+    tracing::info!("[Wave2] LearningQueue + TaskHealthMonitor + WebhookManager wired");
 
     // Initialize Self-Play Training Mode for proactive continuous learning
     let self_play_engine = Arc::new(
@@ -2397,6 +2418,10 @@ async fn main() -> std::io::Result<()> {
             // TODO [2026-10-11][devin]: Add learning_engine when autonomous development modules are stable
             // #[cfg(feature = "learning-engine")]
             // .app_data(web::Data::new(learning_engine.clone()))
+            // Wave-2 orphan wiring:LearningQueue global + health monitor + webhooks
+            .app_data(web::Data::new(learning_queue.clone()))
+            .app_data(web::Data::new(task_health_monitor.clone()))
+            .app_data(web::Data::new(webhook_manager.clone()))
             // .app_data(neural_media_state.clone()) // Neural Media Studio - TEMPORARILY DISABLED 2026-10-20
             .app_data(local_ai_state.clone())
             .app_data(crypto_relay_state.clone())
@@ -2445,6 +2470,20 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/learning/metrics",
                 web::post().to(api::agent_learning::receive_learning_metrics),
             )
+            // Wave-2: registro de webhooks del LearningQueue/AlertingEngine
+            // (mismo namespace /api/v1/learning que metrics).
+            .route(
+                "/api/v1/learning/webhooks",
+                web::post().to(api::agent_learning::register_learning_webhook),
+            )
+            .route(
+                "/api/v1/learning/webhooks",
+                web::get().to(api::agent_learning::list_learning_webhooks),
+            )
+            .route(
+                "/api/v1/learning/webhooks/{id}",
+                web::delete().to(api::agent_learning::delete_learning_webhook),
+            )
             .route(
                 "/api/v1/llm/generate",
                 web::post().to(api::agent::llm_generate),
@@ -2478,6 +2517,22 @@ async fn main() -> std::io::Result<()> {
                     },
                 ),
             )
+            // ─── Coordination & newly-wired module APIs (2026-11-XX) ────────
+            // Registrados ANTES de scope("/api"): actix resuelve en orden de
+            // registro y scope("/api") claimea todo /api/* — montados después
+            // quedaban shadowed y devolvían 404 (verificado en vivo 2026-11-30).
+            // Los scopes son absolutos /api/v1/* — no hay double-prefix.
+            // Sidecar Mesh observability (health checks + learning sync ya corren)
+            .service(api::mesh::mesh_routes())
+            // Service Bridge registry (qué bridges a sidecars están configurados)
+            .service(api::services::services_routes())
+            // Feature Flags (GET /flags, check, toggle)
+            .service(api::feature_flags::feature_flags_routes())
+            // Financial Sovereignty (cap table, evaluate-proposal, floor-price)
+            .service(api::financial_sovereignty::financial_sovereignty_routes())
+            // Swarm Mesh Ed25519 (peers, consensus, tasks — in-memory, sin P2P real)
+            .service(api::swarm_mesh::swarm_mesh_routes())
+            .route("/ws/relay", web::get().to(blind_relay::ws_connect))
             .service(
                 web::scope("/api")
                     .service(
@@ -2840,44 +2895,60 @@ async fn main() -> std::io::Result<()> {
                             .app_data(tool_composition_state.clone())
                             .configure(api::tool_composition::configure),
                     )
+                    // Wave-3 fix (2026-12-02): estos mounts estaban con scope
+                    // "/api/v1/*" DENTRO de scope("/api") → producían rutas
+                    // muertas /api/api/v1/* (verificado live: /api/v1/automation/*
+                    // → 404 mientras /api/api/v1/automation/metrics → 200).
+                    // El scope interno debe ser "/v1/*" y va ANTES del
+                    // scope("/v1") greedy de abajo (misma convención que
+                    // /api/v1/ab-tests más arriba).
+                    // Automation Metrics API (2026-10-06) — consumido por
+                    // server/routes/automation.ts → RustSidecarBridge :8080.
+                    .service(
+                        web::scope("/v1/automation")
+                            .app_data(web::Data::new(continuous_learning.clone()))
+                            .app_data(web::Data::new(self_healing_orchestrator.clone()))
+                            .app_data(web::Data::new(console_alert_system.clone()))
+                            .configure(api::automation::configure_automation_routes),
+                    )
+                    // Predictions en :8080 — un solo scope("/v1/predictions") con
+                    // ambos configs (before el /v1 greedy). with_db va primero:
+                    // su /feedback (PredictionFeedbackRequest + db_pool) es el
+                    // handler canónico de prediction feedback; el /feedback del
+                    // generator queda shadowed en la ruta compartida pero sus
+                    // paths únicos (/code_analysis/analyze, /tech-radar/*, etc.)
+                    // siguen registrados.
+                    .service(web::scope("/v1/predictions")
+                        .app_data(web::Data::new(subagent_orchestrator.clone()))
+                        .app_data(web::Data::new(tech_radar_worker.clone()))
+                        .configure(|cfg| {
+                            api::predictions::configure_predictions_with_db(
+                                cfg,
+                                Arc::new(db_pool.clone()),
+                            )
+                        })
+                        .configure(api::generator_predictions::configure_predictions_routes))
                     .service(web::scope("/v1")
                         .app_data(strategic_risk_state.clone())
                         .configure(configure_strategic_risk_routes)
-                        .configure(api::esg_drp::configure_esg_drp_routes))
+                        .configure(api::esg_drp::configure_esg_drp_routes)
+                        // Proof of Reserves API - Merkle Tree para auditoría de
+                        // custodia $BYE (2026-10-20). Antes era
+                        // scope("/api/v1") dentro de scope("/api") → /api/api/v1/*
+                        // muerto; acá queda /api/v1/proof-of-reserves/*.
+                        .service(
+                            api::proof_of_reserves::proof_of_reserves_routes().app_data(
+                                web::Data::new(
+                                    api::proof_of_reserves::ProofOfReservesApiState::default(),
+                                ),
+                            ),
+                        ))
                     // NOTE: esg_drp::configure_esg_drp_routes registers relative
                     // /esg + /drp scopes. The scope("/v1") mount above already
                     // produces the canonical /api/v1/{esg,drp}/* consumed by the
                     // frontend (server/config/sidecar.ts, landing drp-client).
                     // A second mount under scope("/api/v1") here generated dead
                     // /api/api/v1/* paths — removed (2026-11-XX wiring audit).
-                    // Generator Predictions API (2026-10-06)
-                    .service(
-                        web::scope("/api/v1/predictions")
-                            .app_data(web::Data::new(subagent_orchestrator.clone()))
-                            .app_data(web::Data::new(tech_radar_worker.clone()))
-                            .configure(api::generator_predictions::configure_predictions_routes),
-                    )
-                    // Automation Metrics API (2026-10-06)
-                    .service(
-                        web::scope("/api/v1/automation")
-                            .app_data(web::Data::new(continuous_learning.clone()))
-                            .app_data(web::Data::new(self_healing_orchestrator.clone()))
-                            .app_data(web::Data::new(console_alert_system.clone()))
-                            .configure(api::automation::configure_automation_routes),
-                    )
-                    // Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
-                    .service(web::scope("/api/v1/predictions").configure(|cfg| {
-                        api::predictions::configure_predictions_with_db(
-                            cfg,
-                            Arc::new(db_pool.clone()),
-                        )
-                    }))
-                    // Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
-                    .service(web::scope("/api/v1").service(
-                        api::proof_of_reserves::proof_of_reserves_routes().app_data(web::Data::new(
-                            api::proof_of_reserves::ProofOfReservesApiState::default(),
-                        )),
-                    ))
                     // Devtools modules (web_browser, file_system, git_operations,
                     // command_executor, debugger, iterative_refinement) are mounted
                     // above under gated /api/v1/devtools/* scopes (ENABLE_DEVTOOLS).
@@ -2896,23 +2967,7 @@ async fn main() -> std::io::Result<()> {
                     // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks, Validators, ESG)
                     .app_data(rpc_state.clone())
                     .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes),
-            )
-            // ─── Coordination & newly-wired module APIs (2026-11-XX) ────────
-            // Mounted at App level with absolute /api/v1/* scopes (same pattern
-            // as neural_media::configure) — must stay OUTSIDE scope("/api") above,
-            // otherwise paths would double-prefix to /api/api/v1/*.
-            // Sidecar Mesh observability (health checks + learning sync ya corren)
-            .service(api::mesh::mesh_routes())
-            // Service Bridge registry (qué bridges a sidecars están configurados)
-            .service(api::services::services_routes())
-            // Feature Flags (GET /flags, check, toggle)
-            .service(api::feature_flags::feature_flags_routes())
-            // Financial Sovereignty (cap table, evaluate-proposal, floor-price)
-            .service(api::financial_sovereignty::financial_sovereignty_routes())
-            // Swarm Mesh Ed25519 (peers, consensus, tasks — in-memory, sin P2P real)
-            .service(api::swarm_mesh::swarm_mesh_routes())
-            .route("/ws/relay", web::get().to(blind_relay::ws_connect));
-
+            );
         app
     })
     .bind(bind_address)?

@@ -62,7 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("   Block number: {}", genesis_block.header.block_number);
     info!(
         "   Block hash: {}",
-        hex::encode(&genesis_block.header.hash())
+        hex::encode(genesis_block.header.hash())
     );
     assert_eq!(genesis_block.header.block_number, 0);
     assert!(genesis_time.as_millis() < 100, "Genesis creation too slow");
@@ -146,7 +146,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let block_time = start.elapsed();
 
     info!("✅ Block #1 created in {:.2}ms", block_time.as_millis());
-    info!("   Block hash: {}", hex::encode(&block.header.hash()));
+    info!("   Block hash: {}", hex::encode(block.header.hash()));
     assert_eq!(block.header.block_number, 1);
     assert!(block_time.as_millis() < 50, "Block creation too slow");
 
@@ -176,7 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "✅ Merkle Patricia Trie operations in {:.2}ms",
         trie_time.as_millis()
     );
-    info!("   Root hash: {}", hex::encode(&root));
+    info!("   Root hash: {}", hex::encode(root));
     assert!(trie_time.as_millis() < 10, "MPT operations too slow");
 
     // Test 8: State DB Initialization
@@ -200,8 +200,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = Instant::now();
     let genesis_record = BlockRecord {
         block_number: genesis_block.header.block_number,
-        block_hash: hex::encode(&genesis_block.header.hash()),
-        parent_hash: hex::encode(&genesis_block.header.parent_hash),
+        block_hash: hex::encode(genesis_block.header.hash()),
+        parent_hash: hex::encode(genesis_block.header.parent_hash),
         timestamp: genesis_block.header.timestamp,
         validator: format!("validator_{}", genesis_block.header.validator_index),
         impact_score: 0.0,
@@ -233,7 +233,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "✅ Block #2 committed atomically with MPT in {:.2}ms",
         block_commit_time.as_millis()
     );
-    info!("   Committed state root: {}", hex::encode(&committed_root));
+    info!("   Committed state root: {}", hex::encode(committed_root));
     assert_eq!(committed_root, root);
     assert!(block_commit_time.as_millis() < 50, "Block commit too slow");
 
@@ -383,7 +383,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 15: Parallel Executor (Correction A)
     info!("\n📝 Test 15: Parallel Executor - Correction A");
     let start = Instant::now();
-    let parallel_executor = ParallelExecutor::new();
+    let _parallel_executor = ParallelExecutor::new();
 
     // Skip WASM execution in integration test - just test dependency scheduling
     info!(

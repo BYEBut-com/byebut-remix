@@ -66,7 +66,7 @@ pub mod quantum_speculative_engine; // NEW: Logging engine con rotación de arch
                                     // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
                                     // → implementación real en rust-sidecar-core; shim de compatibilidad
 pub mod crypto_envelope;
-pub mod data_loss_prevention;
+pub mod data_loss_prevention; // restaurado 2026-11-30: api/security.rs sí lo consume (DlpEngine/DlpPolicy, /dlp/validate-s3)
 pub mod data_sovereignty;
 pub mod decision_fabric;
 pub mod dialogue_gate;
@@ -195,7 +195,8 @@ pub mod web_search_client; // Brave Search local-first (restaurado 2026-11-11; S
 // Autonomous Agent Modules (Week 4 - 2026-09-28)
 pub mod batch_persistence; // Grouped database writes optimization
 pub mod performance_metrics;
-pub mod redis_cache_service; // Redis caching for web search results // Execution instrumentation & metrics
+// redis_cache_service archivado en _attic/ (2026-12-01): redundante —
+// web_search_client ya cachea resultados en SQLite vía search_processor.
 
 // Autonomous Agent Modules (Week 5 - 2026-09-28)
 pub mod goal_validator;

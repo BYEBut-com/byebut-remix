@@ -5,6 +5,7 @@
 
 use crate::agent_interface::agent_http_client::SharedAgentHttpClient;
 use crate::modules::neural_learning_types::{LearningError, LearningRequest, LearningResponse};
+use crate::modules::task_health_monitor::TaskHealthMonitor;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,6 +36,7 @@ pub struct LearningQueue {
     batch_processor: Arc<BatchProcessor>,
     config: LearningQueueConfig,
     is_processing: Arc<RwLock<bool>>,
+    health_monitor: Option<Arc<TaskHealthMonitor>>,
 }
 
 impl LearningQueue {
@@ -47,7 +49,15 @@ impl LearningQueue {
             batch_processor,
             config,
             is_processing: Arc::new(RwLock::new(false)),
+            health_monitor: None,
         }
+    }
+
+    /// Adjuntar un TaskHealthMonitor para reportar heartbeat/timeout de
+    /// cada batch procesado (wave-2 wiring).
+    pub fn with_health_monitor(mut self, monitor: Arc<TaskHealthMonitor>) -> Self {
+        self.health_monitor = Some(monitor);
+        self
     }
 
     /// Crear cola con configuración por defecto
@@ -86,6 +96,8 @@ impl LearningQueue {
         let processor_clone = self.batch_processor.clone();
         let config_clone = self.config.clone();
         let is_processing_clone = self.is_processing.clone();
+        let health_monitor_clone = self.health_monitor.clone();
+        let batch_timeout_secs = config_clone.batch_interval.as_secs().saturating_add(120);
 
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(config_clone.batch_interval);
@@ -117,15 +129,39 @@ impl LearningQueue {
                         batch.len()
                     );
 
+                    // TaskHealthMonitor: cada batch es una task observable
+                    // (heartbeat + timeout + status terminal).
+                    let batch_task_id = format!(
+                        "lq-batch-{}",
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_millis())
+                            .unwrap_or(0)
+                    );
+                    if let Some(monitor) = &health_monitor_clone {
+                        monitor
+                            .register_task(batch_task_id.clone(), batch_timeout_secs)
+                            .await;
+                        let _ = monitor.heartbeat(&batch_task_id).await;
+                    }
+
                     match processor_clone.process_batch(batch).await {
                         Ok(responses) => {
                             info!(
                                 "[LearningQueue] Batch processed successfully, {} responses",
                                 responses.len()
                             );
+                            if let Some(monitor) = &health_monitor_clone {
+                                monitor.mark_completed(&batch_task_id).await;
+                            }
                         }
                         Err(e) => {
                             warn!("[LearningQueue] Batch processing failed: {}", e);
+                            if let Some(monitor) = &health_monitor_clone {
+                                monitor
+                                    .mark_failed(&batch_task_id, e.to_string())
+                                    .await;
+                            }
                         }
                     }
                 }
@@ -230,6 +266,39 @@ impl BatchProcessor {
 
         Ok(responses)
     }
+}
+
+// ============================================================================
+// GLOBAL SINGLETON (wave-2 wiring)
+// ============================================================================
+
+use once_cell::sync::OnceCell;
+
+static GLOBAL_LEARNING_QUEUE: OnceCell<Arc<LearningQueue>> = OnceCell::new();
+
+/// Inicializar la LearningQueue global y arrancar el loop de batch
+/// processing. Llamar una sola vez desde `main.rs`.
+pub async fn init_global_learning_queue(
+    http_client: SharedAgentHttpClient,
+    health_monitor: Option<Arc<TaskHealthMonitor>>,
+) -> Arc<LearningQueue> {
+    if let Some(queue) = GLOBAL_LEARNING_QUEUE.get() {
+        return Arc::clone(queue);
+    }
+    let mut queue = LearningQueue::default_queue(http_client);
+    if let Some(monitor) = health_monitor {
+        queue = queue.with_health_monitor(monitor);
+    }
+    let queue = Arc::new(queue);
+    queue.start_processing().await;
+    let _ = GLOBAL_LEARNING_QUEUE.set(Arc::clone(&queue));
+    queue
+}
+
+/// Obtener la LearningQueue global si fue inicializada (fail-open: los
+/// productores como `/api/v1/learning/metrics` la usan si existe).
+pub fn global_learning_queue() -> Option<Arc<LearningQueue>> {
+    GLOBAL_LEARNING_QUEUE.get().map(Arc::clone)
 }
 
 #[cfg(test)]

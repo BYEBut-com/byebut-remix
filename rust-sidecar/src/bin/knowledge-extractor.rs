@@ -12,7 +12,6 @@
 use byebut_sidecar::modules::unified_knowledge_engine::{IngesterConfig, KnowledgeIngester};
 use clap::{Parser, Subcommand};
 use tracing::{info, warn};
-use tracing_subscriber;
 
 #[derive(Parser, Debug)]
 #[command(name = "knowledge-extractor")]

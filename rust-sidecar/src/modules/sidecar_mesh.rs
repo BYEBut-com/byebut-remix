@@ -267,11 +267,17 @@ impl SidecarMesh {
 
     /// Sincronizar learning entre sidecars
     pub async fn sync_learning(&self) -> Result<(), Box<dyn std::error::Error>> {
-        // Sincronizar desde game-dev, media, autonomous hacia rust-sidecar
+        // Sincronizar desde game-dev y media hacia rust-sidecar.
+        // NOTA: AutonomousSidecar se excluyó — :8084 no expone ningún
+        // endpoint de learning sync (`/api/v1/autonomous/learning/sync`
+        // nunca existió → 404 permanente) y su AutonomousLearningEngine
+        // no está instanciado: el learning real de :8084 ya fluye por
+        // PredictionBridge::record_execution → :8087
+        // (/api/v1/predictions/agent-performance/record). Agregar la
+        // pierna de nuevo requiere primero cablear ese engine.
         let sidecars_to_sync = vec![
             SidecarType::GameDevSidecar,
             SidecarType::MediaSidecar,
-            SidecarType::AutonomousSidecar,
         ];
 
         for sidecar in sidecars_to_sync {
@@ -280,7 +286,6 @@ impl SidecarMesh {
             let endpoint = match sidecar {
                 SidecarType::GameDevSidecar => "/api/v1/game-dev/learning/sync",
                 SidecarType::MediaSidecar => "/api/v1/media/learning/sync",
-                SidecarType::AutonomousSidecar => "/api/v1/autonomous/learning/sync",
                 _ => continue,
             };
 

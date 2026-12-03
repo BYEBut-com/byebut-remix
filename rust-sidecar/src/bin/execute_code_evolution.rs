@@ -45,7 +45,7 @@ fn main() {
     println!();
 
     let output = Command::new("cargo")
-        .args(&["check", "--bin", "test_candle_mistral"])
+        .args(["check", "--bin", "test_candle_mistral"])
         .current_dir("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar")
         .output()
         .expect("Failed to execute cargo check");

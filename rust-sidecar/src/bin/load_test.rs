@@ -120,7 +120,7 @@ async fn run_load_test_scenarios(
                 }
 
                 // Throttle to target RPS (approximate)
-                if total_reqs.load(Ordering::Relaxed) % 100 == 0 {
+                if total_reqs.load(Ordering::Relaxed).is_multiple_of(100) {
                     tokio::time::sleep(Duration::from_millis(1)).await;
                 }
             }
@@ -184,7 +184,7 @@ async fn simulate_operation(
     circuit_breaker_trips: &Arc<AtomicU64>,
 ) -> OperationResult {
     // Simulate operation with fault injection
-    let seed = (_worker_id as u64)
+    let seed = _worker_id
         .wrapping_mul(1103515245)
         .wrapping_add(12345);
     let fault_chance = (seed / 65536) % 100;

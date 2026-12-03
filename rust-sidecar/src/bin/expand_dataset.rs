@@ -195,7 +195,7 @@ impl ExpandDataset {
                     continue;
                 }
 
-                if path.extension().map_or(false, |ext| ext == "rs") {
+                if path.extension().is_some_and(|ext| ext == "rs") {
                     if let Ok(content) = fs::read_to_string(&path) {
                         let file_name = path
                             .file_name()
@@ -321,12 +321,12 @@ impl ExpandDataset {
         let mut combined = original;
 
         // Filtrar entradas inválidas del dataset original
-        combined.retain(|e| Self::validate_entry(e));
+        combined.retain(Self::validate_entry);
 
         // Filtrar entradas nuevas
         let valid_new: Vec<_> = new_entries
             .into_iter()
-            .filter(|e| Self::validate_entry(e))
+            .filter(Self::validate_entry)
             .collect();
 
         combined.extend(valid_new);
