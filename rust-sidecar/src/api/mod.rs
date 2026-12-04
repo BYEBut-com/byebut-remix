@@ -96,6 +96,7 @@ pub mod ui_generation; // NEW: Adaptive UI Component Library (AUG-MF) API (2026-
 pub mod ui_optimization;
 // pub mod unified; // REMOVED 2026-11-XX: stale placeholder stubs (all handlers
 // returned canned {"message": "... endpoint"} JSON); real routes already mounted individually.
+pub mod identity; // Sovereign Identity API (DIDs, selective disclosure, ZK-SSO, recovery, attestations) — 2026-12-04
 pub mod verifiable_credentials;
 pub mod visualization; // Knowledge graph visualization API (recovered 2026-11-11)
 pub mod voice_pipeline;

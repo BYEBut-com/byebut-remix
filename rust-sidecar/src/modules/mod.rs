@@ -121,6 +121,9 @@ pub mod tenant_router;
 pub mod typescript_analyzer; // TypeScript/React Analyzer for Next.js dashboard improvements
 pub mod ui_generation; // Adaptive UI Component Library (AUG-MF) - UI-aware component generation
 pub mod verifiable_credentials;
+pub mod identity; // Capa de identidad soberana: DIDs, personas, selective disclosure, ZK-SSO, recovery Shamir+timelock (2026-12-04)
+pub mod recovery; // Shamir GF(2^8) + timelock para vault keys
+pub mod web_attestation; // Atestaciones web reales (fetch HTTPS + claims → VC)
 pub mod visualization_templates; // Visualization Template Engine for Data Viz generation
 pub mod webauthn_engine;
 pub mod wellness_engine; // Consolidated curfew_engine + habit_tracker

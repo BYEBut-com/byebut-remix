@@ -60,6 +60,73 @@ async fn verify_credential(
     }
 }
 
+/// Request para emitir una AgentCredential (agente interno del swarm).
+#[derive(Debug, serde::Deserialize)]
+pub struct AgentCredentialRequest {
+    pub name: String,
+    #[serde(default)]
+    pub allowed_scopes: Vec<String>,
+    pub expiration_days: Option<u32>,
+    /// Si true, reusa una credencial vigente con los mismos scopes en
+    /// vez de emitir una nueva (default false = siempre nueva).
+    #[serde(default)]
+    pub ensure: bool,
+}
+
+/// POST /agents/issue — emite (o asegura) una AgentCredential.
+/// Subject DID: `did:web:{domain}:agents:{name}`.
+#[actix_web::post("/agents/issue")]
+async fn issue_agent_credential(
+    engine: web::Data<VerifiableCredentialsEngine>,
+    req: web::Json<AgentCredentialRequest>,
+) -> impl Responder {
+    let body = req.into_inner();
+    if body.name.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "missing_name",
+            "message": "name is required"
+        }));
+    }
+    let result = if body.ensure {
+        engine.ensure_agent_credential(
+            body.name.trim(),
+            body.allowed_scopes,
+            body.expiration_days,
+        )
+    } else {
+        engine.issue_agent_credential(
+            body.name.trim(),
+            body.allowed_scopes,
+            body.expiration_days,
+        )
+    };
+    match result {
+        Ok(response) => HttpResponse::Ok().json(serde_json::json!({
+            "vc_id": response.vc_id,
+            "agent_did": response.verifiable_credential.credential_subject.id,
+            "verifiable_credential": response.verifiable_credential,
+            "issued_at": response.issued_at,
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "issuance_error",
+            "message": e.to_string()
+        })),
+    }
+}
+
+/// GET /agents/{name} — lista las AgentCredentials vigentes del agente.
+#[actix_web::get("/agents/{name}")]
+async fn list_agent_credentials(
+    engine: web::Data<VerifiableCredentialsEngine>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let credentials = engine.list_agent_credentials(path.into_inner().trim());
+    HttpResponse::Ok().json(serde_json::json!({
+        "credentials": credentials,
+        "count": credentials.len()
+    }))
+}
+
 /// Get a specific Verifiable Credential by ID
 #[actix_web::get("/{vc_id}")]
 async fn get_credential(
@@ -265,6 +332,8 @@ pub fn configure_vc_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(health_check)
         .service(issue_credential)
         .service(verify_credential)
+        .service(issue_agent_credential)
+        .service(list_agent_credentials)
         .service(get_credential)
         .service(revoke_credential)
         .service(list_user_credentials)

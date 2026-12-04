@@ -60,7 +60,7 @@ mod websocket_jwt_tests {
 
     #[test]
     fn test_device_jwt_secret_configured() {
-        let _ = dotenv::dotenv();
+        let _ = dotenvy::dotenv();
         let secret = env::var("DEVICE_JWT_SECRET")
             .or_else(|_| env::var("JWT_SECRET"))
             .unwrap_or_else(|_| {

@@ -1572,8 +1572,57 @@ async fn main() -> std::io::Result<()> {
     // Initialize state for WebAuthn and Verifiable Credentials
     let webauthn_engine =
         web::Data::new(byebut_sidecar::modules::webauthn_engine::WebAuthnEngine::default());
-    let vc_engine = web::Data::new(
+    let vc_arc = Arc::new(
         byebut_sidecar::modules::verifiable_credentials::VerifiableCredentialsEngine::default(),
+    );
+    let vc_engine = web::Data::from(vc_arc.clone());
+    // Capa de identidad soberana (2026-12-04): comparte el mismo engine de VC.
+    let identity_engine = Arc::new(byebut_sidecar::modules::identity::IdentityEngine::new(
+        vc_arc.clone(),
+    ));
+    let identity_data = web::Data::from(identity_engine.clone());
+    // Bootstrap de AgentCredentials: BYEBUT_AGENT_CREDENTIALS es un JSON
+    // [{"name":"...","scopes":["..."],"expiration_days":N}] — emite o
+    // reusa (ensure) una VC por agente para auth interna del swarm.
+    if let Ok(raw) = env::var("BYEBUT_AGENT_CREDENTIALS") {
+        #[derive(serde::Deserialize)]
+        struct AgentCredSpec {
+            name: String,
+            #[serde(default)]
+            scopes: Vec<String>,
+            expiration_days: Option<u32>,
+        }
+        match serde_json::from_str::<Vec<AgentCredSpec>>(&raw) {
+            Ok(specs) => {
+                for spec in specs {
+                    match vc_arc.ensure_agent_credential(
+                        &spec.name,
+                        spec.scopes,
+                        spec.expiration_days,
+                    ) {
+                        Ok(resp) => tracing::info!(
+                            agent = %spec.name,
+                            vc_id = %resp.vc_id,
+                            did = %resp.verifiable_credential.credential_subject.id,
+                            "AgentCredential ensured"
+                        ),
+                        Err(e) => tracing::warn!(
+                            agent = %spec.name,
+                            error = %e,
+                            "AgentCredential bootstrap failed"
+                        ),
+                    }
+                }
+            }
+            Err(e) => tracing::warn!(
+                "BYEBUT_AGENT_CREDENTIALS no es JSON válido [{}]: {}",
+                raw,
+                e
+            ),
+        }
+    }
+    let attestation_engine = web::Data::new(
+        byebut_sidecar::modules::web_attestation::WebAttestationEngine::new(),
     );
 
     // Initialize IAEA Data Client for nuclear integration (2026-09-28)
@@ -2714,6 +2763,14 @@ async fn main() -> std::io::Result<()> {
                         web::scope("/vc")
                             .app_data(vc_engine.clone())
                             .configure(verifiable_credentials::configure_vc_routes),
+                    )
+                    // Sovereign Identity routes (2026-12-04): DIDs, personas,
+                    // selective disclosure, ZK-SSO auth-requests, recovery, attestations
+                    .service(
+                        web::scope("/identity")
+                            .app_data(identity_data.clone())
+                            .app_data(attestation_engine.clone())
+                            .configure(api::identity::configure_identity_routes),
                     )
                     // Semantic Review routes (2026-10-02) — IDE internal only
                     .service(
