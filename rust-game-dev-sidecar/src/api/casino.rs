@@ -1039,6 +1039,44 @@ pub async fn self_play(body: web::Json<SelfPlayRequest>) -> impl Responder {
     }))
 }
 
+/// POST /self-play/learn — política aprendida UCB1 por juego.
+///
+/// Bandidos UCB1 sobre los brazos de estrategia de cada juego
+/// (cashout en crash, target en dice, riesgo en plinko, minas+fichas en
+/// mines, tipo de apuesta en roulette/baccarat). Warm-start desde la
+/// política persistida — cada corrida acumula evidencia.
+///
+/// `pulls` = pulls por juego (default 200, clamp 10-5000);
+/// `rounds_per_pull` = rondas promediadas por pull (default 20).
+#[derive(Debug, serde::Deserialize)]
+pub struct SelfPlayLearnRequest {
+    #[serde(default)]
+    pub pulls: Option<u64>,
+    #[serde(default)]
+    pub rounds_per_pull: Option<u64>,
+}
+
+pub async fn self_play_learn(body: web::Json<SelfPlayLearnRequest>) -> impl Responder {
+    let pulls = body.pulls.unwrap_or(200);
+    let rounds = body.rounds_per_pull.unwrap_or(20);
+    let report =
+        crate::modules::casino::self_play_policy::learn(pulls, rounds);
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "note": "Bandidos UCB1 sobre estrategias. Neto medio por ronda <0 = la casa gana (esperado). Persistido en reports/casino-self-play-policy.json.",
+        "report": report,
+    }))
+}
+
+/// GET /self-play/policy — política UCB1 persistida.
+pub async fn self_play_policy() -> impl Responder {
+    let policy = crate::modules::casino::self_play_policy::current_policy();
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "policy": policy,
+    }))
+}
+
 pub async fn casino_stats(
     catalog: web::Data<std::sync::Arc<CasinoCatalog>>,
 ) -> impl Responder {

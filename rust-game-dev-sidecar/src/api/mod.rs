@@ -26,6 +26,8 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route("/games/{id}/cert", web::get().to(casino::game_cert))
                 .route("/stats", web::get().to(casino::casino_stats))
                 .route("/self-play", web::post().to(casino::self_play))
+                .route("/self-play/learn", web::post().to(casino::self_play_learn))
+                .route("/self-play/policy", web::get().to(casino::self_play_policy))
                 // Export B2B: paquete descargable del juego (mismo set de
                 // archivos que scripts/export_casino_package.mjs, inline).
                 .route("/export/{game}", web::get().to(casino::export_game))

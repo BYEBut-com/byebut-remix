@@ -21,11 +21,11 @@ use super::games::{baccarat, crash, dice, mines, plinko, roulette, slots};
 use super::rng;
 
 /// Stake fijo por ronda — unidades del integrador (play-money).
-const BET: u64 = 100;
+pub(crate) const BET: u64 = 100;
 /// Server seed dedicado del self-play (distinto del de paquetes reales).
-const SELF_PLAY_SEED: &[u8] = b"byebut-selfplay-casino-v1-seed-32b";
+pub(crate) const SELF_PLAY_SEED: &[u8] = b"byebut-selfplay-casino-v1-seed-32b";
 
-fn sim_rng(game: &str, round: u64) -> ChaCha20Rng {
+pub(crate) fn sim_rng(game: &str, round: u64) -> ChaCha20Rng {
     rng::game_rng(SELF_PLAY_SEED, game, round)
 }
 
