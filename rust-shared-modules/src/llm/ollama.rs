@@ -11,6 +11,44 @@ pub const MAX_GENERATION_TOKENS: usize = 4_096;
 const DEFAULT_GENERATION_TOKENS: usize = 512;
 const MAX_GENERATION_RESPONSE_BYTES: usize = 64 * 1_024;
 
+tokio::task_local! {
+    /// task_type de la task en ejecución — lo scoping el orquestador
+    /// (:8084) alrededor del subagente. Viaja en /api/generate para
+    /// alimentar el routing aprendido UCB1 del llm-sidecar (:8092).
+    pub static LLM_TASK_TYPE: String;
+}
+
+/// task_type ambiental del task actual (si el caller lo scopeó).
+pub fn current_task_type() -> Option<String> {
+    LLM_TASK_TYPE
+        .try_with(|s| s.clone())
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+
+/// Kill-switch del routing aprendido (workforce→fusion):
+/// `BYEBUT_LLM_ROUTE_VIA_SIDECAR=off|0|false|no` desactiva la consulta
+/// a /api/v1/route y usa siempre `config.model`. Default: ON.
+fn route_via_sidecar_enabled() -> bool {
+    env_or_dotenv("BYEBUT_LLM_ROUTE_VIA_SIDECAR")
+        .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(true)
+}
+
+/// Cache del routing por task_type: evita un POST /api/v1/route por
+/// cada generación. Entradas positivas TTL 60s; fallos TTL 15s (el
+/// sidecar puede estar despertando vía power::ensure_url).
+fn route_cache() -> &'static std::sync::Mutex<
+    std::collections::HashMap<String, (Option<String>, std::time::Instant)>,
+> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<
+            std::collections::HashMap<String, (Option<String>, std::time::Instant)>,
+        >,
+    > = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
 /// Lee una var de entorno; si no existe en el proceso (típico: el
 /// sidecar se levantó ANTES de que la var entrara al `.env` y dotenv
 /// ya no la recarga), busca en los `.env` subiendo desde el cwd —
@@ -222,6 +260,7 @@ impl OllamaClient {
         system.hash(&mut h);
         prompt.hash(&mut h);
         max_tokens.hash(&mut h);
+        current_task_type().hash(&mut h);
         let key = h.finish();
 
         static FLIGHT: std::sync::OnceLock<
@@ -230,6 +269,72 @@ impl OllamaClient {
         let sf = FLIGHT.get_or_init(crate::common::SingleFlight::new);
         sf.call(key, || self.post_generate(system, prompt, max_tokens))
             .await
+    }
+
+    /// Modelo efectivo para el próximo request. Con task_type ambiental
+    /// y routing habilitado, consulta POST {base}/api/v1/route del
+    /// llm-sidecar (:8092) — el router aplica env override → request →
+    /// UCB1 aprendido sobre llm_requests → tabla estática. Cierra el
+    /// loop workforce→fusion: las métricas de inferencia real alimentan
+    /// la elección de modelo. Fallback silencioso a `config.model` si el
+    /// endpoint no existe (p.ej. BYEBUT_LLM_URL apunta a Ollama crudo).
+    async fn effective_model(&self) -> String {
+        let Some(task_type) = current_task_type() else {
+            return self.config.model.clone();
+        };
+        if !route_via_sidecar_enabled() {
+            return self.config.model.clone();
+        }
+
+        let ok_ttl = Duration::from_secs(
+            env_or_dotenv("BYEBUT_LLM_ROUTE_CACHE_SECS")
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|v| *v > 0)
+                .unwrap_or(60),
+        );
+        let err_ttl = Duration::from_secs(15);
+        if let Ok(cache) = route_cache().lock() {
+            if let Some((cached, at)) = cache.get(&task_type) {
+                let ttl = if cached.is_some() { ok_ttl } else { err_ttl };
+                if at.elapsed() < ttl {
+                    return cached.clone().unwrap_or_else(|| self.config.model.clone());
+                }
+            }
+        }
+
+        let routed = self.fetch_routed_model(&task_type).await;
+        if let Ok(mut cache) = route_cache().lock() {
+            cache.insert(task_type, (routed.clone(), std::time::Instant::now()));
+        }
+        routed.unwrap_or_else(|| self.config.model.clone())
+    }
+
+    /// POST /api/v1/route {task_type} → {"model": ...}. Timeout corto:
+    /// el routing nunca debe agregar latencia significativa a la
+    /// generación — si el sidecar no responde en 3s se usa el default.
+    async fn fetch_routed_model(&self, task_type: &str) -> Option<String> {
+        let url = format!("{}/api/v1/route", self.config.base_url);
+        let mut req = self
+            .http_client
+            .post(&url)
+            .json(&serde_json::json!({ "task_type": task_type }));
+        if let Some(key) = env_or_dotenv("BYEBUT_LLM_API_KEY") {
+            req = req
+                .header("x-api-key", &key)
+                .header("authorization", format!("Bearer {key}"));
+        }
+        let resp = tokio::time::timeout(Duration::from_secs(3), req.send())
+            .await
+            .ok()?
+            .ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        let body: serde_json::Value = resp.json().await.ok()?;
+        body.get("model")
+            .and_then(|v| v.as_str())
+            .filter(|m| !m.is_empty())
+            .map(str::to_string)
     }
 
     async fn post_generate(
@@ -247,7 +352,7 @@ impl OllamaClient {
         crate::power::ensure_url(&self.config.base_url).await;
 
         let request = GenerateRequest {
-            model: self.config.model.clone(),
+            model: self.effective_model().await,
             prompt: prompt.to_string(),
             system: system.map(str::to_string),
             stream: false,
@@ -257,6 +362,7 @@ impl OllamaClient {
                 top_k: Some(40),
                 num_predict: Some(max_tokens),
             },
+            task_type: current_task_type(),
         };
 
         let response = self
@@ -304,7 +410,7 @@ impl OllamaClient {
         crate::power::ensure_url(&self.config.base_url).await;
 
         let request = GenerateRequest {
-            model: self.config.model.clone(),
+            model: self.effective_model().await,
             prompt: prompt.to_string(),
             system: None,
             stream: true,
@@ -314,6 +420,7 @@ impl OllamaClient {
                 top_k: Some(40),
                 num_predict: Some(512),
             },
+            task_type: current_task_type(),
         };
 
         println!("🤖 Generando texto con streaming (CPU-optimized)...");
@@ -617,7 +724,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         };
 
         let request = GenerateRequest {
-            model: self.config.model.clone(),
+            model: self.effective_model().await,
             prompt: full_prompt,
             system: None,
             stream: false,
@@ -627,6 +734,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
                 top_k: Some(40),
                 num_predict: Some(512),
             },
+            task_type: current_task_type(),
         };
 
         println!(
@@ -665,6 +773,10 @@ struct GenerateRequest {
     system: Option<String>,
     stream: bool,
     options: GenerationOptions,
+    /// task_type ambiental (LLM_TASK_TYPE scope) — :8092 lo loguea en
+    /// llm_requests para el routing aprendido. Ollama lo ignora.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    task_type: Option<String>,
 }
 
 /// Opciones de generación

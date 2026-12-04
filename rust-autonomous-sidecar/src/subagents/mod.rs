@@ -32,6 +32,7 @@ pub mod deadline;
 pub mod debt_tracker;
 pub mod diff_review_agent;
 pub mod doc_freshness_agent;
+pub mod docs_verifier_agent;
 pub mod duo;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
@@ -305,6 +306,13 @@ impl AgentRegistry {
             "DocFreshnessAgent".to_string(),
             vec!["doc_freshness".to_string(), "docs_audit".to_string(), "stale_docs".to_string(), "doc_drift".to_string(), "docs_outdated".to_string(), "documentation_freshness".to_string(), "learnings_dormant".to_string(), "forgotten_learnings".to_string(), "knowledge_resurface".to_string(), "agents_md".to_string()],
         );
+        // DocsVerifierAgent — verificación factual de docs/claims propios
+        // contra el factcheck service (:8087). Keywords namespaced para no
+        // colisionar con "verify"/"validation"→TestExecution ni "docs"→Writer.
+        agents.insert(
+            "DocsVerifierAgent".to_string(),
+            vec!["doc_verify".to_string(), "docs_verify".to_string(), "claim_check".to_string(), "factcheck_docs".to_string(), "verify_claims".to_string(), "docs_factcheck".to_string()],
+        );
         agents.insert(
             "ImprovementDiscoveryAgent".to_string(),
             vec!["improvement".to_string(), "improvements".to_string(), "code_improvement".to_string(), "innovation_scan".to_string(), "proposals".to_string(), "suggest_improvements".to_string(), "enhancement_scan".to_string(), "improvement_discovery".to_string()],
@@ -490,6 +498,16 @@ impl AgentRegistry {
             || normalized.contains("knowledge_resurface")
         {
             return Some("DocFreshnessAgent".to_string());
+        }
+
+        // DocsVerifierAgent — ANTES de los branches genéricos "verify"/
+        // "validation"→TestExecutionAgent y "docs"→WorkspaceWriterAgent:
+        // "verify_claims" contiene "verify" y "docs_verify" contiene "docs".
+        if normalized.contains("doc_verify") || normalized.contains("docs_verify")
+            || normalized.contains("claim_check") || normalized.contains("factcheck_docs")
+            || normalized.contains("verify_claims") || normalized.contains("docs_factcheck")
+        {
+            return Some("DocsVerifierAgent".to_string());
         }
 
         // FusionDelegateAgent — ANTES de branches genéricos: "fusion"/
@@ -984,6 +1002,13 @@ impl SubagentOrchestrator {
             "DocFreshnessAgent".to_string(),
             Box::new(doc_freshness_agent::DocFreshnessAgent),
         );
+        // DocsVerifierAgent: verificación factual de docs propios contra
+        // :8087 /api/v1/factcheck — dogfooding del producto factcheck.
+        // Delegates HTTP puro, sin LLM propio.
+        agents.insert(
+            "DocsVerifierAgent".to_string(),
+            Box::new(docs_verifier_agent::DocsVerifierAgent),
+        );
         // ServiceGuardianAgent: reparación real — restart_sidecar con
         // pre-check /health + circuit breaker persistido (máx 3/h,
         // 8/día) + verificación post-restart. Kill-switch
@@ -1267,7 +1292,24 @@ impl SubagentOrchestrator {
         }
     }
 
+    /// Wrapper: scopea `LLM_TASK_TYPE` con el task_type del Task para
+    /// que TODA inferencia LLM del subagente (vía rust-shared-modules
+    /// /api/generate) llegue a :8092 etiquetada → alimenta el routing
+    /// aprendido UCB1 (`llm_requests.task_type` → `model_stats`).
+    /// Chain/duo pasan por acá por paso, así que cada step hereda su
+    /// propio task_type.
     pub async fn execute_for_agent(
+        &self,
+        task: &Task,
+        requested_agent: Option<&str>,
+    ) -> SubagentResult {
+        let task_type = task.task_type.clone();
+        rust_shared_modules::llm::ollama::LLM_TASK_TYPE
+            .scope(task_type, self.execute_for_agent_inner(task, requested_agent))
+            .await
+    }
+
+    async fn execute_for_agent_inner(
         &self,
         task: &Task,
         requested_agent: Option<&str>,

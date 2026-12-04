@@ -118,7 +118,7 @@ impl Subagent for FusionDelegateAgent {
         let result = match mode {
             // Solo crear la sesión — el caller sigue con /turn.
             "session" => {
-                let mut payload = json!({ "task": prompt });
+                let mut payload = json!({ "task": prompt, "task_type": task.task_type });
                 if let Some(m) = str_param(task, &["main_model"]) {
                     payload["main_model"] = json!(m);
                 }
@@ -134,7 +134,7 @@ impl Subagent for FusionDelegateAgent {
                     None => match post_json(
                         task,
                         "/api/v1/fusion/session",
-                        json!({ "task": prompt }),
+                        json!({ "task": prompt, "task_type": task.task_type }),
                     )
                     .await
                     {
@@ -156,7 +156,7 @@ impl Subagent for FusionDelegateAgent {
                 post_json(
                     task,
                     &format!("/api/v1/fusion/session/{}/delegate", session_id),
-                    json!({ "task": prompt }),
+                    json!({ "task": prompt, "task_type": task.task_type }),
                 )
                 .await
                 .map(|mut v| {
@@ -183,7 +183,7 @@ impl Subagent for FusionDelegateAgent {
                         v
                     })
                 } else {
-                    let mut payload = json!({ "task": prompt });
+                    let mut payload = json!({ "task": prompt, "task_type": task.task_type });
                     if let Some(m) = str_param(task, &["main_model"]) {
                         payload["main_model"] = json!(m);
                     }

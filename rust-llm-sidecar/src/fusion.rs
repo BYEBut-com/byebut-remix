@@ -108,6 +108,9 @@ fn price_per_1m(model: &str) -> f64 {
 #[derive(Debug)]
 pub struct SessionState {
     pub task: String,
+    /// task_type del caller (si lo declaró) — se propaga a llm_requests
+    /// para el routing aprendido en vez del label genérico fusion_*.
+    pub task_type: Option<String>,
     pub owner_key: String,
     pub main_model: String,
     pub sidekick_model: String,
@@ -459,6 +462,8 @@ async fn maybe_compact(
 #[derive(Debug, Deserialize)]
 pub struct CreateSessionReq {
     pub task: String,
+    #[serde(default)]
+    pub task_type: Option<String>,
     pub main_model: Option<String>,
     pub sidekick_model: Option<String>,
 }
@@ -511,6 +516,7 @@ pub async fn create_session(
         id: id.clone(),
         state: tokio::sync::Mutex::new(SessionState {
             task: body.task.clone(),
+            task_type: body.task_type.clone(),
             owner_key: auth.key.clone(),
             main_model: main.name.clone(),
             sidekick_model: sidekick.name.clone(),
@@ -602,6 +608,7 @@ pub async fn session_turn(
 
     let max_del = max_delegations();
     let max_tokens = body.max_tokens.unwrap_or(1200);
+    let session_task_type = s.task_type.clone();
     let mut delegations_log: Vec<Value> = Vec::new();
     let mut final_text = String::new();
     let mut last_error: Option<String> = None;
@@ -622,7 +629,7 @@ pub async fn session_turn(
             &msgs,
             max_tokens,
             "fusion_main",
-            "fusion_turn",
+            session_task_type.as_deref().unwrap_or("fusion_turn"),
         )
         .await;
 
@@ -661,7 +668,7 @@ pub async fn session_turn(
                 &sk_msgs,
                 max_tokens,
                 "fusion_sidekick",
-                "fusion_delegate",
+                session_task_type.as_deref().unwrap_or("fusion_delegate"),
             )
             .await;
             match sk {
@@ -772,6 +779,7 @@ pub async fn session_delegate(
         .push(json!({"role": "user", "content": body.task}));
     let model = s.sidekick_model.clone();
     let msgs = s.sidekick_messages.clone();
+    let tt = s.task_type.clone();
     let outcome = chat_once(
         &state,
         &auth,
@@ -779,7 +787,7 @@ pub async fn session_delegate(
         &msgs,
         body.max_tokens.unwrap_or(1200),
         "fusion_sidekick",
-        "fusion_delegate_manual",
+        tt.as_deref().unwrap_or("fusion_delegate_manual"),
     )
     .await;
 
