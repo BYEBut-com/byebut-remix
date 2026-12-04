@@ -10,3 +10,4 @@
 pub mod games;
 pub mod manifest;
 pub mod rng;
+pub mod self_play;

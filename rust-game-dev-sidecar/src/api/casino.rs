@@ -1012,6 +1012,33 @@ pub async fn game_cert(
 
 /// GET /stats — analytics play-money: plays/wins/volume por game_id
 /// (agregado on-read del JSONL `casino-stats.jsonl`) + pozos actuales.
+/// POST /self-play — Monte Carlo del motor de casino.
+///
+/// Juega `rounds` rondas por juego con las mismas funciones puras del
+/// /play (RNG provably-fair determinista) y reporta RTP empírico,
+/// win-rate, torneo de estrategias de cashout en crash y uniformidad
+/// del layout de mines. `house_edge_holds=false` indica que algún juego
+/// devuelve más de lo apostado de forma sistemática → bug de payouts.
+#[derive(Debug, serde::Deserialize)]
+pub struct SelfPlayRequest {
+    /// Rondas por juego (default 2000, clamp 100-100000).
+    #[serde(default)]
+    pub rounds: Option<u64>,
+    /// Etiqueta opcional (reservada — el reporte es determinista).
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+pub async fn self_play(body: web::Json<SelfPlayRequest>) -> impl Responder {
+    let rounds = body.rounds.unwrap_or(2000);
+    let report = crate::modules::casino::self_play::run(rounds, body.label.as_deref().unwrap_or("api"));
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "note": "Play-money/B2B engine. RTP empírico sobre las funciones reales del motor — determinista por server_seed fijo.",
+        "report": report,
+    }))
+}
+
 pub async fn casino_stats(
     catalog: web::Data<std::sync::Arc<CasinoCatalog>>,
 ) -> impl Responder {

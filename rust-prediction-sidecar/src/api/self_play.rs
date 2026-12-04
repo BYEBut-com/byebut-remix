@@ -509,6 +509,19 @@ fn probes() -> Vec<Probe> {
         },
     });
 
+    // Monte Carlo del motor de casino :8090 — verificación estadística
+    // real (RTP empírico, uniformidad de mines, torneo de cashout en
+    // crash). 300 rondas/juego ≈ 30k sims, <1s. Reporta house_edge_holds.
+    out.push(Probe {
+        name: "exec_casino_self_play".to_string(),
+        kind: ProbeKind::RotatingApiPost {
+            options: vec![(
+                "http://127.0.0.1:8090/api/v1/game-dev/casino/self-play".to_string(),
+                serde_json::json!({"rounds": 300}),
+            )],
+        },
+    });
+
     // Inferencia LLM real :8092 — provider gratuito (gemini-flash-lite),
     // prompt mínimo. Rota entre los providers gratuitos del mesh.
     let llm_models = [
