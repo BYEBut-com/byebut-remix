@@ -1155,24 +1155,81 @@ pub async fn route_model(
             .map(str::to_string);
     }
 
-    // 3) Routing aprendido: stats de llm_requests por task_type
-    //    (endpoint inference real, no decisiones "route"). Gana sobre la
-    //    tabla estática solo si hay muestras suficientes — cold-start
-    //    cae a la tabla. Kill switch: BYEBUT_LLM_LEARNED=off.
+    // 3) Routing aprendido UCB1: stats de llm_requests por task_type
+    //    (endpoint inference real, no decisiones "route").
+    //
+    //    Score por brazo (modelo candidato):
+    //      composite = ok_rate - LAT_W * avg_latency_ms   ∈ ~[-1, 1]
+    //      bonus     = UCB_C * sqrt(ln(N_total) / n_i)    exploración
+    //    Brazos sin muestras (n=0) se exploran primero — el router
+    //    cicla por los candidatos hasta que cada uno genera datos.
+    //    Gana sobre la tabla estática solo si hay muestras suficientes
+    //    en el task_type — cold-start cae a la tabla.
+    //    Kill switch: BYEBUT_LLM_LEARNED=off.
     let mut reason = "route_table";
+    let mut ucb_debug: Option<serde_json::Value> = None;
     if model_name.is_none() && std::env::var("BYEBUT_LLM_LEARNED").ok().as_deref() != Some("off") {
+        const OK_W: f64 = 1.0;
+        const LAT_W: f64 = 0.0002; // 5s de latencia ≈ -1.0 de score
+        const UCB_C: f64 = 0.5;
         let min_samples = std::env::var("BYEBUT_LLM_LEARNED_MIN_SAMPLES")
             .ok()
             .and_then(|v| v.parse::<i64>().ok())
             .unwrap_or(10);
-        let learned = store::model_stats(&key_lower)
-            .into_iter()
-            .filter(|(_, n, ok_rate, _, _)| *n >= min_samples && *ok_rate >= 0.8)
-            .min_by(|a, b| a.3.partial_cmp(&b.3).unwrap_or(std::cmp::Ordering::Equal))
-            .map(|(m, _, _, _, _)| m);
-        if let Some(m) = learned {
-            model_name = Some(m);
-            reason = "learned";
+        let stats = store::model_stats(&key_lower);
+        let total_n: i64 = stats.iter().map(|s| s.1).sum();
+        if total_n >= min_samples {
+            // Brazos candidatos: modelos remotos chat (los que pueden
+            // recibir tráfico) ∪ modelos con datos para este task_type.
+            let models = models::discover(&state.cfg);
+            let mut arms: Vec<String> = models
+                .iter()
+                .filter(|m| {
+                    m.kind == ModelKind::Chat && crate::remote::is_remote(&m.source)
+                })
+                .map(|m| m.name.clone())
+                .collect();
+            arms.sort();
+            for (m, _, _, _, _) in &stats {
+                if !arms.contains(m) {
+                    arms.push(m.clone());
+                }
+            }
+            let n_total = (total_n + 1) as f64;
+            let ln_n = n_total.ln();
+            // Brazos nunca probados para este task_type → exploración
+            // prioritaria (round-robin estable por orden de `arms`).
+            if let Some(unplayed) = arms.iter().find(|a| {
+                !stats.iter().any(|s| &s.0 == *a && s.1 > 0)
+            }) {
+                model_name = Some(unplayed.clone());
+                reason = "learned_ucb1_explore";
+                ucb_debug = Some(json!({
+                    "arm": unplayed, "samples": 0, "score": "unplayed_priority",
+                }));
+            } else {
+                let mut best: Option<(String, f64, i64, f64, f64)> = None;
+                for arm in &arms {
+                    let st = stats.iter().find(|s| &s.0 == arm);
+                    let (n, ok_rate, avg_lat, _tok) = st
+                        .map(|s| (s.1, s.2, s.3, s.4))
+                        .unwrap_or((0, 0.0, 0.0, 0.0));
+                    let composite = OK_W * ok_rate - LAT_W * avg_lat;
+                    let bonus = UCB_C * (ln_n / (n.max(1) as f64)).sqrt();
+                    let score = composite + bonus;
+                    if best.as_ref().map(|b| score > b.1).unwrap_or(true) {
+                        best = Some((arm.clone(), score, n, ok_rate, avg_lat));
+                    }
+                }
+                if let Some((m, score, n, ok_rate, avg_lat)) = best {
+                    model_name = Some(m.clone());
+                    reason = "learned_ucb1";
+                    ucb_debug = Some(json!({
+                        "arm": m, "score": score, "samples": n,
+                        "ok_rate": ok_rate, "avg_latency_ms": avg_lat,
+                    }));
+                }
+            }
         }
     }
 
@@ -1229,14 +1286,18 @@ pub async fn route_model(
         Some(key),
     );
 
-    HttpResponse::Ok().json(json!({
+    let mut resp = json!({
         "task_type": key,
         "model": chosen,
         "reason": if std::env::var(&env_key).is_ok() { "env_override" }
             else if body.get("model").is_some() { "request" }
             else { reason },
         "available_models": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
-    }))
+    });
+    if let Some(d) = ucb_debug {
+        resp["ucb"] = d;
+    }
+    HttpResponse::Ok().json(resp)
 }
 
 /// Stream SSE del runner → OpenAI SSE chunks + `data: [DONE]`.

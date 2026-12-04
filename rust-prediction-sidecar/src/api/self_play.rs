@@ -540,6 +540,9 @@ fn probes() -> Vec<Probe> {
                         serde_json::json!({
                             "model": m,
                             "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
+                            // task_type alimenta el routing aprendido UCB1
+                            // del :8092 (model_stats por tipo de tarea).
+                            "task_type": "selfplay_llm",
                             "max_tokens": 5
                         }),
                     )
