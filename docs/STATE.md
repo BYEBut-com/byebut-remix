@@ -1481,3 +1481,19 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 **Contexto**: no es UCB1 puro (los oráculos no compiten por la misma query — cada uno pollea su propia API), es health-aware scheduling sobre el mismo esqueleto de stats persistidas. Es el diseño honesto para este dominio.
 
 **Deploy**: :8087 rebuildeado + restart, health 200, status endpoint verificado con `health_gated` field.
+
+### Corrida 22 — PENDIENTES.md: veredictos + limpieza game-dev (2026-12-04)
+
+**Veredictos (ya estaban wired/resueltos, evidencia en PENDIENTES.md)**:
+- `common/retry.rs` RetryBudget → wired en :8084 `subagents/middleware.rs` (retry layer + saturación).
+- `common/lifecycle.rs`+`fsm.rs` → wired vía `SpecMachine`: FSM `agent` por task async (:8084 main.rs, traces `agent_fsm_traces.jsonl`) + FSM `mission` (mission_deducer).
+- `dep_graph` → usado por `plugin_lifecycle::boot_order` (superficie pub de librería).
+- `POST /mission/{name}` content-length:0 → no reproducible (:8084 acepta body vacío/`{}`, Option<Json>+defaults).
+- marketplace-client NFT → shape `nfts` correcto, `/equip` existe y se usa, sin fallback demo.
+- referrals claim → ya usa authenticatedFetch + await; residual: claim post-registro puede 401 si requiere confirmación email.
+
+**Trabajo real deployado** (`4271a3d4`, :8090 rebuild+restart, 143/143 tests):
+- `DiceRound.win_chance_centipct` — probabilidad de ganar expuesta al cliente.
+- `GET /game-dev/learning/suggestions` — optimizaciones del learning engine por dominio.
+- `GET /game-dev/services/status` — health fail-soft de :8080/:8083/:8091 vía ServiceBridge.
+- Warnings game-dev 11→1 (residual: `spin_with_feature_buy` sin endpoint — decisión de producto).
