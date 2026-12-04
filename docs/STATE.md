@@ -1,5 +1,12 @@
 # STATE — Estado actual del sistema
 
+## Drift de agent-config resuelto + auditoría LLM :8092 (2026-12-03)
+
+- **`.gitignore` exceptions agregadas**: `.agents/rules/` (3 archivos doctrinales: `three-lenses-verification.md`, `selection-pressure.md`, `monetization-doctrine.md` — existían en disco pero eran invisibles a git) + `.agents/improvement-ledger.json` + `.nervio/nervio.toml` (config de células, no estado) ahora trackeables. El estado runtime (`.nervio/events.jsonl`, `decisions/`, `patches/`, `graph.json`) sigue ignorado.
+- **`.harness/settings/mcp.json` poblado**: supabase vía `mcp-remote` (project_ref público `bcnlkieshcjseyyqnrwx`, mismo patrón que `.codeium/mcp_config.json.template`) + mercadopago con `${MERCADOPAGO_ACCESS_TOKEN}` placeholder.
+- **`.devin/skills/` NO era drift**: es Junction → `.agents/skills/` (por eso mis globs no lo veían: gitignoreado a propósito, línea ~217).
+- **LLM sidecar :8092 auditado — sano**: `llama-server.exe` que consume RAM/CPU es **hijo de rust-llm-sidecar** (no de ollama serve): el sidecar reusa el binario bundled de Ollama + blobs de `~/.ollama/models` para correr `nomic-embed-text` local en :19100 (`--embeddings`). Verificado E2E: `POST /v1/embeddings` → 200 en 43ms. `ollama.exe serve` (:11434) está idle 9MB — es solo el daemon; los modelos chat (`byebut-mistral`, `qwen2.5-coder`) NO están cargados (`ollama ps` vacío) y `./models/` está vacío → el GGUF local planeado (byebut-qwen3-4b) nunca se descargó; chat pesado va a providers remotos (gemini-flash-lite). Si la máquina se traba, el CPU real lo ponen rust-prediction-sidecar (self-play 57 probes/min) y rust-analyzer, no el LLM sidecar.
+
 ## Catch-up de commits + sidecars + fix .git/info/exclude (2026-12-03)
 
 - **Sidecars 9/9 healthy**: `rust-autonomous-sidecar` :8084 y `rust-sidecar-core` :8091 estaban colgados (pm2 online pero sin responder — mismo patrón que el incidente :8084 del 2026-12-02). Restart de pm2 levantó :8084; para :8091 el binario `target/release/rust-sidecar-core.exe` **no existía** (proceso zombie de un build limpio) → `cargo build --release -p rust-sidecar-core` (3m12s) + restart. `session:check` exit 0.
@@ -58,7 +65,7 @@ Nuevo producto de datos (diseño: `docs/DATA_PRODUCTS_MARKET_DATA_DESIGN_2026-12
   - `exec_llm_infer` → POST :8092 `/v1/chat/completions` rotando gemini-flash-lite / gpt-oss-20b / qwen3.8-27b, prompt mínimo max_tokens=5.
   - probe_kind feature=8.0 para execution records. Ciclo típico: 57 probes (los modulados se filtran), 60 configurados.
 - **Workforce leaderboard** (2026-12-02, último paso Fase 2): `extract_work_signals()` parsea la respuesta JSON de cada probe de ejecución → `{kind: agent|game|model, name, ...}` (agente del body + `execution_time_ms`/`wall_time_ms` del response; game id de la URL + `total_win`; modelo servido + `usage.total_tokens`). `record_workforce()` agrega en `workforce()` (Mutex in-memory: runs/fails/total_ms/wins/tokens por `kind/name`) → expuesto como `workforce[]` en `GET /selfplay/status` y como tabla "Workforce · trabajo real ejecutado" en `SelfPlayPanel.tsx` (agrupada agent/model/game, avg_ms, wins, tokens). Las señales también viajan en `entry.signals` del último ciclo. OJO: in-memory → se resetea en cada restart del sidecar (por diseño, se repuebla en ~2 ciclos).
-- **Pendiente Fase 2**: game self-play en rust-game-dev-sidecar (miles de partidas vs política aprendida sobre los 7 juegos provably-fair) — el AlphaGo legítimo; y alimentar el LLM router :8092 con avg_ms por modelo (hoy el workforce es solo visible, aún no cierra el loop hacia routing).
+- **Game self-play casino — PARCIAL 2026-12-04**: `rust-game-dev-sidecar/src/modules/casino/self_play.rs` + `POST /api/v1/game-dev/casino/self-play` (`{rounds}`, default 2000, clamp 100-100k). Monte Carlo que invoca las mismas funciones puras del `/play` con RNG provably-fair dedicado → RTP empírico por juego (dice/roulette/plinko×3/baccarat/slots), win-rate, torneo de 6 estrategias de cashout en crash y uniformidad del layout de mines; `house_edge_holds=false` si algún juego devuelve >1% sistemático. Primer reporte live (300 rondas, ~7ms): RTPs 0.92-1.005, house_edge_holds=true. Probe `exec_casino_self_play` del :8087 lo ejercita por ciclo. **Resta del "AlphaGo legítimo"**: self-play contra política aprendida (MCTS/bandit sobre los 7 juegos) — pendiente; y alimentar el LLM router :8092 con avg_ms por modelo (workforce visible pero no cierra el loop hacia routing).
 
 ## Incidente IDE 502 + auditoría de endpoints (2026-12-02)
 
@@ -1393,9 +1400,29 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 ### Corrida 18b — agent accuracy: evidencia → fixes deployados (2026-12-03)
 
 **agent_perf.jsonl forense** (15696 records + agent_audit.jsonl):
+
 - **ChronosAgent 3.9% → fix**: self-play probe rotaba `parameters:{}` y Chronos exige inputs → 100% fail. `self_play.rs` ahora manda `auto_workspace:true`. Deployado :8087.
 - **CodeGenerationAgent 24.2%**: fails = violaciones de contrato del caller (params incorrectos, falta capability `local_code_generation`, protección overwrite "archivo ya existe" funcionando) + circuit breaker como consecuencia. ts-check "archivo no encontrado" NO reproducible (verify funciona). No es bug del agente.
 - **DuoOrchestrator 5.5%**: fails ~25-50ms = `resolve()`/`validate_duo_spec()` rechazando specs malformados de callers (missing error_message, etc.). Validación correcta — el tema abierto es si contract-rejects deberían contar como failure en accuracy.
 - **Dominios agent_perf**: `task_type` libre fragmentaba domain_metrics (221 dominios, cauda 1-sample). `feedback_domain()` en subagents/mod.rs: canónico ≤4 palabras/≤40 chars se conserva, texto libre bucketa por agente. Deployado :8084.
 
 **Decisión pendiente**: contract-validation failures (params inválidos) ¿deberían excluirse del accuracy o marcarse como "caller_error" en vez de "agent_failure"? Hoy ensucian la métrica de calidad del agente.
+
+### Corrida 19 — Auditoría externa de byebut.com → fixes de honestidad (2026-12-03)
+
+**Input**: audit externo (Gemini grounding) del deploy productivo — 2 shells conviviendo, ChunkLoadError /legal/dpa, 4 propuestas de valor, badges SOC2/ISO/HIPAA falsos, métricas familiares clonadas en B2B, CTA "$BYE" críptico, roadmap cloud-first vs home local-first.
+
+**Veredicto del cruce**: el deploy está atrasado — header/footer ya unificados (`UnfoldingHeader` canónico), métricas inventadas ya eliminadas (`SocialProofReal`/`TrustBuilders`), `/families` ya [DEMO]. Quedaban residuales reales.
+
+**Fixes aplicados (landing-next)**:
+- `pricing-view.ts`: CTA Básico "Suscribirse con $BYE" → "Elegir plan Básico" + aclaración de métodos de pago (Premium=tarjeta MP, Básico=$BYE/contacto) en features+footnote.
+- Links descarga rotos `/api/v1/downloads/windows/exe` → `/api/download/agent/windows` en FAQ, enroll, admin devices, DeviceEnrollmentWizard (la ruta vieja nunca existió; Express tiene `/api/downloads/windows/exe` sin /v1 — namespace distinto).
+- `FooterPremium`: copyright "© 2026 ByeBut Remix" → "© {año} ByeBut".
+- `SECURITY_POLICY.md`: §10.1/§14.1/§6.1 — SOC2/ISO27001/audits externos ahora "controles implementados, no certificaciones".
+- `FAQ.tsx`: claim CO₂ "tiempo real + certificado PDF/CSV" → "estima" + certificación en desarrollo.
+- `roadmap/page.tsx`: reescrito — cloud-first actual declarado, local-first/sync "EN DESARROLLO" sin fechas vencidas.
+- NUEVO `components/sections/HowItWorks.tsx`: sección "Cómo funciona" (3 pasos + screenshot real dashboard) wired en LandingPageClient.
+
+**Docs**: audit completo en `docs/audits/site-audit-byebut.com-2026-12-03.md`; pendientes en PENDIENTES.md (checkout Básico MP, decisión B2B landings, una-sola-oferta, redeploy+purge CDN). 2 records destilados a `frontend_learnings.jsonl` (checklist honestidad landings + técnica links API rotos).
+
+**Decisiones pendientes**: checkout plan Básico (solo premium tiene MP), destino de landings B2B (CRUD real pero no verticales completas ni billing), posicionamiento single-offer en home.
