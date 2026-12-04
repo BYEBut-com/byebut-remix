@@ -141,7 +141,8 @@ y solo muestra la propia.
 ## Resiliencia
 
 - Timeout 12s por request HTTP (+4s wrapper por provider).
-- Deadline total síncrono de 90s para `/research/query`, incluido `mode:"llm"`; si vence, responde HTTP 504 con `error:"research_timeout"`. El proxy Express espera hasta 95s para propagar esa respuesta.
+- Deadline total síncrono de 90s para `/research/query` en `mode:"fast"` (default); si vence, responde HTTP 504 con `error:"research_timeout"`. El proxy Express espera hasta 95s para propagar esa respuesta.
+- **`mode:"llm"` es asíncrono (HTTP 202)**: responde inmediatamente con `{"status":"accepted","job_id":"<uuid>","mode":"llm","poll_url":"/api/v1/predictions/research/jobs/<uuid>"}`, persiste el estado en `data/research_jobs.jsonl` y ejecuta el pipeline completo (traducción + recolección + interpretación LLM) en background con timeout de 300s. Consultar el resultado con `GET /api/v1/predictions/research/jobs/{job_id}` (`status`: `"pending"` | `"completed"` | `"failed"`).
 - **Circuit breaker**: 3 fallos consecutivos por provider → skip 5min
   (`skipped_breaker` en la matriz).
 - **Caché**: TTL 10min por (query normalizada, plan, depth), máx 256

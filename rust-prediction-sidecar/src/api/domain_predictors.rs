@@ -1428,6 +1428,10 @@ pub fn configure_domain_predictors(
         web::post().to(research_query),
     )
     .route(
+        "/api/v1/predictions/research/jobs/{job_id}",
+        web::get().to(research_job_status),
+    )
+    .route(
         "/api/v1/predictions/research/sources",
         web::get().to(research_sources_catalog),
     )
@@ -1511,6 +1515,78 @@ fn default_true() -> bool {
 /// 2. `interpret` (default true) agrega interpretación: determinista en modo
 ///    fast; LLM de dos pasadas solo con `mode="llm"` o env equivalente.
 const RESEARCH_QUERY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(90);
+const RESEARCH_LLM_JOB_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+const RESEARCH_JOBS_PATH: &str = "data/research_jobs.jsonl";
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct ResearchJobRecord {
+    job_id: String,
+    status: String,
+    query: String,
+    mode: String,
+    created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    completed_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    result: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+
+static RESEARCH_JOBS: std::sync::OnceLock<
+    std::sync::RwLock<std::collections::HashMap<String, ResearchJobRecord>>,
+> = std::sync::OnceLock::new();
+
+fn research_jobs_store(
+) -> &'static std::sync::RwLock<std::collections::HashMap<String, ResearchJobRecord>> {
+    RESEARCH_JOBS.get_or_init(|| {
+        let mut map = std::collections::HashMap::new();
+        if let Ok(content) = std::fs::read_to_string(RESEARCH_JOBS_PATH) {
+            for line in content.lines().filter(|l| !l.trim().is_empty()) {
+                if let Ok(rec) = serde_json::from_str::<ResearchJobRecord>(line) {
+                    map.insert(rec.job_id.clone(), rec);
+                }
+            }
+        }
+        std::sync::RwLock::new(map)
+    })
+}
+
+fn persist_research_job(record: &ResearchJobRecord) {
+    if let Ok(mut map) = research_jobs_store().write() {
+        map.insert(record.job_id.clone(), record.clone());
+    }
+    if let Some(parent) = std::path::Path::new(RESEARCH_JOBS_PATH).parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(line) = serde_json::to_string(record) {
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(RESEARCH_JOBS_PATH)
+        {
+            use std::io::Write;
+            let _ = writeln!(f, "{}", line);
+        }
+    }
+}
+
+/// GET /api/v1/predictions/research/jobs/{job_id} — polling de jobs async (mode="llm").
+async fn research_job_status(path: web::Path<String>) -> HttpResponse {
+    let job_id = path.into_inner();
+    let record = research_jobs_store()
+        .read()
+        .ok()
+        .and_then(|map| map.get(&job_id).cloned());
+    match record {
+        Some(rec) => HttpResponse::Ok().json(rec),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "status": "error",
+            "error": "job_not_found",
+            "job_id": job_id,
+        })),
+    }
+}
 
 async fn research_query(req: HttpRequest, body: web::Json<ResearchQueryRequest>) -> HttpResponse {
     with_research_timeout(RESEARCH_QUERY_TIMEOUT, research_query_inner(req, body)).await
@@ -1587,6 +1663,75 @@ async fn research_query_inner(
             .map(|v| v.eq_ignore_ascii_case("llm"))
             .unwrap_or(false);
 
+    if llm_mode {
+        let job_id = uuid::Uuid::new_v4().to_string();
+        let body_owned = body.into_inner();
+        let initial = ResearchJobRecord {
+            job_id: job_id.clone(),
+            status: "pending".to_string(),
+            query: body_owned.query.clone(),
+            mode: "llm".to_string(),
+            created_at: chrono::Utc::now().to_rfc3339(),
+            completed_at: None,
+            result: None,
+            error: None,
+        };
+        persist_research_job(&initial);
+
+        let job_id_bg = job_id.clone();
+        let query_bg = body_owned.query.clone();
+        let created_at_bg = initial.created_at.clone();
+        tokio::spawn(async move {
+            let outcome = tokio::time::timeout(
+                RESEARCH_LLM_JOB_TIMEOUT,
+                execute_research_query(&body_owned, &plan, true),
+            )
+            .await;
+            let final_rec = match outcome {
+                Ok(result) => ResearchJobRecord {
+                    job_id: job_id_bg,
+                    status: "completed".to_string(),
+                    query: query_bg,
+                    mode: "llm".to_string(),
+                    created_at: created_at_bg,
+                    completed_at: Some(chrono::Utc::now().to_rfc3339()),
+                    result: Some(result),
+                    error: None,
+                },
+                Err(_) => ResearchJobRecord {
+                    job_id: job_id_bg,
+                    status: "failed".to_string(),
+                    query: query_bg,
+                    mode: "llm".to_string(),
+                    created_at: created_at_bg,
+                    completed_at: Some(chrono::Utc::now().to_rfc3339()),
+                    result: None,
+                    error: Some(format!(
+                        "llm_research_timeout after {}s",
+                        RESEARCH_LLM_JOB_TIMEOUT.as_secs()
+                    )),
+                },
+            };
+            persist_research_job(&final_rec);
+        });
+
+        return HttpResponse::Accepted().json(serde_json::json!({
+            "status": "accepted",
+            "job_id": job_id,
+            "mode": "llm",
+            "poll_url": format!("/api/v1/predictions/research/jobs/{}", job_id),
+        }));
+    }
+
+    let response = execute_research_query(&body, &plan, false).await;
+    HttpResponse::Ok().json(response)
+}
+
+async fn execute_research_query(
+    body: &ResearchQueryRequest,
+    plan: &str,
+    llm_mode: bool,
+) -> serde_json::Value {
     let search_query = if llm_mode {
         crate::prediction_modules::interpretation::english_search_keywords(&body.query)
             .await
@@ -1726,7 +1871,7 @@ async fn research_query_inner(
         }
     }
 
-    HttpResponse::Ok().json(response)
+    response
 }
 
 /// Interpretación determinista (~ms): digest estructurado de la evidencia
