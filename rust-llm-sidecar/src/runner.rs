@@ -16,9 +16,9 @@ use tokio::sync::Mutex;
 
 struct Runner {
     port: u16,
-    #[allow(dead_code)]
     child: Child,
     last_used: Instant,
+    last_ok: Instant,
 }
 
 struct PoolInner {
@@ -57,14 +57,65 @@ impl RunnerPool {
         let key = model.gguf_path.to_string_lossy().to_string();
         let mut inner = self.inner.lock().await;
 
-        if let Some(r) = inner.runners.get_mut(&key) {
-            // Verifica que siga vivo; si no, lo reemplaza.
-            if self.runner_healthy(r.port).await {
-                r.last_used = Instant::now();
-                return Ok(r.port);
+        // Fast-path: si el proceso sigue vivo (`try_wait() == Ok(None)`) y
+        // pasó el health check hace <=10s, evitamos el probe HTTP bajo mutex
+        // (causaba falsos kills cuando llama-server estaba ocupado en CPU).
+        enum ExistingAction {
+            Reuse(u16),
+            Probe(u16),
+            Replace,
+        }
+        let action = if let Some(r) = inner.runners.get_mut(&key) {
+            match r.child.try_wait() {
+                Ok(None) => {
+                    if r.last_ok.elapsed() <= Duration::from_secs(10) {
+                        r.last_used = Instant::now();
+                        ExistingAction::Reuse(r.port)
+                    } else {
+                        ExistingAction::Probe(r.port)
+                    }
+                }
+                _ => ExistingAction::Replace,
             }
-            if let Some(mut old) = inner.runners.remove(&key) {
-                let _ = old.child.start_kill();
+        } else {
+            ExistingAction::Replace
+        };
+
+        match action {
+            ExistingAction::Reuse(port) => return Ok(port),
+            ExistingAction::Probe(port) => {
+                // Hasta 2 intentos con margen por carga CPU antes de declarar muerto.
+                let healthy = self.runner_healthy(port).await || {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    self.runner_healthy(port).await
+                };
+                if healthy {
+                    if let Some(r) = inner.runners.get_mut(&key) {
+                        let now = Instant::now();
+                        r.last_used = now;
+                        r.last_ok = now;
+                    }
+                    return Ok(port);
+                }
+                if let Some(r) = inner.runners.get_mut(&key) {
+                    if matches!(r.child.try_wait(), Ok(None)) {
+                        tracing::warn!(
+                            "[LLM] runner {} (port {}) lento en /health pero proceso vivo — reutilizando sin kill",
+                            model.name,
+                            port
+                        );
+                        r.last_used = Instant::now();
+                        return Ok(port);
+                    }
+                }
+                if let Some(mut old) = inner.runners.remove(&key) {
+                    let _ = old.child.start_kill();
+                }
+            }
+            ExistingAction::Replace => {
+                if let Some(mut old) = inner.runners.remove(&key) {
+                    let _ = old.child.start_kill();
+                }
             }
         }
 
@@ -100,6 +151,8 @@ impl RunnerPool {
             .arg(port.to_string())
             .arg("--ctx-size")
             .arg(self.cfg.ctx_size.to_string())
+            .arg("--parallel")
+            .arg(self.cfg.parallel_slots.to_string())
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -130,12 +183,14 @@ impl RunnerPool {
             ));
         }
 
+        let now = Instant::now();
         inner.runners.insert(
             key,
             Runner {
                 port,
                 child,
-                last_used: Instant::now(),
+                last_used: now,
+                last_ok: now,
             },
         );
         Ok(port)

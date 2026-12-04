@@ -80,7 +80,14 @@ pub async fn auth_guard(
 > {
     let public = matches!(
         req.path(),
-        "/health" | "/live" | "/ready" | "/metrics" | "/api/tags" | "/api/v1/models"
+        "/health"
+            | "/live"
+            | "/ready"
+            | "/metrics"
+            | "/api/tags"
+            | "/api/v1/models"
+            | "/api/v1/cache/stats"
+            | "/api/v1/overview"
     );
     if public {
         return next.call(req).await;
@@ -224,6 +231,53 @@ pub async fn list_models(state: web::Data<AppState>) -> HttpResponse {
     let models = models::discover(&state.cfg);
     let running = state.pool.running().await;
     HttpResponse::Ok().json(models::runner_states(&models, &running))
+}
+
+/// GET /api/v1/cache/stats — hits y entradas en cache SQLite.
+pub async fn cache_stats() -> HttpResponse {
+    HttpResponse::Ok().json(store::cache_stats())
+}
+
+/// GET /api/v1/overview — snapshot agregado de modelos, cache, UCB1 y runners.
+pub async fn overview(state: web::Data<AppState>) -> HttpResponse {
+    let models = models::discover(&state.cfg);
+    let running = state.pool.running().await;
+    let remote_configured: Vec<String> = models
+        .iter()
+        .filter(|m| {
+            crate::remote::is_remote(&m.source)
+                && crate::remote::provider_of(&m.source)
+                    .and_then(crate::remote::config_for)
+                    .is_some()
+        })
+        .map(|m| m.name.clone())
+        .collect();
+    let local_count = models
+        .iter()
+        .filter(|m| !crate::remote::is_remote(&m.source))
+        .count();
+    HttpResponse::Ok().json(json!({
+        "service": "rust-llm-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "uptime_seconds": state.started.elapsed().as_secs(),
+        "disable_local_llm": state.cfg.disable_local_llm,
+        "parallel_slots": state.cfg.parallel_slots,
+        "runners_active": running.len(),
+        "models_total": models.len(),
+        "models_local": local_count,
+        "remote_configured": remote_configured,
+        "ucb1_learned_enabled": std::env::var("BYEBUT_LLM_LEARNED").ok().as_deref() != Some("off"),
+        "cache": store::cache_stats(),
+        "telemetry": store::recent_summary(),
+        "endpoints": [
+            "/health", "/live", "/ready", "/metrics",
+            "/api/tags", "/api/generate", "/api/chat", "/api/embed",
+            "/v1/models", "/v1/chat/completions", "/v1/embeddings",
+            "/api/v1/route", "/api/v1/models", "/api/v1/cache/stats", "/api/v1/overview",
+            "/api/v1/fusion/models", "/api/v1/fusion/session",
+            "/api/v1/billing/plans", "/api/v1/billing/usage-cost"
+        ]
+    }))
 }
 
 // --- Inferencia ---------------------------------------------------------------
@@ -735,7 +789,7 @@ pub async fn embed(
                 })))
             }
             Err(e) => {
-                record(&auth, &model.name, "embed", 0, 0, start, "remote_error");
+                record_task(&auth, &model.name, "embed", 0, 0, start, "remote_error", body.task_type.as_deref());
                 Ok(HttpResponse::BadGateway().json(json!({"error": e})))
             }
         };
@@ -743,7 +797,7 @@ pub async fn embed(
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
-            record(&auth, &model.name, "embed", 0, 0, start, "runner_error");
+            record_task(&auth, &model.name, "embed", 0, 0, start, "runner_error", body.task_type.as_deref());
             return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
         }
     };
@@ -777,13 +831,13 @@ pub async fn embed(
         Ok(r) => {
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
-            record(&auth, &model.name, "embed", 0, 0, start, "runner_error");
+            record_task(&auth, &model.name, "embed", 0, 0, start, "runner_error", body.task_type.as_deref());
             Ok(HttpResponse::BadGateway().json(json!({
                 "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
             })))
         }
         Err(e) => {
-            record(&auth, &model.name, "embed", 0, 0, start, "error");
+            record_task(&auth, &model.name, "embed", 0, 0, start, "error", body.task_type.as_deref());
             Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
         }
     }
@@ -1179,42 +1233,73 @@ pub async fn route_model(
         let stats = store::model_stats(&key_lower);
         let total_n: i64 = stats.iter().map(|s| s.1).sum();
         if total_n >= min_samples {
-            // Brazos candidatos: modelos remotos chat (los que pueden
-            // recibir tráfico) ∪ modelos con datos para este task_type.
+            // Brazos candidatos: solo modelos remotos chat CON API key
+            // configurada (los que realmente pueden recibir tráfico).
             let models = models::discover(&state.cfg);
             let mut arms: Vec<String> = models
                 .iter()
                 .filter(|m| {
-                    m.kind == ModelKind::Chat && crate::remote::is_remote(&m.source)
+                    m.kind == ModelKind::Chat
+                        && crate::remote::is_remote(&m.source)
+                        && crate::remote::provider_of(&m.source)
+                            .and_then(crate::remote::config_for)
+                            .is_some()
                 })
                 .map(|m| m.name.clone())
                 .collect();
             arms.sort();
-            for (m, _, _, _, _) in &stats {
-                if !arms.contains(m) {
-                    arms.push(m.clone());
-                }
-            }
+            arms.dedup();
+            // Cooldown por fallos: apartamos brazos con >=3 muestras y ok_rate < 20%
+            // mientras existan alternativas sanas.
+            let mut cooldown_skipped: Vec<String> = Vec::new();
+            let healthy_arms: Vec<String> = arms
+                .iter()
+                .filter(|arm| {
+                    let cooled = stats
+                        .iter()
+                        .find(|s| &s.0 == *arm)
+                        .map(|s| s.1 >= 3 && s.2 < 0.2)
+                        .unwrap_or(false);
+                    if cooled {
+                        cooldown_skipped.push((*arm).clone());
+                    }
+                    !cooled
+                })
+                .cloned()
+                .collect();
+            let candidate_arms = if healthy_arms.is_empty() {
+                arms
+            } else {
+                healthy_arms
+            };
             let n_total = (total_n + 1) as f64;
             let ln_n = n_total.ln();
             // Brazos nunca probados para este task_type → exploración
-            // prioritaria (round-robin estable por orden de `arms`).
-            if let Some(unplayed) = arms.iter().find(|a| {
+            // prioritaria (round-robin estable por orden de `candidate_arms`).
+            if let Some(unplayed) = candidate_arms.iter().find(|a| {
                 !stats.iter().any(|s| &s.0 == *a && s.1 > 0)
             }) {
                 model_name = Some(unplayed.clone());
                 reason = "learned_ucb1_explore";
                 ucb_debug = Some(json!({
-                    "arm": unplayed, "samples": 0, "score": "unplayed_priority",
+                    "arm": unplayed,
+                    "samples": 0,
+                    "score": "unplayed_priority",
+                    "cooldown_skipped": cooldown_skipped,
                 }));
             } else {
                 let mut best: Option<(String, f64, i64, f64, f64)> = None;
-                for arm in &arms {
+                for arm in &candidate_arms {
                     let st = stats.iter().find(|s| &s.0 == arm);
                     let (n, ok_rate, avg_lat, _tok) = st
                         .map(|s| (s.1, s.2, s.3, s.4))
                         .unwrap_or((0, 0.0, 0.0, 0.0));
-                    let composite = OK_W * ok_rate - LAT_W * avg_lat;
+                    let err_penalty = if n >= 2 && ok_rate < 0.5 {
+                        -1.5 * (1.0 - ok_rate)
+                    } else {
+                        0.0
+                    };
+                    let composite = OK_W * ok_rate - LAT_W * avg_lat + err_penalty;
                     let bonus = UCB_C * (ln_n / (n.max(1) as f64)).sqrt();
                     let score = composite + bonus;
                     if best.as_ref().map(|b| score > b.1).unwrap_or(true) {
@@ -1227,6 +1312,7 @@ pub async fn route_model(
                     ucb_debug = Some(json!({
                         "arm": m, "score": score, "samples": n,
                         "ok_rate": ok_rate, "avg_latency_ms": avg_lat,
+                        "cooldown_skipped": cooldown_skipped,
                     }));
                 }
             }
@@ -1431,7 +1517,7 @@ async fn generate_remote(
     let Some(rcfg) = crate::remote::provider_of(&model.source)
         .and_then(crate::remote::config_for)
     else {
-        record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": format!("remote model '{}' has no API key configured", model.name)
         })));
@@ -1473,14 +1559,14 @@ async fn generate_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+            record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record(&auth, &model.name, "generate", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
         })));
@@ -1520,7 +1606,7 @@ async fn chat_remote(
     let Some(rcfg) = crate::remote::provider_of(&model.source)
         .and_then(crate::remote::config_for)
     else {
-        record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": format!("remote model '{}' has no API key configured", model.name)
         })));
@@ -1561,14 +1647,14 @@ async fn chat_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+            record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record(&auth, &model.name, "chat", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
         })));
@@ -1610,7 +1696,7 @@ async fn openai_chat_remote(
     let Some(rcfg) = crate::remote::provider_of(&model.source)
         .and_then(crate::remote::config_for)
     else {
-        record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": {"message": format!("remote model '{}' has no API key configured", model.name), "type": "server_error"}
         })));
@@ -1643,7 +1729,7 @@ async fn openai_chat_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+            record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
             return Ok(HttpResponse::BadGateway().json(json!({
                 "error": {"message": e, "type": "server_error"}
             })));
@@ -1652,7 +1738,7 @@ async fn openai_chat_remote(
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error");
+        record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": {"message": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)]), "type": "server_error"}
         })));
@@ -1663,7 +1749,7 @@ async fn openai_chat_remote(
         let s = async_stream::stream! {
             while let Some(chunk) = byte_stream.next().await {
                 match chunk {
-                    Ok(b) => yield Ok::<_, std::io::Error>(actix_web::web::Bytes::from(b)),
+                    Ok(b) => yield Ok::<_, std::io::Error>(b),
                     Err(e) => {
                         yield Err(std::io::Error::other(e.to_string()));
                         return;

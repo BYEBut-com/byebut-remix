@@ -31,6 +31,8 @@ agentes/código → BYEBUT_LLM_URL (:8092 rust-llm-sidecar)
 
 Routing aprendido: `model_stats` por task_type en `llm_sidecar.db` pisa la tabla estática cuando hay evidencia (`cache_hit` cuenta como éxito sin ensuciar latencia).
 
+**Loop cerrado (workforce→fusion, 2026-12)**: `OllamaClient` (rust-shared-modules) consulta `POST :8092/api/v1/route` antes de cada generación cuando hay `task_type` ambiental (scope `LLM_TASK_TYPE` del orquestador :8084) — la elección de modelo la toma el router (env override → request → UCB1 aprendido → tabla). Cache por task_type: TTL 60s éxito / 15s fallo; timeout 3s; fallback silencioso a `config.model`. Kill-switch: `BYEBUT_LLM_ROUTE_VIA_SIDECAR=off`. Auth opcional: `BYEBUT_LLM_API_KEY` (header `x-api-key` + Bearer). Callers fuera del orquestador sin `LLM_TASK_TYPE` scopeado siguen con modelo estático.
+
 ## 3. Quién usa qué env (:8084 autonomous-sidecar)
 
 | Consumidor           | Env                                                                | Valor actual                                       |

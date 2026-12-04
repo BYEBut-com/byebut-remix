@@ -6,6 +6,10 @@
 
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::EnsembleForecaster;
+use crate::prediction_modules::validation::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, ValidationResult,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -637,6 +641,75 @@ impl PredictionLearningEngine {
         } else {
             base_confidence
         }
+    }
+
+    /// Valida la calibración de confianza contra la política NO ESPECULACIÓN:
+    /// verifica que existan suficientes ejecuciones reales registradas antes
+    /// de confiar en `calibrate_confidence`. Devuelve `validation_result`
+    /// con data_sources/methodology/confidence_interval/error_margin.
+    pub fn validate_calibration(
+        &self,
+        domain: Option<DomainType>,
+    ) -> ValidationResult {
+        let metrics = match domain {
+            Some(d) => self.get_domain_metrics(d),
+            None => self.get_metrics(),
+        };
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
+        let executed = metrics.total_predictions_executed.max(0) as u64;
+        let data_sources = vec![DataSource {
+            name: "Prediction execution history (self-recorded)".to_string(),
+            url: "internal:learning_engine::execution_history".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec![
+                format!("total_predictions_made: {}", metrics.total_predictions_made),
+                format!("total_predictions_executed: {}", executed),
+                format!("prediction_accuracy_pct: {:.2}", metrics.prediction_accuracy_pct),
+                format!("confidence_calibration: {:.4}", metrics.confidence_calibration),
+            ],
+            is_validated: executed > 0,
+        }];
+        let mut input_parameters = HashMap::new();
+        input_parameters.insert(
+            "total_predictions_executed".to_string(),
+            serde_json::json!(executed),
+        );
+        input_parameters.insert(
+            "confidence_calibration".to_string(),
+            serde_json::json!(metrics.confidence_calibration),
+        );
+        let methodology = Methodology {
+            formula: "calibrated = base * (1 ∓ 0.1) bounded by historical accuracy".to_string(),
+            formula_reference: "learning_engine::calibrate_confidence".to_string(),
+            input_parameters,
+            is_proven: executed > 0,
+        };
+        let (lo, hi) = PredictionValidator::wilson_score_interval(
+            (metrics.prediction_accuracy_pct.clamp(0.0, 100.0) as u64).min(executed),
+            executed.max(1),
+            0.95,
+        );
+        let confidence_interval = ConfidenceInterval {
+            value: metrics.prediction_accuracy_pct / 100.0,
+            interval: (lo, hi),
+            sample_size: executed,
+            method: "wilson_score_interval".to_string(),
+        };
+        let error_margin = ErrorMargin {
+            absolute: (100.0 - metrics.prediction_accuracy_pct).abs() / 100.0,
+            relative: metrics.confidence_calibration.abs(),
+            unit: "accuracy_fraction".to_string(),
+        };
+        validator.validate_prediction(
+            data_sources,
+            methodology,
+            confidence_interval,
+            error_margin,
+            vec![
+                "Calibration reflects historical outcomes only; regime shifts not modeled"
+                    .to_string(),
+            ],
+        )
     }
 
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {

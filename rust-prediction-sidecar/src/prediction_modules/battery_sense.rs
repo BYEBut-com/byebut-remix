@@ -224,6 +224,33 @@ fn now_rfc3339() -> String {
     .unwrap_or_default()
 }
 
+/// Sentido completo con cache en RAM (TTL 60s) para evitar I/O SQLite +
+/// JSONL repetido en el hot path de `GET /api/v1/battery/sense` (pasaba >5s).
+pub fn sense_once_cached(window_hours: u64, force_fresh: bool) -> SenseReport {
+    static SENSE_CACHE: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<u64, (std::time::Instant, SenseReport)>>,
+    > = std::sync::OnceLock::new();
+    const TTL_SECS: u64 = 60;
+
+    let cache = SENSE_CACHE.get_or_init(|| {
+        std::sync::Mutex::new(std::collections::HashMap::new())
+    });
+    if !force_fresh {
+        if let Ok(guard) = cache.lock() {
+            if let Some((at, rep)) = guard.get(&window_hours) {
+                if at.elapsed().as_secs() < TTL_SECS {
+                    return rep.clone();
+                }
+            }
+        }
+    }
+    let fresh = sense_once(window_hours);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(window_hours, (std::time::Instant::now(), fresh.clone()));
+    }
+    fresh
+}
+
 /// Sentido completo — sincrónico (SQLite local, ms). Lo usa el endpoint
 /// y el loop; no hace I/O de red.
 pub fn sense_once(window_hours: u64) -> SenseReport {
@@ -907,7 +934,7 @@ pub async fn run_loop(interval_secs: u64) {
     ticker.tick().await; // consume el tick inmediato
     loop {
         ticker.tick().await;
-        let report = sense_once(24);
+        let report = sense_once_cached(24, true);
         let critical = report
             .findings
             .iter()
@@ -980,5 +1007,19 @@ fn persist_latest(report: &SenseReport) {
     let path = state_dir.join("battery_sense_latest.json");
     if let Ok(json) = serde_json::to_string_pretty(report) {
         let _ = std::fs::write(&path, json);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sense_once_cached_returns_valid_report_and_caches_window() {
+        let first = sense_once_cached(12, true);
+        let second = sense_once_cached(12, false);
+        assert_eq!(first.window_hours, 12);
+        assert_eq!(second.window_hours, 12);
+        assert_eq!(first.generated_at, second.generated_at);
     }
 }

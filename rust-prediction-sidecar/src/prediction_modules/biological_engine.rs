@@ -8,6 +8,11 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::prediction_modules::validation::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, ValidationResult,
+};
+
 /// Risk levels for system degradation (Biological)
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum BiologicalRiskLevel {
@@ -49,6 +54,7 @@ pub struct BiologicalPredictionResult {
     pub rmse: f64,
     pub risk_level: BiologicalRiskLevel,
     pub model_used: String,
+    pub validation_result: ValidationResult,
 }
 
 /// MTBF and degradation analysis
@@ -109,7 +115,7 @@ impl BiologicalPredictionEngine {
             })
             .collect();
 
-        let confidence_95 = forecast
+        let confidence_95: Vec<(f64, f64)> = forecast
             .iter()
             .map(|f| {
                 (
@@ -127,6 +133,57 @@ impl BiologicalPredictionEngine {
             .map(|i| now + chrono::Duration::days(i as i64))
             .collect();
 
+        // Validation layer (política NO ESPECULACIÓN): el forecast declara
+        // sus fuentes, metodología, intervalo de confianza y margen de error
+        // reales antes de exponerse.
+        let validator = PredictionValidator::for_domain(PredictionDomain::Biological);
+        let data_sources = vec![DataSource {
+            name: "Historical efficiency observations".to_string(),
+            url: "internal:biological_engine::predict_efficiency_7days".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec![
+                format!("sample_size: {}", data.len()),
+                format!("min_data_points: {}", Self::MIN_DATA_POINTS),
+                format!("model_used: {}", model_name),
+            ],
+            is_validated: data.len() >= Self::MIN_DATA_POINTS,
+        }];
+        let mut input_parameters = std::collections::HashMap::new();
+        input_parameters.insert("sample_size".to_string(), serde_json::json!(data.len()));
+        input_parameters.insert("forecast_horizon_days".to_string(), serde_json::json!(7));
+        input_parameters.insert("model_used".to_string(), serde_json::json!(model_name));
+        let methodology = Methodology {
+            formula: format!("{}_forecast + error_metrics", model_name),
+            formula_reference: "arima_simple / linear_regression_forecast".to_string(),
+            input_parameters,
+            is_proven: model_name == "arima",
+        };
+        let (ci_lower, ci_upper) = confidence_95
+            .first()
+            .map(|(l, u)| (*l, *u))
+            .unwrap_or((0.0, 1.0));
+        let confidence_interval = ConfidenceInterval {
+            value: 0.95,
+            interval: (ci_lower, ci_upper),
+            sample_size: data.len() as u64,
+            method: "normal_approx_1.96_sigma".to_string(),
+        };
+        let error_margin = ErrorMargin {
+            absolute: rmse,
+            relative: if mae > 0.0 { rmse / mae } else { 0.0 },
+            unit: "efficiency_ratio".to_string(),
+        };
+        let validation_result = validator.validate_prediction(
+            data_sources,
+            methodology,
+            confidence_interval,
+            error_margin,
+            vec![
+                "Forecast assumes stationarity of efficiency series".to_string(),
+                "Recovery dynamics not modeled in 7-day horizon".to_string(),
+            ],
+        );
+
         Ok(BiologicalPredictionResult {
             forecast,
             timestamps,
@@ -136,6 +193,7 @@ impl BiologicalPredictionEngine {
             rmse,
             risk_level,
             model_used: model_name.to_string(),
+            validation_result,
         })
     }
 

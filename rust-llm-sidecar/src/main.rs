@@ -146,6 +146,8 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/billing/usage-cost", web::get().to(billing::usage_cost))
             // Superficie propia
             .route("/api/v1/models", web::get().to(api::list_models))
+            .route("/api/v1/cache/stats", web::get().to(api::cache_stats))
+            .route("/api/v1/overview", web::get().to(api::overview))
             .route("/api/v1/usage", web::get().to(api::usage))
             .route("/api/v1/admin/keys", web::post().to(api::admin_create_key))
             .route("/api/v1/admin/keys", web::get().to(api::admin_list_keys))

@@ -36,6 +36,8 @@ pub struct Config {
     /// Si true, NUNCA spawnear llama-server local (BYEBUT_LLM_DISABLE_LOCAL).
     /// Los modelos remotos (provider=remote, ej. DeepSeek) siguen funcionando.
     pub disable_local_llm: bool,
+    /// Slots paralelos por runner llama-server (`--parallel N`).
+    pub parallel_slots: u32,
 }
 
 fn env_or(key: &str, default: &str) -> String {
@@ -120,6 +122,7 @@ impl Config {
             disable_local_llm: env::var("BYEBUT_LLM_DISABLE_LOCAL")
                 .map(|v| matches!(v.trim(), "1" | "true" | "on" | "yes"))
                 .unwrap_or(false),
+            parallel_slots: env_parse("BYEBUT_LLM_PARALLEL", 4u32).max(1),
         }
     }
 }

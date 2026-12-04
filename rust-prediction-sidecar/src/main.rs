@@ -234,8 +234,13 @@ async fn sidecar_api_key_guard(
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    // Inicializar logging
+    // Inicializar logging. dotenv() se detiene en el .env más cercano
+    // (rust-prediction-sidecar/.env) y NO sigue subiendo — las vars que
+    // solo viven en el .env raíz (p.ej. BYEBUT_AGENT_VC_SELFPLAY) quedaban
+    // invisibles y los probes a :8084 iban sin x-agent-vc. from_path no
+    // pisa vars ya cargadas, así que el .env del crate gana y la raíz rellena.
     dotenvy::dotenv().ok();
+    dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env")).ok();
     let _ = START_INSTANT.set(std::time::Instant::now());
     // OJO: no agregar directiva DEBUG global — anulaba RUST_LOG=info
     // y todos los debug! del proceso se escribían igual (con el

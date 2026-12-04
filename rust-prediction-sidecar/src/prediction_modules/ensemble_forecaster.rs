@@ -424,7 +424,7 @@ impl EnsembleForecaster {
             let mut num = 0.0;
             let mut den = 0.0;
             for m in &eff_members {
-                if let Some(v) = m.prediction_for(*dim) {
+                if let Some(v) = m.prediction_for(dim) {
                     let w = weights.get(&m.method_id).copied().unwrap_or(0.0);
                     num += w * v;
                     den += w;

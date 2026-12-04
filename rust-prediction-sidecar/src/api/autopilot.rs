@@ -397,7 +397,7 @@ pub async fn run_cycle() -> serde_json::Value {
                     && entry
                         .dimension
                         .as_deref()
-                        .map_or(true, |dim| r.dimension == dim)
+                        .is_none_or(|dim| r.dimension == dim)
             });
             let decision = match report {
                 None => json!({

@@ -157,7 +157,9 @@ struct Probe {
 fn probe_cycle_mod(name: &str) -> u32 {
     match name {
         "api_training_gap_analysis" | "api_subagents_contracts" => 10,
-        // Inferencia LLM real cada 3 ciclos (~3min) — provider gratuito
+        // battery/sense lee llm_sidecar.db + BatteryStats → cada 5 ciclos.
+        "api_battery_sense" => 5,
+        // Inferencia LLM real cada 3 ciclos (~9min) — provider gratuito
         // pero no gratis en latencia; el resto de exec_* corre siempre.
         "exec_llm_infer" => 3,
         _ => 1,
@@ -224,6 +226,21 @@ fn sidecar_key_header() -> Option<(String, String)> {
         .ok()
         .filter(|k| !k.is_empty())
         .map(|k| ("x-sidecar-key".to_string(), k))
+}
+
+/// x-agent-vc: AgentCredential del self-play engine (gate agent_vc de
+/// :8084, scope subagents:execute). Solo :8084 la lee; el resto de los
+/// sidecars ignoran el header. Fallback a la credencial genérica.
+fn agent_vc_header() -> Option<(String, String)> {
+    std::env::var("BYEBUT_AGENT_VC_SELFPLAY")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        })
+        .map(|v| ("x-agent-vc".to_string(), v.trim().to_string()))
 }
 
 /// Lista de probes del ciclo. Los nombres son estables — las stats del
@@ -636,6 +653,9 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             if let Some((name, value)) = sidecar_key_header() {
                 req = req.header(name, value);
             }
+            if let Some((name, value)) = agent_vc_header() {
+                req = req.header(name, value);
+            }
             match req.send().await {
                 Ok(resp) => {
                     let status = resp.status();
@@ -672,6 +692,9 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             };
             let mut req = client.post(url.as_str()).json(body);
             if let Some((name, value)) = sidecar_key_header() {
+                req = req.header(name, value);
+            }
+            if let Some((name, value)) = agent_vc_header() {
                 req = req.header(name, value);
             }
             match req.send().await {
@@ -730,6 +753,9 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
                 client.get(&url)
             };
             if let Some((name, value)) = sidecar_key_header() {
+                req = req.header(name, value);
+            }
+            if let Some((name, value)) = agent_vc_header() {
                 req = req.header(name, value);
             }
             match req.send().await {
@@ -930,11 +956,10 @@ fn record_workforce(signals: &serde_json::Value, ok: bool, wall_ms: u64) {
             agg.fails += 1;
         }
         agg.total_ms += wall_ms as f64;
-        if kind == "game" {
-            if signals.get("win").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0 {
+        if kind == "game"
+            && signals.get("win").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0 {
                 agg.wins += 1;
             }
-        }
         if let Some(t) = signals.get("tokens").and_then(|x| x.as_f64()) {
             agg.tokens += t as u64;
         }
@@ -972,7 +997,7 @@ pub async fn run_cycle() -> serde_json::Value {
     let cycle = next_cycle();
     let probe_list: Vec<Probe> = probes()
         .into_iter()
-        .filter(|p| cycle % probe_cycle_mod(&p.name) as u64 == 0)
+        .filter(|p| cycle.is_multiple_of(probe_cycle_mod(&p.name) as u64))
         .collect();
 
     // Fase 1 — predicciones: stats puras, sin ejecutar nada. Se toman
@@ -985,13 +1010,16 @@ pub async fn run_cycle() -> serde_json::Value {
         pending.push((probe.clone(), step, prediction));
     }
 
-    // Fase 2 — ejecución: TODOS los probes en paralelo (rollouts
-    // simultáneos — antes era secuencial y ~57 probes tardaban la suma
-    // de todos; ahora el ciclo dura lo que tarda el probe más lento).
-    let outcomes = futures_util::future::join_all(
-        pending.iter().map(|(probe, _, _)| run_probe(probe)),
-    )
-    .await;
+    // Fase 2 — ejecución con concurrencia acotada (chunks de 8) para evitar
+    // picos de ~95% CPU al lanzar 58 probes pesados simultáneamente.
+    let mut outcomes = Vec::with_capacity(pending.len());
+    for chunk in pending.chunks(8) {
+        let batch = futures_util::future::join_all(
+            chunk.iter().map(|(probe, _, _)| run_probe(probe)),
+        )
+        .await;
+        outcomes.extend(batch);
+    }
 
     // Fase 3 — registro secuencial: timing stats + learning engine +
     // battery (el battery escribe JSONL — serializado a propósito para
@@ -1162,6 +1190,25 @@ fn last_cycle() -> &'static std::sync::RwLock<Option<serde_json::Value>> {
     LAST.get_or_init(|| std::sync::RwLock::new(None))
 }
 
+/// Snapshot liviano de self-play para `/api/v1/predictions/overview`.
+pub fn overview_snapshot() -> serde_json::Value {
+    let last = last_cycle().read().ok().and_then(|g| g.clone());
+    let last_summary = last.as_ref().map(|v| {
+        json!({
+            "timestamp": v.get("timestamp"),
+            "probes_ran": v.get("probes_ran"),
+            "records_written": v.get("records_written"),
+        })
+    });
+    json!({
+        "enabled": selfplay_enabled(),
+        "interval_secs": interval_secs(),
+        "probes_total": probes().len(),
+        "timing_samples": timing_shared().get_sample_count(),
+        "last_cycle": last_summary,
+    })
+}
+
 /// GET /api/v1/predictions/selfplay/status — estado del engine.
 pub async fn status() -> actix_web::HttpResponse {
     let last = last_cycle().read().ok().and_then(|g| g.clone());
@@ -1210,7 +1257,7 @@ pub fn interval_secs() -> u64 {
     std::env::var("BYEBUT_SELFPLAY_V2_INTERVAL_SECS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(60)
+        .unwrap_or(180)
 }
 
 /// Scheduler background: primer ciclo inmediato (warm-up de stats), luego

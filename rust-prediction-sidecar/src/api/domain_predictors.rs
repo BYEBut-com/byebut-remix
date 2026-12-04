@@ -2418,12 +2418,15 @@ async fn battery_adaptive_memory_status() -> impl Responder {
 #[derive(Debug, Deserialize)]
 pub struct SenseQuery {
     pub hours: Option<u64>,
+    #[serde(default)]
+    pub fresh: Option<bool>,
 }
 
 async fn battery_sense(query: web::Query<SenseQuery>) -> impl Responder {
     let hours = query.hours.unwrap_or(24).clamp(1, 24 * 30);
+    let fresh = query.fresh.unwrap_or(false);
     HttpResponse::Ok().json(
-        crate::prediction_modules::battery_sense::sense_once(hours),
+        crate::prediction_modules::battery_sense::sense_once_cached(hours, fresh),
     )
 }
 

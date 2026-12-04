@@ -197,18 +197,15 @@ fn compute_accuracy(record: &FeedbackRecord) -> Option<f64> {
             if !crate::prediction_modules::learning_engine::is_valid_extra_dim(dim) {
                 continue;
             }
-            match (pair.predicted, pair.actual) {
-                (Some(p), Some(a)) => {
-                    if !p.is_finite() || !a.is_finite() {
-                        return None;
-                    }
-                    if a != 0.0 {
-                        scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
-                    } else {
-                        scores.push(if p == 0.0 { 1.0 } else { 0.0 });
-                    }
+            if let (Some(p), Some(a)) = (pair.predicted, pair.actual) {
+                if !p.is_finite() || !a.is_finite() {
+                    return None;
                 }
-                _ => {}
+                if a != 0.0 {
+                    scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
+                } else {
+                    scores.push(if p == 0.0 { 1.0 } else { 0.0 });
+                }
             }
         }
     }
@@ -446,6 +443,44 @@ async fn health_check(state: web::Data<Arc<PredictionState>>) -> HttpResponse {
             }))
         }
     }
+}
+
+/// GET /api/v1/predictions/overview — snapshot unificado del Prediction Engine
+/// (conteos, battery sense cacheado, self-play v2, adaptive memory y capacidades).
+async fn predictions_overview(state: web::Data<Arc<PredictionState>>) -> HttpResponse {
+    let predictions_count = state
+        .engine
+        .get_all_predictions()
+        .map(|p| p.len())
+        .unwrap_or(0);
+    let sense = crate::prediction_modules::battery_sense::sense_once_cached(24, false);
+    HttpResponse::Ok().json(serde_json::json!({
+        "service": "rust-prediction-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+        "predictions_count": predictions_count,
+        "battery_sense": {
+            "generated_at": sense.generated_at,
+            "providers_count": sense.providers.len(),
+            "cache": sense.cache,
+            "battery": sense.battery,
+            "findings_count": sense.findings.len(),
+        },
+        "self_play": crate::api::self_play::overview_snapshot(),
+        "adaptive_memory": rust_shared_modules::llm::adaptive_memory::status_json(),
+        "endpoints": [
+            "/health",
+            "/api/v1/predictions/overview",
+            "/api/v1/predictions/generate",
+            "/api/v1/predictions/analyze",
+            "/api/v1/predictions/selfplay/status",
+            "/api/v1/battery/sense",
+            "/api/v1/battery/act",
+            "/api/v1/battery/record",
+            "/api/v1/factcheck",
+            "/api/v1/predictions/repo/context",
+        ]
+    }))
 }
 
 /// GET /api/v1/predictions - Obtener todas las predicciones
@@ -4540,6 +4575,11 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/calibration/latest",
             web::get().to(crate::api::calibration::calibration_latest_handler),
+        )
+        // Overview ANTES de /{id} para que Actix no intente parsear "overview" como UUID.
+        .route(
+            "/api/v1/predictions/overview",
+            web::get().to(predictions_overview),
         )
         .route("/api/v1/predictions/{id}", web::get().to(get_prediction))
         .route("/api/v1/predictions/tune", web::post().to(tune_thresholds))

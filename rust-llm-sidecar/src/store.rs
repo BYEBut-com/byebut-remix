@@ -255,9 +255,9 @@ pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
     let Ok(conn) = s.conn.lock() else { return Vec::new() };
     let mut stmt = match conn.prepare(
         "SELECT model, COUNT(*) as n,
-                AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END) as ok_rate,
-                AVG(CASE WHEN status = 'ok' THEN latency_ms END) as avg_lat,
-                AVG(CASE WHEN status = 'ok' THEN prompt_tokens + completion_tokens END) as avg_tok
+                COALESCE(AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END), 0.0) as ok_rate,
+                COALESCE(AVG(CASE WHEN status = 'ok' THEN latency_ms END), 0.0) as avg_lat,
+                COALESCE(AVG(CASE WHEN status = 'ok' THEN prompt_tokens + completion_tokens END), 0.0) as avg_tok
          FROM llm_requests
          WHERE task_type = ?1 AND endpoint != 'route'
          GROUP BY model",
@@ -405,7 +405,7 @@ pub fn cache_put(cache_key: &str, endpoint: &str, model: &str, response_json: &s
     );
 }
 
-/// Estadísticas del cache para /api/v1/stats o debugging.
+/// Estadísticas del cache para /api/v1/cache/stats u overview.
 pub fn cache_stats() -> serde_json::Value {
     let Some(s) = db() else {
         return json!({"enabled": false});
@@ -421,4 +421,104 @@ pub fn cache_stats() -> serde_json::Value {
         )
         .unwrap_or((0, 0));
     json!({"enabled": true, "entries": entries, "total_hits": hits})
+}
+
+/// Resumen agregado de requests (sin PII ni API keys) para /api/v1/overview.
+pub fn recent_summary() -> serde_json::Value {
+    let Some(s) = db() else {
+        return json!({"db": false});
+    };
+    let Ok(conn) = s.conn.lock() else {
+        return json!({"db": false});
+    };
+    let (total_requests, ok_requests, cache_hits, avg_latency_ms): (i64, i64, i64, f64) = conn
+        .query_row(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(CASE WHEN status IN ('ok','cache_hit','stream') THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN status = 'cache_hit' THEN 1 ELSE 0 END), 0),
+                    COALESCE(AVG(CASE WHEN status = 'ok' THEN latency_ms END), 0.0)
+             FROM llm_requests
+             WHERE endpoint != 'route'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap_or((0, 0, 0, 0.0));
+
+    let mut by_endpoint = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT endpoint,
+                COUNT(*) as n,
+                COALESCE(SUM(CASE WHEN status NOT IN ('ok','cache_hit','stream') THEN 1 ELSE 0 END), 0) as errs,
+                COALESCE(AVG(CASE WHEN status = 'ok' THEN latency_ms END), 0.0) as avg_ms
+         FROM llm_requests
+         WHERE endpoint != 'route'
+         GROUP BY endpoint
+         ORDER BY n DESC
+         LIMIT 12",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok(json!({
+                "endpoint": r.get::<_, String>(0)?,
+                "requests": r.get::<_, i64>(1)?,
+                "errors": r.get::<_, i64>(2)?,
+                "avg_latency_ms": (r.get::<_, f64>(3)? * 10.0).round() / 10.0,
+            }))
+        }) {
+            by_endpoint = rows.flatten().collect();
+        }
+    }
+
+    let route_decisions: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM llm_requests WHERE endpoint = 'route'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+
+    json!({
+        "db": true,
+        "total_requests": total_requests,
+        "ok_requests": ok_requests,
+        "cache_hits": cache_hits,
+        "avg_latency_ms": (avg_latency_ms * 10.0).round() / 10.0,
+        "route_decisions": route_decisions,
+        "by_endpoint": by_endpoint,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_stats_sql_keeps_all_error_rows_with_coalesce() {
+        let conn = Connection::open_in_memory().expect("in-memory sqlite");
+        conn.execute_batch(
+            "CREATE TABLE llm_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                key TEXT NOT NULL, model TEXT NOT NULL, endpoint TEXT NOT NULL,
+                prompt_tokens INTEGER DEFAULT 0, completion_tokens INTEGER DEFAULT 0,
+                latency_ms INTEGER DEFAULT 0, status TEXT NOT NULL, task_type TEXT, created_at TEXT NOT NULL
+            );
+            INSERT INTO llm_requests (key,model,endpoint,latency_ms,status,task_type,created_at)
+            VALUES ('k','broken-model','chat',250,'remote_error','audit','2026-12-04T00:00:00Z');",
+        )
+        .unwrap();
+        let row: (String, i64, f64, f64, f64) = conn
+            .query_row(
+                "SELECT model, COUNT(*),
+                        COALESCE(AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END), 0.0),
+                        COALESCE(AVG(CASE WHEN status = 'ok' THEN latency_ms END), 0.0),
+                        COALESCE(AVG(CASE WHEN status = 'ok' THEN prompt_tokens + completion_tokens END), 0.0)
+                 FROM llm_requests WHERE task_type='audit' AND endpoint!='route' GROUP BY model",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .expect("error-only row must not be dropped by NULL AVG");
+        assert_eq!(row.0, "broken-model");
+        assert_eq!(row.1, 1);
+        assert_eq!(row.2, 0.0);
+        assert_eq!(row.3, 0.0);
+    }
 }

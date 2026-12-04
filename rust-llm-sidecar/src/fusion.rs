@@ -51,11 +51,11 @@ fn env_usize(key: &str, default: usize) -> usize {
 }
 
 pub fn default_main_model() -> String {
-    env_str("BYEBUT_FUSION_MAIN_MODEL", "qwen2.5-coder:7b")
+    env_str("BYEBUT_FUSION_MAIN_MODEL", "gemini-3.6-flash")
 }
 
 pub fn default_sidekick_model() -> String {
-    env_str("BYEBUT_FUSION_SIDEKICK_MODEL", "qwen2.5:1.5b-instruct")
+    env_str("BYEBUT_FUSION_SIDEKICK_MODEL", "gemini-flash-lite-latest")
 }
 
 fn max_delegations() -> usize {
